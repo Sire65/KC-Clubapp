@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.60.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.61.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -7944,6 +7944,7 @@ async function erstattungLaden() {
       sondereinsaetze: r.sondereinsaetze || [], // KC-CLUB-ERSTATTUNG-SONDER (2.419.0)
       stunden: r.stunden || { moeglich: false, einsaetze: [] }, taetigkeiten: r.taetigkeiten || [] }); // KICC-F-112
     if (!$("ersForm").innerHTML) erstattungArt("fahrt");
+    ersEntwurfHolen(r.entwurf); // 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF
     $("ersMeine").innerHTML = r.antraege.length ? r.antraege.map((a) => `<div class="zeile"><div style="flex:1"><b>${eur(a.summe)}</b> · ${a.anzahl} Position${a.anzahl === 1 ? "" : "en"}<div class="hinweis" style="margin:0;font-size:.85rem">${esc(wann(a.zeit))} · ${a.auszahlung === "bar" ? "bar" : "Überweisung"}${ersZeitStandText(a.zeit_stand)}</div></div>
       <span class="stmarke ${a.status === "erstattet" ? "st-verfuegbar" : a.status === "abgelehnt" ? "st-abwesend" : "st-beschaeftigt"}">${a.status === "erstattet" ? "✅ erstattet" : a.status === "abgelehnt" ? "❌ abgelehnt" : "📨 eingereicht"}</span></div>`).join("")
       : '<p class="hinweis" style="margin:0">Noch keine Anträge.</p>';
@@ -7973,6 +7974,7 @@ function ersBelegStatus(st) {
   document.querySelector("#ersForm .belegfeld")?.classList.toggle("versteckt", st !== "foto");
 }
 function erstattungArt(art, getippt) {
+  if (getippt) ERS.aendern = null; // 3.61.0: andere Art gewählt → Ändern abgebrochen
   ERS.art = art; ERS.belege = []; ERS.belegStatus = null; ERS.zeitJa = false; if (getippt) ERS.gewaehlt = true; // 2.81.0: für die Schritt-Hilfe – Art selbst gewählt?
   document.querySelectorAll("#ersArt button").forEach((b) => b.classList.toggle("an", b.dataset.a === art));
   const heute = heuteIso(), beleg = `<div class="feld belegfeld">Belege (freiwillig, bis ${BELEG_MAX})
@@ -8097,14 +8099,83 @@ async function erstattungHinzu() {
     if (!zeit.special_event_id) return melde("Bitte wählen, wofür die Zeit war.", true);
     if (!(zeit.bis > zeit.von)) return melde("Bitte bei der Zeit „Bis“ nach „Von“ wählen.", true);
     if (zeit.bis - zeit.von > 16) return melde("Mehr als 16 Stunden am Stück bitte beim Planer melden.", true);
-    if (ERS.pos.some((y) => y.stunden && y.datum === datum && y.stunden.von < zeit.bis && y.stunden.bis > zeit.von)) return melde("Diese Zeit steht schon in einer anderen Position.", true);
+    if (ERS.pos.some((y, k) => k !== ERS.aendern && y.stunden && y.datum === datum && y.stunden.von < zeit.bis && y.stunden.bis > zeit.von)) return melde("Diese Zeit steht schon in einer anderen Position.", true);
     const h = ersStd(zeit); // Plausi (keine Sperre): viel Zeit für wenig Strecke bzw. sehr langer Einkauf
     if ((p.art === "fahrt" && h > 2 && h > p.km / 10 + 2) || (p.art === "einkauf" && h > 6))
       if (!(await frage(`⏱️ ${ersStdText(h)} Stunden${p.art === "fahrt" ? ` für ${String(p.km).replace(".", ",")} km` : " für den Einkauf"} – stimmt das?`, { ja: "Ja, stimmt", nein: "Ändern" }))) return;
     p.stunden = zeit;
   }
-  ERS.pos.push(p); erstattungArt(ERS.art); erstattungZeigen(); melde("➕ Position hinzugefügt");
+  const geaendert = Number.isInteger(ERS.aendern) && ERS.pos[ERS.aendern];
+  if (geaendert) ERS.pos[ERS.aendern] = p; else ERS.pos.push(p);
+  ERS.aendern = null; erstattungArt(ERS.art); erstattungZeigen(); ersEntwurfMerken(); melde(geaendert ? "💾 Position geändert" : "➕ Position hinzugefügt");
 }
+// ---------- 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF (Hansi 28.11. nach Stevens Frage „kann ich das speichern und später darauf zugreifen?“ – „so, dass man
+// das jederzeit wieder aufrufen kann und was ändern oder löschen usw.“): der angefangene Antrag wird bei jeder Änderung von selbst gemerkt –
+// auf dem Server (Einstellung „erstattung_entwurf“, auch auf anderen Geräten) und sofort auf dem Gerät (falls die App gleich zugeht).
+// Beim Öffnen der Erstattung ist er wieder da. Je Position ✏️ Ändern (lädt sie oben ins Formular) und 🗑️ Löschen; „Entwurf verwerfen“ leert alles.
+// Belege sind beim Hinzufügen schon hochgeladen (Anlage-IDs) und bleiben erhalten. Nach dem Senden wird der Entwurf geleert.
+const ERS_ENTWURF_LS = "kc_club_ers_entwurf";
+const ERS_EW = { t: null, zeit: null };
+function ersEntwurfDaten() {
+  return { pos: ERS.pos.map(({ belegDateien, ...x }) => x), auszahlung: ERS.auszahlung, bemerkung: $("ersBemerkung")?.value.trim() || "", vorschuss: zahlDe($("ersVorschuss")?.value) || 0, zeit: new Date().toISOString() };
+}
+function ersEntwurfMerken(sofort = false) {
+  if (!ERS.geladen) return;
+  const d = ersEntwurfDaten(), leer = !d.pos.length && !d.bemerkung && !d.vorschuss;
+  try { if (leer) localStorage.removeItem(ERS_ENTWURF_LS); else localStorage.setItem(ERS_ENTWURF_LS, JSON.stringify({ ...d, person: ICH?.person_id })); } catch {}
+  clearTimeout(ERS_EW.t);
+  const senden = () => einstSpeichern("erstattung_entwurf", leer ? { pos: [] } : d).then(() => { ERS_EW.zeit = leer ? null : d.zeit; ersEntwurfZeile(); }).catch((e) => console.warn("erstattung_entwurf", e));
+  if (sofort) return senden();
+  ERS_EW.t = setTimeout(senden, 1200);
+}
+function ersEntwurfHolen(server) {
+  if (ERS.pos.length || ERS.entwurfGeholt) return; ERS.entwurfGeholt = true;
+  let lokal = null; try { lokal = JSON.parse(localStorage.getItem(ERS_ENTWURF_LS) || "null"); if (lokal?.person !== ICH?.person_id) lokal = null; } catch {}
+  const e = [server, lokal].filter((x) => x && Array.isArray(x.pos) && (x.pos.length || x.bemerkung)).sort((a, b) => String(b.zeit || "").localeCompare(String(a.zeit || "")))[0];
+  if (!e) return;
+  ERS.pos = e.pos.filter((x) => x && x.art).slice(0, 20);
+  if (e.auszahlung) erstattungAuszahlung(e.auszahlung);
+  if ($("ersBemerkung")) $("ersBemerkung").value = e.bemerkung || "";
+  if ($("ersVorschuss")) $("ersVorschuss").value = e.vorschuss ? String(e.vorschuss).replace(".", ",") : "";
+  ERS_EW.zeit = e.zeit || null;
+  if (lokal && e === lokal) ersEntwurfMerken(); // nur auf dem Gerät gemerkt → auch zum Server
+  if (ERS.pos.length) melde(`📝 Dein angefangener Antrag ist wieder da (${ERS.pos.length} Position${ERS.pos.length === 1 ? "" : "en"}) – ändern, löschen oder senden.`);
+}
+function ersEntwurfZeile() {
+  const z = $("ersEntwurfZeile"); if (!z) return;
+  z.innerHTML = ERS.pos.length ? `📝 Entwurf – wird von selbst gespeichert${ERS_EW.zeit ? ` (${esc(wann(ERS_EW.zeit))})` : ""}. Du kannst jederzeit hierher zurück, Positionen ändern ✏️ oder löschen 🗑️. <button type="button" class="knopf klein" style="margin-top:4px" onclick="ersEntwurfVerwerfen()">🗑️ Entwurf verwerfen</button>` : "";
+}
+async function ersEntwurfVerwerfen() {
+  if (!(await frage(`Den angefangenen Antrag mit ${ERS.pos.length} Position${ERS.pos.length === 1 ? "" : "en"} verwerfen?\n\nEr ist dann weg.`, { ja: "🗑️ Verwerfen", nein: "Behalten" }))) return;
+  ERS.pos = []; ERS.aendern = null; if ($("ersBemerkung")) $("ersBemerkung").value = ""; if ($("ersVorschuss")) $("ersVorschuss").value = "";
+  erstattungArt(ERS.art); erstattungZeigen(); ersEntwurfMerken(true); melde("🗑️ Entwurf verworfen");
+}
+async function ersPosWeg(i) {
+  const x = ERS.pos[i]; if (!x) return;
+  if (!(await frage(`Diese Position löschen?\n\n${ERS_SYM[x.art] || "📦"} ${x.art === "fahrt" ? `${String(x.km).replace(".", ",")} km – ${x.grund || ""}` : x.was || ""} · ${eur(x.betrag)}`, { ja: "🗑️ Löschen", nein: "Behalten" }))) return;
+  ERS.pos.splice(i, 1);
+  if (ERS.aendern === i) { ERS.aendern = null; erstattungArt(ERS.art); } else if (ERS.aendern > i) ERS.aendern--;
+  erstattungZeigen(); ersEntwurfMerken(); melde("🗑️ Position gelöscht");
+}
+// Position oben ins Formular laden; „💾 Änderung übernehmen“ ersetzt sie an derselben Stelle
+function ersPosAendern(i) {
+  const x = ERS.pos[i]; if (!x) return;
+  Object.assign(ERS, { vorDatum: x.datum, vorGrund: x.grund || ERS.vorGrund, vorZiel: x.ziel || "", vorSonder: x.special_event_id || null });
+  erstattungArt(x.art); ERS.aendern = i;
+  const setze = (id, v) => { const e = $(id); if (e && v != null && v !== "") e.value = typeof v === "number" ? String(v).replace(".", ",") : v; };
+  setze("ersDatum", x.datum); setze("ersKm", x.km); setze("ersZiel", x.ziel); setze("ersBetrag", x.betrag); setze("ersWas", x.was); setze("ersGeschaeft", x.geschaeft);
+  setze("ersFahrzeug", x.fahrzeug); setze("ersLiter", x.liter); setze("ersSonder", x.special_event_id);
+  if (x.grund && $("ersGrund")) { const g = $("ersGrund"); if (g.tagName === "SELECT" && ![...g.options].some((o) => o.value === x.grund)) g.add(new Option(x.grund, x.grund)); g.value = x.grund; }
+  if (x.art === "fahrt") erstattungVorschau();
+  if (x.art !== "fahrt") { ersBelegStatus(x.beleg_status || "foto"); setze("ersBelegGrund", x.beleg_grund);
+    ERS.belege = (x.belege || []).map((id, k) => ({ id, name: (x.belegNamen || [])[k] || "Beleg", laedt: false, datei: (x.belegDateien || [])[k] })); belegeZeigen(); }
+  if (x.art === "kaution" && x.bezahlt_aus) ersKautionAus(x.bezahlt_aus);
+  if (x.stunden && $("ersZeitFelder")) { ersZeit(true); setze("ersVon", String(x.stunden.von)); setze("ersBis", String(x.stunden.bis)); setze("ersZeitEinsatz", x.stunden.special_event_id); setze("ersTaet", x.stunden.taetigkeit); ersZeitVorschau(); }
+  erstattungZeigen();
+  document.querySelector("#v-erstattung .todoform")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  melde("✏️ Position oben geladen – ändern und „💾 Änderung übernehmen“ tippen");
+}
+function ersAendernAbbrechen() { ERS.aendern = null; erstattungArt(ERS.art); erstattungZeigen(); }
 // ---------- KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4, Wunsch Hansi „die km-Abrechnung muss auch unter Erstattung laufen – von dort an den Kassenwart“) ----------
 // Stattgefundene Besuche mit km (Hin + Rück) als Fahrtpositionen übernehmen. Schon abgerechnete (in einem nicht abgelehnten Antrag) und schon
 // übernommene erscheinen nicht. Der Server prüft Datum/km gegen das Besuchsprotokoll und verhindert Doppelabrechnung.
@@ -8140,21 +8211,29 @@ function ersBesuecheUebernehmen() {
   if (!ids.length) return melde("Bitte mindestens einen Besuch auswählen.", true);
   const frei = 20 - ERS.pos.length; if (ids.length > frei) return melde(`Ein Antrag hat höchstens 20 Positionen – noch ${frei} frei.`, true);
   for (const id of ids) ERS.pos.push(ersBesuchPosition(BS.liste.find((b) => b.besuch_id === id)));
-  $("ersBesBlatt")?.remove(); erstattungZeigen(); melde(`➕ ${ids.length} Fahrt${ids.length === 1 ? "" : "en"} aus Besuchen übernommen`);
+  $("ersBesBlatt")?.remove(); erstattungZeigen(); ersEntwurfMerken(); melde(`➕ ${ids.length} Fahrt${ids.length === 1 ? "" : "en"} aus Besuchen übernommen`);
 }
 function erstattungZeigen() {
   const d = (iso) => iso.split("-").reverse().join(".");
   const summe = ERS.pos.filter(ersZaehlt).reduce((a, x) => a + x.betrag, 0), vorschuss = zahlDe($("ersVorschuss")?.value) || 0;
   $("ersListe").innerHTML = ERS.pos.length ? `<table class="todotab">${ERS.pos.map((x, i) => `<tr><td class="kat">${ERS_SYM[x.art] || "📦"}</td>
       <td><div class="aufgabe">${x.art === "fahrt" ? `${String(x.km).replace(".", ",")} km – ${esc(x.grund)}` : esc(x.was || ({ kraftstoff: "Kraftstoff", parken: "Parkgebühren", kaution: "Kaution" })[x.art] || "")}</div>${x.art === "fahrt" ? `<div class="meta">${String(x.km).replace(".", ",")} km × ${eur(x.satz)}</div>` : ""}${x.stunden ? `<div class="meta">⏱️ ${ersUhr(x.stunden.von)}–${ersUhr(x.stunden.bis)} Uhr = <b>${ersStdText(ersStd(x.stunden))} Std.</b> aufs Stundenkonto${x.stunden.titel ? " · " + esc(x.stunden.titel) : ""}</div>` : ""}<div class="meta">${d(x.datum)}${x.besuch_id ? " · 🎓 " + esc(x.besuch_id) : ""}${x.ziel ? " · " + esc(x.ziel) : ""}${x.geschaeft ? " · " + esc(x.geschaeft) : ""}${x.belege?.length ? " · 📎 Beleg" : x.beleg_status === "papier" ? " · 🧾 Beleg auf Papier" : x.beleg_status === "kein" ? " · ❌ kein Beleg" : ""}${x.fahrzeug ? " · " + (x.fahrzeug === "miete" ? "Mietfahrzeug" : "Clubfahrzeug") : ""}${x.art === "kaution" ? ` · aus ${x.bezahlt_aus === "vorschuss" ? "Club-Vorschuss" : "eigenem Geld"} · zählt nicht zur Summe` : ""}${x.sonder_titel ? " · ★ " + esc(x.sonder_titel) : ""}</div></td>
-      <td style="text-align:right;font-weight:800;white-space:nowrap${ersZaehlt(x) ? "" : ";opacity:.55;text-decoration:line-through"}">${eur(x.betrag)}</td><td style="width:34px"><button aria-label="Löschen" class="weg" onclick="ERS.pos.splice(${i},1);erstattungZeigen()">🗑️</button></td></tr>`).join("")}
+      <td style="text-align:right;font-weight:800;white-space:nowrap${ersZaehlt(x) ? "" : ";opacity:.55;text-decoration:line-through"}">${eur(x.betrag)}</td><td style="width:70px;white-space:nowrap"><button aria-label="Ändern" class="weg" onclick="ersPosAendern(${i})">✏️</button><button aria-label="Löschen" class="weg" onclick="ersPosWeg(${i})">🗑️</button></td></tr>`).join("")}
       <tr><td></td><td><b>Summe</b></td><td style="text-align:right;font-weight:900;font-size:1.1rem;white-space:nowrap">${eur(summe)}</td><td></td></tr>${vorschuss > 0 ? `<tr><td></td><td>abzüglich Vorschuss → ${summe - vorschuss >= 0 ? "Auszahlung" : "Rückzahlung an den Club"}</td><td style="text-align:right;font-weight:800;white-space:nowrap">${eur(Math.abs(summe - vorschuss))}</td><td></td></tr>` : ""}</table>`
     : '<p class="hinweis" style="margin:0">Noch keine Position – oben ausfüllen und „＋ Position hinzufügen“ tippen.</p>';
   $("ersSendenKnopf").disabled = !ERS.pos.length;
+  // 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF: Entwurf-Zeile unter der Liste, Knopf „Änderung übernehmen“ beim Ändern
+  if (!$("ersEntwurfZeile")) $("ersListe")?.insertAdjacentHTML("afterend", '<p class="hinweis" id="ersEntwurfZeile" style="margin:8px 0 0"></p>');
+  ersEntwurfZeile();
+  const ae = Number.isInteger(ERS.aendern) && ERS.pos[ERS.aendern];
+  if ($("ersHinzuKnopf")) $("ersHinzuKnopf").textContent = ae ? `💾 Änderung übernehmen (Position ${ERS.aendern + 1})` : "＋ Position hinzufügen";
+  $("ersAendernZeile")?.remove();
+  if (ae) $("ersHinzuKnopf")?.insertAdjacentHTML("beforebegin", `<div class="karte hinweis" id="ersAendernZeile" style="margin:6px 0">✏️ Du änderst Position ${ERS.aendern + 1}. <button type="button" class="knopf klein" onclick="ersAendernAbbrechen()">Abbrechen</button></div>`);
+  document.querySelectorAll("#ersListe tr").forEach((tr, k) => { tr.style.outline = ae && k === ERS.aendern ? "2px solid var(--akzent, #c0392b)" : ""; });
   const std = ERS.pos.filter((x) => x.stunden).reduce((n, x) => n + ersStd(x.stunden), 0); // KICC-F-112
   $("ersSendenKnopf").textContent = ERS.pos.length ? `📨 Antrag über ${eur(summe)} senden${std ? ` · ⏱️ ${ersStdText(std)} Std.` : ""}` : "📨 Antrag senden";
 }
-function erstattungAuszahlung(a) { ERS.auszahlung = a; document.querySelectorAll("#ersAuszahlung button").forEach((b) => b.classList.toggle("an", b.dataset.a === a)); }
+function erstattungAuszahlung(a, merken) { ERS.auszahlung = a; document.querySelectorAll("#ersAuszahlung button").forEach((b) => b.classList.toggle("an", b.dataset.a === a)); if (merken) ersEntwurfMerken(); }
 async function erstattungSenden() {
   if (!ERS.pos.length) return;
   const summe = ERS.pos.filter(ersZaehlt).reduce((a, x) => a + x.betrag, 0);
@@ -8164,7 +8243,8 @@ async function erstattungSenden() {
     const kopie = { pos: ERS.pos.slice(), auszahlung: ERS.auszahlung, bemerkung: $("ersBemerkung").value.trim(), vorschuss: zahlDe($("ersVorschuss")?.value) || 0 };
     const r = await api("erstattung_senden", { positionen: ERS.pos.map(({ belegNamen, belegDateien, satz, sonder_titel, ...x }) => x), // stunden.titel nimmt der Server nicht an (ersStundenPruefen) auszahlung: ERS.auszahlung, bemerkung: kopie.bemerkung,
       vorschuss: kopie.vorschuss });
-    ERS.pos = []; ERS.gewaehlt = false; Object.assign(ERS, { vorSonder: null, vorDatum: null, vorGrund: null, vorZiel: null }); $("ersBemerkung").value = ""; if ($("ersVorschuss")) $("ersVorschuss").value = ""; erstattungZeigen();
+    ERS.pos = []; ERS.aendern = null; ERS.gewaehlt = false; Object.assign(ERS, { vorSonder: null, vorDatum: null, vorGrund: null, vorZiel: null }); $("ersBemerkung").value = ""; if ($("ersVorschuss")) $("ersVorschuss").value = ""; erstattungZeigen();
+    ersEntwurfMerken(true); // 3.61.0: gesendet → Entwurf leer
     melde(`📨 Antrag über ${eur(r.summe)} verschickt an ${[...r.an, ...r.cc].join(" und ")} – du bekommst eine Kopie per Mail.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}`);
     erstattungLaden();
     // 2.526.0 KC-CLUB-ERSTATTUNG-BRIEFBOGEN: Antrag auf dem Club-Briefbogen anbieten (PDF/Drucken), danach wie bisher die Ablage-Frage

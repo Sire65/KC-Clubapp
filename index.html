@@ -6669,12 +6669,12 @@
     <div class="karte todoform"><b>1. Was möchtest du erstattet haben?</b>
       <div class="umschalter modus3" id="ersArt" style="margin:0"><button data-a="fahrt" onclick="erstattungArt('fahrt', true)">🚗 Fahrt&shy;kosten</button><button data-a="einkauf" onclick="erstattungArt('einkauf', true)">🛒 Einkauf vorgestreckt</button><button data-a="sonstiges" onclick="erstattungArt('sonstiges', true)">📦 Sonstiges</button><button data-a="parken" onclick="erstattungArt('parken', true)">🅿️ Park&shy;gebühren</button><button data-a="kraftstoff" onclick="erstattungArt('kraftstoff', true)">⛽ Kraft&shy;stoff</button><button data-a="kaution" onclick="erstattungArt('kaution', true)">🔐 Kaution</button></div>
       <div id="ersForm"></div>
-      <button class="knopf" onclick="erstattungHinzu()">＋ Position hinzufügen</button></div>
+      <button class="knopf" id="ersHinzuKnopf" onclick="erstattungHinzu()">＋ Position hinzufügen</button></div>
     <div class="karte"><b>2. Deine Positionen</b><div id="ersListe" style="margin-top:6px"></div></div>
     <div class="karte todoform"><b>3. Auszahlung</b>
-      <div class="umschalter" id="ersAuszahlung" data-zyklus="Auszahlung" style="margin:0"><button data-a="ueberweisung" class="an" onclick="erstattungAuszahlung('ueberweisung')">🏦 Überweisung</button><button data-a="bar" onclick="erstattungAuszahlung('bar')">💶 Bar</button></div>
-      <label class="feld">Vorschuss vom Club erhalten? (€, freiwillig)<input id="ersVorschuss" inputmode="decimal" placeholder="z. B. 50" oninput="erstattungZeigen()"></label>
-      <label class="feld">Bemerkung (freiwillig)<textarea id="ersBemerkung" rows="2" maxlength="1000" placeholder="z. B. Kontodaten hat der Kassenwart"></textarea></label>
+      <div class="umschalter" id="ersAuszahlung" data-zyklus="Auszahlung" style="margin:0"><button data-a="ueberweisung" class="an" onclick="erstattungAuszahlung('ueberweisung', true)">🏦 Überweisung</button><button data-a="bar" onclick="erstattungAuszahlung('bar', true)">💶 Bar</button></div>
+      <label class="feld">Vorschuss vom Club erhalten? (€, freiwillig)<input id="ersVorschuss" inputmode="decimal" placeholder="z. B. 50" oninput="erstattungZeigen();ersEntwurfMerken()"></label>
+      <label class="feld">Bemerkung (freiwillig)<textarea id="ersBemerkung" rows="2" maxlength="1000" placeholder="z. B. Kontodaten hat der Kassenwart" oninput="ersEntwurfMerken()"></textarea></label>
       <button class="knopf haupt" id="ersSendenKnopf" onclick="erstattungSenden()" disabled>📨 Antrag senden</button>
       <p class="hinweis" style="margin:0">Geht per Mail an <b>Kassenwart</b> und <b>Clubsprecher</b>. Du bekommst eine Kopie.</p></div>
     <div class="karte"><b>📋 Meine Anträge</b><div id="ersMeine" style="margin-top:6px"><p class="hinweis">Wird geladen …</p></div></div>
@@ -7505,7 +7505,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.60.0" data-v="3.60.0"></script>
+<script src="app.js?v=3.61.0" data-v="3.61.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

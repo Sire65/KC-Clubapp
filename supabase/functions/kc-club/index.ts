@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.59.0";
+const SERVER_VERSION = "3.61.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -2576,7 +2576,22 @@ async function vertretungMelden(von: Ich, fuer: Ich, a: string, p: any) {
     url: APP_URL + (a === "vorschlag_stimme" ? "#vorschlaege" : a === "dienstwunsch_speichern" ? "#dienstwunsch" : "#termine"),
   }, `club-vertretung:${schluessel}`);
 }
+// 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF: Entwurf säubern (nur einfache Werte, bekannte Felder; Dateien nie)
+const ERS_ENTWURF_FELDER = ["art", "datum", "km", "satz", "grund", "ziel", "betrag", "was", "geschaeft", "belege", "belegNamen", "beleg_status", "beleg_grund", "fahrzeug", "liter", "bezahlt_aus", "special_event_id", "sonder_titel", "stunden", "besuch_id"];
+function ersEntwurfPruefen(w: any) {
+  const einfach = (v: any): any => (v == null ? null : typeof v === "number" ? (Number.isFinite(v) ? v : null) : typeof v === "boolean" ? v : typeof v === "string" ? v.slice(0, 300)
+    : Array.isArray(v) ? v.slice(0, 10).map(einfach) : typeof v === "object" ? Object.fromEntries(Object.entries(v).slice(0, 12).map(([k, x]) => [String(k).slice(0, 30), einfach(x)])) : null);
+  const pos = (Array.isArray(w?.pos) ? w.pos : []).slice(0, 20).filter((x: any) => x && typeof x === "object" && typeof x.art === "string")
+    .map((x: any) => Object.fromEntries(ERS_ENTWURF_FELDER.filter((k) => x[k] !== undefined).map((k) => [k, einfach(x[k])])));
+  const aus = { pos, auszahlung: ["ueberweisung", "bar"].includes(String(w?.auszahlung)) ? String(w.auszahlung) : "ueberweisung", bemerkung: String(w?.bemerkung || "").slice(0, 1000),
+    vorschuss: Number.isFinite(Number(w?.vorschuss)) ? Math.max(0, Math.min(100000, Number(w.vorschuss))) : 0, zeit: new Date().toISOString() };
+  if (JSON.stringify(aus).length > 40000) throw new Fehler("Der Entwurf ist zu groß.", 400);
+  return aus;
+}
 const EINSTELLUNGEN: Record<string, (w: any) => unknown> = {
+  // 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF (Hansi 28.11.: „so, dass man das jederzeit wieder aufrufen kann und was ändern oder löschen“): angefangener
+  // Erstattungsantrag – nur Daten der Eingabe (Belege als schon hochgeladene Anlage-IDs), höchstens 20 Positionen und 40 000 Zeichen; geprüft wird erst beim Senden
+  erstattung_entwurf: (w) => ersEntwurfPruefen(w),
   // KC-CLUB-REISE-CHECKLISTE (2.223.0, Wunsch Hansi): je Kreuzfahrt (Aktions-ID) die abgehakten Punkte, eigene Punkte, gewählte Art
   // (Ausdruck / am Bildschirm), wie viele noch offen sind (für die Erinnerung 2 Tage vorher) und wann sie im Archiv abgelegt wurde
   reise_checkliste: (w) => {
@@ -12095,7 +12110,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const terminfindungOffen = await pTermin;
         const [{ data: nf }, { data: kab }, wartung, { data: pe }, pwFristen, starts, eiFristen, { count: fbAnzahl }, anrufAntw] = await pRest;
         const einstellungen = Object.fromEntries((pe ?? []).map((x: any) => [x.schluessel, x.wert]));
-        delete einstellungen[WL_CODE_SCHLUESSEL]; // KC-CLUB-WEITERLEITUNG: der Code-Merker (Prüfsumme) bleibt auf dem Server
+        delete einstellungen[WL_CODE_SCHLUESSEL]; delete einstellungen.erstattung_entwurf; // 3.61.0: Entwurf kommt mit erstattung_meine, nicht bei jedem Start // KC-CLUB-WEITERLEITUNG: der Code-Merker (Prüfsumme) bleibt auf dem Server
         const vtIds = vertretungIds(einstellungen[VERTRETUNG_KEY]); delete einstellungen[VERTRETUNG_KEY]; // KC-CLUB-VERTRETUNG: nur die Liste mit Namen
         const pVertretung = vtIds.length ? db.from("kc_core_people").select("person_id,display_name,given_name,preferred_name,active").in("person_id", vtIds)
           .then(({ data }) => (data ?? []).filter((x: any) => x.active).map((x: any) => ({ person_id: x.person_id, name: x.display_name, vorname: vorname(x) }))) : Promise.resolve([]);
@@ -19214,6 +19229,7 @@ Köcheclub-App`,
           fahrzeuge: ERSTATTUNG.fahrzeuge, sondereinsaetze: (se ?? []).map((x: any) => ({ id: x.source_id, titel: x.titel, ort: x.ort || "", datum: x.datum_von || null })),
           besucheAbgerechnet: ich.admin ? [...(await erstattungBesucheAbgerechnet(ich.person_id))] : [], // KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4)
           stunden: await ersStundenAngebot(ich), taetigkeiten: SH.taetigkeiten, // KICC-F-112
+          entwurf: (await db.from("kc_club_person_einstellung").select("wert").eq("person_id", ich.person_id).eq("schluessel", "erstattung_entwurf").maybeSingle()).data?.wert ?? null, // 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF
           // KC-CLUB-DRUCK (0.53.0): Positionen und Bemerkung mitliefern – eigener Antrag lässt sich später ausdrucken
           antraege: (data ?? []).map((a: any) => ({ id: a.id, summe: Number(a.summe), anzahl: (a.positionen || []).length, status: a.status, zeit: a.erstellt_am, auszahlung: a.auszahlung,
             positionen: a.positionen || [], bemerkung: a.bemerkung ?? null, vorschuss: Number(a.vorschuss || 0), zeit_stand: zeitStand(a.id) })) });

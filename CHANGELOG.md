@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.61.0 – 2026-11-28 – 📝 Erstattung: angefangener Antrag wird gemerkt – ändern, löschen, später senden (KC-CLUB-ERSTATTUNG-ENTWURF) · App + Server 3.61.0
+Steven 28.11.: „Ich habe bei Erstattung alles eingetragen – kann ich das speichern und später darauf zugreifen?“ – Hansi: „so, dass man das jederzeit wieder aufrufen kann und was ändern oder löschen usw.“
+- Der angefangene Antrag (Positionen mit Belegen, Auszahlung, Vorschuss, Bemerkung) wird bei jeder Änderung von selbst gespeichert: auf dem Server (Einstellung `erstattung_entwurf`, auch auf anderen Geräten) und sofort auf dem Gerät. Beim nächsten Öffnen der Erstattung ist er wieder da („📝 Dein angefangener Antrag ist wieder da“).
+- Je Position **✏️ Ändern** (lädt sie oben ins Formular, „💾 Änderung übernehmen“ ersetzt sie an derselben Stelle, „Abbrechen“) und **🗑️ Löschen** (mit Rückfrage). „🗑️ Entwurf verwerfen“ leert alles. Nach dem Senden ist der Entwurf leer.
+- Server: Entwurf wird gesäubert (bekannte Felder, max. 20 Positionen, 40 000 Zeichen), kommt mit `erstattung_meine`, nicht bei jedem App-Start. Geprüft wird wie bisher erst beim Senden.
+- Rückweg: App + Server 3.60.0 / 3.59.0.
+
 ## 3.60.0 – 2026-11-28 – 🗓️ Zweiter Dienst in derselben Zeile (KC-CLUB-DP2-ZWEI-DIENSTE-ZEILE) · 💚 Startgruß mit Dank · 🌱 Samentütchen-Erinnerung · 🏡 Club-Garten mit Beeten und Auswahl · nur App
 Hansi 28.11. zur Übersicht vom 03.12.: „Ich sehe zweite Zeit nicht??“ – der 2. Dienst (16–18) stand in 3.59.0 als eigene Zeile weiter unten, ohne sichtbaren Namen.
 - Dienstplan-Übersicht/Druck: beide Dienste als zwei Balken in **einer** Zeile der Person („9–12 · 3 h“ … „16–18 · 2 h“), rechts die Summe (5 Std.), Untertitel „2 Dienste“.
