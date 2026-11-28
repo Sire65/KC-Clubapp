@@ -1,5 +1,20 @@
 # Änderungen
 
+## 3.60.0 – 2026-11-28 – 🗓️ Zweiter Dienst in derselben Zeile (KC-CLUB-DP2-ZWEI-DIENSTE-ZEILE) · 💚 Startgruß mit Dank · 🌱 Samentütchen-Erinnerung · 🏡 Club-Garten mit Beeten und Auswahl · nur App
+Hansi 28.11. zur Übersicht vom 03.12.: „Ich sehe zweite Zeit nicht??“ – der 2. Dienst (16–18) stand in 3.59.0 als eigene Zeile weiter unten, ohne sichtbaren Namen.
+- Dienstplan-Übersicht/Druck: beide Dienste als zwei Balken in **einer** Zeile der Person („9–12 · 3 h“ … „16–18 · 2 h“), rechts die Summe (5 Std.), Untertitel „2 Dienste“.
+- Einsatzplan je Tag: zwei Balken, Zeit „09:00–12:00 / 16:00–18:00“, S = Summe. Stundenübersicht je Person zählt beide Dienste.
+- 💚 **Startgruß mit Dank (KC-CLUB-START-DANKE):** Hansi 28.11.: „Lobe Wilfried für den Einsatz und frage ihn bei seinem nächsten Start in der App, ob er seine Stunden und ggf. Kilometer eintragen möchte. Wenn ja, führe ihn direkt an die richtige Stelle.“
+  Einstellung `start_hinweis` = { art: "danke", text, einsatz, datum } (vom Admin gesetzt): einmal beim Start Lob + Frage; „⏱️ Ja“ öffnet Twinkey direkt bei „Sonderstunden melden“ für den Einsatz (Tag vorbelegt), danach bietet Twinkey „🚗 Fahrtkosten / Auslagen erfassen“ an; „⏰ Später“ fragt beim nächsten Start erneut; „Nein, danke“ beendet. dp2/ bleibt unverändert.
+- Rückweg: App 3.59.0.
+Bündel (KC-EINSPIELEN-EINE-VERSION) – dazu: 3.60.0 – 2026-11-28 – 🌱 Samentütchen: sanfte Erinnerung (KC-CLUB-GARTEN-TUETE-ERINNERN)
+Hansi 28.11.2026 (Anne hatte ihr Tütchen nicht geöffnet): „Wenn das Tütchen nicht geöffnet wird, nach ein paar Tagen einen freundlichen Hinweis geben, dass im Kräutergarten noch ihr Samen fehlt – um später leckere Rezepte für ihre Kräuter zu bekommen. Aber nicht zu viele Infos, sonst nervt es.“
+- Neues Tütchen: Hinweis wie bisher, jetzt mit „Später“ – er gilt erst als gesehen, wenn er wirklich auf dem Bildschirm war (wer gleich in die Nachrichten geht, bekommt ihn am nächsten Tag).
+- Bisher kam er an jedem Tag wieder. Jetzt: noch nicht geöffnet → nach 3 Tagen einmal „🌱 In deinem Kräutergarten fehlt noch dein Samen – säe ihn aus, dann gibt es später leckere Rezepte für deine Kräuter.“, danach höchstens alle 7 Tage. Geöffnet → Ruhe.
+- Nur App (`teile/garten.js`, Merker je Gerät), kein Server, kein Push. Test `tests/garten-ernte.test.mjs` erweitert.
+- 🏡 Club-Garten übersichtlich (KC-CLUB-GARTEN-CLUBANSICHT, Wunsch Hansi „A, aber mit Auswahl: Annes Garten sehen, wer hat welche Pflanzen, welche sind reif“): Beete je Gruppe (🌿 Kräuterbeet · 🍒 Sträucher · 🍎 Obstbäume · 🌸 Blumenwiese), jede Art nur einmal mit Anzahl, „✂️ reif“/„🌸 blüht“ und „⭐ auch bei dir“; antippen zeigt die Namen und das Rezept. Oben „gerade erntereif: …“ und die Auswahl 🌿 Alle Beete · ✂️ Reif & bald reif · 👤 Garten von … · 🔎 Wer hat … – passt auch bei vielen Gärtnern auf eine Handyseite.
+
+
 ## 3.59.0 – 2026-11-28 – 🗓️ Zwei Dienste am selben Tag getrennt anzeigen (KC-CLUB-DP2-ZWEI-DIENSTE) · App + Server 3.59.0
 Fund Hansi 28.11.: „Ich habe am zweiten Aufbautag einen zweiten Dienst von 16 bis 18 Uhr eingegeben. In der Dienstplanung-Übersicht sieht das nach dem ganzen Tag aus. Das ist falsch.“
 - Ursache: beim Einlesen der DP2-Dienste wurden mehrere Dienste einer Person am selben Tag zu einem Block vom ersten Beginn bis zum letzten Ende zusammengezogen (03.12.: 9–12 + 16–18 → 9–18) – Übersicht, Druck, Besetzung und Stunden waren dadurch falsch.

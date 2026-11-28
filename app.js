@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.59.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.60.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -34,7 +34,7 @@ const TEILE_LISTE = {
   istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-LzIjOhEBd8XATuT8V19PFecWXSkWfEIIs+lWADFW+NrmCLfIl4LwmECdGwvhZbp7" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
-  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-qCmf2gnU+rjoWwtEc7STnrzJ3Nxx29d4TecNCHKJkH0I0hgaDszCv3YOevyyqC8E" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
+  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-DCvsIhYCyvg67d64FXVSBDGJxNL0DykgTTMh3imL7qAkmT52YbYPR088EpdxiWM0" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-EGNMdBFAMKb7waf0gADd0ACATD7rImUz2ZkfOK8KO5OYd035aJIJnx2YCR72EsuU" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-/8sJlJE/T9/G1YHOqEZCawNB2zGftZWLWv/mT3G8Y95zZTN9ndlMS3lO/M3iu4ol" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
@@ -2439,7 +2439,8 @@ function startNachrichtenLage() {
   return `${reihe}${r.left + r.width / 2 < mitte ? "links" : "rechts"} auf der Startseite`;
 }
 async function startHinweisPruefen() {
-  const h = INIT?.einstellungen?.start_hinweis; if (!h || h.erledigt || h.art !== "ungelesen" || !ICH) return;
+  const h = INIT?.einstellungen?.start_hinweis; if (!h || h.erledigt || !["ungelesen", "danke"].includes(h.art) || !ICH) return;
+  if (h.art === "danke") return dankeHinweis(h);
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++SH_START.versuche < 20) setTimeout(startHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
   const n = Number(INIT?.ungelesen) || 0, erledigt = () => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; }).catch((e) => console.warn("start_hinweis", e));
   if (!n) return erledigt();
@@ -2457,6 +2458,45 @@ async function startHinweisPruefen() {
   if (wahl === "nie") return melde("🔕 Gut – kein Hinweis mehr auf diese Nachrichten.");
   const k = document.querySelector('#raster .kachel[data-id="kommunikation"]'); // „Später“: die Kachel kurz zeigen
   if (k) { k.scrollIntoView({ block: "center", behavior: "smooth" }); k.classList.add("hervor"); setTimeout(() => k.classList.remove("hervor"), 4000); }
+}
+
+// 3.60.0 KC-CLUB-START-DANKE (Hansi 28.11.: „Lobe [ein Mitglied] für den Einsatz und frage ihn bei seinem nächsten Start in der App, ob er seine Stunden und ggf.
+// Kilometer eintragen möchte. Wenn ja, führe ihn direkt an die richtige Stelle.“): start_hinweis = { art: "danke", text, einsatz } (vom Admin gesetzt).
+// Einmal beim Start (wenn nichts anderes offen ist): Lob + Frage. „Ja“ öffnet Twinkey direkt bei „Sonderstunden melden“ für den Einsatz –
+// danach bietet Twinkey selbst „🚗 Fahrtkosten / Auslagen erfassen“ an. „Später“ fragt beim nächsten Start noch einmal.
+async function dankeHinweis(h) {
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++SH_START.versuche < 100) setTimeout(() => dankeHinweis(h), 3000); return; } // bis 5 Min. warten (Tipp des Tages o. Ä. zuerst)
+  const erledigt = (wie) => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; spur("start_danke_" + wie); }).catch((e) => console.warn("start_hinweis", e));
+  const text = String(h.text || "").slice(0, 800), einsatz = /^SE-[A-Z0-9-]{1,60}$/.test(String(h.einsatz || "")) ? String(h.einsatz) : "";
+  const wahl = await new Promise((fertig) => {
+    let f; const zu = (w) => { f?.remove(); fertig(w); };
+    f = dlgOeffnen(`<h3 class="dlg-kopf">Hallo ${esc(ICH.vorname)}, 💚</h3><p class="dlg-text" style="white-space:pre-line">${esc(text)}</p>
+      <p class="dlg-text"><b>Möchtest du deine Stunden und ggf. Kilometer jetzt eintragen?</b> Ich bringe dich direkt hin.</p>
+      <div class="dlg-knoepfe sh-knoepfe"><button class="knopf haupt" data-w="ja">⏱️ Ja, Stunden und km eintragen</button><button class="knopf" data-w="spaeter">⏰ Später</button><button class="knopf" data-w="nein">Nein, danke</button></div>`, () => zu("spaeter"));
+    f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => zu(b.dataset.w)));
+  });
+  if (wahl === "spaeter") return melde("⏰ Gut – ich frage beim nächsten Start noch einmal.");
+  erledigt(wahl);
+  if (wahl === "ja") return sonderstundenDirekt(einsatz, /^\d{4}-\d{2}-\d{2}$/.test(String(h.datum || "")) ? String(h.datum) : "");
+  melde("💚 Danke dir! Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.");
+}
+// Twinkey öffnen und dort „Sonderstunden melden“ (und den Einsatz) antippen – nur über die Knöpfe, die Twinkey selbst zeigt (dp2/ bleibt unverändert)
+function sonderstundenDirekt(einsatz, datum = "") { // datum: Tag des Einsatzes vorbelegen (wenn Twinkey ein freies Datumsfeld zeigt und es leer ist)
+  dwOeffnen();
+  const ende = Date.now() + 25000, doc = () => { try { return document.querySelector("#dwFenster iframe")?.contentWindow; } catch { return null; } };
+  let schritt = 0;
+  const weiter = () => {
+    const w = doc(); if (!document.getElementById("dwFenster")) return;
+    if (Date.now() > ende) return melde("Tippe bei Twinkey auf „Sonderstunden melden“ – dort trägst du Stunden ein, danach die Kilometer.");
+    try {
+      if (schritt === 0 && w?.KCDP?.twinkey?.start && w.KCDP.currentUser && w.KCDP.hourReportsCore) { w.KCDP.twinkey.start(); schritt = 1; }
+      else if (schritt === 1) { const b = w.document.querySelector('[data-tw-task="hours"]'); if (b) { b.click(); schritt = 2; if (!einsatz) return; } }
+      else if (schritt === 2) { const b = w.document.querySelector(`[data-hr-event="${einsatz}"]`); if (b && !b.disabled) { b.click(); schritt = 3; if (!datum) return; } else if (b?.disabled) return; }
+      else if (schritt === 3) { const d = w.document.getElementById("hrDate"); if (d) { if (!d.value && (d.tagName !== "SELECT" || [...d.options].some((o) => o.value === datum))) d.value = datum; return; } }
+    } catch (e) { console.warn("sonderstunden direkt", e); }
+    setTimeout(weiter, 400);
+  };
+  setTimeout(weiter, 600);
 }
 
 // ---------- KC-CLUB-TIPP (1.6.0, Wunsch Hansi): Tipp des Tages beim Öffnen – höchstens einer je Tag ----------
@@ -36635,6 +36675,8 @@ function dpdWunschZellen(w, S, zu) {
   return S.map((s, i) => { const c = w[i], t = DPD_ART[c] || "leer"; if (t === "unav") return [t + zu(i), "×"]; if (t === "leer" || (i && w[i - 1] === c)) return [t + zu(i), ""];
     let j = i; while (j < w.length && w[j] === c) j++; const a = S[i], b = S[i] + (j - i) / 2; return [t + " anf" + zu(i), `${dpdUhr(a)}–${dpdUhr(b)} · ${dpdStd(b - a)} h`]; });
 }
+// alle Dienst-Spannen einer Person an einem Tag (erste Zeile + Zusatzzeilen mit zusatz), nach Beginn sortiert
+const dpdSpannen = (t, p) => [p, ...(t.leute || []).filter((x) => x.zusatz && x !== p && (p.p ? x.p === p.p : x.n === p.n))].map((x) => x.s).filter(Boolean).sort((a, b) => a[0] - b[0]);
 function dpdTag(d, von, bis, ges = {}, art = "voll") { // Zeilen eines Tages: je Person, Bereitschaft, Bedarf/besetzt, Ampel; je Zeile 30 Zellen [Klasse, Text] und rechts die Stunden
   const S = dpdSlots(von, bis), zu = (i) => (d.bedarf[i] ? "" : " zu"), rows = [];
   if (art === "wunsch") {
@@ -36650,15 +36692,17 @@ function dpdTag(d, von, bis, ges = {}, art = "voll") { // Zeilen eines Tages: je
       cells: S.map((s, i) => ["sum" + zu(i), d.bedarf[i] || wu[i] ? `${d.bedarf[i]}/${wu[i]}` : ""]) });
     return { rows, fehl: 0, ueber: 0, bedarfStd, einpl: 0, wunschStd: d.leute.reduce((n, p) => n + dpdWunschStd(p), 0), regelStd: d.bedarf.filter(Boolean).length / 2 };
   }
-  for (const p of art === "plan" ? d.leute.filter((x) => x.s) : d.leute) {
-    const [a, b] = p.s || [null, null], cells = S.map((s, i) => {
+  // 3.60.0 KC-CLUB-DP2-ZWEI-DIENSTE-ZEILE (Hansi 28.11.: „Ich sehe zweite Zeit nicht??“): der 2. Dienst steht als zweiter Balken in derselben Zeile
+  for (const p of (art === "plan" ? d.leute.filter((x) => x.s) : d.leute).filter((x) => !x.zusatz)) {
+    const sp = dpdSpannen(d, p), std = sp.reduce((n, [x, y]) => n + y - x, 0), cells = S.map((s, i) => {
       const t = art === "plan" ? "leer" : DPD_ART[p.w[i]] || "leer"; let cl = t + zu(i), txt = "";
-      if (a !== null && s >= a && s < b) { cl += " dienst"; if (s === a) { cl += " anf"; txt = `${dpdUhr(a)}–${dpdUhr(b)} · ${dpdStd(b - a)} h`; } if (s + 0.5 === b) cl += " end"; }
+      const x = sp.find(([a, b]) => s >= a && s < b);
+      if (x) { const [a, b] = x; cl += " dienst"; if (s === a) { cl += " anf"; txt = `${dpdUhr(a)}–${dpdUhr(b)} · ${dpdStd(b - a)} h`; } if (s + 0.5 === b) cl += " end"; }
       else if (t === "unav") txt = "×";
       return [cl, txt]; });
     const nurGesperrt = [...p.w].every((c) => c === "u" || c === "-") && p.w.includes("u");
-    rows.push({ art: "p", name: p.n, sub: [p.zusatz ? "2. Dienst" : "", p.z, a !== null ? dpdStd(b - a) + " h" + (b - a > 6 ? " · ☕ 30 Min. Pause" : "") : nurGesperrt ? "gesperrt" : "nicht eingeplant"].filter(Boolean).join(" · "), cells, // 2.721.0: über 6 Std. Pausenhinweis dienst: a !== null ? [a, b] : null,
-      std: a !== null ? dpdStd(b - a) : "–", klein: "ges. " + dpdStd(ges[p.n] || 0) });
+    rows.push({ art: "p", name: p.n, sub: [p.z, sp.length > 1 ? `${sp.length} Dienste` : "", sp.length ? dpdStd(std) + " h" + (sp.some(([a, b]) => b - a > 6) ? " · ☕ 30 Min. Pause" : "") : nurGesperrt ? "gesperrt" : "nicht eingeplant"].filter(Boolean).join(" · "), cells, // 2.721.0: über 6 Std. Pausenhinweis
+      dienst: sp[0] || null, dienste: sp, std: sp.length ? dpdStd(std) : "–", klein: "ges. " + dpdStd(ges[p.n] || 0) });
   }
   for (const x of d.ber || []) rows.push({ art: "b", name: x.n, sub: "Bereitschaft · Vorschlag", dienst: x.s, std: dpdStd(x.s[1] - x.s[0]), klein: "Bereitsch.",
     cells: S.map((s, i) => (s >= x.s[0] && s < x.s[1] ? ["ber" + (s === x.s[0] ? " anf" : "") + zu(i), s === x.s[0] ? `${dpdUhr(x.s[0])}–${dpdUhr(x.s[1])}` : ""] : ["leer" + zu(i), ""])) });
@@ -36688,7 +36732,8 @@ function dpdTabelle(tage, von, teil, letzte, luft = false) { // luft (3.28.0): f
   const body = tage.map((t) => `<tbody class="dpd-tag">${t.rows.map((r, i) => {
     const tag = i ? "" : `<th class="tag" rowspan="${t.rows.length}"><b>${t.wt} ${t.dt}</b><span class="kind">${esc(t.name)}</span><span class="regel">${esc(t.regel)} Uhr</span><span class="zahl">${t.art === "Markttag" ? `Regelzeit ${dpdStd(t.regelStd)} Std.` : "aus Wunschplänen, keine Vorgabe"}</span><span class="zahl">Bedarf ${dpdStd(t.bedarfStd)} Std.</span>${t.wunschStd !== undefined ? `<span class="zahl">gewünscht ${dpdStd(t.wunschStd)} Std.</span>` : `<span class="zahl">eingeplant ${dpdStd(t.einpl)} Std.</span><span class="bil ${t.fehl ? "rot" : "gruen"}">● ${t.fehl ? "fehlt " + dpdStd(t.fehl) + " Std." : "richtig besetzt"}</span>${t.ueber ? `<span class="bil gelb">● ${dpdStd(t.ueber)} Std. zu viel</span>` : ""}`}</th>`;
     const zellen = idx.map((k, j) => { let [cl, txt] = r.cells[k];
-      if (j === 0 && r.dienst && !txt && teil[0] > r.dienst[0] && teil[0] < r.dienst[1]) txt = `${dpdUhr(r.dienst[0])}–${dpdUhr(r.dienst[1])}`; // läuft vom linken Blatt herüber
+      const lauf = j === 0 && !txt ? (r.dienste || (r.dienst ? [r.dienst] : [])).find((x) => teil[0] > x[0] && teil[0] < x[1]) : null;
+      if (lauf) txt = `${dpdUhr(lauf[0])}–${dpdUhr(lauf[1])}`; // läuft vom linken Blatt herüber
       return `<td class="${cl}${dpdHk(teil[j])}">${txt ? `<span>${esc(txt)}</span>` : ""}</td>`; }).join("");
     const std = rechts ? `<td class="std ${r.art}"><b>${esc(r.std)}</b><small>${esc(r.klein)}</small></td>` : "";
     return `<tr class="${r.art}${i ? "" : " erste"}${dpdZebra(t.rows, i) ? " zb" : ""}">${tag}<th class="wer ${r.art}">${esc(r.name)}<small>${esc(r.sub)}</small></th>${zellen}${std}</tr>`; }).join("")}</tbody>`)
@@ -36706,7 +36751,7 @@ function dpdUebersichtWunsch(tage, ges) { // 2.996.0 letztes Blatt des Wunschpla
 }
 function dpdUebersicht(tage, ges, gesBer) { // letztes Blatt: Stunden je Person über alle Tage, Bedarf und Ampel je Tag
   const namen = [...new Set(tage.flatMap((t) => t.leute.map((p) => p.n)))].sort((a, b) => (ges[b] || 0) - (ges[a] || 0) || a.localeCompare(b, "de"));
-  const tagStd = (t, n) => { const p = t.leute.find((x) => x.n === n); return p?.s ? p.s[1] - p.s[0] : null; };
+  const tagStd = (t, n) => { const ps = t.leute.filter((x) => x.n === n && x.s); return ps.length ? ps.reduce((a, p) => a + p.s[1] - p.s[0], 0) : null; };
   const summe = (t) => t.leute.reduce((s, p) => s + (p.s ? p.s[1] - p.s[0] : 0), 0);
   const amp = (t) => (t.fehl ? ["rot", "−" + dpdStd(t.fehl)] : t.ueber ? ["gelb", "+" + dpdStd(t.ueber)] : ["gruen", "✓"]);
   const alle = Object.values(ges).reduce((a, b) => a + b, 0), alleBer = Object.values(gesBer).reduce((a, b) => a + b, 0);
@@ -36823,7 +36868,7 @@ function dpdVorschlaege(d) {
     for (let i = 0; i < f.length;) {
       if (!f[i]) { i++; continue; } let j = i; while (j < f.length && f[j]) j++;
       const a = von + i / 2, b = von + j / 2, max = Math.max(...f.slice(i, j)), std = f.slice(i, j).reduce((p, q) => p + q, 0) / 2, ideen = [];
-      const angeboten = (p, i0, i1) => [...p.w.slice(i0, i1)].every((c) => "pai".includes(c));
+      const angeboten = (p, i0, i1) => [...(p.zusatz ? t.leute.find((x) => x.p === p.p && !x.zusatz)?.w || "" : p.w).slice(i0, i1)].every((c) => "pai".includes(c)) && i1 > i0;
       for (const p of t.leute) { if (!p.s) continue; const [s0, s1] = p.s, dauer = s1 - s0;
         if (Math.abs(s1 - a) < 1e-9) { const ext = Math.min(b - a, 2), ok = angeboten(p, i, i + ext * 2);
           ideen.push(`${ok ? "✅" : "❓"} ${vn(p.n)} ${dpdStd(ext)} Std. länger (bis ${dpdUhr(s1 + ext)}, dann ${dpdStd(dauer + ext)} Std.${dauer + ext > 8 ? " – über 8 Std.!" : ""})`); }
@@ -36875,13 +36920,13 @@ function dpdEinsatzBlatt(d) {
       out.push(`<i class="ah${zwei ? " zwei" : ""}"><span>${!(s % 1) || k === 0 ? `${Math.floor(s)} Uhr` : ""}</span><small>${zwei ? "<em>:00</em><em>:30</em>" : `<em>${s % 1 ? ":30" : ":00"}</em>`}</small></i>`); k += zwei ? 2 : 1; }
       return out.join(""); })();
     const zeile = (name, nr) => { // KC-CLUB-DP-PDF-ZEBRA: beide Zeilen einer Person gleich, jede zweite Person zb – je Tag (Seite) neu gezählt, erste weiß
-      const l = t.leute.find((y) => y.n === name), w = l ? l.w : "", segs = [], zb = nr % 2 === 1 ? " zb" : "";
+      const l = t.leute.find((y) => y.n === name && !y.zusatz) || t.leute.find((y) => y.n === name), w = l ? l.w : "", segs = [], zb = nr % 2 === 1 ? " zb" : "", sp = l ? dpdSpannen(t, l) : [];
       for (let k = i0; k < i1;) { const c = w[k]; let j = k; while (j < i1 && w[j] === c) j++; if (ART[c]) segs.push([c, k - i0, j - i0]); k = j; }
-      const wStd = [...w.slice(i0, i1)].filter((c) => c === "p").length / 2, dauer = l?.s ? l.s[1] - l.s[0] : 0;
+      const wStd = [...w.slice(i0, i1)].filter((c) => c === "p").length / 2, dauer = sp.reduce((a, [x, y]) => a + y - x, 0);
       const angaben = segs.length ? segs.map(([c, a, e]) => `<b class="seg ${ART[c]}" style="${pos(a, e)}">${e - a >= 3 ? `${ARTX[c]} ${kurz(v + a / 2)}–${kurz(v + e / 2)}` : ""}</b>`).join("") : '<span class="nix">keine Angabe</span>';
-      const balken = l?.s ? `<b class="bal ${zone(l.z)}" style="${pos(idx(l.s[0]), idx(l.s[1]))}">${kurz(l.s[0])}–${kurz(l.s[1])}${dauer > 6 ? " ☕" : ""}</b>` : "";
+      const balken = sp.map((x) => `<b class="bal ${zone(l.z)}" style="${pos(idx(x[0]), idx(x[1]))}">${kurz(x[0])}–${kurz(x[1])}${x[1] - x[0] > 6 ? " ☕" : ""}</b>`).join(""); // 3.60.0: mehrere Dienste = mehrere Balken
       return `<tr class="wz${l?.s ? "" : " frei"}${zb}"><td class="nm" rowspan="2">${esc(name)}<small>${esc(zusatz(l?.z))}</small></td><td class="zt art">Angaben</td><td class="gr">${dpeRl(n, v)}${angaben}</td><td class="st klein">W ${dpdStd(wStd)}</td></tr>
-        <tr class="sz${l?.s ? "" : " frei"}${zb}"><td class="zt">${l?.s ? `${uhr(l.s[0])}–${uhr(l.s[1])}` : "—"}</td><td class="gr">${dpeRl(n, v)}${balken}</td><td class="st">S ${l?.s ? dpdStd(dauer) : "0"}</td></tr>`;
+        <tr class="sz${l?.s ? "" : " frei"}${zb}"><td class="zt">${sp.length ? sp.map((x) => `${uhr(x[0])}–${uhr(x[1])}`).join("<br>") : "—"}</td><td class="gr">${dpeRl(n, v)}${balken}</td><td class="st">S ${sp.length ? dpdStd(dauer) : "0"}</td></tr>`;
     };
     const zahlen = (f) => `<div class="zahlen">${Array.from({ length: n }, (_, k) => f(k + i0)).join("")}</div>`;
     const ber = (t.ber || []).length ? t.ber.map((z) => `<tr class="ber"><td class="nm">☎ ${esc(z.n)}<small>Bereitschaft</small></td><td class="zt">${uhr(z.s[0])}–${uhr(z.s[1])}</td><td class="gr">${dpeRl(n, v)}<b class="bal bs" style="${pos(Math.max(0, idx(z.s[0])), Math.min(n, idx(z.s[1])))}">Bereitschaft ${kurz(z.s[0])}–${kurz(z.s[1])}</b></td><td class="st"></td></tr>`).join("")

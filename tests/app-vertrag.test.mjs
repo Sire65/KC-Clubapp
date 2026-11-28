@@ -5769,7 +5769,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.267.0 KC-CLUB-START-HINWEIS (Wunsch Hansi): einmaliger Hinweis beim nächsten Start auf ungelesene Nachrichten – vom Admin je Mitglied gesetzt
 {
   assert.ok(/start_hinweis: \(w\) => \(\{ art: \["ungelesen"\]\.includes\(String\(w\?\.art\)\)/.test(server), "Server: Einstellung start_hinweis nur mit bekannter Art und Datum");
-  assert.ok(/if \(!h \|\| h\.erledigt \|\| h\.art !== "ungelesen" \|\| !ICH\) return;/.test(html) && /const n = Number\(INIT\?\.ungelesen\) \|\| 0/.test(html) && /if \(!n\) return erledigt\(\);/.test(html), "nur einmal, echte Zahl, ohne Ungelesenes still erledigt");
+  assert.ok(/if \(!h \|\| h\.erledigt \|\| !\["ungelesen", "danke"\]\.includes\(h\.art\) \|\| !ICH\) return;/.test(html) && /const n = Number\(INIT\?\.ungelesen\) \|\| 0/.test(html) && /if \(!n\) return erledigt\(\);/.test(html), "nur einmal, echte Zahl, ohne Ungelesenes still erledigt");
   assert.ok(/if \(document\.querySelector\(FENSTER_OFFEN \+ ", \.dlg, #rgSchicht"\) \|\| aktuelleAnsicht !== "start"\)/.test(html), "erst wenn kein anderes Fenster offen ist"); // 2.789.0 KC-CLUB-EINGABE-RUHE: FENSTER_OFFEN = .blatt:not(.versteckt) + offene Dienstwünsche
   assert.ok(/Hallo \$\{esc\(ICH\.vorname\)\},<\/h3><p class="dlg-text">du hast/.test(html) /* 2.268.0: eigenes Fenster */ && /tippe doch \$\{esc\(lage\)\} auf die Nachrichten-Kachel/.test(html) && /const lage = startNachrichtenLage\(\);/.test(html), "Hansis Text mit Vorname, Zahl und echter Lage der Kachel");
   assert.ok(!/KC-P-M0006|Willfried|Wilfried/.test(html.slice(html.indexOf("// ---------- KC-CLUB-START-HINWEIS"), html.indexOf("// ---------- KC-CLUB-TIPP (1.6.0")) /* 2.730.0: VIDEO-GESEHEN liegt in teile/videos.js */), "keine Person fest im Programm");
@@ -13719,7 +13719,7 @@ assert.ok(/<th class="std alle">Std\.<small>wenn alle ganz<\/small><\/th>/.test(
   assert.ok(!r.tage[1].ber.some((x) => x.n === "Karla K"), "„nein“ zur Bereitschaft wird beachtet");
   assert.ok(/const aus = \(pid: string\) => pk\[pid\]\?\.aus === true(?: \|\| ausReg\.has\(pid\))?;/.test(server) && /\.filter\(\(id\) => !id\.startsWith\("KC-P-TEST"\) && !aus\(id\)\)/.test(server), "„aus“ wird nie eingeplant");
   assert.ok(/\(kmVon\.get\(pid\) \?\? 0\) >= grenzeKm \? \{ minDienst: minWeit \}/.test(server) && /pk\[p\.person_id\]\?\.anfahrtKm/.test(server), "weite Anfahrt aus den Stammdaten, mit Ausnahme je Person");
-  assert.ok(/b - a > 6 \? " · ☕ 30 Min\. Pause" : ""/.test(programm), "Pausenhinweis ab 6 Std.");
+  assert.ok(/b - a > 6\)? \? " · ☕ 30 Min\. Pause" : ""/.test(programm), "Pausenhinweis ab 6 Std.");
   assert.ok(/dpVorschlag: \{ titel: "💡 Vorschläge zu den Lücken"/.test(programm) && /if \(!ICH\?\.admin\) return null;\s*const d = await api\("dp_druck", \{\}\);/.test(programm), "Vorschlags-Blatt nur für den Admin");
 }
 // 2.721.0 (Wunsch Hansi „nicht alle Tage am Stück, besser zwischendrin 1 Tag Pause“): nach maxTageAmStueck Tagen ein freier Tag, dann auch keine Bereitschaft
@@ -13854,7 +13854,7 @@ assert.ok(/if \(!gezeigt && !nurZaehlen && !\(START_HASH && START_HASH !== "#"\)
   assert.deepEqual(r.tage[0].leute[0].s, [17, 22], "nur eingeschaltet");
   assert.ok(/spaetBisSchluss: konf\.spaetBisSchluss === true/.test(server), "Server: einschaltbar in dp_druck_konfig");
   assert.ok(/dpEinsatz: \{ titel: "📋 Einsatzplan"/.test(programm) && /druckStarten\('dpEinsatz'\)/.test(programm) && /async function dpdEinsatzBauen\(\) \{\s*if \(!ICH\?\.admin\) return null;/.test(programm), "Blatt Einsatzplan im Ordner, nur Admin");
-  assert.ok(/W \$\{dpdStd\(wStd\)\}/.test(programm) && /S \$\{l\?\.s \? dpdStd\(dauer\) : "0"\}/.test(programm) && /keine Angabe/.test(programm), "W/S-Stunden, alle Personen auch ohne Angabe");
+  assert.ok(/W \$\{dpdStd\(wStd\)\}/.test(programm) && /S \$\{(?:l\?\.s|sp\.length) \? dpdStd\(dauer\) : "0"\}/.test(programm) && /keine Angabe/.test(programm), "W/S-Stunden, alle Personen auch ohne Angabe");
   assert.ok(/#druck \.dpe-tab/.test(html), "Druck-CSS vorhanden");
 }
 // 2.962.0 KC-CLUB-DV-AUSNAHMEN (Fund Hansi: Karla fällt aus, steht aber noch in der Dienstzeiten-Übersicht)
@@ -13980,4 +13980,11 @@ assert.ok(/function clipFotosAnhaengen\(dateien\)/.test(programm) && /dateienGew
   && /onclick="clipEinfuegen\(\)">📋 Kopiertes einfügen \(Foto oder Text\)<\/button>/.test(seite), "Kopiertes Foto wird als Anlage eingefügt, nichts wird von selbst gesendet");
 // 3.59.0 KC-CLUB-DP2-ZWEI-DIENSTE (Fund Hansi 28.11.): mehrere DP2-Dienste am Tag nicht zu einem Block zusammenziehen
 assert.ok(/const alt = m\.get\(r\.person_id\); if \(alt\) alt\.mehr\.push\(\{ s, z: dp2Zone\(r\) \}\);/.test(server) && !/alt\.s = \[Math\.min\(alt\.s\[0\], s\[0\]\), Math\.max\(alt\.s\[1\], s\[1\]\)\]/.test(server)
-  && /leute\.push\(\{ n: l0\?\.n \|\| namen\.get\(pid\) \|\| pid, p: pid, s: y\.s, w: "", z: y\.z, zusatz: 1 \}\)/.test(server) && /p\.zusatz \? "2\. Dienst" : ""/.test(programm), "zwei Dienste am Tag bleiben getrennt");
+  && /leute\.push\(\{ n: l0\?\.n \|\| namen\.get\(pid\) \|\| pid, p: pid, s: y\.s, w: "", z: y\.z, zusatz: 1 \}\)/.test(server) && /const dpdSpannen = \(t, p\) =>/.test(programm), "zwei Dienste am Tag bleiben getrennt");
+// 3.60.0 KC-CLUB-DP2-ZWEI-DIENSTE-ZEILE (Hansi 28.11.: „Ich sehe zweite Zeit nicht??“): 2. Dienst als zweiter Balken in derselben Zeile (Übersicht + Einsatzplan)
+assert.ok(/\.filter\(\(x\) => !x\.zusatz\)\) \{\n    const sp = dpdSpannen\(d, p\)/.test(programm) && /const x = sp\.find\(\(\[a, b\]\) => s >= a && s < b\);/.test(programm)
+  && /const balken = sp\.map\(\(x\) =>/.test(programm) && /const tagStd = \(t, n\) => \{ const ps = t\.leute\.filter\(\(x\) => x\.n === n && x\.s\)/.test(programm), "zweiter Dienst in derselben Zeile, Stunden summiert");
+// 3.60.0 KC-CLUB-START-DANKE (Hansi 28.11.: ein Mitglied loben und beim nächsten Start fragen, ob er Stunden/km eintragen möchte – „Ja“ führt direkt hin)
+assert.ok(/if \(h\.art === "danke"\) return dankeHinweis\(h\);/.test(programm) && /async function dankeHinweis\(h\)/.test(programm)
+  && /if \(wahl === "spaeter"\) return melde/.test(programm) && /if \(wahl === "ja"\) return sonderstundenDirekt\(einsatz,/.test(programm)
+  && /w\.KCDP\.twinkey\.start\(\)/.test(programm) && /\[data-tw-task="hours"\]/.test(programm) && /\[data-hr-event="\$\{einsatz\}"\]/.test(programm), "Startgruß mit Lob, Später fragt erneut, Ja führt zu Sonderstunden des Einsatzes");
