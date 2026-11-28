@@ -10,7 +10,7 @@ const umgebung = {
   localStorage: { getItem: (k) => speicher[k] ?? null, setItem: (k, v) => { speicher[k] = String(v); }, removeItem: (k) => { delete speicher[k]; } },
   esc: (t) => String(t), heuteIso: () => "2026-11-15", blattAuf: (id, html) => blaetter.push([id, html]), document: { getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } },
 };
-const G = new Function(...Object.keys(umgebung), gt + `; return { GT_ARTEN, GT_REZEPTE, GT_REZEPT_ALLE, GT_KRAEUTER_ALLE, GT_REIF_MERK, gtLage, gtSvg, gtReifeHinweis, gtTuetenHinweis, GT_TUETE_MERK, gtRezept, gtRezeptAuswahl, gartenReif, set gtHinweis(f) { gtHinweis = f; } };`)(...Object.values(umgebung));
+const G = new Function(...Object.keys(umgebung), gt + `; return { GT_ARTEN, GT_REZEPTE, GT_REZEPT_ALLE, GT_KRAEUTER_ALLE, GT_REIF_MERK, gtLage, gtSvg, gtReifeHinweis, gtTuetenHinweis, GT_TUETE_MERK, GT, gtClubZeigen, gtClubWahl, gtRezept, gtRezeptAuswahl, gartenReif, set gtHinweis(f) { gtHinweis = f; } };`)(...Object.values(umgebung));
 G.gtHinweis = (text, knopf, fn, versuch, gezeigt) => { hinweise.push({ text, knopf, fn }); gezeigt && gezeigt(); };
 // 1) Sechs Kräuter, je ein Rezept mit Zutaten und Schritten; Blumen, Sträucher, Bäume ohne Rezept
 const kraeuter = G.GT_ARTEN.filter((a) => a.gruppe === "kraeuter").map((a) => a.id);
@@ -68,4 +68,22 @@ h = G.gtTuetenHinweis(gx, "2026-12-01"); assert.equal(h.text, "🌱 In deinem Kr
 assert.equal(G.gtTuetenHinweis(gx, "2026-12-07"), null, "danach höchstens alle 7 Tage"); h = G.gtTuetenHinweis(gx, "2026-12-08"); assert.ok(h && h.merk.mal === 2); merk(h.merk);
 h = G.gtTuetenHinweis({ ...gx, offen: 2, tage: 25 }, "2026-12-09"); assert.ok(h.text.includes("2 Samentütchen") && h.merk.mal === 0, "neues Tütchen → gleich melden");
 assert.equal(G.gtTuetenHinweis({ ...gx, offen: 0 }, "2026-12-10"), null); assert.equal(speicher[G.GT_TUETE_MERK], undefined, "geöffnet → Merker weg");
+// 8) KC-CLUB-GARTEN-CLUBANSICHT: Beete je Gruppe, jede Art einmal mit Anzahl; Auswahl Person / Art / Reif
+const pc = (art, tage) => ({ art, gesaet: alt(tage), gegossen: alt(0), stand: alt(tage), wachs: 0 });
+G.GT.club = { jetzt: new Date().toISOString(), beete: [
+  { name: "Anne", ich: false, automatik: true, pflanzen: [pc("basilikum", 30), pc("rose", 30), pc("dill", 30)] },
+  { name: "Klaus", ich: false, automatik: true, pflanzen: [pc("basilikum", 5), pc("johannisbeere", 40), pc("apfel", 10)] },
+  { name: "Hansi", ich: true, automatik: true, pflanzen: [pc("basilikum", 18), pc("dill", 1), pc("mohn", 40)] }] };
+G.GT.cf = null; G.gtClubZeigen(); let h8 = blaetter.at(-1)[1];
+assert.ok(/9 Pflanzen von 3 Gärtnern/.test(h8) && /gerade erntereif: 1 Basilikum, 1 Johannisbeere/.test(h8), "Kopfzeile mit Erntereifem (nur mit Rezept)");
+assert.equal((h8.match(/Basilikum ×3/g) || []).length, 1, "jede Art nur einmal mit Anzahl");
+assert.ok(h8.indexOf("🌿 Kräuterbeet") < h8.indexOf("🍒 Sträucher") && h8.indexOf("🍎 Obstbäume") < h8.indexOf("🌸 Blumenwiese"), "Beete in fester Reihenfolge");
+assert.ok(/Anne ✂️ · Klaus · Hansi \(du\)/.test(h8) && /⭐ auch bei dir/.test(h8), "aufklappbar mit Namen, eigene markiert");
+assert.ok(/👤 Garten von …/.test(h8) && /🔎 Wer hat …/.test(h8) && /✂️ Reif &amp;|✂️ Reif & bald reif/.test(h8), "Auswahl");
+G.gtClubWahl("person", "Anne"); h8 = blaetter.at(-1)[1];
+const teil = h8.slice(h8.indexOf("👤 Garten von Anne")); assert.ok(teil && /Basilikum/.test(teil) && /Rose/.test(teil) && !/Johannisbeere/.test(teil) && /📖 Rezept/.test(teil), "Annes Garten");
+G.gtClubWahl("art", "dill"); h8 = blaetter.at(-1)[1]; assert.ok(/Dill ×2/.test(h8) && /<details class="gt-art" open>/.test(h8) && !/Basilikum ×/.test(h8) && /Anne · Hansi \(du\)/.test(h8), "wer hat Dill");
+G.gtClubWahl("reif"); h8 = blaetter.at(-1)[1];
+assert.ok(/✂️ Erntereif/.test(h8) && /Johannisbeere ×1/.test(h8) && /Johannisbeer-Quarkspeise/.test(h8) && /⏳ Bald reif/.test(h8) && !/Mohn ×/.test(h8), "reif + bald reif, ohne Blumen, mit Rezept");
+G.GT.club = { jetzt: new Date().toISOString(), beete: [] }; G.gtClubWahl("beete"); assert.ok(/Noch hat niemand/.test(blaetter.at(-1)[1]));
 console.log("garten-ernte: ok");
