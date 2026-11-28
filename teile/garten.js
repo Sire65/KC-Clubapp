@@ -32,6 +32,9 @@ const GT_ARTEN = [ // Registry (gleich halten mit GARTEN_ARTEN im Server): neue 
 const GT_GRUPPEN = [["blumen", "🌸 Blumen"], ["kraeuter", "🌿 Kräuter"], ["straeucher", "🫐 Sträucher"], ["baeume", "🌳 Bäume"]];
 const GT_STUFEN = ["Keimling", "kleine Pflanze", "halb gewachsen", "fast fertig"];
 const GT_WASSER_TAGE = 3, GT_DUENGER_TAGE = 21, GT_CACHE = "kc_club_garten", GT_STUFE_MERK = "kc_club_garten_stufen", GT_REIF_MERK = "kc_club_garten_reif";
+// KC-CLUB-GARTEN-TUETE-ERINNERN (Wunsch Hansi 28.11.2026 „wenn das Tütchen nicht geöffnet wird, nach ein paar Tagen ein freundlicher Hinweis … aber nicht zu viel, sonst nervt es“):
+// neues Tütchen → Hinweis (zählt erst, wenn er wirklich zu sehen war); noch zu → nach 3 Tagen einmal erinnern, danach höchstens alle 7 Tage.
+const GT_TUETE_MERK = "kc_club_garten_tuete", GT_TUETE_ERST = 3, GT_TUETE_DANN = 7;
 // KC-CLUB-GARTEN-ERNTE: ein festes Rezept je Kraut (Vorlagen docs/KRAEUTERGARTEN_REZEPTE.md) – liegt in der App, keine Datenbank, keine Abfrage
 const GT_REZEPTE = {
   basilikum: { t: "Basilikum-Pinienkern-Pesto", lust: "ein frisches Basilikum-Pesto", fuer: "Für 2 Portionen Pasta",
@@ -161,10 +164,22 @@ async function gartenTag() {
   try { localStorage.setItem(GT_STUFE_MERK, JSON.stringify(neu)); } catch {}
   const gewachsen = lagen.find(([p, l]) => alt[p.id] !== undefined && l.stufe > alt[p.id]), durst = lagen.find(([, l]) => l.durst), gedueng = lagen.find(([, l]) => l.autoGeduengt);
   if (gtReifeHinweis(g, lagen)) return; // KC-CLUB-GARTEN-ERNTE: Reife hat Vorrang
-  if (g.offen > 0) return gtHinweis(`🎁 ${g.tage >= 7 ? `Du bist jetzt ${g.tage} Tage dabei` : "Danke fürs Mitmachen"} – dafür gibt es ${g.offen === 1 ? "ein Samentütchen" : g.offen + " Samentütchen"}. Öffnen?`, "🎁 Öffnen", () => gartenStart(true));
+  const tuete = gtTuetenHinweis(g); // KC-CLUB-GARTEN-TUETE-ERINNERN
+  if (tuete) return gtHinweis(tuete.text, "🎁 Öffnen", () => gartenStart(true), 0, () => { try { localStorage.setItem(GT_TUETE_MERK, JSON.stringify(tuete.merk)); } catch {} });
   if (gewachsen) { const [p, l] = gewachsen; return gtHinweis(`${l.a.sym} ${l.a.dein} ${l.a.t} ${l.stufe === 4 ? l.a.fertig : "ist gewachsen – jetzt " + l.text}. Möchtest du nachsehen?`, "🌱 Ansehen", () => gartenStart()); }
   if (durst) { const [, l] = durst; return gtHinweis(`💧 ${l.a.dein} ${l.a.t} hat Durst.`, "💧 Gießen", () => gartenStart()); }
   if (gedueng) { const [, l] = gedueng; return gtHinweis(`${l.a.sym} ${l.a.dein} ${l.a.t} wurde heute gedüngt. Möchtest du nachsehen?`, "🌱 Ansehen", () => gartenStart()); }
+}
+// Tütchen-Hinweis fällig? null = heute nicht (schon gesehen, Erinnerung noch nicht dran, nichts offen). Merker je Gerät: { offen, am, mal }.
+function gtTuetenHinweis(g, heute = heuteIso()) {
+  let m = null; try { m = JSON.parse(localStorage.getItem(GT_TUETE_MERK) || "null"); } catch {}
+  if (!(g.offen > 0)) { if (m) try { localStorage.removeItem(GT_TUETE_MERK); } catch {} return null; }
+  const neu = !m || !m.am || g.offen > (Number(m.offen) || 0);
+  if (neu) return { text: `🎁 ${g.tage >= 7 ? `Du bist jetzt ${g.tage} Tage dabei` : "Danke fürs Mitmachen"} – dafür gibt es ${g.offen === 1 ? "ein Samentütchen" : g.offen + " Samentütchen"}. Öffnen?`, merk: { offen: g.offen, am: heute, mal: 0 } };
+  const tage = Math.round((Date.parse(heute) - Date.parse(m.am)) / 864e5), mal = Number(m.mal) || 0;
+  if (tage < (mal === 0 ? GT_TUETE_ERST : GT_TUETE_DANN)) return null;
+  return { text: `🌱 In deinem Kräutergarten ${g.offen === 1 ? "fehlt noch dein Samen – säe ihn" : `warten noch ${g.offen} Samentütchen – säe sie`} aus, dann gibt es später leckere Rezepte für deine Kräuter.`,
+    merk: { offen: g.offen, am: heute, mal: mal + 1 } };
 }
 function gtHinweis(text, knopf, fn, versuch = 0, gezeigt = null) {
   // nie über ein offenes Fenster: dann bis zu 10 × alle 6 s nochmal schauen (z. B. nach dem Film-Hinweis beim Start), sonst entfällt er heute
@@ -292,11 +307,50 @@ async function gtClubgarten() {
   blattAuf("gtClub", `<h3 style="margin:0">🏡 Club-Garten</h3><p class="hinweis">⏳ …</p>`);
   try { if (!GT.club || Date.now() - GT.clubZeit > 600000) { GT.club = await api("garten_clubgarten"); GT.clubZeit = Date.now(); } }
   catch (e) { blattAuf("gtClub", `<h3 style="margin:0">🏡 Club-Garten</h3><p class="hinweis">⚠️ ${esc(e?.message || String(e))}</p><div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('gtClub'))">Schließen</button></div>`); return; }
-  const j = Date.parse(GT.club.jetzt) || Date.now(), beete = GT.club.beete || [];
-  blattAuf("gtClub", `<h3 style="margin:0">🏡 Club-Garten</h3><p class="hinweis" style="margin:4px 0 8px">Hier wächst, was die Mitglieder freigegeben haben.</p>
-    ${beete.length ? `<div class="gt-wiese">${beete.flatMap((b) => b.pflanzen.map((p) => { const l = gtLage({ ...p, geduengt: p.stand }, b.automatik, j);
-      return `<div class="gt-karte klein">${gtSvg(p.art, l.stufe, l.haengt)}<b>${l.a.sym} ${esc(l.a.t)}</b><small>🏷️ ${esc(b.name)}${b.ich ? " (du)" : ""}</small></div>`; })).join("")}</div>`
-      : '<p class="hinweis">Noch hat niemand seine Pflanzen in den Club-Garten gestellt.</p>'}
+  gtClubZeigen();
+}
+// KC-CLUB-GARTEN-CLUBANSICHT (Wunsch Hansi 28.11.2026 „A – nach Beeten, aber mit Auswahl: Annes Garten sehen, wer hat welche Pflanzen,
+// welche sind reif zum Ernten und können bald in ein Rezept“): Beete je Gruppe, jede Art nur einmal (Anzahl, ✂️ erntereif, aufklappbar mit Namen);
+// Auswahl: 🌿 Alle Beete · ✂️ Erntereif & bald reif · 👤 Garten von … · 🔎 Wer hat …  – passt immer auf eine Handyseite.
+const GT_BEETE = [["kraeuter", "🌿 Kräuterbeet"], ["straeucher", "🍒 Sträucher"], ["baeume", "🍎 Obstbäume"], ["blumen", "🌸 Blumenwiese"]];
+function gtClubDaten() {
+  const j = Date.parse(GT.club?.jetzt) || Date.now();
+  return (GT.club?.beete || []).flatMap((b) => b.pflanzen.map((p) => ({ p, b, l: gtLage({ ...p, geduengt: p.stand }, b.automatik, j) })));
+}
+function gtClubWahl(modus, wert = "") { GT.cf = { modus, wert }; gtClubZeigen(); }
+function gtClubZeigen() {
+  const alle = gtClubDaten(), cf = GT.cf || { modus: "beete", wert: "" };
+  const namen = [...new Set((GT.club?.beete || []).map((b) => b.name))].sort((x, y) => x.localeCompare(y));
+  const arten = GT_ARTEN.filter((a) => alle.some((x) => x.p.art === a.id));
+  const reif = alle.filter((x) => x.l.stufe === 4), bald = alle.filter((x) => x.l.stufe === 3);
+  const reifRez = reif.filter((x) => GT_REZEPTE[x.p.art]);
+  const zaehl = (liste) => { const m = new Map(); for (const x of liste) m.set(x.p.art, (m.get(x.p.art) || 0) + 1); return [...m].map(([art, n]) => `${n} ${gtArt(art)?.t || art}`).join(", "); };
+  const wer = (liste) => liste.map((x) => `${esc(x.b.name)}${x.b.ich ? " (du)" : ""}${x.l.stufe === 4 ? " ✂️" : ""}`).join(" · ");
+  // eine Zeile je Art: Bild in der größten Stufe, Anzahl, erntereif, aufklappbar mit Namen
+  const artZeile = (art, liste, offen = false) => { const a = gtArt(art), st = Math.max(...liste.map((x) => x.l.stufe)), nr = liste.filter((x) => x.l.stufe === 4).length;
+    return `<details class="gt-art"${offen ? " open" : ""}><summary>${gtSvg(art, st)}<span><b>${a.sym} ${esc(a.t)} ×${liste.length}</b>${nr ? `<small>${a.gruppe === "blumen" ? `🌸 ${nr} blüh${nr === 1 ? "t" : "en"}` : `✂️ ${nr} reif`}</small>` : ""}${liste.some((x) => x.b.ich) ? "<small>⭐ auch bei dir</small>" : ""}</span></summary>
+      <p class="hinweis">${wer(liste)}</p>${nr && GT_REZEPTE[art] ? `<button type="button" class="knopf klein" onclick="gtRezept('${art}')">📖 ${esc(GT_REZEPTE[art].t)}</button>` : ""}</details>`; };
+  const nachArt = (liste) => { const m = new Map(); for (const x of liste) { if (!m.has(x.p.art)) m.set(x.p.art, []); m.get(x.p.art).push(x); } return m; };
+  let inhalt = "";
+  if (!alle.length) inhalt = '<p class="hinweis">Noch hat niemand seine Pflanzen in den Club-Garten gestellt.</p>';
+  else if (cf.modus === "person") {
+    const meine = alle.filter((x) => x.b.name === cf.wert);
+    inhalt = meine.length ? `<div class="gt-wiese">${meine.map((x) => `<div class="gt-karte klein">${gtSvg(x.p.art, x.l.stufe, x.l.haengt)}<b>${x.l.a.sym} ${esc(x.l.a.t)}</b><small>${esc(x.l.text)}</small>${x.l.stufe === 4 && GT_REZEPTE[x.p.art] ? `<button type="button" class="knopf klein" onclick="gtRezept('${x.p.art}')">📖 Rezept</button>` : ""}</div>`).join("")}</div>` : '<p class="hinweis">Keine freigegebenen Pflanzen.</p>';
+  } else if (cf.modus === "art") {
+    const liste = alle.filter((x) => x.p.art === cf.wert);
+    inhalt = liste.length ? artZeile(cf.wert, liste, true) : '<p class="hinweis">Diese Pflanze wächst gerade bei niemandem.</p>';
+  } else if (cf.modus === "reif") {
+    const r = nachArt(reif.filter((x) => x.l.a.gruppe !== "blumen")), bd = nachArt(bald.filter((x) => x.l.a.gruppe !== "blumen"));
+    inhalt = `<h4 class="gt-beet-titel">✂️ Erntereif</h4>${r.size ? [...r].map(([art, l]) => artZeile(art, l, true)).join("") : '<p class="hinweis">Gerade ist nichts erntereif.</p>'}
+      <h4 class="gt-beet-titel">⏳ Bald reif</h4>${bd.size ? [...bd].map(([art, l]) => artZeile(art, l)).join("") : '<p class="hinweis">Nichts kurz vor der Ernte.</p>'}`;
+  } else inhalt = GT_BEETE.map(([gr, titel]) => { const m = nachArt(alle.filter((x) => x.l.a.gruppe === gr)); if (!m.size) return "";
+    return `<h4 class="gt-beet-titel">${titel} <small>(${[...m.values()].reduce((n, l) => n + l.length, 0)})</small></h4>${[...m].map(([art, l]) => artZeile(art, l)).join("")}`; }).join("");
+  const knopf = (modus, t) => `<button type="button" class="knopf klein${cf.modus === modus ? " haupt" : ""}" onclick="gtClubWahl('${modus}')">${t}</button>`;
+  blattAuf("gtClub", `<h3 style="margin:0">🏡 Club-Garten</h3><p class="hinweis" style="margin:4px 0 6px">${alle.length} Pflanzen von ${namen.length} ${namen.length === 1 ? "Gärtner" : "Gärtnern"}${reifRez.length ? ` · ✂️ gerade erntereif: ${esc(zaehl(reifRez))}` : ""}</p>
+    ${alle.length ? `<div class="gt-club-wahl">${knopf("beete", "🌿 Alle Beete")}${knopf("reif", "✂️ Reif & bald reif")}
+      <select aria-label="Garten von" onchange="this.value && gtClubWahl('person', this.value)"><option value="">👤 Garten von …</option>${namen.map((n) => `<option${cf.modus === "person" && cf.wert === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <select aria-label="Wer hat" onchange="this.value && gtClubWahl('art', this.value)"><option value="">🔎 Wer hat …</option>${arten.map((a) => `<option value="${a.id}"${cf.modus === "art" && cf.wert === a.id ? " selected" : ""}>${a.sym} ${esc(a.t)}</option>`).join("")}</select></div>` : ""}
+    ${cf.modus === "person" ? `<h4 class="gt-beet-titel">👤 Garten von ${esc(cf.wert)}</h4>` : ""}${inhalt}
     <div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('gtClub'))">Schließen</button></div>`);
 }
 function gtStil() {
@@ -306,7 +360,7 @@ function gtStil() {
 .gt-wiese{background:linear-gradient(#dff0ff 0,#e9f4e4 30%,#cfe5bf)}
 :root.dunkel .gt-beet,:root.dunkel .gt-wiese{background:linear-gradient(#26331f,#1d2919)}
 .gt-karte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:6px;border-radius:10px;background:var(--karte);box-shadow:0 1px 3px #0002}
-.gt-karte.klein .gt-bild{width:70px}.gt-bild{width:96px;height:auto;display:block}
+.gt-club-wahl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.gt-club-wahl select{flex:1 1 140px;min-width:0;padding:6px;border-radius:8px}\n.gt-beet-titel{margin:10px 0 4px}.gt-art{border-radius:10px;background:var(--karte);box-shadow:0 1px 3px #0002;margin:0 0 6px;padding:4px 8px}.gt-art summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}.gt-art summary::-webkit-details-marker{display:none}.gt-art summary .gt-bild{width:44px}.gt-art summary span{display:flex;flex-direction:column}.gt-art p{margin:4px 0}\n.gt-karte.klein .gt-bild{width:70px}.gt-bild{width:96px;height:auto;display:block}
 .gt-karte small{color:var(--grau,#666);font-size:.78rem}.gt-durst{outline:2px solid #5b8fd6}.gt-durst-text{color:#2d5fa8!important;font-weight:700}:root.dunkel .gt-durst-text{color:#8fc0ff!important}
 .gt-haengt .gt-pflanze{filter:saturate(.55);transform:rotate(5deg) scaleY(.94);transform-origin:50px 84px}
 .gt-balken{width:80%;height:5px;border-radius:3px;background:#0001;overflow:hidden}.gt-balken i{display:block;height:100%;background:#4f8a4b}
