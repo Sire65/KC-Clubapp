@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.60.0 – 2026-11-28 – 🗓️ Zweiter Dienst in derselben Zeile (KC-CLUB-DP2-ZWEI-DIENSTE-ZEILE) · nur App
+Hansi 28.11. zur Übersicht vom 03.12.: „Ich sehe zweite Zeit nicht??“ – der 2. Dienst (16–18) stand in 3.59.0 als eigene Zeile weiter unten, ohne sichtbaren Namen.
+- Dienstplan-Übersicht/Druck: beide Dienste als zwei Balken in **einer** Zeile der Person („9–12 · 3 h“ … „16–18 · 2 h“), rechts die Summe (5 Std.), Untertitel „2 Dienste“.
+- Einsatzplan je Tag: zwei Balken, Zeit „09:00–12:00 / 16:00–18:00“, S = Summe. Stundenübersicht je Person zählt beide Dienste.
+- Rückweg: App 3.59.0.
+
 ## 3.59.0 – 2026-11-28 – 🗓️ Zwei Dienste am selben Tag getrennt anzeigen (KC-CLUB-DP2-ZWEI-DIENSTE) · App + Server 3.59.0
 Fund Hansi 28.11.: „Ich habe am zweiten Aufbautag einen zweiten Dienst von 16 bis 18 Uhr eingegeben. In der Dienstplanung-Übersicht sieht das nach dem ganzen Tag aus. Das ist falsch.“
 - Ursache: beim Einlesen der DP2-Dienste wurden mehrere Dienste einer Person am selben Tag zu einem Block vom ersten Beginn bis zum letzten Ende zusammengezogen (03.12.: 9–12 + 16–18 → 9–18) – Übersicht, Druck, Besetzung und Stunden waren dadurch falsch.

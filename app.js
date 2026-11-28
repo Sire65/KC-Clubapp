@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.59.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.60.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -36635,6 +36635,8 @@ function dpdWunschZellen(w, S, zu) {
   return S.map((s, i) => { const c = w[i], t = DPD_ART[c] || "leer"; if (t === "unav") return [t + zu(i), "×"]; if (t === "leer" || (i && w[i - 1] === c)) return [t + zu(i), ""];
     let j = i; while (j < w.length && w[j] === c) j++; const a = S[i], b = S[i] + (j - i) / 2; return [t + " anf" + zu(i), `${dpdUhr(a)}–${dpdUhr(b)} · ${dpdStd(b - a)} h`]; });
 }
+// alle Dienst-Spannen einer Person an einem Tag (erste Zeile + Zusatzzeilen mit zusatz), nach Beginn sortiert
+const dpdSpannen = (t, p) => [p, ...(t.leute || []).filter((x) => x.zusatz && x !== p && (p.p ? x.p === p.p : x.n === p.n))].map((x) => x.s).filter(Boolean).sort((a, b) => a[0] - b[0]);
 function dpdTag(d, von, bis, ges = {}, art = "voll") { // Zeilen eines Tages: je Person, Bereitschaft, Bedarf/besetzt, Ampel; je Zeile 30 Zellen [Klasse, Text] und rechts die Stunden
   const S = dpdSlots(von, bis), zu = (i) => (d.bedarf[i] ? "" : " zu"), rows = [];
   if (art === "wunsch") {
@@ -36650,15 +36652,17 @@ function dpdTag(d, von, bis, ges = {}, art = "voll") { // Zeilen eines Tages: je
       cells: S.map((s, i) => ["sum" + zu(i), d.bedarf[i] || wu[i] ? `${d.bedarf[i]}/${wu[i]}` : ""]) });
     return { rows, fehl: 0, ueber: 0, bedarfStd, einpl: 0, wunschStd: d.leute.reduce((n, p) => n + dpdWunschStd(p), 0), regelStd: d.bedarf.filter(Boolean).length / 2 };
   }
-  for (const p of art === "plan" ? d.leute.filter((x) => x.s) : d.leute) {
-    const [a, b] = p.s || [null, null], cells = S.map((s, i) => {
+  // 3.60.0 KC-CLUB-DP2-ZWEI-DIENSTE-ZEILE (Hansi 28.11.: „Ich sehe zweite Zeit nicht??“): der 2. Dienst steht als zweiter Balken in derselben Zeile
+  for (const p of (art === "plan" ? d.leute.filter((x) => x.s) : d.leute).filter((x) => !x.zusatz)) {
+    const sp = dpdSpannen(d, p), std = sp.reduce((n, [x, y]) => n + y - x, 0), cells = S.map((s, i) => {
       const t = art === "plan" ? "leer" : DPD_ART[p.w[i]] || "leer"; let cl = t + zu(i), txt = "";
-      if (a !== null && s >= a && s < b) { cl += " dienst"; if (s === a) { cl += " anf"; txt = `${dpdUhr(a)}–${dpdUhr(b)} · ${dpdStd(b - a)} h`; } if (s + 0.5 === b) cl += " end"; }
+      const x = sp.find(([a, b]) => s >= a && s < b);
+      if (x) { const [a, b] = x; cl += " dienst"; if (s === a) { cl += " anf"; txt = `${dpdUhr(a)}–${dpdUhr(b)} · ${dpdStd(b - a)} h`; } if (s + 0.5 === b) cl += " end"; }
       else if (t === "unav") txt = "×";
       return [cl, txt]; });
     const nurGesperrt = [...p.w].every((c) => c === "u" || c === "-") && p.w.includes("u");
-    rows.push({ art: "p", name: p.n, sub: [p.zusatz ? "2. Dienst" : "", p.z, a !== null ? dpdStd(b - a) + " h" + (b - a > 6 ? " · ☕ 30 Min. Pause" : "") : nurGesperrt ? "gesperrt" : "nicht eingeplant"].filter(Boolean).join(" · "), cells, // 2.721.0: über 6 Std. Pausenhinweis dienst: a !== null ? [a, b] : null,
-      std: a !== null ? dpdStd(b - a) : "–", klein: "ges. " + dpdStd(ges[p.n] || 0) });
+    rows.push({ art: "p", name: p.n, sub: [p.z, sp.length > 1 ? `${sp.length} Dienste` : "", sp.length ? dpdStd(std) + " h" + (sp.some(([a, b]) => b - a > 6) ? " · ☕ 30 Min. Pause" : "") : nurGesperrt ? "gesperrt" : "nicht eingeplant"].filter(Boolean).join(" · "), cells, // 2.721.0: über 6 Std. Pausenhinweis
+      dienst: sp[0] || null, dienste: sp, std: sp.length ? dpdStd(std) : "–", klein: "ges. " + dpdStd(ges[p.n] || 0) });
   }
   for (const x of d.ber || []) rows.push({ art: "b", name: x.n, sub: "Bereitschaft · Vorschlag", dienst: x.s, std: dpdStd(x.s[1] - x.s[0]), klein: "Bereitsch.",
     cells: S.map((s, i) => (s >= x.s[0] && s < x.s[1] ? ["ber" + (s === x.s[0] ? " anf" : "") + zu(i), s === x.s[0] ? `${dpdUhr(x.s[0])}–${dpdUhr(x.s[1])}` : ""] : ["leer" + zu(i), ""])) });
@@ -36688,7 +36692,8 @@ function dpdTabelle(tage, von, teil, letzte, luft = false) { // luft (3.28.0): f
   const body = tage.map((t) => `<tbody class="dpd-tag">${t.rows.map((r, i) => {
     const tag = i ? "" : `<th class="tag" rowspan="${t.rows.length}"><b>${t.wt} ${t.dt}</b><span class="kind">${esc(t.name)}</span><span class="regel">${esc(t.regel)} Uhr</span><span class="zahl">${t.art === "Markttag" ? `Regelzeit ${dpdStd(t.regelStd)} Std.` : "aus Wunschplänen, keine Vorgabe"}</span><span class="zahl">Bedarf ${dpdStd(t.bedarfStd)} Std.</span>${t.wunschStd !== undefined ? `<span class="zahl">gewünscht ${dpdStd(t.wunschStd)} Std.</span>` : `<span class="zahl">eingeplant ${dpdStd(t.einpl)} Std.</span><span class="bil ${t.fehl ? "rot" : "gruen"}">● ${t.fehl ? "fehlt " + dpdStd(t.fehl) + " Std." : "richtig besetzt"}</span>${t.ueber ? `<span class="bil gelb">● ${dpdStd(t.ueber)} Std. zu viel</span>` : ""}`}</th>`;
     const zellen = idx.map((k, j) => { let [cl, txt] = r.cells[k];
-      if (j === 0 && r.dienst && !txt && teil[0] > r.dienst[0] && teil[0] < r.dienst[1]) txt = `${dpdUhr(r.dienst[0])}–${dpdUhr(r.dienst[1])}`; // läuft vom linken Blatt herüber
+      const lauf = j === 0 && !txt ? (r.dienste || (r.dienst ? [r.dienst] : [])).find((x) => teil[0] > x[0] && teil[0] < x[1]) : null;
+      if (lauf) txt = `${dpdUhr(lauf[0])}–${dpdUhr(lauf[1])}`; // läuft vom linken Blatt herüber
       return `<td class="${cl}${dpdHk(teil[j])}">${txt ? `<span>${esc(txt)}</span>` : ""}</td>`; }).join("");
     const std = rechts ? `<td class="std ${r.art}"><b>${esc(r.std)}</b><small>${esc(r.klein)}</small></td>` : "";
     return `<tr class="${r.art}${i ? "" : " erste"}${dpdZebra(t.rows, i) ? " zb" : ""}">${tag}<th class="wer ${r.art}">${esc(r.name)}<small>${esc(r.sub)}</small></th>${zellen}${std}</tr>`; }).join("")}</tbody>`)
@@ -36706,7 +36711,7 @@ function dpdUebersichtWunsch(tage, ges) { // 2.996.0 letztes Blatt des Wunschpla
 }
 function dpdUebersicht(tage, ges, gesBer) { // letztes Blatt: Stunden je Person über alle Tage, Bedarf und Ampel je Tag
   const namen = [...new Set(tage.flatMap((t) => t.leute.map((p) => p.n)))].sort((a, b) => (ges[b] || 0) - (ges[a] || 0) || a.localeCompare(b, "de"));
-  const tagStd = (t, n) => { const p = t.leute.find((x) => x.n === n); return p?.s ? p.s[1] - p.s[0] : null; };
+  const tagStd = (t, n) => { const ps = t.leute.filter((x) => x.n === n && x.s); return ps.length ? ps.reduce((a, p) => a + p.s[1] - p.s[0], 0) : null; };
   const summe = (t) => t.leute.reduce((s, p) => s + (p.s ? p.s[1] - p.s[0] : 0), 0);
   const amp = (t) => (t.fehl ? ["rot", "−" + dpdStd(t.fehl)] : t.ueber ? ["gelb", "+" + dpdStd(t.ueber)] : ["gruen", "✓"]);
   const alle = Object.values(ges).reduce((a, b) => a + b, 0), alleBer = Object.values(gesBer).reduce((a, b) => a + b, 0);
@@ -36823,7 +36828,7 @@ function dpdVorschlaege(d) {
     for (let i = 0; i < f.length;) {
       if (!f[i]) { i++; continue; } let j = i; while (j < f.length && f[j]) j++;
       const a = von + i / 2, b = von + j / 2, max = Math.max(...f.slice(i, j)), std = f.slice(i, j).reduce((p, q) => p + q, 0) / 2, ideen = [];
-      const angeboten = (p, i0, i1) => [...p.w.slice(i0, i1)].every((c) => "pai".includes(c));
+      const angeboten = (p, i0, i1) => [...(p.zusatz ? t.leute.find((x) => x.p === p.p && !x.zusatz)?.w || "" : p.w).slice(i0, i1)].every((c) => "pai".includes(c)) && i1 > i0;
       for (const p of t.leute) { if (!p.s) continue; const [s0, s1] = p.s, dauer = s1 - s0;
         if (Math.abs(s1 - a) < 1e-9) { const ext = Math.min(b - a, 2), ok = angeboten(p, i, i + ext * 2);
           ideen.push(`${ok ? "✅" : "❓"} ${vn(p.n)} ${dpdStd(ext)} Std. länger (bis ${dpdUhr(s1 + ext)}, dann ${dpdStd(dauer + ext)} Std.${dauer + ext > 8 ? " – über 8 Std.!" : ""})`); }
@@ -36875,13 +36880,13 @@ function dpdEinsatzBlatt(d) {
       out.push(`<i class="ah${zwei ? " zwei" : ""}"><span>${!(s % 1) || k === 0 ? `${Math.floor(s)} Uhr` : ""}</span><small>${zwei ? "<em>:00</em><em>:30</em>" : `<em>${s % 1 ? ":30" : ":00"}</em>`}</small></i>`); k += zwei ? 2 : 1; }
       return out.join(""); })();
     const zeile = (name, nr) => { // KC-CLUB-DP-PDF-ZEBRA: beide Zeilen einer Person gleich, jede zweite Person zb – je Tag (Seite) neu gezählt, erste weiß
-      const l = t.leute.find((y) => y.n === name), w = l ? l.w : "", segs = [], zb = nr % 2 === 1 ? " zb" : "";
+      const l = t.leute.find((y) => y.n === name && !y.zusatz) || t.leute.find((y) => y.n === name), w = l ? l.w : "", segs = [], zb = nr % 2 === 1 ? " zb" : "", sp = l ? dpdSpannen(t, l) : [];
       for (let k = i0; k < i1;) { const c = w[k]; let j = k; while (j < i1 && w[j] === c) j++; if (ART[c]) segs.push([c, k - i0, j - i0]); k = j; }
-      const wStd = [...w.slice(i0, i1)].filter((c) => c === "p").length / 2, dauer = l?.s ? l.s[1] - l.s[0] : 0;
+      const wStd = [...w.slice(i0, i1)].filter((c) => c === "p").length / 2, dauer = sp.reduce((a, [x, y]) => a + y - x, 0);
       const angaben = segs.length ? segs.map(([c, a, e]) => `<b class="seg ${ART[c]}" style="${pos(a, e)}">${e - a >= 3 ? `${ARTX[c]} ${kurz(v + a / 2)}–${kurz(v + e / 2)}` : ""}</b>`).join("") : '<span class="nix">keine Angabe</span>';
-      const balken = l?.s ? `<b class="bal ${zone(l.z)}" style="${pos(idx(l.s[0]), idx(l.s[1]))}">${kurz(l.s[0])}–${kurz(l.s[1])}${dauer > 6 ? " ☕" : ""}</b>` : "";
+      const balken = sp.map((x) => `<b class="bal ${zone(l.z)}" style="${pos(idx(x[0]), idx(x[1]))}">${kurz(x[0])}–${kurz(x[1])}${x[1] - x[0] > 6 ? " ☕" : ""}</b>`).join(""); // 3.60.0: mehrere Dienste = mehrere Balken
       return `<tr class="wz${l?.s ? "" : " frei"}${zb}"><td class="nm" rowspan="2">${esc(name)}<small>${esc(zusatz(l?.z))}</small></td><td class="zt art">Angaben</td><td class="gr">${dpeRl(n, v)}${angaben}</td><td class="st klein">W ${dpdStd(wStd)}</td></tr>
-        <tr class="sz${l?.s ? "" : " frei"}${zb}"><td class="zt">${l?.s ? `${uhr(l.s[0])}–${uhr(l.s[1])}` : "—"}</td><td class="gr">${dpeRl(n, v)}${balken}</td><td class="st">S ${l?.s ? dpdStd(dauer) : "0"}</td></tr>`;
+        <tr class="sz${l?.s ? "" : " frei"}${zb}"><td class="zt">${sp.length ? sp.map((x) => `${uhr(x[0])}–${uhr(x[1])}`).join("<br>") : "—"}</td><td class="gr">${dpeRl(n, v)}${balken}</td><td class="st">S ${sp.length ? dpdStd(dauer) : "0"}</td></tr>`;
     };
     const zahlen = (f) => `<div class="zahlen">${Array.from({ length: n }, (_, k) => f(k + i0)).join("")}</div>`;
     const ber = (t.ber || []).length ? t.ber.map((z) => `<tr class="ber"><td class="nm">☎ ${esc(z.n)}<small>Bereitschaft</small></td><td class="zt">${uhr(z.s[0])}–${uhr(z.s[1])}</td><td class="gr">${dpeRl(n, v)}<b class="bal bs" style="${pos(Math.max(0, idx(z.s[0])), Math.min(n, idx(z.s[1])))}">Bereitschaft ${kurz(z.s[0])}–${kurz(z.s[1])}</b></td><td class="st"></td></tr>`).join("")
