@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.60.0 – 2026-11-28 – 🌱 Samentütchen: sanfte Erinnerung (KC-CLUB-GARTEN-TUETE-ERINNERN)
+Hansi 28.11.2026 (Anne hatte ihr Tütchen nicht geöffnet): „Wenn das Tütchen nicht geöffnet wird, nach ein paar Tagen einen freundlichen Hinweis geben, dass im Kräutergarten noch ihr Samen fehlt – um später leckere Rezepte für ihre Kräuter zu bekommen. Aber nicht zu viele Infos, sonst nervt es.“
+- Neues Tütchen: Hinweis wie bisher, jetzt mit „Später“ – er gilt erst als gesehen, wenn er wirklich auf dem Bildschirm war (wer gleich in die Nachrichten geht, bekommt ihn am nächsten Tag).
+- Bisher kam er an jedem Tag wieder. Jetzt: noch nicht geöffnet → nach 3 Tagen einmal „🌱 In deinem Kräutergarten fehlt noch dein Samen – säe ihn aus, dann gibt es später leckere Rezepte für deine Kräuter.“, danach höchstens alle 7 Tage. Geöffnet → Ruhe.
+- Nur App (`teile/garten.js`, Merker je Gerät), kein Server, kein Push. Test `tests/garten-ernte.test.mjs` erweitert.
+
 ## 3.59.0 – 2026-11-28 – 🗓️ Zwei Dienste am selben Tag getrennt anzeigen (KC-CLUB-DP2-ZWEI-DIENSTE) · App + Server 3.59.0
 Fund Hansi 28.11.: „Ich habe am zweiten Aufbautag einen zweiten Dienst von 16 bis 18 Uhr eingegeben. In der Dienstplanung-Übersicht sieht das nach dem ganzen Tag aus. Das ist falsch.“
 - Ursache: beim Einlesen der DP2-Dienste wurden mehrere Dienste einer Person am selben Tag zu einem Block vom ersten Beginn bis zum letzten Ende zusammengezogen (03.12.: 9–12 + 16–18 → 9–18) – Übersicht, Druck, Besetzung und Stunden waren dadurch falsch.

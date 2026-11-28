@@ -7,10 +7,10 @@ const gt = fs.readFileSync(new URL("../teile/garten.js", import.meta.url), "utf8
 // garten.js mit kleinen Stellvertretern ausführen (keine Seite, kein Netz)
 const speicher = {}, hinweise = [], blaetter = [];
 const umgebung = {
-  localStorage: { getItem: (k) => speicher[k] ?? null, setItem: (k, v) => { speicher[k] = String(v); } },
+  localStorage: { getItem: (k) => speicher[k] ?? null, setItem: (k, v) => { speicher[k] = String(v); }, removeItem: (k) => { delete speicher[k]; } },
   esc: (t) => String(t), heuteIso: () => "2026-11-15", blattAuf: (id, html) => blaetter.push([id, html]), document: { getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } },
 };
-const G = new Function(...Object.keys(umgebung), gt + `; return { GT_ARTEN, GT_REZEPTE, GT_REZEPT_ALLE, GT_KRAEUTER_ALLE, GT_REIF_MERK, gtLage, gtSvg, gtReifeHinweis, gtRezept, gtRezeptAuswahl, gartenReif, set gtHinweis(f) { gtHinweis = f; } };`)(...Object.values(umgebung));
+const G = new Function(...Object.keys(umgebung), gt + `; return { GT_ARTEN, GT_REZEPTE, GT_REZEPT_ALLE, GT_KRAEUTER_ALLE, GT_REIF_MERK, gtLage, gtSvg, gtReifeHinweis, gtTuetenHinweis, GT_TUETE_MERK, gtRezept, gtRezeptAuswahl, gartenReif, set gtHinweis(f) { gtHinweis = f; } };`)(...Object.values(umgebung));
 G.gtHinweis = (text, knopf, fn, versuch, gezeigt) => { hinweise.push({ text, knopf, fn }); gezeigt && gezeigt(); };
 // 1) Sechs Kräuter, je ein Rezept mit Zutaten und Schritten; Blumen, Sträucher, Bäume ohne Rezept
 const kraeuter = G.GT_ARTEN.filter((a) => a.gruppe === "kraeuter").map((a) => a.id);
@@ -45,7 +45,7 @@ assert.equal(G.gtReifeHinweis(g2), false, "Sammelhinweis nur einmal");
 assert.equal(G.gtReifeHinweis({ automatik: true, pflanzen: [pfl("x1", "mohn", 40), pfl("x2", "apfel", 90)] }), false, "Blumen und Bäume lösen keinen Kräuterhinweis aus");
 // 5) Einbau: Knopf an reifer Pflanze, Reife vor Tütchen- und Pflegehinweisen, Start ohne Abfrage, kein Push
 assert.ok(/l\.stufe === 4 && GT_REZEPTE\[p\.art\] \? `<button[^`]*gtRezept\('\$\{esc\(p\.art\)\}'\)">📖 Rezept ansehen<\/button>`/.test(gt), "Rezept-Knopf an der reifen Pflanze");
-assert.ok(gt.indexOf("if (gtReifeHinweis(g, lagen)) return;") < gt.indexOf("if (g.offen > 0) return gtHinweis("), "Reife hat Vorrang");
+assert.ok(gt.indexOf("if (gtReifeHinweis(g, lagen)) return;") < gt.indexOf("const tuete = gtTuetenHinweis(g);"), "Reife hat Vorrang");
 assert.ok(/async function gartenReif\(\) \{ const c = gtAusSpeicher\(\);/.test(gt) && !/api\(/.test(gt.match(/async function gartenReif[^\n]*/)[0]), "gartenReif ohne Abfrage");
 assert.ok(!/senden\(|webpush|Notification\(/i.test(gt), "kein Push");
 assert.ok(!/Deine \$\{l\.a\.t\}/.test(gt), "kein falsches „Deine Basilikum“ mehr");
@@ -58,4 +58,14 @@ assert.equal(G.gtReifeHinweis({ automatik: true, pflanzen: [pfl("b9", "basilikum
 assert.ok(hinweise.at(-1).text.startsWith("🧺 ") && hinweise.at(-1).text.includes("bereit für die Küche")); hinweise.at(-1).fn();
 assert.ok(!blaetter.at(-1)[1].includes("Grüne Kräutersoße"), "1 Kraut → keine Grüne Soße");
 G.gtRezept(G.GT_KRAEUTER_ALLE); assert.ok(blaetter.at(-1)[1].includes("Grüne Kräutersoße") && blaetter.at(-1)[1].includes("Schmand"));
+// 7) KC-CLUB-GARTEN-TUETE-ERINNERN: neues Tütchen → Hinweis; zu → nach 3 Tagen erinnern, dann höchstens alle 7 Tage; geöffnet → nichts mehr
+const gx = { tage: 15, offen: 1, pflanzen: [] }, merk = (x) => { speicher[G.GT_TUETE_MERK] = JSON.stringify(x); };
+delete speicher[G.GT_TUETE_MERK];
+let h = G.gtTuetenHinweis(gx, "2026-11-28"); assert.ok(h.text.startsWith("🎁 Du bist jetzt 15 Tage dabei") && h.merk.mal === 0, "erstes Mal");
+assert.equal(speicher[G.GT_TUETE_MERK], undefined, "gilt erst als gezeigt, wenn er zu sehen war"); merk(h.merk);
+assert.equal(G.gtTuetenHinweis(gx, "2026-11-29"), null, "nächster Tag: nichts"); assert.equal(G.gtTuetenHinweis(gx, "2026-11-30"), null);
+h = G.gtTuetenHinweis(gx, "2026-12-01"); assert.equal(h.text, "🌱 In deinem Kräutergarten fehlt noch dein Samen – säe ihn aus, dann gibt es später leckere Rezepte für deine Kräuter."); merk(h.merk);
+assert.equal(G.gtTuetenHinweis(gx, "2026-12-07"), null, "danach höchstens alle 7 Tage"); h = G.gtTuetenHinweis(gx, "2026-12-08"); assert.ok(h && h.merk.mal === 2); merk(h.merk);
+h = G.gtTuetenHinweis({ ...gx, offen: 2, tage: 25 }, "2026-12-09"); assert.ok(h.text.includes("2 Samentütchen") && h.merk.mal === 0, "neues Tütchen → gleich melden");
+assert.equal(G.gtTuetenHinweis({ ...gx, offen: 0 }, "2026-12-10"), null); assert.equal(speicher[G.GT_TUETE_MERK], undefined, "geöffnet → Merker weg");
 console.log("garten-ernte: ok");

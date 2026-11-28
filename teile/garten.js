@@ -32,6 +32,9 @@ const GT_ARTEN = [ // Registry (gleich halten mit GARTEN_ARTEN im Server): neue 
 const GT_GRUPPEN = [["blumen", "🌸 Blumen"], ["kraeuter", "🌿 Kräuter"], ["straeucher", "🫐 Sträucher"], ["baeume", "🌳 Bäume"]];
 const GT_STUFEN = ["Keimling", "kleine Pflanze", "halb gewachsen", "fast fertig"];
 const GT_WASSER_TAGE = 3, GT_DUENGER_TAGE = 21, GT_CACHE = "kc_club_garten", GT_STUFE_MERK = "kc_club_garten_stufen", GT_REIF_MERK = "kc_club_garten_reif";
+// KC-CLUB-GARTEN-TUETE-ERINNERN (Wunsch Hansi 28.11.2026 „wenn das Tütchen nicht geöffnet wird, nach ein paar Tagen ein freundlicher Hinweis … aber nicht zu viel, sonst nervt es“):
+// neues Tütchen → Hinweis (zählt erst, wenn er wirklich zu sehen war); noch zu → nach 3 Tagen einmal erinnern, danach höchstens alle 7 Tage.
+const GT_TUETE_MERK = "kc_club_garten_tuete", GT_TUETE_ERST = 3, GT_TUETE_DANN = 7;
 // KC-CLUB-GARTEN-ERNTE: ein festes Rezept je Kraut (Vorlagen docs/KRAEUTERGARTEN_REZEPTE.md) – liegt in der App, keine Datenbank, keine Abfrage
 const GT_REZEPTE = {
   basilikum: { t: "Basilikum-Pinienkern-Pesto", lust: "ein frisches Basilikum-Pesto", fuer: "Für 2 Portionen Pasta",
@@ -161,10 +164,22 @@ async function gartenTag() {
   try { localStorage.setItem(GT_STUFE_MERK, JSON.stringify(neu)); } catch {}
   const gewachsen = lagen.find(([p, l]) => alt[p.id] !== undefined && l.stufe > alt[p.id]), durst = lagen.find(([, l]) => l.durst), gedueng = lagen.find(([, l]) => l.autoGeduengt);
   if (gtReifeHinweis(g, lagen)) return; // KC-CLUB-GARTEN-ERNTE: Reife hat Vorrang
-  if (g.offen > 0) return gtHinweis(`🎁 ${g.tage >= 7 ? `Du bist jetzt ${g.tage} Tage dabei` : "Danke fürs Mitmachen"} – dafür gibt es ${g.offen === 1 ? "ein Samentütchen" : g.offen + " Samentütchen"}. Öffnen?`, "🎁 Öffnen", () => gartenStart(true));
+  const tuete = gtTuetenHinweis(g); // KC-CLUB-GARTEN-TUETE-ERINNERN
+  if (tuete) return gtHinweis(tuete.text, "🎁 Öffnen", () => gartenStart(true), 0, () => { try { localStorage.setItem(GT_TUETE_MERK, JSON.stringify(tuete.merk)); } catch {} });
   if (gewachsen) { const [p, l] = gewachsen; return gtHinweis(`${l.a.sym} ${l.a.dein} ${l.a.t} ${l.stufe === 4 ? l.a.fertig : "ist gewachsen – jetzt " + l.text}. Möchtest du nachsehen?`, "🌱 Ansehen", () => gartenStart()); }
   if (durst) { const [, l] = durst; return gtHinweis(`💧 ${l.a.dein} ${l.a.t} hat Durst.`, "💧 Gießen", () => gartenStart()); }
   if (gedueng) { const [, l] = gedueng; return gtHinweis(`${l.a.sym} ${l.a.dein} ${l.a.t} wurde heute gedüngt. Möchtest du nachsehen?`, "🌱 Ansehen", () => gartenStart()); }
+}
+// Tütchen-Hinweis fällig? null = heute nicht (schon gesehen, Erinnerung noch nicht dran, nichts offen). Merker je Gerät: { offen, am, mal }.
+function gtTuetenHinweis(g, heute = heuteIso()) {
+  let m = null; try { m = JSON.parse(localStorage.getItem(GT_TUETE_MERK) || "null"); } catch {}
+  if (!(g.offen > 0)) { if (m) try { localStorage.removeItem(GT_TUETE_MERK); } catch {} return null; }
+  const neu = !m || !m.am || g.offen > (Number(m.offen) || 0);
+  if (neu) return { text: `🎁 ${g.tage >= 7 ? `Du bist jetzt ${g.tage} Tage dabei` : "Danke fürs Mitmachen"} – dafür gibt es ${g.offen === 1 ? "ein Samentütchen" : g.offen + " Samentütchen"}. Öffnen?`, merk: { offen: g.offen, am: heute, mal: 0 } };
+  const tage = Math.round((Date.parse(heute) - Date.parse(m.am)) / 864e5), mal = Number(m.mal) || 0;
+  if (tage < (mal === 0 ? GT_TUETE_ERST : GT_TUETE_DANN)) return null;
+  return { text: `🌱 In deinem Kräutergarten ${g.offen === 1 ? "fehlt noch dein Samen – säe ihn" : `warten noch ${g.offen} Samentütchen – säe sie`} aus, dann gibt es später leckere Rezepte für deine Kräuter.`,
+    merk: { offen: g.offen, am: heute, mal: mal + 1 } };
 }
 function gtHinweis(text, knopf, fn, versuch = 0, gezeigt = null) {
   // nie über ein offenes Fenster: dann bis zu 10 × alle 6 s nochmal schauen (z. B. nach dem Film-Hinweis beim Start), sonst entfällt er heute
