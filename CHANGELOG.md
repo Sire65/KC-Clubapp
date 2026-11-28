@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.59.0 – 2026-11-28 – 🗓️ Zwei Dienste am selben Tag getrennt anzeigen (KC-CLUB-DP2-ZWEI-DIENSTE) · App + Server 3.59.0
+Fund Hansi 28.11.: „Ich habe am zweiten Aufbautag einen zweiten Dienst von 16 bis 18 Uhr eingegeben. In der Dienstplanung-Übersicht sieht das nach dem ganzen Tag aus. Das ist falsch.“
+- Ursache: beim Einlesen der DP2-Dienste wurden mehrere Dienste einer Person am selben Tag zu einem Block vom ersten Beginn bis zum letzten Ende zusammengezogen (03.12.: 9–12 + 16–18 → 9–18) – Übersicht, Druck, Besetzung und Stunden waren dadurch falsch.
+- Jetzt bleibt jeder Dienst einzeln: weitere Dienste stehen als eigene Zeile („2. Dienst“); Besetzung, Lücken und Stunden zählen richtig. Einzelplan zeigt „09:00–12:00 Uhr + 16:00–18:00 Uhr“.
+- Morgen-Nachricht und Änderungs-Nachricht nennen alle Dienste des Tages („Dienst von 09:00 – 12:00 Uhr und von 16:00 – 18:00 Uhr“).
+- Rückweg: App 3.58.0 / Server 3.57.0.
+
 ## 3.58.0 – 2026-11-28 – 📋 Kopiertes Foto im Chat einfügen (KC-CLUB-EINFUEGEN-FOTO) · nur App
 Wunsch Hansi 28.11.: „In einem anderen Programm markiert man einen Text oder Foto, klickt auf Kopieren, dann in der Club-App im Chat-Schreibfenster einen Moment reintippen, dann erscheint Einfügen und ich kann Text oder Foto direkt einfügen.“
 - Text: ging schon (lange drücken → Einfügen; WhatsApp-Text wird aufbereitet).

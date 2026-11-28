@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.58.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.59.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -21495,12 +21495,12 @@ async function epBauen() {
     const zellen = Array.from({ length: n }, (_, i) => {
       const u = von + i / 2; let c = EP_ART[t.w[i]] || "";
       if (t.ber && u >= t.ber[0] && u < t.ber[1]) c = "ber";
-      if (t.s && u >= t.s[0] && u < t.s[1]) c = "dienst";
+      if ((t.ss || (t.s ? [t.s] : [])).some((x) => u >= x[0] && u < x[1])) c = "dienst"; // 3.59.0: mehrere Dienste am Tag
       if (u < ra || u >= rb) c = "zu";
       return `<td class="z ${c}${i % 2 ? "" : " h"}"></td>`;
     }).join("");
     let zeit = "frei", std = "", bem = "";
-    if (t.s) { tage++; zeit = `<b>${epUhr(t.s[0])}–${epUhr(t.s[1])} Uhr</b>`; std = String(+(t.s[1] - t.s[0]).toFixed(1)).replace(".", ","); bem = esc(t.z || ""); }
+    if (t.s) { const ss = t.ss || [t.s]; tage++; zeit = ss.map((x) => `<b>${epUhr(x[0])}–${epUhr(x[1])} Uhr</b>`).join(" + "); std = String(+ss.reduce((a, x) => a + x[1] - x[0], 0).toFixed(1)).replace(".", ","); bem = esc(t.z || ""); } // 3.59.0
     else if (t.ber) { bers++; zeit = `Bereitschaft ${epUhr(t.ber[0])}–${epUhr(t.ber[1])}`; std = "–"; bem = "📞 nur auf Anruf"; }
     else if (/^u+$/.test(t.w.slice(Math.round((ra - von) * 2), Math.round((rb - von) * 2)))) bem = "Sperrzeit";
     return `<tr class="${[0, 6].includes(x.getDay()) ? "we" : ""}"><td class="tag">${EP_WT[x.getDay()]} ${String(x.getDate()).padStart(2, "0")}.${String(x.getMonth() + 1).padStart(2, "0")}.</td>
@@ -36657,7 +36657,7 @@ function dpdTag(d, von, bis, ges = {}, art = "voll") { // Zeilen eines Tages: je
       else if (t === "unav") txt = "×";
       return [cl, txt]; });
     const nurGesperrt = [...p.w].every((c) => c === "u" || c === "-") && p.w.includes("u");
-    rows.push({ art: "p", name: p.n, sub: [p.z, a !== null ? dpdStd(b - a) + " h" + (b - a > 6 ? " · ☕ 30 Min. Pause" : "") : nurGesperrt ? "gesperrt" : "nicht eingeplant"].filter(Boolean).join(" · "), cells, // 2.721.0: über 6 Std. Pausenhinweis dienst: a !== null ? [a, b] : null,
+    rows.push({ art: "p", name: p.n, sub: [p.zusatz ? "2. Dienst" : "", p.z, a !== null ? dpdStd(b - a) + " h" + (b - a > 6 ? " · ☕ 30 Min. Pause" : "") : nurGesperrt ? "gesperrt" : "nicht eingeplant"].filter(Boolean).join(" · "), cells, // 2.721.0: über 6 Std. Pausenhinweis dienst: a !== null ? [a, b] : null,
       std: a !== null ? dpdStd(b - a) : "–", klein: "ges. " + dpdStd(ges[p.n] || 0) });
   }
   for (const x of d.ber || []) rows.push({ art: "b", name: x.n, sub: "Bereitschaft · Vorschlag", dienst: x.s, std: dpdStd(x.s[1] - x.s[0]), klein: "Bereitsch.",

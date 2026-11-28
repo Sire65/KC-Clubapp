@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.57.0";
+const SERVER_VERSION = "3.59.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6171,17 +6171,21 @@ const dp2Std = (t: unknown) => { const [h, m] = String(t || "").split(":").map(N
 const dp2Zone = (r: any) => (/^vorne$/i.test(String(r.area || "")) || r.zone === "front" ? "vorne" : /^hinten$/i.test(String(r.area || "")) || r.zone === "back" ? "hinten" : "vorne+hinten");
 // Gerüst (freigegebener Club-Stand, darf fehlen) + DP2-Zeilen → Plan im gewohnten Format (tage[].leute[] mit n, p, s, w, z; besetzt/fehlt neu gezählt)
 function dpPlanAusDp2(basis: any, zeilen: any[], namen: Map<string, string>) {
-  const je = new Map<string, Map<string, { s: number[]; z: string }>>();
-  for (const r of zeilen) {
+  // 3.59.0 KC-CLUB-DP2-ZWEI-DIENSTE (Fund Hansi 28.11.: „zweiter Dienst am 03.12. von 16 bis 18 – in der Übersicht sieht das nach dem ganzen Tag aus“):
+  // mehrere Dienste einer Person am selben Tag bleiben getrennt (vorher zu einem Block vom ersten Beginn bis zum letzten Ende zusammengezogen)
+  const je: any = new Map(); // Tag → Person → { s, z, mehr: [{ s, z }] }
+  for (const r of [...zeilen].sort((a: any, b: any) => String(a.start_time).localeCompare(String(b.start_time)))) {
     const d = String(r.work_date), m = je.get(d) ?? new Map(); je.set(d, m);
     const s = [dp2Std(r.start_time), dp2Std(r.end_time)]; if (s[1] <= s[0]) s[1] += 24;
-    const alt = m.get(r.person_id); if (alt) alt.s = [Math.min(alt.s[0], s[0]), Math.max(alt.s[1], s[1])]; else m.set(r.person_id, { s, z: dp2Zone(r) });
+    const alt = m.get(r.person_id); if (alt) alt.mehr.push({ s, z: dp2Zone(r) }); else m.set(r.person_id, { s, z: dp2Zone(r), mehr: [] });
   }
   const von = Number(basis?.von ?? 8), tb: any[] = Array.isArray(basis?.tage) ? basis.tage : [];
   const tage = [...new Set([...tb.map((t) => String(t.d)), ...je.keys()])].sort().map((d) => {
     const t0: any = tb.find((t) => String(t.d) === d) ?? { d, art: "", bedarf: [], ber: [], leute: [] }, dp = je.get(d) ?? new Map();
     const leute: any[] = (Array.isArray(t0.leute) ? t0.leute : []).map((l: any) => { const x = l.p ? dp.get(l.p) : null; return { ...l, s: x ? x.s : null, ...(x ? { z: x.z } : {}) }; });
     for (const [pid, x] of dp) if (!leute.some((l) => l.p === pid)) leute.push({ n: namen.get(pid) || pid, p: pid, s: x.s, w: "", z: x.z });
+    // weitere Dienste derselben Person an dem Tag: eigene Zeile (ohne Wünsche – die stehen schon in der ersten), gekennzeichnet mit zusatz
+    for (const [pid, x] of dp) for (const y of x.mehr) { const l0 = leute.find((l) => l.p === pid); leute.push({ n: l0?.n || namen.get(pid) || pid, p: pid, s: y.s, w: "", z: y.z, zusatz: 1 }); }
     const bedarf: number[] = Array.isArray(t0.bedarf) ? t0.bedarf : [];
     const besetzt = bedarf.map((_, i) => { const a = von + i / 2; return leute.filter((l) => l.s && l.s[0] <= a && l.s[1] >= a + 0.5).length; });
     return { ...t0, leute, besetzt, fehlt: bedarf.map((b, i) => Math.max(0, Number(b || 0) - besetzt[i])) };
@@ -13763,11 +13767,12 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const km = Number.isFinite(Number(pk.anfahrtKm)) ? Number(pk.anfahrtKm) : (anfahrt(pe?.postal_code, pe?.city)?.fahrt ?? null);
         const tage = (w.tage as any[]).map((t: any) => {
           const b: number[] = Array.isArray(t.bedarf) ? t.bedarf : [], an = b.findIndex((x) => x > 0), ab = b.length - 1 - [...b].reverse().findIndex((x) => x > 0);
-          const ich2 = (t.leute || []).find((l: any) => l.n === name), ber = (t.ber || []).find((x: any) => x.n === name);
-          return { d: t.d, art: t.art, rz: an >= 0 ? [von + an / 2, von + (ab + 1) / 2] : null, w: ich2?.w || "", s: ich2?.s || null, z: ich2?.z || "", ber: ber?.s || null };
+          const meine = (t.leute || []).filter((l: any) => l.n === name), ich2 = meine.find((l: any) => !l.zusatz) || meine[0], ber = (t.ber || []).find((x: any) => x.n === name);
+          const ss = meine.map((l: any) => l.s).filter((x: any) => Array.isArray(x)).sort((a: any, b: any) => a[0] - b[0]); // 3.59.0: alle Dienste des Tages
+          return { d: t.d, art: t.art, rz: an >= 0 ? [von + an / 2, von + (ab + 1) / 2] : null, w: ich2?.w || "", s: ss[0] || null, ...(ss.length > 1 ? { ss } : {}), z: ich2?.z || "", ber: ber?.s || null };
         });
         const { data: dst } = await db.from("kc_dp_plan_published").select("updated_at").eq("org_id", ORG).order("updated_at", { ascending: false }).limit(1);
-        const stundenDp2 = tage.reduce((n: number, t: any) => n + (Array.isArray(t.s) ? t.s[1] - t.s[0] : 0), 0);
+        const stundenDp2 = tage.reduce((n: number, t: any) => n + (t.ss || (Array.isArray(t.s) ? [t.s] : [])).reduce((a: number, x: number[]) => a + x[1] - x[0], 0), 0);
         return json({ name, titel: w.titel || "Dienstplan", stand: dst?.[0]?.updated_at || w.stand || plan.geaendert_am, von, bis: Number(w.bis) || 23, tage, stunden: stundenDp2,
           maxDienst: Number.isFinite(Number(pk.maxDienst)) ? Number(pk.maxDienst) : null, maxGesamt: Number.isFinite(Number(pk.maxGesamt)) ? Number(pk.maxGesamt) : null,
           km: km == null ? null : Math.round(km), bereitschaft: wi?.standby_general === true && pk.keineBereitschaft !== true && pk.aus !== true,

@@ -17,8 +17,9 @@ export function dpgPlan(plan) {
   for (const t of Array.isArray(plan?.tage) ? plan.tage : []) {
     const d = String(t?.d || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
     const tag = aus.get(d) ?? new Map(); aus.set(d, tag);
-    const eintrag = (x) => { const e = tag.get(x.p) ?? { name: String(x.n || ""), dienst: null, ber: null }; tag.set(x.p, e); return e; };
-    for (const l of Array.isArray(t.leute) ? t.leute : []) { const s = spanne(l?.s); if (s && gueltig(l?.p)) eintrag(l).dienst = s; }
+    const eintrag = (x) => { const e = tag.get(x.p) ?? { name: String(x.n || ""), dienst: null, dienste: [], ber: null }; tag.set(x.p, e); return e; };
+    // 3.59.0: mehrere Dienste am Tag (zweite Zeile mit zusatz) – alle behalten, dienst = der erste
+    for (const l of Array.isArray(t.leute) ? t.leute : []) { const s = spanne(l?.s); if (s && gueltig(l?.p)) { const e = eintrag(l); e.dienste.push(s); e.dienste.sort((a, b) => a[0] - b[0]); e.dienst = e.dienste[0]; } }
     for (const b of Array.isArray(t.ber) ? t.ber : []) { const s = spanne(b?.s); if (s && gueltig(b?.p)) eintrag(b).ber = s; }
   }
   return aus;
@@ -29,7 +30,8 @@ export function dpgHeute(plan, tag) { return dpgPlan(plan).get(String(tag)) ?? n
 // „Hallo Manfred, heute hast du Dienst von 17:00 – 23:00 Uhr. Wir wünschen dir einen angenehmen Dienst in der Weihnachtsmarkthütte. Liebe Grüße“
 export function dpgMorgenText(vorname, e, ohneKasse = false) { // ohneKasse (3.29.0): Aufbau/Nachbereitung – Hinweis aufs Stempeln in der App
   const teile = [];
-  if (e.dienst) teile.push(`Dienst von ${dpgZeit(e.dienst)}`);
+  const ds = e.dienste?.length ? e.dienste : e.dienst ? [e.dienst] : [];
+  if (ds.length) teile.push(`Dienst ${ds.map((x) => `von ${dpgZeit(x)}`).join(" und ")}`);
   if (e.ber) teile.push(`Bereitschaft von ${dpgZeit(e.ber)}`);
   const wunsch = e.dienst ? "Wir wünschen dir einen angenehmen Dienst in der Weihnachtsmarkthütte." : "Wir melden uns, falls wir dich brauchen.";
   const kurz = `Heute ${teile.join(" und ")}`;
@@ -39,23 +41,25 @@ export function dpgMorgenText(vorname, e, ohneKasse = false) { // ohneKasse (3.2
 
 // Änderungen je Person ab einem Tag (einschließlich): alter → neuer freigegebener Plan. Ergebnis: Map pid → { name, tage: [{ d, alt, neu }] }
 const gleich = (a, b) => (!a && !b) || (!!a && !!b && a[0] === b[0] && a[1] === b[1]);
+const alleDienste = (x) => (x?.dienste?.length ? x.dienste : x?.dienst ? [x.dienst] : []);
+const gleichListe = (a, b) => a.length === b.length && a.every((x, i) => gleich(x, b[i]));
 export function dpgAenderungen(altPlan, neuPlan, abTag) {
   const alt = dpgPlan(altPlan), neu = dpgPlan(neuPlan), aus = new Map(), ab = String(abTag || "");
   const tage = [...new Set([...alt.keys(), ...neu.keys()])].filter((d) => d >= ab).sort();
   for (const d of tage) {
     const a = alt.get(d) ?? new Map(), n = neu.get(d) ?? new Map();
     for (const pid of new Set([...a.keys(), ...n.keys()])) {
-      const x = a.get(pid) ?? { dienst: null, ber: null }, y = n.get(pid) ?? { dienst: null, ber: null };
-      if (gleich(x.dienst, y.dienst) && gleich(x.ber, y.ber)) continue;
+      const x = a.get(pid) ?? { dienst: null, dienste: [], ber: null }, y = n.get(pid) ?? { dienst: null, dienste: [], ber: null };
+      if (gleichListe(alleDienste(x), alleDienste(y)) && gleich(x.ber, y.ber)) continue;
       const p = aus.get(pid) ?? { name: (n.get(pid) ?? a.get(pid))?.name || "", tage: [] };
-      p.tage.push({ d, alt: { dienst: x.dienst, ber: x.ber }, neu: { dienst: y.dienst, ber: y.ber } }); aus.set(pid, p);
+      p.tage.push({ d, alt: { dienst: x.dienst, dienste: alleDienste(x), ber: x.ber }, neu: { dienst: y.dienst, dienste: alleDienste(y), ber: y.ber } }); aus.set(pid, p);
     }
   }
   return aus;
 }
 // „Hallo Manfred, dein Dienstplan hat sich geändert: …“ – je geändertem Tag die neue Zeit (und was vorher galt)
 export function dpgAenderungText(vorname, tage) {
-  const was = (z) => [z.dienst ? `Dienst ${dpgZeit(z.dienst)}` : "", z.ber ? `Bereitschaft ${dpgZeit(z.ber)}` : ""].filter(Boolean).join(" und ");
+  const was = (z) => [alleDienste(z).length ? `Dienst ${alleDienste(z).map(dpgZeit).join(" und ")}` : "", z.ber ? `Bereitschaft ${dpgZeit(z.ber)}` : ""].filter(Boolean).join(" und ");
   const zeilen = tage.map((t) => { const jetzt = was(t.neu), vorher = was(t.alt);
     return `🗓️ ${dpgTag(t.d)}: ${jetzt ? `jetzt ${jetzt}` : "kein Dienst mehr"}${vorher ? ` (vorher ${vorher})` : " (neu)"}`; });
   const kurz = tage.length === 1 ? zeilen[0].replace(/^🗓️ /, "") : `${tage.length} Tage geändert – ${zeilen[0].replace(/^🗓️ /, "")} …`;

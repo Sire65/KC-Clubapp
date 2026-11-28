@@ -13978,3 +13978,6 @@ assert.ok(/const HM_WAS = \["Mischung gemacht"\]/.test(lies("teile/stundenkonto.
 // 3.58.0 KC-CLUB-EINFUEGEN-FOTO (Hansi 28.11.: kopiertes Foto im Chat einfügen)
 assert.ok(/function clipFotosAnhaengen\(dateien\)/.test(programm) && /dateienGewaehlt\(\{ files: bilder, value: "" \}\)/.test(programm) && /if \(dat\.length && !\(e\.clipboardData\.getData\("text\/plain"\) \|\| ""\)\.trim\(\)\) \{ e\.preventDefault\(\); clipFotosAnhaengen\(dat\); return; \}/.test(programm)
   && /onclick="clipEinfuegen\(\)">📋 Kopiertes einfügen \(Foto oder Text\)<\/button>/.test(seite), "Kopiertes Foto wird als Anlage eingefügt, nichts wird von selbst gesendet");
+// 3.59.0 KC-CLUB-DP2-ZWEI-DIENSTE (Fund Hansi 28.11.): mehrere DP2-Dienste am Tag nicht zu einem Block zusammenziehen
+assert.ok(/const alt = m\.get\(r\.person_id\); if \(alt\) alt\.mehr\.push\(\{ s, z: dp2Zone\(r\) \}\);/.test(server) && !/alt\.s = \[Math\.min\(alt\.s\[0\], s\[0\]\), Math\.max\(alt\.s\[1\], s\[1\]\)\]/.test(server)
+  && /leute\.push\(\{ n: l0\?\.n \|\| namen\.get\(pid\) \|\| pid, p: pid, s: y\.s, w: "", z: y\.z, zusatz: 1 \}\)/.test(server) && /p\.zusatz \? "2\. Dienst" : ""/.test(programm), "zwei Dienste am Tag bleiben getrennt");

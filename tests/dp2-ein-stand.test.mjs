@@ -39,3 +39,14 @@ assert.ok(/const w: any = await dp2Plan\(plan\.wert\)/.test(ep) && /stunden: stu
 assert.ok(/Die Dienstzeiten kommen immer aus DP2/.test(app), "Hinweis in der App");
 assert.ok(lies(".github/workflows/tests.yml").includes("node tests/dp2-ein-stand.test.mjs"), "läuft in der CI");
 console.log("dp2-ein-stand: ok");
+
+// 3.59.0 KC-CLUB-DP2-ZWEI-DIENSTE: zwei Dienste derselben Person am Tag bleiben getrennt (Fund Hansi 28.11.: 9–12 + 16–18 wurde 9–18)
+{
+  const z2 = [{ person_id: "KC-P-H", work_date: "2026-12-03", start_time: "16:00:00", end_time: "18:00:00", area: "Vor-/Nachbereitung", zone: "neutral" },
+    { person_id: "KC-P-H", work_date: "2026-12-03", start_time: "09:00:00", end_time: "12:00:00", area: "Vorbereitung", zone: "neutral" }];
+  const b2 = { von: 8, tage: [{ d: "2026-12-03", art: "Aufbau", bedarf: Array(30).fill(1), ber: [], leute: [{ n: "Hans H", p: "KC-P-H", s: [9, 18], w: "pppp" }] }] };
+  const t3 = dpPlanAusDp2(b2, z2, new Map()).tage[0], hs = t3.leute.filter((l) => l.p === "KC-P-H");
+  assert.equal(hs.length, 2, "zwei Zeilen"); assert.deepEqual(hs[0].s, [9, 12]); assert.deepEqual(hs[1].s, [16, 18]); assert.equal(hs[1].zusatz, 1); assert.equal(hs[1].w, "", "Wünsche nur in der ersten Zeile");
+  assert.equal(t3.besetzt[(13 - 8) * 2], 0, "13 Uhr nicht besetzt"); assert.equal(t3.besetzt[(16 - 8) * 2], 1, "16 Uhr besetzt");
+  console.log("OK – zwei Dienste am selben Tag getrennt");
+}
