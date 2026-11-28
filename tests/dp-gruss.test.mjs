@@ -51,3 +51,14 @@ console.log("OK – Dienst-Nachrichten aus dem freigegebenen Sollplan (Morgengru
 assert.ok(dpgMorgenText("Hans", { dienst: [9, 13], ber: null }, true).text.includes("Heute gibt es keine Kasse: Bitte melde dich in der Club-App zum Dienst an und ab"));
 assert.ok(!dpgMorgenText("Hans", { dienst: [9, 13], ber: null }).text.includes("keine Kasse") && !dpgMorgenText("Ruth", { dienst: null, ber: [13, 17] }, true).text.includes("keine Kasse"));
 console.log("OK – Hinweis an Tagen ohne Kasse");
+// 3.59.0 KC-CLUB-DP2-ZWEI-DIENSTE: zwei Dienste am selben Tag
+{
+  const p2 = { tage: [{ d: "2026-12-03", leute: [{ n: "Hans", p: "KC-P-002", s: [9, 12] }, { n: "Hans", p: "KC-P-002", s: [16, 18], zusatz: 1 }], ber: [] }] };
+  const e2 = dpgHeute(p2, "2026-12-03").get("KC-P-002");
+  assert.deepEqual(e2.dienste, [[9, 12], [16, 18]]);
+  assert.ok(dpgMorgenText("Hans", e2).text.includes("heute hast du Dienst von 09:00 – 12:00 Uhr und von 16:00 – 18:00 Uhr."));
+  const a1 = { tage: [{ d: "2026-12-03", leute: [{ n: "Hans", p: "KC-P-002", s: [9, 12] }], ber: [] }] };
+  assert.ok(dpgAenderungText("Hans", dpgAenderungen(a1, p2, "2026-12-01").get("KC-P-002").tage).text.includes("jetzt Dienst 09:00 – 12:00 Uhr und 16:00 – 18:00 Uhr (vorher Dienst 09:00 – 12:00 Uhr)"));
+  assert.equal(dpgAenderungen(p2, p2, "2026-12-01").size, 0);
+  console.log("OK – zwei Dienste am selben Tag");
+}
