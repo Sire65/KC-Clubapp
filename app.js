@@ -2439,7 +2439,8 @@ function startNachrichtenLage() {
   return `${reihe}${r.left + r.width / 2 < mitte ? "links" : "rechts"} auf der Startseite`;
 }
 async function startHinweisPruefen() {
-  const h = INIT?.einstellungen?.start_hinweis; if (!h || h.erledigt || h.art !== "ungelesen" || !ICH) return;
+  const h = INIT?.einstellungen?.start_hinweis; if (!h || h.erledigt || !["ungelesen", "danke"].includes(h.art) || !ICH) return;
+  if (h.art === "danke") return dankeHinweis(h);
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++SH_START.versuche < 20) setTimeout(startHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
   const n = Number(INIT?.ungelesen) || 0, erledigt = () => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; }).catch((e) => console.warn("start_hinweis", e));
   if (!n) return erledigt();
@@ -2457,6 +2458,45 @@ async function startHinweisPruefen() {
   if (wahl === "nie") return melde("🔕 Gut – kein Hinweis mehr auf diese Nachrichten.");
   const k = document.querySelector('#raster .kachel[data-id="kommunikation"]'); // „Später“: die Kachel kurz zeigen
   if (k) { k.scrollIntoView({ block: "center", behavior: "smooth" }); k.classList.add("hervor"); setTimeout(() => k.classList.remove("hervor"), 4000); }
+}
+
+// 3.60.0 KC-CLUB-START-DANKE (Hansi 28.11.: „Lobe [ein Mitglied] für den Einsatz und frage ihn bei seinem nächsten Start in der App, ob er seine Stunden und ggf.
+// Kilometer eintragen möchte. Wenn ja, führe ihn direkt an die richtige Stelle.“): start_hinweis = { art: "danke", text, einsatz } (vom Admin gesetzt).
+// Einmal beim Start (wenn nichts anderes offen ist): Lob + Frage. „Ja“ öffnet Twinkey direkt bei „Sonderstunden melden“ für den Einsatz –
+// danach bietet Twinkey selbst „🚗 Fahrtkosten / Auslagen erfassen“ an. „Später“ fragt beim nächsten Start noch einmal.
+async function dankeHinweis(h) {
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++SH_START.versuche < 100) setTimeout(() => dankeHinweis(h), 3000); return; } // bis 5 Min. warten (Tipp des Tages o. Ä. zuerst)
+  const erledigt = (wie) => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; spur("start_danke_" + wie); }).catch((e) => console.warn("start_hinweis", e));
+  const text = String(h.text || "").slice(0, 800), einsatz = /^SE-[A-Z0-9-]{1,60}$/.test(String(h.einsatz || "")) ? String(h.einsatz) : "";
+  const wahl = await new Promise((fertig) => {
+    let f; const zu = (w) => { f?.remove(); fertig(w); };
+    f = dlgOeffnen(`<h3 class="dlg-kopf">Hallo ${esc(ICH.vorname)}, 💚</h3><p class="dlg-text" style="white-space:pre-line">${esc(text)}</p>
+      <p class="dlg-text"><b>Möchtest du deine Stunden und ggf. Kilometer jetzt eintragen?</b> Ich bringe dich direkt hin.</p>
+      <div class="dlg-knoepfe sh-knoepfe"><button class="knopf haupt" data-w="ja">⏱️ Ja, Stunden und km eintragen</button><button class="knopf" data-w="spaeter">⏰ Später</button><button class="knopf" data-w="nein">Nein, danke</button></div>`, () => zu("spaeter"));
+    f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => zu(b.dataset.w)));
+  });
+  if (wahl === "spaeter") return melde("⏰ Gut – ich frage beim nächsten Start noch einmal.");
+  erledigt(wahl);
+  if (wahl === "ja") return sonderstundenDirekt(einsatz, /^\d{4}-\d{2}-\d{2}$/.test(String(h.datum || "")) ? String(h.datum) : "");
+  melde("💚 Danke dir! Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.");
+}
+// Twinkey öffnen und dort „Sonderstunden melden“ (und den Einsatz) antippen – nur über die Knöpfe, die Twinkey selbst zeigt (dp2/ bleibt unverändert)
+function sonderstundenDirekt(einsatz, datum = "") { // datum: Tag des Einsatzes vorbelegen (wenn Twinkey ein freies Datumsfeld zeigt und es leer ist)
+  dwOeffnen();
+  const ende = Date.now() + 25000, doc = () => { try { return document.querySelector("#dwFenster iframe")?.contentWindow; } catch { return null; } };
+  let schritt = 0;
+  const weiter = () => {
+    const w = doc(); if (!document.getElementById("dwFenster")) return;
+    if (Date.now() > ende) return melde("Tippe bei Twinkey auf „Sonderstunden melden“ – dort trägst du Stunden ein, danach die Kilometer.");
+    try {
+      if (schritt === 0 && w?.KCDP?.twinkey?.start && w.KCDP.currentUser && w.KCDP.hourReportsCore) { w.KCDP.twinkey.start(); schritt = 1; }
+      else if (schritt === 1) { const b = w.document.querySelector('[data-tw-task="hours"]'); if (b) { b.click(); schritt = 2; if (!einsatz) return; } }
+      else if (schritt === 2) { const b = w.document.querySelector(`[data-hr-event="${einsatz}"]`); if (b && !b.disabled) { b.click(); schritt = 3; if (!datum) return; } else if (b?.disabled) return; }
+      else if (schritt === 3) { const d = w.document.getElementById("hrDate"); if (d) { if (!d.value && (d.tagName !== "SELECT" || [...d.options].some((o) => o.value === datum))) d.value = datum; return; } }
+    } catch (e) { console.warn("sonderstunden direkt", e); }
+    setTimeout(weiter, 400);
+  };
+  setTimeout(weiter, 600);
 }
 
 // ---------- KC-CLUB-TIPP (1.6.0, Wunsch Hansi): Tipp des Tages beim Öffnen – höchstens einer je Tag ----------
