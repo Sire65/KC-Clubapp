@@ -1,5 +1,15 @@
 # Änderungen
 
+## 3.62.0 – 2026-11-28 – 👀 Augen im Chat: wer gerade im selben Chat ist (KC-CLUB-AUGEN) · App + Server 3.62.0
+Hansi 28.11.: „Wenn ich in der Club App im Chat bin und schreibe an eine Person und die Person befindet sich im gleichen Chat, dass sich Augen einblenden, die sich langsam von rechts nach links und zurück bewegen. Wenn die Person den Chat verlässt, dann auch die Augen ausblenden.“ – dazu: „schwebend“, „für alle Chats, wenn beide im Chat sind“, „Schalter an und gegenseitig“.
+- Im Chat-Kopf direkt rechts neben dem Namen schweben zwei Augen, sobald eine andere Person denselben Chat gerade offen und sichtbar hat. Pupillen wandern langsam rechts → links → rechts (8 s), ab und zu blinzeln; weich ein (0,4 s). In Gruppen steht die Zahl daneben, Antippen zeigt die Vornamen.
+- Geht jemand raus (Zurück, anderer Chat, App weggelegt, Bildschirm aus, Schlafmodus, Netz weg), gehen die Augen nach 3 s aus – kurzes Hin- und Herwechseln flackert nicht. Ich selbst verlasse den Chat → sofort abgemeldet.
+- Technik: je Chat ein nicht erratbarer Anwesenheits-Kanal (Supabase Presence über die bestehende direkte Leitung, kostenlos, **keine Datenbank-Abfrage**). Über die Leitung geht nur eine Deck-Kennung je Chat und Monat – nie Name, Mitgliedsnummer oder Inhalt. Kanal und Kennungen liefert der Server nur Teilnehmern mit `unterhaltung` (nicht im Notfall-Paket).
+- Regel 11: Steht die Leitung nicht oder ist ihr Stand älter als 70 s, bleiben die Augen aus – nie raten. Der Chat selbst läuft ohne Leitung wie bisher.
+- ⚙️ → 🔒 Privatsphäre: „👀 Zeigen, dass ich im Chat bin“ (Einstellung `im_chat_zeigen`, Standard an, gegenseitig: aus = niemand sieht es bei mir, und ich sehe es bei anderen nicht). Hilfe-Karte „Was bedeuten die Augen oben im Chat?“. Bei „weniger Bewegung“ stehen die Augen still.
+- Grenze: Wer aus einer Gruppe austritt, kennt den Kanal bis zum Monatswechsel noch (er sieht dann höchstens, wer im Chat ist – nie Inhalte).
+- Test `tests/chat-augen.test.mjs`. Rückweg: App + Server 3.61.0.
+
 ## 3.61.0 – 2026-11-28 – 📝 Erstattung: angefangener Antrag wird gemerkt – ändern, löschen, später senden (KC-CLUB-ERSTATTUNG-ENTWURF) · App + Server 3.61.0
 Steven 28.11.: „Ich habe bei Erstattung alles eingetragen – kann ich das speichern und später darauf zugreifen?“ – Hansi: „so, dass man das jederzeit wieder aufrufen kann und was ändern oder löschen usw.“
 - Der angefangene Antrag (Positionen mit Belegen, Auszahlung, Vorschuss, Bemerkung) wird bei jeder Änderung von selbst gespeichert: auf dem Server (Einstellung `erstattung_entwurf`, auch auf anderen Geräten) und sofort auf dem Gerät. Beim nächsten Öffnen der Erstattung ist er wieder da („📝 Dein angefangener Antrag ist wieder da“).

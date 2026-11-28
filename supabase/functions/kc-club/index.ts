@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.61.0";
+const SERVER_VERSION = "3.62.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -361,6 +361,17 @@ async function rtClubKanal() {
   const m = berlinTag(new Date()).slice(0, 7);
   if (RT_CLUB.monat !== m) { RT_CLUB.kanal = "club-anw-" + (await sha256("kc-club-anwesenheit:" + SERVICE + ":" + m)).slice(0, 32); RT_CLUB.monat = m; }
   return RT_CLUB.kanal;
+}
+// 3.62.0 KC-CLUB-AUGEN (Wunsch Hansi 28.11.2026 „Augen, wenn die Person im gleichen Chat ist – geht einer raus, Augen weg“):
+// je Chat ein nicht erratbarer Anwesenheits-Kanal (Supabase Realtime Presence, kostenlos, keine Datenbank-Abfrage) und je Teilnehmer
+// eine Deck-Kennung für genau diesen Chat. Über die Leitung geht nur „Kennung ist im Chat“ – nie Name, Mitgliedsnummer oder Inhalt.
+// Kanal und Kennungen bekommt nur, wer Teilnehmer ist (mit „unterhaltung“); beides wechselt jeden Monat.
+async function chatDa(thread: string, personen: string[]) {
+  const m = berlinTag(new Date()).slice(0, 7);
+  const kanal = "chat-da-" + (await sha256("kc-club-chat-da:" + SERVICE + ":" + thread + ":" + m)).slice(0, 32);
+  const kennung = new Map<string, string>();
+  for (const pid of personen) kennung.set(pid, (await sha256("kc-club-chat-da-k:" + SERVICE + ":" + thread + ":" + pid + ":" + m)).slice(0, 16));
+  return { kanal, kennung };
 }
 // 2.690.0 KC-CLUB-HAENDLERAUSWEIS (Wunsch Hansi „Händler-Ausweise für den Weihnachtsmarkt ins Büro, zu den Druckvorlagen“): Prüfcode je Ausweis-Nummer
 // aus dem Server-Geheimnis abgeleitet (nicht gespeichert) – 4 Zeichen ohne Verwechsler (kein 0/O, 1/I). Nachgemachte Ausweise haben keinen passenden Code.
@@ -2692,6 +2703,8 @@ const EINSTELLUNGEN: Record<string, (w: any) => unknown> = {
   fristen: (w) => fristWahl(w),
   // KC-CLUB-KONTAKT-EXTERN (Wunsch Hansi 09.11.2026): „Meine Kontaktdaten dürfen an Personen außerhalb des Clubs weitergegeben werden“ – Standard aus
   kontakt_extern: (w) => ({ an: w?.an === true }),
+  // 3.62.0 KC-CLUB-AUGEN (Wunsch Hansi 28.11.2026): „Zeigen, dass ich im Chat bin“ – Standard an, gilt gegenseitig (aus = ich sehe auch keine Augen)
+  im_chat_zeigen: (w) => ({ an: w?.an !== false }),
   // KC-CLUB-WA-LIEBER (Wunsch Hansi 16.11.2026: „einige nutzen lieber WhatsApp als die Club-App“): ich lese lieber WhatsApp – Standard aus
   wa_lieber: (w) => ({ an: w?.an === true }),
   // KC-CLUB-SCHLAFMODUS (20.11.2026, Wunsch Hansi): unbediente, sichtbar offene App schläft nach 15 Min. ein – „immer“ (Standard), „zeit“ (nur von–bis, über Mitternacht möglich) oder „aus“
@@ -16849,8 +16862,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const stand = (await pStand) ?? null; // KC-CLUB-CHAT-STAND
         // KC-CLUB-WEITERLEITUNG (3.53.0): leitet jemand im Chat gerade automatisch weiter? (nur Vorname + Art, nie Adresse/Ziel)
         const weiterleitung = ich.nurLesen ? [] : await wlHinweisFuer(andere.map((x: any) => x.person_id), !!gr || andere.length > 1).catch(() => []);
-        return json({ id, betreff: t?.subject ?? "", stand, tippt, entwurf, spricht, diktiert, angeheftet, gelesenBis, partnerDa, runde, selbstloeschen: slStd(slChat?.stunden), sendeEffekte, geplant, geplantVorab, weiterleitung,
-          gruppe: gr ? { name: gr.name, symbol: gr.symbol, erstellt_von: gr.erstellt_von, admins: gr.admins ?? [], darfVerwalten: gruppenAdmin(gr, ich.person_id) || ich.vorstand } : null, teilnehmer: (tn ?? []).map((x: any) => ({ person_id: x.person_id, name: leute.get(x.person_id)?.display_name || x.person_id })), nachrichten });
+        // 3.62.0 KC-CLUB-AUGEN: Anwesenheits-Kanal + Deck-Kennungen (nicht im Notfall-Paket – dort gibt es keine Leitung)
+        const da = ich.nurLesen ? null : await chatDa(id, (tn ?? []).map((x: any) => x.person_id)).catch(() => null);
+        return json({ id, betreff: t?.subject ?? "", stand, tippt, entwurf, spricht, diktiert, angeheftet, gelesenBis, partnerDa, runde, selbstloeschen: slStd(slChat?.stunden), sendeEffekte, geplant, geplantVorab, weiterleitung, daKanal: da?.kanal ?? null, daIch: da?.kennung.get(ich.person_id) ?? null,
+          gruppe: gr ? { name: gr.name, symbol: gr.symbol, erstellt_von: gr.erstellt_von, admins: gr.admins ?? [], darfVerwalten: gruppenAdmin(gr, ich.person_id) || ich.vorstand } : null, teilnehmer: (tn ?? []).map((x: any) => ({ person_id: x.person_id, name: leute.get(x.person_id)?.display_name || x.person_id, ...(da ? { da: da.kennung.get(x.person_id) } : {}) })), nachrichten });
       }
 
       // KC-CLUB-CHAT-STAND (2.510.0): nur der Fingerabdruck des Chats (1 Abfrage statt ~34) – die App lädt den Chat nur ganz, wenn er sich geändert hat

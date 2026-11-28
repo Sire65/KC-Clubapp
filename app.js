@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.61.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.62.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -2889,6 +2889,7 @@ const HILFE = [
   { id: "ansage_verlassen", thema: "toene", sym: "🚪", t: "Ansage, wenn jemand die App verlässt", x: "Neben „… ist jetzt online“ kann das Handy auch ansagen, wenn jemand die App verlässt. Das ist zunächst aus – unter ⚙️ → „🗣️ Ansagen, Töne &amp; Tipps“ kannst du es dazunehmen, wenn du magst.", zeig: () => einstiegHin("ansagen"), seit: "2.23.1" },
   // 🔒 Privatsphäre & Zugang
   { id: "live_tippen", thema: "privat", sym: "👁️", t: "Sehen andere, was ich tippe?", x: "Nein – solange du es nicht willst. Die Einstellung <b>„👁️ Andere sehen live, was ich tippe“</b> unter ⚙️ → „🔒 Privatsphäre“ ist von Haus aus aus. Normal sehen die anderen nur „schreibt …“.", zeig: () => einstiegHin("privat", "setLiveTippen"), seit: "2.23.1" },
+  { id: "augen_im_chat", thema: "nachrichten", sym: "👀", t: "Was bedeuten die Augen oben im Chat?", x: "Schweben oben neben dem Namen zwei Augen, ist die andere Person <b>gerade im selben Chat</b> – sie sieht ihn in diesem Moment auf dem Bildschirm. In Gruppen steht die Zahl daneben; Antippen zeigt, wer. Verlässt jemand den Chat oder legt die App weg, gehen die Augen nach 3 Sekunden aus. Nicht gewünscht? Unter ⚙️ → „🔒 Privatsphäre“ <b>„👀 Zeigen, dass ich im Chat bin“</b> ausschalten – dann sieht es niemand bei dir, und du siehst es bei den anderen auch nicht.", zeig: () => einstiegHin("privat", "setImChat"), seit: "3.62.0" },
   { id: "zuletzt_da", thema: "privat", sym: "🕒", t: "„Zuletzt da“ lieber für dich behalten?", x: "Wie bei WhatsApp kannst du entscheiden, ob andere sehen, wann du zuletzt in der App warst: ⚙️ → „🔒 Privatsphäre“ → <b>„🕒 Anderen zeigen, wann ich zuletzt da war“</b>.", zeig: () => einstiegHin("privat"), seit: "2.23.1" },
   { id: "link_verloren", thema: "privat", sym: "✉️", t: "Link verloren – was nun?", x: "Keine Sorge. Auf der Anmeldeseite gibt es <b>„✉️ Link verloren?“</b>: E-Mail-Adresse eingeben und <b>„🔗 Neuen Link per Mail schicken“</b> tippen – ein neuer persönlicher Link kommt per Mail. Wichtig: Dein <b>alter Link gilt danach nicht mehr</b>, auch nicht auf deinen anderen Geräten. Bist du z. B. am Handy noch angemeldet und willst nur auch am PC oder Tablet in die App, nimm lieber den Code: am Handy ⚙️ → „📲 App-Installation“ → <b>„🔢 Code für ein anderes Gerät“</b>.", zeig: () => einstiegHin("install"), seit: "2.855.0" },
   { id: "code_geraet", thema: "privat", sym: "🔢", t: "Zweites Gerät ganz ohne Link anmelden", x: "Bist du auf einem Gerät schon angemeldet, holst du dir dort unter ⚙️ → „📲 App-Installation“ → <b>„🔢 Code für ein anderes Gerät“</b> einen 6-stelligen Code. Den tippst du auf dem neuen Gerät ein – fertig.", zeig: () => einstiegHin("install"), seit: "2.23.1" },
@@ -3228,6 +3229,7 @@ const SB_EINST = [
   { k: "tipps", re: /tipps?\b|tagestipp/, klappe: "ansagen", id: "setTipps", t: "Tipps" },
   { k: "spiele", re: /spiel/, klappe: "privat", id: "setSpiele", t: "Spiele" },
   { k: "livetippen", re: /live ?tippen|mitlesen/, klappe: "privat", id: "setLiveTippen", t: "Live-Tippen" },
+  { k: "augen", re: /augen|im chat bin|wer ist im chat/, klappe: "privat", id: "setImChat", t: "Augen im Chat" }, // 3.62.0 KC-CLUB-AUGEN
 ];
 // erste Zahl zählt: „4 x 3“ / „vier mal drei“ = 4 nebeneinander; „sehr klein“ = 4, „klein“ = 3, „normal/groß“ = 2
 function sbKachelStufe(t) {
@@ -5139,7 +5141,9 @@ const RT_URL = "wss://ptblnpiroqftcvlsrhac.supabase.co/realtime/v1/websocket", R
 const RT_HERZ_MS = 25000, RT_WARTE_MAX_MS = 60000;
 const RT = { ws: null, ok: false, ref: 0, herz: null, neu: null, warte: 1000, kanal: null, zu: false, zaehlen: null, signale: 0,
   anw: false, anwKey: "g" + Math.random().toString(36).slice(2, 12), anwUhr: null, anwLetzt: 0, // KC-CLUB-ANWESENHEIT
-  aufbauten: 0, anwKeys: new Set(), anwStand: false }; // 18.11.2026 KC-CLUB-LEITUNG-SPARSAM: Zahl der (Neu-)Aufbauten · wer laut Anwesenheit da ist (nur Zufallskennungen)
+  aufbauten: 0, anwKeys: new Set(), anwStand: false };
+const DA_WEG_MS = 3000; // 3.62.0 KC-CLUB-AUGEN: Chat-Kanal (Anwesenheit im offenen Chat) – Beschreibung bei daPruefen()
+const DA = { topic: null, key: "", ich: null, ok: false, ref: null, keys: new Map(), weg: new Map() }; // 18.11.2026 KC-CLUB-LEITUNG-SPARSAM: Zahl der (Neu-)Aufbauten · wer laut Anwesenheit da ist (nur Zufallskennungen)
 // KC-CLUB-ANWESENHEIT (03.11.2026, Wunsch Hansi): jedes Gerät meldet sich zusätzlich anonym im gemeinsamen Anwesenheits-Kanal (init.rtClub,
 // Supabase Presence) – nur Zufallskennung, kein Name. Kommt ein anderes Gerät dazu oder geht, fragt die App gleich beim Server nach, wer da ist
 // (der Server entscheidet die Sichtbarkeit). Darum genügt der regelmäßige Abgleich dann alle 2 statt jede Minute (spart Datenbank-Abfragen).
@@ -5178,7 +5182,8 @@ function rtVerbinden() {
     let d; try { d = JSON.parse(e.data); } catch { return; }
     RT.letzte = Date.now(); // jede Antwort (auch auf den Herzschlag) zeigt: Leitung lebt
     if (d.topic === "phoenix" && d.event === "phx_reply" && d.ref === RTM.herzRef && RTM.herzAb) { if (!document.hidden) rtMessWert("rtt", performance.now() - RTM.herzAb); RTM.herzAb = 0; } // 2.863.0
-    if (d.event === "phx_reply" && d.topic === "realtime:" + kanal && d.payload?.status === "ok" && !RT.ok) { if (RTM.aufbauAb && !document.hidden) rtMessWert("aufbau", performance.now() - RTM.aufbauAb); RTM.aufbauAb = 0; RT.ok = true; RT.aufbauten++; RT.aufbauAm = Date.now(); /* KC-CLUB-PW-TA-SPARSAM */ RT.warte = 1000; onlineTakt(); rtNachholen(); rtLedZeigen(); }
+    if (DA.topic && d.topic === DA.topic) return daNachricht(d); // 3.62.0 KC-CLUB-AUGEN
+    if (d.event === "phx_reply" && d.topic === "realtime:" + kanal && d.payload?.status === "ok" && !RT.ok) { if (RTM.aufbauAb && !document.hidden) rtMessWert("aufbau", performance.now() - RTM.aufbauAb); RTM.aufbauAb = 0; RT.ok = true; RT.aufbauten++; RT.aufbauAm = Date.now(); /* KC-CLUB-PW-TA-SPARSAM */ RT.warte = 1000; onlineTakt(); rtNachholen(); rtLedZeigen(); setTimeout(daPruefen, 0); /* 3.62.0 KC-CLUB-AUGEN */ }
     else if (d.event === "broadcast" && d.payload?.event === "neu") rtSignal(d.payload.payload || {});
     else if (INIT?.rtClub && d.topic === "realtime:" + INIT.rtClub) { // KC-CLUB-ANWESENHEIT
       if (d.event === "phx_reply" && d.payload?.status === "ok" && !RT.anw) {
@@ -5194,7 +5199,7 @@ function rtVerbinden() {
       }
     }
   };
-  ws.onclose = () => { if (RT.ws !== ws) return; const war = RT.ok; if (war && !RT.zu && !document.hidden) RTM.abbrueche++; // 2.863.0 KC-CLUB-LEITUNG-MESSUNG
+  ws.onclose = () => { if (RT.ws !== ws) return; const war = RT.ok; daWeg(); augenZeigen(); /* 3.62.0 KC-CLUB-AUGEN */ if (war && !RT.zu && !document.hidden) RTM.abbrueche++; // 2.863.0 KC-CLUB-LEITUNG-MESSUNG
     RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); RT.ws = null; clearInterval(RT.herz); if (war) onlineTakt(); if (!RT.zu) rtSpaeter(); rtLedZeigen(); };
   ws.onerror = () => {};
 }
@@ -5361,7 +5366,7 @@ function rtBlatt() {
   f.querySelector("[data-zu]").onclick = zu;
   f.querySelector("[data-neu]").onclick = () => { RT.warte = 1000; rtTrennen(); rtVerbinden(); zu(); setTimeout(rtLedZeigen, 1500); };
 }
-function rtTrennen() { RT.zu = true; clearTimeout(RT.neu); clearInterval(RT.herz); const ws = RT.ws; RT.ws = null; RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); try { ws?.close(); } catch {}
+function rtTrennen() { daWeg(); RT.zu = true; clearTimeout(RT.neu); clearInterval(RT.herz); const ws = RT.ws; RT.ws = null; RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); try { ws?.close(); } catch {}
   if (ONL.timer && ONL.sicher) onlineTakt(); } // 18.11.2026 KC-CLUB-LEITUNG-SPARSAM: ohne Leitung sofort wieder der alte Takt (Notweg), nicht der 10-Min.-Sicherheitsabgleich (nur dann neu stellen – sonst schöbe jeder Verbindungsversuch den Takt hinaus)
 // nach dem (Wieder-)Verbinden einmal nachsehen, damit in der Lücke nichts verloren geht
 function rtNachholen() { onlinePing(); dtSignalLaden(); if (typeof spNachsehen === "function" && typeof SP !== "undefined" && SP?.offen) spNachsehen(true); /* KC-CLUB-RT-DIENST, KC-CLUB-RT-SPIEL-SPARSAM: Lücke nachholen */ if (chatId && aktuelleAnsicht === "chat" && !chatTakt.laeuft) { chatTakt.laeuft = true; chatLaden(false).finally(() => { chatTakt.laeuft = false; }); } }
@@ -5498,6 +5503,76 @@ document.addEventListener("visibilitychange", () => { // KC-CLUB-WER-IST-DA (2.4
   if (document.hidden) WER_DA.weg = Date.now(); else if (WER_DA.weg && Date.now() - WER_DA.weg >= ANSAGE_PAUSE_MS) WER_DA.faellig = true;
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) onlinePing(); });
+// ---------- 3.62.0 KC-CLUB-AUGEN (Wunsch Hansi 28.11.2026: „Wenn ich im Chat bin und die Person ist im gleichen Chat, Augen einblenden, die sich langsam
+// von rechts nach links und zurück bewegen – geht einer raus, Augen weg“; „schwebend“, „für alle Chats“, Schalter an und gegenseitig) ----------
+// Je Chat ein eigener, nicht erratbarer Anwesenheits-Kanal (CHAT.daKanal vom Server, Supabase Presence über die bestehende Leitung – keine
+// Datenbank-Abfrage). Angemeldet ist ein Gerät nur, solange der Chat offen UND die App sichtbar ist; es meldet nur seine Deck-Kennung (CHAT.daIch),
+// nie Name oder Inhalt. Wer „Zeigen, dass ich im Chat bin“ aus hat, meldet sich nicht an und sieht selbst keine Augen (gegenseitig).
+// Regel 11: Steht die Leitung nicht oder ist ihr Stand veraltet, bleiben die Augen aus – nie raten. Verlässt jemand den Chat, gehen sie nach 3 s aus.
+const imChatZeigen = () => INIT?.einstellungen?.im_chat_zeigen?.an !== false;
+function rtSenden(o) { try { if (RT.ws && RT.ws.readyState === 1) { const ref = String(++RT.ref); RT.ws.send(JSON.stringify({ ...o, ref })); return ref; } } catch {} return null; }
+function daSoll() {
+  return !!(CHAT?.daKanal && CHAT?.daIch && CHAT.id === chatId && aktuelleAnsicht === "chat" && !document.hidden && imChatZeigen() && !ICH?.gast
+    && RT.ok && RT.ws?.readyState === 1 && !document.body.classList.contains("im-notbetrieb"));
+}
+function daPruefen() {
+  const ziel = daSoll() ? "realtime:" + CHAT.daKanal : null;
+  if (DA.topic !== ziel) {
+    if (DA.topic) daVerlassen(true);
+    if (ziel) {
+      DA.topic = ziel; DA.ich = CHAT.daIch; DA.ok = false; DA.key = "d" + Math.random().toString(36).slice(2, 12);
+      DA.ref = rtSenden({ topic: ziel, event: "phx_join", payload: { config: { broadcast: { self: false }, presence: { key: DA.key }, private: false } } });
+      if (!DA.ref) DA.topic = null;
+    }
+  }
+  augenZeigen();
+}
+function daWeg() { DA.topic = null; DA.ok = false; DA.ref = null; DA.keys.clear(); for (const t of DA.weg.values()) clearTimeout(t); DA.weg.clear(); }
+function daVerlassen(ohneAnzeige) {
+  if (DA.topic) rtSenden({ topic: DA.topic, event: "phx_leave", payload: {} });
+  daWeg(); if (!ohneAnzeige) augenZeigen();
+}
+// wer (außer mir, auch nicht mein anderes Gerät) gerade im Chat-Kanal ist – Deck-Kennungen
+function daKennungen() { const s = new Set(); for (const [k, v] of DA.keys) if (k !== DA.key && v && v !== DA.ich) s.add(v); return s; }
+function daNachricht(d) { // aus rtVerbinden: alles auf dem Chat-Kanal
+  const vorher = daKennungen();
+  if (d.event === "phx_reply" && d.ref === DA.ref) {
+    if (d.payload?.status === "ok" && !DA.ok) { DA.ok = true; rtSenden({ topic: DA.topic, event: "presence", payload: { type: "presence", event: "track", payload: { k: DA.ich } } }); }
+    else if (d.payload?.status !== "ok") { DA.ok = false; DA.keys.clear(); }
+  } else if (d.event === "presence_state") {
+    DA.keys = new Map(Object.entries(d.payload || {}).map(([k, v]) => [k, v?.metas?.[0]?.k]));
+  } else if (d.event === "presence_diff") {
+    for (const k of Object.keys(d.payload?.leaves || {})) DA.keys.delete(k); // erst gehen, dann kommen (neu eintragen = gehen + kommen)
+    for (const [k, v] of Object.entries(d.payload?.joins || {})) DA.keys.set(k, v?.metas?.[0]?.k);
+  } else if (d.event === "phx_close" || d.event === "phx_error") { DA.ok = false; DA.keys.clear(); }
+  const jetzt = daKennungen();
+  for (const k of jetzt) { clearTimeout(DA.weg.get(k)); DA.weg.delete(k); }
+  for (const k of vorher) if (!jetzt.has(k) && !DA.weg.has(k)) DA.weg.set(k, setTimeout(() => { DA.weg.delete(k); augenZeigen(); }, DA_WEG_MS)); // nicht flackern
+  augenZeigen();
+}
+function daNamen() {
+  const frisch = RT.ok && Date.now() - (RT.letzte || 0) < RT_STILL_MS;
+  if (!DA.topic || !DA.ok || !frisch || !daSoll()) return [];
+  const ids = new Set([...daKennungen(), ...DA.weg.keys()]);
+  return (CHAT?.teilnehmer || []).filter((t) => t.da && t.da !== DA.ich && ids.has(t.da)).map((t) => String(t.name || "").trim().split(/\s+/)[0] || "Jemand");
+}
+function augenZeigen() {
+  const el = $("chatAugen"); if (!el) return;
+  const namen = daNamen(), an = namen.length > 0, mehrere = !!CHAT?.gruppe || (CHAT?.teilnehmer || []).length > 2;
+  el.classList.toggle("an", an); el.setAttribute("aria-hidden", String(!an)); el.tabIndex = an ? 0 : -1;
+  const z = el.querySelector(".augen-zahl"); if (z) z.textContent = an && mehrere ? String(namen.length) : "";
+  const t = an ? `${werText(namen)} ${namen.length > 1 ? "sind" : "ist"} gerade im Chat` : "";
+  el.title = t; if (an) el.setAttribute("aria-label", t); else el.removeAttribute("aria-label");
+}
+function augenInfo() { const n = daNamen(); if (n.length) melde(`👀 ${n.length > 2 ? n.slice(0, -1).join(", ") + " und " + n[n.length - 1] : werText(n)} ${n.length > 1 ? "sind" : "ist"} gerade im Chat`); }
+async function imChatZeigenSetzen(an) {
+  try { await api("einstellung_setzen", { schluessel: "im_chat_zeigen", wert: { an } }); if (INIT?.einstellungen) INIT.einstellungen.im_chat_zeigen = { an };
+    melde(an ? "👀 Andere sehen jetzt, wenn du im selben Chat bist – und du siehst es bei ihnen" : "Augen aus – niemand sieht mehr, wenn du im Chat bist, und du siehst es bei anderen auch nicht"); daPruefen(); }
+  catch (e) { meldeFehler(e); if ($("setImChat")) $("setImChat").checked = !an; }
+}
+document.addEventListener("visibilitychange", () => { try { daPruefen(); } catch {} });
+window.addEventListener("pagehide", () => { try { daVerlassen(); } catch {} });
+setInterval(() => { if (DA.topic && !document.hidden) augenZeigen(); }, 15000); // veraltete Leitung → Augen aus (ohne Netzaufruf)
 // ---------- KC-CLUB-ONLINE-ECHT (Wunsch Hansi 05.11.2026: „Wenn sie bei mir als online angezeigt wird und ich klopfe an, sollte sie auch wirklich online sein“) ----------
 // Beim Weglegen der App (Hintergrund oder Schließen) sofort „weg“ melden – mit keepalive, damit es auch nach dem Schließen ankommt – und sich auf der
 // direkten Leitung austragen: die anderen Handys fragen dann gleich beim Server nach und zeigen das Mitglied nicht mehr als online (statt bis zu 150 s).
@@ -18993,6 +19068,7 @@ async function neuLadenRoh(vonHand) {
     if (astF) try { astNachInit(INIT); } catch {} // KC-CLUB-AUFGABEN-STAND
     if (!kaBearb) kaUebernehmen(INIT.einstellungen?.kacheln);
     if ($("setLiveTippen")) $("setLiveTippen").checked = liveTippen();
+    if ($("setImChat")) $("setImChat").checked = imChatZeigen(); // 3.62.0 KC-CLUB-AUGEN
     if ($("setWichtigFrage")) $("setWichtigFrage").checked = versandImmerAn(); // KC-CLUB-WICHTIGKEIT-FRAGE (2.287.0) → 2.524.0 KC-CLUB-VERSANDART: Leiste immer zeigen
     ansichtUebernehmen(INIT.einstellungen?.ansicht);
     ansageVorgabeUebernehmen(INIT.einstellungen?.ansage_vorgabe); // 2.173.0 KC-CLUB-ANSAGE-VORGABE
@@ -19365,6 +19441,7 @@ function zeige(v, ausHistorie) {
   if (v !== "chat" && TIPP.id) tippenAus(); // Unterhaltung verlassen → „schreibt …“ sofort beenden
   if (v !== "chat") tipptZeigen([]);
   if (v !== "chat") chatId = null;
+  try { daPruefen(); } catch {} // 3.62.0 KC-CLUB-AUGEN: Chat verlassen → sofort abmelden, Augen weg
   if (v === "termine") treffenLaden();
   if (v === "termine" || v === "vorschlaege") vtZeigen(); // KC-CLUB-VERTRETUNG
   if (v === "sos") { sosZeigen(); sosLaden(); } // 2.480.0 KC-CLUB-ZEIGE-FUELLEN: Notrufnummern auf jedem Weg (Hilfe, Twinkey, Zurück, Kachel)
@@ -23133,7 +23210,7 @@ async function chatLaden(scrollen, merk) {
     if (merk && CHAT?.id === fuer) return; // frische Antwort war schneller – nichts Älteres drüberzeichnen
     if (!merk) chatMerken(fuer, u);
     if (VN.an && VN.chat !== fuer) vnUmschalten(false); // 2.529.0 KC-CLUB-VN-RUECKFRAGE: Schloss gilt nur im Chat, in dem es eingeschaltet wurde
-    CHAT = u; if (!merk) CHAT_VOLL_AM = Date.now(); setTimeout(owZeigen, 0); setTimeout(gpZeigen, 0); slAnzeigen(); setTimeout(waLieberVorbereiten, 0); /* KC-CLUB-WA-LIEBER */ // 2.362.0 KC-CLUB-SPAETER-SENDEN: eigene geplante Nachrichten unten // KC-CLUB-SELBSTLOESCHEN // KC-CLUB-OFFLINE: vorgemerkte Nachrichten unten zeigen
+    CHAT = u; if (!merk) CHAT_VOLL_AM = Date.now(); setTimeout(owZeigen, 0); setTimeout(gpZeigen, 0); slAnzeigen(); setTimeout(daPruefen, 0); /* 3.62.0 KC-CLUB-AUGEN */ setTimeout(waLieberVorbereiten, 0); /* KC-CLUB-WA-LIEBER */ // 2.362.0 KC-CLUB-SPAETER-SENDEN: eigene geplante Nachrichten unten // KC-CLUB-SELBSTLOESCHEN // KC-CLUB-OFFLINE: vorgemerkte Nachrichten unten zeigen
     const andere = u.teilnehmer.filter((x) => x.person_id !== ICH.person_id);
     // KC-CLUB-CHAT-KOPF-BILD (2.24.19): Bild vorn (Person: Avatar/Kreis; Gruppe: Symbol mit 🔗; Runde: gestrichelt), Titel ohne doppeltes Symbol
     $("chatTitel").textContent = (u.gruppe ? u.gruppe.name : u.betreff || andere.map((x) => x.name).join(", ")) + (stummAn(chatId) ? " 🔕" : "");

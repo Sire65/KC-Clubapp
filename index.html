@@ -3673,6 +3673,24 @@
   /* 2.24.19 (Hinweis Hansi): Kontrast im hellen Chat-Kopf – Vorlesen an = grün hinterlegt */ #v-chat .kopf2 > #chatVorlesenKnopf[aria-pressed="true"] { background: var(--gruenbg); border-color: var(--textGruen); } #v-chat .kopf2 > #chatVorlesenKnopf { margin-left: auto; }
   #v-chat .kopf2 > .zurueck { flex: none; width: 38px; height: 38px; } #chatTeilnehmer { margin-left: 92px !important; }
   .cm-liste { display: grid; gap: 6px; } .cm-zeile { display: flex; align-items: center; gap: 10px; text-align: left; padding: 6px 10px; } .cm-zeile > span:nth-of-type(1) { flex: 1; font-weight: 700; } .cm-zeile[disabled] { opacity: .8; cursor: default; }
+  /* 3.62.0 KC-CLUB-AUGEN: schwebende Augen rechts neben dem Namen (vor den Knöpfen) – Pupillen langsam rechts → links → rechts, ab und zu blinzeln;
+     aus = keine Breite, der Kopf sieht dann aus wie bisher. Der Titel bleibt einzeilig und kürzt mit „…“ (geprüft am Handy 390 px, Einzel- und Gruppenchat). */
+  .chat-augen { flex: none; display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; cursor: pointer; position: relative;
+    max-width: 0; padding: 4px 0; overflow: visible; opacity: 0; transform: scale(.55); pointer-events: none; transition: opacity .4s ease, transform .4s cubic-bezier(.3, 1.5, .5, 1), max-width .4s ease, padding .4s ease; }
+  .chat-augen.an { max-width: 60px; padding: 4px 5px; opacity: 1; transform: scale(1); pointer-events: auto; animation: augenSchweben 3.6s ease-in-out infinite; }
+  .chat-augen:focus-visible { outline: 2px solid var(--rot); outline-offset: 2px; border-radius: 999px; }
+  .chat-augen .auge { width: 12px; height: 15px; border-radius: 50%; background: #fff; border: 1.5px solid var(--rot); position: relative; overflow: hidden; flex: none; animation: augenBlinzeln 6.4s infinite; }
+  .chat-augen .auge i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #2b1a1c; left: 50%; top: 50%; margin: -3px 0 0 -3px; animation: augenBlick 8s ease-in-out infinite; }
+  .chat-augen .auge i::after { content: ""; position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; top: 1px; right: 1px; }
+  .chat-augen::after { content: ""; position: absolute; left: 24%; right: 24%; bottom: 0; height: 3px; border-radius: 50%; background: var(--text); opacity: 0; filter: blur(1.5px); }
+  .chat-augen.an::after { animation: augenSchatten 3.6s ease-in-out infinite; }
+  .chat-augen .augen-zahl { font-size: .74rem; font-weight: 800; color: var(--rot); margin-left: 2px; } .chat-augen .augen-zahl:empty { display: none; }
+  :root.dunkel .chat-augen .auge { border-color: var(--textRot, #ff9fae); } :root.dunkel .chat-augen .augen-zahl { color: var(--textRot, #ff9fae); }
+  @keyframes augenBlick { 0%, 6% { transform: translateX(2.6px); } 44%, 56% { transform: translateX(-2.6px); } 94%, 100% { transform: translateX(2.6px); } }
+  @keyframes augenBlinzeln { 0%, 95% { transform: scaleY(1); } 97% { transform: scaleY(.12); } 99%, 100% { transform: scaleY(1); } }
+  @keyframes augenSchweben { 0%, 100% { translate: 0 1.5px; rotate: -3deg; } 50% { translate: 0 -3px; rotate: 3deg; } }
+  @keyframes augenSchatten { 0%, 100% { opacity: .25; transform: scaleX(1) translateY(-1px); } 50% { opacity: .1; transform: scaleX(.65) translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .chat-augen.an, .chat-augen.an::after, .chat-augen .auge, .chat-augen .auge i { animation: none; } .chat-augen { transform: none; } }
   .chat-kopf-bild { flex: none; display: flex; cursor: pointer; } .chat-kopf-bild:empty { display: none; } .chat-kopf-bild .avatar { width: 40px; height: 40px; font-size: 1rem; }
   .chat-kopf { position: sticky; top: 0; z-index: 30; background: var(--bg); padding: 2px 0 4px; margin: 0 -4px; padding-left: 4px; padding-right: 4px; box-shadow: 0 6px 8px -8px rgba(0,0,0,.35); }
   #chat > * { scroll-margin-top: var(--chatKopfHoehe, 120px); }
@@ -6647,7 +6665,7 @@
   <section id="v-chat" class="versteckt">
     <!-- KC-CLUB-CHAT-KOPF (1.20.1, Wunsch Hansi): Kopfzeile (Name, Lupe, Menü, Suche, Angeheftetes) bleibt beim Scrollen oben stehen -->
     <div class="chat-kopf" id="chatKopf">
-      <div class="kopf2"><button class="zurueck" onclick="zurueck('nachrichten')" aria-label="Zurück">‹</button><span class="chat-kopf-bild" id="chatKopfBild" aria-hidden="true" onclick="chatMitgliederZeigen()"></span><h2 id="chatTitel" onclick="chatMitgliederZeigen()" style="cursor:pointer">…</h2><button class="rund" id="chatVorlesenKnopf" title="Neue Nachrichten vorlesen" aria-label="Neue Nachrichten vorlesen" aria-pressed="false" onclick="vorlesenSchalter(!vorlesenAn())">🔇</button><button class="rund" id="chatSuchKnopf" title="Im Chat suchen" aria-label="Im Chat suchen" onclick="chatSucheAuf()">🔍</button><button class="rund" id="chatMenueKnopf" title="Mehr" onclick="chatMenue()">⋮</button></div>
+      <div class="kopf2"><button class="zurueck" onclick="zurueck('nachrichten')" aria-label="Zurück">‹</button><span class="chat-kopf-bild" id="chatKopfBild" aria-hidden="true" onclick="chatMitgliederZeigen()"></span><h2 id="chatTitel" onclick="chatMitgliederZeigen()" style="cursor:pointer">…</h2><button type="button" class="chat-augen" id="chatAugen" aria-hidden="true" tabindex="-1" onclick="augenInfo()"><span class="auge"><i></i></span><span class="auge"><i></i></span><b class="augen-zahl"></b></button><!-- 3.62.0 KC-CLUB-AUGEN --><button class="rund" id="chatVorlesenKnopf" title="Neue Nachrichten vorlesen" aria-label="Neue Nachrichten vorlesen" aria-pressed="false" onclick="vorlesenSchalter(!vorlesenAn())">🔇</button><button class="rund" id="chatSuchKnopf" title="Im Chat suchen" aria-label="Im Chat suchen" onclick="chatSucheAuf()">🔍</button><button class="rund" id="chatMenueKnopf" title="Mehr" onclick="chatMenue()">⋮</button></div>
       <div id="chatSuchLeiste" class="versteckt"><input id="chatSuchFeld" type="search" aria-label="Im Chat suchen" placeholder="Im Chat suchen …" autocomplete="off" oninput="chatSucheJetzt(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();chatSucheSpringen(1)}"><span id="chatSuchZahl"></span><button title="vorheriger Treffer" onclick="chatSucheSpringen(-1)">▲</button><button title="nächster Treffer" onclick="chatSucheSpringen(1)">▼</button><button title="Suche schließen" onclick="chatSucheZu()">✕</button></div>
       <div class="chat-unterzeile" id="chatUnterzeile"><div class="hinweis" id="chatTeilnehmer" style="margin-left:54px;cursor:pointer" onclick="if(CHAT?.gruppe||(CHAT?.teilnehmer||[]).length>2)chatMitgliederZeigen()"></div><button type="button" class="tz-pfeil ct-pfeil versteckt" id="chatTeilnehmerPfeil" aria-expanded="false" title="Alle Teilnehmer zeigen" onclick="chatTnKlappen()">▸</button><button class="sl-kopf versteckt" id="chatSlMarke" title="Selbstlöschen in diesem Chat – antippen zum Ändern" onclick="slWahl('chat')"></button></div> <!-- KC-CLUB-SELBSTLOESCHEN 2.148.0: ⏳ neben „online“ -->
       <div class="wl-chat versteckt" id="chatWlHinweis" role="status"></div> <!-- 3.53.0 KC-CLUB-WEITERLEITUNG: „↪️ … leitet Nachrichten gerade weiter“ -->
@@ -6975,6 +6993,7 @@
         <div class="zwei"><label class="feld">🔔 Anklopfton<select id="setKlopfTon" onchange="anklopfenSetzen({ ton: this.value })"></select></label><button class="knopf klein" style="align-self:end" onclick="klopfTonSpielen($('setKlopfTon').value)">▶ Testton</button></div>
         <button class="knopf klein" style="margin-top:6px" onclick="sstWahl('probe')">🎭 Spaßstimmen fürs Gespräch ausprobieren</button><!-- 2.650.0 KC-CLUB-SPASSSTIMME -->
       </details>
+      <div class="schalter"><div><b>👀 Zeigen, dass ich im Chat bin</b><div class="hinweis">Seid ihr gleichzeitig im selben Chat, schweben oben neben dem Namen zwei Augen. Gilt gegenseitig: Ausgeschaltet sieht es niemand bei dir, und du siehst es bei den anderen auch nicht. Standard: an.</div></div><input type="checkbox" id="setImChat" checked onchange="imChatZeigenSetzen(this.checked)"></div><!-- 3.62.0 KC-CLUB-AUGEN -->
       <div class="schalter"><div><b>👁️ Andere sehen live, was ich tippe</b><div class="hinweis">In Unterhaltungen sehen die anderen deinen Text schon beim Schreiben – auch, was du wieder löschst. Nicht gesendete Entwürfe werden nicht gespeichert und nach wenigen Sekunden verworfen. Standard: aus.</div></div><input type="checkbox" id="setLiveTippen" onchange="liveTippenSetzen(this.checked)"></div>
       <p class="hinweis" style="margin:14px 0 0"><b>Für andere Mitglieder sichtbar:</b> (Aushilfen sehen keine Kontaktdaten)</p>
       <div class="schalter"><div><b>📱 Meine Handynummer</b></div><input type="checkbox" id="setKontakt_handy" onchange="kontaktFreigabe('handy', this.checked)"></div>
@@ -7505,7 +7524,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.61.0" data-v="3.61.0"></script>
+<script src="app.js?v=3.62.0" data-v="3.62.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
