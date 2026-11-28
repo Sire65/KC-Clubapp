@@ -13719,7 +13719,7 @@ assert.ok(/<th class="std alle">Std\.<small>wenn alle ganz<\/small><\/th>/.test(
   assert.ok(!r.tage[1].ber.some((x) => x.n === "Karla K"), "„nein“ zur Bereitschaft wird beachtet");
   assert.ok(/const aus = \(pid: string\) => pk\[pid\]\?\.aus === true(?: \|\| ausReg\.has\(pid\))?;/.test(server) && /\.filter\(\(id\) => !id\.startsWith\("KC-P-TEST"\) && !aus\(id\)\)/.test(server), "„aus“ wird nie eingeplant");
   assert.ok(/\(kmVon\.get\(pid\) \?\? 0\) >= grenzeKm \? \{ minDienst: minWeit \}/.test(server) && /pk\[p\.person_id\]\?\.anfahrtKm/.test(server), "weite Anfahrt aus den Stammdaten, mit Ausnahme je Person");
-  assert.ok(/b - a > 6 \? " · ☕ 30 Min\. Pause" : ""/.test(programm), "Pausenhinweis ab 6 Std.");
+  assert.ok(/b - a > 6\)? \? " · ☕ 30 Min\. Pause" : ""/.test(programm), "Pausenhinweis ab 6 Std.");
   assert.ok(/dpVorschlag: \{ titel: "💡 Vorschläge zu den Lücken"/.test(programm) && /if \(!ICH\?\.admin\) return null;\s*const d = await api\("dp_druck", \{\}\);/.test(programm), "Vorschlags-Blatt nur für den Admin");
 }
 // 2.721.0 (Wunsch Hansi „nicht alle Tage am Stück, besser zwischendrin 1 Tag Pause“): nach maxTageAmStueck Tagen ein freier Tag, dann auch keine Bereitschaft
@@ -13854,7 +13854,7 @@ assert.ok(/if \(!gezeigt && !nurZaehlen && !\(START_HASH && START_HASH !== "#"\)
   assert.deepEqual(r.tage[0].leute[0].s, [17, 22], "nur eingeschaltet");
   assert.ok(/spaetBisSchluss: konf\.spaetBisSchluss === true/.test(server), "Server: einschaltbar in dp_druck_konfig");
   assert.ok(/dpEinsatz: \{ titel: "📋 Einsatzplan"/.test(programm) && /druckStarten\('dpEinsatz'\)/.test(programm) && /async function dpdEinsatzBauen\(\) \{\s*if \(!ICH\?\.admin\) return null;/.test(programm), "Blatt Einsatzplan im Ordner, nur Admin");
-  assert.ok(/W \$\{dpdStd\(wStd\)\}/.test(programm) && /S \$\{l\?\.s \? dpdStd\(dauer\) : "0"\}/.test(programm) && /keine Angabe/.test(programm), "W/S-Stunden, alle Personen auch ohne Angabe");
+  assert.ok(/W \$\{dpdStd\(wStd\)\}/.test(programm) && /S \$\{(?:l\?\.s|sp\.length) \? dpdStd\(dauer\) : "0"\}/.test(programm) && /keine Angabe/.test(programm), "W/S-Stunden, alle Personen auch ohne Angabe");
   assert.ok(/#druck \.dpe-tab/.test(html), "Druck-CSS vorhanden");
 }
 // 2.962.0 KC-CLUB-DV-AUSNAHMEN (Fund Hansi: Karla fällt aus, steht aber noch in der Dienstzeiten-Übersicht)
@@ -13980,4 +13980,7 @@ assert.ok(/function clipFotosAnhaengen\(dateien\)/.test(programm) && /dateienGew
   && /onclick="clipEinfuegen\(\)">📋 Kopiertes einfügen \(Foto oder Text\)<\/button>/.test(seite), "Kopiertes Foto wird als Anlage eingefügt, nichts wird von selbst gesendet");
 // 3.59.0 KC-CLUB-DP2-ZWEI-DIENSTE (Fund Hansi 28.11.): mehrere DP2-Dienste am Tag nicht zu einem Block zusammenziehen
 assert.ok(/const alt = m\.get\(r\.person_id\); if \(alt\) alt\.mehr\.push\(\{ s, z: dp2Zone\(r\) \}\);/.test(server) && !/alt\.s = \[Math\.min\(alt\.s\[0\], s\[0\]\), Math\.max\(alt\.s\[1\], s\[1\]\)\]/.test(server)
-  && /leute\.push\(\{ n: l0\?\.n \|\| namen\.get\(pid\) \|\| pid, p: pid, s: y\.s, w: "", z: y\.z, zusatz: 1 \}\)/.test(server) && /p\.zusatz \? "2\. Dienst" : ""/.test(programm), "zwei Dienste am Tag bleiben getrennt");
+  && /leute\.push\(\{ n: l0\?\.n \|\| namen\.get\(pid\) \|\| pid, p: pid, s: y\.s, w: "", z: y\.z, zusatz: 1 \}\)/.test(server) && /const dpdSpannen = \(t, p\) =>/.test(programm), "zwei Dienste am Tag bleiben getrennt");
+// 3.60.0 KC-CLUB-DP2-ZWEI-DIENSTE-ZEILE (Hansi 28.11.: „Ich sehe zweite Zeit nicht??“): 2. Dienst als zweiter Balken in derselben Zeile (Übersicht + Einsatzplan)
+assert.ok(/\.filter\(\(x\) => !x\.zusatz\)\) \{\n    const sp = dpdSpannen\(d, p\)/.test(programm) && /const x = sp\.find\(\(\[a, b\]\) => s >= a && s < b\);/.test(programm)
+  && /const balken = sp\.map\(\(x\) =>/.test(programm) && /const tagStd = \(t, n\) => \{ const ps = t\.leute\.filter\(\(x\) => x\.n === n && x\.s\)/.test(programm), "zweiter Dienst in derselben Zeile, Stunden summiert");
