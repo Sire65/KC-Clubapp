@@ -5769,7 +5769,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.267.0 KC-CLUB-START-HINWEIS (Wunsch Hansi): einmaliger Hinweis beim nächsten Start auf ungelesene Nachrichten – vom Admin je Mitglied gesetzt
 {
   assert.ok(/start_hinweis: \(w\) => \(\{ art: \["ungelesen"\]\.includes\(String\(w\?\.art\)\)/.test(server), "Server: Einstellung start_hinweis nur mit bekannter Art und Datum");
-  assert.ok(/if \(!h \|\| h\.erledigt \|\| h\.art !== "ungelesen" \|\| !ICH\) return;/.test(html) && /const n = Number\(INIT\?\.ungelesen\) \|\| 0/.test(html) && /if \(!n\) return erledigt\(\);/.test(html), "nur einmal, echte Zahl, ohne Ungelesenes still erledigt");
+  assert.ok(/if \(!h \|\| h\.erledigt \|\| !\["ungelesen", "danke"\]\.includes\(h\.art\) \|\| !ICH\) return;/.test(html) && /const n = Number\(INIT\?\.ungelesen\) \|\| 0/.test(html) && /if \(!n\) return erledigt\(\);/.test(html), "nur einmal, echte Zahl, ohne Ungelesenes still erledigt");
   assert.ok(/if \(document\.querySelector\(FENSTER_OFFEN \+ ", \.dlg, #rgSchicht"\) \|\| aktuelleAnsicht !== "start"\)/.test(html), "erst wenn kein anderes Fenster offen ist"); // 2.789.0 KC-CLUB-EINGABE-RUHE: FENSTER_OFFEN = .blatt:not(.versteckt) + offene Dienstwünsche
   assert.ok(/Hallo \$\{esc\(ICH\.vorname\)\},<\/h3><p class="dlg-text">du hast/.test(html) /* 2.268.0: eigenes Fenster */ && /tippe doch \$\{esc\(lage\)\} auf die Nachrichten-Kachel/.test(html) && /const lage = startNachrichtenLage\(\);/.test(html), "Hansis Text mit Vorname, Zahl und echter Lage der Kachel");
   assert.ok(!/KC-P-M0006|Willfried|Wilfried/.test(html.slice(html.indexOf("// ---------- KC-CLUB-START-HINWEIS"), html.indexOf("// ---------- KC-CLUB-TIPP (1.6.0")) /* 2.730.0: VIDEO-GESEHEN liegt in teile/videos.js */), "keine Person fest im Programm");
@@ -13984,3 +13984,7 @@ assert.ok(/const alt = m\.get\(r\.person_id\); if \(alt\) alt\.mehr\.push\(\{ s,
 // 3.60.0 KC-CLUB-DP2-ZWEI-DIENSTE-ZEILE (Hansi 28.11.: „Ich sehe zweite Zeit nicht??“): 2. Dienst als zweiter Balken in derselben Zeile (Übersicht + Einsatzplan)
 assert.ok(/\.filter\(\(x\) => !x\.zusatz\)\) \{\n    const sp = dpdSpannen\(d, p\)/.test(programm) && /const x = sp\.find\(\(\[a, b\]\) => s >= a && s < b\);/.test(programm)
   && /const balken = sp\.map\(\(x\) =>/.test(programm) && /const tagStd = \(t, n\) => \{ const ps = t\.leute\.filter\(\(x\) => x\.n === n && x\.s\)/.test(programm), "zweiter Dienst in derselben Zeile, Stunden summiert");
+// 3.60.0 KC-CLUB-START-DANKE (Hansi 28.11.: ein Mitglied loben und beim nächsten Start fragen, ob er Stunden/km eintragen möchte – „Ja“ führt direkt hin)
+assert.ok(/if \(h\.art === "danke"\) return dankeHinweis\(h\);/.test(programm) && /async function dankeHinweis\(h\)/.test(programm)
+  && /if \(wahl === "spaeter"\) return melde/.test(programm) && /if \(wahl === "ja"\) return sonderstundenDirekt\(einsatz,/.test(programm)
+  && /w\.KCDP\.twinkey\.start\(\)/.test(programm) && /\[data-tw-task="hours"\]/.test(programm) && /\[data-hr-event="\$\{einsatz\}"\]/.test(programm), "Startgruß mit Lob, Später fragt erneut, Ja führt zu Sonderstunden des Einsatzes");
