@@ -13988,3 +13988,9 @@ assert.ok(/\.filter\(\(x\) => !x\.zusatz\)\) \{\n    const sp = dpdSpannen\(d, p
 assert.ok(/if \(h\.art === "danke"\) return dankeHinweis\(h\);/.test(programm) && /async function dankeHinweis\(h\)/.test(programm)
   && /if \(wahl === "spaeter"\) return melde/.test(programm) && /if \(wahl === "ja"\) return sonderstundenDirekt\(einsatz,/.test(programm)
   && /w\.KCDP\.twinkey\.start\(\)/.test(programm) && /\[data-tw-task="hours"\]/.test(programm) && /\[data-hr-event="\$\{einsatz\}"\]/.test(programm), "Startgruß mit Lob, Später fragt erneut, Ja führt zu Sonderstunden des Einsatzes");
+// 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF (Steven/Hansi 28.11.): angefangener Antrag wird gemerkt – ändern, löschen, später senden
+assert.ok(/erstattung_entwurf: \(w\) => ersEntwurfPruefen\(w\)/.test(server) && /function ersEntwurfPruefen\(w: any\)/.test(server) && /delete einstellungen\.erstattung_entwurf;/.test(server)
+  && /entwurf: \(await db\.from\("kc_club_person_einstellung"\)\.select\("wert"\)\.eq\("person_id", ich\.person_id\)\.eq\("schluessel", "erstattung_entwurf"\)/.test(server), "Server: Entwurf gesäubert, mit erstattung_meine, nicht im Start");
+assert.ok(/ersEntwurfHolen\(r\.entwurf\);/.test(programm) && /function ersPosAendern\(i\)/.test(programm) && /async function ersPosWeg\(i\)/.test(programm) && /async function ersEntwurfVerwerfen\(\)/.test(programm)
+  && /if \(geaendert\) ERS\.pos\[ERS\.aendern\] = p; else ERS\.pos\.push\(p\);/.test(programm) && /ersEntwurfMerken\(true\); \/\/ 3\.61\.0: gesendet → Entwurf leer/.test(programm)
+  && /onclick="ersPosAendern\(\$\{i\}\)">✏️<\/button><button aria-label="Löschen" class="weg" onclick="ersPosWeg\(\$\{i\}\)">🗑️/.test(programm), "Entwurf: wiederherstellen, ändern, löschen, verwerfen, nach dem Senden leer");
