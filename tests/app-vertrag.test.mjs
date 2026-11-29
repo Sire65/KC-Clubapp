@@ -14002,3 +14002,9 @@ assert.ok(/erstattung_entwurf: \(w\) => ersEntwurfPruefen\(w\)/.test(server) && 
 assert.ok(/ersEntwurfHolen\(r\.entwurf\);/.test(programm) && /function ersPosAendern\(i\)/.test(programm) && /async function ersPosWeg\(i\)/.test(programm) && /async function ersEntwurfVerwerfen\(\)/.test(programm)
   && /if \(geaendert\) ERS\.pos\[ERS\.aendern\] = p; else ERS\.pos\.push\(p\);/.test(programm) && /ersEntwurfMerken\(true\); \/\/ 3\.61\.0: gesendet → Entwurf leer/.test(programm)
   && /onclick="ersPosAendern\(\$\{i\}\)">✏️<\/button><button aria-label="Löschen" class="weg" onclick="ersPosWeg\(\$\{i\}\)">🗑️/.test(programm), "Entwurf: wiederherstellen, ändern, löschen, verwerfen, nach dem Senden leer");
+// 3.68.0 KC-CLUB-NA-MENUE-SCROLLEN (Hansi 29.11.: „Man kommt nicht an alle Einträge ran. Da fehlt Scrollbalken.“)
+{
+  const ix = lies("index.html");
+  assert.ok(/\.na-menue \{ gap: 8px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;/.test(ix), "Nachrichten-Menü: höchstens 88 % Bildschirmhöhe und scrollbar");
+  assert.ok(/f\.innerHTML = `<div class="blatt-innen na-menue">/.test(html), "das Menü nutzt die Klasse na-menue");
+}

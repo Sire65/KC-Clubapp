@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.68.0 – 2026-11-29 – 📜 Nachrichten-Menü lässt sich scrollen (KC-CLUB-NA-MENUE-SCROLLEN) · nur App
+Hansi 29.11. (Bildschirmfoto Handy): „Man kommt nicht an alle Einträge ran. Da fehlt Scrollbalken.“
+- Ursache: Das Menü beim Antippen einer Nachricht (Reaktionen, Antworten, Anheften … Löschen, Abbrechen) war als einziges Fenster nicht in der Höhe begrenzt – mit allen Einträgen (z. B. als Admin mit „📨 Per E-Mail nachschicken“) ragte es oben aus dem Bildschirm, Reaktionen und „↩️ Antworten“ waren nicht erreichbar.
+- Jetzt höchstens 88 % der Bildschirmhöhe (`dvh`, passt sich der Browserleiste an) und scrollbar wie die anderen Fenster; Scrollen am Menü-Ende schiebt den Chat dahinter nicht mit.
+- Nur CSS (`.na-menue` in index.html), keine Einträge geändert. Test: tests/app-vertrag.test.mjs. Rückweg: App 3.67.0.
+
 ## 3.67.0 – 2026-11-29 – 🎄 Adventskalender: Fotos im Raster, Süße Lokomotive und Hexenhaus mit Bild (KC-CLUB-ADVENT-NASCHFOTO) · nur App
 Hansi 29.11.: „Das Foto vom Kinderriegel fehlt und Bastelanleitung für Sachen aus Lebensmitteln wie Zug aus Dominostein usw. Baue davon auch welche ein, aber mit Foto, das sieht schöner aus.“
 - **Fotos im Raster:** geöffnete Türchen zeigen das Foto (Süßigkeit, Basteln zum Naschen) statt des Symbols – auch den Kinderriegel am 20.
