@@ -1,5 +1,13 @@
 # Änderungen
 
+## 3.67.0 – 2026-11-29 – 🎄 Adventskalender: Fotos im Raster, Süße Lokomotive und Hexenhaus mit Bild (KC-CLUB-ADVENT-NASCHFOTO) · nur App
+Hansi 29.11.: „Das Foto vom Kinderriegel fehlt und Bastelanleitung für Sachen aus Lebensmitteln wie Zug aus Dominostein usw. Baue davon auch welche ein, aber mit Foto, das sieht schöner aus.“
+- **Fotos im Raster:** geöffnete Türchen zeigen das Foto (Süßigkeit, Basteln zum Naschen) statt des Symbols – auch den Kinderriegel am 20.
+- **Türchen 9: 🚂 Süße Lokomotive aus Dominosteinen** (Butterkeks, Dominosteine, Weingummi-Räder, Keksstick-Schornstein – Anleitung neu geschrieben), **Türchen 21: 🏠 Hexenhaus aus Butterkeksen** (mit Link) – Marke „🍪 Zum Naschen basteln“, Bild groß im Türchen.
+- Bilder: KI-Beispielbilder von Hansi (ChatGPT), freigestellt ohne Teilen-Knopf, 640 px WebP (35/50 KB), Hinweis „Beispielbild (KI)“ – eigene Fotos können sie später ersetzen.
+- Schneeflocken aus Papier und Geschenke verpacken (vorher 9./21.) bleiben im Fach „📖 Alle Bastel- und Naschideen“.
+- Freigabe „🎄 Adventskalender“ bleibt **nur Admin** (Hansi: „einspielen, aber noch nicht freigegeben“). Rückweg: App 3.66.0.
+
 ## 3.66.0 – 2026-11-29 – 🕯️ Adventsgesteck: Kerzen flackern wie echte Kerzen (KC-CLUB-KERZE-FLACKERN)
 Hansi 29.11.: „Die Kerze vom Adventsgesteck muss flackern wie eine echte Kerze.“
 - Flamme zuckt jetzt unregelmäßig (kurze, ungleiche Ausschläge statt sanftem Hin und Her), jede Kerze im eigenen Takt.
