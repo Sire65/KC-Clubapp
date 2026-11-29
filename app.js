@@ -19004,7 +19004,7 @@ function agZeigen(vorschau) {
 // ---------- 3.63.0 KC-CLUB-ADVENTSGRUSS (Wunsch Hansi 29.11.2026 „Bekommen alle eine Startmeldung zum 1. Advent?“ – „Ja bauen … Wir wünschen dir einen
 // schönen 1. Advent“): an jedem der 4 Adventssonntage beim ersten Start einmal ein kleiner Gruß. Merker je Gerät (kein Server, keine Datenbank-Abfrage).
 // Wartet wie die anderen Start-Fenster, bis die Startseite frei ist (höchstens ~5 Min.), sonst kommt er beim nächsten Start an diesem Sonntag.
-const ADV_GRUSS = { versuche: 0 };
+const ADV_GRUSS = { versuche: 0, offen: false };
 function adventSonntag(d = new Date()) { const n = agAdvent(d); return n && d.getDay() === 0 ? n : 0; }
 // 3.64.0 KC-CLUB-ADVENTSWOCHE (Hansi 29.11.: „nur wer heute öffnet, aber sonst wir wünschen eine schöne 1. Adventswoche“): am Sonntag der Advents-Gruß,
 // wer in der Woche danach (Mo–Sa, bis Heiligabend) zum ersten Mal öffnet, bekommt einmal „schöne 1. Adventswoche“. Ein Gruß je Adventswoche und Gerät.
@@ -19012,7 +19012,9 @@ function adventGrussPruefen() {
   const n = agAdvent(), sonntag = n && adventSonntag() === n; if (!n || !ICH) return;
   const tag = `${new Date().getFullYear()}-${n}`;
   try { if (localStorage.getItem("kc_club_advent_gruss") === tag) return; } catch { return; }
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++ADV_GRUSS.versuche < 100) setTimeout(adventGrussPruefen, 3000); return; }
+  // 3.64.0: wer gleich in einen Chat geht (z. B. über eine Benachrichtigung), bekommt den Gruß, sobald er auf die Startseite zurückkommt (zeige)
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { ADV_GRUSS.offen = true; if (++ADV_GRUSS.versuche < 100) setTimeout(adventGrussPruefen, 3000); return; }
+  ADV_GRUSS.offen = false;
   try { localStorage.setItem("kc_club_advent_gruss", tag); } catch {}
   const kerzen = ["Die erste Kerze brennt", "Zwei Kerzen brennen", "Drei Kerzen brennen", "Alle vier Kerzen brennen"][n - 1];
   let f; const zu = () => f?.remove();
@@ -19490,6 +19492,7 @@ function zeige(v, ausHistorie) {
   if (v === "einstellungen") einstFuellen(); // 2.534.0: eigene Funktion – der Einstellungs-Wegweiser füllt die Werte genauso
   if (v === "einstellungen") euUebersicht(); // 2.552.0 KC-CLUB-EINST-UEBERSICHT: immer mit der Übersicht beginnen (auch „Zurück“ aus einem Bereich)
   if (v === "start") neuLaden();
+  if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {} // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
   // KC-CLUB-ZURUECK: jede Ansicht bekommt einen Verlaufseintrag, damit „Zurück“ eine Ansicht zurückgeht statt die App zu schließen
   const hash = v === "start" || v === "chat" ? "" : v === "protokoll" ? "#protokoll=" + prId : v === "aktion" ? "#aktion=" + aktionId : v === "mitglied" ? "#mitglied=" + mitgliedId : v === "dokansicht" ? "#dokument=" + encodeURIComponent(DOKA.id) : "#" + v;
   if (!ausHistorie) {

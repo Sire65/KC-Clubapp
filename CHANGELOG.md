@@ -4,6 +4,7 @@
 Hansi 29.11.: „Nein, nur wer heute öffnet, aber sonst wir wünschen eine schöne 1. Adventswoche“.
 - Am Adventssonntag bleibt es beim Gruß „Schönen 1. Advent“ (3.63.0). Wer die App erst in der Woche danach (Mo–Sa, bis Heiligabend) zum ersten Mal öffnet, bekommt einmal „🕯️ Schöne 1. Adventswoche, <Vorname>! Die erste Kerze brennt – wir wünschen dir eine schöne 1. Adventswoche und eine gemütliche Adventszeit. Dein Köcheclub 🎄“ (2./3./4. Adventswoche entsprechend).
 - Ein Gruß je Adventswoche und Gerät (wer ihn am Sonntag schon hatte, bekommt in der Woche keinen zweiten). Kein Server.
+- Nachholen: Wer gleich in einen Chat geht (z. B. über eine Benachrichtigung) und nicht innerhalb von 5 Min. auf die Startseite kommt, bekam bisher keinen Gruß (Anne am 1. Advent um 10:21 – nur Chat und Dokument). Jetzt kommt er, sobald man auf die Startseite zurückkehrt.
 - Rückweg: App 3.63.0.
 
 ## 3.63.0 – 2026-11-29 – 🕯️ Adventsgruß beim Start an den Adventssonntagen (KC-CLUB-ADVENTSGRUSS) · nur App
