@@ -237,7 +237,7 @@ const RG_FOTOS = [
 ];
 const RG_ERSTATTUNG = [
   { v: "erstattung", sel: [rgOn("erstattungArt(", "div")], puls: [() => [...document.querySelectorAll("#v-erstattung [onclick^='erstattungArt']")].filter(rgSichtbar)], t: "💶 Was hast du ausgelegt?", x: "Hier bekommst du Geld zurück, das du für den Club ausgelegt hast. Zuerst die Art: Fahrtkosten – die Kilometer rechnet die App aus –, Einkauf vorgestreckt, Parkgebühren, Kraftstoff, Kaution oder Sonstiges. Bei jeder Position sagst du, ob ein Bon da ist." },
-  { v: "erstattung", sel: [rgOn("erstattungHinzu")], t: "➕ Mehrere Posten", x: "Mehrere Posten passen in einen Antrag – mit Position hinzufügen." },
+  { v: "erstattung", sel: [rgOn("erstattungHinzu")], t: "➕ Mehrere Posten", x: "Mehrere Posten passen in einen Antrag – mit Position hinzufügen. Jeden Posten kannst du mit dem Stift ändern oder mit dem Mülleimer löschen. Und keine Eile: Dein angefangener Antrag wird von selbst gespeichert – beim nächsten Öffnen ist er wieder da." }, // 3.68.0 KC-CLUB-HILFE-3680 (3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF)
   { v: "erstattung", sel: [() => $("v-erstattung")?.querySelector(".zk")], t: "🏦 Wie ausgezahlt?", x: "Dann wählst du, wie du das Geld bekommst: per Überweisung oder bar." },
   { v: "erstattung", sel: [rgFeld("ersBemerkung")], t: "✏️ Bemerkung", x: "Eine Bemerkung ist freiwillig – zum Beispiel ein Hinweis für den Kassenwart." },
   { v: "erstattung", sel: ["#ersSendenKnopf"], t: "📨 Antrag senden", x: "Mit Antrag senden geht alles an den Kassenwart, und du bekommst eine Bestätigung. Hier sende ich nichts." },
@@ -547,16 +547,18 @@ const RG_DIENST = [
     x: "Mit Wünsche eintragen öffnet sich Twinkey und fragt dich Tag für Tag: Wann kannst du, wann lieber nicht? Zum Schluss tippst du auf Fertig – dann bekommst du eine Bestätigung mit allen Eingaben per E-Mail. Das ist deine Wunschplanung, noch nicht der fertige Dienstplan. Hier trage ich nichts ein.",
     live: async (L) => { await L.tipp("#mdInhalt > .karte:nth-of-type(1) .knopf.haupt"); } },
   { v: "start", nur: () => !einfach(), vor: () => rgBlatt("mdBlatt", mdStart), sel: ["#mdInhalt > .karte:nth-of-type(2)", "#mdBlatt"], t: "📅 Deine nächsten Dienste",
-    x: "Darunter stehen deine nächsten Dienste, sobald der Planer sie veröffentlicht hat – mit dem Stand des Dienstplans, also von wann er ist. Sind die Pläne freigegeben, findest du hier auch Pläne Weihnachtsmarkt: Dienstplan und Wunschplan zum Ansehen und Drucken. Am Morgen deines Diensttags schickt dir die App deine Zeiten. Und ganz unten, was du gearbeitet hast – die Zeiten kommen von der Stempeluhr." },
+    x: "Darunter stehen deine nächsten Dienste, sobald der Planer sie veröffentlicht hat – mit dem Stand des Dienstplans, also von wann er ist. Mit Alle Dienste anzeigen klappst du alle kommenden auf; zwei Dienste an einem Tag stehen beide da. Sind die Pläne freigegeben, findest du hier auch Pläne Weihnachtsmarkt: Dienstplan und Wunschplan zum Ansehen und Drucken. Am Morgen deines Diensttags schickt dir die App deine Zeiten. Und ganz unten, was du gearbeitet hast – die Zeiten kommen von der Stempeluhr." },
   { v: "dienste", vor: () => { $("mdBlatt")?.remove(); }, sel: ["#v-dienste .dpnav"], t: "🗓️ Der Dienstplan",
     x: "Im Dienstplan blätterst du mit Woche vor und Woche zurück. Heute springt wieder zur aktuellen Woche. Ganz oben steht, von wann der Plan ist.",
     live: async (L) => { await L.tipp("#v-dienste .dpnav .knopf:last-child"); dpWoche(1); await L.warte(1800); await L.tipp("#v-dienste .dpnav .knopf:first-child"); dpWoche(-1); } },
+  { v: "dienste", sel: ["#dpGanzKnopf"], puls: ["#dpGanzKnopf"], t: "📅 Ganzer Zeitraum", // 3.68.0 KC-CLUB-HILFE-3680 (3.45.0 KC-CLUB-UEBERSICHT-ZEITRAUM, KC-CLUB-BALKEN-ZEIT)
+    x: "Neben Heute steht Ganzer Zeitraum: Dann siehst du alle Tage des Markts auf einmal statt Woche für Woche. Nochmal tippen, und es ist wieder eine Woche. Ist ein Balken zu kurz für die Uhrzeit, tippst du ihn an – dann steht die volle Zeit da. Zwei Dienste an einem Tag sind zwei Balken in derselben Zeile." },
   { v: "dienste", sel: ["#dpPersonen", 'details[data-klappe="dp_wer"]'], t: "👥 Zeiten vergleichen", // 2.411.0: zugeklappt → Kopf des Klappbereichs
     x: "Oben tippst du Namen an, um Dienstzeiten zu vergleichen – gold heißt: gleichzeitig im Dienst. Andere sehen deine Zeiten nur, wenn du das ganz unten erlaubst." },
   { v: "dienste", sel: ["#dpUebersicht"], puls: ["#dpUebersicht"], mussSel: true, nach: () => $("dvBlatt")?.remove(), t: "📊 Wer kann wann?", // 2.508.0
     x: "Oben rechts der Knopf mit dem Balkendiagramm: die Dienstzeiten-Übersicht. Vorne die Namen, oben die Tage, farbige Balken – wann jemand kann, lieber möchte oder gesperrt ist. Du siehst deine Zeiten und die der Mitglieder, die sie freigegeben haben. Den Knopf gibt es auch bei Mein Dienst und in den Dienstwünschen.",
     live: async (L) => { await L.tipp("#dpUebersicht"); dvStart(); await L.warte(3500); $("dvBlatt")?.remove(); } },
-  { v: "dienste", t: "✅ Fertig", x: "Das war's: Wünsche abgeben, Dienstplan ansehen – mit Stand und den Plänen zum Drucken –, Zeiten vergleichen und die Übersicht. Fragen zum Dienst? Frag einfach Twinkey." },
+  { v: "dienste", t: "✅ Fertig", x: "Das war's: Wünsche abgeben, Dienstplan ansehen – mit Stand, ganzem Zeitraum und den Plänen zum Drucken –, Zeiten vergleichen und die Übersicht. Fragen zum Dienst? Frag einfach Twinkey." },
 ];
 const RG_STATUS = [
   { v: "start", vor: () => { rgKopf("offen"); rgStatusZu(); }, sel: ["#statusChip"], puls: ["#statusChip"], t: "🟢 Dein Status",
@@ -1353,6 +1355,9 @@ const RG_PUSH = [
   { v: "einstellungen", tippVor: rgPushTipp("privat"), vor: () => rgPushAuf("privat"), sel: [rgFeld("setKlopfTon")], mussSel: true,
     puls: ["#setKlopfTon", rgOn("klopfTonSpielen(")], t: "🔔 Der Anklopfton",
     x: "Welcher Ton erklingt, wenn jemand bei dir anklopft – Holz-Klopfen, Ding-Dong, Gong oder Glöckchen –, suchst du dir unter Privatsphäre beim Anklopfton aus. Mit Testton hörst du ihn vorher." },
+  // 3.68.0 KC-CLUB-HILFE-3680 (3.53.0 KC-CLUB-WEITERLEITUNG) – nur zeigen, nichts einstellen
+  { v: "einstellungen", nur: () => !einfach(), vor: () => rgPushAuf("benachrichtigung"), sel: [rgFeld("setWlStand")], mussSel: true, puls: [rgOn("wlFenster()")], t: "↪️ Automatisch weiterleiten",
+    x: "Bist du im Urlaub oder liest du lieber deine andere E-Mail? Unter Automatisch weiterleiten stellst du ein, dass neue Nachrichten zusätzlich als Kopie an eine andere E-Mail-Adresse oder in den Chat mit einem anderen Mitglied gehen – auf Wunsch auch aus Gruppen und nur für einen Zeitraum. Eine neue E-Mail-Adresse bestätigst du einmal mit einem Code. Die Nachrichten bleiben auch bei dir." },
   // 7. Ansagen bei offener App
   { v: "einstellungen", tippVor: rgPushTipp("ansagen"), vor: () => rgPushAuf("ansagen"), sel: ["#setSprAnsZeile"], mussSel: true, puls: ["#setSprAnsZeile .knopf"], t: "🗣️ Ansagen bei offener App",
     x: "Solange die App offen ist, kann dein Handy auch ansagen, was dich betrifft – zum Beispiel, wer gerade online kommt. Das wählst du unter Ansagen, Töne und Tipps bei Sprachansagen. Ist die App zu, kommt der normale Push mit Ton." },
@@ -1394,6 +1399,8 @@ const RG_PRIVAT = [
     x: "Mein Geburtstag anzeigen: Andere sehen dann nur Tag und Monat – im Kalender, in der Terminliste und unter Heute wichtig. Darunter erlaubst du, dass die Clubleitung bei runden Geburtstagen dein Alter sieht, damit der Club gratulieren kann." }),
   rgPrivat({ sel: [rgFeld("setOnline")], puls: ["#setOnline"], t: "🟢 Bin ich online?",
     x: "Anderen zeigen, wann ich online bin: Dann sehen andere einen grünen Punkt bei dir und können anklopfen. Schaltest du es aus, siehst du auch selbst nicht, wer online ist." }),
+  rgPrivat({ sel: [rgFeld("setImChat")], puls: ["#setImChat"], t: "👀 Zeigen, dass ich im Chat bin", // 3.68.0 KC-CLUB-HILFE-3680 (3.62.0 KC-CLUB-AUGEN)
+    x: "Seid ihr gleichzeitig im selben Chat, schweben oben neben dem Namen zwei Augen. Das gilt gegenseitig: Schaltest du es aus, sieht es niemand bei dir – und du siehst es bei den anderen auch nicht." }),
   rgPrivat({ sel: [rgFeld("setZuletzt")], puls: ["#setZuletzt"], t: "🕒 Zuletzt da",
     x: "Wie bei WhatsApp: Anderen zeigen, wann ich zuletzt da war – heute mit Uhrzeit, sonst nur grob, zum Beispiel gestern. Ausgeschaltet siehst du es auch bei den anderen nicht." }),
   rgPrivat({ sel: [rgFeld("setAnklopfen")], puls: ["#setAnklopfen"], t: "👋 Anklopfen",
@@ -1606,7 +1613,13 @@ const RG_CHATPROFI = [
   // 3.33.0 KC-CLUB-HILFE-3330: Autoantwort (3.10.0/3.11.0) und Kluge Helfer (2.974.0) – nur zeigen, nichts einschalten
   { v: "nachrichten", sel: ["#naAaKnopf"], t: "🤖 Autoantwort", x: "Oben in Nachrichten sitzt der Roboter: die Autoantwort. Ein Tipp schaltet sie an – dann ist der Knopf rot und schwillt sanft auf und ab. Lange drücken öffnet die Einstellungen: eigener Text, Zeitraum, oder automatisch, solange dein Status Urlaub oder krank ist. Sie antwortet nur in Einzelchats und höchstens einmal in zwölf Stunden. Ich schalte hier nichts ein." },
   { v: "nachrichten", t: "✨ Kluge Helfer", x: "Und die klugen Helfer: Wartet in einem Chat etwas auf dich, steht oben eine Zeile Für dich – mit Fragen, Umfragen oder Fotos. Eine Nachricht antippen und Erinnern – dann meldet sich die App später. Bitten mit Frist kannst du als Aufgabe übernehmen. Gesendet wird nie etwas von selbst. Ein- und ausschalten in den Einstellungen unter Kluge Helfer im Chat." },
-  { v: "nachrichten", t: "✅ Fertig", x: "Das war der Chat für Fortgeschrittene: antippen für Antworten, Anheften und Merken, der Pfeil für Weiterleiten und Wichtig, die Haken, Sprachtempo, Vorlesen, Abstimmung, Selbstlöschen, Entwurf, die drei Punkte für den ganzen Chat, der Hinweis, wenn dir jemand gerade schreibt, die Autoantwort und die klugen Helfer. Wie du geheim schreibst, zeigt dir das Video Geheim schreiben. Probier es in Ruhe aus!" },
+  // 3.68.0 KC-CLUB-HILFE-3680: Augen im Chat (3.62.0), Kopiertes einfügen (3.58.0), automatisch weiterleiten (3.53.0) – nur zeigen, nichts einstellen
+  { v: "chat", vor: () => rgChatprofiBlatt("anlageBlatt"), nach: () => rgFest("anlageBlatt", false), tippVor: '#eingabe [title="Anlage"]', sel: ["#anlageBlatt .blatt-innen"],
+    puls: [rgChatprofiKnopf("#anlageBlatt", "📋 Kopiertes einfügen")], t: "📋 Kopiertes einfügen",
+    x: "Hast du in einem anderen Programm ein Foto oder einen Text kopiert, drückst du lange ins Schreibfeld und wählst Einfügen – ein Foto wird dann als Anlage angehängt. Geht das auf deinem Handy nicht, tippst du auf die Büroklammer und dann auf Kopiertes einfügen. Gesendet wird erst, wenn du auf Senden tippst." },
+  { v: "nachrichten", t: "👀 Augen im Chat", x: "Schweben oben im Chat neben dem Namen zwei Augen, ist die andere Person gerade im selben Chat. Geht sie raus, verschwinden die Augen nach drei Sekunden. Abschalten kannst du das unter Privatsphäre – das gilt dann gegenseitig." },
+  { v: "nachrichten", t: "↪️ Automatisch weiterleiten", x: "Und wenn du eine Zeit lang woanders liest: Unter Einstellungen, Benachrichtigungen, Automatisch weiterleiten gehen neue Nachrichten zusätzlich als Kopie an eine andere E-Mail-Adresse oder in einen anderen Chat. Wer dir schreibt, sieht im Chat einen kleinen Hinweis – aber nie, wohin." },
+  { v: "nachrichten", t: "✅ Fertig", x: "Das war der Chat für Fortgeschrittene: antippen für Antworten, Anheften und Merken, der Pfeil für Weiterleiten und Wichtig, die Haken, Sprachtempo, Vorlesen, Abstimmung, Selbstlöschen, Entwurf, die drei Punkte für den ganzen Chat, der Hinweis, wenn dir jemand gerade schreibt, die Autoantwort, die klugen Helfer, Kopiertes einfügen, die Augen und das automatische Weiterleiten. Wie du geheim schreibst, zeigt dir das Video Geheim schreiben. Probier es in Ruhe aus!" },
 ];
 
 
@@ -2104,11 +2117,13 @@ const RG_TERMINFINDEN = [
     x: "Mit Anfrage senden geht sie los, und alle Gefragten bekommen Bescheid. Mit Abbrechen machst du das Formular wieder zu. Ich sende hier nichts – das Beispiel verschwindet gleich wieder." },
   { v: "termine", vor: () => { rgTerminfindenFormZu(); rgTerminfindenAnfragen("meine"); }, sel: ["#ta-rg-tf-meine"],
     puls: ["#rgTfAnfragen .ta-st", () => $("rgTfAnfragen")?.querySelector('[onclick^="taAbsagen"]')], t: "📊 Wie steht meine Anfrage?",
-    x: "Deine Anfrage steht dann oben in Termine – mit Anfrage an. Bei jedem steht der Stand: angefragt, gelesen, bestätigt, vielleicht oder abgelehnt. Kommt bis zur Frist keine Antwort, steht dort abgelaufen. Mit Absagen nimmst du die ganze Anfrage zurück." },
+    x: "Deine Anfrage steht dann oben in Termine – mit Anfrage an. Bei jedem steht der Stand: angefragt, gelesen, bestätigt, vielleicht oder abgelehnt. Kommt bis zur Frist keine Antwort, steht dort abgelaufen. Mit Absagen nimmst du die ganze Anfrage zurück – vorher fragt die App, ob die Angefragten Bescheid bekommen oder ob du still absagst. Abgelaufene und abgesagte Anfragen räumst du mit Löschen weg." }, // 3.68.0 KC-CLUB-HILFE-3680 (3.39.0)
   // 2.955.0 KC-CLUB-HILFE-2955 (KC-CLUB-TA-AENDERN, 2.934.0)
   { v: "termine", vor: () => { rgTerminfindenFormZu(); rgTerminfindenAnfragen("meine"); }, sel: [() => $("rgTfAnfragen")?.querySelector('[onclick^="taAendern"]')?.closest(".knoepfe"), "#ta-rg-tf-meine"],
-    puls: [() => $("rgTfAnfragen")?.querySelector('[onclick^="taAendern"]')], t: "✏️ Ändern / ergänzen",
-    x: "Fällt dir später noch etwas ein, tippst du bei deiner Anfrage auf Ändern ergänzen. Anlass, Ort und Notiz kannst du ändern – die Zeit bleibt. Auf Wunsch bekommen die Angefragten Bescheid, welche Punkte neu dazugekommen sind." },
+    puls: [() => $("rgTfAnfragen")?.querySelector('[onclick^="taAendern"]')], t: "✏️ Ändern – auch Zeit und Ort",
+    x: "Ändert sich etwas, tippst du bei deiner Anfrage auf Ändern. Jetzt lässt sich alles ändern: Tag, Uhrzeit, Anlass, Ort und Notiz – den Ort sogar per Knopf, zum Beispiel bei mir oder bei Dieter. Vor dem Speichern zeigt die App, was sich ändert. Auf Wunsch bekommen die Angefragten Bescheid. Bei einer neuen Zeit bleiben die Zusagen stehen." }, // 3.68.0 KC-CLUB-HILFE-3680 (3.64.0 KC-CLUB-TA-AENDERN-ALLES)
+  { v: "termine", t: "⚠️ Zeit geändert – passt es noch?",
+    x: "Und wenn jemand eine Anfrage verlegt, auf die du schon geantwortet hast? Dann steht bei dir: Zeit geändert – passt es noch? Deine Antwort bleibt stehen. Passt die neue Zeit, tippst du auf Passt weiter – und wer angefragt hat, erfährt es. Sonst antwortest du einfach neu." }, // 3.68.0 KC-CLUB-HILFE-3680
   { v: "termine", vor: () => { rgTerminfindenFormZu(); rgTerminfindenAnfragen("beide"); }, sel: ["#ta-rg-tf-fremd"],
     puls: ["#ta-rg-tf-fremd .ta-antw button", '#ta-rg-tf-fremd [onclick^="taGegenvorschlag"]'], t: "🙋 Wenn du gefragt wirst",
     x: "Wirst du selbst angefragt, antwortest du mit Ja, Vielleicht oder Nein. Nochmal auf deine Antwort tippen nimmt sie zurück. Passt die Zeit nicht, tippst du auf Andere Zeit vorschlagen." },
@@ -2146,7 +2161,7 @@ const RG_TERMINFINDEN = [
     puls: ["#ptLoeschFenster .blatt-innen .knopf"], t: "🗑️ Nur diesen Termin oder die ganze Reihe?",
     x: "Löschst du später einen Termin aus einer Reihe, fragt die App: Nur den Termin an diesem Tag – oder die ganze Reihe. Mit Abbrechen bleibt alles, wie es ist. Ich lösche hier nichts." },
   { v: "termine", vor: () => { $("ptLoeschFenster")?.remove(); $("treffenForm")?.classList.add("versteckt"); }, sel: ["#neuTreffenKnopf"], t: "✅ Fertig",
-    x: "Das war's: Mit Plus Neu und Terminanfrage fragst du andere, oben siehst du, wie die Anfrage steht, mit Ändern ergänzt du sie, und auf einen Gegenvorschlag antwortest du mit Annehmen, Unter Vorbehalt oder Passt nicht. Aus einer Besprechung werden Tagesordnung und Protokoll. Bei der Terminfindung kreuzt du an, was passt – und Termine, die immer wiederkommen, trägst du nur einmal ein." },
+    x: "Das war's: Mit Plus Neu und Terminanfrage fragst du andere, oben siehst du, wie die Anfrage steht, mit Ändern verlegst oder ergänzt du sie, und auf einen Gegenvorschlag antwortest du mit Annehmen, Unter Vorbehalt oder Passt nicht. Aus einer Besprechung werden Tagesordnung und Protokoll. Bei der Terminfindung kreuzt du an, was passt – und Termine, die immer wiederkommen, trägst du nur einmal ein." },
 ];
 
 // ---------- 2.348.0 KC-CLUB-VIDEO-TODO (Wunsch Hansi „für alle Themen Videos – logisch aufgebaut, gut erklärt“) ----------

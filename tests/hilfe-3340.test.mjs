@@ -20,7 +20,7 @@ assert.ok(faq("fahrten-freigeben").includes("nur: () => fsDarfLeitung()"), "Twin
 assert.ok(/\["parkausweis", "parkausweise", "parkplatz", "kennzeichen"/.test(hilfe), "Wortgruppe Parkausweis");
 assert.ok(/\.\.\.\(fsDarfLeitung\(\) \? \[\["✅", "Sammel-Freigabe Fahrtkosten/.test(hilfe), "Lupe: Sammel-Freigabe nur Kassenwart/Clubsprecher/Admin");
 const er0 = videos.indexOf("const RG_ERSTATTUNG = ["), ER = videos.slice(er0, videos.indexOf("\n];", er0));
-assert.ok(/Fahrten und Abrechnung/.test(ER) && /Parkausweis/.test(ER) && /\{ id: "erstattung", stand: "2"/.test(app), "Erstattungs-Video nennt Fahrten & Parkausweis, Fassung 2");
+assert.ok(/Fahrten und Abrechnung/.test(ER) && /Parkausweis/.test(ER) && /\{ id: "erstattung", stand: "[2-9]"/.test(app), "Erstattungs-Video nennt Fahrten & Parkausweis, Fassung 2 oder neuer (3.68.0: Fassung 3)");
 assert.ok(/"h:fahrten": \["erstattung"\]/.test(app), "Video-Verweis Fahrtkosten");
 assert.ok(/zwei Sorten/.test(zeile("parkausweis")) && /2 € je Tag/.test(zeile("parkausweis")), "Hilfe nennt beide Sorten und den Preis (3.35.0)");
 console.log("hilfe-3340: ok");

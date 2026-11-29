@@ -32,10 +32,11 @@ for (const z of EW.split("\n").filter((z) => /nur: \(\) => !!ICH\?\.admin[ },]/.
 assert.ok(/EINWEISUNG\.filter\(\(e\) => \(!e\.nur \|\| e\.nur\(\)\) && !e\.adminBereich\)/.test(app), "Hilfe-Zentrum lässt adminBereich weg");
 const neu33 = HILFE.split("\n").filter((z) => /seit: "3\.33\.0"/.test(z));
 for (const z of neu33) assert.ok(!/nur: \(\) => !!ICH\?\.admin/.test(z) && !/\bAdmin\b/.test(z.replace(/ICH\?\.admin/g, "")), "neue Hilfe ohne Admin: " + (z.match(/id: "([^"]+)"/) || [])[1]);
+const UEBERARBEITET_3680 = new Set(["dp_plaene"]); // 3.68.0 KC-CLUB-HILFE-3680: zwei Dienste in einer Zeile (3.60.0) – geprüft in tests/hilfe-3680.test.mjs
 for (const id of [...alle, ...Object.keys(freigabe), ...leitung]) {
   const z = zeile(id);
   assert.ok(z, `Hilfe ${id} vorhanden`);
-  assert.ok(/seit: "3\.33\.0"/.test(z), `Hilfe ${id} mit seit 3.33.0 (🆕 / Tipp des Tages)`);
+  assert.ok(/seit: "3\.33\.0"/.test(z) || (UEBERARBEITET_3680.has(id) && /seit: "3\.68\.0"/.test(z)), `Hilfe ${id} mit seit 3.33.0 (🆕 / Tipp des Tages)`);
   assert.ok(themen.has((z.match(/thema: "([a-z]+)"/) || [])[1]), `Hilfe ${id} hat ein gültiges Thema`);
 }
 for (const id of alle) assert.ok(!/nur: /.test(zeile(id)), `Hilfe ${id} für alle Mitglieder`);
@@ -49,7 +50,7 @@ assert.ok(/🕐 Ja, aber zu anderer Zeit/.test(zeile("anfrage_status")) && /hatt
 assert.ok(/5 Sekunden je Name/.test(zeile("online_namen")), "online_namen: langsame Laufschrift mit Zoom");
 assert.ok(/Buchstabe für Buchstabe/.test(zeile("schreibt_hinweis")), "schreibt_hinweis: Stift schreibt Buchstaben");
 assert.ok(/Ich lese lieber WhatsApp/.test(zeile("whatsapp")), "whatsapp: verweist auf „Ich lese lieber WhatsApp“");
-assert.ok(/Stand des Dienstplans/.test(zeile("mein_dienst")) && /Pläne Weihnachtsmarkt/.test(zeile("mein_dienst")) && /seit: "3\.33\.0"/.test(zeile("mein_dienst")), "mein_dienst: Stand und Pläne");
+assert.ok(/Stand des Dienstplans/.test(zeile("mein_dienst")) && /Pläne Weihnachtsmarkt/.test(zeile("mein_dienst")) && /seit: "3\.(33|68)\.0"/.test(zeile("mein_dienst")), "mein_dienst: Stand und Pläne");
 assert.ok(/Verlosung/.test(zeile("adventskalender")) && /Aushilfen/.test(zeile("adventskalender")), "adventskalender: Verlosung, auch Aushilfen");
 assert.ok(/rot<\/b> und schwillt/.test(zeile("autoantwort")) && !/blau/.test(zeile("autoantwort")), "autoantwort: Knopf rot (3.11.0), nicht mehr blau");
 for (const id of ["schlafmodus", "mitfahrt_gast", "notaus"]) assert.ok(/seit: "3\.33\.0"/.test(zeile(id)), `Neuheit ${id} als 🆕 markiert`);
@@ -72,7 +73,7 @@ assert.ok(/freiwillig/.test(TD) && /Stand melden/.test(TD) && /Wie steht's mit d
 assert.ok(/Pläne Weihnachtsmarkt/.test(DI) && /Stand des Dienstplans/.test(DI), "Dienst-Video: Stand und Pläne");
 assert.ok(/Kontaktkarte/.test(MG) && /Karte schicken/.test(MG) && /Glocke/.test(MG), "Mitglieder-Video: Kontaktkarte, Karte schicken, Push-Glocke");
 for (const [id, st] of [["todo", "2"], ["dienst", "3"], ["mitglieder", "3"], ["chatprofi", "5"]])
-  assert.ok(new RegExp(`\\{ id: "${id}", stand: "${st}"`).test(app), `Video ${id}: neue Fassung ${st} (Bewertungen getrennt)`);
+  assert.ok(+(app.match(new RegExp(`\\{ id: "${id}", stand: "(\\d+)"`)) || [])[1] >= +st, `Video ${id}: neue Fassung ${st} oder neuer (Bewertungen getrennt)`); // 3.68.0: spätere Fassungen erlaubt
 const tv0 = app.indexOf("const TW_VIDEOS = {"), TV = app.slice(tv0, app.indexOf("\n};", tv0));
 const rg = new Set([...app.matchAll(/\{ id: "([a-z0-9_]+)", stand: "\d+"/g)].map((m) => m[1]));
 for (const m of TV.matchAll(/"([hf]):([a-z0-9_-]+)": \[([^\]]+)\]/g)) for (const v of m[3].match(/"([a-z0-9_]+)"/g).map((x) => x.slice(1, -1))) assert.ok(rg.has(v), `TW_VIDEOS ${m[1]}:${m[2]} → Video ${v} gibt es`);

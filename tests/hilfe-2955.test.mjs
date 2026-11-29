@@ -19,7 +19,8 @@ const ids = new Set([...HILFE.matchAll(/\{ id: "([a-z_0-9]+)",/g)].map((m) => m[
 const neu = ["kopf_knopf", "ka_kopf_toggle", "sprache_flagge", "netz_balken", "frist_erinnerung", "offline_push", "ta_aendern", "ta_tagesordnung", "ta_protokoll", "gegenvorschlag_thema"];
 const leitung = ["buchungsliste", "preis_etiketten"]; /* Wunsch Hansi 26.11.2026: keine Admin-Funktionen in den allgemeinen Hilfen – Eintrag entfernt */
 for (const id of ["einsatzplan", "advent_wer_was", "wege_dienst"]) assert.ok(!ids.has(id) && !hilfe.includes(`"h:${id}"`), "keine Admin-Hilfe " + id);
-for (const id of [...neu, ...leitung]) assert.ok(/seit: "2\.955\.0"/.test(zeile(id)), `Hilfe ${id} mit seit 2.955.0`);
+// 3.68.0 KC-CLUB-HILFE-3680: ta_aendern neu geschrieben (Zeit und Ort seit 3.64.0 änderbar) – dort gilt seit 3.68.0 (tests/hilfe-3680.test.mjs)
+for (const id of [...neu, ...leitung]) assert.ok(/seit: "2\.955\.0"/.test(zeile(id)) || (id === "ta_aendern" && /seit: "3\.68\.0"/.test(zeile(id))), `Hilfe ${id} mit seit 2.955.0`);
 for (const id of leitung) assert.ok(/nur: \(\) => !!(\(ICH\?\.vorstand \|\| ICH\?\.admin\)|ICH\?\.admin)/.test(zeile(id)), `Hilfe ${id} nur für Admin/Clubleitung`);
 for (const id of neu.filter((x) => x !== "ka_kopf_toggle")) assert.ok(!/nur: \(\) => !!\(?ICH/.test(zeile(id)), `Hilfe ${id} für alle`);
 assert.ok(/versionNeuer\(x\.seit, st\.stand\)/.test(app), "seit markiert Neues (Tipp des Tages / 🆕)");
@@ -36,7 +37,7 @@ const bf = app.split("\n").find((z) => z.includes('{ id: "b-bildschirmfoto",')) 
 assert.ok(/🆘 Als Problem an …/.test(bf) && /💾 Aufs Handy speichern \/ teilen/.test(bf) && /💬 In einen Chat schicken/.test(bf), "Bildschirmfoto: Knöpfe wie im Programm");
 
 // die genannten Knöpfe gibt es wirklich
-for (const k of ["✏️ Ändern / ergänzen", "📋 <b>Als Tagesordnung übernehmen</b>", "🗂️ Besprechungsvorlage", "Protokoll schreiben", "📧 Kopie der E-Mail an mich", "🔄 Gegenvorschlag erlauben", "↔️ Gegenvorschlag", "👀 Nur ausgeblendete zeigen", "📋 Wer bekommt was", "📋 Einsatzplan – je Tag eine Seite", "📒 Buchungsliste", "⏳ Erinnerung vor Fristen", "💾 Aufs Handy speichern / teilen"])
+for (const k of ["✏️ Termin ändern", /* 3.68.0: Knopf heißt seit 3.64.0 „✏️ Ändern“ */ "📋 <b>Als Tagesordnung übernehmen</b>", "🗂️ Besprechungsvorlage", "Protokoll schreiben", "📧 Kopie der E-Mail an mich", "🔄 Gegenvorschlag erlauben", "↔️ Gegenvorschlag", "👀 Nur ausgeblendete zeigen", "📋 Wer bekommt was", "📋 Einsatzplan – je Tag eine Seite", "📒 Buchungsliste", "⏳ Erinnerung vor Fristen", "💾 Aufs Handy speichern / teilen"])
   assert.ok(programm.includes(k) || readFileSync(new URL("../index.html", import.meta.url), "utf8").includes(k), "Knopf im Programm: " + k);
 assert.ok(buero.includes('["📄 Antrag als PDF ansehen"') && buero.includes('"✅ Als erstattet markieren …"'), "Eingang: Erstattungs-Knöpfe");
 
@@ -52,13 +53,13 @@ assert.ok(/rgOb\("⌃ Der Knopf oben"\)/.test(SP), "Versteckte Helfer zeigt den 
 assert.ok(/sel: \["#kaKopfKnoepfe \.ka-kopf-k"\][^\n]*mussSel: true, t: "👀 Der runde Knopf oben"/.test(OB) && /kaNurAus\(true\)[^\n]*kaNurAus\(false\)/.test(OB.slice(OB.indexOf("👀 Der runde Knopf oben"))), "Oberfläche: 👀/🙈 oben (ausgelassen, wenn kein Platz)");
 assert.ok(!/mit den Pfeilen ein/.test(videos.slice(videos.indexOf("const RG_EFFEKTE"), videos.indexOf("const RG_EFFEKTE") + 3000)), "Effekte: Knopf statt Pfeile");
 const tf0 = videos.indexOf("const RG_TERMINFINDEN = ["), TF = videos.slice(tf0, videos.indexOf("\n];", tf0));
-for (const t of ["🔄 Gegenvorschlag erlauben?", "✏️ Ändern / ergänzen", "📋 Als Tagesordnung übernehmen", "📝 Protokoll schreiben"]) assert.ok(TF.includes(`t: "${t}"`), "Termin-Video: " + t);
+for (const t of ["🔄 Gegenvorschlag erlauben?", "✏️ Ändern – auch Zeit und Ort", "📋 Als Tagesordnung übernehmen", "📝 Protokoll schreiben"]) assert.ok(TF.includes(`t: "${t}"`), "Termin-Video: " + t);
 assert.ok(/\$\("rgTfBespr"\)\?\.remove\(\); rgTerminfindenUmfrage\(\)/.test(TF), "Beispiel-Besprechung verschwindet wieder");
 assert.ok(/function rgTerminfindenBespr\(stufe\)/.test(videos) && /k\.inert = true/.test(videos), "Beispiel nur Anzeige (inert, nichts gemerkt)");
 const vs0 = videos.indexOf("const RG_VORSCHLAG = ["), VS = videos.slice(vs0, videos.indexOf("\n];", vs0));
 assert.ok(VS.includes('t: "↔️ Gegenvorschlag"'), "Vorschlag-Video: Gegenvorschlag");
 for (const [id, st] of [["oberflaeche", "4"], ["spezial", "2"], ["terminfinden", "2"], ["vorschlag", "2"], ["effekte", "4"]])
-  assert.ok(new RegExp(`\\{ id: "${id}", stand: "${st}"`).test(app), `Video ${id}: neue Fassung ${st} (Bewertungen getrennt)`);
+  assert.ok(+(app.match(new RegExp(`\\{ id: "${id}", stand: "(\\d+)"`)) || [])[1] >= +st, `Video ${id}: neue Fassung ${st} oder neuer (Bewertungen getrennt)`); // 3.68.0: spätere Fassungen erlaubt
 
 // --- Lupe und Twinkey ---
 for (const id of ["kopf_knopf", "ka_kopf_toggle", "sprache_flagge", "netz_balken", "offline_push", "kontakt_extern", "ta_aendern", "ta_tagesordnung", "ta_protokoll", "gegenvorschlag_thema", "buchungsliste", "preis_etiketten"])
