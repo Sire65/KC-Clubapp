@@ -37,7 +37,10 @@ assert.equal(ids.length, new Set(ids).size, "Hilfe-IDs eindeutig (Morgen-Check g
 // veraltete Aussagen sind weg
 assert.ok(!/Zeit bleibt|absagen und neu anfragen|Ändern \/ ergänzen/.test(zeile("ta_aendern")), "ta_aendern: Zeit ist seit 3.64.0 änderbar");
 for (const k of ["„✏️ Ändern“", "Das ändert sich: …", "🏠 bei mir", "✖ kein Ort", "👍 Passt weiter", "🗺️ Karte"]) assert.ok(zeile("ta_aendern").includes(k), "ta_aendern nennt " + k);
-assert.ok(!/Deko-Idee|Alle Naschereien/.test(zeile("adventskalender")) && /Weihnachtsessen im Januar/.test(zeile("adventskalender")) && /Alle Bastel- und Naschideen/.test(zeile("adventskalender")), "adventskalender: neuer Türchen-Plan (3.65.0)");
+// Wunsch Hansi 29.11.: „keine großartigen Erklärungen zu Adventskalender – dass er da ist und jeden Tag ein Türchen aufgemacht werden kann. Nix über Inhalte, Überraschung, Frühstück“
+const VERRAET = /Süß|Nasch|Bastel|Spruch|Geschichte|Gutschein|Weihnachtsessen|Frühstück|Einladung|Nikolaus|Kinderriegel|Verlosung|gewinn|Überraschung für dich|Foto/i;
+assert.ok(/jeden Tag/i.test(zeile("adventskalender")) && /Türchen/.test(zeile("adventskalender")) && !VERRAET.test(zeile("adventskalender")), "Hilfe Adventskalender: nur dass es ihn gibt, keine Inhalte");
+assert.ok(!zeile("advent_gadget"), "keine Hilfe zur Verlosung (Inhalt)");
 assert.ok(/Aushilfen/.test(zeile("mein_garten")) && /Kräutersoße/.test(zeile("mein_garten")) && /Johannisbeere/.test(zeile("mein_garten")), "mein_garten: Aushilfen, Sträucher-Rezepte, Kräutersoße");
 assert.ok(/Alle … Dienste anzeigen/.test(zeile("mein_dienst")) && /zwei Dienste/.test(zeile("dp_plaene")), "Dienst: alle Dienste, zwei Dienste am Tag");
 
@@ -62,7 +65,8 @@ for (const id of ["zeit-geaendert", "anfrage-absagen", "auto-weiterleiten", "fot
 for (const id of ["club-garten", "garten-rezepte"]) assert.ok(faq(id).includes('nur: () => frei("garten")'), "Twinkey Garten nur mit Freigabe: " + id);
 for (const id of ["terminfindung-aendern", "druckordner"]) assert.ok(faq(id).includes("nur: () => !!(ICH?.vorstand || ICH?.admin)"), "Twinkey nur Clubleitung: " + id);
 assert.ok(!/die Zeit bleibt/.test(faq("terminanfrage-aendern")) && /Passt weiter/.test(faq("terminanfrage-aendern")), "Twinkey: Terminanfrage-Ändern aktualisiert");
-assert.ok(/Weihnachtsessen im Januar/.test(faq("advent-preis")) && faq("advent-preis").includes("nur: () => akSichtbar()"), "Twinkey: Advent-Süßigkeit aktualisiert, weiter nur mit Freigabe");
+assert.ok(!faq("advent-preis") && !faq("advent-verlosung") && faq("adventskalender").includes("nur: () => akSichtbar()") && !VERRAET.test(faq("adventskalender")), "Twinkey: Adventskalender ohne Inhalte, nur mit Freigabe");
+assert.ok(!VERRAET.test(hilfe.slice(hilfe.indexOf("function suAppListe"), hilfe.indexOf("function suWoerter")).split("\n").filter((z) => /advent/i.test(z)).join("\n")) && !/h:advent_gadget/.test(hilfe), "Lupe: Adventskalender ohne Inhalte");
 const tw68 = FAQ.slice(FAQ.indexOf("3.68.0 KC-CLUB-HILFE-3680"));
 assert.ok(!/nur: \(\) => !!ICH\?\.admin\b/.test(tw68) && !/\bAdmin\b/.test(tw68.replace(/ICH\?\.admin/g, "")), "neue Twinkey-Fragen ohne Admin");
 for (const id of [...FAQ.matchAll(/los: \(\) => hzZuEintrag\("h:([a-z_0-9]+)"\)/g)].map((m) => m[1])) assert.ok(zeile(id), "Twinkey verweist auf vorhandene Hilfe: " + id);

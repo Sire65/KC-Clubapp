@@ -17,7 +17,7 @@ const themen = new Set([...app.slice(app.indexOf("const HILFE_THEMEN = ["), app.
 
 const alle = ["karten_baukasten", "karte_gemeinsam", "kluge_helfer", "kh_erinnern", "autoantwort", "wa_lieber", "wa_holen", "chat_vorhanden", "chatfoto_speichern", "aufgaben_stand",
   "laufband_liste", "mitfahrt_laufband", "rollkartei", "dp_plaene", "dp_gruss", "ta_andere_zeit", "aenderung_bitte", "push_zeichen", "start_warum", "fehler_id", "lese_schreibtest"];
-const freigabe = { dienst_stempeln: 'frei("dienst_stempel")', tippspiel: 'frei("tippspiel")', gemeinschaftsgericht: 'frei("gemeinschaftsgericht")', advent_gadget: "akSichtbar()" };
+const freigabe = { dienst_stempeln: 'frei("dienst_stempel")', tippspiel: 'frei("tippspiel")', gemeinschaftsgericht: 'frei("gemeinschaftsgericht")' }; /* 3.68.0 Wunsch Hansi 29.11.: Hilfe verrät keine Inhalte des Adventskalenders (tests/hilfe-3680.test.mjs) */
 const leitung = ["sendebericht", "kundenpreisliste", "karte_starten"];
 // Wunsch Hansi 26.11.2026: „Keine Admin-Funktionen in allgemeinen Hilfen erklären und nicht darauf hinweisen“
 const adminWeg = ["zusage_link", "admin_qr", "admin_verborgen", "notaus_knopf", "dp_druck_admin", "stempel_wer", "aenderung_erbitten", "fehlerkatalog", "gericht_admin"];
@@ -51,7 +51,7 @@ assert.ok(/5 Sekunden je Name/.test(zeile("online_namen")), "online_namen: langs
 assert.ok(/Buchstabe für Buchstabe/.test(zeile("schreibt_hinweis")), "schreibt_hinweis: Stift schreibt Buchstaben");
 assert.ok(/Ich lese lieber WhatsApp/.test(zeile("whatsapp")), "whatsapp: verweist auf „Ich lese lieber WhatsApp“");
 assert.ok(/Stand des Dienstplans/.test(zeile("mein_dienst")) && /Pläne Weihnachtsmarkt/.test(zeile("mein_dienst")) && /seit: "3\.(33|68)\.0"/.test(zeile("mein_dienst")), "mein_dienst: Stand und Pläne");
-assert.ok(/Verlosung/.test(zeile("adventskalender")) && /Aushilfen/.test(zeile("adventskalender")), "adventskalender: Verlosung, auch Aushilfen");
+assert.ok(/Aushilfen/.test(zeile("adventskalender")) && !zeile("advent_gadget"), "adventskalender: auch Aushilfen, Verlosung nicht verraten"); /* 3.68.0 Wunsch Hansi 29.11.: Hilfe verrät keine Inhalte des Adventskalenders (tests/hilfe-3680.test.mjs) */
 assert.ok(/rot<\/b> und schwillt/.test(zeile("autoantwort")) && !/blau/.test(zeile("autoantwort")), "autoantwort: Knopf rot (3.11.0), nicht mehr blau");
 for (const id of ["schlafmodus", "mitfahrt_gast", "notaus"]) assert.ok(/seit: "3\.33\.0"/.test(zeile(id)), `Neuheit ${id} als 🆕 markiert`);
 
@@ -80,7 +80,7 @@ for (const m of TV.matchAll(/"([hf]):([a-z0-9_-]+)": \[([^\]]+)\]/g)) for (const
 for (const k of ["h:kluge_helfer", "h:autoantwort", "h:aufgaben_stand", "h:dp_plaene", "h:push_zeichen", "h:ta_andere_zeit"]) assert.ok(TV.includes(`"${k}":`), "Video-Verweis " + k);
 
 // --- Lupe und Twinkey ---
-for (const id of [...alle.filter((x) => !["kluge_helfer", "wa_lieber", "rollkartei", "lese_schreibtest", "autoantwort"].includes(x)), "dienst_stempeln", "advent_gadget", "gemeinschaftsgericht", ...leitung])
+for (const id of [...alle.filter((x) => !["kluge_helfer", "wa_lieber", "rollkartei", "lese_schreibtest", "autoantwort"].includes(x)), "dienst_stempeln", "gemeinschaftsgericht", ...leitung])
   assert.ok(hilfe.includes(`hzZuEintrag("h:${id}")`), "Lupe/Twinkey führt zu " + id);
 for (const m of hilfe.matchAll(/hzZuEintrag\("h:([a-z_0-9]+)"\)/g)) assert.ok(ids.has(m[1]), "Lupe/Twinkey: Hilfe h:" + m[1] + " gibt es");
 const f0 = hilfe.indexOf("const TW_FAQ = ["), FAQ = hilfe.slice(f0, hilfe.indexOf("\n];", f0));
@@ -88,7 +88,7 @@ const faq = (id) => FAQ.split("\n").find((z) => z.includes(`{ id: "${id}",`)) ||
 for (const id of ["karte-schicken", "karte-unterschreiben", "fuer-dich", "nachricht-erinnern", "lieber-whatsapp", "whatsapp-holen", "gruppe-vorhanden", "foto-speichern", "aufgabe-stand", "laufband-liste",
   "mitfahrt-laufband", "rollkartei", "dienstplan-drucken", "dienst-nachricht", "andere-zeit", "aenderung-bitte", "push-glocke", "start-dauert", "fehler-id", "lese-schreibtest", "schlafmodus"])
   assert.ok(faq(id) && !/nur: /.test(faq(id)), "Twinkey-Frage für alle: " + id);
-for (const [id, f] of [["dienst-stempeln", 'frei("dienst_stempel")'], ["advent-verlosung", "akSichtbar()"], ["tippspiel", 'frei("tippspiel")'], ["gemeinschaftsgericht", 'frei("gemeinschaftsgericht")']])
+for (const [id, f] of [["dienst-stempeln", 'frei("dienst_stempel")'], ["tippspiel", 'frei("tippspiel")'], ["gemeinschaftsgericht", 'frei("gemeinschaftsgericht")']])
   assert.ok(faq(id).includes(`nur: () => ${f}`), `Twinkey ${id} nur mit ${f}`);
 for (const id of ["sendebericht", "kundenpreisliste"]) assert.ok(faq(id).includes("nur: () => !!(ICH?.vorstand || ICH?.admin)"), "Twinkey nur Clubleitung: " + id);
 const tw33 = FAQ.slice(FAQ.indexOf("3.33.0 KC-CLUB-HILFE-3330"));

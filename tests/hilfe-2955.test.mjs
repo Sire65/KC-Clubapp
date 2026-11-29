@@ -30,7 +30,7 @@ assert.ok(!/⌃⌃/.test(zeile("kopf_effekte")) && /vier Punkten/.test(zeile("ko
 assert.ok(/vier Punkten/.test(zeile("kopf_knopf")) && /Lange drücken/.test(zeile("kopf_knopf")) && /4×/.test(zeile("kopf_knopf")), "kopf_knopf: vier Stufen, lange drücken");
 assert.ok(/👀 Nur ausgeblendete zeigen/.test(zeile("kachel_aus")) && /🙈/.test(zeile("kachel_aus")), "kachel_aus: 👀/🙈");
 assert.ok(!/„✅ Erstattet“/.test(zeile("eingangskorb")) && /📄 Antrag als PDF ansehen/.test(zeile("eingangskorb")) && /✅ Als erstattet markieren …/.test(zeile("eingangskorb")), "eingangskorb: PDF statt Erstattet");
-assert.ok(/6\.12\./.test(zeile("adventskalender")) && /20\.12\./.test(zeile("adventskalender")) && /🎁 Ja, den nehme ich/.test(zeile("adventskalender")) && !/Adventssonntagen wartet/.test(zeile("adventskalender")), "adventskalender: Preis-Türchen");
+assert.ok(!/Adventssonntagen wartet/.test(zeile("adventskalender")), "adventskalender: alter Text weg"); /* 3.68.0 Wunsch Hansi 29.11.: Hilfe verrät keine Inhalte des Adventskalenders (tests/hilfe-3680.test.mjs) */
 assert.ok(/eine von 20 Pflanzen/.test(zeile("mein_garten")) && /📖 Rezept ansehen/.test(zeile("mein_garten")), "mein_garten: 20 Pflanzen, Kräuterernte");
 assert.ok(!/<b>Vorschlag einreichen<\/b>\. Dabei/.test(zeile("erklaervideos")) && /über 60 Videos/.test(zeile("erklaervideos")), "erklaervideos: allgemein, nicht nur 5");
 const bf = app.split("\n").find((z) => z.includes('{ id: "b-bildschirmfoto",')) || "";
