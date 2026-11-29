@@ -19006,19 +19006,22 @@ function agZeigen(vorschau) {
 // Wartet wie die anderen Start-Fenster, bis die Startseite frei ist (höchstens ~5 Min.), sonst kommt er beim nächsten Start an diesem Sonntag.
 const ADV_GRUSS = { versuche: 0 };
 function adventSonntag(d = new Date()) { const n = agAdvent(d); return n && d.getDay() === 0 ? n : 0; }
+// 3.64.0 KC-CLUB-ADVENTSWOCHE (Hansi 29.11.: „nur wer heute öffnet, aber sonst wir wünschen eine schöne 1. Adventswoche“): am Sonntag der Advents-Gruß,
+// wer in der Woche danach (Mo–Sa, bis Heiligabend) zum ersten Mal öffnet, bekommt einmal „schöne 1. Adventswoche“. Ein Gruß je Adventswoche und Gerät.
 function adventGrussPruefen() {
-  const n = adventSonntag(); if (!n || !ICH) return;
+  const n = agAdvent(), sonntag = n && adventSonntag() === n; if (!n || !ICH) return;
   const tag = `${new Date().getFullYear()}-${n}`;
   try { if (localStorage.getItem("kc_club_advent_gruss") === tag) return; } catch { return; }
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++ADV_GRUSS.versuche < 100) setTimeout(adventGrussPruefen, 3000); return; }
   try { localStorage.setItem("kc_club_advent_gruss", tag); } catch {}
   const kerzen = ["Die erste Kerze brennt", "Zwei Kerzen brennen", "Drei Kerzen brennen", "Alle vier Kerzen brennen"][n - 1];
   let f; const zu = () => f?.remove();
-  f = dlgOeffnen(`<h3 class="dlg-kopf">🕯️ Schönen ${n}. Advent${ICH.vorname ? ", " + esc(ICH.vorname) : ""}!</h3>
-    <p class="dlg-text">${kerzen} – wir wünschen dir einen schönen ${n}. Advent und eine gemütliche Adventszeit.</p><p class="dlg-text">Dein Köcheclub 🎄</p>
+  const anrede = ICH.vorname ? ", " + esc(ICH.vorname) : "";
+  f = dlgOeffnen(`<h3 class="dlg-kopf">🕯️ ${sonntag ? `Schönen ${n}. Advent${anrede}!` : `Schöne ${n}. Adventswoche${anrede}!`}</h3>
+    <p class="dlg-text">${kerzen} – ${sonntag ? `wir wünschen dir einen schönen ${n}. Advent` : `wir wünschen dir eine schöne ${n}. Adventswoche`} und eine gemütliche Adventszeit.</p><p class="dlg-text">Dein Köcheclub 🎄</p>
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">Danke! 🕯️</button></div>`, zu);
   f.querySelector("[data-w]").onclick = zu;
-  spur("advent_gruss_" + n);
+  spur((sonntag ? "advent_gruss_" : "advent_woche_") + n);
 }
 function agVorschau() { zeige("start"); setTimeout(() => { agZeigen(agAdvent() || 4); melde(`🕯️ So sieht es am ${agAdvent() || 4}. Advent aus`); setTimeout(() => agZeigen(), 10000); }, 400); }
 function wichtigZeigen() {

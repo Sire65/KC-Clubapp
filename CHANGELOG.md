@@ -1,6 +1,8 @@
 # Änderungen
 
-## 3.64.0 – 2026-11-29 – ✏️ Geplante Termine komplett ändern: Zeit, Tag, Ort, Anlass, Text (KC-CLUB-TA-AENDERN-ALLES · KC-CLUB-TA-ORTE · KC-CLUB-TU-AENDERN) · App + Server 3.64.0 · DB-Migration
+## 3.64.0 – 2026-11-29 – Bündel: ✏️ Geplante Termine komplett ändern (KC-CLUB-TA-AENDERN-ALLES · KC-CLUB-TA-ORTE · KC-CLUB-TU-AENDERN) · 🕯️ Gruß zur Adventswoche (KC-CLUB-ADVENTSWOCHE) · App + Server 3.64.0 · DB-Migration
+
+### ✏️ Geplante Termine komplett ändern
 Hansi 29.11.: „Baue auch ein, dass ich geplante Termine auch von Uhrzeit und Ort verändern kann. Nicht neu erstellen, sondern alles ändern. Zeit, Datum, Anlass, Ort, Text usw.“ – Konzept `docs/KONZEPT_TERMIN_AENDERN.md`, „Ja bauen“.
 Antworten Hansi: F1 Zusagen bleiben stehen · F2 Anfragender und Admin · F3 mit Adresse und Karten-Link · F4 alle Terminarten.
 - **Terminanfrage → „✏️ Ändern“**: Tag, Von, Bis, Anlass, Ort, Notiz/Punkte, Antwortfrist und „Gegenvorschlag erlauben“. Vor dem Speichern „Das ändert sich: 📅 Mo., 30.11., 10:00 → 9:30 …“. Darf: wer angefragt hat und der Admin („✏️ Ändern (Admin)“); ändert der Admin, erfährt es auch der Anfragende.
@@ -13,6 +15,12 @@ Antworten Hansi: F1 Zusagen bleiben stehen · F2 Anfragender und Admin · F3 mit
 - **DB-Migration** `supabase/migrations/20261129_kc_club_ta_aendern_alles.sql` (Spalten `verlegt_am`, `vorher` an `kc_club_terminanfragen`) vor dem Server einspielen. Fehlt sie, speichert der Server die Änderung trotzdem, nur ohne „passt es noch?“ und ohne „vorher“.
 - Test `tests/termin-aendern-alles.test.mjs`, `tests/ta-aendern.test.mjs` angepasst (Zeit ist jetzt änderbar). Rückweg: App + Server 3.63.0 / 3.62.0 (Spalten können bleiben).
 - Von Hand am 29.11. (vor 3.64.0): Terminanfrage „Besprechung“ Mo. 30.11. mit Klaus und Dieter 10:00 → 9:30, Ort „bei Dieter“ (Protokoll `terminanfrage_zeit_ort_geaendert`).
+
+### 🕯️ Gruß zur Adventswoche (nur App)
+Hansi 29.11.: „Nein, nur wer heute öffnet, aber sonst wir wünschen eine schöne 1. Adventswoche“.
+- Am Adventssonntag bleibt es beim Gruß „Schönen 1. Advent“ (3.63.0). Wer die App erst in der Woche danach (Mo–Sa, bis Heiligabend) zum ersten Mal öffnet, bekommt einmal „🕯️ Schöne 1. Adventswoche, <Vorname>! Die erste Kerze brennt – wir wünschen dir eine schöne 1. Adventswoche und eine gemütliche Adventszeit. Dein Köcheclub 🎄“ (2./3./4. Adventswoche entsprechend).
+- Ein Gruß je Adventswoche und Gerät (wer ihn am Sonntag schon hatte, bekommt in der Woche keinen zweiten). Kein Server.
+- Rückweg: App 3.63.0.
 
 ## 3.63.0 – 2026-11-29 – 🕯️ Adventsgruß beim Start an den Adventssonntagen (KC-CLUB-ADVENTSGRUSS) · nur App
 Hansi 29.11.: „Bekommen alle eine Startmeldung zum 1. Advent?“ – „Ja bauen … Wir wünschen dir einen schönen 1. Advent“.
