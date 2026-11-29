@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.66.0 – 2026-11-29 – 🕯️ Adventsgesteck: Kerzen flackern wie echte Kerzen (KC-CLUB-KERZE-FLACKERN)
+Hansi 29.11.: „Die Kerze vom Adventsgesteck muss flackern wie eine echte Kerze.“
+- Flamme zuckt jetzt unregelmäßig (kurze, ungleiche Ausschläge statt sanftem Hin und Her), jede Kerze im eigenen Takt.
+- Heller Flammenkern und gelber Lichtschein flackern zusätzlich im eigenen Rhythmus.
+- Nur CSS (kein Akku-Verbrauch durch Skript-Takt). Bei „Bewegung reduzieren“ am Handy stehen die Flammen ruhig.
+- Test: tests/app-vertrag.test.mjs. Nur App, kein Server.
+
 ## 3.65.0 – 2026-11-29 – 🎄 Adventskalender neu: jeder zweite Tag eine Süßigkeit mit Foto, dazwischen Basteln · Spruch · Geschichte · 🎒 Mitnehmen zum Markt (KC-CLUB-ADVENT-SUESS · KC-CLUB-ADVENT-MOTIVE · KC-CLUB-ADVENT-MITNEHMEN) · App + Server 3.65.0
 Hansi 28.11.: „An jedem zweiten Tag eine Süßigkeit, an den anderen Tagen eine Bastelanleitung, ein schöner Adventsspruch, eine kurze Advents- oder Weihnachtsgeschichte.“
 Hansi 28.11.: „Evtl. nehme ich die Sachen schon mit zum Weihnachtsmarkt, wenn ich Dienst habe … Baue dafür eine tägliche Liste, für wen ich etwas mitnehmen muss.“

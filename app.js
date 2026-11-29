@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.65.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.66.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19045,6 +19045,8 @@ function gbvVorschau() { zeige("start"); setTimeout(() => { if (kopfRolloStand()
 // ---------- 2.572.0 KC-CLUB-ADVENTSGESTECK (Wunsch Hansi „an den 4 Adventssonntagen die Anzahl brennender Kerzen als kleines Gesteck mit Tannengrün,
 // 2 roten glänzenden Kugeln, 1 Tannenzapfen; unter ⚙️ ein/aus“): oben rechts im Kopf der Startseite. Ab dem 1. Advent brennt 1 Kerze, ab dem 2. Advent 2 …
 // bis Heiligabend (danach weg). 4. Advent = letzter Sonntag vor dem 25.12. Nur Grafik, keine Daten.
+// 3.66.0 KC-CLUB-KERZE-FLACKERN (Hansi 29.11.2026 „Die Kerze vom Adventsgesteck muss flackern wie eine echte Kerze“): unregelmäßiges Zucken der Flamme
+// (je Kerze eigener Takt), heller Kern mit eigenem Rhythmus, Lichtschein pulsiert. Nur CSS, kein Akku-Fresser (kein JS-Takt); „Bewegung reduzieren“ = ruhig.
 const agAn = () => einst("adventgesteck", true);
 function agAdvent(d = new Date()) {
   const y = d.getFullYear(), hl = new Date(y, 11, 24), a4 = new Date(y, 11, 24 - hl.getDay()), a1 = new Date(a4.getFullYear(), 11, a4.getDate() - 21);
@@ -19055,7 +19057,7 @@ function agAdvent(d = new Date()) {
 function agSvg(n) {
   const kerzen = [24, 44, 64, 84].map((x, i) => { const h = [30, 34, 32, 29][i], top = 42 - h + 12, an = i < n;
     return `<rect x="${x - 5}" y="${top}" width="10" height="${h}" rx="2" fill="url(#agK)"/><line x1="${x}" y1="${top}" x2="${x}" y2="${top - 4}" stroke="#3a2a1a" stroke-width="1.2"/>`
-      + (an ? `<g class="ag-flamme" style="transform-origin:${x}px ${top - 3}px;animation-delay:-${i * 0.37}s"><ellipse cx="${x}" cy="${top - 9}" rx="6" ry="9" fill="#ffd54a" opacity=".35"/><path d="M${x} ${top - 16} Q${x + 4.5} ${top - 8} ${x} ${top - 3} Q${x - 4.5} ${top - 8} ${x} ${top - 16} Z" fill="#ffb300"/><path d="M${x} ${top - 11} Q${x + 2} ${top - 7} ${x} ${top - 4} Q${x - 2} ${top - 7} ${x} ${top - 11} Z" fill="#fff6c2"/></g>` : ""); }).join("");
+      + (an ? `<ellipse class="ag-schein" cx="${x}" cy="${top - 9}" rx="7" ry="10" fill="#ffd54a" style="transform-origin:${x}px ${top - 6}px;animation-delay:-${i * 0.53}s"/><g class="ag-flamme" style="transform-origin:${x}px ${top - 3}px;animation-delay:-${i * 0.71}s;animation-duration:${[2.3, 1.9, 2.6, 2.1][i]}s"><path d="M${x} ${top - 16} Q${x + 4.5} ${top - 8} ${x} ${top - 3} Q${x - 4.5} ${top - 8} ${x} ${top - 16} Z" fill="#ffb300"/><path d="M${x} ${top - 11} Q${x + 2} ${top - 7} ${x} ${top - 4} Q${x - 2} ${top - 7} ${x} ${top - 11} Z" fill="#fff6c2" class="ag-kern" style="transform-origin:${x}px ${top - 4}px;animation-delay:-${i * 0.29}s"/></g>` : ""); }).join("");
   const zweig = (x, y, w, d) => `<g transform="translate(${x} ${y}) rotate(${d})"><path d="M0 0 L${w} 0" stroke="#2e5d34" stroke-width="2.4" stroke-linecap="round"/>${Array.from({ length: Math.round(w / 3) }, (_, i) => `<path d="M${i * 3 + 1} 0 l2 -4 M${i * 3 + 1} 0 l2 4" stroke="${i % 2 ? "#3f7d46" : "#2a6b33"}" stroke-width="1.4" stroke-linecap="round"/>`).join("")}</g>`;
   const gruen = [[2, 58, 40, -12], [16, 62, 36, 6], [36, 56, 44, -4], [56, 61, 40, 8], [70, 57, 44, -10], [84, 62, 30, 4], [10, 66, 40, -3], [50, 66, 46, 2]].map((a) => zweig(...a)).join("");
   const kugel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#agR)"/><ellipse cx="${x - r * .35}" cy="${y - r * .4}" rx="${r * .32}" ry="${r * .2}" fill="#fff" opacity=".85"/><rect x="${x - 2}" y="${y - r - 2.5}" width="4" height="3" rx="1" fill="#c9a46a"/>`;

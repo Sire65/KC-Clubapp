@@ -1088,8 +1088,15 @@
   /* 2.572.0 KC-CLUB-ADVENTSGESTECK */
   .ag-gesteck { position: absolute; top: 52px; right: 10px; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
   .ag-gesteck small { font: 700 .66rem/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); margin-top: -2px; }
-  .ag-flamme { animation: agFlackern 1.6s ease-in-out infinite alternate; } @keyframes agFlackern { 0% { transform: scale(1, 1) rotate(-2deg); } 50% { transform: scale(.92, 1.08) rotate(2deg); } 100% { transform: scale(1.04, .95) rotate(-1deg); } }
+  /* 3.66.0 KC-CLUB-KERZE-FLACKERN: wie eine echte Kerze – unregelmäßig zucken, Kern und Schein im eigenen Takt */
+  .ag-flamme { animation: agFlackern 2.3s linear infinite; }
+  @keyframes agFlackern { 0% { transform: scale(1, 1) skewX(0deg); } 7% { transform: scale(.96, 1.06) skewX(2deg); } 11% { transform: scale(1.03, .93) skewX(-1deg); } 19% { transform: scale(.98, 1.03) skewX(1deg); } 23% { transform: scale(.9, 1.14) skewX(-3deg); } 27% { transform: scale(1.02, .97) skewX(1deg); } 41% { transform: scale(.99, 1.02) skewX(-1deg); } 48% { transform: scale(1.04, .9) skewX(2deg); } 52% { transform: scale(.95, 1.08) skewX(-2deg); } 63% { transform: scale(1, 1.01) skewX(0deg); } 71% { transform: scale(.93, 1.11) skewX(3deg); } 74% { transform: scale(1.03, .95) skewX(-2deg); } 79% { transform: scale(.98, 1.04) skewX(1deg); } 88% { transform: scale(1.01, .97) skewX(-1deg); } 100% { transform: scale(1, 1) skewX(0deg); } }
+  .ag-kern { animation: agKern 1.3s linear infinite; }
+  @keyframes agKern { 0%, 100% { transform: scale(1); opacity: 1; } 18% { transform: scale(.85, 1.12); opacity: .85; } 33% { transform: scale(1.08, .9); opacity: 1; } 57% { transform: scale(.92, 1.06); opacity: .9; } 76% { transform: scale(1.05, .95); opacity: 1; } }
+  .ag-schein { opacity: .32; animation: agSchein 1.7s ease-in-out infinite; }
+  @keyframes agSchein { 0%, 100% { opacity: .32; transform: scale(1); } 15% { opacity: .22; transform: scale(.92); } 30% { opacity: .4; transform: scale(1.08); } 47% { opacity: .27; transform: scale(.96); } 62% { opacity: .38; transform: scale(1.05); } 81% { opacity: .25; transform: scale(.94); } }
   @media (prefers-reduced-motion: reduce) { .ag-flamme { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ag-kern, .ag-schein { animation: none; } }
   /* 2.569.0 KC-CLUB-CLUBABEND */
   #caBlatt details { border: 2px solid var(--gold, #c9a46a); border-radius: 12px; padding: 0 10px; margin: 8px 0; } #caBlatt details > summary { padding: 10px 0; font-weight: 800; }
   .ca-top { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--linie); } .ca-top:last-child { border-bottom: 0; }
@@ -7529,7 +7536,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.65.0" data-v="3.65.0"></script>
+<script src="app.js?v=3.66.0" data-v="3.66.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
