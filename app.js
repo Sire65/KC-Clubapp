@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.63.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.64.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -10528,7 +10528,7 @@ const ZUGANG_AKTIONEN = {
     "eingaben_bestaetigen", "wunschbogen_mailen", "eingaben_ablegen", "fotos_neueste", "fotos_liste", "foto_oeffnen",
     "schulung_meine", "schulung_antwort", "gericht_zutat_setzen", "gericht_antwort", "tipp_stand", "tipp_mitmachen", "tipp_abgeben", "advent_gadget_stand", "advent_gadget_mitmachen", // KC-CLUB-ADVENT-GADGETS
     "advent_preis_melden", "advent_preise_meine", // KC-CLUB-ADVENT-AUSHILFEN (Hansi 22.11.2026)
-    "terminanfragen_liste", "terminanfrage_antwort", "terminanfrage_gelesen", "terminanfrage_gegenvorschlag", // 3.38.0 KC-CLUB-AUSHILFE-TERMINANFRAGE (Fund Hansi 26.11.: Leon fand die Einladung zur Kassenschulung nicht) – nur eigene Anfragen (Server prüft Empfänger)
+    "terminanfragen_liste", "terminanfrage_antwort", "terminanfrage_gelesen", "terminanfrage_gegenvorschlag", "terminanfrage_passt_weiter", // KC-CLUB-TA-AENDERN-ALLES; 3.38.0 KC-CLUB-AUSHILFE-TERMINANFRAGE (Fund Hansi 26.11.: Leon fand die Einladung zur Kassenschulung nicht) – nur eigene Anfragen (Server prüft Empfänger)
     "sondereinsatz_zusage", "stunden_melden", "mein_ausweis", "dienst_stand", "dienst_buchen", "dienst_korrigieren", "dienst_tausch_liste", "dienst_tausch_anbieten", "dienst_tausch_aktion", "dp_einzelplan", "ist_offen", "ist_antworten", "ist_feedback"], // 2.590.0 KC-CLUB-DIENST-STEMPEL; 2.606.0 KC-CLUB-DIENST-TAUSCH
 };
 const ZUGANG_KACHELN = { basis: ["termine", "kommunikation", "sos", "spiele", "status", "einstellungen", "hilfezentrum", "twinkey", "erklaer", "update", "sicherheit", "feedback", "test"],
@@ -19004,21 +19004,26 @@ function agZeigen(vorschau) {
 // ---------- 3.63.0 KC-CLUB-ADVENTSGRUSS (Wunsch Hansi 29.11.2026 „Bekommen alle eine Startmeldung zum 1. Advent?“ – „Ja bauen … Wir wünschen dir einen
 // schönen 1. Advent“): an jedem der 4 Adventssonntage beim ersten Start einmal ein kleiner Gruß. Merker je Gerät (kein Server, keine Datenbank-Abfrage).
 // Wartet wie die anderen Start-Fenster, bis die Startseite frei ist (höchstens ~5 Min.), sonst kommt er beim nächsten Start an diesem Sonntag.
-const ADV_GRUSS = { versuche: 0 };
+const ADV_GRUSS = { versuche: 0, offen: false };
 function adventSonntag(d = new Date()) { const n = agAdvent(d); return n && d.getDay() === 0 ? n : 0; }
+// 3.64.0 KC-CLUB-ADVENTSWOCHE (Hansi 29.11.: „nur wer heute öffnet, aber sonst wir wünschen eine schöne 1. Adventswoche“): am Sonntag der Advents-Gruß,
+// wer in der Woche danach (Mo–Sa, bis Heiligabend) zum ersten Mal öffnet, bekommt einmal „schöne 1. Adventswoche“. Ein Gruß je Adventswoche und Gerät.
 function adventGrussPruefen() {
-  const n = adventSonntag(); if (!n || !ICH) return;
+  const n = agAdvent(), sonntag = n && adventSonntag() === n; if (!n || !ICH) return;
   const tag = `${new Date().getFullYear()}-${n}`;
   try { if (localStorage.getItem("kc_club_advent_gruss") === tag) return; } catch { return; }
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++ADV_GRUSS.versuche < 100) setTimeout(adventGrussPruefen, 3000); return; }
+  // 3.64.0: wer gleich in einen Chat geht (z. B. über eine Benachrichtigung), bekommt den Gruß, sobald er auf die Startseite zurückkommt (zeige)
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { ADV_GRUSS.offen = true; if (++ADV_GRUSS.versuche < 100) setTimeout(adventGrussPruefen, 3000); return; }
+  ADV_GRUSS.offen = false;
   try { localStorage.setItem("kc_club_advent_gruss", tag); } catch {}
   const kerzen = ["Die erste Kerze brennt", "Zwei Kerzen brennen", "Drei Kerzen brennen", "Alle vier Kerzen brennen"][n - 1];
   let f; const zu = () => f?.remove();
-  f = dlgOeffnen(`<h3 class="dlg-kopf">🕯️ Schönen ${n}. Advent${ICH.vorname ? ", " + esc(ICH.vorname) : ""}!</h3>
-    <p class="dlg-text">${kerzen} – wir wünschen dir einen schönen ${n}. Advent und eine gemütliche Adventszeit.</p><p class="dlg-text">Dein Köcheclub 🎄</p>
+  const anrede = ICH.vorname ? ", " + esc(ICH.vorname) : "";
+  f = dlgOeffnen(`<h3 class="dlg-kopf">🕯️ ${sonntag ? `Schönen ${n}. Advent${anrede}!` : `Schöne ${n}. Adventswoche${anrede}!`}</h3>
+    <p class="dlg-text">${kerzen} – ${sonntag ? `wir wünschen dir einen schönen ${n}. Advent` : `wir wünschen dir eine schöne ${n}. Adventswoche`} und eine gemütliche Adventszeit.</p><p class="dlg-text">Dein Köcheclub 🎄</p>
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">Danke! 🕯️</button></div>`, zu);
   f.querySelector("[data-w]").onclick = zu;
-  spur("advent_gruss_" + n);
+  spur((sonntag ? "advent_gruss_" : "advent_woche_") + n);
 }
 function agVorschau() { zeige("start"); setTimeout(() => { agZeigen(agAdvent() || 4); melde(`🕯️ So sieht es am ${agAdvent() || 4}. Advent aus`); setTimeout(() => agZeigen(), 10000); }, 400); }
 function wichtigZeigen() {
@@ -19487,6 +19492,7 @@ function zeige(v, ausHistorie) {
   if (v === "einstellungen") einstFuellen(); // 2.534.0: eigene Funktion – der Einstellungs-Wegweiser füllt die Werte genauso
   if (v === "einstellungen") euUebersicht(); // 2.552.0 KC-CLUB-EINST-UEBERSICHT: immer mit der Übersicht beginnen (auch „Zurück“ aus einem Bereich)
   if (v === "start") neuLaden();
+  if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {} // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
   // KC-CLUB-ZURUECK: jede Ansicht bekommt einen Verlaufseintrag, damit „Zurück“ eine Ansicht zurückgeht statt die App zu schließen
   const hash = v === "start" || v === "chat" ? "" : v === "protokoll" ? "#protokoll=" + prId : v === "aktion" ? "#aktion=" + aktionId : v === "mitglied" ? "#mitglied=" + mitgliedId : v === "dokansicht" ? "#dokument=" + encodeURIComponent(DOKA.id) : "#" + v;
   if (!ausHistorie) {
@@ -30328,7 +30334,7 @@ function taKarte(a) {
   const k = (w) => `<button class="knopf klein${gleich(w) ? " haupt" : ""}" onclick="taAntwort('${a.id}', '${gleich(w) ? "keine" : w}')">${TA_ANTW[w]}</button>`;
   const azZeile = taAndereZeitZeile(a), azN = taAndereZeitListe(a).length;
   const wer = a.empfaenger.map((e) => { const st = taStatus(a, e);
-    return `<div class="ta-wer"><span class="ta-st ta-st-${st.k}">${st.sym} ${st.t}</span> ${esc(e.name)}${e.notiz ? ` <span class="hinweis">– „${esc(e.notiz)}“</span>` : ""}${(a.vonMir || ICH?.admin) && !ab && a.empfaenger.length > 1 ? ` <button type="button" class="ta-raus" title="${esc(e.name)} aus der Anfrage herausnehmen" aria-label="${esc(e.name)} aus der Anfrage herausnehmen" onclick="taHerausnehmen('${a.id}','${esc(e.person_id)}')">✕</button>` : ""}
+    return `<div class="ta-wer"><span class="ta-st ta-st-${st.k}">${st.sym} ${st.t}</span> ${esc(e.name)}${e.notiz ? ` <span class="hinweis">– „${esc(e.notiz)}“</span>` : ""}${!ab && e.antwort && taNachVerlegung(a, e.geantwortet_am) ? ` <span class="hinweis ta-unbest">· ⏳ neue Zeit noch nicht bestätigt</span>` : ""}${(a.vonMir || ICH?.admin) && !ab && a.empfaenger.length > 1 ? ` <button type="button" class="ta-raus" title="${esc(e.name)} aus der Anfrage herausnehmen" aria-label="${esc(e.name)} aus der Anfrage herausnehmen" onclick="taHerausnehmen('${a.id}','${esc(e.person_id)}')">✕</button>` : ""}
       ${e.vorschlagAlt && !e.vorschlag ? `<div class="hinweis ta-valt">${esc(taVAltText(e.vorschlagAlt))}</div>` : ""}${a.vonMir && !ab && e.vorschlag ? `<div class="knoepfe ta-vk"><button class="knopf haupt klein" onclick="taVorschlagBlatt('${a.id}','${esc(e.person_id)}','ja')">✅ Neue Zeit annehmen</button><button class="knopf klein" onclick="taVorschlagBlatt('${a.id}','${esc(e.person_id)}','vorbehalt')">🤔 Unter Vorbehalt</button><button class="knopf klein" onclick="taVorschlagBlatt('${a.id}','${esc(e.person_id)}','nein')">❌ Passt nicht</button></div>` : ""}</div>`; }).join("");
   const einer = a.vonMir && a.empfaenger.length === 1 ? taStatus(a, a.empfaenger[0]) : null;
   return `<div class="karte" id="ta-${a.id}" style="border-left:6px solid var(--gold)${ab ? ";opacity:.65" : ""}">
@@ -30336,11 +30342,12 @@ function taKarte(a) {
     <div style="font-size:1.12rem;font-weight:800;margin-top:6px">${esc(a.anlass)}</div>
     <div>📅 <b>${esc(wann(a.beginn))}</b>${a.ende ? ` – ${esc(fZeit.format(new Date(a.ende)))} Uhr` : ""}</div>
     ${azZeile && !ab ? `<div class="ta-az">${esc(azZeile)}</div>` : ""}
-    ${a.ort ? `<div>📍 ${esc(a.ort)}</div>` : ""}
+    ${a.ort ? `<div>📍 ${esc(a.ort)}${taOrtKarte(a.ort)}</div>` : ""}${taVerlegtHtml(a)}
     <div class="hinweis" style="font-size:.85rem">${a.vonMir ? `<b>Anfrage an ${esc(taAnWen(a))}</b>` : "von " + esc(a.von.name) + " · an " + (a.empfaenger.length === 1 ? "dich" : a.empfaenger.length + " Mitglieder")}</div>
     ${a.notiz ? `<p class="hinweis" style="white-space:pre-wrap;margin:6px 0 0">📝 ${esc(a.notiz)}</p>` : ""}${a.geaendertAm && a.erstelltAm && new Date(a.geaendertAm) - new Date(a.erstelltAm) > 60000 && !ab ? `<div class="hinweis" style="font-size:.8rem">✏️ ergänzt am ${esc(wann(a.geaendertAm))}</div>` : ""}${oaAnzeige(a.anlagen)}
     ${a.vonMir && !ab && !a.spiel && a.gegenvorschlag === false ? `<div class="hinweis" style="font-size:.82rem">🔒 ohne Gegenvorschläge</div>` : ""}
     ${a.vorbehalt && !ab ? `<p class="ta-vorbehalt">🤔 <b>Unter Vorbehalt</b> (${esc(a.vonMir ? "deiner" : a.von.vorname)}): „${esc(a.vorbehalt)}“</p>` : ""}
+    ${!a.vonMir && !ab && taNachVerlegung(a, a.meinGeantwortet) ? `<div class="ta-az ta-passt"><b>⚠️ Zeit geändert – passt es noch?</b> Deine Antwort (${esc(TA_ANTW[a.meine] || a.meine)}) steht noch. <button type="button" class="knopf haupt klein" onclick="taPasstWeiter('${a.id}')">👍 Passt weiter</button> oder unten neu antworten.</div>` : ""}
     ${!a.vonMir && !ab ? `<div class="ta-antw">${k("ja")}${k("vielleicht")}${k("nein")}</div>
       ${a.spiel ? "" : `<button type="button" class="knopf klein ta-az-knopf${a.meineZeit ? " haupt" : ""}" onclick="taAndereZeit('${a.id}')">🕐 Ja, aber zu anderer Zeit</button>`}
       ${a.meineZeit ? `<div class="ta-az ta-az-mein">🕐 Du kommst <b>${esc(taZeitText(a.meineZeit))}</b> – zählt als Zusage. Zum Ändern nochmal „🕐“ antippen, „✅ Ja“ = ganz normal zusagen.</div>` : ""}
@@ -30352,7 +30359,7 @@ function taKarte(a) {
     ${taKalHtml(a, ab)}
     ${!ab && !a.spiel && (a.vonMir || a.meine === "ja" || a.meine === "vielleicht") ? taToSchalterHtml(a) : ""}
     ${!ab && !a.spiel && (a.protokoll || (a.vonMir && Date.parse(a.beginn) <= Date.now() + 2 * 3600000)) ? `<div class="knoepfe"><button class="knopf klein${a.vonMir && !a.protokoll ? " haupt" : ""}" onclick="${a.vonMir ? "taProtokoll" : "taProtokollLesen"}('${a.id}')">📝 ${a.vonMir ? (a.protokoll ? (a.protokoll.status === "gesendet" ? "Protokoll (verschickt)" : "Protokoll (Entwurf)") : "Protokoll schreiben") : "Protokoll lesen"}</button>${a.vonMir && a.protokoll?.status === "gesendet" ? `<button class="knopf klein" onclick="taProtokollLesen('${a.id}')">👁️ So sieht ${esc(a.empfaenger.length === 1 ? a.empfaenger[0].name.split(" ")[0] : "es der Empfänger")} es</button>` : ""}</div>` : ""}
-    ${a.vonMir && !ab ? `<div class="knoepfe">${a.spiel ? "" : `<button class="knopf klein" onclick="taAendern('${a.id}')">✏️ Ändern / ergänzen</button>`}<button class="knopf klein" onclick="taAbsagen('${a.id}')">🚫 Absagen</button></div>` : ""}${taLoeschbar(a) ? `<div class="knoepfe"><button class="knopf klein" onclick="taLoeschen(['${a.id}'])">🗑️ Löschen</button></div>` : ""}</div>`;
+    ${(a.vonMir || ICH?.admin) && !ab ? `<div class="knoepfe">${a.spiel ? "" : `<button class="knopf klein" onclick="taAendern('${a.id}')">✏️ Ändern${a.vonMir ? "" : " (Admin)"}</button>`}${a.vonMir ? `<button class="knopf klein" onclick="taAbsagen('${a.id}')">🚫 Absagen</button>` : ""}</div>` : ""}${taLoeschbar(a) ? `<div class="knoepfe"><button class="knopf klein" onclick="taLoeschen(['${a.id}'])">🗑️ Löschen</button></div>` : ""}</div>`;
 }
 // KC-CLUB-TA-TAGESORDNUNG (12.11.2026, Wunsch Hansi „als Tagesordnung übernehmen mit einem Häkchen und daraus eine Besprechungsvorlage bauen mit den Punkten“):
 // In der Terminanfrage ein Häkchen „📋 Als Tagesordnung übernehmen“ – die Notiz wird in Punkte zerlegt (je Zeile bzw. „;“, Aufzählungszeichen weg),
@@ -30485,27 +30492,86 @@ function taGegenvorschlag(id) {
       f.remove(); melde(`🔄 Vorschlag ist an ${a.von.vorname} geschickt`); TA.markiert = id; await taLaden(); } catch (e) { meldeFehler(e); }
   };
 }
-// KC-CLUB-TA-AENDERN (12.11.2026, Wunsch Hansi): wer angefragt hat, ändert Anlass, Ort und Notiz (z. B. weitere Tagesordnungspunkte) und gibt
-// auf Wunsch allen Angefragten Bescheid – mit den neuen Zeilen und einem kurzen Hinweis. Die Zeit bleibt (dafür gelten die Antworten).
+// KC-CLUB-TA-AENDERN (12.11.2026, Wunsch Hansi) + KC-CLUB-TA-AENDERN-ALLES (29.11.2026, Wunsch Hansi „Nicht neu erstellen, sondern alles ändern. Zeit, Datum, Anlass, Ort,
+// Text usw.“ – „Ja bauen“): wer angefragt hat – oder der Admin – ändert Tag, Von, Bis, Anlass, Ort, Notiz, Antwortfrist und „Gegenvorschlag erlauben“.
+// Ort per Knopf (KC-CLUB-TA-ORTE): „bei <Vorname>“ je Beteiligtem, mit Anschrift, wenn freigegeben; zuletzt benutzte Orte. Vor dem Speichern: „Das ändert sich: …“.
+// Neue Zeit: Zusagen bleiben stehen, die Angefragten bestätigen mit „👍 Passt weiter“ (Antwort Hansi F1).
+const taAeZeit = (iso) => (iso ? fZeit.format(new Date(iso)) : "");
 function taAendern(id) {
-  const a = TA.liste.find((x) => x.id === id); if (!a || !a.vonMir) return;
-  const an = a.empfaenger.filter((e) => e.antwort !== "nein").map((e) => e.name.split(" ")[0]);
-  const f = blattAuf("taAeBlatt", `<h3 style="margin:0">✏️ Anfrage ändern / ergänzen</h3>
-    <p class="hinweis" style="margin:0">📅 ${esc(wann(a.beginn))} – die Zeit bleibt. Für eine andere Zeit bitte absagen und neu anfragen.</p>
+  const a = TA.liste.find((x) => x.id === id); if (!a || !(a.vonMir || ICH?.admin) || a.spiel || a.status === "abgesagt") return;
+  const an = a.empfaenger.map((e) => e.vorname || e.name.split(" ")[0]);
+  const tag = berlinIso(a.beginn), von = taAeZeit(a.beginn), bis = taAeZeit(a.ende), frist = a.frist ? berlinIso(a.frist) : "";
+  const f = blattAuf("taAeBlatt", `<h3 style="margin:0">✏️ Termin ändern</h3>
+    <p class="hinweis" style="margin:0">Alles lässt sich ändern – die Anfrage bleibt dieselbe. Bei einer neuen Zeit bleiben die Zusagen stehen; die Angefragten bestätigen kurz „👍 Passt weiter“.</p>
+    <label>Tag<input type="date" id="taAeTag" value="${esc(tag)}" min="${esc(heuteIso())}"></label>
+    <div class="ta-gv-zeit"><label>Von<input type="time" id="taAeVon" value="${esc(von)}"></label><label>Bis <small class="hinweis">(freiwillig)</small><input type="time" id="taAeBis" value="${esc(bis)}"></label></div>
     <label>Anlass<input id="taAeAnlass" maxlength="120" value="${esc(a.anlass)}"></label>
     <label>Ort <small class="hinweis">(freiwillig)</small><input id="taAeOrt" maxlength="200" value="${esc(a.ort || "")}"></label>
-    <label>Notiz / Punkte <small class="hinweis">(ein Punkt je Zeile)</small><textarea id="taAeNotiz" rows="7" maxlength="1000" data-diktat>${esc(a.notiz || "")}</textarea></label>
-    ${an.length ? `<label class="ta-ae-info"><input type="checkbox" id="taAeInfo" checked> 📨 ${esc(an.length === 1 ? an[0] : an.length + " Angefragten")} Bescheid geben, dass sich weitere Punkte ergeben haben</label>
-    <label id="taAeHinweisFeld">Kurzer Hinweis dazu <small class="hinweis">(freiwillig)</small><input id="taAeHinweis" maxlength="300" data-diktat placeholder="z. B. Es sind noch zwei Punkte dazugekommen."></label>` : ""}
+    <div class="knoepfe ta-ae-orte" id="taAeOrte"><span class="hinweis" style="font-size:.82rem">Orte werden geladen …</span></div>
+    <label>Notiz / Punkte <small class="hinweis">(ein Punkt je Zeile)</small><textarea id="taAeNotiz" rows="6" maxlength="1000" data-diktat>${esc(a.notiz || "")}</textarea></label>
+    <details><summary class="hinweis">Mehr: Antwortfrist, Gegenvorschlag</summary>
+      <label>Antwort bis <small class="hinweis">(freiwillig)</small><input type="date" id="taAeFrist" value="${esc(frist)}" min="${esc(heuteIso())}"></label>
+      <label class="schalter" style="margin:4px 0"><span>🔄 Gegenvorschlag erlauben</span><input type="checkbox" id="taAeGv" ${a.gegenvorschlag === false ? "" : "checked"}></label></details>
+    <div class="ta-ae-diff" id="taAeDiff"></div>
+    ${an.length ? `<label class="ta-ae-info"><input type="checkbox" id="taAeInfo" checked> 📨 ${esc(an.length === 1 ? an[0] : an.length + " Angefragten")} Bescheid geben</label>
+    <label id="taAeHinweisFeld">Kurzer Hinweis dazu <small class="hinweis">(freiwillig)</small><input id="taAeHinweis" maxlength="300" data-diktat placeholder="z. B. Dieter hat uns zu sich eingeladen."></label>` : ""}
     <button class="knopf haupt" id="taAeOk">💾 Speichern</button><button class="knopf" onclick="$('taAeBlatt').remove()">Abbrechen</button>`);
   const info = f.querySelector("#taAeInfo"); if (info) info.onchange = () => $("taAeHinweisFeld")?.classList.toggle("versteckt", !info.checked);
-  setTimeout(() => { const t = $("taAeNotiz"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 60);
-  f.querySelector("#taAeOk").onclick = async () => {
-    const anlass = $("taAeAnlass").value.trim(); if (!anlass) return melde("📌 Bitte einen Anlass angeben.");
-    try { const r = await api("terminanfrage_aendern", { id, anlass, ort: $("taAeOrt").value.trim(), notiz: $("taAeNotiz").value.trim(), informieren: !!info?.checked, hinweis: $("taAeHinweis")?.value.trim() || "" }, { warten: true });
-      f.remove(); melde(r.unveraendert ? "Nichts geändert." : r.informiert ? `✏️ Gespeichert – ${r.informiert === 1 ? an[0] || "der Angefragte" : r.informiert + " Angefragte"} ${r.informiert === 1 ? "bekommt" : "bekommen"} Bescheid` : "✏️ Gespeichert");
-      TA.markiert = id; await taLaden(); } catch (e) { meldeFehler(e); }
+  const werte = () => {
+    const t = $("taAeTag").value, v = $("taAeVon").value, b = $("taAeBis").value, fr = $("taAeFrist").value;
+    const beginn = t && v ? taZeitpunkt(t, v) : "";
+    let ende = t && b ? taZeitpunkt(t, b) : null;
+    if (ende && beginn && ende <= beginn && b === "00:00") ende = taZeitpunkt(tagPlus(t, 1), b); // bis Mitternacht
+    return { beginn, ende, anlass: $("taAeAnlass").value.trim(), ort: $("taAeOrt").value.trim(), notiz: $("taAeNotiz").value.trim(),
+      frist: fr ? taZeitpunkt(fr, "23:59") : null, gegenvorschlag: $("taAeGv").checked };
   };
+  const diff = () => {
+    const w = werte(), z = [], gleich = (x, y) => (x ? Date.parse(x) : 0) === (y ? Date.parse(y) : 0);
+    if (w.beginn && !gleich(w.beginn, a.beginn)) z.push(`📅 ${esc(wann(a.beginn))} → <b>${esc(wann(w.beginn))}</b>`);
+    if (!gleich(w.ende, a.ende)) z.push(`⏱️ bis ${esc(taAeZeit(a.ende) || "–")} → <b>${esc(w.ende ? taAeZeit(w.ende) : "–")}</b>`);
+    if (w.anlass !== a.anlass) z.push(`📌 Anlass → <b>${esc(w.anlass || "–")}</b>`);
+    if (w.ort !== (a.ort || "")) z.push(`📍 ${esc(a.ort || "–")} → <b>${esc(w.ort || "–")}</b>`);
+    if (w.notiz !== (a.notiz || "")) z.push("📝 Notiz / Punkte geändert");
+    if (!gleich(w.frist, a.frist)) z.push(`⏳ Antwort bis → <b>${esc(w.frist ? fTag.format(new Date(w.frist)) : "–")}</b>`);
+    if (w.gegenvorschlag !== (a.gegenvorschlag !== false)) z.push(`🔄 Gegenvorschlag ${w.gegenvorschlag ? "erlaubt" : "aus"}`);
+    $("taAeDiff").innerHTML = z.length ? `<b>Das ändert sich:</b><br>${z.join("<br>")}` : `<span class="hinweis">Noch nichts geändert.</span>`;
+    return z.length;
+  };
+  f.querySelectorAll("input,textarea").forEach((el) => el.addEventListener("input", diff)); f.querySelector("#taAeGv").addEventListener("change", diff); diff();
+  // Ort-Knöpfe (KC-CLUB-TA-ORTE)
+  api("terminanfrage_orte", { id }).then((r) => {
+    const box = $("taAeOrte"); if (!box) return;
+    const knopf = (wert, text) => `<button type="button" class="knopf klein" data-ort="${esc(wert)}">${esc(text)}</button>`;
+    const leute = (r.orte || []).map((o) => knopf(`bei ${o.vorname}${o.adresse ? " – " + o.adresse : ""}`, `🏠 bei ${o.ich ? "mir" : o.vorname}${o.adresse ? " 📍" : ""}`));
+    const zuletzt = (r.zuletzt || []).filter((o) => !(r.orte || []).some((x) => o.startsWith("bei " + x.vorname))).map((o) => knopf(o, "🕘 " + o.slice(0, 30)));
+    box.innerHTML = [...leute, ...zuletzt, `<button type="button" class="knopf klein" data-ort="">✖ kein Ort</button>`].join("")
+      + `<span class="hinweis" style="display:block;font-size:.78rem;width:100%">📍 = mit Anschrift (nur wenn das Mitglied sie freigegeben hat)</span>`;
+    box.querySelectorAll("[data-ort]").forEach((k) => (k.onclick = () => { $("taAeOrt").value = k.dataset.ort; diff(); }));
+  }).catch(() => { const box = $("taAeOrte"); if (box) box.innerHTML = ""; });
+  f.querySelector("#taAeOk").onclick = async () => {
+    const w = werte();
+    if (!w.anlass) return melde("📌 Bitte einen Anlass angeben.");
+    if (!w.beginn) return melde("📅 Bitte Tag und Uhrzeit wählen.");
+    if (w.ende && w.ende < w.beginn) return melde("⏰ „Bis“ liegt vor „Von“.");
+    if (!diff()) { f.remove(); return melde("Nichts geändert."); }
+    try { const r = await api("terminanfrage_aendern", { id, ...w, informieren: !!info?.checked, hinweis: $("taAeHinweis")?.value.trim() || "" }, { warten: true });
+      f.remove(); melde(r.unveraendert ? "Nichts geändert." : `${r.verlegt ? "📅 Verlegt" : "✏️ Gespeichert"}${r.informiert ? ` – ${r.informiert === 1 ? an[0] || "der Angefragte" : r.informiert + " Angefragte"} ${r.informiert === 1 ? "bekommt" : "bekommen"} Bescheid` : ""}`);
+      TA.markiert = id; await taLaden(); neuLaden(); } catch (e) { meldeFehler(e); }
+  };
+}
+// KC-CLUB-TA-ORTE: Karten-Link, wenn der Ort wie eine Anschrift aussieht (Ziffer drin) – OpenStreetMap, kostenlos
+const taOrtKarte = (ort) => (ort && /\d/.test(ort) ? ` <a class="ta-karte" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(ort.replace(/^bei [^–-]+[–-]\s*/, ""))}" target="_blank" rel="noopener">🗺️ Karte</a>` : "");
+// KC-CLUB-TA-AENDERN-ALLES: nach einer Verlegung „👍 Passt weiter“ – Antwort bleibt, der Anfragende erfährt es
+const taNachVerlegung = (a, geantwortet) => !!(a.verlegtAm && geantwortet && Date.parse(geantwortet) < Date.parse(a.verlegtAm));
+async function taPasstWeiter(id) {
+  try { await api("terminanfrage_passt_weiter", { id }); melde("👍 Bestätigt – die neue Zeit passt"); TA.markiert = id; await taLaden(); neuLaden(); } catch (e) { meldeFehler(e); }
+}
+function taVerlegtHtml(a) {
+  const v = a.vorher; if (!v || a.status === "abgesagt") return "";
+  const t = [];
+  if (v.zeit && v.beginn) t.push(`vorher ${berlinIso(v.beginn) === berlinIso(a.beginn) ? taAeZeit(v.beginn) + " Uhr" : wann(v.beginn)}`);
+  if (v.ort_neu) t.push(`Ort vorher: ${v.ort || "–"}`);
+  return t.length ? `<div class="hinweis ta-verlegt" style="font-size:.8rem">🔁 ${v.zeit ? "verlegt" : "geändert"}${v.am ? " am " + esc(fKurz.format(new Date(v.am))) : ""} (${esc(t.join(" · "))})</div>` : "";
 }
 // ---------- KC-CLUB-TA-PROTOKOLL (13.11.2026, Wunsch Hansi „wie wird aus dem Termin mit Klaus und der Tagesordnung ein Protokoll?“ – „Ja bauen“) ----------
 // Protokoll zur Besprechung aus der Terminanfrage: Punkte aus der Tagesordnung (Häkchen) bzw. der Notiz, je TOP Ergebnis, Wer?, Bis wann?;
@@ -31983,7 +32049,49 @@ function umfrageKarte(u) {
     <p class="hinweis" style="margin:8px 0 0;font-size:.85rem">Bei jedem Termin antippen: ✅ passt · ❓ vielleicht · ❌ passt nicht${u.darfFestlegen ? " · 📅 = diesen Termin festlegen" : ""}</p>
     ${u.optionen.map(zeile).join("")}
     <details style="margin-top:8px"><summary class="hinweis">👥 Wer hat was angekreuzt?</summary>${wer}</details>
-    ${u.darfLoeschen ? `<div class="knoepfe"><button class="knopf klein" onclick="umfrageLoeschen('${u.id}')">🗑️ Löschen</button></div>` : ""}</div>`;
+    ${u.darfAendern || u.darfLoeschen ? `<div class="knoepfe">${u.darfAendern ? `<button class="knopf klein" onclick="umfrageAendern('${u.id}')">✏️ Ändern</button>` : ""}${u.darfLoeschen ? `<button class="knopf klein" onclick="umfrageLoeschen('${u.id}')">🗑️ Löschen</button>` : ""}</div>` : ""}</div>`;
+}
+// KC-CLUB-TU-AENDERN (29.11.2026, Wunsch Hansi „alles ändern“ – Antwort F4 „alle Terminarten“): offene Terminfindung ändern – Titel, Art, Ort, Beschreibung, Frist und
+// die Terminvorschläge (verschieben, ✕ streichen, ＋ dazu). Kreuze an verschobenen Vorschlägen bleiben stehen; gestrichene kommen vorher in die Sicherung.
+function tuAeReihe(o) {
+  const d = o ? berlinIso(o.beginn) : "", z = o ? fZeit.format(new Date(o.beginn)) : "18:00", n = o ? o.ja.length + o.vielleicht.length + o.nein.length : 0;
+  return `<div class="tuReihe" data-id="${esc(o?.id || "")}" style="display:flex;gap:8px;align-items:flex-end"><label class="feld" style="flex:1;min-width:0">Datum<input type="date" class="tuDatum" value="${esc(d)}"></label><label class="feld" style="flex:1;min-width:0">Uhrzeit<input type="time" class="tuZeit" value="${esc(z)}"></label>
+    <button type="button" class="knopf klein" style="flex:0 0 auto;margin-bottom:10px" title="Diesen Vorschlag streichen" aria-label="Diesen Vorschlag streichen" onclick="tuAeStreichen(this, ${n})">✕</button></div>`;
+}
+async function tuAeStreichen(k, n) {
+  if ($("tuReihen").children.length <= 2) return melde("Mindestens 2 Terminvorschläge.", true);
+  if (n && !(await frage(`Diesen Vorschlag streichen? ${n} ${n === 1 ? "Kreuz geht" : "Kreuze gehen"} mit weg (bleiben in der Sicherung).`))) return;
+  k.closest(".tuReihe").remove();
+}
+function umfrageAendern(id) {
+  const u = UMFRAGEN.find((x) => x.id === id); if (!u || !u.darfAendern) return;
+  tuArt = u.art === "veranstaltung" ? "veranstaltung" : "treffen";
+  $("terminumfrageForm").innerHTML = `<h3>✏️ Terminfindung ändern</h3>
+    <p class="hinweis" style="margin-top:0">Vorschläge verschieben, streichen (✕) oder dazunehmen. Kreuze an verschobenen Terminen bleiben stehen.</p>
+    <div class="artwahl"><button type="button" class="knopf${tuArt === "treffen" ? " haupt" : ""}" data-art="treffen" onclick="tuArtWahl('treffen')">👥 Sitzungen</button><button type="button" class="knopf${tuArt === "veranstaltung" ? " haupt" : ""}" data-art="veranstaltung" onclick="tuArtWahl('veranstaltung')">🎪 Veranstaltung</button></div>
+    <label class="feld">Titel<input id="tuTitel" maxlength="120" value="${esc(u.titel)}"></label>
+    <label class="feld">Ort (freiwillig)<input id="tuOrt" maxlength="200" value="${esc(u.ort || "")}"></label>
+    <label class="feld">Beschreibung (freiwillig)<textarea id="tuBeschr" rows="2">${esc(u.beschreibung || "")}</textarea></label>
+    <p style="margin:12px 0 0"><b>Terminvorschläge</b></p>
+    <div id="tuReihen">${u.optionen.map(tuAeReihe).join("")}</div>
+    <button class="knopf klein" onclick="if($('tuReihen').children.length<10)$('tuReihen').insertAdjacentHTML('beforeend', tuAeReihe(null));else melde('Höchstens 10 Terminvorschläge.')">＋ weiterer Termin</button>
+    <label class="feld">Antworten bis (freiwillig)<input type="date" id="tuFrist" value="${esc(u.frist ? berlinIso(u.frist) : "")}"></label>
+    <label class="schalter"><span><b>📣 Alle benachrichtigen</b>, dass sich etwas geändert hat</span><input type="checkbox" id="tuInfo" checked></label>
+    <div class="knoepfe"><button class="knopf haupt" onclick="einmal(this, () => umfrageAendernSpeichern('${u.id}'))">💾 Speichern</button><button class="knopf" onclick="$('terminumfrageForm').classList.add('versteckt')">Abbrechen</button></div>`;
+  $("terminumfrageForm").classList.remove("versteckt"); $("treffenForm").classList.add("versteckt"); $("terminanfrageForm")?.classList.add("versteckt");
+  $("terminumfrageForm").scrollIntoView({ behavior: "smooth" });
+}
+async function umfrageAendernSpeichern(id) {
+  const optionen = [...document.querySelectorAll("#tuReihen .tuReihe")].map((r) => { const d = r.querySelector(".tuDatum").value, z = r.querySelector(".tuZeit").value || "18:00";
+    return d ? { id: r.dataset.id || null, beginn: new Date(taZeitpunkt(d, z)).toISOString() } : null; }).filter(Boolean);
+  if (optionen.length < 2) return melde("Bitte mindestens 2 Termine eintragen.", true);
+  const frist = $("tuFrist").value ? taZeitpunkt($("tuFrist").value, "23:59") : null;
+  try {
+    const r = await api("terminumfrage_aendern", { id, titel: $("tuTitel").value, ort: $("tuOrt").value, beschreibung: $("tuBeschr").value, art: tuArt, optionen, frist, benachrichtigen: $("tuInfo").checked }, { warten: true });
+    $("terminumfrageForm").classList.add("versteckt");
+    melde(r.unveraendert ? "Nichts geändert." : `✏️ Gespeichert${[r.verschoben ? `${r.verschoben} verschoben` : "", r.dazu ? `${r.dazu} neu` : "", r.gestrichen ? `${r.gestrichen} gestrichen` : ""].filter(Boolean).map((x, i) => (i ? ", " : " – ") + x).join("")}${r.versand ? ` · ${r.versand.gesendet} benachrichtigt` : ""}`);
+    terminfindungLaden(); neuLaden();
+  } catch (e) { meldeFehler(e); }
 }
 async function umfrageAntwort(optionId, antwort) {
   try { await api("terminumfrage_antwort", { option_id: optionId, antwort }); await terminfindungLaden(); neuLaden(); } catch (e) { meldeFehler(e); }

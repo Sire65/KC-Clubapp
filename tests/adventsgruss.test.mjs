@@ -17,8 +17,12 @@ assert.equal(adventSonntag(t("2027-11-28")), 1, "2027: 1. Advent am 28.11.");
 // einmal je Sonntag und Gerät, wartet auf freie Startseite, kein Server
 const g = stueck("adventGrussPruefen");
 assert.ok(/localStorage\.getItem\("kc_club_advent_gruss"\) === tag\) return;/.test(g) && /localStorage\.setItem\("kc_club_advent_gruss", tag\)/.test(g), "einmal je Advent und Gerät");
-assert.ok(/aktuelleAnsicht !== "start"\) \{ if \(\+\+ADV_GRUSS\.versuche < 100\) setTimeout\(adventGrussPruefen, 3000\); return; \}/.test(g), "wartet auf freie Startseite");
+assert.ok(/aktuelleAnsicht !== "start"\) \{ ADV_GRUSS\.offen = true; if \(\+\+ADV_GRUSS\.versuche < 100\) setTimeout\(adventGrussPruefen, 3000\); return; \}/.test(g), "wartet auf freie Startseite");
 assert.ok(!/api\(/.test(g), "kein Server-Aufruf");
-assert.ok(g.includes("wir wünschen dir einen schönen ${n}. Advent"), "Text wie gewünscht");
+assert.ok(g.includes("wir wünschen dir einen schönen ${n}. Advent") && g.includes("wir wünschen dir eine schöne ${n}. Adventswoche"), "Text wie gewünscht");
+// 3.64.0 KC-CLUB-ADVENTSWOCHE: Sonntag = Advent, Mo–Sa = Adventswoche, gleicher Merker (ein Gruß je Woche)
+assert.ok(/const n = agAdvent\(\), sonntag = n && adventSonntag\(\) === n; if \(!n \|\| !ICH\) return;/.test(g), "jeden Tag der Adventswoche, Sonntag eigener Text");
+assert.ok(/const tag = `\$\{new Date\(\)\.getFullYear\(\)\}-\$\{n\}`;/.test(g), "ein Merker je Adventswoche");
 assert.ok(app.includes("setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */"), "beim Start eingehängt");
+assert.ok(app.includes('if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {}') && /ADV_GRUSS\.offen = true;/.test(g), "Gruß beim Zurückkommen auf die Startseite nachholen");
 console.log("adventsgruss: ok");

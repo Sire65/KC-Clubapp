@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.62.0";
+const SERVER_VERSION = "3.64.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -4857,7 +4857,7 @@ const ZUGANG_AKTIONEN: Record<"basis" | "aushilfe", readonly string[]> = {
     "eingaben_bestaetigen", "wunschbogen_mailen", "eingaben_ablegen", "fotos_neueste", "fotos_liste", "foto_oeffnen",
     "schulung_meine", "schulung_antwort", "gericht_zutat_setzen", "gericht_antwort", "tipp_stand", "tipp_mitmachen", "tipp_abgeben", "advent_gadget_stand", "advent_gadget_mitmachen", // KC-CLUB-ADVENT-GADGETS
     "advent_preis_melden", "advent_preise_meine", // KC-CLUB-ADVENT-AUSHILFEN (Hansi 22.11.2026)
-    "terminanfragen_liste", "terminanfrage_antwort", "terminanfrage_gelesen", "terminanfrage_gegenvorschlag", // 3.38.0 KC-CLUB-AUSHILFE-TERMINANFRAGE (Fund Hansi 26.11.: Leon fand die Einladung zur Kassenschulung nicht) – nur eigene Anfragen (Server prüft Empfänger)
+    "terminanfragen_liste", "terminanfrage_antwort", "terminanfrage_gelesen", "terminanfrage_gegenvorschlag", "terminanfrage_passt_weiter", // KC-CLUB-TA-AENDERN-ALLES; 3.38.0 KC-CLUB-AUSHILFE-TERMINANFRAGE (Fund Hansi 26.11.: Leon fand die Einladung zur Kassenschulung nicht) – nur eigene Anfragen (Server prüft Empfänger)
     "sondereinsatz_zusage", "stunden_melden", "mein_ausweis", "dienst_stand", "dienst_buchen", "dienst_korrigieren", "dienst_tausch_liste", "dienst_tausch_anbieten", "dienst_tausch_aktion", "dp_einzelplan", "ist_offen", "ist_antworten", "ist_feedback"], // 2.590.0: Aushilfen dürfen sich auch anmelden (Hansi 22.10.); 2.606.0: und Dienste tauschen
 };
 const ZUGANG_ERLAUBT = { gast: new Set(ZUGANG_AKTIONEN.basis), aushilfe: new Set([...ZUGANG_AKTIONEN.basis, ...ZUGANG_AKTIONEN.aushilfe]), tischgast: new Set<string>(TISCHGAST_AKTIONEN) };
@@ -9038,6 +9038,7 @@ async function terminumfragenListe(ich: Ich) {
       }),
       darfFestlegen: u.status === "offen" && (ich.vorstand || u.erstellt_von === ich.person_id),
       darfLoeschen: ich.vorstand || u.erstellt_von === ich.person_id,
+      darfAendern: u.status === "offen" && (ich.vorstand || ich.admin || u.erstellt_von === ich.person_id), // KC-CLUB-TU-AENDERN
     };
   });
 }
@@ -10337,10 +10338,11 @@ async function terminanfragenListe(ich: Ich, zeitraum?: { von: string; bis: stri
     const mein = e.find((z: any) => z.person_id === ich.person_id);
     return {
       id: a.id, anlass: a.anlass, beginn: a.beginn, ende: a.ende, ort: a.ort, notiz: a.notiz, frist: a.frist, status: a.status, spiel: !!a.spiel_id, erstelltAm: a.erstellt_am, geaendertAm: a.geaendert_am,
+      verlegtAm: a.verlegt_am ?? null, vorher: a.vorher ?? null, // KC-CLUB-TA-AENDERN-ALLES: Verlegung (Zusagen bleiben – „passt es noch?“)
       protokoll: a.protokoll && (a.erstellt_von === ich.person_id || a.protokoll.status === "gesendet") ? a.protokoll : null, // KC-CLUB-TA-PROTOKOLL: Angefragte sehen es erst, wenn es verschickt ist
       gegenvorschlag: a.gegenvorschlag !== false, vorbehalt: a.vorbehalt ?? null, anlagen: anl.get(a.id) ?? [], // KC-CLUB-ANFRAGE-ANDERE-ZEIT: stand seit 2.942.0 versehentlich im Kommentar oben
       vonMir: a.erstellt_von === ich.person_id, von: { person_id: a.erstellt_von, name: name(a.erstellt_von), vorname: vorname(leute.get(a.erstellt_von)) || name(a.erstellt_von) },
-      meine: mein?.antwort ?? null, meineNotiz: mein?.notiz ?? null, meinGelesen: mein?.gelesen_am ?? null, // KC-CLUB-TERMINANFRAGE-STATUS (2.23.50)
+      meine: mein?.antwort ?? null, meinGeantwortet: mein?.geantwortet_am ?? null, meineNotiz: mein?.notiz ?? null, meinGelesen: mein?.gelesen_am ?? null, // KC-CLUB-TERMINANFRAGE-STATUS (2.23.50)
       meinVorschlag: mein?.vorschlag_beginn ? { beginn: mein.vorschlag_beginn, ende: mein.vorschlag_ende } : null, meinVorschlagAlt: vorschlagAlt(mein), meineZeit: andereZeit(mein), erinnerung: erin.get(a.id) ?? null, erinnerungStandard: a.erinnerung_min || 0,
       empfaenger: e.map((z: any) => ({ person_id: z.person_id, name: name(z.person_id), vorname: vorname(leute.get(z.person_id)) || name(z.person_id), antwort: z.antwort, notiz: z.notiz, geantwortet_am: z.geantwortet_am,
         gelesen_am: z.gelesen_am, vorschlag: z.vorschlag_beginn ? { beginn: z.vorschlag_beginn, ende: z.vorschlag_ende } : null, vorschlagAlt: vorschlagAlt(z), zeit: andereZeit(z) }))
@@ -10416,6 +10418,8 @@ function andereZeitIcs(x: any) { // KC-CLUB-ANFRAGE-ANDERE-ZEIT: Beginn/Ende fü
   return [`DTSTART:${icsZeit(b)}`, `DTEND:${icsZeit(e)}`];
 }
 function anfrageWann(a: any) { return wann(a.beginn, true) + (a.ende ? ` bis ${fZeit.format(new Date(a.ende))} Uhr` : ""); }
+// KC-CLUB-TA-ORTE (29.11.2026): Karten-Link zum Ort – nur wenn er wie eine Anschrift aussieht (Hausnummer/PLZ), sonst leer. OpenStreetMap, kostenlos, ohne Schlüssel.
+function ortKarte(ort: string | null) { return ort && /\d/.test(ort) ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(ort.replace(/^bei [^–-]+[–-]\s*/, ""))}` : ""; }
 
 // ---------- KC-CLUB-STANDORT (0.92.0) ----------
 // Live teilen: nur an Gewählte, nur für die gewählte Dauer (höchstens 8 Std.), danach löscht die Wartung die Zeile.
@@ -12683,36 +12687,129 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       // KC-CLUB-TA-AENDERN (12.11.2026, Wunsch Hansi „ändern der Anfrage, damit man selber noch ändern und was dazuschreiben kann – dann den anderen
       // informieren, dass sich noch weitere Punkte ergeben haben“): wer angefragt hat, ändert Anlass, Ort und Notiz (Zeit bleibt – die Antworten gelten dafür).
       // Auf Wunsch Bescheid an alle Angefragten (ohne die, die abgelehnt haben) mit den neuen Zeilen der Notiz und einem kurzen eigenen Hinweis.
+      // KC-CLUB-TA-AENDERN (12.11.2026) + KC-CLUB-TA-AENDERN-ALLES (29.11.2026, Wunsch Hansi „Nicht neu erstellen, sondern alles ändern. Zeit, Datum, Anlass, Ort, Text usw.“ – „Ja bauen“):
+      // wer angefragt hat – oder der Admin – ändert alles: Tag, Von, Bis, Anlass, Ort, Notiz, Antwortfrist, Erinnerung, Gegenvorschlag erlaubt.
+      // Fehlt ein Feld (alte App), bleibt es, wie es ist. Neue Zeit: Zusagen bleiben stehen (Antwort Hansi F1), die Angefragten sehen „Zeit geändert – passt es noch?“
+      // mit „👍 Passt weiter“; Erinnerungen laufen neu; offene Gegenvorschläge und „andere Zeit“ passen nicht mehr und werden zum Hinweis. Protokoll: Zeit und Ort alt → neu, Texte nur ja/nein.
       case "terminanfrage_aendern": {
         const { data: a } = await db.from("kc_club_terminanfragen").select("*").eq("id", String(p.id || "")).maybeSingle();
         if (!a) throw new Fehler("Anfrage nicht gefunden.", 404);
-        if (a.erstellt_von !== ich.person_id) throw new Fehler("Ändern kann nur, wer angefragt hat.", 403);
+        const alsAdmin = a.erstellt_von !== ich.person_id;
+        if (alsAdmin && !ich.admin) throw new Fehler("Ändern kann, wer angefragt hat, oder der Admin.", 403);
         if (a.status === "abgesagt") throw new Fehler("Die Anfrage ist abgesagt.", 409);
         if (a.spiel_id) throw new Fehler("Termine zu einer Partie lassen sich hier nicht ändern.", 409);
         if (new Date(a.ende || a.beginn).getTime() < Date.now() - 3600000) throw new Fehler("Der Termin ist schon vorbei.", 409);
-        const anlass = txt(p.anlass, 120); if (!anlass) throw new Fehler("Bitte einen Anlass angeben.");
-        const ort = txt(p.ort, 200) || null, notiz = txt(p.notiz, 1000) || null, hinweis = txt(p.hinweis, 300);
-        if (anlass === a.anlass && ort === (a.ort || null) && notiz === (a.notiz || null)) return json({ ok: true, unveraendert: true });
+        const anlass = p.anlass === undefined ? a.anlass : txt(p.anlass, 120); if (!anlass) throw new Fehler("Bitte einen Anlass angeben.");
+        const ort = p.ort === undefined ? a.ort || null : txt(p.ort, 200) || null, notiz = p.notiz === undefined ? a.notiz || null : txt(p.notiz, 1000) || null, hinweis = txt(p.hinweis, 300);
+        const ms = (x: unknown) => (x ? new Date(String(x)).getTime() : 0);
+        let beginn: string = a.beginn, ende: string | null = a.ende ?? null;
+        if (p.beginn !== undefined) {
+          const b = new Date(String(p.beginn || ""));
+          if (isNaN(b.getTime())) throw new Fehler("Bitte Datum und Uhrzeit angeben.");
+          if (b.getTime() !== ms(a.beginn) && b.getTime() < Date.now() - 3600000) throw new Fehler("Der neue Termin liegt in der Vergangenheit.");
+          beginn = b.toISOString();
+        }
+        if (p.ende !== undefined) {
+          const e = p.ende ? new Date(String(p.ende)) : null;
+          if (e && isNaN(e.getTime())) throw new Fehler("Die Uhrzeit „bis“ ist ungültig.");
+          ende = e ? e.toISOString() : null;
+        }
+        if (ende && ms(ende) < ms(beginn)) throw new Fehler("Das Ende liegt vor dem Beginn.");
+        let frist: string | null = a.frist ?? null;
+        if (p.frist !== undefined) {
+          const f = p.frist ? new Date(String(p.frist)) : null;
+          if (f && isNaN(f.getTime())) throw new Fehler("Die Antwortfrist ist ungültig.");
+          if (f && f.getTime() !== ms(a.frist) && f.getTime() < Date.now()) throw new Fehler("Die Antwortfrist liegt in der Vergangenheit.");
+          frist = f ? f.toISOString() : null;
+        }
+        const erinnerungMin = p.erinnerung_min === undefined ? a.erinnerung_min || 0 : [30, 60, 120].includes(Number(p.erinnerung_min)) ? Number(p.erinnerung_min) : 0;
+        const gegenvorschlag = p.gegenvorschlag === undefined ? a.gegenvorschlag !== false : p.gegenvorschlag !== false;
+        const zeitNeu = ms(beginn) !== ms(a.beginn) || ms(ende) !== ms(a.ende), ortNeu = ort !== (a.ort || null);
+        const textNeu = anlass !== a.anlass || notiz !== (a.notiz || null);
+        const sonstNeu = ms(frist) !== ms(a.frist) || erinnerungMin !== (a.erinnerung_min || 0) || gegenvorschlag !== (a.gegenvorschlag !== false);
+        if (!zeitNeu && !ortNeu && !textNeu && !sonstNeu) return json({ ok: true, unveraendert: true });
         const stand = new Date().toISOString();
-        const { error } = await db.from("kc_club_terminanfragen").update({ anlass, ort, notiz, geaendert_am: stand }).eq("id", a.id).eq("erstellt_von", ich.person_id);
+        const werte: Record<string, unknown> = { anlass, ort, notiz, beginn, ende, frist, erinnerung_min: erinnerungMin, geaendert_am: stand };
+        if (gegenvorschlag !== (a.gegenvorschlag !== false)) werte.gegenvorschlag = gegenvorschlag;
+        if (zeitNeu) { werte.erinnerung_gesendet_am = null; werte.kurz_erinnert_am = null; }
+        // Spalten verlegt_am/vorher aus Migration 20261129_kc_club_ta_aendern_alles.sql – fehlen sie noch, speichert der Server ohne sie
+        const extra: Record<string, unknown> = zeitNeu || ortNeu ? { vorher: { beginn: a.beginn, ende: a.ende ?? null, ort: a.ort ?? null, am: stand, zeit: zeitNeu, ort_neu: ortNeu, von: ich.person_id } } : {};
+        if (zeitNeu) extra.verlegt_am = stand;
+        const spalteFehlt = (e: any) => !!e && (e.code === "42703" || e.code === "PGRST204" || /column|spalte/i.test(String(e.message || "")));
+        let { error } = await db.from("kc_club_terminanfragen").update({ ...werte, ...extra }).eq("id", a.id);
+        if (spalteFehlt(error) && Object.keys(extra).length) ({ error } = await db.from("kc_club_terminanfragen").update(werte).eq("id", a.id));
+        if (spalteFehlt(error) && "gegenvorschlag" in werte) throw new Fehler("„Gegenvorschlag erlauben“ umschalten geht erst nach dem nächsten Server-Update.", 409);
         if (error) throw new Fehler("Speichern fehlgeschlagen.", 500);
+        const { data: em } = await db.from("kc_club_terminanfrage_empfaenger").select("*").eq("anfrage_id", a.id);
+        if (zeitNeu) {
+          await db.from("kc_club_erinnerungen").update({ gesendet_am: null }).eq("anfrage_id", a.id); // Erinnerungen laufen zur neuen Zeit
+          for (const z of (em ?? []).filter((z: any) => z.vorschlag_beginn || z.zeit_beginn)) // Gegenvorschlag / „andere Zeit“ passen nicht mehr → als früheren Vorschlag merken
+            await empfaengerMitZeit({ vorschlag_beginn: null, vorschlag_ende: null }, vorschlagAltWerte(z, null), (q) => q.eq("anfrage_id", a.id).eq("person_id", z.person_id));
+        }
         const zeilen = (t: string | null) => String(t || "").split(/\r?\n/).map((z) => z.trim()).filter(Boolean);
         const alt = new Set(zeilen(a.notiz)), neu = zeilen(notiz).filter((z) => !alt.has(z));
+        const n = { ...a, beginn, ende, ort };
+        const karte = ortKarte(ort);
         let versand: unknown = null, empfaenger = 0;
         if (p.informieren !== false) {
-          const { data: em } = await db.from("kc_club_terminanfrage_empfaenger").select("person_id,antwort").eq("anfrage_id", a.id);
-          const ziel = (em ?? []).filter((e: any) => e.antwort !== "nein").map((e: any) => String(e.person_id));
+          // neue Zeit: alle Angefragten (auch wer „Nein“ gesagt hat – vielleicht passt es jetzt); sonst ohne die, die abgelehnt haben. Admin ändert → auch der Anfragende.
+          const ziel = [...new Set([...(em ?? []).filter((e: any) => zeitNeu || e.antwort !== "nein").map((e: any) => String(e.person_id)), ...(alsAdmin ? [String(a.erstellt_von)] : [])])].filter((id) => id !== ich.person_id);
           empfaenger = ziel.length;
+          const vorherZeit = zeitNeu ? `statt ${berlinTag(new Date(a.beginn)) === berlinTag(new Date(beginn)) ? fZeit.format(new Date(a.beginn)) + " Uhr" : wann(a.beginn)}` : "";
+          const titel = zeitNeu ? `📅 Termin verlegt: ${anlass}` : ortNeu ? `📍 Neuer Ort: ${anlass}` : `✏️ ${ich.vorname} hat die Terminanfrage ergänzt`;
+          const kurz = zeitNeu ? `jetzt ${wann(beginn)} (${vorherZeit})${ort ? " · 📍 " + ort : ""}`
+            : ortNeu ? `${wann(beginn)} · ${ort ? "jetzt " + ort : "Ort gestrichen"}${a.ort ? ` (statt ${a.ort})` : ""}`
+            : `${anlass} – ${wann(beginn)}${neu.length ? ` · neu: ${neu.slice(0, 3).join(" · ").slice(0, 120)}` : ""}`;
+          const kopf = zeitNeu ? `${ich.name} hat den Termin verlegt:` : ortNeu ? `${ich.name} hat den Ort geändert:` : `${ich.name} hat die Terminanfrage ergänzt – es haben sich noch weitere Punkte ergeben:`;
           if (ziel.length) versand = await senden("club_treffen", ziel, {
-            titel: `✏️ ${ich.vorname} hat die Terminanfrage ergänzt`,
-            kurz: `${anlass} – ${wann(a.beginn)}${neu.length ? ` · neu: ${neu.slice(0, 3).join(" · ").slice(0, 120)}` : ""}`,
-            betreff: `Köcheclub Werne – Terminanfrage ergänzt: ${anlass}`,
-            text: `Hallo,\n\n${ich.name} hat die Terminanfrage ergänzt – es haben sich noch weitere Punkte ergeben:\n\n📌 ${anlass}\n📅 ${anfrageWann(a)}${ort ? "\n📍 " + ort : ""}${neu.length ? "\n\nNeu dazugekommen:\n" + neu.map((z) => "• " + z.replace(/^[-–•*]\s*/, "")).join("\n") : ""}${hinweis ? "\n\n💬 " + hinweis : ""}\n\nAlles ansehen in der Köcheclub-App: ${APP_URL}#termine\n\nViele Grüße\nKöcheclub Werne`,
+            titel, kurz: kurz.slice(0, 200),
+            betreff: `Köcheclub Werne – ${zeitNeu ? "Termin verlegt" : ortNeu ? "neuer Ort" : "Terminanfrage ergänzt"}: ${anlass}`,
+            text: `Hallo,\n\n${kopf}\n\n📌 ${anlass}\n📅 ${anfrageWann(n)}${zeitNeu ? ` (${vorherZeit})` : ""}${ort ? "\n📍 " + ort : ""}${karte ? "\n🗺️ " + karte : ""}${ortNeu && a.ort ? ` (statt ${a.ort})` : ""}`
+              + `${neu.length ? "\n\nNeu dazugekommen:\n" + neu.map((z) => "• " + z.replace(/^[-–•*]\s*/, "")).join("\n") : ""}${hinweis ? "\n\n💬 " + hinweis : ""}`
+              + `${zeitNeu ? "\n\nDeine Antwort bleibt stehen. Passt es dir noch? Bitte kurz in der App bestätigen („👍 Passt weiter“) oder neu antworten." : ""}\n\nAlles ansehen in der Köcheclub-App: ${APP_URL}#termine\n\nViele Grüße\nKöcheclub Werne`,
             url: APP_URL + "#termine",
           }, `club-terminanfrage-geaendert:${a.id}:${stand}`);
         }
-        await protokoll(ich.person_id, "terminanfrage_geaendert", { anfrage: a.id, neue_zeilen: neu.length, informiert: empfaenger, versand });
-        return json({ ok: true, neu: neu.length, informiert: empfaenger, versand });
+        await protokoll(ich.person_id, "terminanfrage_geaendert", { anfrage: a.id, neue_zeilen: neu.length, informiert: empfaenger, versand, zeit: zeitNeu, ort: ortNeu, text: textNeu, sonst: sonstNeu, als: alsAdmin ? "admin" : "anfragender",
+          ...(zeitNeu ? { beginn_alt: a.beginn, ende_alt: a.ende ?? null, beginn_neu: beginn, ende_neu: ende } : {}), ...(ortNeu ? { ort_alt: a.ort ?? null, ort_neu: ort } : {}) }); // Zeit und Ort sind Termin-Daten, Anlass/Notiz nur ja/nein
+        return json({ ok: true, neu: neu.length, informiert: empfaenger, versand, verlegt: zeitNeu, ortNeu });
+      }
+      // KC-CLUB-TA-AENDERN-ALLES: nach einer Verlegung bestätigt der Angefragte „👍 Passt weiter“ – seine Antwort bleibt, nur die Bestätigung zählt neu.
+      case "terminanfrage_passt_weiter": {
+        const { data: a } = await db.from("kc_club_terminanfragen").select("*").eq("id", String(p.id || "")).maybeSingle();
+        const { data: z } = a ? await db.from("kc_club_terminanfrage_empfaenger").select("*").eq("anfrage_id", a.id).eq("person_id", ich.person_id).maybeSingle() : { data: null };
+        if (!a || !z) throw new Fehler("Anfrage nicht gefunden.", 404);
+        if (a.status !== "offen") throw new Fehler("Diese Anfrage wurde abgesagt.", 409);
+        if (!z.antwort) throw new Fehler("Bitte zuerst mit Ja, Vielleicht oder Nein antworten.", 409);
+        await empfaengerAendern({ geantwortet_am: jetzt(), gelesen_am: z.gelesen_am || jetzt() }, null, (q) => q.eq("anfrage_id", a.id).eq("person_id", ich.person_id));
+        await senden("club_treffen", [a.erstellt_von], {
+          titel: `👍 ${ich.vorname}: passt weiter`, kurz: `${a.anlass} – ${wann(a.beginn)} · ${ANTWORT_TEXT[z.antwort] || z.antwort}`,
+          betreff: `Köcheclub Werne – ${ich.name}: die neue Zeit passt (${a.anlass})`,
+          text: `Hallo,\n\n${ich.name} hat die neue Zeit bestätigt – die Antwort bleibt ${ANTWORT_TEXT[z.antwort] || z.antwort}.\n\n📌 ${a.anlass}\n📅 ${anfrageWann(a)}${a.ort ? "\n📍 " + a.ort : ""}\n\nAlle Antworten in der Köcheclub-App: ${APP_URL}#termine\n\nViele Grüße\nKöcheclub Werne`,
+          url: APP_URL + "#termine",
+        }, `club-terminanfrage-passt:${a.id}:${ich.person_id}:${Date.now()}`).catch(() => null);
+        await protokoll(ich.person_id, "terminanfrage_passt_weiter", { anfrage: a.id });
+        return json({ ok: true });
+      }
+      // KC-CLUB-TA-ORTE (29.11.2026, Antwort Hansi F3 „mit Adresse und Karten-Link“): Ort-Knöpfe fürs Ändern – „bei <Vorname>“ je Beteiligtem,
+      // mit Anschrift nur, wenn die Person sie freigegeben hat (Freigabe „kontakt_adresse“; die eigene immer). Dazu die zuletzt benutzten Orte des Anfragenden.
+      case "terminanfrage_orte": {
+        const { data: a } = await db.from("kc_club_terminanfragen").select("id,erstellt_von").eq("id", String(p.id || "")).maybeSingle();
+        if (!a) throw new Fehler("Anfrage nicht gefunden.", 404);
+        if (a.erstellt_von !== ich.person_id && !ich.admin) throw new Fehler("Ändern kann, wer angefragt hat, oder der Admin.", 403);
+        const { data: em } = await db.from("kc_club_terminanfrage_empfaenger").select("person_id").eq("anfrage_id", a.id);
+        const ids = [...new Set([String(a.erstellt_von), ...(em ?? []).map((e: any) => String(e.person_id))])];
+        const [leute, { data: pe }, { data: fr }, { data: zuletzt }] = await Promise.all([personen(ids),
+          db.from("kc_core_people").select("person_id,street,postal_code,city").in("person_id", ids),
+          db.from("kc_club_freigaben").select("person_id").in("person_id", ids).eq("bereich", "kontakt_adresse").eq("erlaubt", true),
+          db.from("kc_club_terminanfragen").select("ort").eq("erstellt_von", a.erstellt_von).not("ort", "is", null).order("erstellt_am", { ascending: false }).limit(30)]);
+        const frei = new Set((fr ?? []).map((x: any) => String(x.person_id)));
+        const orte = ids.map((id) => {
+          const x: any = (pe ?? []).find((y: any) => y.person_id === id) ?? {};
+          const adr = x.street || x.city ? `${txt(x.street, 120)}, ${[txt(x.postal_code, 10), txt(x.city, 80)].filter(Boolean).join(" ")}`.replace(/^, |, $/g, "").trim() : null;
+          return { person_id: id, vorname: vorname(leute.get(id) ?? null) || leute.get(id)?.display_name || "Mitglied", ich: id === ich.person_id, adresse: adr && (id === ich.person_id || frei.has(id)) ? adr : null };
+        });
+        return json({ orte, zuletzt: [...new Set((zuletzt ?? []).map((x: any) => String(x.ort)))].slice(0, 5) });
       }
       // KC-CLUB-TA-HERAUSNEHMEN (16.11.2026, Wunsch Hansi „nimm Karla raus aus der Terminbestätigung … in Zukunft muss ich das als Admin auch können,
       // damit nicht immer die KI ran muss“): ein Mitglied aus einer Terminanfrage herausnehmen – wer angefragt hat oder der Admin (z. B. krank).
@@ -20616,6 +20713,77 @@ Köcheclub Werne`,
         }
         await protokoll(ich.person_id, "terminumfrage_festgelegt", { umfrage: u.id, treffen: t.id, beginn: o.beginn, versand });
         return json({ ok: true, treffen_id: t.id, versand });
+      }
+
+      // KC-CLUB-TU-AENDERN (29.11.2026, Wunsch Hansi „alles ändern … Zeit, Datum, Anlass, Ort, Text“ – Antwort F4 „alle Terminarten“): offene Terminfindung ändern –
+      // Titel, Ort, Beschreibung, Art, Frist und die Terminvorschläge (verschieben, dazunehmen, streichen). Wie bei der Terminanfrage (F1) bleiben die Kreuze an einem
+      // verschobenen Vorschlag stehen; gestrichene Vorschläge samt Kreuzen landen vorher in der Sicherung (geloescht). Darf: wer gestartet hat, Clubleitung, Admin.
+      case "terminumfrage_aendern": {
+        const { data: u } = await db.from("kc_club_terminumfragen").select("*").eq("id", String(p.id || "")).maybeSingle();
+        if (!u) throw new Fehler("Terminfindung nicht gefunden.", 404);
+        if (!ich.vorstand && !ich.admin && u.erstellt_von !== ich.person_id) throw new Fehler("Ändern darf, wer die Terminfindung gestartet hat, oder die Clubleitung.", 403);
+        if (u.status !== "offen") throw new Fehler("Diese Terminfindung ist schon abgeschlossen.", 409);
+        const titel = p.titel === undefined ? u.titel : txt(p.titel, 120); if (!titel) throw new Fehler("Bitte einen Titel eingeben.");
+        const ort = p.ort === undefined ? u.ort || null : txt(p.ort, 200) || null, beschreibung = p.beschreibung === undefined ? u.beschreibung || null : txt(p.beschreibung, 2000) || null;
+        const art = p.art === undefined ? u.art : p.art === "veranstaltung" ? "veranstaltung" : "treffen";
+        let frist: string | null = u.frist ?? null;
+        if (p.frist !== undefined) {
+          const f = p.frist ? new Date(String(p.frist)) : null;
+          if (f && isNaN(f.getTime())) throw new Fehler("Die Antwortfrist ist ungültig.");
+          if (f && f.toISOString() !== (u.frist ? new Date(u.frist).toISOString() : null) && f.getTime() < Date.now()) throw new Fehler("Die Antwortfrist liegt in der Vergangenheit.");
+          frist = f ? f.toISOString() : null;
+        }
+        const { data: altOpt } = await db.from("kc_club_terminumfrage_optionen").select("*").eq("umfrage_id", u.id);
+        const alt = new Map<string, any>((altOpt ?? []).map((o: any) => [String(o.id), o]));
+        let verschoben = 0, dazu = 0, weg: any[] = [];
+        const plan: { id: string | null; beginn: string }[] = [];
+        if (Array.isArray(p.optionen)) {
+          for (const x of p.optionen.slice(0, 20)) {
+            const id = x && typeof x === "object" && x.id ? String(x.id) : null, d = new Date(String(x && typeof x === "object" ? x.beginn : x));
+            if (isNaN(d.getTime())) continue;
+            if (id && !alt.has(id)) throw new Fehler("Ein Terminvorschlag gehört nicht zu dieser Terminfindung.", 409);
+            const unveraendert = id && new Date(alt.get(id).beginn).getTime() === d.getTime();
+            if (!unveraendert && d.getTime() <= Date.now()) throw new Fehler("Neue oder verschobene Terminvorschläge müssen in der Zukunft liegen.");
+            if (plan.some((y) => new Date(y.beginn).getTime() === d.getTime())) continue; // doppelt
+            plan.push({ id, beginn: d.toISOString() });
+          }
+          if (plan.length < 2 || plan.length > 10) throw new Fehler("Bitte 2 bis 10 Terminvorschläge angeben.");
+          weg = [...alt.values()].filter((o) => !plan.some((y) => y.id === String(o.id)));
+          if (u.live_option && weg.some((o) => String(o.id) === String(u.live_option))) throw new Fehler("Über diesen Vorschlag wird gerade live abgestimmt – erst die Live-Abstimmung beenden.", 409);
+        }
+        const optNeu = plan.length > 0 && (weg.length > 0 || plan.some((y) => !y.id || new Date(alt.get(y.id).beginn).getTime() !== new Date(y.beginn).getTime()));
+        const kopfNeu = titel !== u.titel || ort !== (u.ort || null) || beschreibung !== (u.beschreibung || null) || art !== u.art || (frist ? new Date(frist).getTime() : 0) !== (u.frist ? new Date(u.frist).getTime() : 0);
+        if (!optNeu && !kopfNeu) return json({ ok: true, unveraendert: true });
+        if (weg.length) { // gestrichene Vorschläge: erst sichern (mit Kreuzen), dann löschen
+          const { data: an } = await db.from("kc_club_terminumfrage_antworten").select("*").in("option_id", weg.map((o) => o.id));
+          await geloescht(ich, "terminumfrage_vorschlag", { umfrage: u.id, optionen: weg, antworten: an ?? [] });
+          await db.from("kc_club_terminumfrage_antworten").delete().in("option_id", weg.map((o) => o.id));
+          await db.from("kc_club_terminumfrage_optionen").delete().in("id", weg.map((o) => o.id)).eq("umfrage_id", u.id);
+        }
+        const sortiert = [...plan].sort((x, y) => x.beginn.localeCompare(y.beginn));
+        for (const [i, y] of sortiert.entries()) {
+          if (y.id) {
+            const vorher = alt.get(y.id);
+            if (new Date(vorher.beginn).getTime() !== new Date(y.beginn).getTime()) verschoben++;
+            if (new Date(vorher.beginn).getTime() !== new Date(y.beginn).getTime() || vorher.reihenfolge !== i)
+              schreibOk(await db.from("kc_club_terminumfrage_optionen").update({ beginn: y.beginn, reihenfolge: i }).eq("id", y.id).eq("umfrage_id", u.id), "Vorschlag ändern");
+          } else { schreibOk(await db.from("kc_club_terminumfrage_optionen").insert({ umfrage_id: u.id, beginn: y.beginn, reihenfolge: i }), "Vorschlag dazu"); dazu++; }
+        }
+        schreibOk(await db.from("kc_club_terminumfragen").update({ titel, ort, beschreibung, art, frist, geaendert_am: jetzt() }).eq("id", u.id), "Terminfindung ändern");
+        let versand = null;
+        if (p.benachrichtigen === true) {
+          const ziel = (await sammelEmpfaenger()).map((x) => x.person_id).filter((id) => id !== ich.person_id);
+          const liste = sortiert.length ? sortiert.map((o) => "🗓️ " + wann(o.beginn, true)).join("\n") : (altOpt ?? []).map((o: any) => "🗓️ " + wann(o.beginn, true)).join("\n");
+          versand = await senden("club_vorschlag", ziel, {
+            titel: `✏️ Terminfindung geändert: ${titel}`,
+            kurz: [verschoben ? `${verschoben} verschoben` : "", dazu ? `${dazu} neu` : "", weg.length ? `${weg.length} gestrichen` : "", !optNeu ? "Angaben geändert" : ""].filter(Boolean).join(" · ") + " – bitte ansehen",
+            betreff: `Köcheclub Werne – Terminfindung geändert: ${titel}`,
+            text: `Hallo,\n\n${ich.name} hat die Terminfindung „${titel}“ geändert${ort ? ` (📍 ${ort})` : ""}:\n\n${liste}\n\n${verschoben ? "Deine Kreuze an verschobenen Terminen bleiben stehen – bitte kurz prüfen, ob es noch passt.\n" : ""}${dazu ? "Es sind neue Termine dazugekommen – bitte ankreuzen.\n" : ""}\nIn der Köcheclub-App: ${APP_URL}#termine\n\nViele Grüße\nKöcheclub Werne`,
+            url: APP_URL + "#termine",
+          }, `club-terminumfrage-geaendert:${u.id}:${Date.now()}`);
+        }
+        await protokoll(ich.person_id, "terminumfrage_geaendert", { umfrage: u.id, verschoben, dazu, gestrichen: weg.length, angaben: kopfNeu, versand });
+        return json({ ok: true, verschoben, dazu, gestrichen: weg.length, versand });
       }
 
       case "terminumfrage_loeschen": {
