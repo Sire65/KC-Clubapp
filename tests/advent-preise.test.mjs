@@ -13,7 +13,9 @@ const { AK_TUERCHEN, AK_PREISE } = new Function(block + "; return { AK_TUERCHEN,
 const srvPreise = Function("return " + srv.match(/const ADVENT_PREISE: Record<number, string> = (\{[^}]*\});/)[1])();
 const appPreise = Object.fromEntries(AK_TUERCHEN.map((T, i) => [i + 1, T]).filter(([, T]) => T.art === "riegel" && !AK_PREISE[T.preis].folgt).map(([n, T]) => [n, AK_PREISE[T.preis].name])); // KC-CLUB-ADVENT-SUESS: Süßigkeit ohne Namen/Foto noch ohne Meldung
 assert.deepEqual(appPreise, srvPreise, "Preis-Tage in App und Server gleich");
-assert.deepEqual(srvPreise, { 6: "Mini-Schoko-Nikolaus", 20: "Kinderriegel" }, "6.12. Schoko-Nikolaus, 20.12. Kinderriegel");
+assert.equal(srvPreise[6], "Mini-Schoko-Nikolaus", "6.12. Schoko-Nikolaus"); assert.equal(srvPreise[20], "Kinderriegel", "20.12. Kinderriegel");
+// KC-CLUB-ADVENT-MOTIVE (Hansi 29.11.2026): jede benannte Süßigkeit hat ein Foto in advent/ (WebP, klein)
+for (const [k, P] of Object.entries(AK_PREISE)) if (!P.folgt) { assert.ok(P.foto && fs.existsSync(new URL("../" + P.foto, import.meta.url)), "Foto vorhanden: " + k); assert.ok(fs.statSync(new URL("../" + P.foto, import.meta.url)).size < 80_000 && /\.webp$/.test(P.foto), "Foto klein als WebP: " + k); }
 // KC-CLUB-ADVENT-SUESS (Hansi 28.11.2026): jeder gerade Tag 2–22 ist ein Süßigkeiten-Türchen; ohne Namen/Foto (folgt) kein Knopf
 assert.deepEqual(AK_TUERCHEN.map((T, i) => [i + 1, T]).filter(([, T]) => T.art === "riegel").map(([n]) => n), [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22], "Süßigkeit an jedem zweiten Tag");
 assert.ok(/if \(P\.folgt\) return `/.test(js) && /if \(T\.art === "riegel" && !AK_PREISE\[T\.preis\]\.folgt\) akPreiseLaden\(n\);/.test(js), "Platzhalter ohne Meldeknopf");

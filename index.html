@@ -2148,6 +2148,7 @@
   .ak-preis-foto { display: block; margin: 10px auto 6px; width: auto; height: min(210px, 32vh); max-width: 70%; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0,0,0,.4)); animation: akFoto .8s cubic-bezier(.2,1.4,.4,1) both; }
   @keyframes akFoto { from { transform: translateY(40px) scale(.7) rotate(-10deg); opacity: 0; } to { transform: rotate(-3deg); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .ak-preis-foto { animation: none; } }
+  .ak-preis-foto[width="520"] { border-radius: 16px; max-width: 62%; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); } /* KC-CLUB-ADVENT-MOTIVE: quadratische Fotos auf Beige */
   .ak-gadget { margin-top: 10px; border: 2px solid #c9a227; } .ak-gadget-foto { display: block; margin: 8px auto 4px; width: auto; height: auto; max-width: min(70%, 260px); max-height: min(180px, 28vh); object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); } /* KC-CLUB-ADVENT-GADGETS */
   @keyframes akRiegel { from { transform: translateY(30px) rotate(-14deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .ak-riegel { animation: none; } }
@@ -7528,7 +7529,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.64.0" data-v="3.64.0"></script>
+<script src="app.js?v=3.65.0" data-v="3.65.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

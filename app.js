@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.64.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.65.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -13595,13 +13595,22 @@ const akN = (t, link) => ({ art: "naschen", ...AK_NASCH.find((x) => x.t === t), 
 // 2.947.0 KC-CLUB-ADVENT-PREISE (Wunschliste #89, Hansi 15.11.2026): Preis-Türchen – 6.12. Mini-Schoko-Nikolaus, 20.12. Kinderriegel (je einer pro Person).
 // „🎁 Ja, den nehme ich“ trägt dich in Hansis Liste „Wer bekommt was“ ein (Austeilen beim Weihnachtsessen im Januar). Neuer Preis = Eintrag hier + ADVENT_PREISE im Server.
 // foto: Hansis freigestelltes Foto (15.11.2026, KC-CLUB-ADVENT-NIKOLAUS-FOTO) statt des gezeichneten Riegels – ohne foto bleibt der gezeichnete Riegel
-const AK_PREISE = { nikolaus: { sym: "🎅", name: "Mini-Schoko-Nikolaus", bild: "SCHOKO-NIKOLAUS", foto: "advent/schoko-nikolaus.webp" }, kinderriegel: { sym: "🍫", name: "Kinderriegel", bild: "KINDERRIEGEL" } };
+const AK_PREISE = { nikolaus: { sym: "🎅", name: "Mini-Schoko-Nikolaus", bild: "SCHOKO-NIKOLAUS", foto: "advent/schoko-nikolaus.webp", b: 324, h: 520 }, kinderriegel: { sym: "🍫", name: "Kinderriegel", bild: "KINDERRIEGEL", foto: "advent/kinderriegel.webp", b: 520, h: 520 } };
 // KC-CLUB-ADVENT-SUESS (Wunsch Hansi 28.11.2026: „An jedem zweiten Tag eine Süßigkeit, an den anderen Tagen eine Bastelanleitung, ein schöner Adventsspruch,
 // eine kurze Advents- oder Weihnachtsgeschichte“): gerade Tage 2–22 = 🍬 Süßigkeit (Foto von Hansi, „🎁 Ja, den nehme ich“ → Liste fürs Weihnachtsessen im Januar),
 // ungerade Tage im Wechsel ✂️ Basteln → 💬 Spruch → 📖 Geschichte (alle Texte gemeinfrei bzw. selbst geschrieben, Quelle im Eintrag), 24 = ☕ Einladung.
 // Süßigkeit ohne Foto/Namen (folgt: true) zeigt „Hansi verrät bald, was es ist“ und hat noch keinen Knopf – Name + Foto hier UND in ADVENT_PREISE (Server) eintragen.
 // Die bisherigen Bastel-/Deko-Ideen bleiben im Fach „📖 Alle Bastel- und Naschideen“ (AK_MEHR).
-for (const t of [2, 4, 8, 10, 12, 14, 16, 18, 22]) AK_PREISE["s" + t] = { sym: "🍬", name: "Süße Überraschung", folgt: true };
+// KC-CLUB-ADVENT-MOTIVE (Hansi 29.11.2026): 7 Fotos (6 Süßigkeiten + Kinderriegel), freigestellt auf Beige, 520 × 520 WebP in advent/ – t = Überschrift im Türchen
+Object.assign(AK_PREISE, {
+  s2: { sym: "🍬", name: "Küsschen", t: "Ein Küsschen für dich!", foto: "advent/suess-kuesschen.webp", b: 520, h: 520 },
+  s4: { sym: "❄️", name: "Schokokugel (blau)", t: "Eine Schokokugel für dich!", foto: "advent/suess-schokokugel-blau.webp", b: 520, h: 520 },
+  s8: { sym: "🎄", name: "Mini-Christbaumkugel (gold)", t: "Eine goldene Mini-Christbaumkugel für dich!", foto: "advent/suess-mini-kugel-gold.webp", b: 520, h: 520 },
+  s10: { sym: "🟢", name: "Schokokugel (grün)", t: "Eine Schokokugel für dich!", foto: "advent/suess-schokokugel-gruen.webp", b: 520, h: 520 },
+  s12: { sym: "🔔", name: "Schoko-Baumanhänger", t: "Ein Schoko-Baumanhänger für dich!", foto: "advent/suess-schoko-baumbehang.webp", b: 520, h: 520 },
+  s14: { sym: "🍬", name: "Praline (grün)", t: "Eine Praline für dich!", foto: "advent/suess-praline-gruen.webp", b: 520, h: 520 },
+});
+for (const t of [16, 18, 22]) AK_PREISE["s" + t] = { sym: "🍬", name: "Süße Überraschung", folgt: true }; // Foto folgt
 const AK_MEHR = [ // KC-CLUB-ADVENT-SUESS: Bastel- und Deko-Ideen aus dem Kalender 2.869.0 – bleiben im Fach
   { art: "deko", sym: "🫙", t: "Frost-Windlicht mit Salzkristallen", dauer: "10 Minuten + ein paar Tage warten", kinder: true, z: ["schmale, hohe Gläser", "grobes Salz", "Wasser", "Teelicht (am besten LED)", "Tannengrün, Schnur, Zapfen"], s: ["Etwa 1 cm hoch grobes Salz in jedes Glas füllen.", "Nur so viel Wasser dazugeben, dass das Salz feucht ist – es soll nicht schwimmen.", "Die Gläser an einen warmen Ort stellen (Fensterbank über der Heizung) und das Salz feucht halten – nach ein paar Tagen klettern Kristalle wie Raureif hoch.", "Teelicht hinein, Schnur um den Hals, Tannengrün und Zapfen daneben."], tipp: "Heute ansetzen – zum 2. Advent glitzert es wie Frost.", link: "https://www.heleneweberhaus.de/wp-content/uploads/2022/11/Upcycling-Schneelichter-aus-Salzkristallen.pdf" },
   { art: "basteln", sym: "🥾", t: "Nikolausstiefel aus Filz", dauer: "ca. 45 Minuten", kinder: "mit Hilfe", z: ["roter und weißer Filz", "Papier für die Schablone", "Schere, Locher", "Wollfaden oder Pfeifenputzer"], s: ["Einen Stiefel auf Papier zeichnen, ausschneiden und zweimal auf roten Filz übertragen.", "Beide Teile ausschneiden und aufeinanderlegen.", "Rundherum (außer oben) mit dem Locher Löcher stanzen und mit Wolle oder Pfeifenputzer zusammenfädeln.", "Oben einen weißen Filzstreifen als Fellrand aufkleben, Schlaufe zum Aufhängen anbringen."], tipp: "Heute Abend vor die Tür stellen – morgen ist Nikolaus!", link: "https://www.dm.de/tipps-und-trends/bastelideen/bastelideen-kinder/nikolausstiefel-andere-weihnachtsdeko-aus-filz-58928" },
@@ -13613,7 +13622,7 @@ const AK_MEHR = [ // KC-CLUB-ADVENT-SUESS: Bastel- und Deko-Ideen aus dem Kalend
   { art: "basteln", sym: "🥔", t: "Geschenkpapier mit Kartoffeldruck", dauer: "ca. 45 Minuten + trocknen", kinder: "mit Hilfe", z: ["Kartoffeln", "Messer, Plätzchenform", "Acryl- oder Wasserfarbe, Pinsel", "Packpapier"], s: ["Kartoffel waschen, trocknen und halbieren.", "Eine Plätzchenform (Stern, Baum) in die Schnittfläche drücken und den Rand rundherum wegschneiden.", "Den Stempel mit dem Pinsel einfärben und fest auf das Packpapier drücken.", "Wiederholen, bis das Muster gefällt, dann 1–2 Stunden trocknen lassen."], tipp: "Erst einen Probedruck auf Schmierpapier machen.", link: "https://utopia.de/ratgeber/geschenkpapier-selber-machen-gestalten-einfach_36918/" },
   { art: "deko", sym: "🍽️", t: "Servietten-Tannenbaum", dauer: "ca. 5 Minuten je Serviette", kinder: true, z: ["grüne Stoff- oder Papierservietten", "Bügeleisen (bei Stoff)", "nach Wunsch ein kleiner Stern"], s: ["Die Serviette zweimal zum Quadrat falten, die offenen Ecken zeigen nach oben.", "Die einzelnen Lagen nacheinander nach unten falten, jede ein Stück versetzt – wie Tannenäste.", "Umdrehen und die Seiten zur Mitte einschlagen, so dass ein spitzer Baum entsteht.", "Wieder umdrehen, die Lagen etwas nach oben schieben, Stern auf die Spitze."], tipp: "Stoffservietten vorher glatt bügeln – dann halten die Falten besser.", link: "https://www.dm.de/tipps-und-trends/bastelideen/bastelideen-weihnachten/weihnachtsbaum-serviette-2570968" },
 ];
-const AK_RIEGEL = (preis, text) => ({ art: "riegel", sym: AK_PREISE[preis].sym, t: AK_PREISE[preis].folgt ? "Eine süße Überraschung für dich!" : `Ein ${AK_PREISE[preis].name} für dich!`, preis, text });
+const AK_RIEGEL = (preis, text) => ({ art: "riegel", sym: AK_PREISE[preis].sym, t: AK_PREISE[preis].folgt ? "Eine süße Überraschung für dich!" : AK_PREISE[preis].t || `Ein ${AK_PREISE[preis].name} für dich!`, preis, text });
 const AK_TUERCHEN = [ // KC-CLUB-ADVENT-SUESS (28.11.2026): Tag 1–24; art: riegel (🍬 Süßigkeit) | basteln | spruch | geschichte | einladung
   { art: "spruch", sym: "🕯️", t: "Advent, Advent", zeilen: ["Advent, Advent,", "ein Lichtlein brennt.", "Erst eins, dann zwei,", "dann drei, dann vier,", "dann steht das Christkind vor der Tür."], von: "Volksgut" },
   AK_RIEGEL("s2", "Die erste Süßigkeit im Kalender – lass sie dir schmecken!"),
@@ -13691,7 +13700,7 @@ function akRiegelKarte(T, n) {
     <div class="ak-gross" style="text-align:center;margin:8px 0" aria-hidden="true">🍬🎁</div><p style="margin:6px 0">${esc(T.text)}</p>
     <div class="ak-gutschein">🎟️ <b>Was es ist, verrät Hansi in Kürze</b> – schau später noch einmal in dieses Türchen. Ausgegeben wird beim <b>Weihnachtsessen im Januar</b>.</div></div></div>`; // KC-CLUB-ADVENT-SUESS: Foto/Name folgen
   return `<div class="ak-karte ak-riegel-karte"><div style="width:100%"><span class="ak-marke">${P.sym} Süßigkeit</span><br><b>${n}. Dezember – ${esc(T.t)}</b>
-    ${P.foto ? `<img class="ak-preis-foto" src="${P.foto}" alt="${esc(P.name)}" width="324" height="520" decoding="async">`
+    ${P.foto ? `<img class="ak-preis-foto" src="${P.foto}" alt="${esc(P.name)}" width="${P.b || 324}" height="${P.h || 520}" decoding="async">`
       : `<div class="ak-riegel${T.preis === "nikolaus" ? " ak-nikolaus" : ""}" aria-hidden="true"><span>${P.bild}</span></div>`}<p style="margin:6px 0">${esc(T.text)}</p>
     <div class="ak-gutschein">🎟️ <b>Gutschein: ${esc(P.name)}</b><br>Wartet beim <b>Weihnachtsessen im Januar</b> auf dich.</div>
     <div id="akPreis" class="ak-antwort">${akPreisKnopf(n)}</div></div></div>`;

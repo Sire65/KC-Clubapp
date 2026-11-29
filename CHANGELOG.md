@@ -1,5 +1,15 @@
 # Änderungen
 
+## 3.65.0 – 2026-11-29 – 🎄 Adventskalender neu: jeder zweite Tag eine Süßigkeit mit Foto, dazwischen Basteln · Spruch · Geschichte · 🎒 Mitnehmen zum Markt (KC-CLUB-ADVENT-SUESS · KC-CLUB-ADVENT-MOTIVE · KC-CLUB-ADVENT-MITNEHMEN) · App + Server 3.65.0
+Hansi 28.11.: „An jedem zweiten Tag eine Süßigkeit, an den anderen Tagen eine Bastelanleitung, ein schöner Adventsspruch, eine kurze Advents- oder Weihnachtsgeschichte.“
+Hansi 28.11.: „Evtl. nehme ich die Sachen schon mit zum Weihnachtsmarkt, wenn ich Dienst habe … Baue dafür eine tägliche Liste, für wen ich etwas mitnehmen muss.“
+Hansi 29.11.: „Übernimm die sieben neuen Adventskalender-Motive … binde sie in den bestehenden Adventskalender ein und übernimm dessen bisheriges Design.“
+- **Neuer Türchen-Plan:** gerade Tage 2–22 🍬 Süßigkeit („🎁 Ja, den nehme ich“ → Liste fürs Weihnachtsessen im Januar), ungerade Tage im Wechsel ✂️ Basteln (Butterbrottüten-Sterne, Papier-Schneeflocken, Stehauf-Karte, Geschenke verpacken) → 💬 Spruch (Volksgut „Advent, Advent“, Storm „Knecht Ruprecht“, Rilke „Advent“, Eichendorff „Weihnachten“) → 📖 Geschichte (Nikolaus-Legende nacherzählt, Grimm „Die Sterntaler“, eigene Köcheclub-Geschichte „Die Waffel vom Marktplatz“, Lukas 2,1–14 nach Luther 1912); 24. ☕ Einladung zum Frühstück bleibt. Alle Texte gemeinfrei bzw. selbst geschrieben, Quelle im Türchen, 🔊 Vorlesen mit der eingestellten Stimme.
+- **7 Fotos von Hansi** (`advent/`, je 520 × 520 WebP, 8–17 KB): 2. Küsschen · 4. Schokokugel blau · 8. Mini-Christbaumkugel gold · 10. Schokokugel grün · 12. Schoko-Baumanhänger · 14. Praline grün · 20. Kinderriegel (bisher gezeichnet). 6. Schoko-Nikolaus wie bisher. 16., 18., 22.: „Was es ist, verrät Hansi in Kürze“ (noch ohne Meldeknopf) – Foto + Name in `AK_PREISE` und `ADVENT_PREISE` (Server) nachtragen.
+- **Nichts geht verloren:** die übrigen 9 Bastel-/Deko-Ideen und alle Nasch-Anleitungen im Fach „📖 Alle Bastel- und Naschideen“; Gadget-Verlosungen (3./10./13./17.), Server-Uhr, Rathaus-Hintergrund, Türchen 24 doppelt groß bleiben.
+- **🎒 Mitnehmen zum Markt** (nur Admin): für jeden eigenen Dienst (Dienstplan + bestätigte Tausche) die Kolleginnen und Kollegen zur selben Zeit und ihre gemeldeten, noch nicht übergebenen Süßigkeiten; „übergeben“ abhaken (Server `advent_mitnehmen`/`advent_uebergeben`, gespeichert in `kc_club_konfig` „advent_uebergeben“ – keine neue Tabelle). „📋 Wer bekommt was“ zeigt „✅ schon übergeben“.
+- Tests: `advent-2026`, `advent-preise`, `advent-nikolaus-foto` angepasst, neu `advent-mitnehmen`. Geprüft am Handy (390 px) und Tablet quer/hoch. Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App + Server 3.64.0.
+
 ## 3.64.0 – 2026-11-29 – Bündel: ✏️ Geplante Termine komplett ändern (KC-CLUB-TA-AENDERN-ALLES · KC-CLUB-TA-ORTE · KC-CLUB-TU-AENDERN) · 🕯️ Gruß zur Adventswoche (KC-CLUB-ADVENTSWOCHE) · App + Server 3.64.0 · DB-Migration
 
 ### ✏️ Geplante Termine komplett ändern
