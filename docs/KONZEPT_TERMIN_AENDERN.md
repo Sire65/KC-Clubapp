@@ -1,6 +1,6 @@
 # Konzept: Geplante Termine vollständig ändern (Zeit, Datum, Ort, Anlass, Text)
 
-Stand 29.11.2026 · Kennzeichen **KC-CLUB-TA-AENDERN-ALLES** · baut auf **KC-CLUB-TA-AENDERN** (12.11.2026, Anlass/Ort/Notiz) auf · Status: **Konzept – wartet auf Hansis Antworten**
+Stand 29.11.2026 · Kennzeichen **KC-CLUB-TA-AENDERN-ALLES** · baut auf **KC-CLUB-TA-AENDERN** (12.11.2026, Anlass/Ort/Notiz) auf · Status: **gebaut in 3.64.0** (Antworten Hansi 29.11.: F1 Zusagen bleiben stehen · F2 Anfragender und Admin · F3 mit Adresse und Karten-Link · F4 alle Terminarten)
 
 Wunsch Hansi (29.11.2026): „In Club App steht für Montag ein Termin mit Klaus und Dieter. Der ist verlegt auf 9.30 und bei Dieter. Baue auch ein, dass ich
 geplante Termine auch von Uhrzeit und Ort verändern kann. Nicht neu erstellen, sondern alles ändern. Zeit, Datum, Anlass, Ort, Text usw. Mach mal Konzept.“
@@ -51,7 +51,7 @@ Das Blatt „✏️ Termin ändern“ bekommt die Felder in dieser Reihenfolge:
 2. **Anlass**
 3. **Ort** mit Auswahl statt Freitext (AGENTS Regel 13): Knöpfe **„🏠 bei mir“ · „🏠 bei Dieter“ · „🏠 bei Klaus“** (je ein Knopf pro angefragter Person) · zuletzt benutzte Orte · „✏️ anderer Ort …“
 4. **Notiz / Punkte**
-5. aufklappbar „Mehr“: Antwortfrist, Erinnerung (30/60/120 Min.), „Gegenvorschlag erlauben“
+5. aufklappbar „Mehr“: Antwortfrist, „Gegenvorschlag erlauben“ (gebaut ohne Erinnerungs-Feld: jede Person stellt ihre Erinnerung selbst ein, KC-CLUB-ERINNERUNG-WAHL; der Server nimmt `erinnerung_min` trotzdem an)
 6. Zusammenfassung **„Das ändert sich: …“** (nur geänderte Felder, rot alt → grün neu), dann Häkchen „📨 Bescheid geben“ + Hinweisfeld
 7. **💾 Speichern**
 

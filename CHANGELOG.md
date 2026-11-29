@@ -1,5 +1,19 @@
 # Änderungen
 
+## 3.64.0 – 2026-11-29 – ✏️ Geplante Termine komplett ändern: Zeit, Tag, Ort, Anlass, Text (KC-CLUB-TA-AENDERN-ALLES · KC-CLUB-TA-ORTE · KC-CLUB-TU-AENDERN) · App + Server 3.64.0 · DB-Migration
+Hansi 29.11.: „Baue auch ein, dass ich geplante Termine auch von Uhrzeit und Ort verändern kann. Nicht neu erstellen, sondern alles ändern. Zeit, Datum, Anlass, Ort, Text usw.“ – Konzept `docs/KONZEPT_TERMIN_AENDERN.md`, „Ja bauen“.
+Antworten Hansi: F1 Zusagen bleiben stehen · F2 Anfragender und Admin · F3 mit Adresse und Karten-Link · F4 alle Terminarten.
+- **Terminanfrage → „✏️ Ändern“**: Tag, Von, Bis, Anlass, Ort, Notiz/Punkte, Antwortfrist und „Gegenvorschlag erlauben“. Vor dem Speichern „Das ändert sich: 📅 Mo., 30.11., 10:00 → 9:30 …“. Darf: wer angefragt hat und der Admin („✏️ Ändern (Admin)“); ändert der Admin, erfährt es auch der Anfragende.
+- **Neue Zeit**: Zusagen bleiben stehen. Die Angefragten sehen „⚠️ Zeit geändert – passt es noch?“ mit **👍 Passt weiter** (der Anfragende bekommt Bescheid); beim Anfragenden steht je Person „⏳ neue Zeit noch nicht bestätigt“. Erinnerungen laufen zur neuen Zeit. Offene Gegenvorschläge und „🕐 andere Zeit“ passen nicht mehr und bleiben als früherer Vorschlag sichtbar. Bei neuer Zeit bekommen auch die Bescheid, die „Nein“ gesagt hatten.
+- Nachricht (Häkchen, Standard an): „📅 Termin verlegt: … jetzt 9:30 Uhr (statt 10:00 Uhr)“, „📍 Neuer Ort: …“ oder wie bisher „✏️ … ergänzt“ mit den neuen Punkten. Karte: „🔁 verlegt am 29.11. (vorher 10:00 Uhr)“.
+- **Ort per Knopf** (Server `terminanfrage_orte`): „🏠 bei mir“, „🏠 bei Dieter“ … je Beteiligtem – mit Anschrift nur, wenn das Mitglied sie freigegeben hat (Kontakt-Freigabe „Adresse“) –, zuletzt benutzte Orte, „✖ kein Ort“. Sieht der Ort wie eine Anschrift aus, gibt es „🗺️ Karte“ (OpenStreetMap, kostenlos) in der Karte und im Mail-Text.
+- **Terminfindung → „✏️ Ändern“** (wer gestartet hat, Clubleitung, Admin): Titel, Art, Ort, Beschreibung, Frist und Terminvorschläge verschieben, ✕ streichen, ＋ dazunehmen. Kreuze an verschobenen Vorschlägen bleiben; gestrichene Vorschläge kommen samt Kreuzen erst in die Sicherung. Über den Vorschlag einer laufenden Live-Abstimmung geht kein Streichen. Auf Wunsch „📣 Alle benachrichtigen“.
+- Privattermine und Club-Treffen ließen sich schon komplett ändern – unverändert.
+- Alte Apps schicken beim Ändern keine Zeitfelder → Zeit bleibt wie bisher. Protokoll: Zeit und Ort alt → neu, Anlass/Notiz nur „geändert ja/nein“.
+- **DB-Migration** `supabase/migrations/20261129_kc_club_ta_aendern_alles.sql` (Spalten `verlegt_am`, `vorher` an `kc_club_terminanfragen`) vor dem Server einspielen. Fehlt sie, speichert der Server die Änderung trotzdem, nur ohne „passt es noch?“ und ohne „vorher“.
+- Test `tests/termin-aendern-alles.test.mjs`, `tests/ta-aendern.test.mjs` angepasst (Zeit ist jetzt änderbar). Rückweg: App + Server 3.63.0 / 3.62.0 (Spalten können bleiben).
+- Von Hand am 29.11. (vor 3.64.0): Terminanfrage „Besprechung“ Mo. 30.11. mit Klaus und Dieter 10:00 → 9:30, Ort „bei Dieter“ (Protokoll `terminanfrage_zeit_ort_geaendert`).
+
 ## 3.63.0 – 2026-11-29 – 🕯️ Adventsgruß beim Start an den Adventssonntagen (KC-CLUB-ADVENTSGRUSS) · nur App
 Hansi 29.11.: „Bekommen alle eine Startmeldung zum 1. Advent?“ – „Ja bauen … Wir wünschen dir einen schönen 1. Advent“.
 - An jedem der 4 Adventssonntage kommt beim ersten Start einmal: „🕯️ Schönen 1. Advent, <Vorname>! Die erste Kerze brennt – wir wünschen dir einen schönen 1. Advent und eine gemütliche Adventszeit. Dein Köcheclub 🎄“ (2./3./4. Advent mit 2/3/4 Kerzen).
