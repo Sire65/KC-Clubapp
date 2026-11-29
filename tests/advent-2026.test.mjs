@@ -32,7 +32,7 @@ for (const T of [...AK_TUERCHEN, ...AK_MEHR].filter((x) => ["naschen", "basteln"
   assert.ok(T.s?.length === 4 || T.t === "Engel aus Nudeln (Baumschmuck)", "4 Schritte: " + T.t);
   assert.ok(T.tipp, "Tipp: " + T.t);
   if (T.art !== "naschen") assert.ok(T.dauer && (T.kinder === true || T.kinder === "mit Hilfe"), "Dauer + Kinder-Hinweis: " + T.t);
-  if (T.art !== "naschen") assert.match(T.link, /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\//, "Link zur echten Anleitung: " + T.t);
+  if (T.art !== "naschen" && !T.essbar) assert.match(T.link, /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\//, "Link zur echten Anleitung: " + T.t);
   if (T.link) assert.doesNotMatch(T.link, /selbst\.de|wunderweib\.de|rossmann\.de|tutkit\.com|lusini\.com/, "keine Seite mit Bezahl-/Einwilligungs-Sperre: " + T.t);
 }
 assert.ok(/href="\$\{esc\(T\.link\)\}" target="_blank" rel="noopener"/.test(js), "Link öffnet neues Fenster mit noopener");
@@ -42,7 +42,13 @@ assert.equal(AK_NASCH.length, 23, "alle bisherigen Anleitungen bleiben");
 for (const t of ["Lokomotive aus Dominosteinen", "Schneemann aus Pfeffernüssen", "Lebkuchen-Kerze mit Mandel-Flamme", "Hexenhaus aus Butterkeksen", "Mandarinen-Licht (Luciatag)", "Obst-Tannenbaum"]) assert.ok(AK_NASCH.some((x) => x.t === t), "bleibt: " + t);
 for (const T of AK_TUERCHEN.filter((x) => x.art === "naschen")) assert.ok(AK_NASCH.some((x) => x.t === T.t), "Kalender-Nascherei stammt aus AK_NASCH: " + T.t);
 assert.ok(/function akNaschFach\(\)/.test(js) && /onclick="akNaschFach\(\)">📖 Alle Bastel- und Naschideen</.test(js), "Fach „Alle Bastel- und Naschideen“");
-assert.equal(AK_MEHR.length, 9, "die 9 übrigen Bastel-/Deko-Ideen bleiben im Fach");
+assert.equal(AK_MEHR.length, 11, "die 11 übrigen Bastel-/Deko-Ideen bleiben im Fach (seit 29.11. auch Schneeflocken und Geschenke verpacken)");
+// KC-CLUB-ADVENT-NASCHFOTO (Hansi 29.11.2026): Türchen 9 Süße Lokomotive, 21 Hexenhaus – Basteln zum Naschen, mit Foto; Raster zeigt Fotos
+assert.equal(AK_TUERCHEN[8].t, "Süße Lokomotive aus Dominosteinen"); assert.equal(AK_TUERCHEN[20].t, "Hexenhaus aus Butterkeksen");
+assert.ok(AK_TUERCHEN[8].essbar && AK_TUERCHEN[20].essbar, "Basteln zum Naschen");
+for (const T of AK_TUERCHEN.filter((x) => x.foto)) assert.ok(fs.existsSync(new URL("../" + T.foto, import.meta.url)) && /\.webp$/.test(T.foto), "Foto vorhanden: " + T.t);
+assert.ok(/const akMiniBild = \(T\) =>/.test(js) && /\$\{akMiniBild\(AK_TUERCHEN\[n - 1\]\)\}/.test(js), "Raster zeigt Fotos");
+assert.ok(/T\.fotoKI \? '<div class="ak-ki">Beispielbild \(KI\)<\/div>'/.test(js), "KI-Bild gekennzeichnet");
 
 // Preis-Türchen: Gutschein fürs Weihnachtsessen im Januar; seit 2.947.0 (Wunsch #89, Hansi 15.11.2026) „🎁 Ja, den nehme ich“ → Hansis Liste.
 // Nur die drei eigenen Server-Wege, kein „Eingelöst“-Abhaken.
