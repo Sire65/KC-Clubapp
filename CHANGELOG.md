@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.63.0 – 2026-11-29 – 🕯️ Adventsgruß beim Start an den Adventssonntagen (KC-CLUB-ADVENTSGRUSS) · nur App
+Hansi 29.11.: „Bekommen alle eine Startmeldung zum 1. Advent?“ – „Ja bauen … Wir wünschen dir einen schönen 1. Advent“.
+- An jedem der 4 Adventssonntage kommt beim ersten Start einmal: „🕯️ Schönen 1. Advent, <Vorname>! Die erste Kerze brennt – wir wünschen dir einen schönen 1. Advent und eine gemütliche Adventszeit. Dein Köcheclub 🎄“ (2./3./4. Advent mit 2/3/4 Kerzen).
+- Wartet, bis die Startseite frei ist (wie die anderen Start-Fenster). Merker je Gerät, kein Server, keine Datenbank-Abfrage. Termine wie beim Adventsgesteck (4. Advent = letzter Sonntag vor dem 25.12.).
+- Rückweg: App 3.62.0.
+
 ## 3.62.0 – 2026-11-28 – 👀 Augen im Chat: wer gerade im selben Chat ist (KC-CLUB-AUGEN) · App + Server 3.62.0
 Hansi 28.11.: „Wenn ich in der Club App im Chat bin und schreibe an eine Person und die Person befindet sich im gleichen Chat, dass sich Augen einblenden, die sich langsam von rechts nach links und zurück bewegen. Wenn die Person den Chat verlässt, dann auch die Augen ausblenden.“ – dazu: „schwebend“, „für alle Chats, wenn beide im Chat sind“, „Schalter an und gegenseitig“.
 - Im Chat-Kopf direkt rechts neben dem Namen schweben zwei Augen, sobald eine andere Person denselben Chat gerade offen und sichtbar hat. Pupillen wandern langsam rechts → links → rechts (8 s), ab und zu blinzeln; weich ein (0,4 s). In Gruppen steht die Zahl daneben, Antippen zeigt die Vornamen.

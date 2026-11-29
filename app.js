@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.62.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.63.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19001,6 +19001,25 @@ function agZeigen(vorschau) {
   const n = vorschau || (agAn() ? agAdvent() : 0); if (!n) return;
   h.insertAdjacentHTML("beforeend", `<div class="ag-gesteck" title="${n}. Advent" aria-label="${n}. Advent – ${n === 1 ? "eine Kerze brennt" : n + " Kerzen brennen"}" role="img">${agSvg(n)}<small>${n}. Advent</small></div>`);
 }
+// ---------- 3.63.0 KC-CLUB-ADVENTSGRUSS (Wunsch Hansi 29.11.2026 „Bekommen alle eine Startmeldung zum 1. Advent?“ – „Ja bauen … Wir wünschen dir einen
+// schönen 1. Advent“): an jedem der 4 Adventssonntage beim ersten Start einmal ein kleiner Gruß. Merker je Gerät (kein Server, keine Datenbank-Abfrage).
+// Wartet wie die anderen Start-Fenster, bis die Startseite frei ist (höchstens ~5 Min.), sonst kommt er beim nächsten Start an diesem Sonntag.
+const ADV_GRUSS = { versuche: 0 };
+function adventSonntag(d = new Date()) { const n = agAdvent(d); return n && d.getDay() === 0 ? n : 0; }
+function adventGrussPruefen() {
+  const n = adventSonntag(); if (!n || !ICH) return;
+  const tag = `${new Date().getFullYear()}-${n}`;
+  try { if (localStorage.getItem("kc_club_advent_gruss") === tag) return; } catch { return; }
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++ADV_GRUSS.versuche < 100) setTimeout(adventGrussPruefen, 3000); return; }
+  try { localStorage.setItem("kc_club_advent_gruss", tag); } catch {}
+  const kerzen = ["Die erste Kerze brennt", "Zwei Kerzen brennen", "Drei Kerzen brennen", "Alle vier Kerzen brennen"][n - 1];
+  let f; const zu = () => f?.remove();
+  f = dlgOeffnen(`<h3 class="dlg-kopf">🕯️ Schönen ${n}. Advent${ICH.vorname ? ", " + esc(ICH.vorname) : ""}!</h3>
+    <p class="dlg-text">${kerzen} – wir wünschen dir einen schönen ${n}. Advent und eine gemütliche Adventszeit.</p><p class="dlg-text">Dein Köcheclub 🎄</p>
+    <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">Danke! 🕯️</button></div>`, zu);
+  f.querySelector("[data-w]").onclick = zu;
+  spur("advent_gruss_" + n);
+}
 function agVorschau() { zeige("start"); setTimeout(() => { agZeigen(agAdvent() || 4); melde(`🕯️ So sieht es am ${agAdvent() || 4}. Advent aus`); setTimeout(() => agZeigen(), 10000); }, 400); }
 function wichtigZeigen() {
   gbvPruefen(); // KC-CLUB-GEBURTSTAG-VOGEL
@@ -19077,7 +19096,7 @@ async function neuLadenRoh(vonHand) {
     if (!ONL.timer) nachUpdatePruefen(begruesst);
     if (!ONL.timer) { onlinePing(); onlineTakt(); pushAktivPruefen(); herzStarten(); const a = /#anklopfen=([0-9a-f-]{36})/.exec(START_HASH || ""); if (a) anklopfenAusLink(a[1]); const c = /#anruf=([0-9a-f-]{36})/.exec(START_HASH || ""); if (c) { ONL.erledigt.add("r" + c[1]); anrufEingehend(c[1]); } }
     if (!PW.startGeprueft) { PW.startGeprueft = true; pwStart(begruesst); }
-    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
+    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
     if (!begruesst) ustPruefen(); // KC-CLUB-UNTERSTUETZUNG (2.85.0): einmal fragen, wie viel Hilfe gewünscht ist
     designUebernehmen(INIT.einstellungen?.design); infoFelderAktualisieren(); infoStartUebernehmen(INIT.einstellungen?.infofeld); ansichtInfo();
     VB.wartung = INIT.wartung || null; VB.server = INIT.server || null; vbCommSetzen(INIT.communicator || null);
