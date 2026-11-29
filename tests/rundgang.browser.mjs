@@ -91,6 +91,10 @@ try {
       // kein „HeadlessChrome“: sonst schreibt das Fehlerprotokoll (absichtlich) nichts mit
       userAgent: g.touch ? "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
         : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" });
+    // 3.63.0 KC-CLUB-ADVENTSGRUSS: an Adventssonntagen kommt beim Start einmal ein Gruß (Fenster über der Leiste) – im Rundgang als „schon gesehen“ merken
+    await ctx.addInitScript(() => { try { const d = new Date(), y = d.getFullYear(), hl = new Date(y, 11, 24), a4 = new Date(y, 11, 24 - hl.getDay()), a1 = new Date(y, 11, a4.getDate() - 21);
+      const tag = new Date(y, d.getMonth(), d.getDate()); const n = tag < a1 || tag > hl ? 0 : Math.min(4, 1 + Math.floor((tag - a1) / (7 * 86400000)));
+      if (n) localStorage.setItem("kc_club_advent_gruss", `${y}-${n}`); } catch {} });
     if (process.env.RUNDGANG_SPRACHE === "en") await ctx.addInitScript(() => { try { localStorage.setItem("kc_club_englisch", "1"); } catch {} }); // KC-CLUB-SPRACHE: ganzer Rundgang mit englischer Bedienung
     const seite = await ctx.newPage(), melde = (t) => fehler.push(`[${g.name}] ${t}`);
     seite.on("pageerror", (e) => melde("Programmfehler: " + String(e.message || e).slice(0, 200)));
