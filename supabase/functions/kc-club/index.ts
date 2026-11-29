@@ -6359,6 +6359,7 @@ const FUNKTIONEN: Record<string, { t: string; u: string; standard: "alle" | "adm
   magazin: { t: "📰 Club-Küche (Magazin)", u: "Monatliches Club-Magazin zum Blättern – Gerüst, Redaktion wird in der Clubsitzung gefragt", standard: "admin" }, // KC-CLUB-MAGAZIN-GERUEST
   wm_prospekt: { t: "🎄 Weihnachtsmarkt-Prospekt", u: "Angebot und Preise zum Blättern – Seiten aus dem Club-Ordner Weihnachtsmarkt", standard: "admin" }, // KC-CLUB-WM-PROSPEKT
   runder_tisch: { t: "🪑 Runder Tisch", u: "Zu einem Thema einladen, Platz nehmen, gemeinsam schreiben und zeigen (höchstens 18)", standard: "admin" }, // 2.762.0 KC-CLUB-RUNDER-TISCH (erst Hansi testet)
+  adventskalender: { t: "🎄 Adventskalender", u: "24 Türchen ab 1.12. – Süßigkeiten, Basteln, Gedichte, Geschichten, Verlosungen. Solange „nur Admin“: nur Hansi sieht ihn (zum Prüfen)", standard: "admin" }, // KC-CLUB-ADVENT-FREIGABE (Hansi 29.11.: „erst mal nur für mich öffnen … wenn OK, freischalten“)
   garten: { t: "🌱 Mein Garten", u: "Samentütchen für Tage dabei, eigene Pflanze gießen und wachsen sehen, Club-Garten", standard: "admin" }, // KC-CLUB-SAMEN (#84) – erst Hansi testet
 };
 const FREIGABE = { bis: 0, werte: new Map<string, string>() };
@@ -14581,6 +14582,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       case "advent_preis_melden": case "advent_preise_meine": case "advent_preise_liste": {
         // KC-CLUB-ADVENT-AUSHILFEN (Wunsch Hansi 22.11.2026: „Adventskalender auch für Aushilfen.“): Mitglieder und Aushilfen, Gäste nie; die Liste nur Admin
         if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Der Adventskalender ist nur für Mitglieder und Aushilfen.", 403);
+        if (!ich.admin && (await freigaben()).adventskalender !== "alle") throw new Fehler("Der Adventskalender ist noch nicht freigeschaltet.", 403); // KC-CLUB-ADVENT-FREIGABE
         const heute = berlinTag(new Date()), jahr = Number(heute.slice(0, 4));
         if (a === "advent_preise_liste") {
           if (!ich.admin) throw new Fehler("Nur für den Admin.", 403);
@@ -14658,6 +14660,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       }
       case "advent_gadget_stand": case "advent_gadget_mitmachen": { // KC-CLUB-ADVENT-GADGETS: Stand bzw. mitmachen (nur am Tag bis 22 Uhr, Server-Uhr)
         if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Mitmachen können nur Mitglieder und Aushilfen.", 403);
+        if (!ich.admin && (await freigaben()).adventskalender !== "alle") throw new Fehler("Der Adventskalender ist noch nicht freigeschaltet.", 403); // KC-CLUB-ADVENT-FREIGABE
         const jd = new Date(), heute = berlinTag(jd), jahr = Number(heute.slice(0, 4)), tag = Math.round(Number(p.tag)), gadget = ADVENT_GADGETS[tag];
         if (!gadget) throw new Fehler("Hinter diesem Türchen gibt es nichts zu gewinnen.");
         const phase = adventGadgetPhase(heute, berlinStunde(jd), jahr, tag);

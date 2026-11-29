@@ -6962,7 +6962,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.482.0 KC-CLUB-ADVENT-UEBERRASCHUNG (Wunsch Hansi): vor Dezember für Mitglieder unsichtbar (Hilfe, Neu-Tipps, Einstellungen)
 {
-  assert.ok(/\{ id: "adventskalender", nur: \(\) => akSichtbar\(\),/.test(html) && /const akSichtbar = \(\) => \(zugang\(\) === "mitglied" \|\| zugang\(\) === "aushilfe"\) && \(!!ICH\?\.admin \|\| akBerlin\(akJetzt\(\)\)\.m === 12\);/.test(html), "Hilfe-Eintrag erst ab Dezember");
+  assert.ok(/\{ id: "adventskalender", nur: \(\) => akSichtbar\(\),/.test(html) && /const akSichtbar = \(\) => \(zugang\(\) === "mitglied" \|\| zugang\(\) === "aushilfe"\) && \(!!ICH\?\.admin \|\| \(akBerlin\(akJetzt\(\)\)\.m === 12 && frei\("adventskalender"\)\)\);/.test(html), "Hilfe-Eintrag erst ab Dezember");
   assert.ok(/<div class="schalter versteckt" id="setAdventZeile">/.test(lies("index.html")) && /if \(v === "einstellungen"\) akSichtbarSetzen\(\);/.test(html), "Schalter unter Effekte erst ab Dezember (Admin immer)");
   const ak = html.slice(html.indexOf("const akHeute"), html.indexOf("const akHeute") + 400);
   assert.ok(/b\.m === 12/.test(ak), "Laufband-Erinnerung nur im Dezember");

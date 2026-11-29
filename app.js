@@ -13670,7 +13670,7 @@ const akAn = () => einst("advent", true);
 // 2.869.0 KC-CLUB-ADVENT-2026 (Hansi: „keine Kalender für Kinder und Gäste“): Gäste sehen ihn nie.
 // KC-CLUB-ADVENT-AUSHILFEN (Wunsch Hansi 22.11.2026: „Adventskalender auch für Aushilfen.“): Mitglieder UND Aushilfen – Kachel, Türchen, Laufband,
 // Preis-Türchen („🎁 Ja, den nehme ich“) und Gadget-Verlosung; „📋 Wer bekommt was“ bleibt nur Admin.
-const akSichtbar = () => (zugang() === "mitglied" || zugang() === "aushilfe") && (!!ICH?.admin || akBerlin(akJetzt()).m === 12); // KC-CLUB-ADVENT-SERVERUHR
+const akSichtbar = () => (zugang() === "mitglied" || zugang() === "aushilfe") && (!!ICH?.admin || (akBerlin(akJetzt()).m === 12 && frei("adventskalender"))); // KC-CLUB-ADVENT-SERVERUHR; KC-CLUB-ADVENT-FREIGABE (Hansi 29.11.: erst nur Admin, dann ⚙️ Freigaben → „für alle“)
 function akSichtbarSetzen() { const z = $("setAdventZeile"); if (z) z.classList.toggle("versteckt", !akSichtbar()); }
 const akVorschau = () => !akHeute() && !!ICH?.admin; // Admin außerhalb Dezember: alle Türchen zum Ansehen
 function akZeigen() {

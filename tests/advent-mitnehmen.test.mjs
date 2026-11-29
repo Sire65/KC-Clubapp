@@ -25,4 +25,8 @@ assert.ok(/uebergeben: ueb\[`\$\{x\.person_id\}\|\$\{x\.tag\}`\]/.test(srv) && /
 assert.ok(/\$\{ICH\?\.admin \? `<button type="button" class="knopf ak-fach" onclick="akMitnehmen\(\)">🎒 Mitnehmen zum Markt<\/button>` : ""\}/.test(js), "Knopf nur Admin");
 assert.ok(/api\("advent_mitnehmen", \{\}, \{ warten: true \}\)/.test(js) && /api\("advent_uebergeben", \{ person_id: pid, tag, an: box\.checked \}/.test(js), "Liste laden + abhaken");
 assert.ok(/akMitBlatt: "🎒 Mitnehmen zum Markt"/.test(js) && /akMitBlatt: \(\) => akMitnehmen\(\)/.test(js), "Fenstername und Wiederöffnen");
+// KC-CLUB-ADVENT-FREIGABE (Hansi 29.11.2026: „erst mal nur für mich öffnen und prüfen. Wenn OK, freischalten“): Freigabe „adventskalender“, Standard nur Admin
+assert.ok(/adventskalender: \{ t: "🎄 Adventskalender",[^}]*standard: "admin" \}/.test(srv), "Freigabe vorhanden, Standard nur Admin");
+assert.equal((srv.match(/if \(!ich\.admin && \(await freigaben\(\)\)\.adventskalender !== "alle"\) throw new Fehler\("Der Adventskalender ist noch nicht freigeschaltet\.", 403\);/g) || []).length, 2, "Server sperrt Preise und Verlosung vor der Freigabe");
+assert.ok(/m === 12 && frei\("adventskalender"\)/.test(js), "App: Mitglieder erst nach Freigabe");
 console.log("advent-mitnehmen: ok");
