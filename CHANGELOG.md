@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.71.0 – 2026-11-30 – 📣 Advents-Einladung: Meldung sagt, was wirklich passiert ist (KC-CLUB-ADVENT-MELDUNG) · App + Server 3.71.0
+Hansi 30.11. nach dem Versand: „Aber 4 soll nicht geklappt haben“ – Befund: 16 eingeladen, alle 16 E-Mails in der Versandschlange (Mail-Bremse 20/Std.), 10 per Push;
+die „4 Fehler“ waren Push-Versuche ohne Bestätigung. „Ja, Meldung ändern und einspielen“.
+- Server zählt je Person den echten Zustellweg (wie im Sendebericht): per Push, per E-Mail, ohne E-Mail-Adresse, gar nicht erreicht; Protokoll nur Zahlen.
+- App: „📣 16 eingeladen · 10 per Push · alle per E-Mail (die E-Mails gehen nach und nach raus)“ – Warnfarbe nur, wenn jemand gar nicht erreicht wurde.
+- Test `tests/advent-einladung.test.mjs` erweitert. Rückweg: App + Server 3.70.0.
+
 ## 3.70.0 – 2026-11-30 – 🎄 Adventskalender: Süßigkeiten ohne Farbe (KC-CLUB-ADVENT-OHNE-FARBE) · App + Server 3.70.0
 Hansi 30.11.: „Bei Kugeln, Süß und Weihnachtskugel keine Farbe angeben. Nur: Du hast eine kleine Weihnachtskugel oder eine kleine Schokokugel usw. Weil das Einpackpapier verschiedene Farben hat.“
 - Türchen-Überschriften: „Du hast ein kleines Küsschen!“ (2.) · „Du hast eine kleine Schokokugel!“ (4., 10.) · „Du hast eine kleine Weihnachtskugel!“ (8.) ·

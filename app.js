@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.70.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.71.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -16960,6 +16960,16 @@ async function fgSetzen(id, fuer, knopf) {
 // ---------- 3.69.0 KC-CLUB-ADVENT-EINLADUNG (Hansi 30.11.2026: „Um alle in die Club-App zu locken, sollten alle eine Meldung Push und E-Mail bekommen:
 // Hallo Klaus, schau doch mal in die Club-App. Ab dem ersten Dezember wartet jeden Tag ein Türchen darauf, von dir geöffnet zu werden. Liebe Grüße“) ----------
 // Nur Admin, unter ⚙️ Freigaben beim Adventskalender. Erst Vorschau (Anzahl, Beispieltext), dann Rückfrage, dann senden – einmal im Jahr (der Server prüft).
+// 3.71.0 KC-CLUB-ADVENT-MELDUNG (Hansi 30.11.: „Meldung ändern“ – „4 nicht geklappt“ klang nach Verlust, dabei kam die E-Mail bei allen an):
+// sagt, was wirklich passiert ist – eingeladen, per Push, per E-Mail (gehen nach und nach raus), ohne E-Mail-Adresse, gar nicht erreicht.
+function akEinladungText(r) {
+  const n = Number(r?.empfaenger || 0), p = Number(r?.push || 0), m = Number(r?.mail || 0), oM = Number(r?.ohneMail || 0), nix = Number(r?.nichtErreicht || 0);
+  if (r?.mail === undefined) return `📣 ${n} eingeladen.`; // älterer Server ohne Einzelergebnis
+  const teile = [`📣 ${n} eingeladen`, `${p} per Push`, m === n ? "alle per E-Mail (die E-Mails gehen nach und nach raus)" : `${m} per E-Mail (gehen nach und nach raus)`];
+  if (oM) teile.push(`${oM} ohne E-Mail-Adresse`);
+  if (nix) teile.push(`⚠️ ${nix} gar nicht erreicht`);
+  return teile.join(" · ");
+}
 async function akEinladung(knopf) {
   let v; try { v = await api("advent_einladung", { vorschau: true }); } catch (e) { return meldeFehler(e); }
   if (v.schonAm) return melde(`📣 Die Einladung ist schon verschickt worden (${zeitDe(v.schonAm)}).`);
@@ -16968,7 +16978,7 @@ async function akEinladung(knopf) {
     { ja: "📣 Ja, jetzt senden", nein: "Noch nicht" });
   if (!ok) return;
   const los = async () => { try { const r = await api("advent_einladung", {}, { warten: true });
-      melde(`📣 Einladung verschickt an ${r.empfaenger} ${r.empfaenger === 1 ? "Person" : "Personen"}${r.ruhezeit ? ` (${r.ruhezeit} in der Ruhezeit nur per E-Mail)` : ""}${r.fehler ? ` – ${r.fehler} Zustellung${r.fehler === 1 ? "" : "en"} hat nicht geklappt` : ""}.`); fgLaden(); }
+      melde(akEinladungText(r), !!r.nichtErreicht); fgLaden(); }
     catch (e) { meldeFehler(e); } };
   if (knopf) await einmal(knopf, los); else await los();
 }

@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.70.0";
+const SERVER_VERSION = "3.71.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -23424,14 +23424,19 @@ Köcheclub-App`,
           schonAm: schon?.[0]?.zeit || null, beispiel: text(vorname(leute[0] || {})) });
         if (schon?.length) throw new Fehler("Die Advents-Einladung ist in diesem Jahr schon verschickt worden.", 409);
         await protokoll(ich.person_id, "advent_einladung_start", { empfaenger: leute.length });
-        let gesendet = 0, fehler = 0, ruhezeit = 0;
+        // 3.71.0 KC-CLUB-ADVENT-MELDUNG (Hansi 30.11.: „4 soll nicht geklappt haben“ – es waren Push-Versuche ohne Bestätigung, die E-Mails gingen an alle):
+        // je Person der tatsächliche Zustellweg (zustellung wie im Sendebericht) – gezählt wird „per Push“, „per E-Mail“, „ohne E-Mail-Adresse“, „gar nicht erreicht“.
+        let gesendet = 0, fehler = 0, ruhezeit = 0, push = 0, mail = 0, ohneMail = 0, nichtErreicht = 0;
         for (const m of leute) {
+          let z: { push: string; mail: string } | null = null;
           try { const r: any = await sendenGewaehlt("club_nachricht", [m.person_id], ["push", "email"], vars(vorname(m)), `club-advent-einladung:${jahr}:${m.person_id}`);
-            gesendet += Number(r?.gesendet || 0); fehler += Number(r?.fehler || 0); ruhezeit += Number(r?.ruhezeit || 0); }
+            gesendet += Number(r?.gesendet || 0); fehler += Number(r?.fehler || 0); ruhezeit += Number(r?.ruhezeit || 0); z = r?.zustellung?.[m.person_id] ?? null; }
           catch (e) { fehler++; console.error("advent einladung", String(e)); }
+          const p1 = z?.push === "ja", m1 = z?.mail === "ja";
+          if (p1) push++; if (m1) mail++; if (z?.mail === "kein") ohneMail++; if (!p1 && !m1) nichtErreicht++;
         }
-        await protokoll(ich.person_id, "advent_einladung", { empfaenger: leute.length, gesendet, fehler, ruhezeit });
-        return json({ ok: true, empfaenger: leute.length, gesendet, fehler, ruhezeit });
+        await protokoll(ich.person_id, "advent_einladung", { empfaenger: leute.length, gesendet, fehler, ruhezeit, push, mail, ohne_mail: ohneMail, nicht_erreicht: nichtErreicht });
+        return json({ ok: true, empfaenger: leute.length, gesendet, fehler, ruhezeit, push, mail, ohneMail, nichtErreicht });
       }
 
       // ----- KC-CLUB-PERSON-SPERRE (2.23.77, Wunsch Hansi): eine oder mehrere Personen vorübergehend sperren -----
