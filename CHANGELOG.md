@@ -9,6 +9,10 @@ Fund Hansi 30.11.2026 auf Willfrieds Handy: „Mittwoch 09. und Freitag 11. werd
 - **Neu:** Die Schriftvergrößerung des Handys gilt für Druckseiten nicht mehr (`text-size-adjust`, Vorschau, „📄 PDF“ und System-Druck).
 - **Neu:** Vor Vorschau und PDF misst die App jedes Blatt (`druckBlaetterEinpassen`). Läuft es über, wird die Schrift dieses Blatts (`--zf`) schrittweise
   kleiner, bis alles passt; reicht das nicht, wird die Tabelle verkleinert. Blätter, die passen, bleiben unverändert.
+- **iPhone (Willfried hat ein iPhone):** Safari vergrößert Text von sich aus, wenn eine Seite breiter ist als der Bildschirm (das A4-Querblatt im
+  unsichtbaren PDF-Fenster) – das schaltet `-webkit-text-size-adjust` ab. „📤 Teilen“ (HTML-Datei, gedruckt außerhalb der App) gibt jetzt die
+  eingepasste Seite weiter (`druckHtmlEingepasst`). Vertragstest „Vorschau/Teilen aus derselben Druckseite“ entsprechend erweitert.
+- Nicht geprüft: echtes iPhone/WebKit (hier nicht verfügbar) – bitte nach dem Einspielen auf Willfrieds iPhone ansehen.
 - Geprüft im Browser mit echten Zeilenzahlen und Handy-Ansicht (Pixel 7): Schrift +30 % und +50 % – vorher 4 Blätter abgeschnitten, jetzt keins (auch „breit = 2“).
 - Test `tests/dp-pdf-einpassen.test.mjs` (neu). Rückweg: App 3.79.0.
 

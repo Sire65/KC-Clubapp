@@ -34674,8 +34674,21 @@ function druckJetzt() { setTimeout(() => druckMitPause(() => window.print()), 60
 // Solange der Druck-Dialog offen ist, hält der Browser die App an – das ist kein Hänger. Der Hänger-Wächter überspringt diese Zeit.
 function druckMitPause(fn) { window.KC_DRUCKT = true; try { fn(); } finally { window.KC_DRUCKT = false; window.KC_DRUCK_ENDE = Date.now(); } }
 // iPhone: Druckseite als eigenständige HTML-Datei teilen (dort drucken oder als PDF sichern)
+// 3.80.0 KC-CLUB-DRUCK-BLATT-EINPASSEN (iPhone, Willfried): „📤 Teilen“ gibt die Druckseite als HTML weiter – gedruckt wird sie außerhalb der App,
+// wo kein Programm mehr misst. Darum vorher in einem unsichtbaren Fenster aufbauen, übervolle Blätter einpassen und genau diesen Stand weitergeben.
+async function druckHtmlEingepasst(vorschau) {
+  const html = druckHtml(vorschau);
+  if (!document.querySelector("#druck .dpd-blatt")) return html; // nur Blätter mit fester Höhe können überlaufen
+  const ifr = document.createElement("iframe"); ifr.setAttribute("aria-hidden", "true");
+  ifr.style.cssText = `position:fixed;left:-12000px;top:0;width:${Math.round((DRUCK.quer ? 297 : 210) * 3.78) + 120}px;height:1200px;border:0;pointer-events:none`;
+  document.body.appendChild(ifr);
+  try {
+    await new Promise((ok) => { ifr.onload = ok; ifr.srcdoc = html; });
+    return druckBlaetterEinpassen(ifr.contentDocument).length ? "<!doctype html>\n" + ifr.contentDocument.documentElement.outerHTML : html;
+  } catch { return html; } finally { ifr.remove(); }
+}
 async function druckTeilen() {
-  const html = druckHtml(false);
+  const html = await druckHtmlEingepasst(false);
   const datei = new File([html], (DRUCK.titel || "Druck").replace(/[^\wäöüÄÖÜß.-]+/g, "_").slice(0, 60) + ".html", { type: "text/html" });
   try { if (navigator.canShare?.({ files: [datei] })) { await teilenMitRueckfall({ files: [datei], title: DRUCK.titel }); return; } } catch (e) { if (e?.name === "AbortError") return; }
   melde("Teilen geht auf diesem Gerät nicht – bitte „Drucken“ versuchen.", true);

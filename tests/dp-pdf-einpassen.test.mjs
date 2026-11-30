@@ -44,3 +44,10 @@ assert.ok(parseFloat(ohneZf.tab.style.zoom) < 1, "Blatt ohne --zf: Tabelle verkl
 assert.ok(r.every((x) => x.passt), "Rückmeldung: alle passen");
 
 console.log("dp-pdf-einpassen: alle Prüfungen bestanden");
+
+// 3. iPhone „📤 Teilen“ (HTML-Datei, gedruckt außerhalb der App): vorher eingepasst
+const teilen = stueck("async function druckTeilen()", "\n}\n");
+assert.ok(/const html = await druckHtmlEingepasst\(false\);/.test(teilen), "Teilen gibt die eingepasste Seite weiter");
+const ein = stueck("async function druckHtmlEingepasst(vorschau)", "\n}\n");
+assert.ok(/druckBlaetterEinpassen\(ifr\.contentDocument\)/.test(ein) && /finally \{ ifr\.remove\(\); \}/.test(ein) && /catch \{ return html; \}/.test(ein), "unsichtbares Fenster, Fehler → wie bisher");
+console.log("dp-pdf-einpassen: iPhone-Teilen geprüft");

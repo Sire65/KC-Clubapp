@@ -1183,7 +1183,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   assert.ok(!/window\.print\(\)/.test(html.replace("function druckJetzt() { setTimeout(() => druckMitPause(() => window.print()), 60); }", "")), "Gedruckt wird nur aus der Vorschau");
   assert.ok(/onclick="druckJetzt\(\)">🖨️ Drucken( \/ als PDF)?<\/button>/.test(html) /* 2.526.0: PDF eigener Knopf */ && /id="druckVorschau"/.test(html) && /id="druckVorschauRahmen"/.test(html), "Vorschau mit Druckknopf fehlt");
   assert.ok(/onclick="druckVorschau\(\)">👁️ Vorschau ansehen<\/button>/.test(html) && !/druckLos/.test(html), "Auswahlfenster druckt noch direkt");
-  assert.ok(/rahmen\.srcdoc = druckHtml\(true\)/.test(html) && /const html = druckHtml\(false\);/.test(html), "Vorschau/Teilen nicht aus derselben Druckseite");
+  assert.ok(/rahmen\.srcdoc = druckHtml\(true\)/.test(html) && /const html = await druckHtmlEingepasst\(false\);/.test(html) && /async function druckHtmlEingepasst\(vorschau\) \{\n  const html = druckHtml\(vorschau\);/.test(html), "Vorschau/Teilen nicht aus derselben Druckseite"); // 3.80.0: Teilen über druckHtmlEingepasst (ruft druckHtml)
 }
 
 // 84. 0.62.0: einfache/erweiterte Ansicht + Kurzanleitung (KC-CLUB-ANSICHT / KC-CLUB-KURZANLEITUNG)
