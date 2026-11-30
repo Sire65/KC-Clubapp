@@ -2343,7 +2343,8 @@ async function filmMerken(id, wie) {
 }
 async function filmHinweisPruefen() {
   const f = filmeFuerMich().find((x) => !filmErledigt(x.id)); if (!f) return;
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #filmSchicht") || aktuelleAnsicht !== "start") { if (++FILM_START.versuche < 20) setTimeout(filmHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #filmSchicht") || aktuelleAnsicht !== "start") { FILM_START.offen = true; if (++FILM_START.versuche < 20) setTimeout(filmHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
+  FILM_START.offen = false;
   const wahl = await new Promise((fertig) => {
     let d; const zu = (w) => { d?.remove(); fertig(w); };
     const kurz = INIT?.einstellungen?.filme?.[f.id]?.wie === "kurz"; // KC-CLUB-FILM-KURZ
@@ -2430,7 +2431,7 @@ const buFilmKnopf = () => (filmeImBuero().length ? buIkon("🎬", "Film", "filmW
 // Allgemein, nichts fest verdrahtet: Der Admin setzt beim Mitglied die Einstellung „start_hinweis“ = { art: "ungelesen" }. Beim nächsten Start
 // (nach den anderen Start-Fenstern) kommt einmal: „Hallo <Vorname>, du hast <n> ungelesene Nachrichten …“ – mit der echten Zahl und der echten
 // Lage der Nachrichten-Kachel. Danach „erledigt“. Ohne ungelesene Nachrichten wird nur still erledigt.
-const SH_START = { geprueft: false, versuche: 0 };
+const SH_START = { geprueft: false, versuche: 0, offen: false }; // 3.69.0 KC-CLUB-START-NACHHOLEN: offen = wartet auf die Startseite
 function startNachrichtenLage() {
   const k = document.querySelector('#raster .kachel[data-id="kommunikation"]');
   if (!k || !rgSichtbar(k) || aktuelleAnsicht !== "start") return einfach() ? "auf der Startseite" : "im Register Club";
@@ -2441,7 +2442,8 @@ function startNachrichtenLage() {
 async function startHinweisPruefen() {
   const h = INIT?.einstellungen?.start_hinweis; if (!h || h.erledigt || !["ungelesen", "danke"].includes(h.art) || !ICH) return;
   if (h.art === "danke") return dankeHinweis(h);
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++SH_START.versuche < 20) setTimeout(startHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { SH_START.offen = true; if (++SH_START.versuche < 20) setTimeout(startHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
+  SH_START.offen = false;
   const n = Number(INIT?.ungelesen) || 0, erledigt = () => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; }).catch((e) => console.warn("start_hinweis", e));
   if (!n) return erledigt();
   if (!einfach() && reg !== "verein" && REGISTER.some(([r]) => r === "verein") && kacheln("verein").some((k) => k.id === "kommunikation")) register("verein");
@@ -2465,7 +2467,8 @@ async function startHinweisPruefen() {
 // Einmal beim Start (wenn nichts anderes offen ist): Lob + Frage. „Ja“ öffnet Twinkey direkt bei „Sonderstunden melden“ für den Einsatz –
 // danach bietet Twinkey selbst „🚗 Fahrtkosten / Auslagen erfassen“ an. „Später“ fragt beim nächsten Start noch einmal.
 async function dankeHinweis(h) {
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++SH_START.versuche < 100) setTimeout(() => dankeHinweis(h), 3000); return; } // bis 5 Min. warten (Tipp des Tages o. Ä. zuerst)
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { SH_START.offen = true; if (++SH_START.versuche < 100) setTimeout(() => dankeHinweis(h), 3000); return; } // bis 5 Min. warten (Tipp des Tages o. Ä. zuerst)
+  SH_START.offen = false;
   const erledigt = (wie) => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; spur("start_danke_" + wie); }).catch((e) => console.warn("start_hinweis", e));
   const text = String(h.text || "").slice(0, 800), einsatz = /^SE-[A-Z0-9-]{1,60}$/.test(String(h.einsatz || "")) ? String(h.einsatz) : "";
   const wahl = await new Promise((fertig) => {
@@ -19603,7 +19606,10 @@ function zeige(v, ausHistorie) {
   if (v === "einstellungen") einstFuellen(); // 2.534.0: eigene Funktion – der Einstellungs-Wegweiser füllt die Werte genauso
   if (v === "einstellungen") euUebersicht(); // 2.552.0 KC-CLUB-EINST-UEBERSICHT: immer mit der Übersicht beginnen (auch „Zurück“ aus einem Bereich)
   if (v === "start") neuLaden();
-  if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {} // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
+  if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {}
+  // 3.69.0 KC-CLUB-START-NACHHOLEN (Hansi 29.11.: „Ja bauen“): Start-Hinweis (ungelesen/Dank) und Film-Hinweis, die auf die Startseite gewartet haben,
+  // kommen beim Zurückkommen auf die Startseite – nicht erst beim nächsten App-Start (vorher nach 1 bzw. 5 Min. aufgegeben)
+  if (v === "start") try { if (SH_START.offen) { SH_START.offen = false; SH_START.versuche = 0; setTimeout(startHinweisPruefen, 2000); } if (FILM_START.offen) { FILM_START.offen = false; FILM_START.versuche = 0; setTimeout(filmHinweisPruefen, 3500); } } catch {} // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
   // KC-CLUB-ZURUECK: jede Ansicht bekommt einen Verlaufseintrag, damit „Zurück“ eine Ansicht zurückgeht statt die App zu schließen
   const hash = v === "start" || v === "chat" ? "" : v === "protokoll" ? "#protokoll=" + prId : v === "aktion" ? "#aktion=" + aktionId : v === "mitglied" ? "#mitglied=" + mitgliedId : v === "dokansicht" ? "#dokument=" + encodeURIComponent(DOKA.id) : "#" + v;
   if (!ausHistorie) {
@@ -35780,11 +35786,41 @@ const gkWahl = () => { // Auswahl aus dem offenen Karten-Fenster
 };
 async function gkGemeinsamStarten() {
   if (!GK) return; const w = gkWahl(); if (!w.text) return melde("Bitte zuerst deinen Text schreiben – oder einen Vorschlag antippen.", true);
-  if (!(await frage(`👥 Gemeinsame Karte für ${GK.vorname} starten?\n\nAlle Mitglieder (außer ${GK.vorname}) bekommen eine Push und eine E-Mail und werden beim Start der App gefragt – 2 Tage lang, unterschreiben mit einem Tipp (Name und Gesicht). ${GK.vorname} sieht davon nichts.\n\nDanach (oder schon früher) schickst du die Karte mit allen Namen in den Chat.`, { ja: "👥 Starten", nein: "Abbrechen" }))) return;
+  const bis = await gkBisWaehlen(); if (!bis) return; // 3.69.0 KC-CLUB-GK-BIS: Starter legt fest, bis wann unterschrieben werden kann
   try {
-    const r = await api("gk_gemeinsam_start", { fuer: GK.pid, ...w, tage: 2 }, { warten: true });
+    const r = await api("gk_gemeinsam_start", { fuer: GK.pid, ...w, tage: 2, bis }, { warten: true });
     fensterZu($("gkBlatt")); melde(`👥 Gestartet – ${r.empfaenger} Mitglieder bekommen Bescheid. Du hast schon unterschrieben.`);
   } catch (e) { meldeFehler(e); }
+}
+// 3.69.0 KC-CLUB-GK-BIS (Wunsch Hansi 30.11.2026 „der Einsteller kann die Einstellzeit selber festlegen – dein Vorschlag soll 1 Tag vorher sein“):
+// beim Start ein Datum „offen bis“ (bis 23:59 Uhr). Vorschlag: Geburtstagskarte → 1 Tag vor dem (nächsten) Geburtstag, wenn bekannt; sonst in 2 Tagen.
+// Erlaubt: morgen bis in 90 Tagen (prüft auch der Server).
+const gkIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const gkPlusTage = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return gkIso(d); };
+function gkBisVorschlag(anlass, geburtstag, heute = heuteIso()) {
+  if (anlass === "geburtstag" && /^\d{2}-\d{2}$/.test(String(geburtstag || ""))) {
+    const j = +heute.slice(0, 4); let g = `${j}-${geburtstag}`; if (g <= heute) g = `${j + 1}-${geburtstag}`;
+    const v = gkPlusTage(g, -1); if (v > heute && v <= gkPlusTage(heute, 90)) return v;
+  }
+  return gkPlusTage(heute, 2);
+}
+function gkBisWaehlen() {
+  const m = MITGLIEDER?.find((x) => x.person_id === GK.pid), heute = heuteIso(), min = gkPlusTage(heute, 1), max = gkPlusTage(heute, 90);
+  const vorschlag = gkBisVorschlag(GK.anlass, m?.geburtstag, heute), gebHinweis = GK.anlass === "geburtstag" && m?.geburtstag ? " (1 Tag vor dem Geburtstag)" : "";
+  const de = (iso) => new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso + "T12:00:00"));
+  return new Promise((fertig) => {
+    let f; const zu = (w) => { f?.remove(); fertig(w); };
+    f = dlgOeffnen(`<h3 class="dlg-kopf">👥 Gemeinsame Karte für ${esc(GK.vorname)} starten?</h3>
+      <p class="dlg-text">Alle Mitglieder (außer ${esc(GK.vorname)}) bekommen eine Push und eine E-Mail und werden beim Start der App gefragt – unterschreiben mit einem Tipp (Name und Gesicht). ${esc(GK.vorname)} sieht davon nichts.</p>
+      <label class="dlg-text" style="display:block"><b>📅 Unterschreiben möglich bis</b> (23:59 Uhr)<br><input type="date" id="gkBisDatum" value="${vorschlag}" min="${min}" max="${max}" style="font-size:1.05rem;padding:6px 8px;margin-top:4px"></label>
+      <p class="hinweis" id="gkBisText" style="margin:2px 0 8px">Vorschlag: ${esc(de(vorschlag))}${esc(vorschlag === gkBisVorschlag(GK.anlass, m?.geburtstag, heute) && gebHinweis ? gebHinweis : "")}</p>
+      <p class="dlg-text">Danach (oder schon früher) schickst du die Karte mit allen Namen in den Chat.</p>
+      <div class="dlg-knoepfe"><button class="knopf haupt" data-w="1">👥 Starten</button><button class="knopf" data-w="0">Abbrechen</button></div>`, () => zu(null));
+    const feld = f.querySelector("#gkBisDatum");
+    feld.oninput = () => { const v = feld.value; f.querySelector("#gkBisText").textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `Offen bis ${de(v)}, 23:59 Uhr` : "Bitte ein Datum wählen"; };
+    f.querySelector("[data-w='0']").onclick = () => zu(null);
+    f.querySelector("[data-w='1']").onclick = () => { const v = feld.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < min || v > max) return melde(`Bitte ein Datum zwischen ${de(min)} und ${de(max)} wählen.`, true); zu(v); };
+  });
 }
 async function gkLaeuftZeigen(pid) {
   let d; try { d = await api("gk_gemeinsam_liste"); } catch { return; }

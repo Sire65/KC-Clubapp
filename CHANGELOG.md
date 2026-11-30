@@ -1,6 +1,8 @@
 # Änderungen
 
-## 3.69.0 – 2026-11-30 – 🎄 Adventskalender: Laufband neutral · 📣 Einladung an alle mit Push und E-Mail (KC-CLUB-ADVENT-NEUTRAL · KC-CLUB-ADVENT-EINLADUNG) · App + Server 3.69.0
+## 3.69.0 – 2026-11-30 – Bündel: 🎄 Adventskalender neutral + 📣 Einladung an alle · 🔁 Start-Meldungen nachholen · 📅 Gemeinsame Karte „offen bis“ · 🎂 Geburtstags-Vorschlag · App + Server 3.69.0
+
+### 🎄 Adventskalender: Laufband neutral · 📣 Einladung an alle mit Push und E-Mail (KC-CLUB-ADVENT-NEUTRAL · KC-CLUB-ADVENT-EINLADUNG) · App + Server 3.69.0
 Hansi 30.11.: „Ja, Meldung neutral. Nur ein Türchen wartet heute auf dich. Um alle in die Club-App zu locken, sollten alle eine Meldung Push und E-Mail bekommen:
 Hallo Klaus, schau doch mal in die Club-App. Ab dem ersten Dezember wartet jeden Tag ein Türchen darauf, von dir geöffnet zu werden. Liebe Grüße“ – Antworten: heute Abend,
 Mitglieder und Aushilfen, Gruß „Hansi“.
@@ -12,6 +14,14 @@ Mitglieder und Aushilfen, Gruß „Hansi“.
   Aushilfen, nicht an Gäste und passive Mitglieder, nicht an mich selbst. Nur wenn der Kalender für alle freigegeben ist, höchstens einmal im Jahr.
   Verrät keine Inhalte. Protokoll nur Zahlen.
 - Test `tests/advent-einladung.test.mjs` (CI). Rückweg: App + Server 3.68.0 / 3.65.0.
+### 🔁 Start-Meldungen nachholen (KC-CLUB-START-NACHHOLEN) · 📅 Gemeinsame Karte: „offen bis“ selbst wählen (KC-CLUB-GK-BIS) · App + Server 3.69.0
+Hansi 29.11. (nach Anne und dem Adventsgruß): „Ist das bei allen Meldungen so?“ – „Ja bauen, zum nächsten Termin einspielen“.
+- Start-Hinweis „ungelesene Nachrichten“, Dank mit Stunden-Frage und Anleitungsfilm-Hinweis warten auf die Startseite. Wer gleich in einen Chat ging, bekam sie bisher erst beim nächsten App-Start (aufgegeben nach 1 bzw. 5 Min.). Jetzt kommen sie, sobald man auf die Startseite zurückkehrt – wie der Adventsgruß seit 3.64.0.
+- Verloren ging vorher nichts (die Meldungen gelten erst nach dem Zeigen als erledigt). Neues Gerät, Eingangskorb und Datenänderungs-Bitte waren schon vorher nicht betroffen.
+- 📅 **Gemeinsame Karte – „offen bis“ selbst wählen (KC-CLUB-GK-BIS):** Hansi 30.11.: „Bau das noch, dass der Einsteller die Einstellzeit selber festlegen kann. Dein Vorschlag soll 1 Tag vorher sein.“ (Anlass: Geburtstagskarte für Klaus lief nur 2 Tage, Geburtstag 17.12.)
+  Beim Starten fragt die App jetzt nach dem Datum „Unterschreiben möglich bis“ (bis 23:59 Uhr). Vorschlag: bei Geburtstagskarten 1 Tag vor dem nächsten Geburtstag (wenn das Mitglied ihn freigegeben hat), sonst in 2 Tagen. Erlaubt: morgen bis in 90 Tagen – prüft auch der Server. Ältere Apps ohne Datum starten wie bisher mit 2 Tagen.
+- Rückweg: App + Server 3.68.0.
+
 
 ## 3.68.0 – 2026-11-29 – 📖 Hilfe, Twinkey, Lupe und Erklär-Videos passend zu 3.36.0–3.67.0 (KC-CLUB-HILFE-3680) · nur App
 Hansi 29.11.: „Überprüfe die Club-App und baue die Hilfetexte, Lupe, Twinkey, Videofilme neu, damit alles an den neuen Programmstand angepasst ist. Alles genau prüfen und sauber erklären. Aber keine Admin-Funktionen.“
