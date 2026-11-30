@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.74.0 – 2026-11-30 – 🚙 Mitgliederliste „Alle Daten + KFZ“ (KC-CLUB-ML-KFZ) · App + Server 3.74.0
+Hansi 30.11. mit Bildschirmfoto der Liste „Alle Daten“: „kannst du noch das KFZ-Kennzeichen drauf bringen … evtl. den Vornamen nur den ersten Buchstaben, z. B. K. Zander … baue die Liste auch fest ein zu den anderen Listen“.
+- Büro → Mitgliederliste: neue Art **🚙 Alle Daten + KFZ** (A4 quer): Nr., Name mit abgekürztem Vornamen („K. Zander“, „H.-J. Koch“), Handy, Festnetz, E-Mail, Anschrift, KFZ.
+- Kennzeichen kommt aus dem Fahrtprofil (Meins → Fahrten → Parken); wer keins eingetragen hat, bleibt leer. „Alle Daten“ bleibt unverändert.
+- Server `buero_mitgliederliste` liefert zusätzlich `vorname` und `kennzeichen` (nur Clubleitung, wie bisher). Rückweg: App + Server 3.73.0.
+
 ## 3.73.0 – 2026-11-30 – 🎄 Adventskalender: jedes Fenster gut lesbar (KC-CLUB-ADVENT-KONTRAST) · nur App
 Hansi 30.11. mit Bildschirmfoto: „In vielen Fenstern stimmt der Kontrast nicht. Checke jedes Fenster auf Fehler und Kontrast.“
 - Neues Prüfwerkzeug `tools/hilfe/advent-kontrast-browser.mjs`: öffnet den Kalender in der echten App (Beispieldaten, abgeschirmt) in allen 7 Designs × Tag/Nacht,

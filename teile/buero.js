@@ -2259,12 +2259,14 @@ const ML_ARTEN = {
   adressen: { sym: "🏠", t: "Adressliste", u: "Name · Anschrift", spalten: ["name", "adresse"] },
   // KC-CLUB-ML-ALLE (27.10.2026, Wunsch Hansi „eine Übersicht aller Mitgliederdaten mit Telefon und Adresse“): alles in einer Tabelle, quer gedruckt
   alle: { sym: "📋", t: "Alle Daten", u: "Telefon, E-Mail und Anschrift zusammen", spalten: ["nr", "name", "handy", "festnetz", "mail", "adresse"], quer: true },
+  // KC-CLUB-ML-KFZ (3.74.0, Wunsch Hansi 30.11.2026 „noch das KFZ-Kennzeichen drauf … Vornamen nur den ersten Buchstaben, z. B. K. Zander“)
+  kfz: { sym: "🚙", t: "Alle Daten + KFZ", u: "mit Kennzeichen · Vorname abgekürzt", spalten: ["nr", "kurzname", "handy", "festnetz", "mail", "adresse", "kfz"], quer: true },
   unterschrift: { sym: "✍️", t: "Unterschriften", u: "z. B. Anwesenheit, Empfang", spalten: ["nr", "name", "unterschrift"] },
   abhaken: { sym: "☑️", t: "Abhakliste", u: "z. B. Beitrag, Rückmeldung", spalten: ["nr", "name", "haken", "notiz"] },
   // 2.721.0 KC-CLUB-ANFAHRT (Wunsch Hansi „aus den Adressen eine km-Anzeige machen“): Wohnort und Entfernung zum Markt, weiteste zuerst
   anfahrt: { sym: "🚗", t: "Anfahrt", u: "Wohnort · km zum Markt Werne", spalten: ["nr", "name", "ort", "anfahrt"], sortKm: true },
 };
-const ML_SPALTEN = { ort: "Wohnort", anfahrt: "Anfahrt zum Markt", nr: "Nr.", name: "Name", aemter: "Ämter", eintritt: "Mitglied seit", handy: "Handy", festnetz: "Festnetz", mail: "E-Mail", adresse: "Anschrift", unterschrift: "Unterschrift", haken: "✓", notiz: "Notiz" };
+const ML_SPALTEN = { kurzname: "Name", kfz: "KFZ", ort: "Wohnort", anfahrt: "Anfahrt zum Markt", nr: "Nr.", name: "Name", aemter: "Ämter", eintritt: "Mitglied seit", handy: "Handy", festnetz: "Festnetz", mail: "E-Mail", adresse: "Anschrift", unterschrift: "Unterschrift", haken: "✓", notiz: "Notiz" };
 let ML = { daten: null, art: "uebersicht", sort: "name", titel: "" };
 async function buListe() {
   BU.sicht = "liste"; buZeigen(); window.scrollTo(0, 0);
@@ -2277,15 +2279,23 @@ function mlZeilen() {
   return ML.sort === "eintritt" ? l.sort((a, b) => (a.eintritt || "9999").localeCompare(b.eintritt || "9999") || a.nachname.localeCompare(b.nachname))
     : l.sort((a, b) => a.nachname.localeCompare(b.nachname) || a.name.localeCompare(b.name));
 }
+// KC-CLUB-ML-KFZ: „Hans-Joachim Koch“ → „H.-J. Koch“, „Klaus Zander“ → „K. Zander“ (Vorname vom Server, sonst alles vor dem Nachnamen)
+function mlKurzname(m) {
+  const nach = m.nachname || "", vor = (m.vorname || (nach && m.name.endsWith(nach) ? m.name.slice(0, m.name.length - nach.length) : m.name.split(" ")[0])).trim();
+  const kurz = vor.split(/\s+/).filter(Boolean).map((w) => w.split("-").map((t) => (t ? t[0].toUpperCase() + "." : "")).join("-")).join(" ");
+  return kurz && nach ? `${kurz} ${nach}` : m.name;
+}
 function mlWert(m, s, i) {
   const k = m.kontakt || {};
+  if (s === "kurzname") return mlKurzname(m);
+  if (s === "kfz") return m.kennzeichen || "";
   return { ort: m.anfahrt?.ort || "", anfahrt: anfahrtText(m.anfahrt), nr: String(i + 1), name: m.name, aemter: (m.aemter || []).join(", "), eintritt: m.eintritt ? m.eintritt.split("-").reverse().join(".") : "", handy: k.handy || "", festnetz: k.festnetz || "", mail: k.mail || "", adresse: k.adresse || "", unterschrift: "", haken: "☐", notiz: "" }[s] ?? "";
 }
 function buListeHtml() {
   const d = ML.daten, a = ML_ARTEN[ML.art];
   const vorschau = d ? `<div class="karte" style="overflow-x:auto"><table class="ml-tab"><thead><tr>${a.spalten.map((s) => `<th>${esc(ML_SPALTEN[s])}</th>`).join("")}</tr></thead>
     <tbody>${mlZeilen().map((m, i) => `<tr>${a.spalten.map((s) => `<td>${esc(mlWert(m, s, i))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : '<div class="karte hinweis">Wird geladen …</div>';
-  const hinweis = d && d.verborgen && ["telefon", "adressen", "alle"].includes(ML.art) ? `<p class="hinweis">🔒 ${d.verborgen} Angabe${d.verborgen === 1 ? " ist" : "n sind"} nicht freigegeben und ${d.verborgen === 1 ? "bleibt" : "bleiben"} leer.</p>` : "";
+  const hinweis = d && d.verborgen && ["telefon", "adressen", "alle", "kfz"].includes(ML.art) ? `<p class="hinweis">🔒 ${d.verborgen} Angabe${d.verborgen === 1 ? " ist" : "n sind"} nicht freigegeben und ${d.verborgen === 1 ? "bleibt" : "bleiben"} leer.</p>` : "";
   // KC-CLUB-AENDERUNG (2.22.10, Wunsch Hansi): Änderungsmeldungen + Größen gehören in den Ordner „Mitglieder“ (vorher eigener Ordner)
   const ae = `<button class="knopf${AE.offen ? " haupt" : ""}" style="width:100%;margin-bottom:8px" onclick="aeEingang()">📬 Änderungsmeldungen${AE.offen ? ` – ${AE.offen} offen` : ""} · 👕 Größen</button>`;
   return `${ae}<div class="karte bu-gruss">📇 <b>Mitgliederliste</b> – Art antippen, prüfen, drucken. ${d ? `${d.liste.length} aktive Mitglieder.` : ""}</div>
@@ -2297,12 +2307,12 @@ function buListeHtml() {
 }
 function druckMitgliederliste() {
   const d = ML.daten, a = ML_ARTEN[ML.art]; if (!d) throw new Error("Bitte die Liste im Büro öffnen.");
-  const breit = { nr: "8mm", haken: "10mm", unterschrift: "60mm", notiz: "45mm" };
+  const breit = { nr: "8mm", kfz: "24mm", haken: "10mm", unterschrift: "60mm", notiz: "45mm" };
   const hoch = ["unterschrift", "abhaken"].includes(ML.art) ? "height:9mm;" : "";
   const zelle = "padding:1.4mm 2mm;border-bottom:.2mm solid #999;vertical-align:middle;";
   const html = `<table style="width:100%;border-collapse:collapse;font-size:3.5mm"><thead><tr style="text-align:left;border-bottom:.5mm solid #741521">${a.spalten.map((s) => `<th style="padding:1.4mm 2mm;${breit[s] ? `width:${breit[s]};` : ""}">${esc(ML_SPALTEN[s])}</th>`).join("")}</tr></thead>
-    <tbody>${mlZeilen().map((m, i) => `<tr style="break-inside:avoid">${a.spalten.map((s) => `<td style="${zelle}${hoch}${s === "name" ? "font-weight:700;" : ""}">${esc(mlWert(m, s, i))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-  const privat = ["telefon", "adressen", "alle"].includes(ML.art);
+    <tbody>${mlZeilen().map((m, i) => `<tr style="break-inside:avoid">${a.spalten.map((s) => `<td style="${zelle}${hoch}${s === "name" || s === "kurzname" ? "font-weight:700;" : ""}${["kfz", "kurzname", "handy", "festnetz"].includes(s) ? "white-space:nowrap;" : ""}">${esc(mlWert(m, s, i))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const privat = ["telefon", "adressen", "alle", "kfz"].includes(ML.art);
   return { titel: ML.titel.trim() || `Mitgliederliste – ${a.t}`, unter: `${d.liste.length} aktive Mitglieder · ${ML.sort === "eintritt" ? "nach Eintritt" : "nach Name"}${ML.titel.trim() ? " · " + a.t : ""}`, html,
     fuss: privat ? "Vertraulich – nur für Vereinszwecke, nicht weitergeben · nur freigegebene Angaben" : "", quer: !!a.quer }; // KC-CLUB-ML-ALLE: „Alle Daten“ quer
 }

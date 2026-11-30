@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.71.0";
+const SERVER_VERSION = "3.74.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -14051,11 +14051,13 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         nurVorstand(ich);
         const leute = await aktiveMitglieder();
         const ids = leute.map((m) => m.person_id);
-        const [{ data: pe }, { data: fr }, { data: rollen }, { data: mg }] = await Promise.all([
+        const [{ data: pe }, { data: fr }, { data: rollen }, { data: mg }, { data: kfz }] = await Promise.all([
           db.from("kc_core_people").select("person_id,phone,email,street,postal_code,city,birth_date,given_name,family_name,display_name").in("person_id", ids),
           db.from("kc_club_freigaben").select("person_id,bereich,erlaubt").in("person_id", ids).eq("erlaubt", true),
           db.from("kc_club_rollen").select("person_id,aemter").in("person_id", ids),
           managerMitglieder(),
+          // KC-CLUB-ML-KFZ (3.74.0, Wunsch Hansi 30.11.2026): Kennzeichen aus dem Fahrtprofil (Parkausweis) – die Liste sieht nur die Clubleitung
+          db.from("kc_club_fahrtprofil").select("person_id,kennzeichen").in("person_id", ids).not("kennzeichen", "is", null),
         ]);
         const mgListe = Array.isArray(mg?.payload?.data) ? mg.payload.data : [];
         const ausManager = (p: any) => mgListe.find((x: any) => namensSchluessel(x.firstName, x.lastName) === namensSchluessel(p.given_name || p.display_name.split(" ")[0], p.family_name || p.display_name.split(" ").slice(-1)[0]));
@@ -14068,7 +14070,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             adresse: p.street || p.city ? `${txt(p.street, 120)}, ${txt(p.postal_code, 10)} ${txt(p.city, 80)}`.replace(/^, |, $/g, "").trim() : null };
           const kontakt: Record<string, unknown> = {};
           for (const f of KONTAKT_FELDER) { if (!werte[f]) continue; if (darf(f)) kontakt[f] = werte[f]; else verborgen++; }
-          return { person_id: m.person_id, name: m.display_name, nachname: txt(p.family_name, 80) || m.display_name.split(" ").slice(-1)[0], aemter: (rollen ?? []).find((r: any) => r.person_id === m.person_id)?.aemter ?? [],
+          return { person_id: m.person_id, name: m.display_name, nachname: txt(p.family_name, 80) || m.display_name.split(" ").slice(-1)[0], vorname: txt(p.given_name, 80) || null,
+            kennzeichen: txt((kfz ?? []).find((x: any) => x.person_id === m.person_id)?.kennzeichen, 20) || null, aemter: (rollen ?? []).find((r: any) => r.person_id === m.person_id)?.aemter ?? [],
             eintritt: /^\d{4}-\d{2}-\d{2}/.test(String(km?.joinedAt || "")) ? String(km.joinedAt).slice(0, 10) : null,
             geburtstag: p.birth_date && (frei("geburtstag") || m.person_id === ich.person_id) ? String(p.birth_date).slice(5, 10) : null, kontakt,
             anfahrt: anfahrt(p.postal_code, p.city) }; // 2.721.0 KC-CLUB-ANFAHRT: nur Ort und km (Liste sieht nur die Clubleitung)
