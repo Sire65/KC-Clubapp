@@ -229,6 +229,7 @@ jobs:
       - run: node tests/leitung-sparsam.test.mjs
       - run: node tests/chat-augen.test.mjs # 3.62.0 KC-CLUB-AUGEN
       - run: node tests/adventsgruss.test.mjs # 3.63.0 KC-CLUB-ADVENTSGRUSS
+      - run: node tests/start-nachholen.test.mjs # 3.65.0 KC-CLUB-START-NACHHOLEN
       - run: node tests/termin-aendern-alles.test.mjs # 3.64.0 KC-CLUB-TA-AENDERN-ALLES / KC-CLUB-TU-AENDERN
       - run: node tests/pw-ta-sparsam.test.mjs
       - run: node tests/nicht-rein.test.mjs

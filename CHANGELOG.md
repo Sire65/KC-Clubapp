@@ -1,5 +1,16 @@
 # Änderungen
 
+## 3.69.0 – 2026-11-29 – Bündel 23:50: 🔁 Start-Meldungen beim Zurückkommen nachholen (KC-CLUB-START-NACHHOLEN, PR #276) · 📜 Nachrichten-Menü lässt sich scrollen (KC-CLUB-NA-MENUE-SCROLLEN) · nur App
+**🔁 Start-Meldungen nachholen** – Hansi 29.11. (nach Anne und dem Adventsgruß): „Ist das bei allen Meldungen so?“ – „Ja bauen, zum nächsten Termin einspielen“.
+- Start-Hinweis „ungelesene Nachrichten“, Dank mit Stunden-Frage und Anleitungsfilm-Hinweis warten auf die Startseite. Wer gleich in einen Chat ging, bekam sie bisher erst beim nächsten App-Start (aufgegeben nach 1 bzw. 5 Min.). Jetzt kommen sie, sobald man auf die Startseite zurückkehrt – wie der Adventsgruß seit 3.64.0.
+- Verloren ging vorher nichts (die Meldungen gelten erst nach dem Zeigen als erledigt). Neues Gerät, Eingangskorb und Datenänderungs-Bitte waren schon vorher nicht betroffen. Test: tests/start-nachholen.test.mjs.
+
+**📜 Nachrichten-Menü scrollbar** – Hansi 29.11. (Bildschirmfoto Handy): „Man kommt nicht an alle Einträge ran. Da fehlt Scrollbalken.“ – „Zur normalen Zeit einspielen und auf Bündel achten“.
+- Ursache: Das Menü beim Antippen einer Nachricht war als einziges Fenster nicht in der Höhe begrenzt – mit allen Einträgen (z. B. als Admin mit „📨 Per E-Mail nachschicken“) ragte es oben aus dem Bildschirm, Reaktionen und „↩️ Antworten“ waren nicht erreichbar.
+- Jetzt höchstens 88 % der Bildschirmhöhe (`dvh`, passt sich der Browserleiste an) und scrollbar wie die anderen Fenster; Scrollen am Menü-Ende schiebt den Chat dahinter nicht mit. Nur CSS (`.na-menue`), keine Einträge geändert. Test: tests/app-vertrag.test.mjs.
+
+Rückweg: App 3.68.0.
+
 ## 3.68.0 – 2026-11-29 – 📖 Hilfe, Twinkey, Lupe und Erklär-Videos passend zu 3.36.0–3.67.0 (KC-CLUB-HILFE-3680) · nur App
 Hansi 29.11.: „Überprüfe die Club-App und baue die Hilfetexte, Lupe, Twinkey, Videofilme neu, damit alles an den neuen Programmstand angepasst ist. Alles genau prüfen und sauber erklären. Aber keine Admin-Funktionen.“
 Geprüft: alle Versionen 3.36.0–3.67.0 (CHANGELOG, Commits, Code); jede Beschriftung in den Texten gegen das Programm abgeglichen (Test).
