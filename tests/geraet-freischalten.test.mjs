@@ -1,4 +1,4 @@
-// KC-CLUB-ZUGANG-GERAET (3.77.0): Admin schaltet ein weiteres Gerät eines Mitglieds frei, ohne die anderen Geräte abzumelden.
+// KC-CLUB-ZUGANG-GERAET (3.78.0): Admin schaltet ein weiteres Gerät eines Mitglieds frei, ohne die anderen Geräte abzumelden.
 // Statische Prüfung (offline, ohne Server): Vertrag App ↔ Server, additive Anmeldung, Rückzug und Datenschutz (nur Fingerabdruck).
 // Aufruf: node tests/geraet-freischalten.test.mjs
 import fs from "node:fs";
@@ -53,9 +53,9 @@ assert.ok(/enable row level security/.test(mig), "RLS fehlt");
 assert.ok(/grant select, insert, update, delete on public\.kc_club_zugang_geraete to service_role/.test(mig), "grant an service_role fehlt");
 assert.ok(/revoke all on public\.kc_club_zugang_geraete from public, anon, authenticated/.test(mig), "revoke für anon/authenticated fehlt");
 
-// 8. Versionsvertrag: App/sw/version.json auf 3.77.0.
-assert.ok(/APP_VERSION\s*=\s*"3\.77\.0"/.test(app), "APP_VERSION nicht 3.77.0");
-assert.equal(JSON.parse(lies("version.json")).version, "3.77.0", "version.json nicht 3.77.0");
-assert.ok(/const VERSION = "3\.77\.0"/.test(lies("sw.js")), "sw.js nicht 3.77.0");
+// 8. Versionsvertrag: App/sw/version.json auf 3.78.0.
+assert.ok(/APP_VERSION\s*=\s*"3\.78\.0"/.test(app), "APP_VERSION nicht 3.78.0");
+assert.equal(JSON.parse(lies("version.json")).version, "3.78.0", "version.json nicht 3.78.0");
+assert.ok(/const VERSION = "3\.78\.0"/.test(lies("sw.js")), "sw.js nicht 3.78.0");
 
 console.log("OK – Weiteres Gerät freischalten: Vertrag, additive Anmeldung, Rückzug und Datenschutz geprüft");

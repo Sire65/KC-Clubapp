@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.78.0 – 2026-11-30 – 📲 „Weiteres Gerät“ auch in der Mitglieder-Detailansicht (KC-CLUB-ZUGANG-GERAET) · nur App
+Fund Hansi 30.11.2026: Der neue 📲-Knopf aus 3.77.0 war nur in der Mitglieder-Liste (kleine Symbolleiste), nicht beim Öffnen eines Mitglieds.
+- In der Detailansicht eines Mitglieds gibt es jetzt neben **🔗 App-Link** die Kachel **📲 Weiteres Gerät** (gleiche Funktion: Code oder Zusatz-Link, andere Geräte bleiben an).
+- Nur App (keine Server-/Datenbank-Änderung). Rückweg: App 3.77.0.
+
 ## 3.77.0 – 2026-11-30 – 📲 Weiteres Gerät für ein Mitglied freischalten (KC-CLUB-ZUGANG-GERAET) · Server 3.77.0
 Wunsch Hansi 30.11.2026: „Ich komme nicht an Dieters Handy, will die App aber auf sein Tablet bringen – der Admin soll unter Umständen ein weiteres Gerät freischalten können. Im Moment ist das zu kompliziert.“
 Bisher gab es nur zwei Wege, und beide hatten einen Haken: ein ganz neuer Link (🔗) meldet alle alten Geräte ab (das Handy geht aus), und der 6-stellige Code lässt sich nur auf einem schon angemeldeten Gerät erzeugen.
