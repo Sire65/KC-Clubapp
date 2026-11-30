@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.75.0 – 2026-11-30 – 🚙 Mitgliederliste mit KFZ passt auf eine A4-Seite (KC-CLUB-ML-EINE-SEITE) · nur App
+Hansi 30.11. nach 3.74.0: „die Liste passt nicht auf eine A4-Seite“.
+- Befund (Druckseite mit echtem Druck-CSS nachgebaut): 188 mm hoch bei ~190 mm Platz auf A4 quer – lange Anschrift brach um, Drucker mit größerem Rand → Seite 2.
+- „Alle Daten + KFZ“ druckt jetzt kompakter: Schrift 3,1 statt 3,5 mm, flachere Zeilen, keine Umbrüche → 159 mm hoch. Als PDF geprüft: 1 Seite, auch mit 15 mm Rand.
+- Andere Listen unverändert. Test `tests/ml-kfz.test.mjs` erweitert. Rückweg: App 3.74.0.
+
 ## 3.74.0 – 2026-11-30 – Bündel: 🚙 Mitgliederliste mit KFZ + 🎄 Türchen 8 Deko · App + Server 3.74.0
 Hansi 30.11.: „Jetzt einspielen“ – fertiger Zweig claude/advent-kugel-deko (gleiche Nummer 3.74.0) mitgebündelt (KC-EINSPIELEN-EINE-VERSION).
 
