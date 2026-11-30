@@ -2145,6 +2145,15 @@
   @media (min-width: 700px) { .ak-blatt .ak-raster { max-width: 540px; margin-left: auto; } .ak-blatt .ak-legende, .ak-blatt .ak-fach, .ak-blatt .ak-inhalt { max-width: 540px; margin-left: auto; } }
   .ak-fach { background: rgba(243,233,220,.92); color: #741521; font-weight: 800; }
   .ak-nasch { display: block; width: 100%; margin: 4px 0; text-align: left; }
+  /* 3.73.0 KC-CLUB-ADVENT-KONTRAST (Hansi 30.11.: „in vielen Fenstern stimmt der Kontrast nicht“): die beige Karte behält in jedem Design und auch nachts
+     ihre hellen Farben (vorher: Nacht-Farben – graue Hinweise auf Beige, dunkle Knöpfe mit dunkler Schrift, hellblaue Links); Knöpfe auf dem Foto feste Farben;
+     Kopf bleibt beim Blättern oben stehen, die Startseite scheint nicht mehr durch. Prüfung: tools/hilfe/advent-kontrast-browser.mjs (alle Designs × Tag/Nacht) */
+  .ak-karte { --text: #1d1a17; --grau: #5b4a44; --karte: #f3e9dc; --karte2: #e6d6c0; --linie: #d6c4ad; --rot: #741521; --textRot: #741521; }
+  .ak-karte .hinweis { color: #5b4a44; } .ak-karte a:not(.knopf) { color: #741521; font-weight: 700; }
+  .ak-karte .knopf { background: #e6d6c0; color: #1d1a17; } .ak-karte .knopf.ak-link { background: #741521; color: #f3e9dc; }
+  #akBlatt .knopf.ak-fach { background: rgba(243,233,220,.95); color: #741521; }
+  .blatt.ak-blatt { background: rgba(0,0,0,.62); }
+  .ak-blatt .ak-kopf { position: sticky; top: -18px; z-index: 5; margin: -18px -16px 6px; padding: 12px 16px 8px; background: rgba(27,24,21,.94); border-radius: inherit; }
   .ak-riegel-karte > div, .ak-einladung { width: 100%; } .ak-einladung { text-align: center; } .ak-einladung h4 { margin: 6px 0; color: #741521; font: 700 1.3rem Georgia, serif; }
   .ers-noch { background: #fff4d6; border: 1px solid #e0b84a; border-radius: 10px; padding: 8px 10px; color: #4a3a10; } /* 2.951.0 KC-CLUB-ERSTATTUNG-SICHER */
   .ak-riegel { margin: 10px auto 6px; width: min(230px, 80%); height: 50px; border-radius: 8px; background: linear-gradient(180deg, #5a3418, #3d220f); position: relative; transform: rotate(-4deg); box-shadow: 0 4px 10px rgba(0,0,0,.35); animation: akRiegel .7s ease-out; }
@@ -7538,7 +7547,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.72.0" data-v="3.72.0"></script>
+<script src="app.js?v=3.73.0" data-v="3.73.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

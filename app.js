@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.72.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.73.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -13755,7 +13755,7 @@ function akZeigen() {
   if (!akSichtbar()) return;
   const h = akHeute(), offen = akOffen(), vorschau = akVorschau();
   const f = blattAuf("akBlatt", `<div class="ak-kopf"><h3 style="margin:0">🎄 Adventskalender</h3><button type="button" class="knopf klein" onclick="fensterZu($('akBlatt'))" aria-label="Schließen">✕</button></div>
-    <p class="ak-hinweis">${h ? (offen.includes(h) ? "Heute schon geöffnet – morgen wartet das nächste Türchen." : `Heute darfst du Türchen <b>${h}</b> öffnen!${AK_TUERCHEN[h - 1].art === "riegel" ? " 🍬 Heute wartet etwas Süßes." : ""}`) : "Vom 1. bis 24. Dezember öffnet sich jeden Tag ein Türchen."}${vorschau ? " 👀 Vorschau für Admin: alle Türchen zum Ansehen." : ""}</p>
+    <p class="ak-hinweis">${h ? (offen.includes(h) ? "Heute schon geöffnet – morgen wartet das nächste Türchen." : `Heute darfst du Türchen <b>${h}</b> öffnen!`) /* 3.73.0: kein Hinweis auf den Inhalt – Überraschung (Hansi) */ : "Vom 1. bis 24. Dezember öffnet sich jeden Tag ein Türchen."}${vorschau ? " 👀 Vorschau für Admin: alle Türchen zum Ansehen." : ""}</p>
     <div class="ak-raster">${AK_REIHE.map((n) => `<button type="button" class="ak-tuer${offen.includes(n) ? " auf" : ""}${n === h ? " heute" : ""}${n > h && !vorschau ? " zu" : ""}${n === 24 ? " ak-24" : ""}" data-n="${n}" onclick="akTuer(${n})" aria-label="Türchen ${n}"><span class="ak-zahl">${n}</span><span class="ak-sym" aria-hidden="true">${akMiniBild(AK_TUERCHEN[n - 1])}</span><span class="ak-art" aria-hidden="true">${n}</span></button>`).join("")}<span class="ak-muetze" aria-hidden="true"><img src="kc-kochmuetze-weiss.webp" alt=""></span></div>
     <div class="ak-legende">${["riegel", "basteln", "spruch", "geschichte", "einladung"].map((a) => `<span>${AK_ARTEN[a][0]} ${AK_ARTEN[a][1]}</span>`).join("")}</div>
     <div id="akInhalt" class="ak-inhalt" aria-live="polite"></div>

@@ -1,5 +1,16 @@
 # Änderungen
 
+## 3.73.0 – 2026-11-30 – 🎄 Adventskalender: jedes Fenster gut lesbar (KC-CLUB-ADVENT-KONTRAST) · nur App
+Hansi 30.11. mit Bildschirmfoto: „In vielen Fenstern stimmt der Kontrast nicht. Checke jedes Fenster auf Fehler und Kontrast.“
+- Neues Prüfwerkzeug `tools/hilfe/advent-kontrast-browser.mjs`: öffnet den Kalender in der echten App (Beispieldaten, abgeschirmt) in allen 7 Designs × Tag/Nacht,
+  als Admin (Vorschau) und als Mitglied am 10.12., jedes Türchen, „Alle Bastel- und Naschideen“, „Wer bekommt was“, „Mitnehmen zum Markt“ – axe-core plus eigene Messung.
+  Vorher 1.757 Funde (alle im Nachtmodus), jetzt 0.
+- Beige Türchen-Karte behält nachts ihre hellen Farben: Hinweise dunkelgrau statt hellgrau, Knöpfe hell mit dunkler Schrift, Links weinrot statt hellblau.
+- Knöpfe auf dem Rathaus-Foto („Alle Bastel- und Naschideen“ …) nachts hell mit weinroter Schrift statt weinrot auf dunkel.
+- Kopf „🎄 Adventskalender ✕“ bleibt beim Blättern oben stehen (deckend) – kein Text schiebt sich mehr darunter; dahinter dunkler, die Startseite scheint nicht mehr durch.
+- Startzeile verrät nicht mehr „Heute wartet etwas Süßes“ – Überraschung.
+- Test `tests/advent-kontrast.test.mjs`.
+
 ## 3.72.0 – 2026-11-30 – 📜 Nachrichten-Menü lässt sich scrollen (KC-CLUB-NA-MENUE-SCROLLEN) · nur App
 Hansi 29.11. (Bildschirmfoto Handy): „Man kommt nicht an alle Einträge ran. Da fehlt Scrollbalken.“ – 30.11.: „spiel ein und schau auf Bündel“.
 - Ursache: Das Menü beim Antippen einer Nachricht war als einziges Fenster nicht in der Höhe begrenzt – mit allen Einträgen (z. B. als Admin mit „📨 Per E-Mail nachschicken“) ragte es oben aus dem Bildschirm, Reaktionen und „↩️ Antworten“ waren nicht erreichbar.
