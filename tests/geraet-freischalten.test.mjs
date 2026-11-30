@@ -53,9 +53,11 @@ assert.ok(/enable row level security/.test(mig), "RLS fehlt");
 assert.ok(/grant select, insert, update, delete on public\.kc_club_zugang_geraete to service_role/.test(mig), "grant an service_role fehlt");
 assert.ok(/revoke all on public\.kc_club_zugang_geraete from public, anon, authenticated/.test(mig), "revoke für anon/authenticated fehlt");
 
-// 8. Versionsvertrag: App/sw/version.json auf 3.78.0.
-assert.ok(/APP_VERSION\s*=\s*"3\.78\.0"/.test(app), "APP_VERSION nicht 3.78.0");
-assert.equal(JSON.parse(lies("version.json")).version, "3.78.0", "version.json nicht 3.78.0");
-assert.ok(/const VERSION = "3\.78\.0"/.test(lies("sw.js")), "sw.js nicht 3.78.0");
+// 8. Versionsvertrag: App/sw/version.json gleich und mindestens 3.78.0 (nicht fest 3.78.0 – sonst bricht jede spätere Version den Test).
+const vApp = (app.match(/APP_VERSION\s*=\s*"([\d.]+)"/) || [])[1], vJson = JSON.parse(lies("version.json")).version, vSw = (lies("sw.js").match(/const VERSION = "([\d.]+)"/) || [])[1];
+const abVersion = (v) => { const [a, b] = String(v).split(".").map(Number); return a > 3 || (a === 3 && b >= 78); };
+assert.ok(abVersion(vApp), "APP_VERSION " + vApp + " älter als 3.78.0");
+assert.equal(vJson, vApp, "version.json " + vJson + " ≠ APP_VERSION " + vApp);
+assert.equal(vSw, vApp, "sw.js " + vSw + " ≠ APP_VERSION " + vApp);
 
 console.log("OK – Weiteres Gerät freischalten: Vertrag, additive Anmeldung, Rückzug und Datenschutz geprüft");
