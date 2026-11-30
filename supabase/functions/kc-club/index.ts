@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.65.0";
+const SERVER_VERSION = "3.69.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -14153,10 +14153,18 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const motiv = /^[a-z]{2,20}$/.test(String(p.motiv || "")) ? String(p.motiv) : "strauss", titel = Math.min(5, Math.max(0, Math.round(Number(p.titel) || 0)));
           const text = txt(p.text, 120), von = txt(p.von, 40) || "Dein Köcheclub"; if (!text) throw new Fehler("Bitte einen Text für die Karte wählen oder schreiben.");
           const tage = Math.min(7, Math.max(1, Math.round(Number(p.tage) || 2)));
+          // 3.69.0 KC-CLUB-GK-BIS (Wunsch Hansi 30.11.2026): der Starter wählt „offen bis“ (Datum, 23:59 Uhr Berlin) – morgen bis in 90 Tagen; ohne Datum wie bisher „tage“
+          const bisTag = /^\d{4}-\d{2}-\d{2}$/.test(String(p.bis || "")) ? String(p.bis) : null;
+          let bisMs = Date.now() + tage * 86400000;
+          if (bisTag) {
+            const heute = berlinTag(new Date()), max = berlinTag(new Date(Date.now() + 90 * 86400000));
+            if (bisTag <= heute || bisTag > max) throw new Fehler("Bitte ein Datum zwischen morgen und in 90 Tagen wählen.");
+            bisMs = Date.parse(`${bisTag}T23:59:00Z`); bisMs -= (Date.parse(new Date(bisMs).toLocaleString("en-US", { timeZone: TZ })) - Date.parse(new Date(bisMs).toLocaleString("en-US", { timeZone: "UTC" }))); // Berliner Uhrzeit
+          }
           // 2.991.0 KC-CLUB-KARTEN-BAUKASTEN (Wunschliste #98): gemeinsame Karte für jeden Anlass – nur bekannte Anlässe, sonst „Gute Besserung“
           const anlass = GK_ANLAESSE[String(p.anlass || "")] ? String(p.anlass) : "genesung", kname = GK_ANLAESSE[anlass].karte, ksym = GK_ANLAESSE[anlass].sym;
           const leute = await personen([fuer]); if (!leute.get(fuer)) throw new Fehler("Mitglied nicht gefunden.", 404);
-          const { data: k, error } = await db.from("kc_club_gk_gemeinsam").insert({ fuer_person_id: fuer, anlass, motiv, titel, text, von, gestartet_von: ich.person_id, bis: new Date(Date.now() + tage * 86400000).toISOString() }).select("id").single();
+          const { data: k, error } = await db.from("kc_club_gk_gemeinsam").insert({ fuer_person_id: fuer, anlass, motiv, titel, text, von, gestartet_von: ich.person_id, bis: new Date(bisMs).toISOString() }).select("id").single();
           if (error || !k) throw new Fehler(String(error?.code) === "23505" ? "Für dieses Mitglied läuft schon eine gemeinsame Karte." : "Die Karte konnte nicht gestartet werden.", String(error?.code) === "23505" ? 409 : 500);
           await db.from("kc_club_gk_unterschrift").insert({ karte_id: k.id, person_id: ich.person_id });
           const vn = vorname(leute.get(fuer)) || "einem Mitglied";

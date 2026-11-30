@@ -35770,11 +35770,41 @@ const gkWahl = () => { // Auswahl aus dem offenen Karten-Fenster
 };
 async function gkGemeinsamStarten() {
   if (!GK) return; const w = gkWahl(); if (!w.text) return melde("Bitte zuerst deinen Text schreiben – oder einen Vorschlag antippen.", true);
-  if (!(await frage(`👥 Gemeinsame Karte für ${GK.vorname} starten?\n\nAlle Mitglieder (außer ${GK.vorname}) bekommen eine Push und eine E-Mail und werden beim Start der App gefragt – 2 Tage lang, unterschreiben mit einem Tipp (Name und Gesicht). ${GK.vorname} sieht davon nichts.\n\nDanach (oder schon früher) schickst du die Karte mit allen Namen in den Chat.`, { ja: "👥 Starten", nein: "Abbrechen" }))) return;
+  const bis = await gkBisWaehlen(); if (!bis) return; // 3.69.0 KC-CLUB-GK-BIS: Starter legt fest, bis wann unterschrieben werden kann
   try {
-    const r = await api("gk_gemeinsam_start", { fuer: GK.pid, ...w, tage: 2 }, { warten: true });
+    const r = await api("gk_gemeinsam_start", { fuer: GK.pid, ...w, tage: 2, bis }, { warten: true });
     fensterZu($("gkBlatt")); melde(`👥 Gestartet – ${r.empfaenger} Mitglieder bekommen Bescheid. Du hast schon unterschrieben.`);
   } catch (e) { meldeFehler(e); }
+}
+// 3.69.0 KC-CLUB-GK-BIS (Wunsch Hansi 30.11.2026 „der Einsteller kann die Einstellzeit selber festlegen – dein Vorschlag soll 1 Tag vorher sein“):
+// beim Start ein Datum „offen bis“ (bis 23:59 Uhr). Vorschlag: Geburtstagskarte → 1 Tag vor dem (nächsten) Geburtstag, wenn bekannt; sonst in 2 Tagen.
+// Erlaubt: morgen bis in 90 Tagen (prüft auch der Server).
+const gkIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const gkPlusTage = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return gkIso(d); };
+function gkBisVorschlag(anlass, geburtstag, heute = heuteIso()) {
+  if (anlass === "geburtstag" && /^\d{2}-\d{2}$/.test(String(geburtstag || ""))) {
+    const j = +heute.slice(0, 4); let g = `${j}-${geburtstag}`; if (g <= heute) g = `${j + 1}-${geburtstag}`;
+    const v = gkPlusTage(g, -1); if (v > heute && v <= gkPlusTage(heute, 90)) return v;
+  }
+  return gkPlusTage(heute, 2);
+}
+function gkBisWaehlen() {
+  const m = MITGLIEDER?.find((x) => x.person_id === GK.pid), heute = heuteIso(), min = gkPlusTage(heute, 1), max = gkPlusTage(heute, 90);
+  const vorschlag = gkBisVorschlag(GK.anlass, m?.geburtstag, heute), gebHinweis = GK.anlass === "geburtstag" && m?.geburtstag ? " (1 Tag vor dem Geburtstag)" : "";
+  const de = (iso) => new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso + "T12:00:00"));
+  return new Promise((fertig) => {
+    let f; const zu = (w) => { f?.remove(); fertig(w); };
+    f = dlgOeffnen(`<h3 class="dlg-kopf">👥 Gemeinsame Karte für ${esc(GK.vorname)} starten?</h3>
+      <p class="dlg-text">Alle Mitglieder (außer ${esc(GK.vorname)}) bekommen eine Push und eine E-Mail und werden beim Start der App gefragt – unterschreiben mit einem Tipp (Name und Gesicht). ${esc(GK.vorname)} sieht davon nichts.</p>
+      <label class="dlg-text" style="display:block"><b>📅 Unterschreiben möglich bis</b> (23:59 Uhr)<br><input type="date" id="gkBisDatum" value="${vorschlag}" min="${min}" max="${max}" style="font-size:1.05rem;padding:6px 8px;margin-top:4px"></label>
+      <p class="hinweis" id="gkBisText" style="margin:2px 0 8px">Vorschlag: ${esc(de(vorschlag))}${esc(vorschlag === gkBisVorschlag(GK.anlass, m?.geburtstag, heute) && gebHinweis ? gebHinweis : "")}</p>
+      <p class="dlg-text">Danach (oder schon früher) schickst du die Karte mit allen Namen in den Chat.</p>
+      <div class="dlg-knoepfe"><button class="knopf haupt" data-w="1">👥 Starten</button><button class="knopf" data-w="0">Abbrechen</button></div>`, () => zu(null));
+    const feld = f.querySelector("#gkBisDatum");
+    feld.oninput = () => { const v = feld.value; f.querySelector("#gkBisText").textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `Offen bis ${de(v)}, 23:59 Uhr` : "Bitte ein Datum wählen"; };
+    f.querySelector("[data-w='0']").onclick = () => zu(null);
+    f.querySelector("[data-w='1']").onclick = () => { const v = feld.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < min || v > max) return melde(`Bitte ein Datum zwischen ${de(min)} und ${de(max)} wählen.`, true); zu(v); };
+  });
 }
 async function gkLaeuftZeigen(pid) {
   let d; try { d = await api("gk_gemeinsam_liste"); } catch { return; }
