@@ -73,7 +73,7 @@ async function lauf(design, modus, admin, datum) {
   await pruefe("Raster", "#akBlatt");
   for (let n = 1; n <= 24; n++) {
     const auf = await seite.evaluate((n) => { try { akTuer(n); return !!document.querySelector("#akInhalt")?.textContent?.trim(); } catch (e) { return String(e); } }, n);
-    if (auf === true) { await seite.waitForTimeout(150); await pruefe("Türchen " + n, "#akBlatt"); if (process.env.BILDER && [2, 3, 4, 5, 24].includes(n)) await seite.screenshot({ path: `${process.env.BILDER}/${design}-${modus}-${admin ? "admin" : "mitglied"}-t${n}.png`, fullPage: false }); }
+    if (auf === true) { await seite.waitForTimeout(150); await pruefe("Türchen " + n, "#akBlatt"); if (process.env.BILDER && [2, 3, 4, 5, 8, 24].includes(n)) await seite.screenshot({ path: `${process.env.BILDER}/${design}-${modus}-${admin ? "admin" : "mitglied"}-t${n}.png`, fullPage: false }); }
     else if (auf !== false) funde.push({ design, modus, admin, wo: "Türchen " + n, ziel: "-", text: "", info: "Programmfehler: " + auf });
   }
   await seite.evaluate(() => { document.querySelector("#akBlatt .blatt-innen")?.scrollTo?.(0, 0); document.querySelector("#akBlatt")?.scrollTo?.(0, 0); });

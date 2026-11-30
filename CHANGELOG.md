@@ -1,10 +1,19 @@
 # Änderungen
 
-## 3.74.0 – 2026-11-30 – 🚙 Mitgliederliste „Alle Daten + KFZ“ (KC-CLUB-ML-KFZ) · App + Server 3.74.0
+## 3.74.0 – 2026-11-30 – Bündel: 🚙 Mitgliederliste mit KFZ + 🎄 Türchen 8 Deko · App + Server 3.74.0
+Hansi 30.11.: „Jetzt einspielen“ – fertiger Zweig claude/advent-kugel-deko (gleiche Nummer 3.74.0) mitgebündelt (KC-EINSPIELEN-EINE-VERSION).
+
+### 🚙 Mitgliederliste „Alle Daten + KFZ“ (KC-CLUB-ML-KFZ)
 Hansi 30.11. mit Bildschirmfoto der Liste „Alle Daten“: „kannst du noch das KFZ-Kennzeichen drauf bringen … evtl. den Vornamen nur den ersten Buchstaben, z. B. K. Zander … baue die Liste auch fest ein zu den anderen Listen“.
 - Büro → Mitgliederliste: neue Art **🚙 Alle Daten + KFZ** (A4 quer): Nr., Name mit abgekürztem Vornamen („K. Zander“, „H.-J. Koch“), Handy, Festnetz, E-Mail, Anschrift, KFZ.
 - Kennzeichen kommt aus dem Fahrtprofil (Meins → Fahrten → Parken); wer keins eingetragen hat, bleibt leer. „Alle Daten“ bleibt unverändert.
 - Server `buero_mitgliederliste` liefert zusätzlich `vorname` und `kennzeichen` (nur Clubleitung, wie bisher). Rückweg: App + Server 3.73.0.
+
+### 🎄 Türchen 8: Weihnachtskugel ist Deko (KC-CLUB-ADVENT-KUGEL-DEKO)
+Hansi 30.11.: „Bei der goldenen Weihnachtskugel steht ‚etwas Süßes im Dezember‘ – das ist noch falsch, da könnte hin: Etwas zum Dekorieren für ein kleines Gesteck.“
+- Text im Türchen 8: „Etwas zum Dekorieren – zum Beispiel für ein kleines Gesteck.“ (vorher „Ein bisschen Süßes für den grauen Dezember.“)
+- Marke oben in der Karte „🎄 Deko“ statt „🎄 Süßigkeit“ (neues Feld `marke` in AK_PREISE). Gutschein fürs Weihnachtsessen bleibt.
+- Test in `tests/advent-kontrast.test.mjs`.
 
 ## 3.73.0 – 2026-11-30 – 🎄 Adventskalender: jedes Fenster gut lesbar (KC-CLUB-ADVENT-KONTRAST) · nur App
 Hansi 30.11. mit Bildschirmfoto: „In vielen Fenstern stimmt der Kontrast nicht. Checke jedes Fenster auf Fehler und Kontrast.“

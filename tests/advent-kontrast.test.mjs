@@ -20,3 +20,7 @@ assert.ok(!app.includes("Heute wartet etwas Süßes"), "Startzeile verrät nicht
 const werkzeug = readFileSync(new URL("../tools/hilfe/advent-kontrast-browser.mjs", import.meta.url), "utf8");
 assert.ok(werkzeug.includes("OHNE_ECHTSERVER") && werkzeug.includes("r.abort()"), "Werkzeug abgeschirmt");
 console.log("advent-kontrast: ok");
+// 3.74.0 KC-CLUB-ADVENT-KUGEL-DEKO (Hansi 30.11.: bei der Weihnachtskugel stand „etwas Süßes“ – „Etwas zum Dekorieren für ein kleines Gesteck“)
+assert.ok(app.includes('AK_RIEGEL("s8", "Etwas zum Dekorieren – zum Beispiel für ein kleines Gesteck.")'), "Türchen 8: Deko-Text");
+assert.ok(/s8: \{[^}]*marke: "🎄 Deko"/.test(app) && app.includes('${P.marke || P.sym + " Süßigkeit"}'), "Türchen 8: Marke Deko statt Süßigkeit");
+console.log("advent-kugel-deko: ok");
