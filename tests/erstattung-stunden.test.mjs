@@ -119,7 +119,7 @@ assert.match(erl, /const zurueck = status === "abgelehnt" \? await ersStundenZur
 assert.match(erl, /wieder aus deinem Stundenkonto genommen/, "Mitglied erfährt es");
 assert.match(server, /stunden: await ersStundenAngebot\(ich\), taetigkeiten: SH\.taetigkeiten/, "Formular bekommt das Angebot");
 assert.match(server, /zeit_stand: zeitStand\(a\.id\)/, "„Meine Anträge“ zeigt den Stand der Zeit");
-assert.match(server, /const ev = await shEinsatzPruefen\(evId, datum\);/, "Twinkey-Meldung nutzt dieselbe Einsatzprüfung");
+assert.match(server, /const ev = (?:ohneOrt \? .*? : )?await shEinsatzPruefen\(evId, datum\);/, "Twinkey-Meldung nutzt dieselbe Einsatzprüfung");
 assert.match(server, /ev\.termin_status === "FEST" && ev\.wiederkehrend !== "laufend"/, "ständiger Einsatz ohne Datumsgrenze");
 assert.match(server, /status: "gemeldet", verspaetet, source: "club_app"/, "Twinkey-Weg unverändert: gemeldet, Planer bestätigt");
 
