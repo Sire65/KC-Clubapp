@@ -2,6 +2,14 @@
 
 ## 3.69.0 – 2026-11-30 – Bündel: 🎄 Adventskalender neutral + 📣 Einladung an alle · 🔁 Start-Meldungen nachholen · 📅 Gemeinsame Karte „offen bis“ · 🎂 Geburtstags-Vorschlag · App + Server 3.69.0
 
+### 🎂 Geburtstags-Vorschlag: „… hat bald Geburtstag – gemeinsame Karte starten?“ (KC-CLUB-GEB-VORSCHLAG) · nur Admin
+Hansi 30.11.: „Baue automatisch ein, dass die Club-App selber 3 Wochen vor einem Geburtstag den Vorschlag an mich macht: Klaus hat am x Geburtstag. Möchtest du eine Karte starten?“
+- Beim Start (wenn die Startseite frei ist; sonst beim Zurückkommen): „🎂 Klaus hat am Donnerstag, 17. Dezember Geburtstag – in 17 Tagen. Möchtest du eine gemeinsame Karte starten?“
+  mit **👥 Ja, Karte starten** (öffnet die Geburtstagskarte; „offen bis“ schlägt KC-CLUB-GK-BIS schon 1 Tag vor dem Geburtstag vor) · **⏰ Später** (morgen wieder) · **Nein, danke**.
+- Für Geburtstage in 2 bis 21 Tagen; je Start höchstens eine Frage, der nächste Geburtstag zuerst. Nicht, wenn schon eine gemeinsame Karte für die Person läuft
+  (ist das nicht feststellbar, wird nicht gefragt). Nur Mitglieder, die ihren Geburtstag freigegeben haben – andere kennt die App nicht.
+- Gemerkt in der Einstellung `geb_vorschlag` (geräteübergreifend, vom Server geprüft). Nur für den Admin, keine Datenbank-Änderung. Test `tests/geb-vorschlag.test.mjs` (CI).
+
 ### 🎄 Adventskalender: Laufband neutral · 📣 Einladung an alle mit Push und E-Mail (KC-CLUB-ADVENT-NEUTRAL · KC-CLUB-ADVENT-EINLADUNG) · App + Server 3.69.0
 Hansi 30.11.: „Ja, Meldung neutral. Nur ein Türchen wartet heute auf dich. Um alle in die Club-App zu locken, sollten alle eine Meldung Push und E-Mail bekommen:
 Hallo Klaus, schau doch mal in die Club-App. Ab dem ersten Dezember wartet jeden Tag ein Türchen darauf, von dir geöffnet zu werden. Liebe Grüße“ – Antworten: heute Abend,

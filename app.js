@@ -2466,6 +2466,56 @@ async function startHinweisPruefen() {
 // Kilometer eintragen möchte. Wenn ja, führe ihn direkt an die richtige Stelle.“): start_hinweis = { art: "danke", text, einsatz } (vom Admin gesetzt).
 // Einmal beim Start (wenn nichts anderes offen ist): Lob + Frage. „Ja“ öffnet Twinkey direkt bei „Sonderstunden melden“ für den Einsatz –
 // danach bietet Twinkey selbst „🚗 Fahrtkosten / Auslagen erfassen“ an. „Später“ fragt beim nächsten Start noch einmal.
+// ---------- 3.69.0 KC-CLUB-GEB-VORSCHLAG (Hansi 30.11.2026: „baue automatisch ein, dass die Club-App selber 3 Wochen vor einem Geburtstag den Vorschlag an
+// mich macht: Klaus hat am x Geburtstag. Möchtest du eine Karte starten?“) ----------
+// Nur für den Admin. Beim Start (wenn die Startseite frei ist): Mitglieder, deren Geburtstag in 2 bis 21 Tagen ist – nur wer den Geburtstag freigegeben hat
+// (sonst kennt die App ihn nicht), nicht ich selbst, keiner mit schon laufender gemeinsamer Karte. Je Start höchstens eine Frage (der nächste Geburtstag zuerst).
+// „👥 Ja, Karte starten“ öffnet die Geburtstagskarte; „offen bis“ schlägt der Start schon 1 Tag vor dem Geburtstag vor (KC-CLUB-GK-BIS).
+// „⏰ Später“ = morgen wieder, „Nein, danke“ = für diesen Geburtstag nicht mehr. Gemerkt in der Einstellung „geb_vorschlag“ (auch auf anderen Geräten).
+const GBV = { offen: false, versuche: 0, lauf: false, gefragt: false };
+function gbvTageBis(mmdd, heute = heuteIso()) {
+  const j = +heute.slice(0, 4); let g = `${j}-${mmdd}`; if (g < heute) g = `${j + 1}-${mmdd}`;
+  return { datum: g, tage: Math.round((Date.parse(g + "T12:00:00") - Date.parse(heute + "T12:00:00")) / 86400000) };
+}
+function gbvKandidaten(mitglieder, merk, heute = heuteIso(), ich = ICH?.person_id) {
+  return (mitglieder || []).filter((m) => m.person_id !== ich && /^\d{2}-\d{2}$/.test(String(m.geburtstag || "")))
+    .map((m) => ({ m, ...gbvTageBis(m.geburtstag, heute) })).filter((x) => x.tage >= 2 && x.tage <= 21)
+    .filter((x) => { const z = String(merk?.[x.datum]?.[x.m.person_id] || ""); return !(z === "nein" || (z.startsWith("spaeter:") && z.slice(8) >= heute)); }) // „spaeter:<Tag>“ = an diesem Tag schon gefragt
+    .sort((a, b) => a.tage - b.tage);
+}
+async function gbvMerken(datum, pid, wert) {
+  const alt = INIT?.einstellungen?.geb_vorschlag || {}, neu = { ...alt, [datum]: { ...(alt[datum] || {}), [pid]: wert } };
+  for (const k of Object.keys(neu)) if (k < heuteIso()) delete neu[k]; // vergangene Geburtstage vergessen
+  try { await einstSpeichern("geb_vorschlag", neu); if (INIT) INIT.einstellungen = { ...(INIT.einstellungen || {}), geb_vorschlag: neu }; } catch (e) { console.warn("geb_vorschlag", e); }
+}
+async function gbVorschlagPruefen() {
+  if (!ICH?.admin || GBV.lauf || GBV.gefragt) return;
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { GBV.offen = true; if (++GBV.versuche < 100) setTimeout(gbVorschlagPruefen, 3000); return; }
+  GBV.offen = false; GBV.lauf = true;
+  try {
+    if (!MITGLIEDER) await mitgliederHolen();
+    const kand = gbvKandidaten(MITGLIEDER, INIT?.einstellungen?.geb_vorschlag); if (!kand.length) return;
+    let laufend = []; try { laufend = ((await api("gk_gemeinsam_liste"))?.karten || []).map((k) => k.fuer); } catch { return; } // unbekannt → lieber nicht fragen
+    const x = kand.find((k) => !laufend.includes(k.m.person_id)); if (!x) return;
+    if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { GBV.offen = true; return; }
+    GBV.gefragt = true;
+    const vn = x.m.vorname || String(x.m.name || "").split(" ")[0], pid = x.m.person_id;
+    const tag = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" }).format(new Date(x.datum + "T12:00:00"));
+    const wahl = await new Promise((fertig) => {
+      let f; const zu = (w) => { f?.remove(); fertig(w); };
+      f = dlgOeffnen(`<h3 class="dlg-kopf">🎂 ${esc(vn)} hat bald Geburtstag</h3>
+        <p class="dlg-text"><b>${esc(vn)} hat am ${esc(tag)} Geburtstag</b> – in ${x.tage} Tagen.</p>
+        <p class="dlg-text">Möchtest du eine <b>gemeinsame Karte</b> starten? Alle anderen können dann mit Name und Gesicht unterschreiben, ${esc(vn)} sieht davon nichts.</p>
+        <div class="dlg-knoepfe sh-knoepfe"><button class="knopf haupt" data-w="ja">👥 Ja, Karte starten</button><button class="knopf" data-w="spaeter">⏰ Später</button><button class="knopf" data-w="nein">Nein, danke</button></div>`, () => zu("spaeter"));
+      f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => zu(b.dataset.w)));
+    });
+    if (wahl === "nein") { await gbvMerken(x.datum, pid, "nein"); return melde(`🎂 Gut – für ${vn}s Geburtstag frage ich nicht mehr.`); }
+    if (wahl === "spaeter") { await gbvMerken(x.datum, pid, "spaeter:" + heuteIso()); return melde("⏰ Gut – ich frage morgen noch einmal."); }
+    await kartenBaukasten(pid, "geburtstag");
+    setTimeout(() => { const k = $("gkGemeinsam"); if (!k) return; k.scrollIntoView({ behavior: "smooth", block: "center" }); k.classList.add("hervor"); setTimeout(() => k.classList.remove("hervor"), 2600); }, 700);
+    melde("🎂 Spruch wählen, dann „👥 Als gemeinsame Karte starten“ – „offen bis“ ist schon 1 Tag vor dem Geburtstag vorgeschlagen.");
+  } catch (e) { console.warn("Geburtstags-Vorschlag", e); } finally { GBV.lauf = false; }
+}
 async function dankeHinweis(h) {
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { SH_START.offen = true; if (++SH_START.versuche < 100) setTimeout(() => dankeHinweis(h), 3000); return; } // bis 5 Min. warten (Tipp des Tages o. Ä. zuerst)
   SH_START.offen = false;
@@ -19215,7 +19265,7 @@ async function neuLadenRoh(vonHand) {
     if (!ONL.timer) nachUpdatePruefen(begruesst);
     if (!ONL.timer) { onlinePing(); onlineTakt(); pushAktivPruefen(); herzStarten(); const a = /#anklopfen=([0-9a-f-]{36})/.exec(START_HASH || ""); if (a) anklopfenAusLink(a[1]); const c = /#anruf=([0-9a-f-]{36})/.exec(START_HASH || ""); if (c) { ONL.erledigt.add("r" + c[1]); anrufEingehend(c[1]); } }
     if (!PW.startGeprueft) { PW.startGeprueft = true; pwStart(begruesst); }
-    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
+    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
     if (!begruesst) ustPruefen(); // KC-CLUB-UNTERSTUETZUNG (2.85.0): einmal fragen, wie viel Hilfe gewünscht ist
     designUebernehmen(INIT.einstellungen?.design); infoFelderAktualisieren(); infoStartUebernehmen(INIT.einstellungen?.infofeld); ansichtInfo();
     VB.wartung = INIT.wartung || null; VB.server = INIT.server || null; vbCommSetzen(INIT.communicator || null);
@@ -19609,6 +19659,7 @@ function zeige(v, ausHistorie) {
   if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {}
   // 3.69.0 KC-CLUB-START-NACHHOLEN (Hansi 29.11.: „Ja bauen“): Start-Hinweis (ungelesen/Dank) und Film-Hinweis, die auf die Startseite gewartet haben,
   // kommen beim Zurückkommen auf die Startseite – nicht erst beim nächsten App-Start (vorher nach 1 bzw. 5 Min. aufgegeben)
+  if (v === "start") try { if (GBV.offen) { GBV.offen = false; GBV.versuche = 0; setTimeout(gbVorschlagPruefen, 5000); } } catch {} // 3.69.0 KC-CLUB-GEB-VORSCHLAG: wartet ebenfalls auf die Startseite
   if (v === "start") try { if (SH_START.offen) { SH_START.offen = false; SH_START.versuche = 0; setTimeout(startHinweisPruefen, 2000); } if (FILM_START.offen) { FILM_START.offen = false; FILM_START.versuche = 0; setTimeout(filmHinweisPruefen, 3500); } } catch {} // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
   // KC-CLUB-ZURUECK: jede Ansicht bekommt einen Verlaufseintrag, damit „Zurück“ eine Ansicht zurückgeht statt die App zu schließen
   const hash = v === "start" || v === "chat" ? "" : v === "protokoll" ? "#protokoll=" + prId : v === "aktion" ? "#aktion=" + aktionId : v === "mitglied" ? "#mitglied=" + mitgliedId : v === "dokansicht" ? "#dokument=" + encodeURIComponent(DOKA.id) : "#" + v;

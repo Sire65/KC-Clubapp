@@ -2663,6 +2663,10 @@ const EINSTELLUNGEN: Record<string, (w: any) => unknown> = {
   // KC-CLUB-EINWEISUNG (2.4.0): Erklärkarte beim ersten Öffnen eines Bereichs – an/aus (Standard an) + welche schon gesehen
   // KC-CLUB-RUNDGANG-HINWEIS (2.243.0, Wunsch Hansi): Startseiten-Hinweis auf den Rundgang – erledigt (angesehen/„Nein, danke“) seit wann
   // KC-CLUB-START-HINWEIS (2.267.0, Wunsch Hansi): einmaliger Hinweis beim nächsten Start (vom Admin gesetzt); das Mitglied setzt nur „erledigt“
+  // 3.69.0 KC-CLUB-GEB-VORSCHLAG: Admin-Frage „… hat bald Geburtstag – gemeinsame Karte starten?“ – je Geburtstag (Datum) und Person „nein“ oder
+  // „spaeter:<Tag>“; nur Datum, Kennung und diese zwei Werte, höchstens 40 Tage × 100 Personen
+  geb_vorschlag: (w) => Object.fromEntries(Object.entries(w && typeof w === "object" && !Array.isArray(w) ? w : {}).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && v && typeof v === "object" && !Array.isArray(v)).slice(0, 40)
+    .map(([d, v]) => [d, Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([pid, x]) => /^[A-Za-z0-9_-]{2,60}$/.test(pid) && (x === "nein" || /^spaeter:\d{4}-\d{2}-\d{2}$/.test(String(x)))).slice(0, 100))])),
   start_hinweis: (w) => ({ art: ["ungelesen"].includes(String(w?.art)) ? String(w.art) : null, erledigt: w?.erledigt && !isNaN(Date.parse(String(w.erledigt))) ? new Date(String(w.erledigt)).toISOString() : null }),
   // KC-CLUB-VIDEO-GESEHEN (2.266.0, Wunsch Hansi): je Erklär-Video, wie oft bis zum Ende angesehen und wann zuletzt – nur Zahlen, höchstens 80 Videos
   videos: (w) => Object.fromEntries(Object.entries(w && typeof w === "object" && !Array.isArray(w) ? w : {}).filter(([id]) => /^[a-z]{2,24}$/.test(id)).slice(0, 80)
