@@ -1,5 +1,17 @@
 # Änderungen
 
+## 3.77.0 – 2026-11-30 – 📲 Weiteres Gerät für ein Mitglied freischalten (KC-CLUB-ZUGANG-GERAET) · Server 3.77.0
+Wunsch Hansi 30.11.2026: „Ich komme nicht an Dieters Handy, will die App aber auf sein Tablet bringen – der Admin soll unter Umständen ein weiteres Gerät freischalten können. Im Moment ist das zu kompliziert.“
+Bisher gab es nur zwei Wege, und beide hatten einen Haken: ein ganz neuer Link (🔗) meldet alle alten Geräte ab (das Handy geht aus), und der 6-stellige Code lässt sich nur auf einem schon angemeldeten Gerät erzeugen.
+- **Neu:** Ein Mitglied darf jetzt **mehrere Geräte-Zugänge** haben. Als Admin schaltest du in der Mitgliederliste beim Namen über **📲** ein weiteres Gerät frei – **die anderen Geräte (z. B. das Handy) bleiben angemeldet.**
+  - **🔢 Code anzeigen:** ohne Zugriff auf das Handy des Mitglieds; den Code tippst du am neuen Gerät bei „🔢 Mit Code anmelden“ ein (gilt 15 Minuten, nur einmal).
+  - **📧 Zusatz-Link an mich mailen:** kommt an deine Adresse (klar beschriftet, nicht dein eigener Link), zum Öffnen auf dem Gerät des Mitglieds.
+- Wie bisher liegt nur der SHA-256-Fingerabdruck des Schlüssels in der Datenbank, **nie der Schlüssel selbst** (KC-CLUB-ZUGANG). Jeder Geräte-Zugang ist ein eigener Token.
+- **Sicherheit/Rückzug:** Ein ganz neuer Link (🔗 `link_erzeugen`), „Zugang abschalten“ (Admin) und „nur dieses Gerät behalten“ (`andere_geraete_abmelden`) löschen die zusätzlichen Geräte-Zugänge der Person mit.
+- Der heiße Anmelde-Pfad (RPC `kc_club_anmeldung`) bleibt **unverändert**; der Geräte-Zugang wird nur additiv geprüft, wenn der Haupt-Zugang nicht greift. Präsenz/Online-Anzeige laufen weiter über den Haupt-Zugang der Person.
+- Neue Tabelle `kc_club_zugang_geraete` (RLS an, nur `service_role`, KC-SUPABASE-GRANTS). Migration `20261130_kc_club_zugang_geraete.sql`.
+- Test: `tests/geraet-freischalten.test.mjs` (neu). Rückweg: App/Server 3.76.0, `drop table public.kc_club_zugang_geraete;`.
+
 ## 3.76.0 – 2026-11-30 – 📎 Bilder und Dateien jetzt auch in der Sammel-E-Mail (KC-CLUB-SAMMELMAIL-ANHANG) · Server 3.76.0
 Wunsch Hansi 30.11.2026 nach dem Wichtel-Bild („ist dort das Bild drin?“ – nein, nur „📎 Anlage – in der App“; „ja bauen, das Bild in der E-Mail mitschicken“).
 - Die Sammel-E-Mail hängt die Fotos und Dateien der gesammelten Nachrichten jetzt **direkt an** – wie die Einzel-Mail. Im Text steht „📎 Im Anhang dieser Mail: …“.
