@@ -4843,6 +4843,9 @@ async function anmeldenDb(hash: string, version: string | null, ua = "", req?: R
     ({ data: a, error } = await db.rpc("kc_club_anmeldung", { p_hash: hash, p_version: version }));
     if (error) throw new Fehler("Anmeldung gerade nicht möglich – bitte gleich noch einmal versuchen.", 503);
   }
+  // KC-CLUB-ZUGANG-GERAET (3.77.0): zusätzliches, vom Admin freigeschaltetes Gerät (eigener Token; andere Geräte bleiben an).
+  // Additiv: nur geprüft, wenn der Haupt-Zugang nicht greift – der heiße Pfad (kc_club_anmeldung) bleibt für alle anderen unberührt.
+  if (!a) a = await zugangGeraetAnmelden(hash, version);
   if (!a) { if (req) fremdMerken(req, "unbekannt", hash); throw new Fehler("Kein Zugang – bitte den persönlichen Link neu öffnen.", 401, req ? { hilfe: await zugangHilfeInfo(hash, null) } : undefined); }
   const p = a.person, r = a.rollen;
   if (!p?.active) { if (req) fremdMerken(req, "gesperrt", hash, p?.person_id || null); throw new Fehler("Kein Zugang – bitte bei Hansi melden.", 401, req && p?.person_id ? { hilfe: await zugangHilfeInfo(hash, String(p.person_id)) } : undefined); }
@@ -4852,6 +4855,29 @@ async function anmeldenDb(hash: string, version: string | null, ua = "", req?: R
     try { (globalThis as any).EdgeRuntime?.waitUntil?.(lauf); } catch { /* ohne Hintergrund-Hilfe läuft es trotzdem an */ }
   }
   return zugangExtraAnwenden(ichAus(p, r));
+}
+// KC-CLUB-ZUGANG-GERAET (3.77.0): Anmeldung über einen zusätzlichen Geräte-Token (kc_club_zugang_geraete). Liefert dieselbe Form wie
+// kc_club_anmeldung ({ person, rollen, vorher }), damit der Rest von anmeldenDb unverändert weiterläuft. Präsenz („zuletzt gesehen“,
+// Online-Anzeige) wird – gedrosselt wie im RPC – am Haupt-Zugang der Person geführt; so bleiben alle Online-/Zuletzt-Abfragen gültig.
+async function zugangGeraetAnmelden(hash: string, version: string | null): Promise<any | null> {
+  if (!/^[0-9a-f]{64}$/.test(hash)) return null;
+  const { data: g } = await db.from("kc_club_zugang_geraete").select("person_id").eq("token_hash", hash).eq("aktiv", true).maybeSingle();
+  if (!g) return null;
+  const pid = g.person_id;
+  const [{ data: person }, { data: rollen }, { data: z }] = await Promise.all([
+    db.from("kc_core_people").select("person_id, display_name, given_name, preferred_name, active").eq("person_id", pid).maybeSingle(),
+    db.from("kc_club_rollen").select("*").eq("person_id", pid).maybeSingle(),
+    db.from("kc_club_zugang").select("zuletzt_gesehen, erstmals_gesehen, app_version").eq("person_id", pid).maybeSingle(),
+  ]);
+  if (!person) return null;
+  const vorher: string | null = z?.zuletzt_gesehen ?? null; // wie im RPC VOR dem Schreiben gelesen (Online-Push nach Pause)
+  const stale = !z?.zuletzt_gesehen || Date.parse(z.zuletzt_gesehen) < Date.now() - ZULETZT_TAKT_MS || !z.erstmals_gesehen
+    || (version != null && z.app_version !== version);
+  if (stale && z) db.from("kc_club_zugang").update({ zuletzt_gesehen: jetzt(), erstmals_gesehen: z.erstmals_gesehen ?? jetzt(), app_version: version ?? z.app_version })
+    .eq("person_id", pid).then(() => {}, () => {});
+  // eigene „zuletzt gesehen“ des Geräts (für die Admin-Übersicht), ebenfalls gedrosselt
+  db.from("kc_club_zugang_geraete").update({ zuletzt_gesehen: jetzt(), app_version: version ?? null }).eq("token_hash", hash).then(() => {}, () => {});
+  return { person, rollen, vorher };
 }
 // 3.49.0 KC-CLUB-ZUGANG-EINZELN: bei der Anmeldung (mit ihr gemerkt; rolle_setzen leert den Merker) die Einzel-Freischaltungen dazu
 async function zugangExtraAnwenden(ich: Ich): Promise<Ich> {
@@ -11663,7 +11689,9 @@ Köcheclub Werne`,
       if (!z) { await protokoll(null, "kurzcode_fehlversuch", { netz }); throw new Fehler("Der Code stimmt nicht oder ist abgelaufen. Bitte einen neuen Code anzeigen lassen.", 404); }
       await db.from("kc_club_kurzcodes").delete().eq("code_hash", z.code_hash); // nur einmal gültig
       const k = await kurzcodeEntschluesseln(z.schluessel_enc).catch(() => "");
-      const { data: zug } = k ? await db.from("kc_club_zugang").select("person_id").eq("person_id", z.person_id).eq("aktiv", true).eq("token_hash", await sha256(k)).maybeSingle() : { data: null };
+      let { data: zug } = k ? await db.from("kc_club_zugang").select("person_id").eq("person_id", z.person_id).eq("aktiv", true).eq("token_hash", await sha256(k)).maybeSingle() : { data: null };
+      // KC-CLUB-ZUGANG-GERAET (3.77.0): ein vom Admin freigeschalteter Geräte-Code gehört zu einem eigenen Geräte-Token (nicht dem Haupt-Link)
+      if (!zug && k) ({ data: zug } = await db.from("kc_club_zugang_geraete").select("person_id").eq("person_id", z.person_id).eq("aktiv", true).eq("token_hash", await sha256(k)).maybeSingle());
       if (!zug) { await protokoll(z.person_id, "kurzcode_veraltet", {}); throw new Fehler("Dieser Code gehört zu einem älteren Link. Bitte den neuesten Link öffnen und dort einen neuen Code anzeigen lassen.", 409); }
       await protokoll(z.person_id, "kurzcode_eingeloest", {});
       return json({ ok: true, k });
@@ -18314,6 +18342,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (error) throw new Fehler("Der Link konnte nicht abgeschaltet werden.", 503);
         if (!neu?.length) throw new Fehler("Dieser Link ist schon abgeschaltet.", 409);
         anmeldungenVergessen(); await rtNeu(pid); // sofort ungültig (Trigger merkt den alten Hash für „alter Link von …“ bei Fremdzugriffen)
+        await db.from("kc_club_zugang_geraete").delete().eq("person_id", pid); // KC-CLUB-ZUGANG-GERAET (3.77.0): auch zusätzliche Geräte abschalten
         await protokoll(ich.person_id, "zugang_abgeschaltet", { fuer: pid, grund: txt(p.grund, 80) || null });
         return json({ ok: true });
       }
@@ -23994,6 +24023,7 @@ Köcheclub-App`,
         if (ze || !z?.length) throw new Fehler("Das hat gerade nicht geklappt – bitte gleich noch einmal versuchen.", 500);
         anmeldungenVergessen(); await rtNeu(ich.person_id); // 2.426.0: abgemeldete Geräte hören auf der direkten Leitung nichts mehr mit
         await db.from("kc_club_kurzcodes").delete().eq("person_id", ich.person_id);
+        await db.from("kc_club_zugang_geraete").delete().eq("person_id", ich.person_id); // KC-CLUB-ZUGANG-GERAET (3.77.0): „nur dieses Gerät behalten“ meldet auch zusätzliche Geräte ab (dieses Gerät trägt danach den neuen Haupt-Token)
         let q = db.from("kc_member_push_subscriptions").update({ active: false, updated_at: jetzt() }).eq("person_id", ich.person_id).eq("active", true);
         if (endpunkt) q = q.neq("endpoint", endpunkt);
         const { data: pw } = await q.select("id");
@@ -24175,8 +24205,57 @@ Köcheclub-App`,
         const { error: zf } = await db.from("kc_club_zugang").upsert({ person_id: pid, token_hash: await sha256(token), aktiv: true, erstellt_am: jetzt(), erstellt_von: ich.person_id, neu_token_hash: null, neu_bis: null });
         if (zf) throw new Fehler("Der Link konnte nicht gespeichert werden – bitte gleich noch einmal versuchen.", 500); // 2.1.1
         anmeldungenVergessen(); await rtNeu(pid); // KC-CLUB-ANMELDECACHE: alter Link sofort ungültig (2.6.1: stand vorher versehentlich im Kommentar); 2.426.0: direkte Leitung neu
+        await db.from("kc_club_zugang_geraete").delete().eq("person_id", pid); // KC-CLUB-ZUGANG-GERAET (3.77.0): ganz neuer Link → auch zusätzliche Geräte abmelden
         await protokoll(ich.person_id, "link_erzeugt", { fuer: pid });
         return json({ ok: true, link: `${APP_URL}?k=${token}` });
+      }
+      // ----- KC-CLUB-ZUGANG-GERAET (3.77.0, Wunsch Hansi 30.11.2026): Admin schaltet ein WEITERES Gerät eines Mitglieds frei, ohne
+      // dessen Handy/andere Geräte abzumelden. Zwei Wege (der Admin wählt): 6-stelliger Code zum Eintippen am neuen Gerät, oder ein
+      // Zusatz-Link an die EIGENE Adresse zum Öffnen auf dem Gerät des Mitglieds. Beide legen einen eigenen Geräte-Token an; der
+      // bisherige Link bleibt gültig. Wie sonst liegt nur der Fingerabdruck in der Datenbank, nie der Schlüssel selbst. -----
+      case "admin_geraet_code": {
+        nurAdmin(ich);
+        const pid = String(p.person_id || "");
+        const { data: pe } = await db.from("kc_core_people").select("person_id,active,display_name").eq("person_id", pid).maybeSingle();
+        if (!pe?.active) throw new Fehler("Mitglied nicht gefunden.", 404);
+        const token = zufall();
+        const { error: ge } = await db.from("kc_club_zugang_geraete").insert({ token_hash: await sha256(token), person_id: pid, aktiv: true, erstellt_von: ich.person_id });
+        if (ge) throw new Fehler("Der Zugang konnte nicht angelegt werden – bitte gleich noch einmal versuchen.", 500);
+        // genau einen offenen Code je Person; Abgelaufenes weg (wie bei kurzcode_erzeugen)
+        await db.from("kc_club_kurzcodes").delete().or(`person_id.eq.${JSON.stringify(pid)},gueltig_bis.lt.${jetzt()}`);
+        let code = "", chash = "";
+        for (let i = 0; i < 5; i++) {
+          const z = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000; code = String(z).padStart(6, "0"); chash = await kurzcodeHash(code);
+          const { data: da } = await db.from("kc_club_kurzcodes").select("code_hash").eq("code_hash", chash).maybeSingle(); if (!da) break;
+        }
+        const bis = new Date(Date.now() + KURZCODE_MIN * 60000).toISOString();
+        const { error } = await db.from("kc_club_kurzcodes").insert({ code_hash: chash, person_id: pid, schluessel_enc: await kurzcodeVerschluesseln(token), gueltig_bis: bis });
+        if (error) { await db.from("kc_club_zugang_geraete").delete().eq("token_hash", await sha256(token)); throw new Fehler("Der Code konnte nicht erzeugt werden – bitte gleich noch einmal.", 500); }
+        await protokoll(ich.person_id, "admin_geraet_code", { fuer: pid }); // ohne Code
+        return json({ ok: true, code, bis, minuten: KURZCODE_MIN, name: pe.display_name || pid });
+      }
+      case "admin_geraet_link": {
+        nurAdmin(ich);
+        const pid = String(p.person_id || "");
+        const { data: pe } = await db.from("kc_core_people").select("person_id,active,display_name").eq("person_id", pid).maybeSingle();
+        if (!pe?.active) throw new Fehler("Mitglied nicht gefunden.", 404);
+        const { data: me } = await db.from("kc_core_people").select("email").eq("person_id", ich.person_id).maybeSingle();
+        if (!me?.email) throw new Fehler("Für dich ist keine E-Mail-Adresse hinterlegt – bitte Hansi Bescheid geben.", 409);
+        const { count } = await db.from("kc_club_protokoll").select("id", { count: "exact", head: true }).eq("person_id", ich.person_id).eq("aktion", "admin_geraet_link").gte("zeit", new Date(Date.now() - 3600000).toISOString());
+        if ((count ?? 0) >= 10) throw new Fehler("Gerade wurden schon viele Zusatz-Links verschickt – bitte später noch einmal.", 429);
+        const token = zufall();
+        const { error: ge } = await db.from("kc_club_zugang_geraete").insert({ token_hash: await sha256(token), person_id: pid, aktiv: true, erstellt_von: ich.person_id });
+        if (ge) throw new Fehler("Der Zugang konnte nicht angelegt werden – bitte gleich noch einmal versuchen.", 500);
+        const name = pe.display_name || pid, link = `${APP_URL}?k=${token}`;
+        const versand = await routerSenden("club_nachricht_mail", [ich.person_id], {
+          titel: `📲 Zusatz-Gerät für ${name}`, kurz: `Weiteres Gerät für ${name} einrichten – andere Geräte bleiben an.`,
+          betreff: `Köcheclub Werne – Zusatz-Gerät für ${name} (NICHT dein eigener Link)`,
+          text: `Hallo ${ich.vorname},\n\ndas ist ein Zusatz-Link, um ein WEITERES Gerät für ${name} einzurichten – nicht dein eigener Link:\n\n${link}\n\nÖffne ihn nur auf dem Gerät von ${name} (z. B. Tablet). Wer ihn öffnet, ist in der App als ${name} angemeldet.\nDie anderen Geräte von ${name} (z. B. das Handy) bleiben angemeldet. Danach diese Mail am besten löschen.\n\nViele Grüße\nKöcheclub-App`,
+          url: link,
+        }, `club-geraet-link:${pid}:${Date.now()}`);
+        await db.rpc("kc_club_zugangslinks_schwaerzen").then(() => {}, () => {}); // KC-CLUB-LINKSCHUTZ
+        await protokoll(ich.person_id, "admin_geraet_link", { fuer: pid, versand });
+        return json({ ok: (versand.gesendet ?? 0) > 0, versand, name });
       }
       // ----- 2.431.0 KC-CLUB-ELTERN: Eltern-Handy (nur Admin/Clubleitung trägt ein; das Kind sieht, wer was bekommt) -----
       case "eltern_liste": {

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.76.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.77.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -8803,7 +8803,7 @@ async function zugangAnfordern() {
 const WARTEN_STILL = new Set(["nutzung_melden", "spur_melden", "standort_update", "standort_liste", "terminanfragen_liste", "init", "online", "anruf_status", "anruf_wege", "diagnose", "unterhaltung", "unterhaltungen", "einstellung_setzen", "pinnwand", "kalender", "terminumfragen_liste", "communicator_status", "ping", "anruf_ende", "protokoll_speichern", "todo_erledigt", "todo_liste", "wetter", "fotos_neueste", "admin_lage", "tippen", "tippen_stand", "pinnwand_neu", "pinnwand_gesehen"]);
 const WARTEN_TEXT = { buero_mail_senden: "E-Mail wird gesendet …", anhaenge_laden: "Anhänge werden geladen …", standort_ort: "Standort wird bestimmt …", sos_ort: "Adresse wird gesucht …", standort_start: "Standort wird geteilt …", standort_ende: "Wird beendet …", terminanfrage_senden: "Anfrage wird gesendet …", terminanfrage_antwort: "Antwort wird gemeldet …", terminanfrage_absagen: "Wird abgesagt …", nachricht_senden: "Nachricht wird gesendet …", gruppe_anlegen: "Gruppe wird angelegt …", gruppe_aendern: "Wird gespeichert …", treffen_speichern: "Termin wird gespeichert …",
   pinnwand_anheften: "Zettel wird angeheftet …", feedback_senden: "Feedback wird gesendet …", anklopfen: "Es wird angeklopft …", anruf_start: "Anruf wird aufgebaut …", anlage_hochladen: "Wird hochgeladen …", erstattung_senden: "Antrag wird gesendet …", km_satz_setzen: "Wird gespeichert …", todo_zuweisen: "Wird zugewiesen …",
-  link_erzeugen: "Link wird erzeugt …", todo_anlegen: "Wird eingetragen …", zugang_anfordern: "Mail wird gesendet …", foto_hochladen: "Foto wird hochgeladen …", test_an_mich: "Test wird gesendet …",
+  link_erzeugen: "Link wird erzeugt …", admin_geraet_code: "Code wird erzeugt …", admin_geraet_link: "Zusatz-Link wird gesendet …", todo_anlegen: "Wird eingetragen …", zugang_anfordern: "Mail wird gesendet …", foto_hochladen: "Foto wird hochgeladen …", test_an_mich: "Test wird gesendet …",
   init: "Wird aktualisiert …", wetter: "Wetter wird abgefragt …", admin_lage: "Server, Datenbank und Verbindungen werden geprüft …", kalender: "Termine werden geladen …",
   fotos_neueste: "Fotos werden geladen …", unterhaltungen: "Nachrichten werden geladen …", pinnwand: "Pinnwand wird geladen …", foto_ort: "Aufnahmeort wird ermittelt …", admin_spiegeln: "Spiegel wird angestoßen …",
   // Info-Karten (Kennung der Karte)
@@ -30294,9 +30294,9 @@ function mitgliederZeichnen() {
         <div class="hinweis" style="font-size:.85rem">${mgOn(m) ? '<b style="color:var(--textGruen)">● online</b> · ' : ""}${m.status || m.aktiv ? `<span class="stmarke st-${statusArt(m.status)}">${esc(m.status ? statusText(m.status) : "🟢 verfügbar")}</span>` : "⚪ noch nicht in der App"}${m.aktiv ? " · 📲 aktiv" : ""}${!mgOn(m) && m.zuletztDa ? ` · 🕒 ${esc(zuletztText(m.zuletztDa))}` : ""}</div>
         ${ICH.admin && (m.app || m.push || !m.mail || m.protokolle === false || m.unerreichbar || m.probe) ? `<div class="hinweis" style="font-size:.85rem">${[m.app && m.zuletzt ? "zuletzt " + zeitKurz(m.zuletzt) : m.app ? "Link verschickt" : "", m.push ? "🔔 Push" : "", m.unerreichbar ? "📵 nicht erreichbar – kein Push, keine Mail" : m.mail ? "" : "⚠️ keine Mail", m.protokolle === false ? "📄 ohne Protokolle" : "", m.probe ? "🧪 Probephase" : "", m.app && m.zuletzt ? (m.ansicht === "einfach" ? "🟢 einfache Ansicht" : m.ansicht === "erweitert" ? "🔧 erweiterte Ansicht" : "❔ Ansicht noch nicht gewählt") : ""].filter(Boolean).join(" · ")}</div>` : ""}</div>
       <div class="mg-akt${ICH.admin ? " mg-akt3" : ""}">${mgStern(m)}${mgKlopfKnopf(m)}${m.person_id !== ICH.person_id ? `<button class="knopf klein" title="Nachricht" onclick="direkt('${m.person_id}')">💬</button>${mgAnrufKnoepfe(m)}` : ""}
-      ${ICH.admin ? `<button class="knopf klein" title="App-Link" onclick="linkTeilen('${m.person_id}')">🔗</button><button class="knopf klein" title="Einrichtungskarte drucken" onclick="einrichtungskarte('${m.person_id}')">🖨️</button><button class="knopf klein" title="Amt & Rechte" onclick="rolleBearbeiten('${m.person_id}')">🎖️</button>` : ""}</div></div>`).join("")
+      ${ICH.admin ? `<button class="knopf klein" title="App-Link" onclick="linkTeilen('${m.person_id}')">🔗</button><button class="knopf klein" title="Weiteres Gerät freischalten (andere Geräte bleiben an)" onclick="geraetFreischalten('${m.person_id}')">📲</button><button class="knopf klein" title="Einrichtungskarte drucken" onclick="einrichtungskarte('${m.person_id}')">🖨️</button><button class="knopf klein" title="Amt & Rechte" onclick="rolleBearbeiten('${m.person_id}')">🎖️</button>` : ""}</div></div>`).join("")
       + '<p class="hinweis">Namen antippen für Details (Telefon, Adresse … sofern freigegeben).</p>'
-      + (ICH.admin ? '<p class="hinweis">🔗 = persönlichen App-Link erzeugen und per WhatsApp schicken (ein neuer Link macht den alten ungültig). 🎖️ = Amt und Rechte.</p>' : "");
+      + (ICH.admin ? '<p class="hinweis">🔗 = persönlichen App-Link erzeugen und per WhatsApp schicken (ein neuer Link macht den alten ungültig). 📲 = weiteres Gerät freischalten (Code oder Zusatz-Link, andere Geräte bleiben an). 🎖️ = Amt und Rechte.</p>' : "");
   } catch (e) { meldeFehler(e); }
 }
 // ---------- KC-CLUB-MG-KARTEI (2.185.0, Wunsch Hansi): Mitglieder als Rollkartei – „das Mitglied nach vorn drehen und alle Infos sehen“ ----------
@@ -36359,6 +36359,33 @@ function druckEinrichtungskarte(k) {
       <p style="margin:6mm 0 0;font-size:3.8mm;padding:3mm 4mm;background:#fbf0d6;border-radius:2mm">🔒 <b>Persönlich – bitte nicht weitergeben.</b> Der QR-Code ist dein Schlüssel zur App. Er gilt, bis ein neuer Link für dich erzeugt wird.</p>
       <p style="margin:3mm 0 0;font-size:3.8mm">❓ <b>Klappt etwas nicht?</b> Am Clubabend helfen wir gern – oder frag ${adminName()}.</p>` };
 }
+// KC-CLUB-ZUGANG-GERAET (3.77.0, Wunsch Hansi 30.11.2026): Admin schaltet ein WEITERES Gerät eines Mitglieds frei, ohne dessen Handy
+// oder andere Geräte abzumelden. Zwei Wege: 6-stelligen Code zum Eintippen am neuen Gerät anzeigen, oder einen Zusatz-Link an die
+// EIGENE Adresse mailen (zum Öffnen auf dem Gerät des Mitglieds). Für den Fall „ich komme nicht an das Handy des Mitglieds“.
+async function geraetFreischalten(pid) {
+  const m = MITGLIEDER.find((x) => x.person_id === pid); if (!m) return;
+  const name = esc(m.vorname || m.name);
+  const f = blattAuf("geraetBlatt", `<h3 style="margin-top:0">📲 Weiteres Gerät für ${esc(m.name)}</h3>
+    <p class="hinweis">Richtet ein zusätzliches Gerät (z. B. Tablet) ein. Die anderen Geräte von ${name} (z. B. das Handy) <b>bleiben angemeldet</b>. Wer das neue Gerät benutzt, ist in der App als ${name} angemeldet.</p>
+    <div class="dlg-knoepfe"><button class="knopf haupt" data-w="code">🔢 Code anzeigen (am Gerät eintippen)</button><button class="knopf" data-w="mail">📧 Zusatz-Link an mich mailen</button><button class="knopf" data-w="zu">Schließen</button></div>
+    <p class="hinweis" style="margin:6px 0 0;font-size:.85rem">🔢 ohne Zugriff aufs Handy von ${name}: Code am neuen Gerät bei „🔢 Mit Code anmelden“ eintippen. 📧 kommt an <b>deine</b> Adresse, zum Öffnen auf dem Gerät von ${name}.</p>`);
+  f.querySelector('[data-w="code"]').onclick = async () => { f.remove();
+    try {
+      const r = await api("admin_geraet_code", { person_id: pid }, { warten: true });
+      const schoen = esc(r.code.slice(0, 3) + " " + r.code.slice(3));
+      const g = blattAuf("geraetCodeBlatt", `<h3 style="margin-top:0">🔢 Code für ein weiteres Gerät von ${esc(m.name)}</h3>
+        <p style="margin:0 0 6px">Am neuen Gerät (z. B. Tablet) die Köcheclub-App öffnen – Adresse <b>${esc(APP_URL_CLUB.replace(/^https?:\/\//, ""))}</b> – und bei <b>„🔢 Mit Code anmelden“</b> eintippen:</p>
+        <div class="kc-code-gross">${schoen}</div>
+        <p class="hinweis" style="text-align:center">gilt ${r.minuten} Minuten · nur einmal · andere Geräte bleiben an</p>
+        <div class="knoepfe"><button class="knopf" data-neu="1">↻ Neuer Code</button><button class="knopf haupt" data-zu="1">Fertig</button></div>`);
+      g.querySelector("[data-neu]").onclick = () => { g.remove(); geraetFreischalten(pid); };
+      g.querySelector("[data-zu]").onclick = () => g.remove();
+    } catch (e) { meldeFehler(e); } };
+  f.querySelector('[data-w="mail"]').onclick = async () => { f.remove();
+    try { const r = await api("admin_geraet_link", { person_id: pid }, { warten: true }); melde(r.ok ? `📧 Zusatz-Link für ${m.vorname || m.name} ist an dich unterwegs – Betreff „Zusatz-Gerät für ${m.name}“` : "Die Mail konnte gerade nicht verschickt werden – bitte gleich noch einmal.", !r.ok); }
+    catch (e) { meldeFehler(e); } };
+  f.querySelector('[data-w="zu"]').onclick = () => f.remove();
+}
 async function linkTeilen(pid) {
   const m = MITGLIEDER.find((x) => x.person_id === pid);
   if (m.app && !(await frage(`${m.name} hat schon einen Link. Neuen erzeugen? Der alte funktioniert dann auf allen Geräten nicht mehr (richtig bei verlorenem Handy).`))) return;
@@ -39113,6 +39140,7 @@ const SPUR_WAS = { schlaf_ein: "💤 App eingeschlafen (Schlafmodus)", glueckske
 // (Fenster-ID, Hilfe-ID, Video-/Film-ID) – erst der Admin-Bildschirm übersetzt sie in Namen (spurMitName). Übersicht je Mitglied: spurUebersicht().
 // Registry FENSTER_NAMEN: Fenster-ID → Name in den Wegen. Fehlt ein Name, steht dort „🪟 Fenster: „ID““ – tests/spur-voll.test.mjs meldet fehlende Namen.
 const FENSTER_NAMEN = {
+  geraetBlatt: "📲 Weiteres Gerät freischalten", geraetCodeBlatt: "🔢 Code für ein weiteres Gerät", // KC-CLUB-ZUGANG-GERAET (3.77.0)
   fsBlatt: "🚗 Fahrten & Abrechnung", fsLeitBlatt: "🚗 Fahrtkosten – Clubleitung", // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL
   skBlatt: "⏱️ Mein Stundenkonto", // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0)
   aqBlatt: "🔳 QR-Codes (Admin)", aqGrossBlatt: "🔳 QR-Code groß", // 3.13.0 KC-CLUB-ADMIN-QR
