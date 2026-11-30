@@ -1,5 +1,26 @@
 # Änderungen
 
+## 3.81.0 – 2026-11-30 – ➕ Sonderstunden ohne angelegten Einsatz melden (KC-CLUB-SONDERSTUNDEN-OHNE-EINSATZ) · App + Server 3.81.0
+Wunsch Hansi 30.11.2026: „Es wäre gut, wenn man Stunden eintragen kann und nicht immer erst als Sondereinsatz in dp2 freigeben.“
+Bisher ging „Sonderstunden melden“ nur auf einen vom Planer in DP2 angelegten Sondereinsatz – für spontane Arbeiten (Hütte streichen, Elektro/EDV an der Bude, Vorbereitung) musste jedes Mal erst einer angelegt werden.
+- **Neu in Twinkey** (📝 Dienstwunsch → „Sonderstunden melden“): unter den Einsätzen die Wahl **„➕ Ohne Einsatz: Hütte / Stand / Zu Hause / Einkauf / Transport / Sonstiges“**
+  (Auswahl statt Freitext, austauschbare Liste). Danach alles wie gewohnt: Tag (nicht in der Zukunft, Meldefrist 3 Tage – später = „verspätet“), Zeit von–bis, Pause, Fahrt,
+  Tätigkeit, wer dabei war, Bemerkung.
+- Gespeichert als **normale Sonderstunden-Meldung** (`kc_dp_hour_reports`, Status „gemeldet“) mit fester Kennung `KC-OHNE-…` statt Einsatz-Kennung und Titel
+  **„➕ Ohne Einsatz: <Ort>“** – so ist sie beim Planer in DP2s bestehender Bestätigungsliste erkennbar. Gutschrift erst nach Bestätigung, Ablehnen mit Grund wie bisher.
+- `dp2/` bleibt unverändert (Nachweis `dp2/QUELLE.json`): neuer Club-Baustein `dp2-club/ohne-einsatz.js` (lädt vor `start.js`) ergänzt nur die Meldeliste,
+  das Nachschlagen und das Melden; die Zusage-Liste („Bei einem Sondereinsatz helfen“) bleibt ohne diese Einträge. „Fahrtkosten / Auslagen erfassen“ danach geht ohne Einsatz-Kennung.
+- Club-Server (`sonderstundenMelden`): Kennungen `SH_OHNE_EINSATZ` überspringen nur die Einsatz-Prüfung; Tag, Frist, Zeiten, Personen, Doppelschutz wie bisher. Protokoll mit `ohneEinsatz: true`.
+- **Keine Datenbank-Änderung nötig** (geprüft: `special_event_id` ist Text 1–80 Zeichen ohne Fremdschlüssel; `kc_dp_hour_reports_pending` liest ohne Verknüpfung zu den Einsätzen).
+- Hilfe: neues Hilfethema „Sonderstunden ohne angelegten Einsatz melden“, Frage in der Schnellhilfe, Hinweis auf der Karte „★ Sonderstunden“.
+- Test `tests/sonderstunden-ohne-einsatz.test.mjs` (neu). Rückweg: App/Server 3.80.0 (bereits gemeldete KC-OHNE-Zeilen bleiben gültig und bestätigbar).
+
+## 3.80.0 – 2026-11-30 – ★ Sonderstunden: Twinkey zeigt die Sondereinsätze wieder (KC-CLUB-SONDER-LADEN-FIX) · Server 3.80.0
+Hansi 30.11. (Bildschirmfoto Twinkey „Zurzeit gibt es keine Sondereinsätze“, obwohl fünf veröffentlicht sind):
+- **Ursache:** `sonderstundenLaden` fragte `kc_dp_special_events.version` ab – diese Spalte gibt es nicht (die Version steht im `payload`).
+  Die ganze Abfrage brach ab, der Server lieferte eine leere Liste; Sonderstunden melden war für alle nicht möglich.
+- **Korrektur an der Quelle:** Abfrage liest `version:payload->version`. Keine Datenbankänderung, sonst unverändert.
+
 ## 3.79.0 – 2026-11-30 – 🪧 Schilder-Druckerei: alle Vorlagen im Club-CD (KC-CLUB-SCHILDER-ALLE-CD) · nur App
 Hansi 30.11. (Bildschirmfoto der Vorlagen): „baue die Listen um, damit sie alle im Corporate Design vom Köcheclub sind mit Logo, Überschrift, Farbe“ –
 Konzept und Vorschaubilder aller Schilder abgestimmt, dann „Ja, in App umsetzen“.

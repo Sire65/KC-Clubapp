@@ -3,7 +3,7 @@
 // start.js dort, wo DP2 twinkey-test-boot.js lädt. Die Seite hat <base href="dp2/">: Pfade sind relativ zu dp2/.
 (function () {
   "use strict";
-  const API = "https://ptblnpiroqftcvlsrhac.supabase.co/functions/v1/kc-club", APP_VERSION = "3.79.0";
+  const API = "https://ptblnpiroqftcvlsrhac.supabase.co/functions/v1/kc-club", APP_VERSION = "3.81.0";
   const laden = document.getElementById("dwLaden");
   // CSP ohne Inline-Skripte: Knopf per addEventListener
   const zurueck = () => (parent !== window ? parent.postMessage("dienstwunsch-zu", location.origin) : history.back());
@@ -45,6 +45,7 @@
       const js = quelle.reihenfolge.filter((f) => f.endsWith(".js"));
       const reihe = [];
       for (const f of js) {
+        if (f === "src/ui/original-brand.js") reihe.push("../dp2-club/ohne-einsatz.js?v=" + APP_VERSION); // 3.81.0 KC-CLUB-SONDERSTUNDEN-OHNE-EINSATZ: nach allen DP2-Kernen und Twinkey
         if (f === "src/ui/original-brand.js") reihe.push("../dp2-club/start.js?v=" + APP_VERSION); // DP2: twinkey-test-boot.js steht vor original-brand.js
         reihe.push(f + v);
         if (f === "src/core/model.js") reihe.push("../dp2-club/daten.js?v=" + APP_VERSION);   // DP2: twinkey-test-data.js direkt nach model.js

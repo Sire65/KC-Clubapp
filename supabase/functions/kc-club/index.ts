@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.76.0";
+const SERVER_VERSION = "3.81.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -24795,6 +24795,10 @@ const shZeile = (r: any) => ({ id: r.id, sammel_id: r.sammel_id, event_id: r.eve
   special_event_title: r.special_event_title, person_id: r.person_id, gemeldet_von: r.gemeldet_von, work_date: r.work_date,
   start_h: Number(r.start_h), end_h: Number(r.end_h), break_minutes: r.break_minutes, taetigkeit: r.taetigkeit, bemerkung: r.bemerkung,
   status: r.status, verspaetet: r.verspaetet, gemeldet_am: r.gemeldet_am, ablehngrund: r.ablehngrund, version: r.version });
+// KC-CLUB-SONDERSTUNDEN-OHNE-EINSATZ (3.81.0, Wunsch Hansi 30.11.2026): Stunden für spontane Arbeiten ohne vorher in DP2 angelegten
+// Sondereinsatz – feste Kennungen statt Einsatz (gleiche Liste in dp2-club/ohne-einsatz.js). Gespeichert als normale Meldung („gemeldet“),
+// DP2 bestätigt/lehnt ab wie bisher; kenntlich am Titel „➕ Ohne Einsatz: …“ und an der Kennung KC-OHNE-…. Keine Datenbank-Änderung nötig.
+const SH_OHNE_EINSATZ = new Map([["KC-OHNE-HUETTE", "Hütte / Stand"], ["KC-OHNE-ZUHAUSE", "Zu Hause"], ["KC-OHNE-EINKAUF", "Einkauf / Transport"], ["KC-OHNE-SONSTIGES", "Sonstiges"]]);
 const SH_SPALTEN = "id,sammel_id,event_id,special_event_id,special_event_title,person_id,gemeldet_von,work_date,start_h,end_h,break_minutes,taetigkeit,bemerkung,status,verspaetet,gemeldet_am,ablehngrund,version";
 // ---------- KICC-F-113 / KC-CLUB-STUNDENKONTO (Wunsch Hansi 24.11.2026): alle eigenen Stunden + km an einer Stelle ----------
 // Phase 1 (Konzept KICC docs/KONZEPT-CLUB-STUNDENKONTO.md): Quellen 2–4 bestätigt (Sonderstunden, Zeit aus Erstattung, km aus Erstattung),
@@ -25041,9 +25045,11 @@ async function fsErinnern() {
   }
   return n;
 }
+// KC-CLUB-SONDER-LADEN-FIX (3.80.0): kc_dp_special_events hat keine Spalte „version“ – sie steht im payload. Die Abfrage brach deshalb ab,
+// Twinkey zeigte „Zurzeit gibt es keine Sondereinsätze“. Version jetzt aus payload->version.
 async function sonderstundenLaden(pid: string) {
   const [{ data: ev }, { data: st }] = await Promise.all([
-    db.from("kc_dp_special_events").select("source_id,titel,ort,art,termin_status,datum_von,datum_bis,wiederkehrend,version,vorgesehen:payload->vorgesehen")
+    db.from("kc_dp_special_events").select("source_id,titel,ort,art,termin_status,datum_von,datum_bis,wiederkehrend,version:payload->version,vorgesehen:payload->vorgesehen")
       .eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("status", "published").order("datum_von", { nullsFirst: false }),
     db.from("kc_dp_hour_reports").select(SH_SPALTEN).eq("org_id", ORG).eq("event_id", DW.veranstaltung)
       .or(`person_id.eq.${pid},gemeldet_von.eq.${pid}`).neq("status", "zurueckgezogen").order("work_date", { ascending: false }).limit(300),
@@ -25079,7 +25085,8 @@ async function sonderstundenMelden(ich: Ich, p: any) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) throw new Fehler("Bitte ein gültiges Datum wählen.");
   if (datum > heute) throw new Fehler("Stunden können erst nach dem Einsatz gemeldet werden.");
   if (!SH.taetigkeiten.includes(taet)) throw new Fehler("Bitte eine Tätigkeit aus der Liste wählen.");
-  const ev = await shEinsatzPruefen(evId, datum);
+  const ohneOrt = SH_OHNE_EINSATZ.get(evId); // KC-CLUB-SONDERSTUNDEN-OHNE-EINSATZ: kein Einsatz zu prüfen – Tag, Frist und Zeiten wie bei jeder Meldung
+  const ev = ohneOrt ? { titel: `➕ Ohne Einsatz: ${ohneOrt}` } : await shEinsatzPruefen(evId, datum);
   const roh = Array.isArray(p?.eintraege) ? p.eintraege : [];
   if (!roh.length) throw new Fehler("Bitte mindestens eine Person mit Zeiten angeben.");
   if (roh.length > SH.maxPersonen) throw new Fehler(`Höchstens ${SH.maxPersonen} Personen je Meldung.`);
@@ -25115,7 +25122,7 @@ async function sonderstundenMelden(ich: Ich, p: any) {
     zeilen = (r.data ?? []).map(shZeile);
   }
   if (neu.length) await spurServer(ich.person_id, "tat_stunden", /^\d{4}-\d{2}-\d{2}$/.test(String(datum)) ? "d" + datum : undefined); // KC-CLUB-SPUR-DIENST
-  await protokoll(ich.person_id, "sonderstunden_gemeldet", { einsatz: evId, datum, personen: neu.length, uebersprungen: uebersprungen.length, verspaetet });
+  await protokoll(ich.person_id, "sonderstunden_gemeldet", { einsatz: evId, datum, personen: neu.length, uebersprungen: uebersprungen.length, verspaetet, ...(ohneOrt ? { ohneEinsatz: true } : {}) });
   // Mitgemeldete Kollegen bekommen Bescheid (Einstellung „Dienste“) – mit Hinweis auf eigene Fahrtkosten/Auslagen
   const andere = neu.filter((z) => z.person_id !== ich.person_id);
   for (const z of andere) {
