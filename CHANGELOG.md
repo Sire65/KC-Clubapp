@@ -1,5 +1,17 @@
 # Änderungen
 
+## 3.79.0 – 2026-11-30 – 🪧 Schilder-Druckerei: alle Vorlagen im Club-CD (KC-CLUB-SCHILDER-ALLE-CD) · nur App
+Hansi 30.11. (Bildschirmfoto der Vorlagen): „baue die Listen um, damit sie alle im Corporate Design vom Köcheclub sind mit Logo, Überschrift, Farbe“ –
+Konzept und Vorschaubilder aller Schilder abgestimmt, dann „Ja, in App umsetzen“.
+- **Jede Vorlage im Club-CD**: beige Fläche, weinroter Rahmen mit Goldlinie, weinrotes Fußband mit Kochmütze und „Köcheclub Werne“, Club-Schrift, Weinrot
+  (`SCH_CD`). Vorher waren 23 von 29 Vorlagen weiß mit eigenen Rahmen, Farben (Grün, Signalrot, Schwarz) und Schriften.
+- Warnschilder (Parken, Rauchen, Heiß, Nur für Personal, Durchgang) fallen durch ihr rot-weißes Warnzeichen auf, nicht mehr durch rote Schrift.
+- **Fußzeile aus dem Anlass** (`schFussFuer`): Weihnachtsmarkt → „Weihnachtsmarkt <Jahr>“, sonst „Gemeinsam kochen, gemeinsam helfen“ – im Editor änderbar.
+- Doppelte „Nur Barzahlung“ zusammengelegt: `wm_bar` (Kennung bleibt wegen der Druckpakete) gilt jetzt für alle Anlässe, `bar` entfällt. 28 Vorlagen.
+- Editor: Schrift, Farbe und Rahmen sind nicht mehr wählbar („🎨 Format & Symbol“); leeres Schild startet im Club-CD; gespeicherte Schilder öffnen und drucken im Club-CD.
+- Noch offen (eigener Schritt): Symbole Rauchen, Heiß, Info, WC, Pfand, Uhr sind weiter Emojis.
+- Test `tests/app-vertrag.test.mjs` (Abschnitt KC-CLUB-SCHILDER-CD). Rückweg: App 3.78.0.
+
 ## 3.78.0 – 2026-11-30 – 📲 „Weiteres Gerät“ auch in der Mitglieder-Detailansicht (KC-CLUB-ZUGANG-GERAET) · nur App
 Fund Hansi 30.11.2026: Der neue 📲-Knopf aus 3.77.0 war nur in der Mitglieder-Liste (kleine Symbolleiste), nicht beim Öffnen eines Mitglieds.
 - In der Detailansicht eines Mitglieds gibt es jetzt neben **🔗 App-Link** die Kachel **📲 Weiteres Gerät** (gleiche Funktion: Code oder Zusatz-Link, andere Geräte bleiben an).

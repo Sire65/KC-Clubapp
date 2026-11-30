@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.78.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.79.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -33582,43 +33582,50 @@ const SCH_JAHR = String(new Date().getFullYear()); // Fußzeile der Weihnachtsma
 // Gesetzgebungsverfahren – vor dem Druck auf gesetze-im-internet.de/juschg/__9.html prüfen und hier anpassen).
 const SCH_JUSCHG9 = "§ 9 Jugendschutzgesetz – Alkoholische Getränke\n(1) In Gaststätten, Verkaufsstellen oder sonst in der Öffentlichkeit dürfen 1. Bier, Wein, weinähnliche Getränke oder Schaumwein oder Mischungen von Bier, Wein, weinähnlichen Getränken oder Schaumwein mit nichtalkoholischen Getränken an Kinder und Jugendliche unter 16 Jahren, 2. andere alkoholische Getränke oder Lebensmittel, die andere alkoholische Getränke in nicht nur geringfügiger Menge enthalten, an Kinder und Jugendliche weder abgegeben noch darf ihnen der Verzehr gestattet werden.\n(2) Absatz 1 Nummer 1 gilt nicht, wenn Jugendliche von einer personensorgeberechtigten Person begleitet werden.\nAushang nach § 3 Abs. 1 Jugendschutzgesetz · Stand 30.10.2026";
 // Vorlagen: fuer = Anlässe, in denen sie erscheinen ("alle" = überall). Preise bleiben leer (… €) – die trägt man selbst ein, nichts wird erfunden.
+// 3.75.0 KC-CLUB-SCHILDER-ALLE-CD (Wunsch Hansi 30.11.2026 „alle im Corporate Design“): JEDE Vorlage im Club-CD – beige Fläche, weinroter Rahmen
+// mit Goldlinie, Logo-Fußband, Club-Schrift, Weinrot. Warnungen fallen durch ihr Warnzeichen auf (rot-weiß), nicht durch eine andere Farbe.
+// Die Fußzeile kommt aus dem Anlass (schFussFuer) – darum steht sie nicht in den Vorlagen. Neue Vorlage = ein Eintrag mit ...SCH_CD.
+const SCH_CD = { farbe: "weinrot", rahmen: "cd", schrift: "club" };
 const SCH_VORLAGEN = [
-  { id: "willkommen_wm", fuer: ["weihnachtsmarkt"], d: { symbol: "baum", titel: "Herzlich willkommen", text: `am Stand vom Köcheclub Werne\n${KC_CD.zeile}`, farbe: "gruen", rahmen: "fest", schrift: "fest" } },
-  { id: "preise_wm", fuer: ["weihnachtsmarkt"], d: { symbol: "suppe", titel: "Unsere Preise", preise: [{ a: "Grünkohl", p: "" }, { a: "Eintopf", p: "" }, { a: "Glühwein", p: "" }, { a: "Kinderpunsch", p: "" }, { a: "Tassenpfand", p: "" }], farbe: "gruen", rahmen: "fest", schrift: "club" } },
-  { id: "zeiten_wm", fuer: ["weihnachtsmarkt"], d: { symbol: "uhr", titel: "Öffnungszeiten", text: "Mo – Fr   15 – 21 Uhr\nSa   12 – 22 Uhr\nSo   12 – 20 Uhr", farbe: "weinrot", rahmen: "band", schrift: "club" } },
-  { id: "bar", fuer: "alle", d: { symbol: "bar", titel: "Nur Barzahlung", text: "Kartenzahlung ist leider nicht möglich.\nVielen Dank für Ihr Verständnis!", farbe: "weinrot", rahmen: "doppelt", schrift: "klar" } },
-  { id: "pfand", fuer: ["weihnachtsmarkt", "fest"], d: { symbol: "pfand", titel: "Tassenpfand", text: "Bitte geben Sie Ihre Tasse hier zurück –\nSie erhalten Ihr Pfand.", farbe: "weinrot", rahmen: "schlicht", schrift: "club" } },
-  { id: "preise", fuer: ["fest", "kochen", "verein", "allgemein"], d: { symbol: "", titel: "Preise", preise: [{ a: "", p: "" }, { a: "", p: "" }, { a: "", p: "" }], farbe: "weinrot", rahmen: "doppelt", schrift: "club" } },
-  { id: "zeiten", fuer: ["fest", "kochen", "verein", "allgemein"], d: { symbol: "uhr", titel: "Öffnungszeiten", text: "Mo – Fr   … Uhr\nSa   … Uhr\nSo   … Uhr", farbe: "weinrot", rahmen: "band", schrift: "club" } },
-  { id: "parken", fuer: "alle", d: { symbol: "parkverbot", titel: "Bitte nicht parken", text: "Zufahrt freihalten –\nauch für Rettungsfahrzeuge.", farbe: "signal", rahmen: "schlicht", schrift: "klar" } },
-  { id: "durchgang", fuer: "alle", d: { symbol: "durchgang", titel: "Durchgang bitte freihalten", text: "Vielen Dank!", farbe: "signal", rahmen: "schlicht", schrift: "klar" } },
-  { id: "personal", fuer: "alle", d: { symbol: "achtung", titel: "Nur für Personal", text: "Kein Zutritt für Unbefugte.", farbe: "signal", rahmen: "schlicht", schrift: "klar" } },
-  { id: "heiss", fuer: ["weihnachtsmarkt", "fest", "kochen"], d: { symbol: "heiss", titel: "Vorsicht – heiß!", text: "Bitte Abstand halten.", farbe: "signal", rahmen: "schlicht", schrift: "klar" } },
-  { id: "beruehren", fuer: ["weihnachtsmarkt", "fest", "kochen"], d: { symbol: "hand", titel: "Bitte nicht berühren", text: "Wir bedienen Sie gern!", farbe: "weinrot", rahmen: "schlicht", schrift: "klar" } },
-  { id: "rauchen", fuer: "alle", d: { symbol: "rauchen", titel: "Bitte nicht rauchen", text: "", farbe: "signal", rahmen: "schlicht", schrift: "klar" } },
-  { id: "allergene", fuer: ["weihnachtsmarkt", "fest", "kochen"], d: { symbol: "info", titel: "Allergene", text: "Fragen Sie uns gern –\nwir informieren Sie über Zutaten und Allergene.", farbe: "schwarz", rahmen: "schlicht", schrift: "club" } },
-  { id: "zurueck", fuer: "alle", d: { symbol: "uhr", titel: "Gleich zurück!", text: "Wir sind in wenigen Minuten\nwieder für Sie da.", farbe: "weinrot", rahmen: "gestrichelt", schrift: "kreide" } },
-  { id: "ausverkauft", fuer: ["weihnachtsmarkt", "fest"], d: { symbol: "", titel: "Ausverkauft", text: "Für heute ist leider alles weg.\nMorgen gibt es Nachschub!", farbe: "weinrot", rahmen: "gestrichelt", schrift: "kreide" } },
-  { id: "spende", fuer: ["weihnachtsmarkt", "fest"], d: { symbol: "herz", titel: "Danke für Ihre Spende!", text: KC_CD.zeile + ".", farbe: "weinrot", rahmen: "fest", schrift: "fest" } },
-  { id: "willkommen", fuer: ["fest", "kochen", "verein", "allgemein"], d: { symbol: "koch", titel: "Herzlich willkommen", text: "beim Köcheclub Werne", farbe: "weinrot", rahmen: "fest", schrift: "fest" } },
-  { id: "reserviert", fuer: ["fest", "kochen", "verein"], d: { symbol: "", titel: "Reserviert", text: "für …", farbe: "weinrot", rahmen: "doppelt", schrift: "fest" } },
-  { id: "wc", fuer: "alle", d: { symbol: "wc", titel: "Toiletten", text: "hier entlang ➜", farbe: "schwarz", rahmen: "schlicht", schrift: "klar" } },
-  { id: "weg", fuer: "alle", d: { symbol: "rechts", titel: "Hier entlang", text: "", farbe: "weinrot", rahmen: "schlicht", schrift: "klar" } },
-  { id: "geschlossen", fuer: ["kochen", "verein", "allgemein"], d: { symbol: "", titel: "Heute geschlossen", text: "", farbe: "weinrot", rahmen: "doppelt", schrift: "club" } },
-  { id: "frei", fuer: "alle", d: { symbol: "", titel: "", text: "", farbe: "weinrot", rahmen: "schlicht", schrift: "club" } },
-  // 2.766.0 KC-CLUB-SCHILDER-CD (Wunsch Hansi 30.10.2026): Stand-Schilder Weihnachtsmarkt aus einem Guss – Club-CD, Fußzeile mit Jahr
-  { id: "wm_bar", fuer: ["weihnachtsmarkt"], d: { symbol: "nurbar", titel: "Nur Barzahlung", text: "Kartenzahlung ist leider nicht möglich.\nVielen Dank für Ihr Verständnis!", farbe: "weinrot", rahmen: "cd", schrift: "club", fuss: "Weihnachtsmarkt " + SCH_JAHR } },
-  { id: "wm_stufe", fuer: ["weihnachtsmarkt"], d: { symbol: "stufe", titel: "Vorsicht Stufe!", text: "Bitte achten Sie auf Ihre Schritte.", farbe: "weinrot", rahmen: "cd", schrift: "club", fuss: "Weihnachtsmarkt " + SCH_JAHR } },
-  { id: "wm_kein_durchgang", fuer: ["weihnachtsmarkt"], d: { symbol: "keindurchgang", titel: "Hier kein Durchgang", text: "Bitte benutzen Sie den Weg vor dem Stand.\nVielen Dank!", farbe: "weinrot", rahmen: "cd", schrift: "club", fuss: "Weihnachtsmarkt " + SCH_JAHR } },
-  { id: "wm_jugendschutz", fuer: ["weihnachtsmarkt", "fest"], d: { symbol: "jugendschutz", titel: "Jugendschutz", text: "Glühwein, Wein, Bier: erst ab 16 Jahren.\nMit Schuss, Eierlikör, Feuerzangenbowle, Rum und Likör: erst ab 18 Jahren.\nIm Zweifel fragen wir nach dem Ausweis.", klein: SCH_JUSCHG9, farbe: "weinrot", rahmen: "cd", schrift: "club", fuss: "Weihnachtsmarkt " + SCH_JAHR } },
+  // nur Weihnachtsmarkt
+  { id: "willkommen_wm", fuer: ["weihnachtsmarkt"], d: { ...SCH_CD, symbol: "baum", titel: "Herzlich willkommen", text: "am Stand vom Köcheclub Werne\n" + KC_CD.zeile } },
+  { id: "preise_wm", fuer: ["weihnachtsmarkt"], d: { ...SCH_CD, symbol: "suppe", titel: "Unsere Preise", preise: [{ a: "Grünkohl", p: "" }, { a: "Eintopf", p: "" }, { a: "Glühwein", p: "" }, { a: "Kinderpunsch", p: "" }, { a: "Tassenpfand", p: "" }] } },
+  { id: "zeiten_wm", fuer: ["weihnachtsmarkt"], d: { ...SCH_CD, symbol: "uhr", titel: "Öffnungszeiten", text: "Mo – Fr   15 – 21 Uhr\nSa   12 – 22 Uhr\nSo   12 – 20 Uhr" } },
+  { id: "wm_stufe", fuer: ["weihnachtsmarkt"], d: { ...SCH_CD, symbol: "stufe", titel: "Vorsicht Stufe!", text: "Bitte achten Sie auf Ihre Schritte." } },
+  { id: "wm_kein_durchgang", fuer: ["weihnachtsmarkt"], d: { ...SCH_CD, symbol: "keindurchgang", titel: "Hier kein Durchgang", text: "Bitte benutzen Sie den Weg vor dem Stand.\nVielen Dank!" } },
+  { id: "wm_besteck", fuer: ["weihnachtsmarkt"], d: { ...SCH_CD, symbol: "besteck", titel: "Gebrauchtes Besteck", text: "bitte hier ablegen.\nDanke schön!" } },
+  // Weihnachtsmarkt und Feste
+  { id: "wm_jugendschutz", fuer: ["weihnachtsmarkt", "fest"], d: { ...SCH_CD, symbol: "jugendschutz", titel: "Jugendschutz", text: "Glühwein, Wein, Bier: erst ab 16 Jahren.\nMit Schuss, Eierlikör, Feuerzangenbowle, Rum und Likör: erst ab 18 Jahren.\nIm Zweifel fragen wir nach dem Ausweis.", klein: SCH_JUSCHG9 } },
   // Standschild: Pflichtangaben laut Vertrag mit Werne Marketing (Name/Anschrift) – Anschrift, Verantwortliche und Stand-Nr. trägt man selbst ein, nichts wird erfunden
-  { id: "wm_standschild", fuer: ["weihnachtsmarkt", "fest"], d: { symbol: "", titel: KC_CD.name, text: "Anschrift: …\nVerantwortlich: …\nStand-Nr.: …", farbe: "weinrot", rahmen: "cd", schrift: "club", fuss: "Weihnachtsmarkt " + SCH_JAHR } },
-  { id: "wm_besteck", fuer: ["weihnachtsmarkt"], d: { symbol: "besteck", titel: "Gebrauchtes Besteck", text: "bitte hier ablegen.\nDanke schön!", farbe: "weinrot", rahmen: "cd", schrift: "club", fuss: "Weihnachtsmarkt " + SCH_JAHR } },
+  { id: "wm_standschild", fuer: ["weihnachtsmarkt", "fest"], d: { ...SCH_CD, symbol: "", titel: KC_CD.name, text: "Anschrift: …\nVerantwortlich: …\nStand-Nr.: …" } },
+  { id: "pfand", fuer: ["weihnachtsmarkt", "fest"], d: { ...SCH_CD, symbol: "pfand", titel: "Tassenpfand", text: "Bitte geben Sie Ihre Tasse hier zurück –\nSie erhalten Ihr Pfand." } },
+  { id: "ausverkauft", fuer: ["weihnachtsmarkt", "fest"], d: { ...SCH_CD, symbol: "", titel: "Ausverkauft", text: "Für heute ist leider alles weg.\nMorgen gibt es Nachschub!" } },
+  { id: "spende", fuer: ["weihnachtsmarkt", "fest"], d: { ...SCH_CD, symbol: "herz", titel: "Danke für Ihre Spende!", text: KC_CD.zeile + "." } },
+  { id: "heiss", fuer: ["weihnachtsmarkt", "fest", "kochen"], d: { ...SCH_CD, symbol: "heiss", titel: "Vorsicht – heiß!", text: "Bitte Abstand halten." } },
+  { id: "beruehren", fuer: ["weihnachtsmarkt", "fest", "kochen"], d: { ...SCH_CD, symbol: "hand", titel: "Bitte nicht berühren", text: "Wir bedienen Sie gern!" } },
+  { id: "allergene", fuer: ["weihnachtsmarkt", "fest", "kochen"], d: { ...SCH_CD, symbol: "info", titel: "Allergene", text: "Fragen Sie uns gern –\nwir informieren Sie über Zutaten und Allergene." } },
+  // überall – „wm_bar“ behält seine Kennung (Druckpakete verweisen darauf); die frühere zweite „Nur Barzahlung“ („bar“) ist darin aufgegangen
+  { id: "wm_bar", fuer: "alle", d: { ...SCH_CD, symbol: "nurbar", titel: "Nur Barzahlung", text: "Kartenzahlung ist leider nicht möglich.\nVielen Dank für Ihr Verständnis!" } },
+  { id: "parken", fuer: "alle", d: { ...SCH_CD, symbol: "parkverbot", titel: "Bitte nicht parken", text: "Zufahrt freihalten –\nauch für Rettungsfahrzeuge." } },
+  { id: "durchgang", fuer: "alle", d: { ...SCH_CD, symbol: "durchgang", titel: "Durchgang bitte freihalten", text: "Vielen Dank!" } },
+  { id: "personal", fuer: "alle", d: { ...SCH_CD, symbol: "achtung", titel: "Nur für Personal", text: "Kein Zutritt für Unbefugte." } },
+  { id: "rauchen", fuer: "alle", d: { ...SCH_CD, symbol: "rauchen", titel: "Bitte nicht rauchen", text: "" } },
+  { id: "zurueck", fuer: "alle", d: { ...SCH_CD, symbol: "uhr", titel: "Gleich zurück!", text: "Wir sind in wenigen Minuten\nwieder für Sie da." } },
+  { id: "wc", fuer: "alle", d: { ...SCH_CD, symbol: "wc", titel: "Toiletten", text: "hier entlang ➜" } },
+  { id: "weg", fuer: "alle", d: { ...SCH_CD, symbol: "rechts", titel: "Hier entlang", text: "" } },
+  // übrige Anlässe
+  { id: "willkommen", fuer: ["fest", "kochen", "verein", "allgemein"], d: { ...SCH_CD, symbol: "koch", titel: "Herzlich willkommen", text: "beim Köcheclub Werne" } },
+  { id: "preise", fuer: ["fest", "kochen", "verein", "allgemein"], d: { ...SCH_CD, symbol: "", titel: "Preise", preise: [{ a: "", p: "" }, { a: "", p: "" }, { a: "", p: "" }] } },
+  { id: "zeiten", fuer: ["fest", "kochen", "verein", "allgemein"], d: { ...SCH_CD, symbol: "uhr", titel: "Öffnungszeiten", text: "Mo – Fr   … Uhr\nSa   … Uhr\nSo   … Uhr" } },
+  { id: "reserviert", fuer: ["fest", "kochen", "verein"], d: { ...SCH_CD, symbol: "", titel: "Reserviert", text: "für …" } },
+  { id: "geschlossen", fuer: ["kochen", "verein", "allgemein"], d: { ...SCH_CD, symbol: "", titel: "Heute geschlossen", text: "" } },
+  { id: "frei", fuer: "alle", d: { ...SCH_CD, symbol: "", titel: "", text: "" } },
 ];
-const SCH_LEER = { vorlage: "frei", format: "hoch", schrift: "club", rahmen: "schlicht", farbe: "weinrot", symbol: "", titel: "", text: "", preise: [], fuss: "", klein: "", titelStil: { f: true, k: false, u: false }, textStil: { f: false, k: false, u: false } };
-const schNeu = (v) => ({ ...JSON.parse(JSON.stringify(SCH_LEER)), ...JSON.parse(JSON.stringify(v?.d || {})), vorlage: v?.id || "frei" });
-// 2.766.0: Vorlagen im Club-CD zuerst (Schilderfamilie), danach die übrigen in bisheriger Reihenfolge
-const schVorlagenFuer = (anlass) => SCH_VORLAGEN.filter((v) => v.fuer === "alle" || v.fuer.includes(anlass)).sort((a, b) => (b.d.rahmen === "cd") - (a.d.rahmen === "cd"));
+// Fußzeile neben „Köcheclub Werne“: beim Weihnachtsmarkt „Weihnachtsmarkt <Jahr>“, sonst der Club-Spruch – im Editor änderbar
+const schFussFuer = (anlass) => (anlass === "weihnachtsmarkt" ? "Weihnachtsmarkt " + SCH_JAHR : KC_CD.zeile);
+const SCH_LEER = { vorlage: "frei", format: "hoch", schrift: "club", rahmen: "cd", farbe: "weinrot", symbol: "", titel: "", text: "", preise: [], fuss: "", klein: "", titelStil: { f: true, k: false, u: false }, textStil: { f: false, k: false, u: false } };
+const schNeu = (v, anlass = SDR.anlass) => ({ ...JSON.parse(JSON.stringify(SCH_LEER)), fuss: schFussFuer(anlass), ...JSON.parse(JSON.stringify(v?.d || {})), vorlage: v?.id || "frei" });
+const schVorlagenFuer = (anlass) => SCH_VORLAGEN.filter((v) => v.fuer === "alle" || v.fuer.includes(anlass));
 const schName = (v) => v.d.titel || (v.id === "frei" ? "Leeres Schild" : v.id);
 let SDR = { anlass: "weihnachtsmarkt", d: null, id: null, name: "", liste: null, sicht: "start" };
 const SCH_LOGO = new Image(); SCH_LOGO.src = KC_CD.logo; // CD-Kochmütze unten auf jedem Schild
@@ -33691,7 +33698,7 @@ function schZeigen() {
 function schVorlage(id) { const v = SCH_VORLAGEN.find((x) => x.id === id); SDR.d = schNeu(v); SDR.id = null; SDR.name = ""; SDR.sicht = "edit"; schEditor(); }
 function schOeffnen(id) {
   const x = (SDR.liste || []).find((s) => s.id === id); if (!x) return;
-  SDR.d = { ...JSON.parse(JSON.stringify(SCH_LEER)), ...JSON.parse(JSON.stringify(x.daten || {})) }; SDR.id = x.id; SDR.name = x.titel; SDR.anlass = x.anlass; SDR.sicht = "edit"; schEditor();
+  SDR.d = { ...JSON.parse(JSON.stringify(SCH_LEER)), ...JSON.parse(JSON.stringify(x.daten || {})), ...SCH_CD }; SDR.id = x.id; SDR.name = x.titel; SDR.anlass = x.anlass; SDR.sicht = "edit"; schEditor(); // 3.75.0: auch ältere Schilder im Club-CD
 }
 async function schLoeschen(id) {
   const x = (SDR.liste || []).find((s) => s.id === id); if (!x) return;
@@ -33708,12 +33715,10 @@ function schEditor() {
     <div class="sdr-feld"><label>Text <small>(neue Zeile = Enter)</small></label><div class="sdr-zeile"><textarea id="schText" rows="3" placeholder="freiwillig" oninput="SDR.d.text=this.value;schVorschau()">${esc(d.text)}</textarea>${schStilKnoepfe("textStil")}</div></div>
     <div class="sdr-feld"><label>Preisliste <small>(freiwillig)</small></label><div id="schPreise"></div></div>
     <div class="sdr-feld"><label>Kleingedrucktes <small>(freiwillig, z. B. Gesetzestext – klein über der Fußzeile)</small></label><textarea id="schKlein" rows="3" maxlength="1200" placeholder="freiwillig" oninput="SDR.d.klein=this.value;schVorschau()">${esc(d.klein || "")}</textarea></div>
-    <div class="sdr-feld"><label>Fußzeile <small>(neben „Köcheclub Werne“, z. B. Weihnachtsmarkt ${SCH_JAHR})</small></label><input id="schFuss" value="${esc(d.fuss || "")}" maxlength="40" placeholder="freiwillig" oninput="SDR.d.fuss=this.value;schVorschau()"></div>
-    <details class="sdr-aussehen" open><summary>🎨 Aussehen</summary>
+    <div class="sdr-feld"><label>Fußzeile <small>(neben „Köcheclub Werne“ – Vorschlag passend zum Anlass)</small></label><input id="schFuss" value="${esc(d.fuss || "")}" maxlength="40" placeholder="freiwillig" oninput="SDR.d.fuss=this.value;schVorschau()"></div>
+    <details class="sdr-aussehen" open><summary>🎨 Format & Symbol</summary>
       <label>Format</label><div class="sdr-wahl2">${schWahlKnopf("format", "hoch", "Hochformat", d.format === "hoch")}${schWahlKnopf("format", "quer", "Querformat", d.format === "quer")}</div>
-      <label>Schrift</label><div class="sdr-wahl4">${SCH_SCHRIFTEN.map((s) => schWahlKnopf("schrift", s.id, esc(s.t), d.schrift === s.id, `style="font-family:${esc(s.css)}"`)).join("")}</div>
-      <label>Farbe</label><div class="sdr-wahl4">${SCH_FARBEN.map((c) => schWahlKnopf("farbe", c.id, `<i style="background:${c.c}"></i>${esc(c.t)}`, d.farbe === c.id)).join("")}</div>
-      <label>Rahmen</label><div class="sdr-wahl3">${SCH_RAHMEN.map((r) => schWahlKnopf("rahmen", r.id, esc(r.t), d.rahmen === r.id)).join("")}</div>
+      <!-- 3.75.0 KC-CLUB-SCHILDER-ALLE-CD: keine Wahl von Schrift, Farbe, Rahmen mehr – jedes Schild im Club-CD -->
       <label>Symbol</label><div class="sdr-symbole">${SCH_SYMBOLE.map((s) => schWahlKnopf("symbol", s.id, s.e ? `<span>${s.e}</span>` : `<canvas data-schsym="${s.id}"></canvas>`, d.symbol === s.id, `title="${esc(s.t)}" aria-label="${esc(s.t)}"`)).join("")}</div>
     </details>
     <p class="hinweis" style="margin:8px 0 0">📤 <b>Senden & Ablegen</b>: an ein oder mehrere Mitglieder senden (die drucken zuhause), per E-Mail oder im Büro-Ordner ablegen.</p>
@@ -34062,7 +34067,7 @@ async function schPaketBilder(t) {
   if (t.typ === "vorlage" || t.typ === "schild") {
     const v = t.typ === "vorlage" ? SCH_VORLAGEN.find((x) => x.id === t.ref) : null, x = t.typ === "schild" ? (SDR.liste || []).find((s) => s.id === t.ref && !schIstPaket(s)) : null;
     if (!v && !x) throw new Error("nicht mehr vorhanden");
-    const d = v ? schNeu(v) : { ...JSON.parse(JSON.stringify(SCH_LEER)), ...JSON.parse(JSON.stringify(x.daten || {})) };
+    const d = v ? schNeu(v) : { ...JSON.parse(JSON.stringify(SCH_LEER)), ...JSON.parse(JSON.stringify(x.daten || {})), ...SCH_CD };
     const c = document.createElement("canvas"); schZeichnen(c, d, d.format === "quer" ? 2339 : 1654); // 200 dpi wie beim Einzeldruck
     const src = schHochkant(c); c.width = c.height = 0; return [src];
   }

@@ -9535,7 +9535,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
     assert.ok((v.d.preise || []).every((x) => x.p === ""), `Vorlage ${v.id}: keine erfundenen Preise`);
   }
   for (const a of F.SCH_ANLAESSE) assert.ok(F.SCH_VORLAGEN.filter((v) => v.fuer === "alle" || v.fuer.includes(a.id)).length >= 8, `genug Vorlagen für ${a.id}`);
-  assert.ok(["bar", "parken", "durchgang", "zeiten_wm", "preise_wm"].every((id) => F.SCH_VORLAGEN.some((v) => v.id === id)), "Nur Barzahlung, Parkverbot, Durchgang, Öffnungszeiten, Preise vorhanden");
+  assert.ok(["wm_bar", "parken", "durchgang", "zeiten_wm", "preise_wm"].every((id) => F.SCH_VORLAGEN.some((v) => v.id === id)), "Nur Barzahlung, Parkverbot, Durchgang, Öffnungszeiten, Preise vorhanden");
   assert.ok(!/https?:\/\//.test(mod) && !/fetch\(/.test(mod), "nichts aus dem Internet – alles selbst gezeichnet, PDF selbst gebaut");
   assert.ok(/\/Filter \/DCTDecode/.test(mod) && /%PDF-1\.4/.test(mod) && /startxref/.test(mod), "PDF selbst gebaut");
   assert.ok(/einlZiel\(\[datei\], \{ titel:/.test(mod) && !/api\("nachricht_senden"/.test(mod), "Senden & Ablegen über den vorhandenen Weg – nie automatisch senden");
@@ -9554,9 +9554,16 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
     const s = F.SCH_SYMBOLE.find((x) => x.id === id);
     assert.ok(s && !s.e && new RegExp(`id === "${id}"`).test(mod), `Symbol ${id} selbst gezeichnet`);
   }
-  const wm = ["wm_bar", "wm_stufe", "wm_kein_durchgang", "wm_besteck"].map((id) => F.SCH_VORLAGEN.find((v) => v.id === id));
-  assert.ok(wm.every((v) => v && v.fuer.includes("weihnachtsmarkt") && v.d.rahmen === "cd" && v.d.farbe === "weinrot" && v.d.schrift === "club" && v.d.fuss === "Weihnachtsmarkt " + F.SCH_JAHR), "vier WM-Schilder, gleiche Gestaltung, Fußzeile mit Jahr");
-  assert.ok(["bar", "durchgang"].every((id) => F.SCH_VORLAGEN.some((v) => v.id === id && v.d.rahmen !== "cd")), "bisherige Vorlagen unverändert");
+  const wm = ["wm_stufe", "wm_kein_durchgang", "wm_besteck"].map((id) => F.SCH_VORLAGEN.find((v) => v.id === id));
+  assert.ok(wm.every((v) => v && v.fuer.includes("weihnachtsmarkt")) && F.SCH_VORLAGEN.find((v) => v.id === "wm_bar")?.fuer === "alle", "WM-Schilder vorhanden, „Nur Barzahlung“ überall");
+  // 3.75.0 KC-CLUB-SCHILDER-ALLE-CD (Wunsch Hansi 30.11.2026): JEDE Vorlage im Club-CD, keine doppelte „Nur Barzahlung“, Fußzeile aus dem Anlass
+  assert.ok(F.SCH_VORLAGEN.every((v) => v.d.rahmen === "cd" && v.d.farbe === "weinrot" && v.d.schrift === "club" && !("fuss" in v.d)), "alle Vorlagen im Club-CD, Fußzeile nicht fest in der Vorlage");
+  assert.ok(!F.SCH_VORLAGEN.some((v) => v.id === "bar") && F.SCH_VORLAGEN.filter((v) => v.d.titel === "Nur Barzahlung").length === 1, "nur eine „Nur Barzahlung“");
+  assert.ok(new Set(F.SCH_VORLAGEN.map((v) => v.id)).size === F.SCH_VORLAGEN.length, "Kennungen eindeutig");
+  assert.ok(/const schFussFuer = \(anlass\) => \(anlass === "weihnachtsmarkt" \? "Weihnachtsmarkt " \+ SCH_JAHR : KC_CD\.zeile\);/.test(mod) && /fuss: schFussFuer\(anlass\), \.\.\.JSON\.parse/.test(mod), "Fußzeile: Weihnachtsmarkt mit Jahr, sonst Club-Spruch");
+  assert.ok(/const SCH_LEER = \{ vorlage: "frei", format: "hoch", schrift: "club", rahmen: "cd", farbe: "weinrot",/.test(mod), "leeres Schild startet im Club-CD");
+  assert.ok(!/schWahlKnopf\("(schrift|farbe|rahmen)"/.test(mod), "Editor: keine Wahl von Schrift, Farbe, Rahmen");
+  assert.ok((mod.match(/JSON\.stringify\(x\.daten \|\| \{\}\)\), \.\.\.SCH_CD \}/g) || []).length === 2, "gespeicherte Schilder öffnen und drucken im Club-CD");
   const z = p.slice(p.indexOf("function schZeichnen("), p.indexOf("function schBild()"));
   assert.ok(/ctx\.fillStyle = cd \? KC_CD\.beige : "#fff"/.test(z) && /if \(zusatz\) \{ ctx\.fillStyle = cd \? KC_CD\.gold : KC_CD\.grau;/.test(z), "beige Fläche, Fußzeile in Gold");
   assert.ok(/fuss: "", klein: "", titelStil/.test(p) && /id="schFuss"/.test(p), "Fußzeile leer bei alten Schildern, im Editor änderbar");
