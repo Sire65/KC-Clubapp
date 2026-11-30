@@ -7,6 +7,11 @@ Wunsch Hansi 30.11.2026 nach dem Wichtel-Bild („ist dort das Bild drin?“ –
 - Die Anlagen werden beim Versand frisch aus der Nachricht geholt – wurde die Nachricht inzwischen gelöscht, hängt nichts an. Keine Datenbank-Änderung. Nur Server; App nur Versionsnummer.
 - Test: `tests/sammelmail.test.mjs` erweitert.
 
+### 📨 „Per E-Mail nachschicken“ findet jetzt auch „Nachrichten aus“ (KC-CLUB-NACHSENDEN-BEREICH)
+Fund Hansi 30.11.2026: Frank und Steven bekamen zum Wichtel-Bild weder Push noch Mail – der Knopf „📨 Per E-Mail nachschicken“ meldete aber „alle haben es bekommen“.
+Grund: Beide haben in den Einstellungen nur den Bereich „💬 Nachrichten“ ganz ausgeschaltet (Push und Mail aus) – der Knopf kannte bisher nur „Keine Benachrichtigungen“ und stumme Sperren.
+- Jetzt bietet der Knopf auch diese Mitglieder an; die Nachricht geht einmal mit Anlagen per Mail, ihre Einstellung bleibt. Meldung angepasst („niemand hat die Benachrichtigungen ausgeschaltet“).
+
 ## 3.75.0 – 2026-11-30 – 🚙 Mitgliederliste mit KFZ passt auf eine A4-Seite (KC-CLUB-ML-EINE-SEITE) · nur App
 Hansi 30.11. nach 3.74.0: „die Liste passt nicht auf eine A4-Seite“.
 - Befund (Druckseite mit echtem Druck-CSS nachgebaut): 188 mm hoch bei ~190 mm Platz auf A4 quer – lange Anschrift brach um, Drucker mit größerem Rand → Seite 2.

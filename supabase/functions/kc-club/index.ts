@@ -15689,7 +15689,11 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           db.from("kc_communication_threads").select("subject").eq("id", msg.thread_id).maybeSingle(),
           db.from("kc_communication_message_attachments").select("attachment_id").eq("message_id", mid),
           sperrenAktuell(), kommunikationAus()]);
-        const stumm = new Set([...sp.stumm, ...aus]);
+        // 3.76.0 KC-CLUB-NACHSENDEN-BEREICH (Fund Hansi 30.11.2026: Frank und Steven bekamen das Wichtel-Bild nicht – „nachschicken“ meldete „alle haben es bekommen“):
+        // auch wer nur den Bereich „💬 Nachrichten“ ganz ausgeschaltet hat (Push und Mail aus), bekam keine Benachrichtigung – ihn jetzt ebenfalls anbieten
+        const { data: bAus } = await db.from("kc_club_benachrichtigung").select("person_id").eq("bereich", BEREICH_VON.club_nachricht).eq("push", false).eq("email", false)
+          .in("person_id", (tn ?? []).map((x: any) => String(x.person_id)));
+        const stumm = new Set([...sp.stumm, ...aus, ...(bAus ?? []).map((x: any) => String(x.person_id))]);
         const kandidaten = [...new Set((tn ?? []).map((x: any) => String(x.person_id)))].filter((id) => id !== msg.sender_person_id && stumm.has(id));
         const leute = await personen(kandidaten), mitMail = new Set((await aktiveMitglieder()).filter((m: any) => m.email).map((m: any) => m.person_id));
         const liste = kandidaten.map((id) => ({ person_id: id, name: leute.get(id)?.display_name || id, mail: mitMail.has(id) }));

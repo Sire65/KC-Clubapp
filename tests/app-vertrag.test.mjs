@@ -13434,6 +13434,9 @@ function idx0() { return lies("index.html"); }
   assert.equal((server.match(/trotzStumm: true/g) || []).length, 1, "trotzStumm nur beim Nachschicken");
   assert.ok(/ICH\?\.admin && !String\(m\.text \|\| ""\)\.startsWith\(VN_PRE\)[^\n]*naNachsenden\('\$\{id\}'\)/.test(html) && /async function naNachsenden\(id\)/.test(html), "Knopf im Nachrichten-Menü (nur Admin)");
   assert.ok(/api\("nachsenden_stumm", \{ id, nur_pruefen: true \}/.test(html) && /await frage\(`📨 Einmalig per E-Mail nachschicken\?/.test(html), "erst zeigen, dann fragen, dann senden");
+  // 3.76.0 KC-CLUB-NACHSENDEN-BEREICH: auch wer nur „💬 Nachrichten“ ganz ausgeschaltet hat (Fund Hansi 30.11.: Frank und Steven)
+  assert.ok(/from\("kc_club_benachrichtigung"\)\.select\("person_id"\)\.eq\("bereich", BEREICH_VON\.club_nachricht\)\.eq\("push", false\)\.eq\("email", false\)/.test(fall)
+    && /const stumm = new Set\(\[\.\.\.sp\.stumm, \.\.\.aus, \.\.\.\(bAus \?\? \[\]\)/.test(fall), "Bereich „Nachrichten“ aus zählt mit");
 }
 // 2.654.0 KC-CLUB-SIMJUE-KARUSSELL (Wunsch Hansi „Rummelplatz umbauen: Kinderkarussell, Herz in der Mitte, Popcorn- und Zuckerwatte-Bude, Lauflicht – die jetzige Szene für nächstes Jahr speichern“)
 {

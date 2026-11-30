@@ -23874,7 +23874,7 @@ function nachrichtMenue(id) {
 async function naNachsenden(id) {
   try {
     const r = await api("nachsenden_stumm", { id, nur_pruefen: true }, { warten: true }), leute = r?.personen || [];
-    if (!leute.length) return melde("✅ In diesem Chat steht niemand auf „Keine Benachrichtigungen“ – alle haben die Nachricht auf dem normalen Weg bekommen.");
+    if (!leute.length) return melde("✅ In diesem Chat hat niemand die Benachrichtigungen ausgeschaltet – alle haben die Nachricht auf dem normalen Weg bekommen.");
     const mit = leute.filter((x) => x.mail), ohne = leute.filter((x) => !x.mail);
     if (!mit.length) return melde(`✉️ Keine E-Mail-Adresse hinterlegt bei: ${ohne.map((x) => x.name).join(", ")}`, true);
     if (!(await frage(`📨 Einmalig per E-Mail nachschicken?\nDiese Nachricht (mit Anlagen) geht einmal per E-Mail an: ${mit.map((x) => x.name).join(", ")}.${ohne.length ? `\nOhne E-Mail-Adresse: ${ohne.map((x) => x.name).join(", ")}.` : ""}\n„Keine Benachrichtigungen“ bleibt eingeschaltet – es ist nur diese eine Mail.`, { ja: "📨 Nachschicken", nein: "Abbrechen" }))) return;
