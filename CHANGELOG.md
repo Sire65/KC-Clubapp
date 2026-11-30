@@ -1,5 +1,16 @@
 # Änderungen
 
+## 3.80.0 – 2026-11-30 – 🗓️ Dienstplan-PDF: kein Tag wird mehr abgeschnitten (KC-CLUB-DP-BLATT-EINPASSEN) · nur App
+Hansi 30.11.: „Wilfried hat in seinem PDF nicht alle Tage komplett drauf – unter Dienstplan, Dienstplan anzeigen als PDF, irgendein Freitag war nicht ganz drauf und ein weiterer Tag.“
+- **Ursache:** Jedes Dienstplan-Blatt ist fest 210 mm hoch (`overflow: hidden`), die Tage werden nach geschätzter Zeilenhöhe auf die Blätter verteilt.
+  Mit größerer Schrift auf dem Handy werden die Zeilen höher – dann fielen am Blattende die letzten Zeilen weg. Am knappsten (Nachbau mit dem freigegebenen
+  Plan): Do 10./**Fr 11.12.** (7,5 mm Reserve) und So 06./Mo 07.12. (14 mm) – passt zu „ein Freitag und ein weiterer Tag“.
+- **Jetzt:** `dpdEinpassenImRahmen()` baut die Druckseite nach dem Aufbau in einem unsichtbaren A4-Rahmen auf **diesem Gerät** auf und misst jedes Blatt
+  (`dpdBlaetterEinpassen`). Passt eins nicht (3 mm Reserve), werden Schrift (`--zf`) und Zeilenhöhe (neu `--zh`) schrittweise kleiner (bis 80 % / 78 %);
+  reicht das nicht, kommt der letzte Tag auf ein eigenes Blatt, die Blattnummern werden neu gezählt. Ein Tag wird nie geteilt. Gilt für Vorschau, PDF, Drucken, Senden.
+- Druck-CSS: Zeilenhöhen der Dienstplan-Raster mit `var(--zh, 1)`, dazu `text-size-adjust: 100%` (kein automatisches Vergrößern der Schrift auf dem Handy).
+- Normale Schrift: unverändert (gleiche Blätter, gleiche Schriftgröße). Rückweg: App 3.79.0.
+
 ## 3.79.0 – 2026-11-30 – 🪧 Schilder-Druckerei: alle Vorlagen im Club-CD (KC-CLUB-SCHILDER-ALLE-CD) · nur App
 Hansi 30.11. (Bildschirmfoto der Vorlagen): „baue die Listen um, damit sie alle im Corporate Design vom Köcheclub sind mit Logo, Überschrift, Farbe“ –
 Konzept und Vorschaubilder aller Schilder abgestimmt, dann „Ja, in App umsetzen“.

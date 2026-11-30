@@ -14018,3 +14018,11 @@ assert.ok(/ersEntwurfHolen\(r\.entwurf\);/.test(programm) && /function ersPosAen
   assert.ok(/\.na-menue \{ gap: 8px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;/.test(ix), "Nachrichten-Menü: höchstens 88 % Bildschirmhöhe und scrollbar");
   assert.ok(/f\.innerHTML = `<div class="blatt-innen na-menue">/.test(html), "das Menü nutzt die Klasse na-menue");
 }
+// 3.80.0 KC-CLUB-DP-BLATT-EINPASSEN (Hansi 30.11.: „Wilfried hat in seinem PDF nicht alle Tage komplett drauf“): Dienstplan-Blätter werden auf dem Gerät gemessen
+{
+  const ix = lies("index.html");
+  assert.ok(/await dpdEinpassenImRahmen\(\);/.test(programm) && /function dpdBlaetterEinpassen\(doc\)/.test(programm), "Druckseite: Dienstplan-Blätter nach dem Aufbau einpassen");
+  assert.ok(/if \(dpdBlaetterEinpassen\(doc\)\) \$\("druck"\)\.innerHTML = doc\.getElementById\("druck"\)\.innerHTML;/.test(programm), "eingepasstes Ergebnis zurück in #druck (Vorschau, PDF, Drucken, Senden)");
+  assert.ok(/letzter\.remove\(\);/.test(programm) && /unten geht es mit Blatt \$\{k \+ 2\} weiter/.test(programm), "reicht Verkleinern nicht: letzter Tag auf ein neues Blatt, Blätter neu gezählt");
+  assert.ok(/#druck \.dpd\.plan \.dpd-raster th, #druck \.dpd\.plan \.dpd-raster td \{ height: calc\(6\.4mm \* var\(--zh, 1\)\); \}/.test(ix) && /#druck \.dpd \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%;/.test(ix), "Zeilenhöhe über --zh verkleinerbar, kein Text-Aufblähen");
+}
