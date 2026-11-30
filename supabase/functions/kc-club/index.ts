@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.76.0";
+const SERVER_VERSION = "3.80.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -25041,9 +25041,11 @@ async function fsErinnern() {
   }
   return n;
 }
+// KC-CLUB-SONDER-LADEN-FIX (3.80.0): kc_dp_special_events hat keine Spalte „version“ – sie steht im payload. Die Abfrage brach deshalb ab,
+// Twinkey zeigte „Zurzeit gibt es keine Sondereinsätze“. Version jetzt aus payload->version.
 async function sonderstundenLaden(pid: string) {
   const [{ data: ev }, { data: st }] = await Promise.all([
-    db.from("kc_dp_special_events").select("source_id,titel,ort,art,termin_status,datum_von,datum_bis,wiederkehrend,version,vorgesehen:payload->vorgesehen")
+    db.from("kc_dp_special_events").select("source_id,titel,ort,art,termin_status,datum_von,datum_bis,wiederkehrend,version:payload->version,vorgesehen:payload->vorgesehen")
       .eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("status", "published").order("datum_von", { nullsFirst: false }),
     db.from("kc_dp_hour_reports").select(SH_SPALTEN).eq("org_id", ORG).eq("event_id", DW.veranstaltung)
       .or(`person_id.eq.${pid},gemeldet_von.eq.${pid}`).neq("status", "zurueckgezogen").order("work_date", { ascending: false }).limit(300),

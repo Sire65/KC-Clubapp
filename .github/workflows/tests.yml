@@ -16,6 +16,7 @@ jobs:
         with:
           node-version: 22
       - run: node tests/app-vertrag.test.mjs
+      - run: node tests/sonder-laden-spalten.test.mjs
       - run: node tests/admin-qr.test.mjs
       - run: node tests/ausweis-pseudonym.test.mjs
       - run: node tests/aufbau-check.test.mjs

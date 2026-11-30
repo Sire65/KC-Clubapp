@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.80.0 – 2026-11-30 – ★ Sonderstunden: Twinkey zeigt die Sondereinsätze wieder (KC-CLUB-SONDER-LADEN-FIX) · Server 3.80.0
+Hansi 30.11. (Bildschirmfoto Twinkey „Zurzeit gibt es keine Sondereinsätze“, obwohl fünf veröffentlicht sind):
+- **Ursache:** `sonderstundenLaden` fragte `kc_dp_special_events.version` ab – diese Spalte gibt es nicht (die Version steht im `payload`).
+  Die ganze Abfrage brach ab, der Server lieferte eine leere Liste; Sonderstunden melden war für alle nicht möglich.
+- **Korrektur an der Quelle:** Abfrage liest `version:payload->version`. Keine Datenbankänderung, sonst unverändert.
+
 ## 3.79.0 – 2026-11-30 – 🪧 Schilder-Druckerei: alle Vorlagen im Club-CD (KC-CLUB-SCHILDER-ALLE-CD) · nur App
 Hansi 30.11. (Bildschirmfoto der Vorlagen): „baue die Listen um, damit sie alle im Corporate Design vom Köcheclub sind mit Logo, Überschrift, Farbe“ –
 Konzept und Vorschaubilder aller Schilder abgestimmt, dann „Ja, in App umsetzen“.
