@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.65.0";
+const SERVER_VERSION = "3.69.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -23387,6 +23387,39 @@ Köcheclub-App`,
       }
       case "communicator_status": {
         return json(await communicatorStatus(ich, true));
+      }
+      // 3.69.0 KC-CLUB-ADVENT-EINLADUNG (Hansi 30.11.2026: „Um alle in die Club-App zu locken, sollten alle eine Meldung Push und E-Mail bekommen:
+      // Hallo Klaus, schau doch mal in die Club-App. Ab dem ersten Dezember wartet jeden Tag ein Türchen darauf, von dir geöffnet zu werden.
+      // Liebe Grüße“ – Antworten: heute Abend, Mitglieder und Aushilfen, Gruß „Hansi“). Nur Admin, nur wenn der Kalender für alle freigegeben ist
+      // (sonst sähe ihn niemand), höchstens einmal im Jahr. Je Person mit Vornamen, Push + E-Mail (Ruhezeit: nur E-Mail; App nie geöffnet: E-Mail
+      // mit Hinweis auf den Link). Wie bei „an alle“ üblich nicht an Gäste und passive Mitglieder; Aushilfen ausdrücklich ja (sie sehen den Kalender).
+      // Vorschau (vorschau: true) zeigt Anzahl und Text, verschickt nichts. Protokoll nur Zahlen.
+      case "advent_einladung": {
+        nurAdmin(ich);
+        const jahr = berlinTag(new Date()).slice(0, 4);
+        if ((await freigaben()).adventskalender !== "alle") throw new Fehler("Bitte zuerst den Adventskalender unter Freigaben „für alle“ freigeben – sonst sehen die anderen ihn nicht.", 409);
+        const { data: schon } = await db.from("kc_club_protokoll").select("zeit").eq("aktion", "advent_einladung").gte("zeit", `${jahr}-01-01T00:00:00Z`).order("zeit", { ascending: false }).limit(1);
+        const ng = await nurGezieltStand();
+        const { data: aus, error: ausF } = await db.from("kc_club_rollen").select("person_id").eq("zugang", "aushilfe");
+        if (ausF) throw new Fehler("Die Liste der Aushilfen ist gerade nicht lesbar – bitte gleich noch einmal.", 503);
+        const aushilfen = new Set((aus ?? []).map((r: any) => String(r.person_id)));
+        const leute = (await aktiveMitglieder()).filter((m: any) => m.person_id !== ich.person_id && (!ng.ids.has(m.person_id) || aushilfen.has(m.person_id)));
+        const vorname = (m: any) => String(m.preferred_name || m.given_name || String(m.display_name || "").split(" ")[0] || "").trim();
+        const text = (vn: string) => `Hallo ${vn || "du"},\n\nschau doch mal in die Club-App. Ab dem 1. Dezember wartet jeden Tag ein Türchen darauf, von dir geöffnet zu werden. 🎄\n\nLiebe Grüße\nHansi`;
+        const vars = (vn: string) => ({ titel: "🎄 Dein Adventskalender in der Club-App", kurz: `Hallo ${vn || "du"}, ab dem 1. Dezember wartet jeden Tag ein Türchen auf dich.`,
+          betreff: "Köcheclub Werne – 🎄 Adventskalender in der Club-App", text: text(vn), url: APP_URL });
+        if (p.vorschau === true) return json({ ok: true, empfaenger: leute.length, aushilfen: leute.filter((m: any) => aushilfen.has(m.person_id)).length,
+          schonAm: schon?.[0]?.zeit || null, beispiel: text(vorname(leute[0] || {})) });
+        if (schon?.length) throw new Fehler("Die Advents-Einladung ist in diesem Jahr schon verschickt worden.", 409);
+        await protokoll(ich.person_id, "advent_einladung_start", { empfaenger: leute.length });
+        let gesendet = 0, fehler = 0, ruhezeit = 0;
+        for (const m of leute) {
+          try { const r: any = await sendenGewaehlt("club_nachricht", [m.person_id], ["push", "email"], vars(vorname(m)), `club-advent-einladung:${jahr}:${m.person_id}`);
+            gesendet += Number(r?.gesendet || 0); fehler += Number(r?.fehler || 0); ruhezeit += Number(r?.ruhezeit || 0); }
+          catch (e) { fehler++; console.error("advent einladung", String(e)); }
+        }
+        await protokoll(ich.person_id, "advent_einladung", { empfaenger: leute.length, gesendet, fehler, ruhezeit });
+        return json({ ok: true, empfaenger: leute.length, gesendet, fehler, ruhezeit });
       }
 
       // ----- KC-CLUB-PERSON-SPERRE (2.23.77, Wunsch Hansi): eine oder mehrere Personen vorübergehend sperren -----

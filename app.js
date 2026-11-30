@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.68.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.69.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -16890,16 +16890,32 @@ async function fgLaden() {
   try {
     const { funktionen } = await api("freigaben_liste"); if (!$("adFreigaben")) return;
     $("adFreigaben").innerHTML = `<div style="display:grid;gap:6px">${funktionen.map((f) => `<div class="ps-schritt"><b>${esc(f.t)}</b><small class="hinweis">${esc(f.u)}</small>
-      <div class="umschalter" style="margin:4px 0 0"><button type="button" class="${f.fuer === "admin" ? "an" : ""}" onclick="fgSetzen('${f.id}','admin',this)">🔒 Nur für mich (Test)</button><button type="button" class="${f.fuer === "alle" ? "an" : ""}" onclick="fgSetzen('${f.id}','alle',this)">✅ Für alle frei</button></div>${f.id === "dienst_stempel" ? '<button type="button" class="knopf klein" style="margin-top:6px" onclick="dsWerOeffnen()">👥 Gruppen, einzelne Mitglieder, Ausnahmen …</button>' : ""}</div>`).join("")}</div>`;
+      <div class="umschalter" style="margin:4px 0 0"><button type="button" class="${f.fuer === "admin" ? "an" : ""}" onclick="fgSetzen('${f.id}','admin',this)">🔒 Nur für mich (Test)</button><button type="button" class="${f.fuer === "alle" ? "an" : ""}" onclick="fgSetzen('${f.id}','alle',this)">✅ Für alle frei</button></div>${f.id === "dienst_stempel" ? '<button type="button" class="knopf klein" style="margin-top:6px" onclick="dsWerOeffnen()">👥 Gruppen, einzelne Mitglieder, Ausnahmen …</button>' : ""}${f.id === "adventskalender" ? `<button type="button" class="knopf klein" style="margin-top:6px${f.fuer === "alle" ? "" : ";opacity:.5"}"${f.fuer === "alle" ? "" : ' disabled title="Erst für alle freigeben"'} onclick="akEinladung(this)">📣 Einladung an alle senden (Push + E-Mail)</button>` : ""}</div>`).join("")}</div>`;
   } catch (e) { if ($("adFreigaben")) $("adFreigaben").innerHTML = `<p class="hinweis" style="margin:0">⚠️ ${esc(fehlerText(e))}</p>`; }
 }
 async function fgSetzen(id, fuer, knopf) {
   if (fuer === "alle" && !(await frage("Für alle freigeben?\n\nAlle Mitglieder sehen die Funktion dann sofort (nach dem nächsten Öffnen der App). Es wird nichts verschickt.", { ja: "✅ Ja, freigeben", nein: "Abbrechen" }))) return;
   await einmal(knopf, async () => {
     try { await api("freigabe_setzen", { funktion: id, fuer }, { warten: true }); if (INIT) INIT.freigaben = { ...(INIT.freigaben || {}), [id]: fuer };
-      melde(fuer === "alle" ? "✅ Für alle freigegeben" : "🔒 Nur noch für dich sichtbar"); fgLaden(); try { kachelnZeigen?.(); } catch {} }
+      melde(fuer === "alle" ? "✅ Für alle freigegeben" : "🔒 Nur noch für dich sichtbar"); fgLaden(); try { kachelnZeigen?.(); } catch {}
+      if (id === "adventskalender" && fuer === "alle") setTimeout(() => akEinladung(), 400); } // 3.69.0 KC-CLUB-ADVENT-EINLADUNG: gleich anbieten, allen Bescheid zu geben
     catch (e) { meldeFehler(e); }
   });
+}
+// ---------- 3.69.0 KC-CLUB-ADVENT-EINLADUNG (Hansi 30.11.2026: „Um alle in die Club-App zu locken, sollten alle eine Meldung Push und E-Mail bekommen:
+// Hallo Klaus, schau doch mal in die Club-App. Ab dem ersten Dezember wartet jeden Tag ein Türchen darauf, von dir geöffnet zu werden. Liebe Grüße“) ----------
+// Nur Admin, unter ⚙️ Freigaben beim Adventskalender. Erst Vorschau (Anzahl, Beispieltext), dann Rückfrage, dann senden – einmal im Jahr (der Server prüft).
+async function akEinladung(knopf) {
+  let v; try { v = await api("advent_einladung", { vorschau: true }); } catch (e) { return meldeFehler(e); }
+  if (v.schonAm) return melde(`📣 Die Einladung ist schon verschickt worden (${zeitDe(v.schonAm)}).`);
+  if (!v.empfaenger) return melde("📣 Es gibt niemanden, der die Einladung bekommen würde.");
+  const ok = await frage(`📣 Einladung zum Adventskalender an ${v.empfaenger} ${v.empfaenger === 1 ? "Person" : "Personen"} senden?\n(Mitglieder${v.aushilfen ? ` und ${v.aushilfen} Aushilfe${v.aushilfen === 1 ? "" : "n"}` : ""} – Push und E-Mail, jeweils mit Vornamen)\n\nSo sieht sie aus:\n\n${v.beispiel}`,
+    { ja: "📣 Ja, jetzt senden", nein: "Noch nicht" });
+  if (!ok) return;
+  const los = async () => { try { const r = await api("advent_einladung", {}, { warten: true });
+      melde(`📣 Einladung verschickt an ${r.empfaenger} ${r.empfaenger === 1 ? "Person" : "Personen"}${r.ruhezeit ? ` (${r.ruhezeit} in der Ruhezeit nur per E-Mail)` : ""}${r.fehler ? ` – ${r.fehler} Zustellung${r.fehler === 1 ? "" : "en"} hat nicht geklappt` : ""}.`); fgLaden(); }
+    catch (e) { meldeFehler(e); } };
+  if (knopf) await einmal(knopf, los); else await los();
 }
 // ---------- KC-CLUB-DB-AUFRAEUMEN (2.24.7, Wunsch Hansi): größte Tabellen + „Jetzt aufräumen“ im Supabase-Fenster ----------
 const DB_TABELLE_NAME = { "public.kc_db_mirror_runs": "Spiegel-Protokoll", "public.kc_system_check_history": "System-Check-Verlauf",
@@ -17823,7 +17839,7 @@ function ilMeldungen() {
     add({ id: "simjue:" + new Date().getFullYear() + (aus ? ":aus" : ""), stufe: "gold", sym: "🎡", t: aus ? "Sim-Jü im Kopf ist ausgeschaltet" : "Sim-Jü im Kopf der Startseite",
       u: aus ? "Kinderkarussell, Naschbude und Feuerwerk wieder anzeigen?" : "Gefällt dir nicht? Hier kannst du es ausschalten", knoepfe: [[aus ? "🎡 Einschalten" : "🚫 Sim-Jü aus", "jzSimJueSchalten()"]] }); }
   // 2.461.0 KC-CLUB-TERMIN-LINK-PROSPEKT (Wunschliste #20): angekündigte Termine (z. B. Adventsmarkt der Freilichtbühne) – mit 🌐 Webseite
-  { const ah = akHeute(); if (ah && akAn() && akSichtbar() && !akOffen().includes(ah)) add({ id: "advent:" + ah, stufe: "gold", sym: AK_TUERCHEN[ah - 1].art === "riegel" ? "🍬" : "🎄", t: AK_TUERCHEN[ah - 1].art === "riegel" ? `Adventskalender: Heute wartet etwas Süßes (Türchen ${ah})` : `Adventskalender: Türchen ${ah} wartet auf dich`, u: "Antippen und öffnen", auf: "akZeigen()" }); } // 2.468.0 KC-CLUB-ADVENTSKALENDER
+  { const ah = akHeute(); if (ah && akAn() && akSichtbar() && !akOffen().includes(ah)) add({ id: "advent:" + ah, stufe: "gold", sym: "🎄", t: "Adventskalender: Ein Türchen wartet heute auf dich", /* 3.69.0 KC-CLUB-ADVENT-NEUTRAL (Hansi 30.11.: „Meldung neutral. Nur ein Türchen wartet heute auf dich“ – nichts über den Inhalt verraten) */ u: "Antippen und öffnen", auf: "akZeigen()" }); } // 2.468.0 KC-CLUB-ADVENTSKALENDER
   // 2.730.0 KC-CLUB-REZEPT-WEIHNACHT (Wunschliste #45): in der Adventszeit „Weihnachtsbäckerei?“ – Antippen öffnet das Rezeptbuch beim Thema.
   // Mitglieder sehen es erst, wenn Rezepte im Thema sind (keine leere Seite); der Admin auch vorher, zum Befüllen. Täglich abwechselnd Neuheit / Aufruf.
   { const rt = INIT?.rezeptThema; if (rt && (rt.anzahl > 0 || ICH?.admin)) { const aufruf = !rt.neu || new Date().getDate() % 2 === 0;

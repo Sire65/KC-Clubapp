@@ -1,5 +1,18 @@
 # Änderungen
 
+## 3.69.0 – 2026-11-30 – 🎄 Adventskalender: Laufband neutral · 📣 Einladung an alle mit Push und E-Mail (KC-CLUB-ADVENT-NEUTRAL · KC-CLUB-ADVENT-EINLADUNG) · App + Server 3.69.0
+Hansi 30.11.: „Ja, Meldung neutral. Nur ein Türchen wartet heute auf dich. Um alle in die Club-App zu locken, sollten alle eine Meldung Push und E-Mail bekommen:
+Hallo Klaus, schau doch mal in die Club-App. Ab dem ersten Dezember wartet jeden Tag ein Türchen darauf, von dir geöffnet zu werden. Liebe Grüße“ – Antworten: heute Abend,
+Mitglieder und Aushilfen, Gruß „Hansi“.
+- **Laufband neutral:** jeden Tag „🎄 Adventskalender: Ein Türchen wartet heute auf dich“ – vorher an Süßigkeiten-Tagen „Heute wartet etwas Süßes“.
+- **📣 Einladung an alle** (nur Admin): ⚙️ → Freigaben → beim 🎄 Adventskalender „📣 Einladung an alle senden (Push + E-Mail)“ – ausgegraut, solange der
+  Kalender nicht für alle freigegeben ist; beim Umschalten auf „für alle“ bietet die App sie gleich an. Erst Vorschau (Anzahl, Beispieltext), dann Rückfrage.
+  Server `advent_einladung`: je Person „Hallo <Vorname>, schau doch mal in die Club-App. Ab dem 1. Dezember wartet jeden Tag ein Türchen darauf, von dir
+  geöffnet zu werden. 🎄 Liebe Grüße Hansi“ per Push und E-Mail (Ruhezeit: nur E-Mail; App nie geöffnet: E-Mail mit Hinweis auf den Link). An Mitglieder und
+  Aushilfen, nicht an Gäste und passive Mitglieder, nicht an mich selbst. Nur wenn der Kalender für alle freigegeben ist, höchstens einmal im Jahr.
+  Verrät keine Inhalte. Protokoll nur Zahlen.
+- Test `tests/advent-einladung.test.mjs` (CI). Rückweg: App + Server 3.68.0 / 3.65.0.
+
 ## 3.68.0 – 2026-11-29 – 📖 Hilfe, Twinkey, Lupe und Erklär-Videos passend zu 3.36.0–3.67.0 (KC-CLUB-HILFE-3680) · nur App
 Hansi 29.11.: „Überprüfe die Club-App und baue die Hilfetexte, Lupe, Twinkey, Videofilme neu, damit alles an den neuen Programmstand angepasst ist. Alles genau prüfen und sauber erklären. Aber keine Admin-Funktionen.“
 Geprüft: alle Versionen 3.36.0–3.67.0 (CHANGELOG, Commits, Code); jede Beschriftung in den Texten gegen das Programm abgeglichen (Test).
