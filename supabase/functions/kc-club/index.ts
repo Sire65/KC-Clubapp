@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.74.0";
+const SERVER_VERSION = "3.76.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -1045,12 +1045,34 @@ async function sammelAbzweigen(eventKey: string, personIds: string[], vars: Reco
   for (const id of ids) wege[id] = { push: pushJetzt.includes(id) ? "ja" : "-", mail: "ja" };
   return { ids, wege };
 }
+// 3.76.0 KC-CLUB-SAMMELMAIL-ANHANG (Wunsch Hansi 30.11.2026 nach dem Wichtel-Bild „ja bauen, das Bild in der E-Mail mitschicken“): Fotos und Dateien
+// der gesammelten Nachrichten hängen jetzt an der Sammel-E-Mail – wie bei der Einzel-Mail (KC-CLUB-MAIL-ANHANG). Nur Zeilen, deren Anlagen schon für die
+// Einzel-Mail zugelassen waren (anlagen > 0: nie 🔒 verschlüsselt, Einmal-Foto oder Selbstlöschen); Anlagen frisch aus der Nachricht (club-nachricht:<id>),
+// je Datei 10 MB, zusammen 15 MB und höchstens 10 Dateien je Sammel-E-Mail – was nicht mehr passt, bleibt „in der App“. Gelöschte Nachricht → nichts angehängt.
+async function sammelAnhaenge(teil: any[]): Promise<{ drin: Set<string>; ids: string[] }> {
+  const mid = new Map<string, string>(), drin = new Set<string>(), ids: string[] = [];
+  for (const x of teil) { const m = Number(x.anlagen) > 0 && /^club-nachricht:([^:]+)/.exec(String(x.korrelation || "")); if (m) mid.set(String(x.id), m[1]); }
+  if (!mid.size) return { drin, ids };
+  const { data: ma } = await db.from("kc_communication_message_attachments").select("message_id,attachment_id").in("message_id", [...new Set(mid.values())]);
+  const alle = [...new Set((ma ?? []).map((a: any) => String(a.attachment_id)))];
+  const { data: at } = alle.length ? await db.from("kc_communication_attachments").select("id,file_name,size_bytes").in("id", alle) : { data: [] as any[] };
+  let summe = 0;
+  for (const x of teil) {
+    const m = mid.get(String(x.id)); if (!m) continue;
+    const eig = (ma ?? []).filter((a: any) => String(a.message_id) === m).map((a: any) => (at ?? []).find((t: any) => String(t.id) === String(a.attachment_id))).filter(Boolean) as any[];
+    if (!eig.length || eig.some((t) => t.file_name === "kc-verschluesselt.bin" || Number(t.size_bytes || 0) > MAIL_ANL_DATEI)) continue;
+    const neu = eig.filter((t) => !ids.includes(String(t.id))), g = neu.reduce((n, t) => n + Number(t.size_bytes || 0), 0);
+    if (summe + g > MAIL_ANL_SUMME || ids.length + neu.length > 10) continue;
+    summe += g; ids.push(...neu.map((t) => String(t.id))); drin.add(String(x.id));
+  }
+  return { drin, ids };
+}
 // Wartung (alle 15 Min.): fällige Sammel-E-Mails verschicken – je Person höchstens eine je Termin-Stunde; danach die Einträge löschen
 async function sammelmailSenden(jetztD = new Date()) {
   const std = berlinStunde(jetztD), tag = berlinTag(jetztD);
   await db.from("kc_club_sammelmail").delete().lt("erstellt_am", new Date(jetztD.getTime() - 14 * 86400000).toISOString());
   if (![...SAMMEL_STUNDEN["3std"], ...SAMMEL_STUNDEN.tag].includes(std)) return 0;
-  const { data: offen } = await db.from("kc_club_sammelmail").select("id,person_id,titel,kurz,text,url,anlagen,erstellt_am").order("erstellt_am").limit(2000);
+  const { data: offen } = await db.from("kc_club_sammelmail").select("id,person_id,korrelation,titel,kurz,text,url,anlagen,erstellt_am").order("erstellt_am").limit(2000);
   if (!offen?.length) return 0;
   const je = new Map<string, any[]>();
   for (const x of offen) { const l = je.get(x.person_id) ?? []; l.push(x); je.set(x.person_id, l); }
@@ -1067,12 +1089,14 @@ async function sammelmailSenden(jetztD = new Date()) {
     const titel = `📬 Sammel-E-Mail: ${liste.length} ${liste.length === 1 ? "neue Nachricht" : "neue Nachrichten"}`;
     // Hansi 25.11.2026: „schön sauber geordnet, ein Inhalt nach dem anderen, mit Trennlinie dazwischen, damit man sieht, dass es mehrere Mails sind“
     const LINIE = "────────────────────"; // Hansi 25.11.2026: kürzer als zuerst, dann „etwas länger“ – 20 Zeichen passen auf dem Handy in eine Zeile
-    const block = (x: any, i: number) => `${LINIE}\n✉️ ${i + 1}/${liste.length} · ${uhr(x.erstellt_am)} · ${x.titel}\n${x.text || x.kurz || ""}${x.anlagen && !String(x.text || "").includes("📎") ? `\n📎 ${x.anlagen} Anlage${x.anlagen === 1 ? "" : "n"} – in der App` : ""}`;
+    const anh = await sammelAnhaenge(teil).catch(() => ({ drin: new Set<string>(), ids: [] as string[] })); // 3.76.0 KC-CLUB-SAMMELMAIL-ANHANG
+    const block = (x: any, i: number) => { const mit = anh.drin.has(x.id), t = String(x.text || x.kurz || "");
+      return `${LINIE}\n✉️ ${i + 1}/${liste.length} · ${uhr(x.erstellt_am)} · ${x.titel}\n${mit ? t.replace(/📎 Anlage: ([^\n]+?) – in der App/, "📎 Im Anhang dieser Mail: $1") : t}${x.anlagen && !t.includes("📎") ? `\n📎 ${x.anlagen} Anlage${x.anlagen === 1 ? "" : "n"} – ${mit ? "im Anhang dieser Mail" : "in der App"}` : ""}`; };
     const text = `Hallo,\n\nhier ist deine Sammel-E-Mail aus der Köcheclub-App: ${liste.length === 1 ? "1 Nachricht" : liste.length + " Nachrichten"} seit der letzten Sammel-E-Mail, die älteste zuerst.\n\n`
       + teil.map(block).join("\n\n")
       + (liste.length > teil.length ? `\n\n… und ${liste.length - teil.length} weitere – alles in der App.` : "")
       + `\n\n${LINIE}\nAntworten und alles Weitere in der App: ${APP_URL}\n\n(Sammel-E-Mail statt einzelner Mails – ändern unter Einstellungen → 🔔 Benachrichtigungen → „📬 Sammel-E-Mail“.)\n\nViele Grüße\nKöcheclub Werne`;
-    const r = await routerSenden("club_nachricht_mail", [pid], { titel, kurz: `${liste.length} ${liste.length === 1 ? "Benachrichtigung" : "Benachrichtigungen"}`, betreff: `Köcheclub Werne – ${titel.replace(/^\S+\s/, "")}`, text, url: APP_URL },
+    const r = await routerSenden("club_nachricht_mail", [pid], { titel, kurz: `${liste.length} ${liste.length === 1 ? "Benachrichtigung" : "Benachrichtigungen"}`, betreff: `Köcheclub Werne – ${titel.replace(/^\S+\s/, "")}`, text, url: APP_URL, ...(anh.ids.length ? { attachmentIds: anh.ids } : {}) },
       `club-sammel:${pid}:${slot.replace(" ", "T")}`);
     if (r.gesendet > 0 || (r.fehler === 0)) { await db.from("kc_club_sammelmail").delete().in("id", liste.map((x: any) => x.id)); n++; }
   }

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.76.0 – 2026-11-30 – 📎 Bilder und Dateien jetzt auch in der Sammel-E-Mail (KC-CLUB-SAMMELMAIL-ANHANG) · Server 3.76.0
+Wunsch Hansi 30.11.2026 nach dem Wichtel-Bild („ist dort das Bild drin?“ – nein, nur „📎 Anlage – in der App“; „ja bauen, das Bild in der E-Mail mitschicken“).
+- Die Sammel-E-Mail hängt die Fotos und Dateien der gesammelten Nachrichten jetzt **direkt an** – wie die Einzel-Mail. Im Text steht „📎 Im Anhang dieser Mail: …“.
+- Gleiche Regeln wie bei der Einzel-Mail: nie 🔒 verschlüsselte Anlagen, Einmal-Fotos oder Nachrichten, die sich selbst löschen; je Datei höchstens 10 MB, zusammen 15 MB und höchstens 10 Dateien je Sammel-E-Mail. Was nicht mehr passt, bleibt wie bisher „in der App“.
+- Die Anlagen werden beim Versand frisch aus der Nachricht geholt – wurde die Nachricht inzwischen gelöscht, hängt nichts an. Keine Datenbank-Änderung. Nur Server; App nur Versionsnummer.
+- Test: `tests/sammelmail.test.mjs` erweitert.
+
 ## 3.75.0 – 2026-11-30 – 🚙 Mitgliederliste mit KFZ passt auf eine A4-Seite (KC-CLUB-ML-EINE-SEITE) · nur App
 Hansi 30.11. nach 3.74.0: „die Liste passt nicht auf eine A4-Seite“.
 - Befund (Druckseite mit echtem Druck-CSS nachgebaut): 188 mm hoch bei ~190 mm Platz auf A4 quer – lange Anschrift brach um, Drucker mit größerem Rand → Seite 2.
