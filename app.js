@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.79.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.80.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -34420,7 +34420,7 @@ async function druckSeiteBauen() {
     ${s.html}
     ${cdFuss(`Gedruckt am ${esc(wann(new Date().toISOString()))} von ${esc(ICH?.name || "")} · Köcheclub-App v${APP_VERSION}${s.fuss ? " · " + esc(s.fuss) : ""}`)}</div>`;
   let st = $("druckSeitenformat"); if (!st) { st = document.createElement("style"); st.id = "druckSeitenformat"; document.head.appendChild(st); }
-  st.textContent = `@page { size: A4 ${s.quer ? "landscape" : "portrait"};${s.randlos ? " margin: 0;" : ""} }`;
+  st.textContent = `@page { size: A4 ${s.quer ? "landscape" : "portrait"};${s.randlos ? " margin: 0;" : ""} } @media print { ${DRUCK_SCHRIFT_FEST} }`; // 3.80.0 KC-CLUB-DRUCK-BLATT-EINPASSEN
   DRUCK.titel = s.titel; DRUCK.quer = !!s.quer; DRUCK.randlos = !!s.randlos; // 3.2.0: randlose Blätter (Dienstplan) im PDF ohne Zusatzrand
   return true;
 }
@@ -34432,7 +34432,29 @@ function druckHtml(vorschau) {
   const extra = vorschau ? `html,body{background:#7d7d7d!important} body{margin:0;padding:10px 0} #druck{background:#fff;width:${blatt};min-height:${DRUCK.quer ? "210mm" : "297mm"};margin:0 auto;padding:${DRUCK.randlos ? 0 : "12mm"};box-sizing:border-box;box-shadow:0 4px 18px rgba(0,0,0,.45)}`
     : "body{margin:12mm} .dkopf img{display:none}";
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(DRUCK.titel)}</title>
-    <style>${css.replace(/@media print\s*\{/, "@media all {")} #druck{display:block!important} ${extra}</style></head><body>${$("druck").outerHTML}</body></html>`;
+    <style>${css.replace(/@media print\s*\{/, "@media all {")} #druck{display:block!important} ${DRUCK_SCHRIFT_FEST} ${extra}</style></head><body>${$("druck").outerHTML}</body></html>`;
+}
+// ---------- 3.80.0 KC-CLUB-DRUCK-BLATT-EINPASSEN (Fund Hansi 30.11.2026 auf Willfrieds Handy: „Mittwoch 09. und Freitag 11. werden unten abgeschnitten“):
+// Die Dienstplan-Blätter sind genau ein A4-Blatt (overflow: hidden), die Tage werden nach Zeilenzahl auf die Blätter verteilt. Mit größerer Handy-Schrift
+// (Android/iOS „Schriftgröße“) wurden die Zeilen höher – beim zweiten Tag eines Blatts fehlten unten Personen, „Bedarf / besetzt“ und „Ampel“.
+// Darum: (1) die Schrift-Vergrößerung des Handys gilt für Druckseiten nicht (text-size-adjust), (2) vor Vorschau und PDF wird jedes Blatt gemessen –
+// läuft es über, wird die Schrift dieses Blatts (--zf) schrittweise kleiner, bis alles draufpasst; reicht das nicht, wird die Tabelle verkleinert (zoom).
+// Nie wird etwas abgeschnitten (AGENTS.md 11: nichts still verschwinden lassen).
+const DRUCK_SCHRIFT_FEST = "html,body{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}";
+function druckBlaetterEinpassen(doc) {
+  const angepasst = [];
+  for (const bl of doc.querySelectorAll("#druck .dpd-blatt")) {
+    const ueber = () => bl.scrollHeight - bl.clientHeight > 1;
+    if (!ueber()) continue;
+    let zf = parseFloat(bl.style.getPropertyValue("--zf")) || 1;
+    while (ueber() && zf > 0.6) { zf = Math.round((zf - 0.05) * 100) / 100; bl.style.setProperty("--zf", zf.toFixed(2)); }
+    const tab = bl.querySelector(".dpd-raster, .dpd-sum, .dpd-bed, .dpl-tab");
+    for (let i = 0; i < 8 && ueber() && tab; i++) { // Rest: Tabelle verkleinern (Blätter ohne --zf-Schrift, z. B. Wunschplan)
+      const z = (parseFloat(tab.style.zoom) || 1) * Math.max(0.5, Math.min(0.97, (tab.offsetHeight - (bl.scrollHeight - bl.clientHeight)) / tab.offsetHeight));
+      tab.style.zoom = z.toFixed(3); }
+    angepasst.push({ blatt: bl, zf, passt: !ueber() });
+  }
+  return angepasst;
 }
 async function druckVorschau() {
   try { if (!(await druckSeiteBauen())) return; } catch (e) { return meldeFehler(e); }
@@ -34446,6 +34468,7 @@ async function druckVorschau() {
   v.classList.remove("versteckt"); document.body.style.overflow = "hidden";
   // A4-Blatt auf Bildschirmbreite verkleinern (1 mm ≈ 3,78 px)
   const blattPx = (DRUCK.quer ? 297 : 210) * 3.78 + 20, zoom = Math.min(1, (rahmen.clientWidth || innerWidth) / blattPx);
+  rahmen.onload = () => { try { druckBlaetterEinpassen(rahmen.contentDocument); } catch {} }; // 3.80.0 KC-CLUB-DRUCK-BLATT-EINPASSEN
   rahmen.srcdoc = druckHtml(true).replace("</style>", `html{zoom:${zoom.toFixed(3)}}</style>`);
 }
 function druckVorschauZu() { $("druckVorschau").classList.add("versteckt"); $("druckVorschauRahmen").srcdoc = ""; document.body.style.overflow = "";
@@ -34551,6 +34574,7 @@ async function druckPdfBlob() { // Druckseite im unsichtbaren A4-Blatt messen, d
       try { const b = await (await fetch(i.src, { signal: zeitSignal(15000) })).blob(); i.src = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); } catch { i.remove(); }
     }
     await Promise.all([...doc.images].map((i) => (i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; }))));
+    druckBlaetterEinpassen(doc); // 3.80.0 KC-CLUB-DRUCK-BLATT-EINPASSEN: übervolle Blätter vor dem Zeichnen verkleinern statt abschneiden
     const hoehe = Math.max(el.scrollHeight, Math.round(breite * (DRUCK.quer ? 210 / 297 : 297 / 210)));
     const stil = [...doc.querySelectorAll("style")].map((x) => x.textContent).join("\n");
     const xml = new XMLSerializer().serializeToString(el);

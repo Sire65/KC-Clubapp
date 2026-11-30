@@ -1,5 +1,17 @@
 # Änderungen
 
+## 3.80.0 – 2026-11-30 – 🗓️ Dienstplan-PDF: nichts mehr unten abgeschnitten (KC-CLUB-DRUCK-BLATT-EINPASSEN) · nur App
+Fund Hansi 30.11.2026 auf Willfrieds Handy: „Mittwoch 09. und Freitag 11. werden unten abgeschnitten.“
+- **Ursache:** Jedes Dienstplan-Blatt ist genau ein A4-Blatt und schneidet ab, was nicht draufpasst (`overflow: hidden`). Die Tage werden nach
+  Zeilenzahl auf die Blätter verteilt (zwei Tage je Blatt, wenn sie passen). Ist am Handy eine größere Schrift eingestellt, werden die Zeilen höher –
+  beim zweiten Tag eines Blatts fehlten unten Personen, „Bedarf / besetzt“ und „Ampel“ (betroffen: 03.12., 07.12., 09.12., 11.12. – für alle Mitglieder
+  mit großer Handy-Schrift). Daten (DP2, freigegebener Plan) waren richtig.
+- **Neu:** Die Schriftvergrößerung des Handys gilt für Druckseiten nicht mehr (`text-size-adjust`, Vorschau, „📄 PDF“ und System-Druck).
+- **Neu:** Vor Vorschau und PDF misst die App jedes Blatt (`druckBlaetterEinpassen`). Läuft es über, wird die Schrift dieses Blatts (`--zf`) schrittweise
+  kleiner, bis alles passt; reicht das nicht, wird die Tabelle verkleinert. Blätter, die passen, bleiben unverändert.
+- Geprüft im Browser mit echten Zeilenzahlen und Handy-Ansicht (Pixel 7): Schrift +30 % und +50 % – vorher 4 Blätter abgeschnitten, jetzt keins (auch „breit = 2“).
+- Test `tests/dp-pdf-einpassen.test.mjs` (neu). Rückweg: App 3.79.0.
+
 ## 3.79.0 – 2026-11-30 – 🪧 Schilder-Druckerei: alle Vorlagen im Club-CD (KC-CLUB-SCHILDER-ALLE-CD) · nur App
 Hansi 30.11. (Bildschirmfoto der Vorlagen): „baue die Listen um, damit sie alle im Corporate Design vom Köcheclub sind mit Logo, Überschrift, Farbe“ –
 Konzept und Vorschaubilder aller Schilder abgestimmt, dann „Ja, in App umsetzen“.
