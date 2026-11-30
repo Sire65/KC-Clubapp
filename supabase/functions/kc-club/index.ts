@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.69.0";
+const SERVER_VERSION = "3.70.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -580,7 +580,7 @@ async function tippAbgleich(): Promise<void> { // aktueller und nächster Spielt
   } catch (e) { console.error("tippAbgleich", String(e)); }
 }
 // KC-CLUB-ADVENT-SUESS/-MOTIVE (Hansi 28./29.11.2026): jeder zweite Tag eine Süßigkeit (Fotos in advent/); 16., 18., 22. folgen – erst dann hier eintragen
-const ADVENT_PREISE: Record<number, string> = { 2: "Küsschen", 4: "Schokokugel (blau)", 6: "Mini-Schoko-Nikolaus", 8: "Mini-Christbaumkugel (gold)", 10: "Schokokugel (grün)", 12: "Schoko-Baumanhänger", 14: "Praline (grün)", 20: "Kinderriegel" };
+const ADVENT_PREISE: Record<number, string> = { 2: "Küsschen", 4: "Schokokugel", 6: "Mini-Schoko-Nikolaus", 8: "Weihnachtskugel", 10: "Schokokugel", 12: "Schoko-Baumanhänger", 14: "Praline", 20: "Kinderriegel" };
 // KC-CLUB-ADVENT-MITNEHMEN: schon übergebene Preise („person_id|tag“ → Zeitpunkt) aus kc_club_konfig „advent_uebergeben“ (je Jahr)
 async function adventUebergeben(jahr: number): Promise<Record<string, string>> {
   const { data } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "advent_uebergeben").maybeSingle();

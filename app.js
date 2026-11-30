@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.69.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.70.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -13675,12 +13675,12 @@ const AK_PREISE = { nikolaus: { sym: "🎅", name: "Mini-Schoko-Nikolaus", bild:
 // Die bisherigen Bastel-/Deko-Ideen bleiben im Fach „📖 Alle Bastel- und Naschideen“ (AK_MEHR).
 // KC-CLUB-ADVENT-MOTIVE (Hansi 29.11.2026): 7 Fotos (6 Süßigkeiten + Kinderriegel), freigestellt auf Beige, 520 × 520 WebP in advent/ – t = Überschrift im Türchen
 Object.assign(AK_PREISE, {
-  s2: { sym: "🍬", name: "Küsschen", t: "Ein Küsschen für dich!", foto: "advent/suess-kuesschen.webp", b: 520, h: 520 },
-  s4: { sym: "❄️", name: "Schokokugel (blau)", t: "Eine Schokokugel für dich!", foto: "advent/suess-schokokugel-blau.webp", b: 520, h: 520 },
-  s8: { sym: "🎄", name: "Mini-Christbaumkugel (gold)", t: "Eine goldene Mini-Christbaumkugel für dich!", foto: "advent/suess-mini-kugel-gold.webp", b: 520, h: 520 },
-  s10: { sym: "🟢", name: "Schokokugel (grün)", t: "Eine Schokokugel für dich!", foto: "advent/suess-schokokugel-gruen.webp", b: 520, h: 520 },
-  s12: { sym: "🔔", name: "Schoko-Baumanhänger", t: "Ein Schoko-Baumanhänger für dich!", foto: "advent/suess-schoko-baumbehang.webp", b: 520, h: 520 },
-  s14: { sym: "🍬", name: "Praline (grün)", t: "Eine Praline für dich!", foto: "advent/suess-praline-gruen.webp", b: 520, h: 520 },
+  s2: { sym: "🍬", name: "Küsschen", t: "Du hast ein kleines Küsschen!", foto: "advent/suess-kuesschen.webp", b: 520, h: 520 },
+  s4: { sym: "❄️", name: "Schokokugel", t: "Du hast eine kleine Schokokugel!", foto: "advent/suess-schokokugel-blau.webp", b: 520, h: 520 },
+  s8: { sym: "🎄", name: "Weihnachtskugel", t: "Du hast eine kleine Weihnachtskugel!", foto: "advent/suess-mini-kugel-gold.webp", b: 520, h: 520 },
+  s10: { sym: "🍫", name: "Schokokugel", t: "Du hast eine kleine Schokokugel!", foto: "advent/suess-schokokugel-gruen.webp", b: 520, h: 520 },
+  s12: { sym: "🔔", name: "Schoko-Baumanhänger", t: "Du hast einen kleinen Schoko-Baumanhänger!", foto: "advent/suess-schoko-baumbehang.webp", b: 520, h: 520 },
+  s14: { sym: "🍬", name: "Praline", t: "Du hast eine kleine Praline!", foto: "advent/suess-praline-gruen.webp", b: 520, h: 520 },
 });
 for (const t of [16, 18, 22]) AK_PREISE["s" + t] = { sym: "🍬", name: "Süße Überraschung", folgt: true }; // Foto folgt
 const AK_MEHR = [ // KC-CLUB-ADVENT-SUESS: Bastel- und Deko-Ideen aus dem Kalender 2.869.0 – bleiben im Fach
@@ -13697,6 +13697,8 @@ const AK_MEHR = [ // KC-CLUB-ADVENT-SUESS: Bastel- und Deko-Ideen aus dem Kalend
   { art: "deko", sym: "🍽️", t: "Servietten-Tannenbaum", dauer: "ca. 5 Minuten je Serviette", kinder: true, z: ["grüne Stoff- oder Papierservietten", "Bügeleisen (bei Stoff)", "nach Wunsch ein kleiner Stern"], s: ["Die Serviette zweimal zum Quadrat falten, die offenen Ecken zeigen nach oben.", "Die einzelnen Lagen nacheinander nach unten falten, jede ein Stück versetzt – wie Tannenäste.", "Umdrehen und die Seiten zur Mitte einschlagen, so dass ein spitzer Baum entsteht.", "Wieder umdrehen, die Lagen etwas nach oben schieben, Stern auf die Spitze."], tipp: "Stoffservietten vorher glatt bügeln – dann halten die Falten besser.", link: "https://www.dm.de/tipps-und-trends/bastelideen/bastelideen-weihnachten/weihnachtsbaum-serviette-2570968" },
 ];
 const AK_RIEGEL = (preis, text) => ({ art: "riegel", sym: AK_PREISE[preis].sym, t: AK_PREISE[preis].folgt ? "Eine süße Überraschung für dich!" : AK_PREISE[preis].t || `Ein ${AK_PREISE[preis].name} für dich!`, preis, text });
+// 3.70.0 KC-CLUB-ADVENT-OHNE-FARBE (Hansi 30.11.: „Bei Kugeln, Süß und Weihnachtskugel keine Farbe angeben. Nur: Du hast eine kleine Weihnachtskugel
+// oder eine kleine Schokokugel usw. Weil das Einpackpapier verschiedene Farben hat.“) – Namen und Überschriften ohne Farbe, gleich im Server (ADVENT_PREISE).
 const AK_TUERCHEN = [ // KC-CLUB-ADVENT-SUESS (28.11.2026): Tag 1–24; art: riegel (🍬 Süßigkeit) | basteln | spruch | geschichte | einladung
   { art: "spruch", sym: "🕯️", t: "Advent, Advent", zeilen: ["Advent, Advent,", "ein Lichtlein brennt.", "Erst eins, dann zwei,", "dann drei, dann vier,", "dann steht das Christkind vor der Tür."], von: "Volksgut" },
   AK_RIEGEL("s2", "Die erste Süßigkeit im Kalender – lass sie dir schmecken!"),

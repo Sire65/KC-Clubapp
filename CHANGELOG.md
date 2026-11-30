@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.70.0 – 2026-11-30 – 🎄 Adventskalender: Süßigkeiten ohne Farbe (KC-CLUB-ADVENT-OHNE-FARBE) · App + Server 3.70.0
+Hansi 30.11.: „Bei Kugeln, Süß und Weihnachtskugel keine Farbe angeben. Nur: Du hast eine kleine Weihnachtskugel oder eine kleine Schokokugel usw. Weil das Einpackpapier verschiedene Farben hat.“
+- Türchen-Überschriften: „Du hast ein kleines Küsschen!“ (2.) · „Du hast eine kleine Schokokugel!“ (4., 10.) · „Du hast eine kleine Weihnachtskugel!“ (8.) ·
+  „Du hast einen kleinen Schoko-Baumanhänger!“ (12.) · „Du hast eine kleine Praline!“ (14.). Gutschein-Namen ohne Farbe (Schokokugel, Weihnachtskugel, Praline),
+  ebenso im Server (ADVENT_PREISE, Liste „Wer bekommt was“). Nikolaus und Kinderriegel unverändert. Fotos unverändert.
+- Test `tests/advent-ohne-farbe.test.mjs` (CI). Rückweg: App + Server 3.69.0.
+
 ## 3.69.0 – 2026-11-30 – Bündel: 🎄 Adventskalender neutral + 📣 Einladung an alle · 🔁 Start-Meldungen nachholen · 📅 Gemeinsame Karte „offen bis“ · 🎂 Geburtstags-Vorschlag · App + Server 3.69.0
 
 ### 🎂 Geburtstags-Vorschlag: „… hat bald Geburtstag – gemeinsame Karte starten?“ (KC-CLUB-GEB-VORSCHLAG) · nur Admin

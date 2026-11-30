@@ -293,6 +293,7 @@ jobs:
       - run: node tests/hilfe-3680.test.mjs
       - run: node tests/advent-einladung.test.mjs
       - run: node tests/geb-vorschlag.test.mjs
+      - run: node tests/advent-ohne-farbe.test.mjs
       - run: node tests/video-pruefung.test.mjs
       - run: node tests/spur-wieder.test.mjs
       - run: node tests/einspielen-fenster.test.mjs
