@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.72.0 – 2026-11-30 – 📜 Nachrichten-Menü lässt sich scrollen (KC-CLUB-NA-MENUE-SCROLLEN) · nur App
+Hansi 29.11. (Bildschirmfoto Handy): „Man kommt nicht an alle Einträge ran. Da fehlt Scrollbalken.“ – 30.11.: „spiel ein und schau auf Bündel“.
+- Ursache: Das Menü beim Antippen einer Nachricht war als einziges Fenster nicht in der Höhe begrenzt – mit allen Einträgen (z. B. als Admin mit „📨 Per E-Mail nachschicken“) ragte es oben aus dem Bildschirm, Reaktionen und „↩️ Antworten“ waren nicht erreichbar.
+- Jetzt höchstens 88 % der Bildschirmhöhe (`dvh`, passt sich der Browserleiste an) und scrollbar wie die anderen Fenster; Scrollen am Menü-Ende schiebt den Chat dahinter nicht mit. Nur CSS (`.na-menue`), keine Einträge geändert.
+- Bündel geprüft: alle anderen fertigen Zweige (u. a. Start-Meldungen nachholen, #276) sind schon in 3.69.0–3.71.0 live. Test: tests/app-vertrag.test.mjs. Rückweg: App 3.71.0.
+
 ## 3.71.0 – 2026-11-30 – 📣 Advents-Einladung: Meldung sagt, was wirklich passiert ist (KC-CLUB-ADVENT-MELDUNG) · App + Server 3.71.0
 Hansi 30.11. nach dem Versand: „Aber 4 soll nicht geklappt haben“ – Befund: 16 eingeladen, alle 16 E-Mails in der Versandschlange (Mail-Bremse 20/Std.), 10 per Push;
 die „4 Fehler“ waren Push-Versuche ohne Bestätigung. „Ja, Meldung ändern und einspielen“.
