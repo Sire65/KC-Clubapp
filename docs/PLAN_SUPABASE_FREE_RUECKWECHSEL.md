@@ -3,6 +3,10 @@
 Stand 30.11.2026. Hansi hat am 30.11. gesagt: „Ab Mitte Dezember will ich wieder in den Supabase Free wechseln … Plan ausarbeiten, zum Monatsanfang wechseln.“
 Nichts davon ist schon umgesetzt. Jeder Schritt mit ✋ braucht vorher Hansis Freigabe.
 
+**Entscheidungen von Hansi (30.11.):**
+- Neon-Spiegel im Free-Tarif **2× täglich**.
+- Der Weihnachtsmarkt ist **am 14.12. vorbei**. Danach fällt alles weg, was nur für den Markt läuft, und es bleiben nur die täglichen Dinge mit weniger Datenverkehr. Erst danach messen und schauen, was sich noch einsparen lässt.
+
 ## 1. Was sich beim Wechsel ändert
 
 | | Pro (jetzt) | Free |
@@ -22,7 +26,13 @@ Nichts davon ist schon umgesetzt. Jeder Schritt mit ✋ braucht vorher Hansis Fr
 - Wechseln **am ersten Tag des neuen Zeitraums ab Mitte Dezember**. Bleibt es beim 26., ist das der **26.12.2026**. Dann steht der Zähler bei 0, und der ganze Monat hat die vollen 5 GB.
 - Pro wird monatlich abgerechnet. Was mit der Restzeit nach dem Wechsel passiert, im Dashboard beim Downgrade nachlesen.
 
-## 3. Eine Woche vorher (ca. 19.12.): Verbrauch messen
+## 3. Nach dem Weihnachtsmarkt (ab 15.12.): Markt-Teile abschalten, dann messen und einsparen
+
+1. **Ab 15.12. abschalten bzw. ruhen lassen,** was nur für den Weihnachtsmarkt läuft. Zum Beispiel `kc-wm-push-5min` (Weihnachtsmarkt-Push) und weitere `wm`-/Markt-Jobs in `cron.job`. **✋ Liste vorher mit Hansi durchgehen.**
+2. **15.–22.12. messen** (Schritte unten). Das ist der „normale Alltag“ ohne Markt. Erst diese Zahlen sagen, wie viel Free wirklich verbraucht.
+3. **Einsparen:** Die größten Verbraucher suchen, mit `pg_stat_statements`, `kc_club_messwerte` und den Server-Aufrufen je Aktion. Nur eigene Tabellen nutzen, keine Supabase-Protokolle (KC-SPARSAM-PROTOKOLLE). Daraus eine Liste mit Vorschlägen für Hansi machen.
+
+### Verbrauch messen
 
 1. Im Dashboard unter Usage → Egress den Verbrauch pro Tag aufschreiben, mindestens 3 Tage.
 2. Hochrechnen: **unter 130 MB pro Tag** ergibt unter 4 GB im Monat. Das passt, mit 1 GB Luft.
@@ -36,8 +46,8 @@ Damals waren sie nur vorübergehend gedacht, mit automatischer Rückstellung. Je
 
 | Job (pg_cron) | normal (jetzt) | im Free-Tarif |
 |---|---|---|
-| `kc-db-mirror-welle` | `11-40 4,13,22 * * *` (3× täglich) | ✋ entweder `11-40 4 * * *` (1× täglich, wie im November) oder `11-40 4,22 * * *` (2×). Weniger Spiegel bedeutet: Im schlimmsten Fall geht mehr verloren (bis 24 h bzw. 18 h), weil es im Free-Tarif keine Supabase-Sicherung mehr gibt. **Vorschlag: 2× täglich**, wenn die Messung aus Abschnitt 3 das hergibt. |
-| `kc-neon-low-compute-cycle` | `10 4,13,22 * * *` | passend zur Welle: `10 4 * * *` bzw. `10 4,22 * * *` |
+| `kc-db-mirror-welle` | `11-40 4,13,22 * * *` (3× täglich) | **`11-40 4,22 * * *` (2× täglich, entschieden von Hansi am 30.11.)**. Im schlimmsten Fall gehen bis 18 h verloren, weil es im Free-Tarif keine Supabase-Sicherung gibt. |
+| `kc-neon-low-compute-cycle` | `10 4,13,22 * * *` | `10 4,22 * * *` |
 | `kc-club-notpaket-15min` | `9,24,39,54 * * * *` | `9 * * * *` (stündlich) |
 | `kc-live-operations-watch-minute` | `2-59/5 * * * *` | `2-59/15 * * * *` |
 | Hintergrundjobs: `kc-wm-push-5min`, `kc-traffic-guard-15m`, `kc-club-wartung-15min`, `kc-club-geplant-minute`, `kc-dp-wish-phase-v01952`, `kc-system-check-auto-15m`, `kc-termine-wartung-10min`, `kc-dp-nightly-push-v01936` | siehe `cron.job` | Die gedrosselten Werte vom 22.11. sind im Prüfprotokoll **nicht vollständig** gespeichert, dort steht nur „vorher“. **✋ Vor dem Wechsel je Job festlegen.** Faustregel: alle 5 Min. → 15 Min., alle 15 Min. → 60 Min., jede Minute → alle 5 Min. Ausnahme: `kc-club-geplant-minute` (später senden) höchstens auf 5 Min., sonst kommen geplante Nachrichten zu spät. System-Check und Traffic-Wächter stündlich, wie am 23.11. |
@@ -64,8 +74,10 @@ Umsetzung:
 ## Erledigt / offen
 
 - [ ] Abrechnungszeitraum im Dashboard prüfen → Wechseltag festlegen
-- [ ] Egress-Messung eine Woche vorher
-- [ ] ✋ Spiegel-Takt (1× oder 2×) und Hintergrund-Takte festlegen
+- [x] Spiegel-Takt: 2× täglich (Hansi 30.11.)
+- [ ] ✋ Ab 15.12.: Weihnachtsmarkt-Jobs abschalten (Liste mit Hansi)
+- [ ] 15.–22.12.: Alltag ohne Markt messen, Einsparvorschläge an Hansi
+- [ ] ✋ Hintergrund-Takte festlegen
 - [ ] Migration mit Takten und Rückweg vorbereiten, Tests
 - [ ] Am Wechseltag: Takte setzen → auf Free umstellen → Audit
 - [ ] Erste Woche beobachten
