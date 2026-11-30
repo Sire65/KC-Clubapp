@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.74.0 – 2026-11-30 – 🎄 Türchen 8: Weihnachtskugel ist Deko (KC-CLUB-ADVENT-KUGEL-DEKO) · nur App
+Hansi 30.11.: „Bei der goldenen Weihnachtskugel steht ‚etwas Süßes im Dezember‘ – das ist noch falsch, da könnte hin: Etwas zum Dekorieren für ein kleines Gesteck.“
+- Text im Türchen 8: „Etwas zum Dekorieren – zum Beispiel für ein kleines Gesteck.“ (vorher „Ein bisschen Süßes für den grauen Dezember.“)
+- Marke oben in der Karte „🎄 Deko“ statt „🎄 Süßigkeit“ (neues Feld `marke` in AK_PREISE). Gutschein fürs Weihnachtsessen bleibt.
+- Test in `tests/advent-kontrast.test.mjs`.
+
 ## 3.73.0 – 2026-11-30 – 🎄 Adventskalender: jedes Fenster gut lesbar (KC-CLUB-ADVENT-KONTRAST) · nur App
 Hansi 30.11. mit Bildschirmfoto: „In vielen Fenstern stimmt der Kontrast nicht. Checke jedes Fenster auf Fehler und Kontrast.“
 - Neues Prüfwerkzeug `tools/hilfe/advent-kontrast-browser.mjs`: öffnet den Kalender in der echten App (Beispieldaten, abgeschirmt) in allen 7 Designs × Tag/Nacht,
