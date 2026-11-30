@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.68.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.69.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -2343,7 +2343,8 @@ async function filmMerken(id, wie) {
 }
 async function filmHinweisPruefen() {
   const f = filmeFuerMich().find((x) => !filmErledigt(x.id)); if (!f) return;
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #filmSchicht") || aktuelleAnsicht !== "start") { if (++FILM_START.versuche < 20) setTimeout(filmHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #filmSchicht") || aktuelleAnsicht !== "start") { FILM_START.offen = true; if (++FILM_START.versuche < 20) setTimeout(filmHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
+  FILM_START.offen = false;
   const wahl = await new Promise((fertig) => {
     let d; const zu = (w) => { d?.remove(); fertig(w); };
     const kurz = INIT?.einstellungen?.filme?.[f.id]?.wie === "kurz"; // KC-CLUB-FILM-KURZ
@@ -2430,7 +2431,7 @@ const buFilmKnopf = () => (filmeImBuero().length ? buIkon("🎬", "Film", "filmW
 // Allgemein, nichts fest verdrahtet: Der Admin setzt beim Mitglied die Einstellung „start_hinweis“ = { art: "ungelesen" }. Beim nächsten Start
 // (nach den anderen Start-Fenstern) kommt einmal: „Hallo <Vorname>, du hast <n> ungelesene Nachrichten …“ – mit der echten Zahl und der echten
 // Lage der Nachrichten-Kachel. Danach „erledigt“. Ohne ungelesene Nachrichten wird nur still erledigt.
-const SH_START = { geprueft: false, versuche: 0 };
+const SH_START = { geprueft: false, versuche: 0, offen: false }; // 3.69.0 KC-CLUB-START-NACHHOLEN: offen = wartet auf die Startseite
 function startNachrichtenLage() {
   const k = document.querySelector('#raster .kachel[data-id="kommunikation"]');
   if (!k || !rgSichtbar(k) || aktuelleAnsicht !== "start") return einfach() ? "auf der Startseite" : "im Register Club";
@@ -2441,7 +2442,8 @@ function startNachrichtenLage() {
 async function startHinweisPruefen() {
   const h = INIT?.einstellungen?.start_hinweis; if (!h || h.erledigt || !["ungelesen", "danke"].includes(h.art) || !ICH) return;
   if (h.art === "danke") return dankeHinweis(h);
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++SH_START.versuche < 20) setTimeout(startHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { SH_START.offen = true; if (++SH_START.versuche < 20) setTimeout(startHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
+  SH_START.offen = false;
   const n = Number(INIT?.ungelesen) || 0, erledigt = () => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; }).catch((e) => console.warn("start_hinweis", e));
   if (!n) return erledigt();
   if (!einfach() && reg !== "verein" && REGISTER.some(([r]) => r === "verein") && kacheln("verein").some((k) => k.id === "kommunikation")) register("verein");
@@ -2465,7 +2467,8 @@ async function startHinweisPruefen() {
 // Einmal beim Start (wenn nichts anderes offen ist): Lob + Frage. „Ja“ öffnet Twinkey direkt bei „Sonderstunden melden“ für den Einsatz –
 // danach bietet Twinkey selbst „🚗 Fahrtkosten / Auslagen erfassen“ an. „Später“ fragt beim nächsten Start noch einmal.
 async function dankeHinweis(h) {
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++SH_START.versuche < 100) setTimeout(() => dankeHinweis(h), 3000); return; } // bis 5 Min. warten (Tipp des Tages o. Ä. zuerst)
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { SH_START.offen = true; if (++SH_START.versuche < 100) setTimeout(() => dankeHinweis(h), 3000); return; } // bis 5 Min. warten (Tipp des Tages o. Ä. zuerst)
+  SH_START.offen = false;
   const erledigt = (wie) => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; spur("start_danke_" + wie); }).catch((e) => console.warn("start_hinweis", e));
   const text = String(h.text || "").slice(0, 800), einsatz = /^SE-[A-Z0-9-]{1,60}$/.test(String(h.einsatz || "")) ? String(h.einsatz) : "";
   const wahl = await new Promise((fertig) => {
@@ -19587,7 +19590,10 @@ function zeige(v, ausHistorie) {
   if (v === "einstellungen") einstFuellen(); // 2.534.0: eigene Funktion – der Einstellungs-Wegweiser füllt die Werte genauso
   if (v === "einstellungen") euUebersicht(); // 2.552.0 KC-CLUB-EINST-UEBERSICHT: immer mit der Übersicht beginnen (auch „Zurück“ aus einem Bereich)
   if (v === "start") neuLaden();
-  if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {} // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
+  if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {}
+  // 3.69.0 KC-CLUB-START-NACHHOLEN (Hansi 29.11.: „Ja bauen“): Start-Hinweis (ungelesen/Dank) und Film-Hinweis, die auf die Startseite gewartet haben,
+  // kommen beim Zurückkommen auf die Startseite – nicht erst beim nächsten App-Start (vorher nach 1 bzw. 5 Min. aufgegeben)
+  if (v === "start") try { if (SH_START.offen) { SH_START.offen = false; SH_START.versuche = 0; setTimeout(startHinweisPruefen, 2000); } if (FILM_START.offen) { FILM_START.offen = false; FILM_START.versuche = 0; setTimeout(filmHinweisPruefen, 3500); } } catch {} // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
   // KC-CLUB-ZURUECK: jede Ansicht bekommt einen Verlaufseintrag, damit „Zurück“ eine Ansicht zurückgeht statt die App zu schließen
   const hash = v === "start" || v === "chat" ? "" : v === "protokoll" ? "#protokoll=" + prId : v === "aktion" ? "#aktion=" + aktionId : v === "mitglied" ? "#mitglied=" + mitgliedId : v === "dokansicht" ? "#dokument=" + encodeURIComponent(DOKA.id) : "#" + v;
   if (!ausHistorie) {

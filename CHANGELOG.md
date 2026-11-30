@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.69.0 – 2026-11-29 – 🔁 Start-Meldungen beim Zurückkommen auf die Startseite nachholen (KC-CLUB-START-NACHHOLEN) · nur App
+Hansi 29.11. (nach Anne und dem Adventsgruß): „Ist das bei allen Meldungen so?“ – „Ja bauen, zum nächsten Termin einspielen“.
+- Start-Hinweis „ungelesene Nachrichten“, Dank mit Stunden-Frage und Anleitungsfilm-Hinweis warten auf die Startseite. Wer gleich in einen Chat ging, bekam sie bisher erst beim nächsten App-Start (aufgegeben nach 1 bzw. 5 Min.). Jetzt kommen sie, sobald man auf die Startseite zurückkehrt – wie der Adventsgruß seit 3.64.0.
+- Verloren ging vorher nichts (die Meldungen gelten erst nach dem Zeigen als erledigt). Neues Gerät, Eingangskorb und Datenänderungs-Bitte waren schon vorher nicht betroffen.
+- Rückweg: App 3.68.0.
+
 ## 3.68.0 – 2026-11-29 – 📖 Hilfe, Twinkey, Lupe und Erklär-Videos passend zu 3.36.0–3.67.0 (KC-CLUB-HILFE-3680) · nur App
 Hansi 29.11.: „Überprüfe die Club-App und baue die Hilfetexte, Lupe, Twinkey, Videofilme neu, damit alles an den neuen Programmstand angepasst ist. Alles genau prüfen und sauber erklären. Aber keine Admin-Funktionen.“
 Geprüft: alle Versionen 3.36.0–3.67.0 (CHANGELOG, Commits, Code); jede Beschriftung in den Texten gegen das Programm abgeglichen (Test).
