@@ -1,5 +1,16 @@
 # Änderungen
 
+## 3.83.0 – 2026-12-01 – 🟢 Online-Meldung nur noch einmal je Anmeldung (KC-CLUB-ONLINE-EINMAL) · Server 3.83.0
+Hansi 01.12.: „Woher kommen die 16 Fehler?“ – „Ja, beides beheben.“ (im Versanddienst heute 16 und gestern 13 Mal Fehler 502)
+- **Ursache:** Beim Öffnen schickt die App rund 8 Anfragen gleichzeitig an den Club-Server. Jede las in `anmeldenDb` noch den alten Stand („war ≥ 10 Min. weg“)
+  und löste „🟢 … ist jetzt online“ aus – bis zu 12 gleiche Aufträge mit derselben Kennung. Der Versanddienst ließ nur den ersten durch (Doppelschutz über
+  `kc_communication_requests_idempotency_uq`) und meldete die übrigen als Fehler 502. Niemand bekam etwas doppelt oder verpasste etwas – die Fehler waren nur Lärm.
+- **Korrektur an der Quelle:** `onlinePushMelden` holt zuerst eine Merke je Person und 10-Minuten-Fenster (`kc_club_person_einstellung`, Schlüssel
+  `online_push_marke`, keine neue Tabelle; Muster wie die Offline-Meldung: nur ändern, wenn noch nicht gesetzt; erste Zeile über den Primärschlüssel).
+  Nur die Anfrage, die sie bekommt, sendet. Antwortet die Datenbank nicht, wird wie bisher gesendet (der Versanddienst entdoppelt weiterhin).
+- Dazu im Versanddienst (`kc-communication-router`, eigene Freigabe): ein als Doppel abgewiesener Auftrag zählt als „bereits erledigt“ statt als Fehler 502.
+- Test `tests/online-einmal.test.mjs` (neu, 12 gleichzeitige Anfragen → genau eine Meldung). Rückweg: Server 3.82.0/3.81.0 (die Merke-Zeilen stören nicht).
+
 ## 3.82.0 – 2026-12-01 – 🎄 Adventskalender: täglich ein Begrüßungsfenster · im Laufband immer vorn (KC-CLUB-ADVENT-FENSTER · KC-CLUB-ADVENT-LAUFBAND) · nur App
 Fund Hansi 01.12.: „Ich habe keinen Hinweis und sehe nix im Laufband.“ – „Einspielen und Begrüßungsfenster auch einbauen. Jeden Tag ein Begrüßungsfenster für alle.“
 - **Ursache Laufband:** es zeigt höchstens 7 Hinweise im Wechsel; der Adventskalender stand weit hinten und fiel bei vielen Hinweisen (Admin, Weihnachtsmarkt-Termine) heraus – nur noch in der ▾-Liste. Jetzt **immer dabei** und **gleich nach den roten Meldungen**.
