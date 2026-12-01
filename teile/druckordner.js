@@ -124,7 +124,7 @@ function doMplGruppen() {
   const v = doVerkauf(), getr = v.filter((a) => /^Getränke$/i.test(a.kategorie || ""));
   const mit = getr.filter((a) => !DO_SCHUSS.includes(a.id) && (DO_MIT_ALK.includes(a.id) || (!DO_OHNE_ALK.includes(a.id) && a.alkohol)));
   const ohne = getr.filter((a) => !DO_SCHUSS.includes(a.id) && !mit.includes(a));
-  const schuss = getr.filter((a) => DO_SCHUSS.includes(a.id)), rest = v.filter((a) => !getr.includes(a));
+  const schuss = getr.filter((a) => DO_SCHUSS.includes(a.id)), rest = v.filter((a) => !getr.includes(a) && !/^happy\s*hour$/i.test(a.kategorie || "")); // 3.88.0 KC-CLUB-MPL-OHNE-HH: Happy Hour gibt es auf diesem Markt nicht – die zwei Zeilen schoben die Fußzeile vom Blatt
   const pfText = (a) => { const p = Array.isArray(a.pfand) ? a.pfand.filter((k) => Number(k?.betrag) > 0) : []; if (!p.length) return "";
     return p.length === 1 ? `inkl. ${doGeld(p[0].betrag)} € ${p[0].name || "Pfand"}` : `inkl. ${doGeld(doPfand(a))} € Pfand (${p.map((k) => String(k.name || "").replace(/n?pfand$/i, "") || "Pfand").join(" + ")})`; };
   const zeile = (a) => ({ name: a.name, unter: pfText(a), preis: Number(a.preis) + doPfand(a) });

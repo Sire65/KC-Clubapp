@@ -1,9 +1,11 @@
 # Änderungen
 
-## 3.88.0 – 2026-12-01 – 🧾 Kassen-Codes: oben groß, unten Scheckkarte (KC-CLUB-KASSEN-QR-GROSS) · nur App
+## 3.88.0 – 2026-12-01 – 🧾 Kassen-Codes: oben groß, unten Scheckkarte (KC-CLUB-KASSEN-QR-GROSS) · 📊 interne Preisliste passt wieder auf ein Blatt · nur App
 Hansi 01.12.: „Jetzt brauche ich die 3 Kassen-Codes zum Anmelden der Kassen, oben groß QR, unten klein in Scheckkarte, je 2 x für alle 3 Kassen.“
 - Druckordner → Kassen-Karten: je Kasse ein A4-Blatt – oben der QR-Code zum Koppeln groß (130 mm) mit Hinweisen, unten die Scheckkarte (85,6 × 54 mm) mit Schnittmarken. Anzahl = Blätter je Kasse (vorher 10 Scheckkarten je Blatt).
-- Geprüft mit erfundenem Code: beide QR-Codes werden gelesen (jsQR). Der echte Code wird nur gezeichnet, nie gespeichert. Test `druckordner` ergänzt. Rückweg: App 3.87.0.
+- Geprüft mit erfundenem Code: beide QR-Codes werden gelesen (jsQR). Der echte Code wird nur gezeichnet, nie gespeichert. Test `druckordner` ergänzt.
+- 📊 Interne Preisliste (Hansi: „passt nicht ganz drauf“): die zwei Happy-Hour-Artikel aus dem PC-Manager standen als eigener Block darunter und schoben die Fußzeile vom Blatt (32 px). Happy Hour gibt es auf diesem Markt nicht → nicht mehr in der internen Preisliste; danach passt sie wieder genau auf A4 quer (geprüft mit dem veröffentlichten Stand). Test `druckordner` ergänzt (KC-CLUB-MPL-OHNE-HH).
+Rückweg: App 3.87.0.
 
 ## 3.87.0 – 2026-12-01 – 📋 Mitgliederliste „Alle Daten“ auf einer A4-Seite (KC-CLUB-ML-ALLE-EINE-SEITE) · 🏆 Adventskalender: Pflegeprodukte als Belohnung (KC-CLUB-ADVENT-BELOHNUNG) · App + Server 3.87.0
 Bündel aus zwei Sitzungen (Hansi 01.12.: „wenn du einspielst, nimm den anderen Chat mit“).
