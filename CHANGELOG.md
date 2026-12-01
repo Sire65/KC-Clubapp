@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.89.0 – 2026-12-01 – 🏆 Adventskalender: 7 weitere Dankeschöns · ✨ „Heute stecken zwei Sachen in deinem Türchen“ (KC-CLUB-ADVENT-BELOHNUNG-NACHTRAG · -REGISTRY · KC-CLUB-ADVENT-ZWEI) · App + Server 3.89.0
+Hansi 01.12.: Nachtrag Pflegeprodukte/Sachgeschenke für die übrigen Mitglieder – „Check mal, ob das so passt, sonst Peter weglassen und Leon was geben“ – „Sofort einspielen. Ist das in den Türchen gut zu sehen, dass an manchen Tagen 2 Sachen drin sind, dass die Mitglieder das nicht übersehen?“
+- **7 weitere Dankeschöns** am 6.12. (4× Labello Hot Pink Kiss, 1× Labello Caring Scrub Aloe Vera, 2× NIVEA Einkaufsblock mit Kugelschreiber) – Peter weggelassen (noch nie in der App), dafür Leon (Aushilfe). Bilder `advent/pflege-labello-hot-pink-kiss.webp`, `-caring-scrub.webp`, `-nivea-einkaufsblock.webp` (KI-Beispielbilder, gekennzeichnet).
+- **Registry statt Code (AGENTS Regel 4):** die Zuordnung (13 Personen) steht jetzt in `kc_club_konfig` „advent_belohnung“ = { tag, liste } – keine Personen mehr im Programmcode und nicht öffentlich im Repository; ändern ohne neue Version. Server liest sie gemerkt (MERK_MS).
+- **✨ Zwei Sachen im Türchen:** stecken mehrere Karten im Türchen (Inhalt + Gadget-Verlosung am 3./10./13./17., Dankeschön + Schoko-Nikolaus am 6.), steht oben ein goldener, leuchtender Hinweis „Heute stecken zwei Sachen in deinem Türchen!“ mit Sprungknöpfen zu jeder Karte.
+- Tests: `advent-belohnung` (Registry, 9 Produktarten mit Foto), `advent-2026` (Hinweis). Rückweg: App + Server 3.88.0 (Registry-Eintrag bleibt harmlos).
+
 ## 3.88.0 – 2026-12-01 – 🧾 Kassen-Codes: oben groß, unten Scheckkarte (KC-CLUB-KASSEN-QR-GROSS) · 📊 interne Preisliste passt wieder auf ein Blatt · nur App
 Hansi 01.12.: „Jetzt brauche ich die 3 Kassen-Codes zum Anmelden der Kassen, oben groß QR, unten klein in Scheckkarte, je 2 x für alle 3 Kassen.“
 - Druckordner → Kassen-Karten: je Kasse ein A4-Blatt – oben der QR-Code zum Koppeln groß (130 mm) mit Hinweisen, unten die Scheckkarte (85,6 × 54 mm) mit Schnittmarken. Anzahl = Blätter je Kasse (vorher 10 Scheckkarten je Blatt).

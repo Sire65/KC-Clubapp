@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.88.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.89.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -13800,6 +13800,16 @@ async function akPreiseLaden(n) {
 const AK_BELOHNUNG_FOTOS = { "NIVEA Bodylotion": "advent/pflege-bodylotion.webp", "NIVEA MEN Strong Power": "advent/pflege-strong-power.webp", "NIVEA MEN Anti-Schuppen-Shampoo": "advent/pflege-anti-schuppen.webp",
   "Sonnenspray": "advent/pflege-sonnenspray.webp", "Labello Lippenpflege": "advent/pflege-labello.webp", "Labello Hyaluron": "advent/pflege-labello-hyaluron.webp",
   "Labello Hot Pink Kiss": "advent/pflege-labello-hot-pink-kiss.webp", "Labello Caring Scrub Aloe Vera": "advent/pflege-labello-caring-scrub.webp", "NIVEA Einkaufsblock mit Kugelschreiber": "advent/pflege-nivea-einkaufsblock.webp" }; // KC-CLUB-ADVENT-BELOHNUNG-NACHTRAG
+// KC-CLUB-ADVENT-ZWEI (Wunsch Hansi 01.12.2026: „dass es in den Türchen gut zu sehen ist, dass an manchen Tagen 2 Sachen drin sind, dass die Mitglieder das nicht übersehen“):
+// stecken mehrere Karten im Türchen (Inhalt + Verlosung, Dankeschön + Süßigkeit), steht oben ein goldener Hinweis mit Sprungknöpfen zu jeder Karte
+function akZweiHinweis() {
+  const box = $("akInhalt"); if (!box) return; box.querySelector("#akZwei")?.remove();
+  const karten = [...box.querySelectorAll(":scope > .ak-karte")]; if (karten.length < 2) return;
+  karten.forEach((k, i) => { if (!k.id) k.id = "akKarte" + i; });
+  const name = (k) => (k.querySelector(".ak-marke")?.textContent || "Überraschung").trim();
+  box.insertAdjacentHTML("afterbegin", `<div class="ak-zwei" id="akZwei" role="note"><b>✨ Heute stecken ${karten.length === 2 ? "zwei" : karten.length} Sachen in deinem Türchen!</b>
+    <div class="ak-zwei-knoepfe">${karten.map((k) => `<button type="button" class="knopf klein" onclick="document.getElementById('${k.id}')?.scrollIntoView({ behavior: 'smooth', block: 'start' })">${esc(name(k))} ⬇️</button>`).join("")}</div></div>`);
+}
 function akBelohnungZeigen(n) {
   const B = AK_GEMELDET.belohnung; if (!B || n !== B.tag || !$("akInhalt") || $("akBelohnung")) return;
   const foto = AK_BELOHNUNG_FOTOS[B.produkt];
@@ -13807,6 +13817,7 @@ function akBelohnungZeigen(n) {
     <b>Danke, dass du so oft in der Club-App bist${ICH?.vorname ? ", " + esc(ICH.vorname) : ""}!</b><p style="margin:4px 0">Als kleine Belohnung gibt es für dich:</p>
     ${foto ? `<img class="ak-preis-foto" src="${foto}" alt="${esc(B.produkt)}" width="512" height="512" decoding="async"><div class="ak-ki">Beispielbild (KI)</div>` : ""}<b>${esc(B.produkt)}</b>
     <div class="ak-gutschein">🎟️ Wartet beim <b>Weihnachtsessen im Januar</b> auf dich – oder Hansi bringt es dir vorher mit.</div></div></div>`);
+  akZweiHinweis(); // KC-CLUB-ADVENT-ZWEI
 }
 async function akPreisMelden(n, knopf) {
   if (knopf) knopf.disabled = true;
@@ -13908,7 +13919,8 @@ function akTuer(n) {
   $("akInhalt").innerHTML = T.art === "riegel" ? akRiegelKarte(T, n) : T.art === "einladung" ? akEinladungKarte() : T.art === "spruch" || T.art === "geschichte" ? akTextKarte(T, n) : akAnleitung(T, n);
   if (T.art === "einladung") akAntwortLaden();
   if (T.art === "riegel" && !AK_PREISE[T.preis].folgt) akPreiseLaden(n);
-  if (AK_GADGETS[n]) { $("akInhalt").insertAdjacentHTML("beforeend", akGadgetBlock(n)); akGadgetLaden(n); } // KC-CLUB-ADVENT-GADGETS: zusätzlich, nicht statt
+  if (AK_GADGETS[n]) { $("akInhalt").insertAdjacentHTML("beforeend", akGadgetBlock(n)); akGadgetLaden(n); }
+  akZweiHinweis(); // KC-CLUB-ADVENT-ZWEI // KC-CLUB-ADVENT-GADGETS: zusätzlich, nicht statt
   $("akInhalt").scrollIntoView({ block: "nearest", behavior: "smooth" });
   if (n === h) try { ilZeigen(); } catch {} // Erinnerung im Laufband verschwindet
 }

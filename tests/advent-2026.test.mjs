@@ -104,3 +104,7 @@ assert.ok(/String\(m\.id\)\.startsWith\("advent:"\) \|\| l\.indexOf\(m\) < 7\)/.
 }
 // KC-CLUB-ADVENT-ZUFRUEH (Hansi 01.12.2026: „ja aufzeichnen“): zu frühes Klopfen landet in der Nutzungs-Spur (Türchen als Kennung, kein freier Text)
 assert.ok(/spur\("advent_zufrueh", "tuer" \+ n\);/.test(js) && /advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –"/.test(js), "zu früh geklopft wird aufgezeichnet");
+// KC-CLUB-ADVENT-ZWEI (Hansi 01.12.2026): mehrere Karten im Türchen → goldener Hinweis oben mit Sprungknöpfen (Verlosung, Dankeschön)
+assert.ok(/function akZweiHinweis\(\)/.test(js) && /Heute stecken \$\{karten\.length === 2 \? "zwei" : karten\.length\} Sachen in deinem Türchen!/.test(js), "Hinweis bei zwei Sachen");
+assert.ok((js.match(/akZweiHinweis\(\); \/\/ KC-CLUB-ADVENT-ZWEI/g) || []).length === 2, "nach Verlosung und nach Dankeschön aufgerufen");
+assert.ok(/\.ak-zwei \{[^}]*background: #f1c40f/.test(seite), "gut sichtbar (gold)");
