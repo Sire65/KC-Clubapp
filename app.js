@@ -13885,6 +13885,7 @@ function akTuer(n) {
   if (n > h && !akVorschau()) { // KC-CLUB-ADVENT-FRECH: zufälliger Spruch + wann es aufgeht, das Türchen wackelt kurz
     const fehlt = h ? n - h : 0, wann = h ? (fehlt === 1 ? `Türchen ${n} gibt's morgen.` : `Türchen ${n} öffnet in ${fehlt} Tagen.`) : `Türchen ${n} öffnet am ${n}. Dezember.`;
     melde(`${akFrech(n)} ${wann}`, true);
+    spur("advent_zufrueh", "tuer" + n); // KC-CLUB-ADVENT-ZUFRUEH (Hansi 01.12.: „ja aufzeichnen“): wer zu früh an welchem Türchen geklopft hat – in der Nutzungs-Spur
     const t = document.querySelector(`.ak-tuer[data-n="${n}"]`); if (t) { t.classList.remove("ak-wackel"); void t.offsetWidth; t.classList.add("ak-wackel"); }
     return; }
   if (h) { const l = new Set(akOffen()); l.add(n); try { localStorage.setItem(akKey(), JSON.stringify([...l].sort((a, b) => a - b))); } catch {} }
@@ -39315,7 +39316,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

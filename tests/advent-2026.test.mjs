@@ -102,3 +102,5 @@ assert.ok(/String\(m\.id\)\.startsWith\("advent:"\) \|\| l\.indexOf\(m\) < 7\)/.
   assert.ok(/if \(n > h && !akVorschau\(\)\) \{ \/\/ KC-CLUB-ADVENT-FRECH/.test(js) && /melde\(`\$\{akFrech\(n\)\} \$\{wann\}`, true\);/.test(js), "Spruch beim zu frühen Antippen");
   assert.ok(/\.ak-tuer\.ak-wackel \{ animation: akWackel/.test(seite), "Türchen wackelt");
 }
+// KC-CLUB-ADVENT-ZUFRUEH (Hansi 01.12.2026: „ja aufzeichnen“): zu frühes Klopfen landet in der Nutzungs-Spur (Türchen als Kennung, kein freier Text)
+assert.ok(/spur\("advent_zufrueh", "tuer" \+ n\);/.test(js) && /advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –"/.test(js), "zu früh geklopft wird aufgezeichnet");
