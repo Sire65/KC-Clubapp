@@ -3380,7 +3380,7 @@
     #druck .anl-tipps { font-size: 11pt; margin: 4pt 0 0; padding-left: 14pt; } #druck .anl-tipps li { margin: 2pt 0; }
     /* 2.642.0 KC-CLUB-DP-DRUCK: Dienstplan-Übersicht, je Blatt A4 quer randlos; Tage als Zeilengruppen, halbe Stunden als Spalten */
     #druck:has(.dpd) { padding: 0 !important; width: 297mm !important; }
-    #druck .dpd { --ink: #1f1b18; --mut: #5d554e; --lin: #bdb5a8; --pref: #dbe6f8; --avai: #e2f1e6; --ifn: #fdeec4; --unav: #f7d9d6; --dienst: #7d1727; --ber: #425b6e; --berbg: #dfe5ea; --fehlt: #c62a1f; --fehltbg: #fbd0ca; --zu: #ebe8e3; color: var(--ink); font: 7pt/1.2 "Segoe UI", Roboto, Arial, sans-serif; }
+    #druck .dpd { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; --ink: #1f1b18; --mut: #5d554e; --lin: #bdb5a8; --pref: #dbe6f8; --avai: #e2f1e6; --ifn: #fdeec4; --unav: #f7d9d6; --dienst: #7d1727; --ber: #425b6e; --berbg: #dfe5ea; --fehlt: #c62a1f; --fehltbg: #fbd0ca; --zu: #ebe8e3; color: var(--ink); font: 7pt/1.2 "Segoe UI", Roboto, Arial, sans-serif; }
     #druck .dpd-blatt { box-sizing: border-box; width: 297mm; height: 210mm; padding: 7mm; overflow: hidden; break-after: page; background: #fff; }
     #druck .dpd-blatt:last-child { break-after: auto; }
     #druck .dpd-kopf { display: flex; justify-content: space-between; align-items: flex-end; gap: 4mm; flex-wrap: wrap; margin-bottom: 2mm; }
@@ -3393,11 +3393,11 @@
     #druck .dpd-raster { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: 6.5pt; }
     #druck .dpd.breit .dpd-raster { font-size: 7.5pt; }
     #druck .dpd-raster col.tag { width: 24mm; } #druck .dpd-raster col.wer { width: 30mm; }
-    #druck .dpd-raster th, #druck .dpd-raster td { border: .15mm solid var(--lin); padding: 0; height: 5.4mm; font-variant-numeric: tabular-nums; }
-    #druck .dpd.breit .dpd-raster th, #druck .dpd.breit .dpd-raster td { height: 5.6mm; }
-    #druck .dpd-raster thead th { font-weight: 600; color: var(--mut); text-align: left; padding-left: .5mm; height: 4mm; }
+    #druck .dpd-raster th, #druck .dpd-raster td { border: .15mm solid var(--lin); padding: 0; height: calc(5.4mm * var(--zh, 1)); font-variant-numeric: tabular-nums; }
+    #druck .dpd.breit .dpd-raster th, #druck .dpd.breit .dpd-raster td { height: calc(5.6mm * var(--zh, 1)); }
+    #druck .dpd-raster thead th { font-weight: 600; color: var(--mut); text-align: left; padding-left: .5mm; height: calc(4mm * var(--zh, 1)); }
     /* 3.3.0 KC-CLUB-DP-PDF-MATRIX: Kopf zweizeilig („8 Uhr“ über :00 | :30), kräftige Linie je volle Stunde, dünne gestrichelte zur halben */
-    #druck .dpd-raster thead th.hk { color: var(--ink); padding-left: 0; text-align: center; } /* 3.28.0: Uhrzeit mittig über der Doppelspalte (Wunsch Hansi 25.11.) */ #druck .dpd-raster thead tr.hm th { height: 2.8mm; font-size: 4.8pt; font-weight: 400; text-align: center; padding: 0; color: var(--mut); }
+    #druck .dpd-raster thead th.hk { color: var(--ink); padding-left: 0; text-align: center; } /* 3.28.0: Uhrzeit mittig über der Doppelspalte (Wunsch Hansi 25.11.) */ #druck .dpd-raster thead tr.hm th { height: calc(2.8mm * var(--zh, 1)); font-size: 4.8pt; font-weight: 400; text-align: center; padding: 0; color: var(--mut); }
     #druck .dpd-raster .hv { border-left: .35mm solid #6d655c; } #druck .dpd-raster .hb { border-left: .2mm dashed #a89f93; }
     #druck .dpd-raster th.tag { text-align: left; vertical-align: top; padding: 1mm; border-right: .4mm solid var(--ink); font-weight: 400; }
     #druck .dpd-raster th.tag b { display: block; font-size: 8.5pt; } #druck .dpd-raster th.tag span { display: block; font-size: 6.5pt; line-height: 1.25; }
@@ -3419,8 +3419,8 @@
        Balkenrahmen nicht ganz so fett“): nur das Blatt „Dienstplan – berechnete Einteilung“ (.dpd.plan) – Tabelle füllt das Blatt, Zeilen wachsen mit */
     #druck .dpd.plan .dpd-blatt { display: flex; flex-direction: column; }
     #druck .dpd.plan .dpd-blatt > .dpd-raster { flex: 1 1 auto; font-size: calc(7.4pt * var(--zf, 1)); }
-    #druck .dpd.plan .dpd-raster th, #druck .dpd.plan .dpd-raster td { height: 6.4mm; }
-    #druck .dpd.plan .dpd-raster thead th { height: 4.6mm; font-size: calc(7.4pt * var(--zf, 1)); } #druck .dpd.plan .dpd-raster thead tr.hm th { height: 3mm; font-size: calc(5.4pt * var(--zf, 1)); }
+    #druck .dpd.plan .dpd-raster th, #druck .dpd.plan .dpd-raster td { height: calc(6.4mm * var(--zh, 1)); } /* 3.80.0 KC-CLUB-DP-BLATT-EINPASSEN: --zh verkleinert, wenn ein Blatt sonst überläuft */
+    #druck .dpd.plan .dpd-raster thead th { height: calc(4.6mm * var(--zh, 1)); font-size: calc(7.4pt * var(--zf, 1)); } #druck .dpd.plan .dpd-raster thead tr.hm th { height: calc(3mm * var(--zh, 1)); font-size: calc(5.4pt * var(--zf, 1)); }
     #druck .dpd.plan .dpd-raster th.tag b { font-size: calc(10pt * var(--zf, 1)); } #druck .dpd.plan .dpd-raster th.tag span { font-size: calc(7.4pt * var(--zf, 1)); }
     #druck .dpd.plan .dpd-raster th.wer { font-size: calc(8pt * var(--zf, 1)); } #druck .dpd.plan .dpd-raster th.wer small { font-size: calc(6.3pt * var(--zf, 1)); }
     #druck .dpd.plan .dpd-raster td.dienst span, #druck .dpd.plan .dpd-raster td.ber span { font-size: calc(7.2pt * var(--zf, 1)); }
@@ -3431,7 +3431,7 @@
     #druck .dpd.plan .dpd-raster td.dienst.anf { box-shadow: inset 0 .55mm 0 var(--dienst), inset 0 -.55mm 0 var(--dienst), inset .45mm 0 0 var(--dienst); }
     #druck .dpd.plan .dpd-raster td.dienst.end { box-shadow: inset 0 .55mm 0 var(--dienst), inset 0 -.55mm 0 var(--dienst), inset -.45mm 0 0 var(--dienst); }
     #druck .dpd.plan .dpd-raster td.dienst.anf.end { box-shadow: inset 0 0 0 .45mm var(--dienst); }
-    #druck .dpd.plan .dpd-raster tbody.dpd-luft td { height: 4mm; border-left: 0; border-right: 0; background: #fff; box-shadow: none; }
+    #druck .dpd.plan .dpd-raster tbody.dpd-luft td { height: calc(4mm * var(--zh, 1)); border-left: 0; border-right: 0; background: #fff; box-shadow: none; }
     #druck .dpd-raster td.dienst span, #druck .dpd-raster td.ber span { position: absolute; left: 1mm; top: 50%; transform: translateY(-50%); z-index: 1; font-weight: 700; font-size: 6pt; padding: 0 .6mm; background: #fff; color: var(--dienst); border-radius: .6mm; }
     #druck .dpd-raster td.ber { background: var(--berbg); box-shadow: inset 0 .5mm 0 var(--ber), inset 0 -.5mm 0 var(--ber); } #druck .dpd-raster td.ber span { color: var(--ber); }
     /* 2.999.0 KC-CLUB-DP-PLAN-STUNDEN: Uhrzeit und Stunden am Anfang jedes Wunschblocks – über den Nachbarzellen lesbar */
