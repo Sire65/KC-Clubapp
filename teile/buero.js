@@ -2258,7 +2258,7 @@ const ML_ARTEN = {
   telefon: { sym: "📞", t: "Telefonliste", u: "Name · Handy · Festnetz · E-Mail", spalten: ["name", "handy", "festnetz", "mail"] },
   adressen: { sym: "🏠", t: "Adressliste", u: "Name · Anschrift", spalten: ["name", "adresse"] },
   // KC-CLUB-ML-ALLE (27.10.2026, Wunsch Hansi „eine Übersicht aller Mitgliederdaten mit Telefon und Adresse“): alles in einer Tabelle, quer gedruckt
-  alle: { sym: "📋", t: "Alle Daten", u: "Telefon, E-Mail und Anschrift zusammen", spalten: ["nr", "name", "handy", "festnetz", "mail", "adresse"], quer: true },
+  alle: { sym: "📋", t: "Alle Daten", u: "Telefon, E-Mail und Anschrift zusammen", spalten: ["nr", "name", "handy", "festnetz", "mail", "adresse"], quer: true, eng: true }, // 3.87.0 KC-CLUB-ML-ALLE-EINE-SEITE (Hansi 01.12.: „macht Seitenumbruch“): wie KFZ eng → 1 A4-Seite
   // KC-CLUB-ML-KFZ (3.74.0, Wunsch Hansi 30.11.2026 „noch das KFZ-Kennzeichen drauf … Vornamen nur den ersten Buchstaben, z. B. K. Zander“)
   kfz: { sym: "🚙", t: "Alle Daten + KFZ", u: "mit Kennzeichen · Vorname abgekürzt", spalten: ["nr", "kurzname", "handy", "festnetz", "mail", "adresse", "kfz"], quer: true, eng: true },
   unterschrift: { sym: "✍️", t: "Unterschriften", u: "z. B. Anwesenheit, Empfang", spalten: ["nr", "name", "unterschrift"] },
