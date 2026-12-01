@@ -13798,7 +13798,8 @@ async function akPreiseLaden(n) {
 }
 // KC-CLUB-ADVENT-BELOHNUNG (Hansi 01.12.2026): 6 Pflegeprodukte als Dankeschön für die fleißigsten App-Nutzer – nur die Person selbst sieht ihre Karte im Türchen (Server entscheidet)
 const AK_BELOHNUNG_FOTOS = { "NIVEA Bodylotion": "advent/pflege-bodylotion.webp", "NIVEA MEN Strong Power": "advent/pflege-strong-power.webp", "NIVEA MEN Anti-Schuppen-Shampoo": "advent/pflege-anti-schuppen.webp",
-  "Sonnenspray": "advent/pflege-sonnenspray.webp", "Labello Lippenpflege": "advent/pflege-labello.webp", "Labello Hyaluron": "advent/pflege-labello-hyaluron.webp" };
+  "Sonnenspray": "advent/pflege-sonnenspray.webp", "Labello Lippenpflege": "advent/pflege-labello.webp", "Labello Hyaluron": "advent/pflege-labello-hyaluron.webp",
+  "Labello Hot Pink Kiss": "advent/pflege-labello-hot-pink-kiss.webp", "Labello Caring Scrub Aloe Vera": "advent/pflege-labello-caring-scrub.webp", "NIVEA Einkaufsblock mit Kugelschreiber": "advent/pflege-nivea-einkaufsblock.webp" }; // KC-CLUB-ADVENT-BELOHNUNG-NACHTRAG
 function akBelohnungZeigen(n) {
   const B = AK_GEMELDET.belohnung; if (!B || n !== B.tag || !$("akInhalt") || $("akBelohnung")) return;
   const foto = AK_BELOHNUNG_FOTOS[B.produkt];

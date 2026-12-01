@@ -584,8 +584,16 @@ const ADVENT_PREISE: Record<number, string> = { 2: "Küsschen", 4: "Schokokugel"
 // KC-CLUB-ADVENT-BELOHNUNG (Hansi 01.12.2026: „Pflegeprodukte … reicht nicht für alle … bei Mitgliedern, die häufig die App benutzen, als Belohnung. Außer Wilfried,
 // der hat sie besorgt“ – „Dieter hat fast Glatze, der braucht nicht Anti-Schuppen, tausch das aus“): die 6 fleißigsten App-Nutzer der letzten 30 Tage (ohne Hansi, ohne Wilfried).
 // Ab dem Tag sieht nur die Person selbst im Türchen ihre Belohnung; Ausgabe beim Weihnachtsessen im Januar. Schlüssel „person|0“ für „übergeben“. Muss zu AK_BELOHNUNG_FOTOS passen.
-const ADVENT_BELOHNUNG = { tag: 6, liste: { "KC-P-M0009": "NIVEA MEN Strong Power", "KC-P-M0015": "NIVEA Bodylotion", "KC-P-M0007": "Labello Hyaluron",
-  "KC-P-M0005": "Labello Lippenpflege", "KC-P-M0008": "Sonnenspray", "KC-P-M0002": "NIVEA MEN Anti-Schuppen-Shampoo" } as Record<string, string> };
+// KC-CLUB-ADVENT-BELOHNUNG-REGISTRY (01.12.2026, AGENTS Regel 4 „keine Personen fest im Programm“): wer welches Dankeschön bekommt, steht in kc_club_konfig
+// „advent_belohnung“ = { tag, liste: { person_id: produkt } } – nicht im Code (und nicht öffentlich im Repository). Fehlt der Eintrag: niemand (leer).
+const ADVENT_BELOHNUNG_MERK = { bis: 0, wert: { tag: 6, liste: {} as Record<string, string> } };
+async function adventBelohnung(): Promise<{ tag: number; liste: Record<string, string> }> {
+  if (Date.now() > ADVENT_BELOHNUNG_MERK.bis) {
+    const { data, error } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "advent_belohnung").maybeSingle();
+    if (!error) { const w: any = data?.wert; ADVENT_BELOHNUNG_MERK.wert = { tag: Number(w?.tag) || 6, liste: w?.liste && typeof w.liste === "object" ? Object.fromEntries(Object.entries(w.liste).filter(([k, v]) => /^[A-Za-z0-9_-]{3,60}$/.test(k) && typeof v === "string" && v.length <= 60)) as Record<string, string> : {} }; ADVENT_BELOHNUNG_MERK.bis = Date.now() + MERK_MS; }
+  }
+  return ADVENT_BELOHNUNG_MERK.wert;
+}
 // KC-CLUB-ADVENT-MITNEHMEN: schon übergebene Preise („person_id|tag“ → Zeitpunkt) aus kc_club_konfig „advent_uebergeben“ (je Jahr)
 async function adventUebergeben(jahr: number): Promise<Record<string, string>> {
   const { data } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "advent_uebergeben").maybeSingle();
@@ -14686,14 +14694,14 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const gl = await personen([...new Set((gw ?? []).filter((x: any) => x.person_id).map((x: any) => x.person_id))]);
           const gadgets = (gw ?? []).map((x: any) => ({ tag: x.tag, gadget: x.gadget, teilnehmer: x.teilnehmer, am: x.gezogen_am, name: x.person_id ? gl.get(x.person_id)?.display_name || vorname(gl.get(x.person_id)) || "Mitglied" : null }));
           const ueb = await adventUebergeben(j); // KC-CLUB-ADVENT-MITNEHMEN: schon am Weihnachtsmarkt übergeben
-          const bl = await personen(Object.keys(ADVENT_BELOHNUNG.liste)); // KC-CLUB-ADVENT-BELOHNUNG
+          const ADVENT_BELOHNUNG = await adventBelohnung(), bl = await personen(Object.keys(ADVENT_BELOHNUNG.liste)); // KC-CLUB-ADVENT-BELOHNUNG
           const belohnungen = Object.entries(ADVENT_BELOHNUNG.liste).map(([pid, produkt]) => ({ produkt, name: bl.get(pid)?.display_name || vorname(bl.get(pid)) || "Mitglied", ...(ueb[`${pid}|0`] ? { uebergeben: ueb[`${pid}|0`] } : {}) }));
           return json({ ok: true, jahr: j, preise: (data ?? []).map((x: any) => ({ tag: x.tag, preis: x.preis, am: x.gemeldet_am, name: leute.get(x.person_id)?.display_name || vorname(leute.get(x.person_id)) || "Mitglied",
             ...(ueb[`${x.person_id}|${x.tag}`] ? { uebergeben: ueb[`${x.person_id}|${x.tag}`] } : {}) })), gadgets, belohnungen });
         }
         if (a === "advent_preise_meine") {
           const { data } = await db.from("kc_club_advent_preise").select("tag").eq("person_id", ich.person_id).eq("jahr", jahr);
-          const bel = ADVENT_BELOHNUNG.liste[ich.person_id], belAb = heute.slice(5, 7) === "12" && Number(heute.slice(8, 10)) >= ADVENT_BELOHNUNG.tag; // KC-CLUB-ADVENT-BELOHNUNG
+          const ADVENT_BELOHNUNG = await adventBelohnung(), bel = ADVENT_BELOHNUNG.liste[ich.person_id], belAb = heute.slice(5, 7) === "12" && Number(heute.slice(8, 10)) >= ADVENT_BELOHNUNG.tag; // KC-CLUB-ADVENT-BELOHNUNG
           return json({ ok: true, tage: (data ?? []).map((x: any) => x.tag), ...(bel && belAb ? { belohnung: { tag: ADVENT_BELOHNUNG.tag, produkt: bel } } : {}) });
         }
         const tag = Math.round(Number(p.tag)), preis = ADVENT_PREISE[tag];
@@ -14712,7 +14720,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const heute = berlinTag(new Date()), jahr = Number(heute.slice(0, 4));
         if (a === "advent_uebergeben") {
           const pid = String(p.person_id || ""), tag = Math.round(Number(p.tag));
-          if (!/^[A-Za-z0-9_-]{3,60}$/.test(pid) || !(tag >= 0 && tag <= 24) || (tag === 0 && !ADVENT_BELOHNUNG.liste[pid])) throw new Fehler("Ungültige Angabe."); // 0 = Belohnung (KC-CLUB-ADVENT-BELOHNUNG)
+          if (!/^[A-Za-z0-9_-]{3,60}$/.test(pid) || !(tag >= 0 && tag <= 24) || (tag === 0 && !(await adventBelohnung()).liste[pid])) throw new Fehler("Ungültige Angabe."); // 0 = Belohnung (KC-CLUB-ADVENT-BELOHNUNG)
           const { data: k } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "advent_uebergeben").maybeSingle();
           const w: any = k?.wert && typeof k.wert === "object" ? k.wert : {}; const jw = w[jahr] && typeof w[jahr] === "object" ? w[jahr] : {};
           if (p.an === false) delete jw[`${pid}|${tag}`]; else jw[`${pid}|${tag}`] = jetzt();
@@ -14737,7 +14745,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (s1 == null || e1 == null || s2 == null || e2 == null) return true; return s1 < (e2 > s2 ? e2 : e2 + 1440) && s2 < (e1 > s1 ? e1 : e1 + 1440); };
         const offen = new Map<string, any[]>();
         for (const x of pr ?? []) { if (uebergeben[`${x.person_id}|${x.tag}`]) continue; offen.set(x.person_id, [...(offen.get(x.person_id) ?? []), { tag: x.tag, preis: x.preis }]); }
-        for (const [pid, produkt] of Object.entries(ADVENT_BELOHNUNG.liste)) if (!uebergeben[`${pid}|0`]) offen.set(pid, [...(offen.get(pid) ?? []), { tag: 0, preis: produkt, belohnung: true }]); // KC-CLUB-ADVENT-BELOHNUNG
+        for (const [pid, produkt] of Object.entries((await adventBelohnung()).liste)) if (!uebergeben[`${pid}|0`]) offen.set(pid, [...(offen.get(pid) ?? []), { tag: 0, preis: produkt, belohnung: true }]); // KC-CLUB-ADVENT-BELOHNUNG
         const ids = [...new Set(zeilen.map((z: any) => z.person_id))].filter((id) => id && id !== ich.person_id && !String(id).startsWith("KC-P-TEST"));
         const leute = await personen(ids);
         const hhmm = (x: unknown) => String(x || "").slice(0, 5);
