@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.85.0 – 2026-12-01 – 🎄 Adventskalender: 20 freche Sprüche beim zu frühen Türchen (KC-CLUB-ADVENT-FRECH) · nur App
+Hansi 01.12.: „Wenn jemand schon ein weiteres Türchen öffnen will, soll er einen Spruch bekommen. 20 verschiedene Sprüche wie ‚Na, kannst du es nicht abwarten?‘, ‚So, so, neugierig?‘, ‚Morgen darfst du doch wieder das Türchen öffnen‘, ‚Nicht so voreilig‘.“
+- Antippen eines späteren Türchens: das Türchen wackelt kurz, unten erscheint ein zufälliger Spruch (nie zweimal hintereinander derselbe) und wann es aufgeht („Türchen 2 gibt's morgen.“ / „Türchen 5 öffnet in 4 Tagen.“) – statt der bisherigen nüchternen 🔒-Meldung.
+- Test `advent-2026` ergänzt. Rückweg: App 3.84.0.
+
 ## 3.84.0 – 2026-12-01 – 🅿️ Parkausweis: Kennzeichen freiwillig (KC-CLUB-PARKAUSWEIS-KZ-FREIWILLIG) · App + Server 3.84.0 + Datenbank
 Wunsch Hansi 01.12.: „Nimm im Beantragen von Parkausweis das Pflichtfeld Kennzeichen raus. Schreibe dazu freiwillig, muss jeder selber auf seinen Parkausweis schreiben.“
 - **Meins → 🚗 Fahrten & Abrechnung → 🅿️ Parken:** Feld heißt „Kennzeichen (freiwillig)“ mit dem Hinweis „das Kennzeichen schreibt jeder selbst auf seinen Parkausweis“.
