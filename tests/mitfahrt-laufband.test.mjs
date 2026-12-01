@@ -72,7 +72,7 @@ console.log("mitfahrt-laufband: alle Prüfungen bestanden");
   chk(/class="il-alle" aria-expanded=/.test(a) && /onclick="event\.stopPropagation\(\);ilListeUmschalten\(\)"/.test(a), "▾-Knopf am Laufband");
   chk(/function ilListeUmschalten\(\)/.test(a) && /new Function\(m\.auf\)\(\)/.test(a.slice(a.indexOf("function ilListeUmschalten"))), "Antippen springt dorthin");
   chk(/stufe: "gold", sym: m\.art === "biete" \? "🚗" : "🙋"/.test(a), "eigene Mitfahrt gelb, nicht weiß");
-  chk(/String\(m\.id\)\.startsWith\("mitfahrt:"\) \|\| l\.indexOf\(m\) < 7/.test(a), "Mitfahrten fallen nicht hinter die 7");
+  chk(/String\(m\.id\)\.startsWith\("mitfahrt:"\) \|\|( String\(m\.id\)\.startsWith\("advent:"\) \|\|)? l\.indexOf\(m\) < 7/.test(a), "Mitfahrten fallen nicht hinter die 7"); // KC-CLUB-ADVENT-LAUFBAND: Adventskalender ebenfalls immer
   chk(/\.il-alle \{ position: absolute; top: -2px;/.test(h) && /\.il-liste \{[^}]*max-height: 62vh; overflow-y: auto;/.test(h), "CSS Pfeil und Rollliste");
   console.log("mitfahrt-laufband (Liste): ok");
 }
