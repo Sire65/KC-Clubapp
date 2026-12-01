@@ -48,3 +48,6 @@ assert.ok(/"doStart\(\)"/.test(buero) && /SCHILD_PAKET_TYP = \["schild", "vorlag
 console.log("OK – Druckordner: interne Preisliste inkl. Pfand, Allergen-Aushang aus den Daten, Auswahl, Einbindung");
 const quelle = lies("teile/druckordner.js");
 assert.ok(/admin_qr_kassen/.test(quelle) && /Kasse verbinden/.test(quelle) && /formatK: 5/.test(quelle) && /if \(a\.spezial !== "bar"\) return peEtikett/.test(quelle), "Kassen-Karten nur Verbinden-QR, BAR als Etikett, Größe 5 cm vorgegeben");
+// 3.88.0 KC-CLUB-KASSEN-QR-GROSS (Hansi 01.12.: „oben groß QR, unten klein in Scheckkarte, je 2 x für alle 3 Kassen“): je Kasse ein Blatt
+assert.ok(/KC-CLUB-KASSEN-QR-GROSS/.test(quelle) && /for \(const k of liste\)/.test(quelle.slice(quelle.indexOf("async function doKartenSeiten"))) && /qs = 130/.test(quelle) && /await doKarte\(g, k, kx, ky, KW, KH\)/.test(quelle), "Kassen-Codes: je Kasse ein Blatt, oben groß (130 mm), unten Scheckkarte");
+console.log("OK – Kassen-Codes: oben groß, unten Scheckkarte");
