@@ -115,36 +115,37 @@ function fsParkHtml() {
   const knopf = (feld, wert, text, klein) => `<button type="button" role="radio" aria-checked="${w[feld] === wert}" class="${w[feld] === wert ? "an" : ""}" onclick="fsPkSetze('${feld}', ${JSON.stringify(wert)})">${text}${klein ? `<small>${klein}</small>` : ""}</button>`;
   return `<section class="karte fs-karte" id="fsPark"><div class="fs-kopf"><b>🅿️ Parken ${esc(ev.name)}</b><small>Markt ${esc(fsDt(m[0]))} – ${esc(fsDt(m[m.length - 1]))}</small></div>
     ${k.abholung ? `<p class="hinweis" style="margin:0 0 6px">Ausgabe: <b>${esc(k.abholung)}</b> – der Kassenwart holt die Ausweise für alle ab.</p>` : ""}
-    <div class="fs-pk-zeile"><div><b>🚚 Auf- und Abbau</b><small>Park-Ausnahmegenehmigung · ohne Gebühr</small></div>
+    <div class="fs-pk-zeile"><div><b>🚚 Auf- und Abbau</b><small>Anlieferschein · Park-Ausnahmegenehmigung · ohne Gebühr</small></div>
       <div class="umschalter fs-pk-wahl" role="radiogroup" aria-label="Auf- und Abbau">${knopf("aufbau", false, "Nein")}${knopf("aufbau", true, "Ja")}</div></div>
     <div class="fs-pk-zeile"><div><b>🅿️ Parken in der Marktzeit</b><small>alle öffentlichen Parkplätze · ${esc(fsEuro(k.preisTag))} je Tag</small></div>
       <div class="umschalter fs-pk-wahl" role="radiogroup" aria-label="Parkausweis Marktzeit">${knopf("tage", 0, "Nein")}${k.tage.map((t) => knopf("tage", t, `${t} Tage`, fsEuro(t * k.preisTag))).join("")}</div></div>
     ${w.tage && w.tage < max ? `<label class="feld" style="margin:6px 0 0">Ab welchem Markttag?<select onchange="fsPkSetze('von', this.value)">${starts.map((d) => `<option value="${esc(d)}" ${d === z?.von ? "selected" : ""}>${esc(fsTag(d))}</option>`).join("")}</select></label>` : ""}
     ${z ? `<p class="fs-status fs-ok" style="margin:4px 0 0">🅿️ ${esc(fsDt(z.von))} – ${esc(fsDt(z.bis))} · ${z.tage} Tage = ${esc(fsEuro(z.tage * k.preisTag))}</p>` : ""}
-    <label class="feld${irgendwas ? "" : " fs-aus"}" style="margin:8px 0 0">Kennzeichen<input id="fsKz" autocapitalize="characters" autocomplete="off" placeholder="z. B. UN-AB 123" value="${esc(w.kennzeichen || "")}" oninput="fsKzPruefen()" ${irgendwas ? "" : "disabled"}></label>
-    <p class="hinweis" id="fsKzHinweis" style="margin:2px 0 0"></p>
+    <label class="feld${irgendwas ? "" : " fs-aus"}" style="margin:8px 0 0">Kennzeichen (freiwillig)<input id="fsKz" autocapitalize="characters" autocomplete="off" placeholder="z. B. UN-AB 123 – oder leer lassen" value="${esc(w.kennzeichen || "")}" oninput="fsKzPruefen()" ${irgendwas ? "" : "disabled"}></label>
+    <p class="hinweis" id="fsKzHinweis" style="margin:2px 0 0">Freiwillig – das Kennzeichen schreibt jeder selbst auf seinen Parkausweis.</p>
     <button type="button" class="knopf haupt" style="margin-top:8px;width:100%" ${FSS.pkGeaendert ? "" : "disabled"} onclick="fsParkSpeichern()">💾 ${irgendwas ? "Wunsch speichern" : "Speichern: brauche keinen"}</button>
-    ${FSS.park?.ja ? `<p class="hinweis" style="margin:6px 0 0">✓ Gespeichert: ${esc(FSS.park.kennzeichen)}${FSS.park.aufbau ? " · 🚚 Auf-/Abbau" : ""}${FSS.park.tage ? ` · 🅿️ ${esc(fsDt(FSS.park.von))} – ${esc(fsDt(FSS.park.bis))} (${FSS.park.tage} Tage)` : ""}</p>` : ""}</section>`;
+    ${FSS.park?.ja ? `<p class="hinweis" style="margin:6px 0 0">✓ Gespeichert: ${esc(FSS.park.kennzeichen || "ohne Kennzeichen")}${FSS.park.aufbau ? " · 🚚 Auf-/Abbau" : ""}${FSS.park.tage ? ` · 🅿️ ${esc(fsDt(FSS.park.von))} – ${esc(fsDt(FSS.park.bis))} (${FSS.park.tage} Tage)` : ""}</p>` : ""}</section>`;
 }
 function fsPkSetze(feld, wert) {
   const kz = $("fsKz")?.value; if (kz !== undefined) FSS.pk.kennzeichen = kz;
   FSS.pk[feld] = wert; if (feld === "tage" && wert) FSS.pk.von = FSS.pk.von || (FSS.parkEv?.markt || [])[0];
-  FSS.pkGeaendert = true; fsZeichnen(); if ((FSS.pk.aufbau || FSS.pk.tage) && !fsKz($("fsKz")?.value)) $("fsKz")?.focus();
+  FSS.pkGeaendert = true; fsZeichnen(); // Kennzeichen freiwillig – kein Sprung ins Feld (KC-CLUB-PARKAUSWEIS-KZ-FREIWILLIG)
 }
 function fsKzPruefen() {
   const roh = $("fsKz")?.value || "", kz = fsKz(roh), h = $("fsKzHinweis"); FSS.pk.kennzeichen = roh; FSS.pkGeaendert = true;
   const k = document.querySelector("#fsPark .knopf.haupt"); if (k) k.disabled = false;
   if (!h) return kz;
-  h.textContent = !roh.trim() ? "" : kz ? `✓ ${kz}` : "Bitte so: Ort-Buchstaben Zahl, z. B. UN-AB 123";
+  h.textContent = !roh.trim() ? "Freiwillig – das Kennzeichen schreibt jeder selbst auf seinen Parkausweis." : kz ? `✓ ${kz}` : "Bitte so: Ort-Buchstaben Zahl, z. B. UN-AB 123";
   h.className = "hinweis" + (roh.trim() && !kz ? " fs-fehler" : ""); return kz;
 }
 async function fsParkSpeichern() {
-  const w = FSS.pk, irgendwas = w.aufbau || w.tage, kz = irgendwas ? fsKz($("fsKz")?.value) : null, z = fsParkZeitraum(w.tage, w.von);
-  if (irgendwas && !kz) return melde("Bitte das Kennzeichen prüfen – z. B. UN-AB 123.", true);
+  // KC-CLUB-PARKAUSWEIS-KZ-FREIWILLIG (Hansi 01.12.2026): Kennzeichen freiwillig – „muss jeder selber auf seinen Parkausweis schreiben“; nur wenn eingetragen, wird das Format geprüft
+  const w = FSS.pk, irgendwas = w.aufbau || w.tage, roh = irgendwas ? String($("fsKz")?.value || "").trim() : "", kz = roh ? fsKz(roh) : null, z = fsParkZeitraum(w.tage, w.von);
+  if (roh && !kz) return melde("Bitte das Kennzeichen prüfen – z. B. UN-AB 123 – oder das Feld leer lassen.", true);
   try {
     const r = await api("parkausweis", { aufbau: !!w.aufbau, tage: w.tage || 0, von: z?.von || null, kennzeichen: kz });
     FSS.park = r.park; FSS.pk = fsPkAus(r.park); FSS.pkGeaendert = false;
-    melde(irgendwas ? `✓ Gespeichert: ${kz}${r.park.aufbau ? " · Auf-/Abbau" : ""}${r.park.tage ? ` · ${r.park.tage} Tage` : ""}` : "✓ Gespeichert: kein Parkausweis"); fsZeichnen();
+    melde(irgendwas ? `✓ Gespeichert: ${kz || "ohne Kennzeichen"}${r.park.aufbau ? " · Auf-/Abbau" : ""}${r.park.tage ? ` · ${r.park.tage} Tage` : ""}` : "✓ Gespeichert: kein Parkausweis"); fsZeichnen();
   } catch (e) { meldeFehler(e); }
 }
 const fsPkAus = (pk) => ({ kennzeichen: pk?.kennzeichen || "", aufbau: !!pk?.aufbau, tage: pk?.tage ? (FSS.parkKonfig?.tage || []).includes(pk.tage) ? pk.tage : Math.max(...(FSS.parkKonfig?.tage || [10])) : 0, von: pk?.von || null });
@@ -178,7 +179,7 @@ function fsLeitZeichnen() {
     const l = d.liste || [], k = d.konfig || {}, auf = l.filter((x) => x.aufbau), mz = l.filter((x) => x.tage), summe = mz.reduce((n, x) => n + x.betrag, 0);
     $("fsLeitInhalt").innerHTML = `<p class="hinweis" style="margin:0 0 6px">${esc(d.veranstaltung?.name || "")}: <b>${auf.length}</b> × Ausnahmegenehmigung Auf-/Abbau · <b>${mz.length}</b> × Parkausweis Marktzeit = <b>${esc(fsEuro(summe))}</b>.${k.abholung ? ` Ausgabe: ${esc(k.abholung)}.` : ""}</p>
       <div class="fs-tabelle"><div class="fs-zeile fs-kopfzeile"><div class="fs-links">Name · ID · Wunsch</div><div class="fs-rechts" style="grid-template-columns:auto"><span>Kennzeichen</span></div></div>
-      ${l.map((x) => `<div class="fs-zeile"><div class="fs-links"><b>${esc(x.nachname)}, ${esc(x.vorname)}</b><div class="fs-z2">${esc(x.id)}${x.aufbau ? " · 🚚 Auf-/Abbau" : ""}${x.tage ? ` · 🅿️ ${esc(fsDt(x.von))} – ${esc(fsDt(x.bis))} (${x.tage} Tage, ${esc(fsEuro(x.betrag))})` : ""}</div></div><div class="fs-rechts" style="grid-template-columns:auto"><b class="fs-euro">${esc(x.kennzeichen)}</b></div></div>`).join("") || '<p class="hinweis" style="padding:8px 0">Noch niemand hat einen Parkausweis gewünscht.</p>'}</div>
+      ${l.map((x) => `<div class="fs-zeile"><div class="fs-links"><b>${esc(x.nachname)}, ${esc(x.vorname)}</b><div class="fs-z2">${esc(x.id)}${x.aufbau ? " · 🚚 Auf-/Abbau" : ""}${x.tage ? ` · 🅿️ ${esc(fsDt(x.von))} – ${esc(fsDt(x.bis))} (${x.tage} Tage, ${esc(fsEuro(x.betrag))})` : ""}</div></div><div class="fs-rechts" style="grid-template-columns:auto"><b class="fs-euro">${x.kennzeichen ? esc(x.kennzeichen) : '<span class="hinweis">– selbst –</span>'}</b></div></div>`).join("") || '<p class="hinweis" style="padding:8px 0">Noch niemand hat einen Parkausweis gewünscht.</p>'}</div>
       <button type="button" class="knopf haupt" style="margin-top:10px;width:100%" ${l.length ? "" : "disabled"} onclick="fsParkDrucken()">📄 Liste für die Stadt drucken</button>
       <details style="margin-top:10px"><summary class="hinweis">⚙️ Preis und Ausgabe ändern (laut Schreiben der Stadt${k.quelle ? `: ${esc(k.quelle)}` : ""})</summary>
         <div class="fs-kmzeile" style="grid-template-columns:120px 1fr"><label class="feld" style="margin:0">€ je Tag<input id="fsPkPreis" inputmode="decimal" value="${esc(String(k.preisTag ?? "").replace(".", ","))}"></label>
@@ -212,7 +213,7 @@ function fsParkDrucken() {
   const ev = d.veranstaltung || {}, k = d.konfig || {}, auf = l.filter((x) => x.aufbau), mz = l.filter((x) => x.tage), summe = mz.reduce((n, x) => n + x.betrag, 0), m = ev.markt || [];
   const kopf = `<th style="width:9mm">Nr.</th><th style="width:20mm">ID</th><th>Name</th><th>Vorname</th><th style="width:27mm">Kennzeichen</th>`;
   const kurz = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.` : "–"); // Jahr steht im Kopf
-  const zeile = (x, i) => `<td>${i + 1}</td><td style="white-space:nowrap">${esc(x.id)}</td><td>${esc(x.nachname)}</td><td>${esc(x.vorname)}</td><td style="white-space:nowrap"><b>${esc(x.kennzeichen)}</b></td>`;
+  const zeile = (x, i) => `<td>${i + 1}</td><td style="white-space:nowrap">${esc(x.id)}</td><td>${esc(x.nachname)}</td><td>${esc(x.vorname)}</td><td style="white-space:nowrap"><b>${esc(x.kennzeichen || "")}</b></td>`; // leer = schreibt das Mitglied selbst auf den Ausweis
   DRUCKARTEN.parkausweise = { bauen: () => ({ titel: "Parkausweise", unter: ev.name || "", rechts: esc(m.length ? `Markt ${fsDt(m[0])} – ${fsDt(m[m.length - 1])}` : ""), fuss: `${auf.length} + ${mz.length} Ausweise`,
     html: `<p>Köcheclub Werne – Stand ${esc(ev.name || "")}. Bitte um folgende Parkausweise für unsere Helferinnen und Helfer.${k.abholung ? `<br>Ausgabe: <b>${esc(k.abholung)}</b>` : ""}</p>
       <h2>1. Park-Ausnahmegenehmigung Auf- und Abbau (${auf.length})</h2>

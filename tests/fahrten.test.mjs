@@ -137,7 +137,7 @@ const zr = await S2.fsZeitraum("KC-WM-2026"); assert.equal(zr.von, "2026-12-02",
   assert.equal(c.f(0, null), null); }
 assert.match(sql + fs.readFileSync(new URL("../supabase/migrations/20261126_kc_club_parkausweis.sql", import.meta.url), "utf8"), /kennzeichen ~ '\^\[A-ZÄÖÜ\]\{1,3\}-\[A-Z\]\{1,2\} \[1-9\]\[0-9\]\{0,3\}\[EH\]\?\$'/, "Datenbank prüft das Format");
 const pk = server.slice(server.indexOf('case "parkausweis": {'), server.indexOf('case "fahrt_sammel_vorschlag": {'));
-assert.match(pk, /if \(!kz\) throw new Fehler/); assert.match(pk, /if \(!k\.tage\.includes\(tage\)\) throw new Fehler/, "nur Tage laut Einstellung");
+assert.match(pk, /if \(kzRoh && !kz\) throw new Fehler/, "eingetragenes Kennzeichen wird geprüft (seit 3.84.0 freiwillig)"); assert.match(pk, /if \(!k\.tage\.includes\(tage\)\) throw new Fehler/, "nur Tage laut Einstellung");
 assert.match(pk, /keine \$\{tage\} Markttage mehr/, "5 Tage nur, wenn noch 5 Markttage folgen"); assert.match(pk, /betrag: Math\.round\(\(x\.park_tage \|\| 0\) \* k\.preisTag \* 100\) \/ 100/, "Betrag = Tage × Preis je Tag");
 assert.match(pk, /case "parkausweis_konfig": \{\s*nurFahrtLeitung\(ich\);/, "Preis nur Kassenwart/Clubsprecher/Admin");
 const pkSql = fs.readFileSync(new URL("../supabase/migrations/20261126_kc_club_parkausweis.sql", import.meta.url), "utf8");
@@ -170,4 +170,18 @@ console.log("fahrten: alle Prüfungen bestanden");
   for (const c of ["parkausweis_liste", "parkausweis_konfig", "fahrtprofil_liste", "erstattung_sammel_liste"])
     assert.ok(srv.includes(`case "${c}": {\n        nurFahrtLeitung(ich);`), "Server prüft " + c);
   console.log("fahrten (Büro-Zugang 3.36.0): ok");
+}
+
+// ---------- 6. KC-CLUB-PARKAUSWEIS-KZ-FREIWILLIG (Hansi 01.12.2026): Kennzeichen kein Pflichtfeld mehr ----------
+{
+  const t = fs.readFileSync(new URL("../teile/fahrten.js", import.meta.url), "utf8"), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
+  const mig = fs.readFileSync(new URL("../supabase/migrations/20261201_kc_club_parkausweis_kz_freiwillig.sql", import.meta.url), "utf8");
+  assert.match(t, /Kennzeichen \(freiwillig\)/, "Feld als freiwillig beschriftet");
+  assert.match(t, /schreibt jeder selbst auf seinen Parkausweis/, "Hinweis: jeder schreibt es selbst auf den Ausweis");
+  assert.ok(!/if \(irgendwas && !kz\) return melde/.test(t), "App verlangt kein Kennzeichen mehr");
+  assert.match(t, /if \(roh && !kz\) return melde/, "eingetragenes Kennzeichen wird weiter geprüft");
+  assert.ok(!/if \(!kz\) throw new Fehler\("Bitte das Kennzeichen so eingeben/.test(sv), "Server verlangt kein Kennzeichen mehr");
+  assert.match(sv, /if \(kzRoh && !kz\) throw new Fehler/, "Server prüft ein eingetragenes Kennzeichen");
+  assert.match(mig, /check \(park_event is null or park_aufbau or park_von is not null\)/, "Datenbank: Wunsch ohne Kennzeichen erlaubt");
+  assert.ok(!/kennzeichen is not null/.test(mig.split("\n").filter((z) => !z.startsWith("--")).join("\n")), "keine Kennzeichen-Pflicht mehr in der Prüfregel");
 }

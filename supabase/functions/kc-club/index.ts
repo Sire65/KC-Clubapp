@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.83.0";
+const SERVER_VERSION = "3.84.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -16361,8 +16361,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             if (error) throw new Fehler("Konnte nicht gespeichert werden.", 500);
             await protokoll(ich.person_id, "parkausweis_abgemeldet", { veranstaltung: DW.veranstaltung });
           } else {
-            const kz = fsKennzeichen(p.kennzeichen);
-            if (!kz) throw new Fehler("Bitte das Kennzeichen so eingeben: z. B. UN-AB 123.");
+            // KC-CLUB-PARKAUSWEIS-KZ-FREIWILLIG (Hansi 01.12.2026): Kennzeichen freiwillig (schreibt jeder selbst auf den Ausweis) – nur ein eingetragenes wird geprüft
+            const kzRoh = String(p.kennzeichen ?? "").trim(), kz = kzRoh ? fsKennzeichen(kzRoh) : null;
+            if (kzRoh && !kz) throw new Fehler("Bitte das Kennzeichen so eingeben: z. B. UN-AB 123 – oder das Feld leer lassen.");
             let von: string | null = null, bis: string | null = null;
             if (tage) {
               if (!k.tage.includes(tage)) throw new Fehler(`Bitte ${k.tage.join(" oder ")} Tage wählen.`);

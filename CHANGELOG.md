@@ -1,5 +1,16 @@
 # Änderungen
 
+## 3.84.0 – 2026-12-01 – 🅿️ Parkausweis: Kennzeichen freiwillig (KC-CLUB-PARKAUSWEIS-KZ-FREIWILLIG) · App + Server 3.84.0 + Datenbank
+Wunsch Hansi 01.12.: „Nimm im Beantragen von Parkausweis das Pflichtfeld Kennzeichen raus. Schreibe dazu freiwillig, muss jeder selber auf seinen Parkausweis schreiben.“
+- **Meins → 🚗 Fahrten & Abrechnung → 🅿️ Parken:** Feld heißt „Kennzeichen (freiwillig)“ mit dem Hinweis „das Kennzeichen schreibt jeder selbst auf seinen Parkausweis“.
+  Speichern geht ohne Kennzeichen; ein eingetragenes wird weiter auf das Format geprüft (z. B. UN-AB 123). Kein Sprung mehr ins Feld nach Ja.
+- 🚚 Auf- und Abbau heißt im Untertitel jetzt auch „Anlieferschein“.
+- **Clubleitung / Druckliste für die Stadt:** ohne Kennzeichen steht „– selbst –“ bzw. ein leeres Feld zum Selbsteintragen.
+- Club-Server (`parkausweis`): leeres Kennzeichen erlaubt, nur ein eingetragenes wird geprüft.
+- **Datenbank:** `20261201_kc_club_parkausweis_kz_freiwillig.sql` – Prüfregel `kc_club_fahrtprofil_park_wunsch_check` ohne Kennzeichen-Pflicht (Format-Prüfung bleibt).
+  Muss **vor** dem Server eingespielt sein.
+- Hilfe/Twinkey-Texte angepasst. Test `tests/fahrten.test.mjs` (Abschnitt KZ-FREIWILLIG). Rückweg: App/Server 3.83.0 (Prüfregel-Rückweg steht in der Migration).
+
 ## 3.83.0 – 2026-12-01 – 🟢 Online-Meldung nur noch einmal je Anmeldung (KC-CLUB-ONLINE-EINMAL) · 🗓️ Dienstplan-PDF: kein Tag wird mehr abgeschnitten (KC-CLUB-DP-BLATT-EINPASSEN) · App + Server 3.83.0
 Bündel (Hansi 01.12.: „Merge alles, spiele alles ein, schau auf Bündel“): enthält den bisher offenen PR #278 (dort noch als 3.80.0 geführt).
 
