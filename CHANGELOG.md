@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.86.0 – 2026-12-01 – 🙈 Adventskalender: zu frühes Klopfen wird aufgezeichnet (KC-CLUB-ADVENT-ZUFRUEH) · nur App
+Hansi 01.12.: „Wer hat schon ein weiteres Türchen geklickt?“ – „Ja aufzeichnen und einspielen, auf Bündel achten.“ (keine anderen fertigen Änderungen offen)
+- Tippt jemand ein späteres Türchen an, steht in der Nutzungs-Spur „🙈 Adventskalender: zu früh an ein Türchen geklopft – tuerN“ (wer, wann, welches Türchen; nur Kennung, kein freier Text). Sichtbar für den Admin in der Nutzungsübersicht.
+- Test `advent-2026` ergänzt. Rückweg: App 3.85.0.
+
 ## 3.85.0 – 2026-12-01 – 🎄 Adventskalender: 20 freche Sprüche beim zu frühen Türchen (KC-CLUB-ADVENT-FRECH) · nur App
 Hansi 01.12.: „Wenn jemand schon ein weiteres Türchen öffnen will, soll er einen Spruch bekommen. 20 verschiedene Sprüche wie ‚Na, kannst du es nicht abwarten?‘, ‚So, so, neugierig?‘, ‚Morgen darfst du doch wieder das Türchen öffnen‘, ‚Nicht so voreilig‘.“
 - Antippen eines späteren Türchens: das Türchen wackelt kurz, unten erscheint ein zufälliger Spruch (nie zweimal hintereinander derselbe) und wann es aufgeht („Türchen 2 gibt's morgen.“ / „Türchen 5 öffnet in 4 Tagen.“) – statt der bisherigen nüchternen 🔒-Meldung.
