@@ -13791,9 +13791,21 @@ const akPreisKnopf = (n) => !akHeute() ? '<p class="hinweis">🎁 Im Dezember ti
   : AK_GEMELDET.tage?.includes(n) ? `<p class="ak-ok">✅ Notiert – Hansi legt deinen ${AK_PREISE[AK_TUERCHEN[n - 1].preis].name} für dich bereit.</p>`
   : `<button type="button" class="knopf haupt" style="width:100%;margin-top:6px" onclick="akPreisMelden(${n}, this)">🎁 Ja, den nehme ich</button>`;
 async function akPreiseLaden(n) {
-  if (!akHeute() || AK_GEMELDET.tage) return;
-  try { AK_GEMELDET.tage = (await api("advent_preise_meine")).tage || []; } catch { return; }
+  if (!akHeute()) return;
+  if (!AK_GEMELDET.tage || AK_GEMELDET.geladen !== akHeute()) { let r; try { r = await api("advent_preise_meine"); } catch { return; } AK_GEMELDET.tage = r.tage || []; AK_GEMELDET.belohnung = r.belohnung || null; AK_GEMELDET.geladen = akHeute(); } // je Tag neu (Belohnung ab ihrem Tag)
   if ($("akPreis") && n) $("akPreis").innerHTML = akPreisKnopf(n);
+  akBelohnungZeigen(n);
+}
+// KC-CLUB-ADVENT-BELOHNUNG (Hansi 01.12.2026): 6 Pflegeprodukte als Dankeschön für die fleißigsten App-Nutzer – nur die Person selbst sieht ihre Karte im Türchen (Server entscheidet)
+const AK_BELOHNUNG_FOTOS = { "NIVEA Bodylotion": "advent/pflege-bodylotion.webp", "NIVEA MEN Strong Power": "advent/pflege-strong-power.webp", "NIVEA MEN Anti-Schuppen-Shampoo": "advent/pflege-anti-schuppen.webp",
+  "Sonnenspray": "advent/pflege-sonnenspray.webp", "Labello Lippenpflege": "advent/pflege-labello.webp", "Labello Hyaluron": "advent/pflege-labello-hyaluron.webp" };
+function akBelohnungZeigen(n) {
+  const B = AK_GEMELDET.belohnung; if (!B || n !== B.tag || !$("akInhalt") || $("akBelohnung")) return;
+  const foto = AK_BELOHNUNG_FOTOS[B.produkt];
+  $("akInhalt").insertAdjacentHTML("afterbegin", `<div class="ak-karte ak-belohnung" id="akBelohnung"><div style="width:100%;text-align:center"><span class="ak-marke">🏆 Dankeschön</span><br>
+    <b>Danke, dass du so oft in der Club-App bist${ICH?.vorname ? ", " + esc(ICH.vorname) : ""}!</b><p style="margin:4px 0">Als kleine Belohnung gibt es für dich:</p>
+    ${foto ? `<img class="ak-preis-foto" src="${foto}" alt="${esc(B.produkt)}" width="512" height="512" decoding="async"><div class="ak-ki">Beispielbild (KI)</div>` : ""}<b>${esc(B.produkt)}</b>
+    <div class="ak-gutschein">🎟️ Wartet beim <b>Weihnachtsessen im Januar</b> auf dich – oder Hansi bringt es dir vorher mit.</div></div></div>`);
 }
 async function akPreisMelden(n, knopf) {
   if (knopf) knopf.disabled = true;
@@ -13807,6 +13819,7 @@ async function akPreisListe() { // nur Admin: wer bekommt was (zum Austeilen im 
   const gruppen = Object.values(AK_PREISE).filter((P) => !P.folgt).map((P) => ({ P, leute: r.preise.filter((x) => x.preis === P.name).map((x) => x.name + (x.uebergeben ? " ✅ schon übergeben" : "")).sort((a, c) => a.localeCompare(c, "de")) })); // KC-CLUB-ADVENT-MITNEHMEN
   const gezogen = new Map((r.gadgets || []).map((x) => [x.tag, x])); // KC-CLUB-ADVENT-GADGETS: eigener Abschnitt für die verlosten Einzelstücke
   const html = gruppen.map(({ P, leute }) => `<h4 style="margin:12px 0 4px">${P.sym} ${esc(P.name)} – ${leute.length} Stück</h4>${leute.length ? `<ol style="margin:0;padding-left:22px">${leute.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : '<p class="hinweis" style="margin:0">Noch niemand gemeldet.</p>'}`).join("")
+    + `<h4 style="margin:12px 0 4px">🏆 Belohnungen (fleißige App-Nutzer)</h4><ul style="margin:0;padding-left:22px">${(r.belohnungen || []).map((x) => `<li>${esc(x.name)}: ${esc(x.produkt)}${x.uebergeben ? " ✅ schon übergeben" : ""}</li>`).join("")}</ul>` // KC-CLUB-ADVENT-BELOHNUNG
     + `<h4 style="margin:12px 0 4px">🎁 Gadgets (verlost)</h4><ul style="margin:0;padding-left:22px">${Object.entries(AK_GADGETS).map(([t, G]) => { const x = gezogen.get(Number(t));
       return `<li>${t}.12. – ${esc(G.name)}: ${!x ? "Verlosung am " + t + ". Dezember um 22 Uhr" : x.name ? `<b>${esc(x.name)}</b>` : "nicht vergeben"}${x ? ` (${x.teilnehmer} ${x.teilnehmer === 1 ? "Teilnehmer" : "Teilnehmende"})` : ""}</li>`; }).join("")}</ul>`;
   if (!$("akPreisListe")) return;
@@ -13920,7 +13933,7 @@ async function akMitnehmen() {
 const akTagLang = (d) => new Date(d + "T12:00:00").toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 function akMitZeigen() {
   const r = AK_MIT.r; if (!r || !$("akMitListe")) return;
-  const name = (pr) => `${AK_TUERCHEN[pr.tag - 1]?.sym || "🍬"} ${esc(pr.preis)} <span class="hinweis">(Türchen ${pr.tag})</span>`;
+  const name = (pr) => pr.belohnung ? `🏆 ${esc(pr.preis)} <span class="hinweis">(Belohnung)</span>` : `${AK_TUERCHEN[pr.tag - 1]?.sym || "🍬"} ${esc(pr.preis)} <span class="hinweis">(Türchen ${pr.tag})</span>`; // KC-CLUB-ADVENT-BELOHNUNG
   const kollege = (k) => `<li><b>${esc(k.name)}</b> <span class="hinweis">${esc(k.dienst)}</span>${k.preise.length
     ? `<ul>${k.preise.map((pr) => `<li><label><input type="checkbox" onchange="akUebergeben('${esc(k.person_id)}', ${pr.tag}, this)"><span>${name(pr)}</span></label></li>`).join("")}</ul>`
     : '<div class="hinweis">noch nichts gemeldet</div>'}</li>`;
