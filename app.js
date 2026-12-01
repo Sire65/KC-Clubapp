@@ -17953,7 +17953,8 @@ function ilMeldungen() {
   if (tipps.length) { const d = new Date(), h = tipps[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % tipps.length];
     sichtbar.push({ id: "_tipp", stufe: "weiss", sym: "💡", t: `Tipp: ${hzTxt(h.t)}`, u: String(hzTxt(h.x)).replace(/<[^>]+>/g, "").slice(0, 90), auf: `hzZuEintrag('h:${esc(h.id)}')`, ohneAus: true }); }
   // Wichtiges öfter zeigen: nach jeder Hinweis-/Info-Meldung kommt die nächste rote wieder dran
-  const tf = ilTreffen(t), rot = [...(tf.stufe === "rot" ? [tf] : []), ...sichtbar.filter((m) => m.stufe === "rot" || m.stufe === "orange")], rest = sichtbar.filter((m) => !rot.includes(m)).filter((m, i, l) => m.id === "_tipp" || String(m.id).startsWith("mitfahrt:") || l.indexOf(m) < 7); // übersichtlich: höchstens 7 + Tipp (Mitfahrten immer – KC-CLUB-MITFAHRT-LAUFBAND)
+  const tf = ilTreffen(t), rot = [...(tf.stufe === "rot" ? [tf] : []), ...sichtbar.filter((m) => m.stufe === "rot" || m.stufe === "orange")], rest = sichtbar.filter((m) => !rot.includes(m)).filter((m, i, l) => m.id === "_tipp" || String(m.id).startsWith("mitfahrt:") || String(m.id).startsWith("advent:") || l.indexOf(m) < 7); // übersichtlich: höchstens 7 + Tipp (Mitfahrten immer – KC-CLUB-MITFAHRT-LAUFBAND; Adventskalender immer – KC-CLUB-ADVENT-LAUFBAND)
+  { const ai = rest.findIndex((m) => String(m.id).startsWith("advent:")); if (ai > 0) rest.unshift(...rest.splice(ai, 1)); } // KC-CLUB-ADVENT-LAUFBAND (Fund Hansi 01.12.2026: „Ich sehe nix im Laufband“): das heutige Türchen kommt gleich nach den roten Meldungen dran
   let folge = [...rot, ...rest];
   if (rot.length && rest.length > 2) { folge = [...rot]; rest.forEach((m, i) => { folge.push(m); if (i % 2 === 1) folge.push(rot[(i >> 1) % rot.length]); }); }
   IL.alle = [tf, ...sichtbar.filter((m) => m.id !== tf.id)]; // KC-CLUB-LAUFBAND-LISTE: die Rollliste zeigt alle (nach Wichtigkeit), nicht nur die 7 im Laufband

@@ -81,3 +81,5 @@ assert.ok(/body\.grosseschrift \.ak-raster \{ grid-template-columns: repeat\(3, 
 assert.ok(/\.ak-tuer\.ak-24 \{ grid-column: span 2; grid-row: span 2;/.test(seite) && /\$\{n === 24 \? " ak-24" : ""\}/.test(js), "Türchen 24 doppelt so groß");
 assert.ok(/Grillen im August<\/b> bei mir leider ausgefallen/.test(js) && !/tolles Clubjahr/.test(js), "Einladungstext");
 console.log("advent-2026: ok");
+// KC-CLUB-ADVENT-LAUFBAND (Fund Hansi 01.12.2026: „Ich sehe nix im Laufband“): das Türchen fällt nie aus der „höchstens 7“-Auswahl und kommt gleich nach den roten Meldungen
+assert.ok(/String\(m\.id\)\.startsWith\("advent:"\) \|\| l\.indexOf\(m\) < 7\)/.test(js) && /const ai = rest\.findIndex\(\(m\) => String\(m\.id\)\.startsWith\("advent:"\)\); if \(ai > 0\) rest\.unshift\(\.\.\.rest\.splice\(ai, 1\)\);/.test(js), "Adventskalender im Laufband vorn");
