@@ -1,10 +1,12 @@
 # Änderungen
 
-## 3.91.0 – 2026-12-01 – 🗓️ Freundliche Dienst-Erinnerung am Vorabend an alle (KC-CLUB-DP-VORABEND) · Server 3.91.0
+## 3.91.0 – 2026-12-01 – 🗓️ Freundliche Dienst-Erinnerung am Vorabend an alle (KC-CLUB-DP-VORABEND) · 🎄 Verpasste Türchen nachholen (KC-CLUB-ADVENT-NACHHOLEN) · App + Server 3.91.0
 Hansi 01.12.: „Ja am Vorabend. Freundliche Erinnerung schreiben und einen angenehmen Dienst wünschen.“ – am 01.12. hatten Wilfried und Ruth keine Vorabend-Erinnerung bekommen (Einstellung aus).
 - Ab 17 Uhr bekommt **jeder mit Dienst oder Bereitschaft am nächsten Tag** eine Erinnerung – unabhängig von der Einstellung „Erinnerung an meinen Dienst“. Push, ohne Push per E-Mail (wie der Morgengruß). Zeiten aus dem Plan (DP2 + Bereitschaft), mehrere Dienste am Tag, Kochjacke.
 - Text: „Hallo Ruth, eine kleine Erinnerung: Morgen, Mittwoch, 02.12., hast du Dienst von 11:00 – 14:00 Uhr in der Weihnachtsmarkthütte. … Wir wünschen dir schon jetzt einen angenehmen Dienst – schön, dass du dabei bist! Liebe Grüße, Köcheclub Werne“.
-- Je Person und Tag genau einmal (Merker `kc_club_dienst_erinnerung` wie bisher). Rückweg: Server 3.89.0.
+- Je Person und Tag genau einmal (Merker `kc_club_dienst_erinnerung` wie bisher).
+- 🎄 **Verpasste Türchen nachholen (KC-CLUB-ADVENT-NACHHOLEN):** Hansi 01.12.: „Sehen die morgen, dass sie 2 Türchen aufmachen dürfen?“ – am 01.12. hatten 4 von 7 den Kalender nicht geöffnet. Das Begrüßungsfenster sagt jetzt z. B. „Heute wartet Türchen 2 auf dich. Und Türchen 1 hast du noch nicht geöffnet – das darfst du nachholen! 🎁“ (kommt auch, wenn das heutige schon offen ist, aber ein älteres noch zu), ebenso der Hinweis oben im Kalender; verpasste Türchen haben im Raster einen goldenen Rahmen. „Geöffnet“ zählt wie bisher je Gerät.
+- Rückweg: App 3.90.0 / Server 3.89.0.
 
 ## 3.90.0 – 2026-12-01 – 🔒 Rückseite der Kassen-Karten: Tagesabschluss-Karte (KC-CLUB-ABSCHLUSS-RUECKSEITE) · nur App
 Hansi 01.12.: „Es muss noch einen QR-Code für abends Kassenabschluss machen geben“ – „Kannst du den auch in die Club-App bringen zu den Kassen-Codes? Ich will die Rückseite der Scheckkarten damit drucken.“ – „Einspielen“.

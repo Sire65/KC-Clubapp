@@ -14027,3 +14027,6 @@ assert.ok(/ersEntwurfHolen\(r\.entwurf\);/.test(programm) && /function ersPosAen
   assert.ok(/letzter\.remove\(\);/.test(programm) && /unten geht es mit Blatt \$\{k \+ 2\} weiter/.test(programm), "reicht Verkleinern nicht: letzter Tag auf ein neues Blatt, Blätter neu gezählt");
   assert.ok(/#druck \.dpd\.plan \.dpd-raster th, #druck \.dpd\.plan \.dpd-raster td \{ height: calc\(6\.4mm \* var\(--zh, 1\)\); \}/.test(ix) && /#druck \.dpd \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%;/.test(ix), "Zeilenhöhe über --zh verkleinerbar, kein Text-Aufblähen");
 }
+// 3.91.0 KC-CLUB-ADVENT-NACHHOLEN (Hansi 01.12.): verpasste Türchen im Begrüßungsfenster, im Hinweis und im Raster
+assert.ok(/const akVerpasst = \(\) =>/.test(programm) && /\(akOffen\(\)\.includes\(h\) && !akVerpasst\(\)\.length\)\) return;/.test(programm)
+  && /\$\{h && n < h && !offen\.includes\(n\) && !vorschau \? " nachholen" : ""\}/.test(programm) && /\.ak-raster \.ak-tuer\.nachholen \{/.test(seite), "verpasste Türchen werden genannt und markiert");

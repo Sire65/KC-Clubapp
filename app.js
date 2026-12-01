@@ -13756,8 +13756,8 @@ function akZeigen() {
   if (!akSichtbar()) return;
   const h = akHeute(), offen = akOffen(), vorschau = akVorschau();
   const f = blattAuf("akBlatt", `<div class="ak-kopf"><h3 style="margin:0">🎄 Adventskalender</h3><button type="button" class="knopf klein" onclick="fensterZu($('akBlatt'))" aria-label="Schließen">✕</button></div>
-    <p class="ak-hinweis">${h ? (offen.includes(h) ? "Heute schon geöffnet – morgen wartet das nächste Türchen." : `Heute darfst du Türchen <b>${h}</b> öffnen!`) /* 3.73.0: kein Hinweis auf den Inhalt – Überraschung (Hansi) */ : "Vom 1. bis 24. Dezember öffnet sich jeden Tag ein Türchen."}${vorschau ? " 👀 Vorschau für Admin: alle Türchen zum Ansehen." : ""}</p>
-    <div class="ak-raster">${AK_REIHE.map((n) => `<button type="button" class="ak-tuer${offen.includes(n) ? " auf" : ""}${n === h ? " heute" : ""}${n > h && !vorschau ? " zu" : ""}${n === 24 ? " ak-24" : ""}" data-n="${n}" onclick="akTuer(${n})" aria-label="Türchen ${n}"><span class="ak-zahl">${n}</span><span class="ak-sym" aria-hidden="true">${akMiniBild(AK_TUERCHEN[n - 1])}</span><span class="ak-art" aria-hidden="true">${n}</span></button>`).join("")}<span class="ak-muetze" aria-hidden="true"><img src="kc-kochmuetze-weiss.webp" alt=""></span></div>
+    <p class="ak-hinweis">${h ? (offen.includes(h) ? "Heute schon geöffnet – morgen wartet das nächste Türchen." : `Heute darfst du Türchen <b>${h}</b> öffnen!`) + (akVerpasst().length ? " " + akNachholText(akVerpasst()) : "") /* 3.73.0: kein Hinweis auf den Inhalt – Überraschung (Hansi) */ : "Vom 1. bis 24. Dezember öffnet sich jeden Tag ein Türchen."}${vorschau ? " 👀 Vorschau für Admin: alle Türchen zum Ansehen." : ""}</p>
+    <div class="ak-raster">${AK_REIHE.map((n) => `<button type="button" class="ak-tuer${offen.includes(n) ? " auf" : ""}${n === h ? " heute" : ""}${h && n < h && !offen.includes(n) && !vorschau ? " nachholen" : ""}${n > h && !vorschau ? " zu" : ""}${n === 24 ? " ak-24" : ""}" data-n="${n}" onclick="akTuer(${n})" aria-label="Türchen ${n}"><span class="ak-zahl">${n}</span><span class="ak-sym" aria-hidden="true">${akMiniBild(AK_TUERCHEN[n - 1])}</span><span class="ak-art" aria-hidden="true">${n}</span></button>`).join("")}<span class="ak-muetze" aria-hidden="true"><img src="kc-kochmuetze-weiss.webp" alt=""></span></div>
     <div class="ak-legende">${["riegel", "basteln", "spruch", "geschichte", "einladung"].map((a) => `<span>${AK_ARTEN[a][0]} ${AK_ARTEN[a][1]}</span>`).join("")}</div>
     <div id="akInhalt" class="ak-inhalt" aria-live="polite"></div>
     ${h || vorschau ? `<button type="button" class="knopf ak-fach" onclick="akNaschFach()">📖 Alle Bastel- und Naschideen</button>` : ""}${ICH?.admin ? `<button type="button" class="knopf ak-fach" onclick="akPreisListe()">📋 Wer bekommt was</button>` : ""}${ICH?.admin ? `<button type="button" class="knopf ak-fach" onclick="akMitnehmen()">🎒 Mitnehmen zum Markt</button>` : ""}
@@ -19248,8 +19248,12 @@ function adventGrussPruefen() {
 // des Tages ein kleines Fenster „Heute wartet Türchen n auf dich“ (ohne den Inhalt zu verraten) – nur wenn der Kalender sichtbar ist (Freigabe, Mitglieder/Aushilfen),
 // die Erinnerung an ist und das heutige Türchen noch zu ist. Merker je Gerät und Tag (kein Server). Wartet wie der Advents-Gruß, bis die Startseite frei ist.
 const AK_FENSTER = { versuche: 0 };
+// 3.91.0 KC-CLUB-ADVENT-NACHHOLEN (Hansi 01.12.: „Sehen die morgen, dass sie 2 Türchen aufmachen dürfen?“ – „Ja mach das so“): verpasste Türchen
+// (vor heute, auf diesem Gerät noch zu) nennt das Begrüßungsfenster; im Kalender leuchten sie sanft („nachholen“)
+const akVerpasst = () => { const h = akHeute(), offen = akOffen(); return h ? AK_REIHE.filter((n) => n < h && !offen.includes(n)).sort((a, b) => a - b) : []; };
+const akNachholText = (l) => !l.length ? "" : l.length === 1 ? `<b>Türchen ${l[0]}</b> hast du noch nicht geöffnet – das darfst du nachholen! 🎁` : `<b>Türchen ${l.slice(0, -1).join(", ")} und ${l[l.length - 1]}</b> hast du noch nicht geöffnet – die darfst du nachholen! 🎁`;
 function akFensterPruefen() {
-  const h = akHeute(); if (!h || !ICH || !akSichtbar() || !akAn() || akOffen().includes(h)) return;
+  const h = akHeute(); if (!h || !ICH || !akSichtbar() || !akAn() || (akOffen().includes(h) && !akVerpasst().length)) return;
   const tag = `${akBerlin(akJetzt()).j}-12-${h}`;
   try { if (localStorage.getItem("kc_club_advent_fenster") === tag) return; } catch { return; }
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++AK_FENSTER.versuche < 100) setTimeout(akFensterPruefen, 3000); return; }
@@ -19257,9 +19261,9 @@ function akFensterPruefen() {
   let f; const zu = () => f?.remove();
   const anrede = ICH.vorname ? ", " + esc(ICH.vorname) : "";
   f = dlgOeffnen(`<h3 class="dlg-kopf">🎄 Schön, dass du da bist${anrede}!</h3>
-    <p class="dlg-text">${h === 24 ? "Heute ist Heiligabend – das <b>letzte, große Türchen 24</b> wartet auf dich." : `Heute wartet <b>Türchen ${h}</b> im Adventskalender auf dich.`}</p><p class="dlg-text">Dein Köcheclub 🧑‍🍳</p>
+    <p class="dlg-text">${akOffen().includes(h) ? "Dein heutiges Türchen hast du schon geöffnet." : h === 24 ? "Heute ist Heiligabend – das <b>letzte, große Türchen 24</b> wartet auf dich." : `Heute wartet <b>Türchen ${h}</b> im Adventskalender auf dich.`}${akVerpasst().length ? ` ${akOffen().includes(h) ? "" : "Und "}${akNachholText(akVerpasst())}` : ""}</p><p class="dlg-text">Dein Köcheclub 🧑‍🍳</p>
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="auf">🎁 Jetzt öffnen</button><button class="knopf" data-w="spaeter">Später</button></div>`, zu);
-  f.querySelector('[data-w="auf"]').onclick = () => { zu(); akZeigen(); setTimeout(() => document.querySelector(`.ak-tuer[data-n="${h}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 300); spur("advent_fenster_auf"); };
+  f.querySelector('[data-w="auf"]').onclick = () => { zu(); akZeigen(); setTimeout(() => document.querySelector(`.ak-tuer[data-n="${akOffen().includes(h) ? akVerpasst()[0] || h : h}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 300); spur("advent_fenster_auf"); };
   f.querySelector('[data-w="spaeter"]').onclick = zu;
   spur("advent_fenster");
 }
