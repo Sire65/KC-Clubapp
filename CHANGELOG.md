@@ -1,5 +1,20 @@
 # Änderungen
 
+## 3.87.0 – 2026-12-01 – 📋 Mitgliederliste „Alle Daten“ auf einer A4-Seite (KC-CLUB-ML-ALLE-EINE-SEITE) · 🏆 Adventskalender: Pflegeprodukte als Belohnung (KC-CLUB-ADVENT-BELOHNUNG) · App + Server 3.87.0
+Bündel aus zwei Sitzungen (Hansi 01.12.: „wenn du einspielst, nimm den anderen Chat mit“).
+
+### 📋 Mitgliederliste
+Hansi 01.12.: „Im Programm wollte ich sie drucken, dann macht sie aber Seitenumbruch.“
+- „Alle Daten“ (Telefon, E-Mail, Anschrift, quer) druckt jetzt wie „Alle Daten + KFZ“ eng: Schrift 3,1 mm, flachere Zeilen, keine Umbrüche → 17 Mitglieder auf einer A4-Seite (vorher 2 Seiten).
+- Neuer Test `tests/ml-eine-seite.browser.mjs`: echte Druckvorlage mit erfundenen Mitgliedern (lange Namen/Adressen), PDF mit 10 mm Rand → je 1 Seite für „Alle Daten“ und „Alle Daten + KFZ“ (ohne Änderung: 2 Seiten). Test `ml-alle-daten` angepasst. 
+
+### 🏆 Adventskalender: Pflegeprodukte als Belohnung (KC-CLUB-ADVENT-BELOHNUNG, Zweig ccr-1e6c3be8-klcqdr)
+- Belohnungskarte im Türchen am 6.12. für die fleißigsten App-Nutzer; Abschnitt „🏆 Belohnungen“ in „Wer bekommt was“; Belohnungen auch in „Mitnehmen zum Markt“.
+- 6 Produktbilder `advent/pflege-*.webp`; Server: Konstante `ADVENT_BELOHNUNG` (6 Personen).
+- Tests: neu `advent-belohnung` (in tests.yml), `advent-gadgets` angepasst.
+
+Rückweg: App 3.86.0, Server 3.84.0.
+
 ## 3.86.0 – 2026-12-01 – 🙈 Adventskalender: zu frühes Klopfen wird aufgezeichnet (KC-CLUB-ADVENT-ZUFRUEH) · nur App
 Hansi 01.12.: „Wer hat schon ein weiteres Türchen geklickt?“ – „Ja aufzeichnen und einspielen, auf Bündel achten.“ (keine anderen fertigen Änderungen offen)
 - Tippt jemand ein späteres Türchen an, steht in der Nutzungs-Spur „🙈 Adventskalender: zu früh an ein Türchen geklopft – tuerN“ (wer, wann, welches Türchen; nur Kennung, kein freier Text). Sichtbar für den Admin in der Nutzungsübersicht.

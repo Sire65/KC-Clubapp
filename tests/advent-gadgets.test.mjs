@@ -54,7 +54,7 @@ assert.ok(/if \(ich\.zugang !== "mitglied" && ich\.zugang !== "aushilfe"\) throw
 assert.ok(/if \(phase === "vorbei" \|\| zeile\) throw new Fehler\("Die Verlosung ist vorbei\.", 409\)/.test(fall) && /phase === "vorher"/.test(fall), "nur am Tag bis 22 Uhr");
 assert.ok(/if \(schonGewonnen\) throw new Fehler\("Du hast schon gewonnen 🎉/.test(fall), "ein Gewinn je Person");
 assert.ok(/onConflict: "jahr,tag,person_id", ignoreDuplicates: true/.test(fall) && /await adventGadgetsZiehen\(jahr, tag\)/.test(fall), "einmal mitmachen; Zug beim Abruf");
-assert.ok(/await adventGadgetsZiehen\(j, 24\)/.test(srv) && /gadgets \}\);/.test(srv), "Hansis Liste mit Gadgets");
+assert.ok(/await adventGadgetsZiehen\(j, 24\)/.test(srv) && /gadgets(, belohnungen)? \}\);/.test(srv), "Hansis Liste mit Gadgets"); // KC-CLUB-ADVENT-BELOHNUNG: + belohnungen
 for (const a of ["advent_gadget_stand", "advent_gadget_mitmachen"]) assert.ok(srv.includes(`"${a}"]`) || srv.includes(`"${a}", `), "Rechte-Liste: " + a);
 const basis = srv.slice(srv.indexOf("basis: ["), srv.indexOf("aushilfe: ["));
 assert.ok(!/advent_gadget/.test(basis), "nicht in der Gäste-Liste");

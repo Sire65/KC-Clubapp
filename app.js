@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.86.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.87.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -22,7 +22,7 @@ const TEILE_LISTE = {
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
-  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-77T5Mi+ZdmQdzARB8uZCClRA9MO8iRpnI3DgQH1nXaG0Z+LC/QbIxED9Ag+AevGk" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
+  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-Z2oEeHNz2Eo+jkacdbBv2L3qwC8funPmjefKsrzj1UcF1inBmIeZ0IGIsDsd5n6+" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-+9Yauk6E+COWh2UczngE9Ygh2R6cIncWCLizrFGDv3laTvjg5TZJaDPwy5LQ7AjR" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
@@ -13791,9 +13791,21 @@ const akPreisKnopf = (n) => !akHeute() ? '<p class="hinweis">🎁 Im Dezember ti
   : AK_GEMELDET.tage?.includes(n) ? `<p class="ak-ok">✅ Notiert – Hansi legt deinen ${AK_PREISE[AK_TUERCHEN[n - 1].preis].name} für dich bereit.</p>`
   : `<button type="button" class="knopf haupt" style="width:100%;margin-top:6px" onclick="akPreisMelden(${n}, this)">🎁 Ja, den nehme ich</button>`;
 async function akPreiseLaden(n) {
-  if (!akHeute() || AK_GEMELDET.tage) return;
-  try { AK_GEMELDET.tage = (await api("advent_preise_meine")).tage || []; } catch { return; }
+  if (!akHeute()) return;
+  if (!AK_GEMELDET.tage || AK_GEMELDET.geladen !== akHeute()) { let r; try { r = await api("advent_preise_meine"); } catch { return; } AK_GEMELDET.tage = r.tage || []; AK_GEMELDET.belohnung = r.belohnung || null; AK_GEMELDET.geladen = akHeute(); } // je Tag neu (Belohnung ab ihrem Tag)
   if ($("akPreis") && n) $("akPreis").innerHTML = akPreisKnopf(n);
+  akBelohnungZeigen(n);
+}
+// KC-CLUB-ADVENT-BELOHNUNG (Hansi 01.12.2026): 6 Pflegeprodukte als Dankeschön für die fleißigsten App-Nutzer – nur die Person selbst sieht ihre Karte im Türchen (Server entscheidet)
+const AK_BELOHNUNG_FOTOS = { "NIVEA Bodylotion": "advent/pflege-bodylotion.webp", "NIVEA MEN Strong Power": "advent/pflege-strong-power.webp", "NIVEA MEN Anti-Schuppen-Shampoo": "advent/pflege-anti-schuppen.webp",
+  "Sonnenspray": "advent/pflege-sonnenspray.webp", "Labello Lippenpflege": "advent/pflege-labello.webp", "Labello Hyaluron": "advent/pflege-labello-hyaluron.webp" };
+function akBelohnungZeigen(n) {
+  const B = AK_GEMELDET.belohnung; if (!B || n !== B.tag || !$("akInhalt") || $("akBelohnung")) return;
+  const foto = AK_BELOHNUNG_FOTOS[B.produkt];
+  $("akInhalt").insertAdjacentHTML("afterbegin", `<div class="ak-karte ak-belohnung" id="akBelohnung"><div style="width:100%;text-align:center"><span class="ak-marke">🏆 Dankeschön</span><br>
+    <b>Danke, dass du so oft in der Club-App bist${ICH?.vorname ? ", " + esc(ICH.vorname) : ""}!</b><p style="margin:4px 0">Als kleine Belohnung gibt es für dich:</p>
+    ${foto ? `<img class="ak-preis-foto" src="${foto}" alt="${esc(B.produkt)}" width="512" height="512" decoding="async"><div class="ak-ki">Beispielbild (KI)</div>` : ""}<b>${esc(B.produkt)}</b>
+    <div class="ak-gutschein">🎟️ Wartet beim <b>Weihnachtsessen im Januar</b> auf dich – oder Hansi bringt es dir vorher mit.</div></div></div>`);
 }
 async function akPreisMelden(n, knopf) {
   if (knopf) knopf.disabled = true;
@@ -13807,6 +13819,7 @@ async function akPreisListe() { // nur Admin: wer bekommt was (zum Austeilen im 
   const gruppen = Object.values(AK_PREISE).filter((P) => !P.folgt).map((P) => ({ P, leute: r.preise.filter((x) => x.preis === P.name).map((x) => x.name + (x.uebergeben ? " ✅ schon übergeben" : "")).sort((a, c) => a.localeCompare(c, "de")) })); // KC-CLUB-ADVENT-MITNEHMEN
   const gezogen = new Map((r.gadgets || []).map((x) => [x.tag, x])); // KC-CLUB-ADVENT-GADGETS: eigener Abschnitt für die verlosten Einzelstücke
   const html = gruppen.map(({ P, leute }) => `<h4 style="margin:12px 0 4px">${P.sym} ${esc(P.name)} – ${leute.length} Stück</h4>${leute.length ? `<ol style="margin:0;padding-left:22px">${leute.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : '<p class="hinweis" style="margin:0">Noch niemand gemeldet.</p>'}`).join("")
+    + `<h4 style="margin:12px 0 4px">🏆 Belohnungen (fleißige App-Nutzer)</h4><ul style="margin:0;padding-left:22px">${(r.belohnungen || []).map((x) => `<li>${esc(x.name)}: ${esc(x.produkt)}${x.uebergeben ? " ✅ schon übergeben" : ""}</li>`).join("")}</ul>` // KC-CLUB-ADVENT-BELOHNUNG
     + `<h4 style="margin:12px 0 4px">🎁 Gadgets (verlost)</h4><ul style="margin:0;padding-left:22px">${Object.entries(AK_GADGETS).map(([t, G]) => { const x = gezogen.get(Number(t));
       return `<li>${t}.12. – ${esc(G.name)}: ${!x ? "Verlosung am " + t + ". Dezember um 22 Uhr" : x.name ? `<b>${esc(x.name)}</b>` : "nicht vergeben"}${x ? ` (${x.teilnehmer} ${x.teilnehmer === 1 ? "Teilnehmer" : "Teilnehmende"})` : ""}</li>`; }).join("")}</ul>`;
   if (!$("akPreisListe")) return;
@@ -13920,7 +13933,7 @@ async function akMitnehmen() {
 const akTagLang = (d) => new Date(d + "T12:00:00").toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 function akMitZeigen() {
   const r = AK_MIT.r; if (!r || !$("akMitListe")) return;
-  const name = (pr) => `${AK_TUERCHEN[pr.tag - 1]?.sym || "🍬"} ${esc(pr.preis)} <span class="hinweis">(Türchen ${pr.tag})</span>`;
+  const name = (pr) => pr.belohnung ? `🏆 ${esc(pr.preis)} <span class="hinweis">(Belohnung)</span>` : `${AK_TUERCHEN[pr.tag - 1]?.sym || "🍬"} ${esc(pr.preis)} <span class="hinweis">(Türchen ${pr.tag})</span>`; // KC-CLUB-ADVENT-BELOHNUNG
   const kollege = (k) => `<li><b>${esc(k.name)}</b> <span class="hinweis">${esc(k.dienst)}</span>${k.preise.length
     ? `<ul>${k.preise.map((pr) => `<li><label><input type="checkbox" onchange="akUebergeben('${esc(k.person_id)}', ${pr.tag}, this)"><span>${name(pr)}</span></label></li>`).join("")}</ul>`
     : '<div class="hinweis">noch nichts gemeldet</div>'}</li>`;
