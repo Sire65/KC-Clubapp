@@ -13870,9 +13870,23 @@ function akTextKarte(T, n) { // KC-CLUB-ADVENT-SUESS: 💬 Spruch (Zeilen, Leerz
     <button type="button" class="knopf klein" onclick="akVorlesen(${n})">🔊 Vorlesen</button></div></div>`;
 }
 function akVorlesen(n) { const T = AK_TUERCHEN[n - 1]; try { speechSynthesis.cancel(); } catch {} sprechen([T.t, ...(T.zeilen || T.absaetze || []).filter(Boolean)].join(" \n")); } // vorhandene Vorlese-Stimme (Einstellungen)
+// KC-CLUB-ADVENT-FRECH (Wunsch Hansi 01.12.2026: „Wenn jemand schon ein weiteres Türchen öffnen will, soll er einen Spruch bekommen. 20 verschiedene Sprüche wie
+// ‚Na, kannst du es nicht abwarten?‘, ‚So, so, neugierig?‘, ‚Morgen darfst du doch wieder das Türchen öffnen‘, ‚Nicht so voreilig‘“) – zufällig, nie zweimal hintereinander derselbe
+const AK_FRECH = ["Na, kannst du es nicht abwarten? 😄", "So, so – neugierig? 🧐", "Nicht so voreilig! 🙃", "Morgen darfst du doch wieder ein Türchen öffnen! 😉",
+  "Halt, halt! Das Christkind packt noch ein. 🎁", "Psst … dieses Türchen schläft noch. 😴", "Geduld ist die beste Zutat – das weiß jeder Koch! 🧑‍🍳",
+  "Der Teig muss noch ruhen! 🥐", "Erwischt! 🎅 Der Nikolaus hat's gesehen.", "Vorfreude ist die schönste Freude! ✨", "Noch nicht – die Plätzchen sind noch im Ofen! 🍪",
+  "Na na na – wer wird denn schummeln? 😏", "Das Türchen klemmt … ganz bestimmt! 🔒", "Rudolph sagt: Noch nicht! 🦌", "Ungeduld schmeckt nicht – Abwarten schon. 😋",
+  "Hier wird noch gerührt, nicht geöffnet! 🥄", "Die Wichtel haben abgeschlossen. 🧝", "Zu früh! Auch die Kerzen brennen nach und nach. 🕯️",
+  "Ho ho ho – nicht so hastig! 🎅", "Schön langsam – sonst ist Weihnachten zu schnell vorbei! 🎄"];
+const AK_FRECH_ZULETZT = { i: -1 };
+function akFrech() { let i; do i = Math.floor(Math.random() * AK_FRECH.length); while (i === AK_FRECH_ZULETZT.i && AK_FRECH.length > 1); AK_FRECH_ZULETZT.i = i; return AK_FRECH[i]; }
 function akTuer(n) {
   const h = akHeute();
-  if (n > h && !akVorschau()) { const fehlt = h ? n - h : 0; melde(h ? `🔒 Noch ${fehlt === 1 ? "einen Tag" : fehlt + " Tage"} – Türchen ${n} öffnet am ${n}. Dezember` : `🔒 Türchen ${n} öffnet am ${n}. Dezember`, true); return; }
+  if (n > h && !akVorschau()) { // KC-CLUB-ADVENT-FRECH: zufälliger Spruch + wann es aufgeht, das Türchen wackelt kurz
+    const fehlt = h ? n - h : 0, wann = h ? (fehlt === 1 ? `Türchen ${n} gibt's morgen.` : `Türchen ${n} öffnet in ${fehlt} Tagen.`) : `Türchen ${n} öffnet am ${n}. Dezember.`;
+    melde(`${akFrech(n)} ${wann}`, true);
+    const t = document.querySelector(`.ak-tuer[data-n="${n}"]`); if (t) { t.classList.remove("ak-wackel"); void t.offsetWidth; t.classList.add("ak-wackel"); }
+    return; }
   if (h) { const l = new Set(akOffen()); l.add(n); try { localStorage.setItem(akKey(), JSON.stringify([...l].sort((a, b) => a - b))); } catch {} }
   document.querySelector(`.ak-tuer[data-n="${n}"]`)?.classList.add("auf");
   const T = AK_TUERCHEN[n - 1];

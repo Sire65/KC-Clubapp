@@ -92,3 +92,13 @@ assert.ok(/String\(m\.id\)\.startsWith\("advent:"\) \|\| l\.indexOf\(m\) < 7\)/.
   assert.ok(!/AK_TUERCHEN\[h - 1\]\.(t|art|preis)/.test(f), "verrät den Inhalt nicht (KC-CLUB-ADVENT-NEUTRAL)");
   assert.ok(/setTimeout\(akFensterPruefen, 9500\)/.test(js), "beim Start nach dem Advents-Gruß");
 }
+// KC-CLUB-ADVENT-FRECH (Hansi 01.12.2026): spätere Türchen → einer von 20 Sprüchen + wann es aufgeht, Türchen wackelt; nie zweimal derselbe hintereinander
+{
+  const frech = new Function(js.slice(js.indexOf("const AK_FRECH = ["), js.indexOf("function akTuer(n)")) + "; return { AK_FRECH, akFrech };")();
+  assert.equal(frech.AK_FRECH.length, 20, "20 Sprüche");
+  assert.equal(new Set(frech.AK_FRECH).size, 20, "alle verschieden");
+  for (const w of ["Na, kannst du es nicht abwarten?", "So, so – neugierig?", "Nicht so voreilig!", "Morgen darfst du doch wieder ein Türchen öffnen!"]) assert.ok(frech.AK_FRECH.some((x) => x.startsWith(w)), "Wunsch Hansi: " + w);
+  let alt = ""; for (let i = 0; i < 200; i++) { const x = frech.akFrech(); assert.notEqual(x, alt, "nie zweimal hintereinander"); alt = x; }
+  assert.ok(/if \(n > h && !akVorschau\(\)\) \{ \/\/ KC-CLUB-ADVENT-FRECH/.test(js) && /melde\(`\$\{akFrech\(n\)\} \$\{wann\}`, true\);/.test(js), "Spruch beim zu frühen Antippen");
+  assert.ok(/\.ak-tuer\.ak-wackel \{ animation: akWackel/.test(seite), "Türchen wackelt");
+}
