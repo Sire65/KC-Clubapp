@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.82.0 – 2026-12-01 – 🎄 Adventskalender: täglich ein Begrüßungsfenster · im Laufband immer vorn (KC-CLUB-ADVENT-FENSTER · KC-CLUB-ADVENT-LAUFBAND) · nur App
+Fund Hansi 01.12.: „Ich habe keinen Hinweis und sehe nix im Laufband.“ – „Einspielen und Begrüßungsfenster auch einbauen. Jeden Tag ein Begrüßungsfenster für alle.“
+- **Ursache Laufband:** es zeigt höchstens 7 Hinweise im Wechsel; der Adventskalender stand weit hinten und fiel bei vielen Hinweisen (Admin, Weihnachtsmarkt-Termine) heraus – nur noch in der ▾-Liste. Jetzt **immer dabei** und **gleich nach den roten Meldungen**.
+- **Neu: Begrüßungsfenster** 1.–24.12. beim ersten Start des Tages: „🎄 Schön, dass du da bist, …! Heute wartet Türchen n im Adventskalender auf dich.“ – **🎁 Jetzt öffnen** / **Später**. Verrät den Inhalt nicht (KC-CLUB-ADVENT-NEUTRAL), nur wenn der Kalender sichtbar ist (Freigabe, Mitglieder/Aushilfen), die Erinnerung an ist und das Türchen noch zu ist. Einmal je Tag und Gerät, wartet bis die Startseite frei ist (nach dem Advents-Gruß).
+- Tests: `advent-2026` (Laufband + Fenster), `mitfahrt-laufband` angepasst, Spur-Namen ergänzt. Rückweg: App 3.81.0.
+
 ## 3.81.0 – 2026-11-30 – ➕ Sonderstunden ohne angelegten Einsatz melden (KC-CLUB-SONDERSTUNDEN-OHNE-EINSATZ) · App + Server 3.81.0
 Wunsch Hansi 30.11.2026: „Es wäre gut, wenn man Stunden eintragen kann und nicht immer erst als Sondereinsatz in dp2 freigeben.“
 Bisher ging „Sonderstunden melden“ nur auf einen vom Planer in DP2 angelegten Sondereinsatz – für spontane Arbeiten (Hütte streichen, Elektro/EDV an der Bude, Vorbereitung) musste jedes Mal erst einer angelegt werden.
