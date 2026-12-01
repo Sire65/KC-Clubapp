@@ -83,3 +83,12 @@ assert.ok(/Grillen im August<\/b> bei mir leider ausgefallen/.test(js) && !/toll
 console.log("advent-2026: ok");
 // KC-CLUB-ADVENT-LAUFBAND (Fund Hansi 01.12.2026: „Ich sehe nix im Laufband“): das Türchen fällt nie aus der „höchstens 7“-Auswahl und kommt gleich nach den roten Meldungen
 assert.ok(/String\(m\.id\)\.startsWith\("advent:"\) \|\| l\.indexOf\(m\) < 7\)/.test(js) && /const ai = rest\.findIndex\(\(m\) => String\(m\.id\)\.startsWith\("advent:"\)\); if \(ai > 0\) rest\.unshift\(\.\.\.rest\.splice\(ai, 1\)\);/.test(js), "Adventskalender im Laufband vorn");
+// KC-CLUB-ADVENT-FENSTER (Hansi 01.12.2026: „Jeden Tag ein Begrüßungsfenster für alle“): einmal je Tag und Gerät, nur wenn sichtbar, Erinnerung an und Türchen noch zu
+{
+  const f = js.slice(js.indexOf("function akFensterPruefen()"), js.indexOf("function agVorschau()"));
+  assert.ok(/if \(!h \|\| !ICH \|\| !akSichtbar\(\) \|\| !akAn\(\) \|\| akOffen\(\)\.includes\(h\)\) return;/.test(f), "nur sichtbar (Freigabe), Erinnerung an, Türchen zu");
+  assert.ok(/localStorage\.getItem\("kc_club_advent_fenster"\) === tag/.test(f) && /localStorage\.setItem\("kc_club_advent_fenster", tag\)/.test(f), "einmal je Tag und Gerät");
+  assert.ok(/FENSTER_OFFEN \+ ", \.dlg, #rgSchicht"/.test(f) && /aktuelleAnsicht !== "start"/.test(f), "wartet, bis die Startseite frei ist");
+  assert.ok(!/AK_TUERCHEN\[h - 1\]\.(t|art|preis)/.test(f), "verrät den Inhalt nicht (KC-CLUB-ADVENT-NEUTRAL)");
+  assert.ok(/setTimeout\(akFensterPruefen, 9500\)/.test(js), "beim Start nach dem Advents-Gruß");
+}

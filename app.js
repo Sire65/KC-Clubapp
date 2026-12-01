@@ -19203,6 +19203,25 @@ function adventGrussPruefen() {
   f.querySelector("[data-w]").onclick = zu;
   spur((sonntag ? "advent_gruss_" : "advent_woche_") + n);
 }
+// KC-CLUB-ADVENT-FENSTER (Wunsch Hansi 01.12.2026: „Begrüßungsfenster auch einbauen. Jeden Tag ein Begrüßungsfenster für alle.“): 1.–24.12. beim ersten Start
+// des Tages ein kleines Fenster „Heute wartet Türchen n auf dich“ (ohne den Inhalt zu verraten) – nur wenn der Kalender sichtbar ist (Freigabe, Mitglieder/Aushilfen),
+// die Erinnerung an ist und das heutige Türchen noch zu ist. Merker je Gerät und Tag (kein Server). Wartet wie der Advents-Gruß, bis die Startseite frei ist.
+const AK_FENSTER = { versuche: 0 };
+function akFensterPruefen() {
+  const h = akHeute(); if (!h || !ICH || !akSichtbar() || !akAn() || akOffen().includes(h)) return;
+  const tag = `${akBerlin(akJetzt()).j}-12-${h}`;
+  try { if (localStorage.getItem("kc_club_advent_fenster") === tag) return; } catch { return; }
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++AK_FENSTER.versuche < 100) setTimeout(akFensterPruefen, 3000); return; }
+  try { localStorage.setItem("kc_club_advent_fenster", tag); } catch {}
+  let f; const zu = () => f?.remove();
+  const anrede = ICH.vorname ? ", " + esc(ICH.vorname) : "";
+  f = dlgOeffnen(`<h3 class="dlg-kopf">🎄 Schön, dass du da bist${anrede}!</h3>
+    <p class="dlg-text">${h === 24 ? "Heute ist Heiligabend – das <b>letzte, große Türchen 24</b> wartet auf dich." : `Heute wartet <b>Türchen ${h}</b> im Adventskalender auf dich.`}</p><p class="dlg-text">Dein Köcheclub 🧑‍🍳</p>
+    <div class="dlg-knoepfe"><button class="knopf haupt" data-w="auf">🎁 Jetzt öffnen</button><button class="knopf" data-w="spaeter">Später</button></div>`, zu);
+  f.querySelector('[data-w="auf"]').onclick = () => { zu(); akZeigen(); setTimeout(() => document.querySelector(`.ak-tuer[data-n="${h}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 300); spur("advent_fenster_auf"); };
+  f.querySelector('[data-w="spaeter"]').onclick = zu;
+  spur("advent_fenster");
+}
 function agVorschau() { zeige("start"); setTimeout(() => { agZeigen(agAdvent() || 4); melde(`🕯️ So sieht es am ${agAdvent() || 4}. Advent aus`); setTimeout(() => agZeigen(), 10000); }, 400); }
 function wichtigZeigen() {
   gbvPruefen(); // KC-CLUB-GEBURTSTAG-VOGEL
@@ -19279,7 +19298,7 @@ async function neuLadenRoh(vonHand) {
     if (!ONL.timer) nachUpdatePruefen(begruesst);
     if (!ONL.timer) { onlinePing(); onlineTakt(); pushAktivPruefen(); herzStarten(); const a = /#anklopfen=([0-9a-f-]{36})/.exec(START_HASH || ""); if (a) anklopfenAusLink(a[1]); const c = /#anruf=([0-9a-f-]{36})/.exec(START_HASH || ""); if (c) { ONL.erledigt.add("r" + c[1]); anrufEingehend(c[1]); } }
     if (!PW.startGeprueft) { PW.startGeprueft = true; pwStart(begruesst); }
-    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
+    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
     if (!begruesst) ustPruefen(); // KC-CLUB-UNTERSTUETZUNG (2.85.0): einmal fragen, wie viel Hilfe gewünscht ist
     designUebernehmen(INIT.einstellungen?.design); infoFelderAktualisieren(); infoStartUebernehmen(INIT.einstellungen?.infofeld); ansichtInfo();
     VB.wartung = INIT.wartung || null; VB.server = INIT.server || null; vbCommSetzen(INIT.communicator || null);
@@ -39229,6 +39248,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
+  advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",
