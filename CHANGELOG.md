@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.89.0 – 2026-12-01 – 🔒 Rückseite der Kassen-Karten: Tagesabschluss-Karte (KC-CLUB-ABSCHLUSS-RUECKSEITE) · nur App
+Hansi 01.12.: „Es muss noch einen QR-Code für abends Kassenabschluss machen geben“ – „Kannst du den auch in die Club-App bringen zu den Kassen-Codes? Ich will die Rückseite der Scheckkarten damit drucken.“
+- Druckordner → Kassen-Karten: neuer Schalter „↩️ Rückseite: Tagesabschluss-Karte“ (an). Hinter jedes Kassen-Blatt kommt eine Rückseite mit der Abschluss-Karte CMD-TAGESABSCHLUSS (wie im PC-Manager „🔒 Abschluss-Karte“, gilt für alle Kassen, öffnet direkt den Tagesabschluss) – deckungsgleich hinter der Scheckkarte (waagerecht mittig, beidseitig über die lange Kante).
+- Mit Scanner geprüft (jsQR liest „CMD-TAGESABSCHLUSS“). Test `druckordner` ergänzt. Rückweg: App 3.88.0.
+
 ## 3.88.0 – 2026-12-01 – 🧾 Kassen-Codes: oben groß, unten Scheckkarte (KC-CLUB-KASSEN-QR-GROSS) · 📊 interne Preisliste passt wieder auf ein Blatt · nur App
 Hansi 01.12.: „Jetzt brauche ich die 3 Kassen-Codes zum Anmelden der Kassen, oben groß QR, unten klein in Scheckkarte, je 2 x für alle 3 Kassen.“
 - Druckordner → Kassen-Karten: je Kasse ein A4-Blatt – oben der QR-Code zum Koppeln groß (130 mm) mit Hinweisen, unten die Scheckkarte (85,6 × 54 mm) mit Schnittmarken. Anzahl = Blätter je Kasse (vorher 10 Scheckkarten je Blatt).

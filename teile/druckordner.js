@@ -8,7 +8,7 @@
 // Gespeichert wie das Druckpaket der Schilder-Druckerei (kc_club_schilder, daten.vorlage = "druckpaket", Teile mit typ live/etikett/karte/archiv).
 // Gedruckt: jede Seite als A4-Bild (Querformat gedreht), alles hintereinander über den zentralen Druck (randlos; dort auch 📄 PDF).
 
-const DO = { auswahl: new Map(), id: null, titel: "Druckvorlagen Weihnachtsmarkt 2026", archiv: [], format: 6, formatK: 5, kassen: [], seiten: [], geladen: false };
+const DO = { auswahl: new Map(), id: null, titel: "Druckvorlagen Weihnachtsmarkt 2026", archiv: [], format: 6, formatK: 5, rueckseite: true, kassen: [], seiten: [], geladen: false };
 const DO_FEST = [["kpl", "📋", "Kundenpreisliste", "Entwurf 20 · A4 quer · Preise zzgl. Pfand"], ["mpl", "📊", "Interne Preisliste", "Mengen 1–10 inkl. Pfand · nur für Mitarbeiter · A4 quer"],
   ["allergene", "🧾", "Allergen-Aushang", "Allergene & Zusatzstoffe aus den Artikeldaten · A4 quer"]];
 const doKey = (typ, ref) => `${typ}:${ref}`;
@@ -66,7 +66,8 @@ function doZeigen(f) {
     ${grp(`♻️ Pfand- und Kassen-Etiketten <small class="hinweis">(Pfand, Rückgaben, BAR · Größe ${groesse("formatK")})</small>`,
       doKassenCodes().map((a) => doZeile("etikett", a.id, a.spezial ? "💶" : "♻️", a.name, a.spezial ? "Bezahl-Code: scannen = bar kassieren" : art(a), "", "kasse")).join(""), alle("etikett", "kasse"))}
     ${ICH?.admin ? grp("🔳 Kassen verbinden – QR als Scheckkarte <small class=\"hinweis\">(85 × 54 mm · nur Admin · nur im WLAN des Stand-Routers gültig)</small>",
-      DO.kassen.length ? DO.kassen.map((k) => doZeile("karte", doKasseRef(k), "🧾", k.kasse, `${k.stand || ""} · je Blatt: oben groß, unten Scheckkarte`)).join("")
+      DO.kassen.length ? `<label class="do-z" style="cursor:pointer"><input type="checkbox" id="doRueck" ${DO.rueckseite ? "checked" : ""}><span><b>↩️ Rückseite: Tagesabschluss-Karte</b><small>Hinter jede Scheckkarte die Abschluss-Karte (CMD-TAGESABSCHLUSS, gilt für alle Kassen) – beidseitig drucken, „lange Kante“</small></span></label>`
+        + DO.kassen.map((k) => doZeile("karte", doKasseRef(k), "🧾", k.kasse, `${k.stand || ""} · je Blatt: oben groß, unten Scheckkarte${DO.rueckseite ? " · Rückseite Abschluss-Karte" : ""}`)).join("")
         : '<p class="hinweis">Noch keine Kassen-Codes da. Sie kommen vom Mini-PC am Stand, sobald dort „KC Kasse starten“ läuft und er Internet hat.</p>') : ""}
     ${grp("📁 Aus dem Büro-Ordner „Weihnachtsmarkt“", DO.archiv.length ? DO.archiv.map((d) => doZeile("archiv", d.datei, arDateiSym(d.mime), d.titel || d.name, d.datum ? wann(d.datum) : "")).join("")
       : `<p class="hinweis">Im Büro-Ordner „Weihnachtsmarkt“ liegt noch nichts. Dateien dort ablegen (📥 Einlesen), dann erscheinen sie hier.</p>`)}
@@ -87,6 +88,7 @@ function doZeigen(f) {
   });
   f.querySelectorAll("[data-alle]").forEach((b) => (b.onclick = () => f.querySelectorAll(`.do-z[data-typ="${b.dataset.alle}"]${b.dataset.gr ? `[data-gr="${b.dataset.gr}"]` : ""}`).forEach((z) => { doSet(z.dataset.typ, z.dataset.ref, Number(b.dataset.wert), z.dataset.titel); zeile(z); })));
   f.querySelectorAll("[data-format]").forEach((b) => (b.onclick = () => { DO[b.dataset.feld] = Number(b.dataset.format); f.querySelectorAll(`[data-feld="${b.dataset.feld}"]`).forEach((x) => x.classList.toggle("an", x === b)); }));
+  const rueck = $("doRueck"); if (rueck) rueck.onchange = (e) => { DO.rueckseite = e.target.checked; doZeigen(f); };
   f.querySelector("[data-zu]").onclick = () => $("doBlatt")?.remove();
   $("doDruck").onclick = (e) => doDrucken(e.currentTarget);
   $("doSpeichern").onclick = (e) => doSpeichern(e.currentTarget);
@@ -240,8 +242,31 @@ async function doKartenSeiten(liste) {
     for (const x of [kx, kx + KW]) { mk(x - 0.125, ky - 6, 0.25, 4); mk(x - 0.125, ky + KH + 2, 0.25, 4); }
     for (const y of [ky, ky + KH]) { mk(kx - 6, y - 0.125, 4, 0.25); mk(kx + KW + 2, y - 0.125, 4, 0.25); }
     seiten.push(c.toDataURL("image/jpeg", 0.92)); c.width = c.height = 0;
+    // 3.89.0 KC-CLUB-ABSCHLUSS-RUECKSEITE (Hansi 01.12.: „den Tagesabschluss-QR zu den Kassen-Codes, ich will die Rückseite der Scheckkarten damit
+    // drucken“): Rückseite direkt danach – Karte an derselben Stelle (waagerecht mittig, beim Wenden über die lange Kante deckungsgleich).
+    if (DO.rueckseite) { const r = document.createElement("canvas"); r.width = W; r.height = H; const g2 = r.getContext("2d"); g2.fillStyle = "#fff"; g2.fillRect(0, 0, W, H);
+      g2.fillStyle = "#999"; g2.textAlign = "center"; g2.font = `600 ${3.4 * M}px ${S}`; g2.fillText("Rückseite · Tagesabschluss-Karte (beidseitig drucken, lange Kante)", X(105), X(20));
+      await doAbschlussKarte(g2, 105 - KW / 2, 230, KW, KH); seiten.push(r.toDataURL("image/jpeg", 0.92)); r.width = r.height = 0; }
   }
   return seiten;
+}
+// Abschluss-Karte (wie im PC-Manager „🔒 Abschluss-Karte“): CMD-TAGESABSCHLUSS öffnet an jeder Kasse direkt den Tagesabschluss – ohne PIN,
+// darum: gehört in die Geldkassette. Gleicher Aufbau wie die Kassen-Karte (Band, Text links, QR rechts), Farbe Dunkelblau zur Unterscheidung.
+async function doAbschlussKarte(g, x, y, w, h) {
+  const M = PE_MM, X = (v) => (x + v) * M, Y = (v) => (y + v) * M, farbe = "#173765", S = PE_SCHRIFT;
+  g.save(); g.fillStyle = "#fff"; peRund(g, X(0.6), Y(0.6), (w - 1.2) * M, (h - 1.2) * M, 3 * M); g.fill(); g.lineWidth = 0.5 * M; g.strokeStyle = farbe; g.stroke(); g.clip();
+  g.fillStyle = farbe; g.fillRect(X(0), Y(0), w * M, 10 * M);
+  g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "middle"; g.font = `800 ${5 * M}px ${S}`; g.fillText("Tagesabschluss · alle Kassen", X(4), Y(5.3));
+  const qs = 38, q = qrcode(0, "M"); q.addData("CMD-TAGESABSCHLUSS"); q.make(); const n = q.getModuleCount(), z = (qs * M) / (n + 2), qx = X(w - qs - 2.5), qy = Y(11.5);
+  g.fillStyle = "#000"; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(Math.floor(qx + (c + 1) * z), Math.floor(qy + (r + 1) * z), Math.ceil(z), Math.ceil(z));
+  g.textBaseline = "alphabetic"; const tb = w - qs - 2.5 - 4 - 2; let ty = 18;
+  const zeile = (t, gr, gew, farb, abst = 1.35) => { g.font = `${gew} ${gr * M}px ${S}`; g.fillStyle = farb; const l = []; let z0 = "";
+    for (const wort of String(t).split(" ")) { const v = z0 ? z0 + " " + wort : wort; if (g.measureText(v).width > tb * M && z0) { l.push(z0); z0 = wort; } else z0 = v; } if (z0) l.push(z0);
+    for (const zz of l) { g.fillText(zz, X(4), Y(ty)); ty += gr * abst; } };
+  zeile("Abschluss", 7, 900, farbe, 1.2); ty += 0.5; zeile("Abends an der Kasse scannen – öffnet direkt den Tagesabschluss.", 2.9, 700, "#1d1a17"); ty += 0.8;
+  zeile("Gilt für jede Kasse.", 2.6, 600, "#5b544d"); zeile("Ohne PIN – gehört in die Geldkassette!", 2.6, 700, "#b91c1c");
+  g.fillStyle = "#555"; g.font = `600 ${2.4 * M}px ${S}`; g.fillText("CMD-TAGESABSCHLUSS · Köcheclub Werne", X(4), Y(h - 3.2));
+  g.restore();
 }
 // 26.11.2026 (Hansi: „Bei den Pfandrückgaben müssen noch die Bilder drauf wie bei den Artikel-Etiketten. Und die Check-Out müssen auch das
 // Format haben, aber ohne Bild“): jede Karte gleich aufgebaut – Farbband mit Name, links das Foto (wie auf den Preisetiketten, aus der Kasse),

@@ -55,3 +55,7 @@ console.log("OK – Kassen-Codes: oben groß, unten Scheckkarte");
 t.PE.artikel.push({ id: "hh-grot", name: "Happy Hour Glühwein rot", preis: 4.95, kategorie: "Happy Hour", nummer: "09001", pfand: [] });
 assert.ok(!t.doMplGruppen().some((g) => /happy/i.test(g.t)), "keine Happy-Hour-Gruppe in der internen Preisliste");
 console.log("OK – interne Preisliste ohne Happy Hour");
+// 3.89.0 KC-CLUB-ABSCHLUSS-RUECKSEITE (Hansi 01.12.: „Tagesabschluss-QR zu den Kassen-Codes, Rückseite der Scheckkarten damit drucken“)
+assert.ok(/rueckseite: true/.test(quelle) && /id="doRueck"/.test(quelle) && /if \(DO\.rueckseite\)/.test(quelle) && /await doAbschlussKarte\(g2, 105 - KW \/ 2, 230, KW, KH\)/.test(quelle) && /q\.addData\("CMD-TAGESABSCHLUSS"\)/.test(quelle), "Rückseite: Abschluss-Karte deckungsgleich hinter der Scheckkarte");
+console.log("OK – Rückseite der Kassen-Karten: Tagesabschluss-Karte");
+

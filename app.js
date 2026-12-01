@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.88.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.89.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -13,7 +13,7 @@ const APP_STUFE = "RC";
 // Rückweg: docs/AUFTEILEN.md.
 const TEILE_LISTE = {
   aufbaucheck: { einstieg: ["acStart"], sri: "sha384-NSDW7YTpye6djZPdyWhHZdSzFOwPWKDFZwyYQadFvuLqgqobXJK0G9b2WlfQ0jFx" }, // 3.45.0 KC-CLUB-AUFBAU-CHECK: Admin-Zentrale → 🧰 Aufbau-Check (Stand startklar? Mini-PC, Kassen, WLAN, TV + Liste zum Abhaken)
-  druckordner: { einstieg: ["doStart"], sri: "sha384-Pz0fbMoG1Oh+C7aOVIYmpObo4P1uRZnzBVEgxczzNK691rwtnfNs+TMvBn15v2Y/" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
+  druckordner: { einstieg: ["doStart"], sri: "sha384-VYxi1P4Svi9qwz+iavjkW8A1Q19YTvml922x8B+BTQdTuZ/QMSnhg0grPNDYb2rP" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-DmV0OmLTEZVKfp4uw7N4JOQiUPdTz7iX4jWgoO06oZyE/PknYjdPdRiO7x/QM9CD" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
   etiketten: { einstieg: ["peStart"], sri: "sha384-hZPVTBtZRkjm/gH7EiiPwId/cpV/5bFoQ/Zasy+rHzKYdMbfrZ1Muv762mCmZd7d" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
   videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-i9TIohM/eMl2j8yrzAqLWF3t0tfMMxqMBoHekt/tKabYUKpex+2iEgj7y70YDkhx" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
