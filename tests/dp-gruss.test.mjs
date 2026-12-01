@@ -1,6 +1,6 @@
 // 3.25.0 KC-CLUB-DP-GRUSS: Morgengruß am Diensttag und Änderungs-Nachricht aus dem freigegebenen Sollplan
 import assert from "node:assert/strict";
-import { DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText, dpgZeit, dpgTag } from "../supabase/functions/kc-club/dp-gruss.js";
+import { DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText, dpgZeit, dpgTag, dpgVorabendText } from "../supabase/functions/kc-club/dp-gruss.js";
 
 const plan = (tage) => ({ tage });
 const alt = plan([
@@ -61,4 +61,14 @@ console.log("OK – Hinweis an Tagen ohne Kasse");
   assert.ok(dpgAenderungText("Hans", dpgAenderungen(a1, p2, "2026-12-01").get("KC-P-002").tage).text.includes("jetzt Dienst 09:00 – 12:00 Uhr und 16:00 – 18:00 Uhr (vorher Dienst 09:00 – 12:00 Uhr)"));
   assert.equal(dpgAenderungen(p2, p2, "2026-12-01").size, 0);
   console.log("OK – zwei Dienste am selben Tag");
+}
+// 3.91.0 KC-CLUB-DP-VORABEND: freundliche Erinnerung am Vorabend
+{
+  const v = dpgVorabendText("Ruth", { dienst: [11, 14], dienste: [[11, 14]], ber: null }, "2026-12-02", "rote Kochjacke");
+  assert.equal(v.titel, "🗓️ Morgen hast du Dienst");
+  assert.ok(v.text.startsWith("Hallo Ruth,\n\neine kleine Erinnerung: Morgen, Mittwoch, 02.12., hast du Dienst von 11:00 – 14:00 Uhr in der Weihnachtsmarkthütte."));
+  assert.ok(v.text.includes("Bitte die rote Kochjacke anziehen.") && v.text.includes("Wir wünschen dir schon jetzt einen angenehmen Dienst"));
+  const b = dpgVorabendText("Klaus", { dienst: null, dienste: [], ber: [17, 23] }, "2026-12-02", "rote Kochjacke");
+  assert.ok(b.titel.includes("Bereitschaft") && !b.text.includes("Kochjacke") && b.text.includes("Danke, dass du bereitstehst"));
+  console.log("OK – Vorabend-Erinnerung");
 }

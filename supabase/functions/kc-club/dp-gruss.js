@@ -66,3 +66,18 @@ export function dpgAenderungText(vorname, tage) {
   return { titel: "🗓️ Dein Dienstplan hat sich geändert", kurz,
     text: `Hallo ${vorname || ""},\n\ndein Dienstplan für den Weihnachtsmarkt hat sich geändert:\n\n${zeilen.join("\n")}\n\nLiebe Grüße\nKöcheclub Werne` };
 }
+
+// 3.91.0 KC-CLUB-DP-VORABEND (Hansi 01.12.: „Ja am Vorabend. Freundliche Erinnerung schreiben und einen angenehmen Dienst wünschen.“):
+// am Vorabend an ALLE, die am nächsten Tag Dienst oder Bereitschaft haben (unabhängig von der Einstellung „Erinnerung an meinen Dienst“)
+const WT = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+export const dpgTagLang = (d) => { const [y, m, t] = String(d).split("-").map(Number); return `${WT[new Date(Date.UTC(y, m - 1, t)).getUTCDay()]}, ${String(t).padStart(2, "0")}.${String(m).padStart(2, "0")}.`; };
+export function dpgVorabendText(vorname, e, tag, jacke = "") {
+  const ds = e.dienste?.length ? e.dienste : e.dienst ? [e.dienst] : [], teile = [];
+  if (ds.length) teile.push(`Dienst ${ds.map((x) => `von ${dpgZeit(x)}`).join(" und ")}`);
+  if (e.ber) teile.push(`Bereitschaft von ${dpgZeit(e.ber)}`);
+  const dienst = ds.length > 0;
+  return { titel: dienst ? "🗓️ Morgen hast du Dienst" : "🛎️ Morgen hast du Bereitschaft", kurz: `Morgen ${teile.join(" und ")}`,
+    text: `Hallo ${vorname || ""},\n\neine kleine Erinnerung: Morgen, ${dpgTagLang(tag)}, hast du ${teile.join(" und ")}${dienst ? " in der Weihnachtsmarkthütte" : ""}.`
+      + (dienst && jacke ? `\n👨‍🍳 Bitte die ${jacke} anziehen.` : "")
+      + `\n\n${dienst ? "Wir wünschen dir schon jetzt einen angenehmen Dienst – schön, dass du dabei bist!" : "Danke, dass du bereitstehst – wir melden uns, falls wir dich brauchen."}\n\nLiebe Grüße\nKöcheclub Werne` };
+}
