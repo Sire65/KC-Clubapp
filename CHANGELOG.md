@@ -1,5 +1,30 @@
 # Änderungen
 
+## 3.83.0 – 2026-12-01 – 🟢 Online-Meldung nur noch einmal je Anmeldung (KC-CLUB-ONLINE-EINMAL) · 🗓️ Dienstplan-PDF: kein Tag wird mehr abgeschnitten (KC-CLUB-DP-BLATT-EINPASSEN) · App + Server 3.83.0
+Bündel (Hansi 01.12.: „Merge alles, spiele alles ein, schau auf Bündel“): enthält den bisher offenen PR #278 (dort noch als 3.80.0 geführt).
+
+**🟢 Online-Meldung nur einmal (KC-CLUB-ONLINE-EINMAL)**
+Hansi 01.12.: „Woher kommen die 16 Fehler?“ – „Ja, beides beheben.“ (im Versanddienst heute 16 und gestern 13 Mal Fehler 502)
+- **Ursache:** Beim Öffnen schickt die App rund 8 Anfragen gleichzeitig an den Club-Server. Jede las in `anmeldenDb` noch den alten Stand („war ≥ 10 Min. weg“)
+  und löste „🟢 … ist jetzt online“ aus – bis zu 12 gleiche Aufträge mit derselben Kennung. Der Versanddienst ließ nur den ersten durch (Doppelschutz über
+  `kc_communication_requests_idempotency_uq`) und meldete die übrigen als Fehler 502. Niemand bekam etwas doppelt oder verpasste etwas – die Fehler waren nur Lärm.
+- **Korrektur an der Quelle:** `onlinePushMelden` holt zuerst eine Merke je Person und 10-Minuten-Fenster (`kc_club_person_einstellung`, Schlüssel
+  `online_push_marke`, keine neue Tabelle; Muster wie die Offline-Meldung: nur ändern, wenn noch nicht gesetzt; erste Zeile über den Primärschlüssel).
+  Nur die Anfrage, die sie bekommt, sendet. Antwortet die Datenbank nicht, wird wie bisher gesendet (der Versanddienst entdoppelt weiterhin).
+- Dazu im Versanddienst (`kc-communication-router`, eigene Freigabe): ein als Doppel abgewiesener Auftrag zählt als „bereits erledigt“ statt als Fehler 502.
+- Test `tests/online-einmal.test.mjs` (neu, 12 gleichzeitige Anfragen → genau eine Meldung). Rückweg: Server 3.82.0/3.81.0 (die Merke-Zeilen stören nicht).
+
+**🗓️ Dienstplan-PDF: kein Tag wird mehr abgeschnitten (KC-CLUB-DP-BLATT-EINPASSEN, aus PR #278)**
+Hansi 30.11.: „Wilfried hat in seinem PDF nicht alle Tage komplett drauf – unter Dienstplan, Dienstplan anzeigen als PDF, irgendein Freitag war nicht ganz drauf und ein weiterer Tag.“
+- **Ursache:** Jedes Dienstplan-Blatt ist fest 210 mm hoch (`overflow: hidden`), die Tage werden nach geschätzter Zeilenhöhe auf die Blätter verteilt.
+  Mit größerer Schrift auf dem Handy werden die Zeilen höher – dann fielen am Blattende die letzten Zeilen weg. Am knappsten (Nachbau mit dem freigegebenen
+  Plan): Do 10./**Fr 11.12.** (7,5 mm Reserve) und So 06./Mo 07.12. (14 mm) – passt zu „ein Freitag und ein weiterer Tag“.
+- **Jetzt:** `dpdEinpassenImRahmen()` baut die Druckseite nach dem Aufbau in einem unsichtbaren A4-Rahmen auf **diesem Gerät** auf und misst jedes Blatt
+  (`dpdBlaetterEinpassen`). Passt eins nicht (3 mm Reserve), werden Schrift (`--zf`) und Zeilenhöhe (neu `--zh`) schrittweise kleiner (bis 80 % / 78 %);
+  reicht das nicht, kommt der letzte Tag auf ein eigenes Blatt, die Blattnummern werden neu gezählt. Ein Tag wird nie geteilt. Gilt für Vorschau, PDF, Drucken, Senden.
+- Druck-CSS: Zeilenhöhen der Dienstplan-Raster mit `var(--zh, 1)`, dazu `text-size-adjust: 100%` (kein automatisches Vergrößern der Schrift auf dem Handy).
+- Normale Schrift: unverändert (gleiche Blätter, gleiche Schriftgröße). Rückweg: App 3.82.0.
+
 ## 3.82.0 – 2026-12-01 – 🎄 Adventskalender: täglich ein Begrüßungsfenster · im Laufband immer vorn (KC-CLUB-ADVENT-FENSTER · KC-CLUB-ADVENT-LAUFBAND) · nur App
 Fund Hansi 01.12.: „Ich habe keinen Hinweis und sehe nix im Laufband.“ – „Einspielen und Begrüßungsfenster auch einbauen. Jeden Tag ein Begrüßungsfenster für alle.“
 - **Ursache Laufband:** es zeigt höchstens 7 Hinweise im Wechsel; der Adventskalender stand weit hinten und fiel bei vielen Hinweisen (Admin, Weihnachtsmarkt-Termine) heraus – nur noch in der ▾-Liste. Jetzt **immer dabei** und **gleich nach den roten Meldungen**.

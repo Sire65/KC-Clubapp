@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.81.0";
+const SERVER_VERSION = "3.83.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -1657,8 +1657,26 @@ async function fpUeberwachen() {
 // (die hören Ton/Ansage in der App), nicht in deren Ruhezeit, nicht für Mitglieder, die ihren Online-Status verbergen.
 // Abschaltbar je Admin (Einstellung online_push). Nur Push – keine Mail.
 const ONLINE_PUSH_PAUSE_MS = 10 * 60000;
+// KC-CLUB-ONLINE-EINMAL (01.12.2026, Wunsch Hansi „beides beheben“): Beim Öffnen schickt die App ~8 Anfragen gleichzeitig. Jede las in anmeldenDb noch den
+// alten Stand („vorher“ ≥ 10 Min.) und löste die Online-Meldung aus – bis zu 12 gleiche Aufträge an den Versanddienst, der alle bis auf einen als Doppel
+// abwies (dort als Fehler 502 gezählt). Jetzt gewinnt genau EINE Anfrage je Person und 10-Minuten-Fenster eine Merke (Einstellungs-Tabelle, Schlüssel
+// „online_push_marke“, Muster wie offlinePushLauf: nur ändern, wenn sie noch nicht gesetzt ist; die erste Zeile über den Primärschlüssel) – nur sie sendet.
+// Unklar (Datenbank antwortet nicht) → wie bisher senden; der Versanddienst entdoppelt weiterhin über die Kennung.
+async function onlinePushMarkeHolen(pid: string, marke: string): Promise<boolean> {
+  try {
+    const { data: geaendert, error: fu } = await db.from("kc_club_person_einstellung").update({ wert: { marke }, geaendert_am: jetzt() })
+      .eq("person_id", pid).eq("schluessel", "online_push_marke").neq("wert->>marke", marke).select("person_id");
+    if (fu) return true;
+    if (geaendert?.length) return true;
+    const { error } = await db.from("kc_club_person_einstellung").insert({ person_id: pid, schluessel: "online_push_marke", wert: { marke }, geaendert_am: jetzt() });
+    if (!error) return true;
+    return (error as any).code !== "23505"; // Primärschlüssel belegt = Merke schon gesetzt (diese Marke oder gerade eben von einer gleichzeitigen Anfrage)
+  } catch { return true; }
+}
 async function onlinePushMelden(wer: Ich, ua = "", hinweis = "") {
   if (wer.person_id.startsWith("KC-P-TEST")) return;
+  const fenster = Math.floor(Date.now() / ONLINE_PUSH_PAUSE_MS);
+  if (!(await onlinePushMarkeHolen(wer.person_id, String(fenster)))) return; // KC-CLUB-ONLINE-EINMAL
   if ((await onlineZeigenMap([wer.person_id])).get(wer.person_id) === false) return;
   if ((await inkognitoSet([wer.person_id])).has(wer.person_id)) return; // KC-CLUB-INKOGNITO
   const e = await onlinePushEmpfaenger(wer.person_id); if (!e) return;
@@ -1673,7 +1691,7 @@ async function onlinePushMelden(wer: Ich, ua = "", hinweis = "") {
   const ger = GERAET_NAME[geraetAus(ua, hinweis) || (await geraetZuletzt(wer.person_id).catch(() => null)) || ""] || "";
   const senden = (an: string[], name: string, k: string) => an.length ? routerSenden("club_online", an, { titel: `🟢 ${name} ist jetzt online (${um} Uhr)`, kurz: `${fTag.format(d)} um ${um} Uhr in die Köcheclub-App gekommen`,
     betreff: `Köcheclub Werne – ${name} ist online`, text: `${wer.name} ist gerade in der Köcheclub-App.`, url: APP_URL },
-    `club-online:${wer.person_id}:${Math.floor(Date.now() / ONLINE_PUSH_PAUSE_MS)}${k}`) : Promise.resolve();
+    `club-online:${wer.person_id}:${fenster}${k}`) : Promise.resolve();
   const anAdmins = ger ? ids.filter((id) => admins.has(id)) : [];
   await Promise.all([senden(anAdmins, `${name} (${ger})`, ":a"), senden(ids.filter((id) => !anAdmins.includes(id)), name, "")]);
 }
