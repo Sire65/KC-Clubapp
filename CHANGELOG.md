@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.90.0 – 2026-12-01 – 🔒 Rückseite der Kassen-Karten: Tagesabschluss-Karte (KC-CLUB-ABSCHLUSS-RUECKSEITE) · nur App
+Hansi 01.12.: „Es muss noch einen QR-Code für abends Kassenabschluss machen geben“ – „Kannst du den auch in die Club-App bringen zu den Kassen-Codes? Ich will die Rückseite der Scheckkarten damit drucken.“ – „Einspielen“.
+- Druckordner → Kassen-Karten: neuer Schalter „↩️ Rückseite: Tagesabschluss-Karte“ (an). Hinter jedes Kassen-Blatt kommt eine Rückseite mit der Abschluss-Karte CMD-TAGESABSCHLUSS (wie im PC-Manager „🔒 Abschluss-Karte“, gilt für alle Kassen, öffnet direkt den Tagesabschluss) – deckungsgleich hinter der Scheckkarte (waagerecht mittig, beidseitig über die lange Kante).
+- Mit Scanner geprüft (jsQR liest „CMD-TAGESABSCHLUSS“). Test `druckordner` ergänzt. Rückweg: App 3.89.0.
+
 ## 3.89.0 – 2026-12-01 – 🏆 Adventskalender: 7 weitere Dankeschöns · ✨ „Heute stecken zwei Sachen in deinem Türchen“ (KC-CLUB-ADVENT-BELOHNUNG-NACHTRAG · -REGISTRY · KC-CLUB-ADVENT-ZWEI) · App + Server 3.89.0
 Hansi 01.12.: Nachtrag Pflegeprodukte/Sachgeschenke für die übrigen Mitglieder – „Check mal, ob das so passt, sonst Peter weglassen und Leon was geben“ – „Sofort einspielen. Ist das in den Türchen gut zu sehen, dass an manchen Tagen 2 Sachen drin sind, dass die Mitglieder das nicht übersehen?“
 - **7 weitere Dankeschöns** am 6.12. (4× Labello Hot Pink Kiss, 1× Labello Caring Scrub Aloe Vera, 2× NIVEA Einkaufsblock mit Kugelschreiber) – Peter weggelassen (noch nie in der App), dafür Leon (Aushilfe). Bilder `advent/pflege-labello-hot-pink-kiss.webp`, `-caring-scrub.webp`, `-nivea-einkaufsblock.webp` (KI-Beispielbilder, gekennzeichnet).
