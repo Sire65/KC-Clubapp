@@ -66,7 +66,7 @@ function doZeigen(f) {
     ${grp(`♻️ Pfand- und Kassen-Etiketten <small class="hinweis">(Pfand, Rückgaben, BAR · Größe ${groesse("formatK")})</small>`,
       doKassenCodes().map((a) => doZeile("etikett", a.id, a.spezial ? "💶" : "♻️", a.name, a.spezial ? "Bezahl-Code: scannen = bar kassieren" : art(a), "", "kasse")).join(""), alle("etikett", "kasse"))}
     ${ICH?.admin ? grp("🔳 Kassen verbinden – QR als Scheckkarte <small class=\"hinweis\">(85 × 54 mm · nur Admin · nur im WLAN des Stand-Routers gültig)</small>",
-      DO.kassen.length ? DO.kassen.map((k) => doZeile("karte", doKasseRef(k), "🧾", k.kasse, `${k.stand || ""} · Tablet damit als diese Kasse koppeln`)).join("")
+      DO.kassen.length ? DO.kassen.map((k) => doZeile("karte", doKasseRef(k), "🧾", k.kasse, `${k.stand || ""} · je Blatt: oben groß, unten Scheckkarte`)).join("")
         : '<p class="hinweis">Noch keine Kassen-Codes da. Sie kommen vom Mini-PC am Stand, sobald dort „KC Kasse starten“ läuft und er Internet hat.</p>') : ""}
     ${grp("📁 Aus dem Büro-Ordner „Weihnachtsmarkt“", DO.archiv.length ? DO.archiv.map((d) => doZeile("archiv", d.datei, arDateiSym(d.mime), d.titel || d.name, d.datum ? wann(d.datum) : "")).join("")
       : `<p class="hinweis">Im Büro-Ordner „Weihnachtsmarkt“ liegt noch nichts. Dateien dort ablegen (📥 Einlesen), dann erscheinen sie hier.</p>`)}
@@ -124,7 +124,7 @@ function doMplGruppen() {
   const v = doVerkauf(), getr = v.filter((a) => /^Getränke$/i.test(a.kategorie || ""));
   const mit = getr.filter((a) => !DO_SCHUSS.includes(a.id) && (DO_MIT_ALK.includes(a.id) || (!DO_OHNE_ALK.includes(a.id) && a.alkohol)));
   const ohne = getr.filter((a) => !DO_SCHUSS.includes(a.id) && !mit.includes(a));
-  const schuss = getr.filter((a) => DO_SCHUSS.includes(a.id)), rest = v.filter((a) => !getr.includes(a));
+  const schuss = getr.filter((a) => DO_SCHUSS.includes(a.id)), rest = v.filter((a) => !getr.includes(a) && !/^happy\s*hour$/i.test(a.kategorie || "")); // 3.88.0 KC-CLUB-MPL-OHNE-HH: Happy Hour gibt es auf diesem Markt nicht – die zwei Zeilen schoben die Fußzeile vom Blatt
   const pfText = (a) => { const p = Array.isArray(a.pfand) ? a.pfand.filter((k) => Number(k?.betrag) > 0) : []; if (!p.length) return "";
     return p.length === 1 ? `inkl. ${doGeld(p[0].betrag)} € ${p[0].name || "Pfand"}` : `inkl. ${doGeld(doPfand(a))} € Pfand (${p.map((k) => String(k.name || "").replace(/n?pfand$/i, "") || "Pfand").join(" + ")})`; };
   const zeile = (a) => ({ name: a.name, unter: pfText(a), preis: Number(a.preis) + doPfand(a) });
@@ -212,17 +212,34 @@ async function doEtikett(g, a, x, y, K) {
   const alt = { ...PE.aus }; Object.assign(PE.aus, { foto: false, preis: false, pfand: false, allergene: false, zusatz: false, alkohol: false });
   try { await peEtikett(g, { ...a, spezial: undefined, kategorie: "Kassen-Code", name: "BAR – bezahlen", warengruppeFarbe: "#1b5e20", farbe: "#1b5e20" }, x, y, K); } finally { PE.aus = alt; }
 }
-// Kassen-Codes als Scheckkarte (85,6 × 54 mm, ISO-Kartengröße): 2 × 5 je A4-Bogen, Schnittmarken außen. Oben das Farbband (Warengruppe bzw.
-// Grün für BAR), links Name und Preis (Getränke inkl. Pfand), rechts der QR-Code mit der Artikelnummer – dieselbe Nummer wie auf den Etiketten.
+// Kassen-Codes (3.88.0 KC-CLUB-KASSEN-QR-GROSS, Hansi 01.12.2026: „oben groß QR, unten klein in Scheckkarte, je 2 x für alle 3 Kassen“):
+// je Kasse ein A4-Blatt hoch – oben groß der QR-Code zum Koppeln (aus ~1 m gut scanbar), unten die Scheckkarte (85,6 × 54 mm) mit
+// Schnittmarken zum Ausschneiden. Anzahl im Druckordner = Anzahl Blätter je Kasse. Der Code wird nur gezeichnet, nie gespeichert.
 async function doKartenSeiten(liste) {
-  await qrLaden(); const M = PE_MM, KW = 85.6, KH = 54, sp = 2, ze = 5, x0 = (210 - sp * KW) / 2, y0 = (297 - ze * KH) / 2, W = Math.round(210 * M), H = Math.round(297 * M), seiten = [];
-  for (let i = 0; i < liste.length; i += sp * ze) {
-    const teil = liste.slice(i, i + sp * ze), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
-    for (let k = 0; k < teil.length; k++) await doKarte(g, teil[k], x0 + (k % sp) * KW, y0 + Math.floor(k / sp) * KH, KW, KH);
-    const rz = Math.ceil(teil.length / sp); g.fillStyle = "#000"; const mk = (x, y, w, h) => g.fillRect(x * M, y * M, w * M, h * M);
-    for (let s = 0; s <= sp; s++) { const x = x0 + s * KW; mk(x - 0.125, y0 - 6, 0.25, 4); mk(x - 0.125, y0 + rz * KH + 2, 0.25, 4); }
-    for (let z = 0; z <= rz; z++) { const y = y0 + z * KH; mk(x0 - 6, y - 0.125, 4, 0.25); mk(x0 + sp * KW + 2, y - 0.125, 4, 0.25); }
-    seiten.push(c.toDataURL("image/jpeg", 0.9)); c.width = c.height = 0;
+  await qrLaden(); const M = PE_MM, KW = 85.6, KH = 54, W = Math.round(210 * M), H = Math.round(297 * M), seiten = [], rot = "#741521", S = PE_SCHRIFT;
+  for (const k of liste) {
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    const X = (v) => v * M, mitte = 105;
+    // Kopf: Weinrot-Band mit Kasse
+    g.fillStyle = rot; g.fillRect(X(15), X(15), X(180), X(22)); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `800 ${9 * M}px ${S}`; g.fillText(`Kasse verbinden · ${k.kasse}`, X(mitte), X(26.5));
+    // großer QR-Code
+    const qs = 130, q = qrcode(0, "M"); q.addData(String(k.url)); q.make(); const n = q.getModuleCount(), z = (qs * M) / (n + 4), qx = X(mitte - qs / 2), qy = X(45);
+    g.fillStyle = "#000"; for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(Math.floor(qx + (cc + 2) * z), Math.floor(qy + (r + 2) * z), Math.ceil(z), Math.ceil(z));
+    g.strokeStyle = rot; g.lineWidth = 0.6 * M; peRund(g, qx, qy, qs * M, qs * M, 4 * M); g.stroke();
+    g.textBaseline = "alphabetic"; g.fillStyle = "#1d1a17"; g.font = `700 ${5.2 * M}px ${S}`; g.fillText("Mit dem Tablet scannen – das Tablet wird diese Kasse.", X(mitte), X(187));
+    g.fillStyle = "#5b544d"; g.font = `600 ${4.2 * M}px ${S}`; g.fillText("Nur im WLAN des Stand-Routers gültig.", X(mitte), X(195));
+    g.fillStyle = "#b91c1c"; g.font = `700 ${4 * M}px ${S}`; g.fillText("Nicht weitergeben – bei Verlust im PC-Manager „Gerät verloren“.", X(mitte), X(202));
+    g.fillStyle = "#555"; g.font = `600 ${3.4 * M}px ${S}`; g.fillText(`${k.stand || "Stand"} · Köcheclub Werne`, X(mitte), X(209));
+    // gestrichelte Trennlinie + Schere
+    g.strokeStyle = "#999"; g.lineWidth = 0.3 * M; g.setLineDash([2 * M, 1.5 * M]); g.beginPath(); g.moveTo(X(15), X(217)); g.lineTo(X(195), X(217)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "#777"; g.font = `600 ${3.2 * M}px ${S}`; g.fillText("✂ Scheckkarte zum Ausschneiden", X(mitte), X(222.5));
+    // Scheckkarte unten mit Schnittmarken
+    const kx = mitte - KW / 2, ky = 230; await doKarte(g, k, kx, ky, KW, KH);
+    g.fillStyle = "#000"; const mk = (x, y, w, h) => g.fillRect(x * M, y * M, w * M, h * M);
+    for (const x of [kx, kx + KW]) { mk(x - 0.125, ky - 6, 0.25, 4); mk(x - 0.125, ky + KH + 2, 0.25, 4); }
+    for (const y of [ky, ky + KH]) { mk(kx - 6, y - 0.125, 4, 0.25); mk(kx + KW + 2, y - 0.125, 4, 0.25); }
+    seiten.push(c.toDataURL("image/jpeg", 0.92)); c.width = c.height = 0;
   }
   return seiten;
 }
