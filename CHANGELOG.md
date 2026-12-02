@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.97.0 – 2026-12-02 – 🚗 Nach der Dienstbestätigung: „Willst du auch km erfassen?“ (KC-CLUB-IST-KM) · nur App
+Wunsch Hansi 02.12.: „In die Club-App die Frage mit einbauen mit der Dienstbestätigung: Willst du auch km mit erfassen? Wenn ja, km-Fenster öffnen.“
+- Nach „✅ Ja, stimmt“ oder „Andere Zeiten“ fragt die App einmal je Dienst: „🚗 Willst du auch km für die Fahrt zu diesem Dienst erfassen?“ (nicht bei „nicht da“, nicht für Gäste).
+- „Ja“ öffnet 💶 Erstattung mit einer Fahrt, vorbelegt mit dem Datum des Dienstes und dem Grund „Fahrt zum Budendienst“ – nur noch km eintragen und senden.
+- Die Dienstzeit steht schon im Stundenkonto; das Zeitfeld der Erstattung bleibt auf „Nein“ (nichts doppelt).
+- Test: tests/app-vertrag.test.mjs.
+
 ## 3.96.0 – 2026-12-02 – 📝 Notiz beim Bewerten des Dienstes (KC-CLUB-IST-NOTIZ) · App + Server 3.96.0
 Wunsch Hansi 02.12.: „Beim Bewerten des Tages ein Notizfeld, freiwillig leicht grau gekennzeichnet, damit man selber noch eine kurze Notiz dazu eintragen kann.“
 - Unter „Wie zufrieden warst du …?“ und „Waren die Schichten richtig besetzt?“ gibt es jetzt ein Feld „Notiz (freiwillig)“ mit grauem Platzhalter und „💾 Notiz speichern“ (höchstens 300 Zeichen, leer = löschen).

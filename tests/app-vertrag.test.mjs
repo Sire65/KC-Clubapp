@@ -12673,6 +12673,15 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/const agAn = \(\) => einst\("adventgesteck", true\);/.test(html) && /id="setAdventGesteck" onchange="einstellung\('adventgesteck', this\.checked\)/.test(ix), "unter ⚙️ ein/aus");
   assert.ok(/\.ag-gesteck \{ position: absolute;[^}]*pointer-events: none;/.test(ix) && /prefers-reduced-motion: reduce\) \{ \.ag-flamme \{ animation: none; \} \}/.test(ix), "blockiert nichts; ruhige Flammen bei „weniger Bewegung“");
 }
+// 3.97.0 KC-CLUB-IST-KM (Wunsch Hansi 02.12.2026: nach der Dienstbestätigung „Willst du auch km mit erfassen?“ – Ja öffnet das km-Fenster)
+{
+  const ir = lies("teile/istzeit.js");
+  assert.ok(/if \(ergebnis !== "nicht_da"\) irKmFragen\(d\);/.test(ir), "Frage nur nach „passt“/„andere Zeiten“, nicht bei „nicht da“");
+  assert.ok(/schon\.includes\(d\.ref\)\) return;/.test(ir) && /"kc_ir_km_gefragt"/.test(ir), "je Dienst nur einmal fragen");
+  assert.ok(/erstattungVorbelegen\(\{ fahrer: true, datum: String\(d\.datum \|\| ""\)\.slice\(0, 10\), titel: "Fahrt zum Budendienst" \}\)/.test(ir), "Ja → Erstattung mit Fahrt, Datum und Grund vorbelegt");
+  assert.ok(/zugang\(\) === "gast"\) return;/.test(ir), "Gäste werden nicht gefragt");
+  assert.ok(/"Fahrt zum Budendienst"/.test(lies("supabase/functions/kc-club/index.ts")), "Grund gibt es in der Grundliste");
+}
 // 3.96.0 KC-CLUB-IST-NOTIZ (Wunsch Hansi 02.12.2026: Notizfeld beim Bewerten des Dienstes, freiwillig, leicht grau)
 {
   const ir = lies("teile/istzeit.js"), ix = lies("index.html"), srv = lies("supabase/functions/kc-club/index.ts");
