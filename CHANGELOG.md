@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.96.0 – 2026-12-02 – 📝 Notiz beim Bewerten des Dienstes (KC-CLUB-IST-NOTIZ) · App + Server 3.96.0
+Wunsch Hansi 02.12.: „Beim Bewerten des Tages ein Notizfeld, freiwillig leicht grau gekennzeichnet, damit man selber noch eine kurze Notiz dazu eintragen kann.“
+- Unter „Wie zufrieden warst du …?“ und „Waren die Schichten richtig besetzt?“ gibt es jetzt ein Feld „Notiz (freiwillig)“ mit grauem Platzhalter und „💾 Notiz speichern“ (höchstens 300 Zeichen, leer = löschen).
+- Wer erst schreibt und dann ein Gesicht tippt, verliert die Notiz nicht – sie wird mitgespeichert.
+- Neue Spalte kc_dp_dienst_rueckmeldung.feedback_notiz (Migration 20261202_kc_dp_rueckmeldung_feedback_notiz.sql, nur additiv). Der Notiztext steht nicht im Protokoll.
+- Außerdem (Hansi 02.12.): „✅ Ist-Zeiten nach dem Dienst“ und „🟢 Dienst anmelden/abmelden“ sind jetzt für alle freigeschaltet.
+
 ## 3.95.0 – 2026-12-02 – 📨 Erstattung: „Antrag senden“ nie mehr grau (KC-CLUB-ERSTATTUNG-DIREKT-SENDEN) · nur App
 Fund Hansi 02.12.: „Christina wollte heute km und Stunden melden, unten die Taste war aber ausgegraut.“
 - Ursache: „📨 Antrag senden“ war grau, bis man „＋ Position hinzufügen“ getippt hatte. Wer nur km (und Zeit) eintrug, kam nicht weiter.

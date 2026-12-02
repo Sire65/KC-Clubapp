@@ -6296,6 +6296,8 @@
   .ir-gruende { display: flex; flex-wrap: wrap; gap: 6px; } .ir-gruende .stmarke { cursor: pointer; border: 1.5px solid var(--linie); min-height: 36px; } .ir-gruende .stmarke.an { border-color: var(--rot); background: var(--karte2); }
   .ir-gesichter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .ir-gesicht { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; min-height: 64px; border-radius: 14px; border: 2px solid var(--linie); background: var(--karte); color: inherit; font: inherit; cursor: pointer; }
+  /* 3.96.0 KC-CLUB-IST-NOTIZ: freiwilliges Notizfeld, Platzhalter leicht grau */
+  .ir-notiz textarea { width: 100%; box-sizing: border-box; margin-top: 4px; resize: vertical; font: inherit; } .ir-notiz textarea::placeholder { color: var(--grau, #8a8a8a); opacity: .75; font-style: italic; }
   .ir-gesicht span { font-size: 2rem; line-height: 1; } .ir-gesicht small { font-weight: 700; color: var(--grau); } .ir-gesicht.an { border-color: var(--rot); background: var(--karte2); }
   .ir-vorschau { margin: 8px 0 0; } .ir-fehler { color: var(--textOrange); font-weight: 700; }
   /* KC-CLUB-NUTZUNG-PERSON: 📊 Meine Nutzung / Nutzung je Mitglied (gleiche Bausteine wie nu-*) */
@@ -7568,7 +7570,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.95.0" data-v="3.95.0"></script>
+<script src="app.js?v=3.96.0" data-v="3.96.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

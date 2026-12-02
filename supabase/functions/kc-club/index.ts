@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.91.0";
+const SERVER_VERSION = "3.96.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6956,7 +6956,7 @@ async function irLage(ich: Ich) {
   const liste = dienste.map((d) => {
     const r = (rm ?? []).find((x: any) => x.dienst_ref === d.ref) ?? null, e = irErfasst(d, buch ?? []), zustand = irZustand(d, r, e, t, zuTage.has(d.datum));
     return { ref: d.ref, datum: d.datum, start: iso(d.startMs), ende: iso(d.endeMs), pause: d.pause, bereich: d.bereich, zustand, frist: iso(d.endeMs + IR.fristTage * 86400000), abgeschlossen: zuTage.has(d.datum),
-      feedback: r && (r.zufrieden || r.besetzung) ? { zufrieden: r.zufrieden, besetzung: r.besetzung } : null,
+      feedback: r && (r.zufrieden || r.besetzung || r.feedback_notiz) ? { zufrieden: r.zufrieden, besetzung: r.besetzung, notiz: r.feedback_notiz || "" } : null, // 3.96.0 KC-CLUB-IST-NOTIZ
       erfasst: e, antwort: r?.ergebnis ? { ergebnis: r.ergebnis, start: r.ist_start, ende: r.ist_ende, pause: r.pause_min, grund: r.grund, status: r.planer_status, planerGrund: r.planer_grund, am: r.beantwortet_am } : null };
   }).filter((x) => x.zustand !== "spaeter").sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
   return { aktiv: true, dienste: liste, offen: liste.filter((x) => x.zustand === "offen" || x.zustand === "halb").length, gruende: IR_GRUENDE, nichtDa: IR_NICHT_DA,
@@ -15998,18 +15998,19 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const t = Date.now(), heute = berlinTag(new Date(t)), ref = txt(p.ref, 120);
         const zufrieden = p.zufrieden == null ? undefined : [1, 2, 3].includes(Number(p.zufrieden)) ? Number(p.zufrieden) : NaN;
         const besetzung = p.besetzung == null ? undefined : ["zu_wenig", "passt", "zu_viel"].includes(String(p.besetzung)) ? String(p.besetzung) : "ungueltig";
-        if (Number.isNaN(zufrieden) || besetzung === "ungueltig" || (zufrieden === undefined && besetzung === undefined)) throw new Fehler("Bitte ein Gesicht bzw. eine Antwort wählen.");
+        const notiz = p.notiz == null ? undefined : (txt(p.notiz, 300) || null); // 3.96.0 KC-CLUB-IST-NOTIZ: freiwillige eigene Notiz zum Dienst (leer = löschen)
+        if (Number.isNaN(zufrieden) || besetzung === "ungueltig" || (zufrieden === undefined && besetzung === undefined && notiz === undefined)) throw new Fehler("Bitte ein Gesicht bzw. eine Antwort wählen.");
         const d = (await irDienste(Array.from({ length: IR.fristTage + 2 }, (_, i) => tagDazu(heute, -i)), ich.person_id)).find((x) => x.ref === ref);
         if (!d) throw new Fehler("Diesen Dienst gibt es (nicht mehr) für dich.", 404);
         if (t < d.endeMs - IR.vorEndeMin * 60000) throw new Fehler("Der Dienst ist noch nicht vorbei.", 409);
         if (t > d.endeMs + IR.fristTage * 86400000) throw new Fehler("Das geht nur bis 7 Tage nach dem Dienst.", 409);
-        const jetztIso = new Date(t).toISOString(), werte = { ...(zufrieden !== undefined ? { zufrieden } : {}), ...(besetzung !== undefined ? { besetzung } : {}), feedback_am: jetztIso, geaendert_am: jetztIso };
+        const jetztIso = new Date(t).toISOString(), werte = { ...(zufrieden !== undefined ? { zufrieden } : {}), ...(besetzung !== undefined ? { besetzung } : {}), ...(notiz !== undefined ? { feedback_notiz: notiz } : {}), feedback_am: jetztIso, geaendert_am: jetztIso };
         const { data: alt } = await db.from("kc_dp_dienst_rueckmeldung").select("id").eq("org_id", ORG).eq("dienst_ref", ref).eq("person_id", ich.person_id).maybeSingle();
         const { error } = alt ? await db.from("kc_dp_dienst_rueckmeldung").update(werte).eq("id", alt.id)
           : await db.from("kc_dp_dienst_rueckmeldung").insert({ org_id: ORG, event_id: d.event, dienst_ref: ref, person_id: ich.person_id, work_date: d.datum, bereich: d.bereich,
             soll_start: new Date(d.startMs).toISOString(), soll_ende: new Date(d.endeMs).toISOString(), soll_pause: d.pause || 0, ...werte });
         if (error) throw new Fehler("Konnte nicht gespeichert werden – bitte gleich noch einmal.", 503);
-        await protokoll(ich.person_id, "ist_feedback", { ref, ...(zufrieden !== undefined ? { zufrieden } : {}), ...(besetzung !== undefined ? { besetzung } : {}) });
+        await protokoll(ich.person_id, "ist_feedback", { ref, ...(zufrieden !== undefined ? { zufrieden } : {}), ...(besetzung !== undefined ? { besetzung } : {}), ...(notiz !== undefined ? { notiz: !!notiz } : {}) }); // Notiztext nicht ins Protokoll
         return json({ ok: true, lage: await irLage(ich) });
       }
       case "ist_aenderungen": { // Clubsprecher, Kassenwart, Admin: Zeitänderungen der letzten 30 Tage (nur Zeiten und Grund)

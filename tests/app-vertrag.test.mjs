@@ -12673,6 +12673,16 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/const agAn = \(\) => einst\("adventgesteck", true\);/.test(html) && /id="setAdventGesteck" onchange="einstellung\('adventgesteck', this\.checked\)/.test(ix), "unter ⚙️ ein/aus");
   assert.ok(/\.ag-gesteck \{ position: absolute;[^}]*pointer-events: none;/.test(ix) && /prefers-reduced-motion: reduce\) \{ \.ag-flamme \{ animation: none; \} \}/.test(ix), "blockiert nichts; ruhige Flammen bei „weniger Bewegung“");
 }
+// 3.96.0 KC-CLUB-IST-NOTIZ (Wunsch Hansi 02.12.2026: Notizfeld beim Bewerten des Dienstes, freiwillig, leicht grau)
+{
+  const ir = lies("teile/istzeit.js"), ix = lies("index.html"), srv = lies("supabase/functions/kc-club/index.ts");
+  assert.ok(/<textarea id="irNotiz" rows="2" maxlength="300" placeholder="freiwillig/.test(ir) && /<b>Notiz<\/b> <span class="hinweis">\(freiwillig\)<\/span>/.test(ir), "Notizfeld mit „(freiwillig)“ unter der Bewertung");
+  assert.ok(/\.ir-notiz textarea::placeholder \{ color: var\(--grau/.test(ix), "Platzhalter leicht grau");
+  assert.ok(/!\("notiz" in werte\) && n\.value\.trim\(\) !== \(d\.feedback\?\.notiz \|\| ""\)/.test(ir), "erst Notiz schreiben, dann Gesicht tippen – nichts geht verloren");
+  assert.ok(/const notiz = p\.notiz == null \? undefined : \(txt\(p\.notiz, 300\) \|\| null\)/.test(srv) && /feedback_notiz: notiz/.test(srv) && /notiz: r\.feedback_notiz \|\| ""/.test(srv), "Server speichert und liefert die Notiz (max. 300 Zeichen)");
+  assert.ok(/notiz: !!notiz/.test(srv), "Notiztext nicht im Protokoll");
+  assert.ok(fs.existsSync(new URL("../supabase/migrations/20261202_kc_dp_rueckmeldung_feedback_notiz.sql", import.meta.url)), "Migration für die Spalte");
+}
 // 3.95.0 KC-CLUB-ERSTATTUNG-DIREKT-SENDEN (Fund Hansi 02.12.2026: „Christina wollte km und Stunden melden, unten die Taste war aber ausgegraut“)
 {
   const ix = lies("index.html");

@@ -140,11 +140,17 @@ function irFeedbackHtml(d) {
     <div class="ir-gesichter" role="group" aria-label="Zufriedenheit">${IR_GESICHT.map(([w, g, t]) => `<button type="button" class="ir-gesicht${f.zufrieden === w ? " an" : ""}" aria-pressed="${f.zufrieden === w}" onclick="irFeedback({ zufrieden: ${w} })"><span aria-hidden="true">${g}</span><small>${t}</small></button>`).join("")}</div>
     <p style="margin:10px 0 6px"><b>Waren die Schichten richtig besetzt?</b></p>
     <div class="ir-gruende" role="group" aria-label="Besetzung">${IR_BESETZT.map(([w, t]) => `<button type="button" class="stmarke${f.besetzung === w ? " an" : ""}" aria-pressed="${f.besetzung === w}" onclick="irFeedback({ besetzung: '${w}' })">${t}</button>`).join("")}</div>
+    <label class="feld ir-notiz" style="margin:10px 0 0"><b>Notiz</b> <span class="hinweis">(freiwillig)</span>
+      <textarea id="irNotiz" rows="2" maxlength="300" placeholder="freiwillig – z. B. was gut lief oder was gefehlt hat">${esc(f.notiz || "")}</textarea></label>
+    <div class="knoepfe" style="margin-top:6px"><button type="button" class="knopf klein" onclick="irFeedback({ notiz: $('irNotiz').value.trim() })">💾 Notiz speichern</button></div>
     <p class="hinweis" style="margin:6px 0 0">Das hilft bei der weiteren Planung. Danke!</p></div>`;
 }
+// 3.96.0 KC-CLUB-IST-NOTIZ (Wunsch Hansi 02.12.2026: „beim Bewerten des Tages ein Notizfeld, freiwillig leicht grau gekennzeichnet, damit man selber noch
+// eine kurze Notiz dazu eintragen kann“): höchstens 300 Zeichen, leer = Notiz löschen. Wer erst schreibt und dann ein Gesicht tippt, verliert nichts.
 async function irFeedback(werte) {
   const d = irDienst(); if (!d) return;
-  try { const r = await api("ist_feedback", { ref: d.ref, ...werte }, { warten: true }); IRL = r.lage?.aktiv ? r.lage : IRL; melde("Danke für deine Rückmeldung! 🙏"); irZeichnen(); }
+  const n = $("irNotiz"); if (n && !("notiz" in werte) && n.value.trim() !== (d.feedback?.notiz || "")) werte = { ...werte, notiz: n.value.trim() };
+  try { const r = await api("ist_feedback", { ref: d.ref, ...werte }, { warten: true }); IRL = r.lage?.aktiv ? r.lage : IRL; melde(Object.keys(werte).length === 1 && "notiz" in werte ? (werte.notiz ? "💾 Notiz gespeichert" : "🗑️ Notiz gelöscht") : "Danke für deine Rückmeldung! 🙏"); irZeichnen(); }
   catch (e) { meldeFehler(e); }
 }
 // Clubsprecher, Kassenwart, Admin: alle Zeitänderungen der letzten 30 Tage
