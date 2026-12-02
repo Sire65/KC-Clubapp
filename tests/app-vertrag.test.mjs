@@ -114,7 +114,12 @@ assert.ok((html.match(/<details class="karte" data-klappe=/g) || []).length >= 4
 
 // 14. 0.4.0: Register wischbar mit Anzahl, Schloss je Klappbereich, Gruß unter den Kopf-Knöpfen.
 assert.ok(/function registerWischen\(/.test(html) && /addEventListener\("touchend"/.test(html), "Wischen zwischen Registern fehlt");
-assert.ok(/const da = kacheln\(r\)\.length, alle = kaSortiert\(r\)\.length;/.test(html) && /<span class="anz">\$\{da < alle/.test(html), "Anzahl der Kacheln am Register fehlt"); // ab 0.9.0: nur die Kacheln, die für mich gelten; ab 0.27.2 „sichtbar/gesamt“
+assert.ok(/const da = kacheln\(r\)\.length, alle = kaSortiert\(r\)\.length, an = r === reg, zahl = da < alle \? `\$\{da\}\/\$\{alle\}` : `\$\{da\}`;/.test(html) && /<span class="anz">\$\{zahl\}<\/span>/.test(html), "Anzahl der Kacheln am Register fehlt"); // ab 0.9.0: nur die Kacheln, die für mich gelten; ab 0.27.2 „sichtbar/gesamt“; ab 3.92.0 nur am aktiven Register sichtbar
+// 3.92.0 KC-CLUB-REGISTER-SYMBOLE (Wunsch Hansi 02.12.2026): Symbol je Register, nur das aktive mit Name + Zahl; Name/Zahl für alle als title/aria-label; Effekte bleiben
+assert.ok(/const REGISTER_SYMBOL = \{/.test(html) && ["verein", "mein", "programme", "admin"].every((r) => new RegExp(`\\n  ${r}: '<svg viewBox`).test(html)), "Register-Symbole: Club, Meins, Technik, Admin");
+assert.ok(/<span class="reg-sym" aria-hidden="true">\$\{REGISTER_SYMBOL\[r\] \|\| ""\}<\/span>\$\{an \? `<span class="reg-name">\$\{t\}<span class="anz">/.test(html), "Name + Zahl nur am aktiven Register");
+assert.ok(/title="\$\{lang\}" aria-label="\$\{lang\}"/.test(html), "Register: Name + Zahl als Hinweis und für Vorlese-Programme");
+assert.ok(/\$\{an \? '<svg class="reg-rahmen" aria-hidden="true"><rect><\/rect><\/svg>' : ""\}/.test(html) && /b\.classList\.add\("reg-lauf"\)/.test(html), "Register-Effekte (Rahmen, Ameisenlauf) bleiben");
 assert.ok(/class="schloss"/.test(html) && /"fest_" \+ name/.test(html), "Schloss zum Feststellen fehlt");
 // 2.24.17 KC-CLUB-KOPF-ORDNUNG: Gruß unter „KÖCHECLUB WERNE“, rechts nur 🌙 + ↻, darunter Statusleiste (Status, LEDs, Herz, Brille)
 const kopfOben = html.slice(html.indexOf('<div class="kopfzeile">', html.indexOf('<section id="v-start">')), html.indexOf('<div class="statusleiste">'));
@@ -657,7 +662,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   const z = html.slice(html.indexOf("function zumTreffen(mitfahrt)"), html.indexOf("function kalHeute()"));
   assert.ok(/kalTagWahl = tag; termineArt = "kalender";/.test(z) && /kalM = \+tag\.slice\(5, 7\) - 1/.test(z), "Sprung zum Treffen-Tag fehlt");
   assert.ok(/onclick="zumTreffen\(\)">(?:\$\{frist \? '<svg class="ameisen" aria-hidden="true"><rect width="100%" height="100%" rx="16"\/><\/svg>' : ""\})?<b style="font-size:1\.05rem">\$\{bisTreffen\}/.test(html) || /onclick="cdTippen\(\)">\$\{frist \? '<svg class="ameisen"[^`]*\$\{cdInhalt\(bisTreffen\)\}/.test(html), "Kachel „Nächstes Treffen“ springt nicht zum Tag"); // 2.202.0: Countdown-Kachel // 1.53.6: optional Ameisenstraße davor
-  assert.ok(/da < alle \? `\$\{da\}\/\$\{alle\}` : da/.test(html), "Register zeigen nicht „sichtbar/gesamt“");
+  assert.ok(/da < alle \? `\$\{da\}\/\$\{alle\}` : `\$\{da\}`/.test(html), "Register zeigen nicht „sichtbar/gesamt“");
 }
 
 // 49. 0.28.0: Begrüßung beim ersten Start – einmal je Mitglied (Server + Gerät), „Weiter“ führt in die Einstellungen
@@ -5803,7 +5808,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.275.0 KC-CLUB-VIDEO-ZAHLEN-2 (Fund Hansi „nix von den Zahlen gesehen“): auch der Rundgang „die App im Überblick“ erklärt die Zahlen an Registern und Kacheln
 {
-  assert.ok(/Hinten am Register steht, wie viele Kacheln darin sind\. Steht dort zum Beispiel 10 von 12/.test(html), "Rundgang: Register-Zahl");
+  assert.ok(/Am gewählten Register stehen darunter der Name und wie viele Kacheln darin sind\. Steht dort zum Beispiel 10 von 12/.test(html), "Rundgang: Register-Zahl");
   assert.ok(/puls: \["#raster \.kachel\[data-id\] > \.zahl"\], t: "🔲 Die Kacheln"/.test(html) && /oben in der Ecke eine Zahl: Sie zeigt, was auf dich wartet/.test(html), "Rundgang: Kachel-Zahlen leuchten auf und werden erklärt");
   assert.ok(/id: "ueberblick", stand: "[3-9]"/.test(html), "Rundgang-Stand erhöht");
 }

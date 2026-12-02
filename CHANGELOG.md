@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.92.0 – 2026-12-02 – 🗂️ Register mit Symbolen (KC-CLUB-REGISTER-SYMBOLE) · nur App
+Hansi 02.12.: „Die aktive hat 3 Figuren, darunter die Bezeichnung Club, daneben die beiden Zahlen, dann genau so die anderen, die nicht aktiven ohne Text. Meins hat nur eine Figur. Technik hat Werkzeug, Admin den Schild. Die Effekte sollen bleiben.“ – „Zahl nur bei Aktiv“ – „Einspielen … sobald möglich, nicht bis Mittag warten“.
+- Schnellzugriff-Register zeigen ein Symbol: Club = 3 blaue Figuren, Meins = 1 Figur, Technik = Werkzeug gekreuzt, Admin = Schild mit Haken (nur für Admins, wie bisher).
+- Nur das aktive Register zeigt unter dem Symbol Name + Zahl (z. B. „Club 15/24“); die anderen nur das Symbol. Name und Zahl stehen bei allen als Hinweis (title) und für Vorlese-Programme (aria-label).
+- Effekte unverändert: Rahmen, Ameisenlauf beim Wechsel, Register-Effekte, Ziehen zum Umordnen, Wischen. Erklärvideo „Die Register“ angepasst. Vertragstest ergänzt.
+- Rückweg: App 3.91.0.
+
 ## 3.91.0 – 2026-12-01 – 🗓️ Freundliche Dienst-Erinnerung am Vorabend an alle (KC-CLUB-DP-VORABEND) · 🎄 Verpasste Türchen nachholen (KC-CLUB-ADVENT-NACHHOLEN) · App + Server 3.91.0
 Hansi 01.12.: „Ja am Vorabend. Freundliche Erinnerung schreiben und einen angenehmen Dienst wünschen.“ – am 01.12. hatten Wilfried und Ruth keine Vorabend-Erinnerung bekommen (Einstellung aus).
 - Ab 17 Uhr bekommt **jeder mit Dienst oder Bereitschaft am nächsten Tag** eine Erinnerung – unabhängig von der Einstellung „Erinnerung an meinen Dienst“. Push, ohne Push per E-Mail (wie der Morgengruß). Zeiten aus dem Plan (DP2 + Bereitschaft), mehrere Dienste am Tag, Kochjacke.

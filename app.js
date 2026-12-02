@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.91.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.92.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -16,7 +16,7 @@ const TEILE_LISTE = {
   druckordner: { einstieg: ["doStart"], sri: "sha384-VYxi1P4Svi9qwz+iavjkW8A1Q19YTvml922x8B+BTQdTuZ/QMSnhg0grPNDYb2rP" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-DmV0OmLTEZVKfp4uw7N4JOQiUPdTz7iX4jWgoO06oZyE/PknYjdPdRiO7x/QM9CD" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
   etiketten: { einstieg: ["peStart"], sri: "sha384-hZPVTBtZRkjm/gH7EiiPwId/cpV/5bFoQ/Zasy+rHzKYdMbfrZ1Muv762mCmZd7d" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
-  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-i9TIohM/eMl2j8yrzAqLWF3t0tfMMxqMBoHekt/tKabYUKpex+2iEgj7y70YDkhx" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
+  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-DhhPLfviQW38HTQA7o4V/gTPs5/gsK5O66pGToDcGH/4WI6UywGndRvXbRtSLmcE" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
   szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-mAuFkYPP7UnZNUqE/gD38eJ/THfwNSgLrJyvGLQUb5PBmCArQZ8wIH5DiImNHvlj" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
   sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-ClAyep1YzwEniJlCEsh1IBmuGtitUSrdvupHqcasL5jZH2Dmq6pi+/IZYyAoZrem" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
@@ -10800,6 +10800,13 @@ let REGZ = null, regZogGerade = false;
 })();
 // Register mit kleiner Anzahl der Kacheln; per Wischen links/rechts wechselbar
 const REGISTER_ALLE = [["verein", "Club"], ["mein", "Meins"], ["programme", "Technik"], ["admin", "Admin"]]; // 1.72.0 (Wunsch Hansi): „Club“ statt „Verein“, „Technik“ statt „Programme“; 1.53.2: „Meins“ statt „Mein Bereich“ – kürzer, Zahl bricht nicht um; 2.20.0: „Admin“ nur für Admins
+// KC-CLUB-REGISTER-SYMBOLE (3.92.0): Symbole je Register-Kennung (Club = 3 blaue Figuren, Meins = 1 Figur, Technik = Werkzeug gekreuzt, Admin = Schild)
+const REGISTER_SYMBOL = {
+  verein: '<svg viewBox="0 0 32 32"><g class="fig hinten"><circle cx="7" cy="11" r="3.4"/><path d="M1 25.5c0-4.6 2.7-7.6 6-7.6s6 3 6 7.6z"/><circle cx="25" cy="11" r="3.4"/><path d="M19 25.5c0-4.6 2.7-7.6 6-7.6s6 3 6 7.6z"/></g><g class="fig"><circle cx="16" cy="9.5" r="4.4"/><path d="M8.2 27.5c0-6 3.5-9.8 7.8-9.8s7.8 3.8 7.8 9.8z"/></g></svg>',
+  mein: '<svg viewBox="0 0 32 32"><g class="fig"><circle cx="16" cy="9" r="5.2"/><path d="M6.5 28c0-7 4.3-11.4 9.5-11.4S25.5 21 25.5 28z"/></g></svg>',
+  programme: '<svg viewBox="0 0 32 32"><g class="werk"><path class="stahl" d="M5.5 23.6 20.2 8.9a5.6 5.6 0 0 1 6.9-6.6l-3.6 3.6.6 3 3 .6 3.6-3.6a5.6 5.6 0 0 1-6.6 6.9L9.4 27.5a2.75 2.75 0 0 1-3.9-3.9z"/><path class="stahl" d="M11.3 13.9 5.2 7.8l-.9-3.5 1.4-1.4 3.5.9 6.1 6.1z"/><path class="griff" d="m14.8 11.6 5.7 5.7-1.8 1.8 7.6 7.6a2.5 2.5 0 0 1-3.5 3.5l-7.6-7.6-1.8 1.8-5.7-5.7z"/></g></svg>',
+  admin: '<svg viewBox="0 0 32 32"><path class="schild" d="M16 2.5 4.5 6.8v8.4c0 7.2 4.9 12.6 11.5 14.3 6.6-1.7 11.5-7.1 11.5-14.3V6.8z"/><path class="haken" d="m10.4 16.2 4 4 7.4-8"/></svg>'
+};
 // KC-CLUB-REGISTER-ZIEHEN (0.36.0): eigene Reihenfolge der Register (festhalten und nach links/rechts ziehen)
 const registerReihe = () => { const o = KA.register || []; const pos = (r) => { const i = o.indexOf(r[0]); return i < 0 ? 100 + REGISTER_ALLE.indexOf(r) : i; };
   return REGISTER_ALLE.filter((r) => r[0] !== "admin" || !!ICH?.admin).sort((a, b) => pos(a) - pos(b)); };
@@ -10809,8 +10816,10 @@ function registerZeigen() {
   REGISTER = registerReihe();
   if (!REGISTER.some(([r]) => r === reg)) reg = REGISTER[0][0]; // z. B. Admin-Rechte weg → zurück auf das erste Register
   $("register").classList.toggle("vier", REGISTER.length > 3);
-  $("register").innerHTML = REGISTER.map(([r, t]) => { const da = kacheln(r).length, alle = kaSortiert(r).length;
-    return `<button data-r="${r}" class="${r === reg ? "an" : ""}" onclick="register('${r}')" title="${da < alle ? `${alle - da} ausgeblendet` : ""}">${t}<span class="anz">${da < alle ? `${da}/${alle}` : da}</span>${r === reg ? '<svg class="reg-rahmen" aria-hidden="true"><rect></rect></svg>' : ""}</button>`; }).join("");
+  // KC-CLUB-REGISTER-SYMBOLE (3.92.0, Wunsch Hansi 02.12.2026): jedes Register zeigt ein Symbol; nur das aktive zusätzlich Name + Zahl darunter.
+  $("register").innerHTML = REGISTER.map(([r, t]) => { const da = kacheln(r).length, alle = kaSortiert(r).length, an = r === reg, zahl = da < alle ? `${da}/${alle}` : `${da}`;
+    const lang = `${t}: ${da < alle ? `${da} von ${alle} Kacheln sichtbar, ${alle - da} ausgeblendet` : `${da} Kacheln`}`;
+    return `<button data-r="${r}" class="${an ? "an" : ""}" onclick="register('${r}')" title="${lang}" aria-label="${lang}"${an ? ' aria-current="true"' : ""}><span class="reg-sym" aria-hidden="true">${REGISTER_SYMBOL[r] || ""}</span>${an ? `<span class="reg-name">${t}<span class="anz">${zahl}</span></span>` : ""}${an ? '<svg class="reg-rahmen" aria-hidden="true"><rect></rect></svg>' : ""}</button>`; }).join("");
   regRahmenMessen();
 }
 // Rechteck genau auf den Knopfrand legen (Strich mittig auf der Kante, Ecken = border-radius des Knopfs)

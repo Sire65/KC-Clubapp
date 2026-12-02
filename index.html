@@ -1863,6 +1863,18 @@
   .register button.reg-lauf .reg-rahmen rect { stroke-dasharray: 9 6; animation: ameisenLauf .6s linear infinite; } /* dieselbe Animation wie „Neue Nachr.“ */
   .register .anz { display: inline-block; min-width: 20px; margin-left: 5px; padding: 0 6px; border-radius: 10px; font-size: .72rem; line-height: 18px; background: rgba(0,0,0,.08); vertical-align: 1px; }
   .register button.an .anz { background: rgba(255,255,255,.25); }
+  /* KC-CLUB-REGISTER-SYMBOLE (3.92.0, Wunsch Hansi 02.12.2026): Symbol je Register, nur das aktive mit Name + Zahl darunter – alle Knöpfe gleich hoch */
+  .register button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; }
+  .register .reg-sym { display: block; line-height: 0; }
+  .register .reg-sym svg { width: 34px; height: 34px; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.35)); }
+  .register button.an .reg-sym svg { width: 28px; height: 28px; }
+  .register .reg-name { display: block; white-space: nowrap; line-height: 1.2; }
+  .register .reg-sym .fig { fill: #3d8fea; stroke: rgba(255,255,255,.9); stroke-width: .9; }
+  .register .reg-sym .fig.hinten { fill: #2a6cc0; }
+  .register .reg-sym .stahl { fill: #b9c4cf; stroke: #5d6b78; stroke-width: .8; stroke-linejoin: round; }
+  .register .reg-sym .griff { fill: #e8892b; stroke: #8a4a12; stroke-width: .8; stroke-linejoin: round; }
+  .register .reg-sym .schild { fill: #3d8fea; stroke: rgba(255,255,255,.9); stroke-width: .9; stroke-linejoin: round; }
+  .register .reg-sym .haken { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   /* 2.20.0: mit Register „Admin“ vier in einer Reihe (nur beim Admin) */
   .register.vier { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .register.vier button { padding: 11px 2px; font-size: .9rem; } .register.vier .anz { margin-left: 3px; padding: 0 4px; min-width: 16px; }
   .raster { touch-action: pan-y; }
@@ -7552,7 +7564,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.91.0" data-v="3.91.0"></script>
+<script src="app.js?v=3.92.0" data-v="3.92.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
