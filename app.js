@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.0.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.1.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -10812,10 +10812,11 @@ let REGZ = null, regZogGerade = false;
 // Register mit kleiner Anzahl der Kacheln; per Wischen links/rechts wechselbar
 const REGISTER_ALLE = [["verein", "Club"], ["mein", "Meins"], ["programme", "Technik"], ["admin", "Admin"]]; // 1.72.0 (Wunsch Hansi): „Club“ statt „Verein“, „Technik“ statt „Programme“; 1.53.2: „Meins“ statt „Mein Bereich“ – kürzer, Zahl bricht nicht um; 2.20.0: „Admin“ nur für Admins
 // KC-CLUB-REGISTER-SYMBOLE (3.92.0): Symbole je Register-Kennung (Club = 3 blaue Figuren, Meins = 1 Figur, Technik = Werkzeug gekreuzt, Admin = Schild)
+// 4.1.0 (Hansi: „Das Werkzeug im Knopf sieht nicht gut aus“): Technik neu gezeichnet – Maulschlüssel und Schraubendreher sauber gekreuzt
 const REGISTER_SYMBOL = {
   verein: '<svg viewBox="0 0 32 32"><g class="fig hinten"><circle cx="7" cy="11" r="3.4"/><path d="M1 25.5c0-4.6 2.7-7.6 6-7.6s6 3 6 7.6z"/><circle cx="25" cy="11" r="3.4"/><path d="M19 25.5c0-4.6 2.7-7.6 6-7.6s6 3 6 7.6z"/></g><g class="fig"><circle cx="16" cy="9.5" r="4.4"/><path d="M8.2 27.5c0-6 3.5-9.8 7.8-9.8s7.8 3.8 7.8 9.8z"/></g></svg>',
   mein: '<svg viewBox="0 0 32 32"><g class="fig"><circle cx="16" cy="9" r="5.2"/><path d="M6.5 28c0-7 4.3-11.4 9.5-11.4S25.5 21 25.5 28z"/></g></svg>',
-  programme: '<svg viewBox="0 0 32 32"><g class="werk"><path class="stahl" d="M5.5 23.6 20.2 8.9a5.6 5.6 0 0 1 6.9-6.6l-3.6 3.6.6 3 3 .6 3.6-3.6a5.6 5.6 0 0 1-6.6 6.9L9.4 27.5a2.75 2.75 0 0 1-3.9-3.9z"/><path class="stahl" d="M11.3 13.9 5.2 7.8l-.9-3.5 1.4-1.4 3.5.9 6.1 6.1z"/><path class="griff" d="m14.8 11.6 5.7 5.7-1.8 1.8 7.6 7.6a2.5 2.5 0 0 1-3.5 3.5l-7.6-7.6-1.8 1.8-5.7-5.7z"/></g></svg>',
+  programme: '<svg viewBox="0 0 32 32"><g class="werk" transform="translate(16 16) scale(1.16) translate(-16 -16)"><g transform="rotate(45 16 16)"><rect class="stahl" x="13.7" y="11.5" width="4.6" height="17.5" rx="2.3"/><path class="stahl" d="M14 1.34V6h4V1.34A6 6 0 1 1 14 1.34z"/></g><g transform="rotate(-45 16 16)"><path class="stahl" d="M14.9 18V4.2l1.1-1.6 1.1 1.6V18z"/><rect class="stahl" x="14" y="16.4" width="4" height="2.8" rx=".6"/><rect class="griff" x="12.6" y="18.8" width="6.8" height="11.4" rx="3"/><path class="rille" d="M14.9 21.5v6M17.1 21.5v6"/></g></g></svg>',
   admin: '<svg viewBox="0 0 32 32"><path class="schild" d="M16 2.5 4.5 6.8v8.4c0 7.2 4.9 12.6 11.5 14.3 6.6-1.7 11.5-7.1 11.5-14.3V6.8z"/><path class="haken" d="m10.4 16.2 4 4 7.4-8"/></svg>'
 };
 // KC-CLUB-REGISTER-ZIEHEN (0.36.0): eigene Reihenfolge der Register (festhalten und nach links/rechts ziehen)

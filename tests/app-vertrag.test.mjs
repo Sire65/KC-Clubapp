@@ -118,6 +118,9 @@ assert.ok(/const da = kacheln\(r\)\.length, alle = kaSortiert\(r\)\.length, an =
 // 3.92.0 KC-CLUB-REGISTER-SYMBOLE (Wunsch Hansi 02.12.2026): Symbol je Register, nur das aktive mit Name + Zahl; Name/Zahl für alle als title/aria-label; Effekte bleiben
 assert.ok(/const REGISTER_SYMBOL = \{/.test(html) && ["verein", "mein", "programme", "admin"].every((r) => new RegExp(`\\n  ${r}: '<svg viewBox`).test(html)), "Register-Symbole: Club, Meins, Technik, Admin");
 assert.ok(/<span class="reg-sym" aria-hidden="true">\$\{REGISTER_SYMBOL\[r\] \|\| ""\}<\/span>\$\{an \? `<span class="reg-name">\$\{t\}<span class="anz">/.test(html), "Name + Zahl nur am aktiven Register");
+// 4.1.0 KC-CLUB-INKO-ADMIN-REGISTER (Wunsch Hansi 02.12.2026): Admin-Register pulsiert bei Inkognito im Takt der Brille; Werkzeug neu gezeichnet
+assert.ok(/body\.inkognito #register button\[data-r="admin"\] \{ animation: inkoRegPuls 1\.2s/.test(html) && /@keyframes inkoRegPuls/.test(html), "Admin-Register pulsiert bei Inkognito");
+assert.ok(/programme: '<svg viewBox="0 0 32 32"><g class="werk"[^']*class="griff"[^']*class="rille"/.test(html), "Technik-Symbol: Schlüssel + Schraubendreher mit Griff");
 assert.ok(/title="\$\{lang\}" aria-label="\$\{lang\}"/.test(html), "Register: Name + Zahl als Hinweis und für Vorlese-Programme");
 assert.ok(/\$\{an \? '<svg class="reg-rahmen" aria-hidden="true"><rect><\/rect><\/svg>' : ""\}/.test(html) && /b\.classList\.add\("reg-lauf"\)/.test(html), "Register-Effekte (Rahmen, Ameisenlauf) bleiben");
 assert.ok(/class="schloss"/.test(html) && /"fest_" \+ name/.test(html), "Schloss zum Feststellen fehlt");

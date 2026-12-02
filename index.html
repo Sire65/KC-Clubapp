@@ -304,6 +304,10 @@
   body.inkognito #fuss { background-image: linear-gradient(rgba(241,196,15,.22), rgba(241,196,15,.22)); animation: inkoFussBlink 1.2s ease-in-out infinite; }
   @keyframes inkoFussBlink { 0%, 100% { box-shadow: 0 0 0 4px #f1c40f, 0 0 0 0 rgba(255, 23, 68, 0), 0 8px 24px rgba(0,0,0,.14); } 50% { box-shadow: 0 0 0 4px #d32f2f, 0 0 16px 0 #ff1744, 0 8px 24px rgba(0,0,0,.14); } }
   @media (prefers-reduced-motion: reduce) { body.inkognito #fuss { animation-duration: 2.4s; } }
+  /* 4.1.0 KC-CLUB-INKO-ADMIN-REGISTER (Wunsch Hansi 02.12.2026 „mein Admin-Knopf soll mitpulsieren, wenn ich inkognito bin“): gleicher gelb-roter Rahmen im Takt der Brille */
+  body.inkognito #register button[data-r="admin"] { animation: inkoRegPuls 1.2s ease-in-out infinite; }
+  @keyframes inkoRegPuls { 0%, 100% { box-shadow: 0 0 0 3px #f1c40f, 0 0 0 0 rgba(255, 23, 68, 0); } 50% { box-shadow: 0 0 0 3px #d32f2f, 0 0 14px 0 #ff1744; } }
+  @media (prefers-reduced-motion: reduce) { body.inkognito #register button[data-r="admin"] { animation-duration: 2.4s; } }
   /* KC-CLUB-SPARMODUS (2.30.0): Bewegungen sofort am Ziel statt laufend; 🐢 im Kopf nur, wenn an */
   html.spar *, html.spar *::before, html.spar *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
   .spar-zeichen { display: none; background: none; border: 0; font-size: 1.05rem; padding: 0 4px; cursor: pointer; }
@@ -1876,6 +1880,7 @@
   .register .reg-sym .fig.hinten { fill: #2a6cc0; }
   .register .reg-sym .stahl { fill: #b9c4cf; stroke: #3c4955; stroke-width: 1.1; stroke-linejoin: round; }
   .register .reg-sym .griff { fill: #e8892b; stroke: #6b3508; stroke-width: 1.1; stroke-linejoin: round; }
+  .register .reg-sym .rille { fill: none; stroke: #6b3508; stroke-width: 1; stroke-linecap: round; opacity: .7; } /* 4.1.0: Rillen im Schraubendreher-Griff */
   .register .reg-sym .schild { fill: #3d8fea; stroke: #fff; stroke-width: 1.1; stroke-linejoin: round; }
   .register .reg-sym .haken { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   /* 2.20.0: mit Register „Admin“ vier in einer Reihe (nur beim Admin) */
@@ -7570,7 +7575,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.0.0" data-v="4.0.0"></script>
+<script src="app.js?v=4.1.0" data-v="4.1.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

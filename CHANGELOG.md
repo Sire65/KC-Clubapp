@@ -1,5 +1,11 @@
 # Änderungen
 
+## 4.1.0 – 2026-12-02 – 🔧 Technik-Symbol neu gezeichnet · 🕶️ Admin-Register pulsiert bei Inkognito (KC-CLUB-REGISTER-SYMBOLE, KC-CLUB-INKO-ADMIN-REGISTER) · nur App
+Hansi 02.12.: „Das Werkzeug im Knopf sieht nicht gut aus und mein Admin-Knopf soll mitpulsieren, wenn ich inkognito bin. Check aber mal, ob du das schon gebaut hast – wenn nicht, dann bauen.“ (Geprüft: das Pulsieren gab es noch nicht.)
+- Technik: Maulschlüssel und Schraubendreher (orangefarbener Griff mit Rillen) sauber gekreuzt, statt der unruhigen Zeichnung.
+- Inkognito: das Admin-Register pulsiert mit gelb-rotem Rahmen im Takt der Brille – wie Kopf, Status und Fußzeile; bei „weniger Bewegung“ ruhiger.
+- Tests: `app-vertrag` ergänzt. Rückweg: App 4.0.0.
+
 ## 4.0.0 – 2026-12-02 – 👨‍🍳 Kochjacke im Morgengruß: Samstag und Sonntag rot, sonst weiß (KC-CLUB-DP-JACKE) · App + Server 4.0.0
 Hansi 02.12.: „Es gibt immer Morgenmeldung zum Dienst, und da muss am Samstag und Sonntag hin in den Text: Heute bitte in roter Kochjacke, sofern vorhanden. Nur Samstag und Sonntag. Die anderen Tage in weiß.“
 - Morgengruß (Push/Mail am Diensttag): an Markttagen eine Zeile „👨‍🍳 Heute bitte in roter Kochjacke, sofern vorhanden.“ (Sa/So) bzw. „👨‍🍳 Heute bitte in weißer Kochjacke.“ (Mo–Fr). Aufbau/Nachbereitung und reine Bereitschaft ohne Zeile.
