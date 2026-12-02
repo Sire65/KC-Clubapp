@@ -1,11 +1,31 @@
 # Änderungen
 
-## 3.97.0 – 2026-12-02 – 👨‍🍳 Kochjacke im Morgengruß: Samstag und Sonntag rot, sonst weiß (KC-CLUB-DP-JACKE) · App + Server 3.97.0
+## 4.0.0 – 2026-12-02 – 👨‍🍳 Kochjacke im Morgengruß: Samstag und Sonntag rot, sonst weiß (KC-CLUB-DP-JACKE) · App + Server 4.0.0
 Hansi 02.12.: „Es gibt immer Morgenmeldung zum Dienst, und da muss am Samstag und Sonntag hin in den Text: Heute bitte in roter Kochjacke, sofern vorhanden. Nur Samstag und Sonntag. Die anderen Tage in weiß.“
 - Morgengruß (Push/Mail am Diensttag): an Markttagen eine Zeile „👨‍🍳 Heute bitte in roter Kochjacke, sofern vorhanden.“ (Sa/So) bzw. „👨‍🍳 Heute bitte in weißer Kochjacke.“ (Mo–Fr). Aufbau/Nachbereitung und reine Bereitschaft ohne Zeile.
 - Vorabend-Erinnerung gleich: „👨‍🍳 Morgen bitte in roter Kochjacke, sofern vorhanden.“ bzw. „… in weißer Kochjacke.“
 - Regel geändert: bisher Freitag, Samstag, Sonntag rot – jetzt **nur Samstag und Sonntag** (gilt auch im Dienst-Fenster der App, dort „Samstag und Sonntag rot – die übrigen Tage weiß“).
-- Rückweg: App + Server 3.96.0.
+- Rückweg: App 3.99.0 / Server 3.96.0.
+
+## 3.99.0 – 2026-12-02 – 🗂️ Druckordner reagiert wieder · ＋ Eigene Datei (KC-CLUB-DRUCKORDNER-RUECK-FIX, KC-CLUB-DRUCKORDNER-EIGENE) · nur App
+Fund Hansi 02.12.: „Der reagiert aber nicht und meldet: Da hat was nicht geklappt.“ Dazu: „Noch eine Plus-Taste, damit man selber was zufügen kann.“
+- Ursache: Der Schalter „↩️ Rückseite: Tagesabschluss-Karte“ (nur Admin, sobald Kassen-Codes da sind) sieht aus wie eine Auswahlzeile, hat aber keinen Haken. Beim Aufbau brach die Seite dort ab – alle Knöpfe darunter (Kassen-Karten, Büro-Ordner, „🖨️ Alles drucken“, „💾 Speichern“) blieben ohne Funktion. Jetzt werden nur echte Auswahlzeilen verdrahtet.
+- Neu: „＋ Eigene Datei“ beim Büro-Ordner „Weihnachtsmarkt“. PDF oder Bild wählen – es wird dort abgelegt (Register „2026 › Sonstiges“), erscheint sofort in der Liste und ist 1 × angehakt.
+- Geprüft im Browser mit Testdaten: alte Fassung bricht mit „Cannot set properties of null (setting 'onchange')“ ab (wie im Fehlerprotokoll), neue Fassung: Haken, ＋/−, Rückseiten-Schalter, Alles drucken und ＋ Eigene Datei funktionieren.
+
+## 3.98.0 – 2026-12-02 – 🚗 Startseite: „km für deinen Dienst erfassen?“ (KC-CLUB-IST-KM-KARTE) · nur App
+Hansi 02.12.: „Die km-Frage muss kommen. Frage Christina noch nach den km von heute.“
+- Wer seinen Dienst schon bestätigt hat (auch vor 3.97.0) und noch nicht nach km gefragt wurde, sieht auf der Startseite die Karte „🚗 km für deinen Dienst erfassen?“ – nur für Dienste der letzten 2 Tage, nicht bei „nicht da“.
+- Antippen öffnet 💶 Erstattung mit vorbereiteter Fahrt (Datum, Grund „Fahrt zum Budendienst“); „Nein, danke“ blendet die Karte für diesen Dienst aus.
+- Gleicher Merker wie die Frage nach der Bestätigung (3.97.0) – niemand wird doppelt gefragt.
+- Test: tests/app-vertrag.test.mjs.
+
+## 3.97.0 – 2026-12-02 – 🚗 Nach der Dienstbestätigung: „Willst du auch km erfassen?“ (KC-CLUB-IST-KM) · nur App
+Wunsch Hansi 02.12.: „In die Club-App die Frage mit einbauen mit der Dienstbestätigung: Willst du auch km mit erfassen? Wenn ja, km-Fenster öffnen.“
+- Nach „✅ Ja, stimmt“ oder „Andere Zeiten“ fragt die App einmal je Dienst: „🚗 Willst du auch km für die Fahrt zu diesem Dienst erfassen?“ (nicht bei „nicht da“, nicht für Gäste).
+- „Ja“ öffnet 💶 Erstattung mit einer Fahrt, vorbelegt mit dem Datum des Dienstes und dem Grund „Fahrt zum Budendienst“ – nur noch km eintragen und senden.
+- Die Dienstzeit steht schon im Stundenkonto; das Zeitfeld der Erstattung bleibt auf „Nein“ (nichts doppelt).
+- Test: tests/app-vertrag.test.mjs.
 
 ## 3.96.0 – 2026-12-02 – 📝 Notiz beim Bewerten des Dienstes (KC-CLUB-IST-NOTIZ) · App + Server 3.96.0
 Wunsch Hansi 02.12.: „Beim Bewerten des Tages ein Notizfeld, freiwillig leicht grau gekennzeichnet, damit man selber noch eine kurze Notiz dazu eintragen kann.“

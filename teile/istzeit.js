@@ -130,7 +130,22 @@ async function irAntworten(ergebnis) {
     IRL = r.lage?.aktiv ? r.lage : IRL; irKarteZeichnen();
     melde(ergebnis === "passt" ? "✅ Übernommen – danke!" : ergebnis === "nicht_da" ? "❌ Gemeldet – danke!" : r.status === "zu_bestaetigen" ? "✏️ Gespeichert – der Planer schaut kurz drüber" : "✏️ Gespeichert – danke!");
     IRB.modus = null; IRB.ref = d.ref; irZeichnen(); // beim Dienst bleiben – darunter die freiwilligen Fragen zu Zufriedenheit und Besetzung
+    if (ergebnis !== "nicht_da") irKmFragen(d); // 3.97.0 KC-CLUB-IST-KM
   } catch (e) { meldeFehler(e); }
+}
+// 3.97.0 KC-CLUB-IST-KM (Wunsch Hansi 02.12.2026: „in die Club-App die Frage mit einbauen mit der Dienstbestätigung: Willst du auch km mit erfassen?
+// Wenn ja, km-Fenster öffnen“): nach „Ja, stimmt“ bzw. „Andere Zeiten“ einmal je Dienst fragen (Merker je Gerät). Ja → 💶 Erstattung mit Fahrt
+// vorbelegt (Datum des Dienstes, Grund „Fahrt zum Budendienst“) – nur noch km eintragen. Die Dienstzeit steht schon im Stundenkonto (nicht doppelt melden).
+async function irKmFragen(d) {
+  if (typeof erstattungVorbelegen !== "function" || zugang() === "gast") return;
+  let schon = []; try { schon = JSON.parse(localStorage.getItem("kc_ir_km_gefragt") || "[]"); } catch {}
+  if (!Array.isArray(schon)) schon = []; if (schon.includes(d.ref)) return;
+  try { localStorage.setItem("kc_ir_km_gefragt", JSON.stringify([...schon, d.ref].slice(-40))); } catch {}
+  if (typeof irKarteZeichnen === "function") irKarteZeichnen(); // 3.98.0: km-Karte auf der Startseite gleich wieder weg
+  if (!(await frage("🚗 Willst du auch km für die Fahrt zu diesem Dienst erfassen?", { ja: "🚗 Ja, km erfassen", nein: "Nein, danke" }))) return;
+  fensterZu($("irBlatt"));
+  erstattungVorbelegen({ fahrer: true, datum: String(d.datum || "").slice(0, 10), titel: "Fahrt zum Budendienst" });
+  setTimeout(() => melde("🚗 Fahrt ist vorbereitet – bitte nur die km eintragen und „📨 Antrag senden“ tippen. Die Dienstzeit hast du schon bestätigt."), 900);
 }
 // Wunsch Hansi 08.11.: „Wie warst du heute zufrieden mit deinem Dienst?“ (3 Gesichter) und „Waren die Schichten richtig besetzt?“ – freiwillig, ein Tipp speichert
 const IR_GESICHT = [[1, "😀", "gut"], [2, "🙂", "geht so"], [3, "☹️", "nicht gut"]], IR_BESETZT = [["zu_wenig", "Zu wenig"], ["passt", "Genau richtig"], ["zu_viel", "Zu viele"]];

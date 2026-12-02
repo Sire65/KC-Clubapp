@@ -31,9 +31,7 @@ async function doStart() {
   const f = blattAuf("doBlatt", `<h3 style="margin-top:0">🗂️ Druckordner</h3><div id="doInhalt"><p class="hinweis">⏳ Aktuelle Preise, Etiketten und Ordner werden geholt …</p></div>`);
   try {
     await peLaden(); KPL.artikel = PE.artikel.filter((a) => !a.spezial); KPL.quelle = PE.quelle; KPL.stand = PE.stand;
-    let r = null; try { r = await api("archiv_liste", {}, { warten: true }); } catch { /* ohne Archiv geht der Rest */ }
-    const ordner = (r?.ordner || []).filter((o) => /weihnachtsmarkt/i.test(o.titel || "")), oids = new Set(ordner.map((o) => o.id));
-    DO.archiv = (r?.dokumente || []).filter((d) => oids.has(d.ordner_id) && d.status === "ok" && d.datei && (istPdf(d.name, d.mime) || /^image\//.test(d.mime || ""))).slice(0, 40);
+    await doArchivLaden();
     DO.kassen = []; if (ICH?.admin) try { await qrLaden(); DO.kassen = (await api("admin_qr_kassen", {}, { warten: true })).kassen || []; } catch { /* Kassen-Codes nur, wenn der Mini-PC sie gemeldet hat */ }
     let liste = null; try { liste = await api("schild_liste", {}, { warten: true }); } catch {}
     const gesp = (liste?.schilder || []).find((x) => x?.daten?.vorlage === "druckpaket" && /^Druckvorlagen/i.test(x.titel || "") && (x.daten.paket || []).some((t) => t.typ === "live"));
@@ -43,6 +41,43 @@ async function doStart() {
   } catch (e) { $("doBlatt")?.remove(); return meldeFehler(e); }
   if (!$("doInhalt")) return;
   doZeigen(f);
+}
+
+// Büro-Ordner „Weihnachtsmarkt“: nur PDFs und Bilder (die lassen sich als Seiten drucken)
+async function doArchivLaden() {
+  let r = null; try { r = await api("archiv_liste", {}, { warten: true }); } catch { /* ohne Archiv geht der Rest */ }
+  const ordner = (r?.ordner || []).filter((o) => /weihnachtsmarkt/i.test(o.titel || "")), oids = new Set(ordner.map((o) => o.id));
+  DO.wmOrdner = ordner.find((o) => o.kennung === "weihnachtsmarkt") || ordner[0] || null;
+  DO.archiv = (r?.dokumente || []).filter((d) => oids.has(d.ordner_id) && d.status === "ok" && d.datei && (istPdf(d.name, d.mime) || /^image\//.test(d.mime || ""))).slice(0, 40);
+}
+// KC-CLUB-DRUCKORDNER-EIGENE (02.12.2026, Wunsch Hansi „noch eine Plus-Taste dazu, damit man selber was zufügen kann“): ＋ Eigene Datei –
+// PDF oder Bild direkt aus dem Druckordner in den Büro-Ordner „Weihnachtsmarkt“ legen (Register „<Jahr> › Sonstiges“), danach steht sie
+// in der Liste und ist gleich 1 × angehakt. Kein neuer Serverweg: archiv_hochladen prüft Rechte, Größe und Dateityp wie überall.
+const DO_EIGENE_TYP = (f) => istPdf(f.name, f.type) || /^image\/(jpeg|png|webp)$/.test(f.type || "");
+function doEigenesRegister(o) {
+  const reg = o?.register || [], j = String(new Date().getFullYear());
+  return reg.find((r) => r.startsWith(j) && /Sonstiges/.test(r)) || reg.find((r) => /Sonstiges/.test(r)) || reg[0] || "";
+}
+async function doEigeneDateien(dateien, f) {
+  const liste = [...(dateien || [])]; if (!liste.length) return;
+  if (!DO.wmOrdner) return melde("Der Büro-Ordner „Weihnachtsmarkt“ fehlt – bitte zuerst im Büro anlegen.", true);
+  const passt = liste.filter(DO_EIGENE_TYP), falsch = liste.length - passt.length;
+  if (!passt.length) return melde("Bitte ein PDF oder ein Bild (JPG, PNG, WEBP) wählen – nur das lässt sich hier drucken.", true);
+  const vorher = new Set(DO.archiv.map((d) => d.datei)), register = doEigenesRegister(DO.wmOrdner);
+  let n = 0;
+  try {
+    for (const d of passt) {
+      melde(`⏳ ${d.name} wird abgelegt …`);
+      await api("archiv_hochladen", { ordner_id: DO.wmOrdner.id, register, titel: String(d.name || "Druckvorlage").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 120) || "Druckvorlage",
+        datum: heuteIso(), stichworte: "Druckordner, Drucken", name: d.name, mime: d.type || (istPdf(d.name) ? "application/pdf" : ""), daten: base64(await d.arrayBuffer()) }, { warten: true });
+      n++;
+    }
+  } catch (e) { meldeFehler(e); }
+  try { AR.daten = null; } catch {}
+  await doArchivLaden();
+  for (const d of DO.archiv) if (!vorher.has(d.datei)) doSet("archiv", d.datei, 1, d.titel || d.name);
+  if ($("doInhalt")) doZeigen(f);
+  if (n) melde(`✅ ${n === 1 ? "Datei liegt" : n + " Dateien liegen"} im Ordner „Weihnachtsmarkt“ und ${n === 1 ? "ist" : "sind"} angehakt${falsch ? ` (${falsch} übersprungen: kein PDF/Bild)` : ""}.`);
 }
 
 function doZeile(typ, ref, sym, titel, unter, extra = "", gr = "") {
@@ -70,7 +105,8 @@ function doZeigen(f) {
         + DO.kassen.map((k) => doZeile("karte", doKasseRef(k), "🧾", k.kasse, `${k.stand || ""} · je Blatt: oben groß, unten Scheckkarte${DO.rueckseite ? " · Rückseite Abschluss-Karte" : ""}`)).join("")
         : '<p class="hinweis">Noch keine Kassen-Codes da. Sie kommen vom Mini-PC am Stand, sobald dort „KC Kasse starten“ läuft und er Internet hat.</p>') : ""}
     ${grp("📁 Aus dem Büro-Ordner „Weihnachtsmarkt“", DO.archiv.length ? DO.archiv.map((d) => doZeile("archiv", d.datei, arDateiSym(d.mime), d.titel || d.name, d.datum ? wann(d.datum) : "")).join("")
-      : `<p class="hinweis">Im Büro-Ordner „Weihnachtsmarkt“ liegt noch nichts. Dateien dort ablegen (📥 Einlesen), dann erscheinen sie hier.</p>`)}
+      : `<p class="hinweis">Im Büro-Ordner „Weihnachtsmarkt“ liegt noch nichts. Mit „＋ Eigene Datei“ ein PDF oder Bild hinzufügen.</p>`,
+      `<span class="do-alle"><button type="button" class="knopf klein haupt" id="doEigene">＋ Eigene Datei</button><input type="file" id="doEigeneDatei" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp" multiple hidden></span>`)}
     <div class="do-fuss"><b id="doSumme"></b>
       <div class="knoepfe"><button class="knopf haupt" id="doDruck">🖨️ Alles drucken</button><button class="knopf" id="doSpeichern">💾 Speichern</button><button class="knopf" data-zu="1">Schließen</button></div></div>
     <style>#doBlatt .do-grp{margin:12px 0}#doBlatt .do-gk{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:2px solid #c9a227;margin-bottom:4px}
@@ -80,7 +116,9 @@ function doZeigen(f) {
       #doBlatt .do-fuss{position:sticky;bottom:0;background:var(--karte,#fff);padding:8px 0;border-top:2px solid #741521}</style>`;
   const summe = () => { let teile = 0, aus = 0; for (const x of DO.auswahl.values()) if (x.n > 0) { teile++; aus += x.n; } $("doSumme").textContent = `🖨️ ${teile} ${teile === 1 ? "Teil" : "Teile"} gewählt · ${aus} ${aus === 1 ? "Ausdruck/Stück" : "Ausdrucke/Stück"}`; };
   const zeile = (z) => { const x = doGet(z.dataset.typ, z.dataset.ref); z.classList.toggle("an", x.n > 0); z.querySelector("[data-do=haken]").checked = x.n > 0; z.querySelector(".do-n b").textContent = x.n; summe(); };
-  f.querySelectorAll(".do-z").forEach((z) => {
+  // 02.12.2026 KC-CLUB-DRUCKORDNER-RUECK-FIX: nur echte Auswahlzeilen (mit data-typ) – der Schalter „↩️ Rückseite“ hat dieselbe Optik (.do-z), aber
+  // keinen Haken/kein ＋− → querySelector(...) war null, doZeigen brach ab und alle Knöpfe darunter (Kassen, Archiv, „Alles drucken“) blieben tot.
+  f.querySelectorAll(".do-z[data-typ]").forEach((z) => {
     const { typ, ref, titel } = z.dataset;
     z.querySelector("[data-do=haken]").onchange = (e) => { doSet(typ, ref, e.target.checked ? Math.max(1, doGet(typ, ref).n) : 0, titel); zeile(z); };
     z.querySelector("[data-do='+']").onclick = () => { doSet(typ, ref, doGet(typ, ref).n + 1, titel); zeile(z); };
@@ -89,6 +127,7 @@ function doZeigen(f) {
   f.querySelectorAll("[data-alle]").forEach((b) => (b.onclick = () => f.querySelectorAll(`.do-z[data-typ="${b.dataset.alle}"]${b.dataset.gr ? `[data-gr="${b.dataset.gr}"]` : ""}`).forEach((z) => { doSet(z.dataset.typ, z.dataset.ref, Number(b.dataset.wert), z.dataset.titel); zeile(z); })));
   f.querySelectorAll("[data-format]").forEach((b) => (b.onclick = () => { DO[b.dataset.feld] = Number(b.dataset.format); f.querySelectorAll(`[data-feld="${b.dataset.feld}"]`).forEach((x) => x.classList.toggle("an", x === b)); }));
   const rueck = $("doRueck"); if (rueck) rueck.onchange = (e) => { DO.rueckseite = e.target.checked; doZeigen(f); };
+  const eigene = $("doEigeneDatei"); if (eigene) { $("doEigene").onclick = () => eigene.click(); eigene.onchange = (e) => { const l = [...(e.target.files || [])]; e.target.value = ""; einmal($("doEigene"), () => doEigeneDateien(l, f)); }; }
   f.querySelector("[data-zu]").onclick = () => $("doBlatt")?.remove();
   $("doDruck").onclick = (e) => doDrucken(e.currentTarget);
   $("doSpeichern").onclick = (e) => doSpeichern(e.currentTarget);

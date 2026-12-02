@@ -5928,7 +5928,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/const srv = Number\(j\?\.srvMs\) \|\| Number\(r\.headers\?\.get\?\.\("x-club-ms"\)\);.{0,200}schneckeMessen\(Math\.max\(0, performance\.now\(\) - t0 - \(Number\.isFinite\(srv\) && srv > 0 \? srv : 0\)\)\);/.test(html), "Schnecke misst nur die Netzzeit (Serverrechenzeit abgezogen)");
   assert.ok(/const pSchulungZahl = ich\.admin \? schulungStand\(ich, null\)/.test(server) && /(\(kz as any\)\.schulung = await pSchulungZahl;|const sw = await pSchulungZahl;)/.test(server), "Schulungszahl parallel zu den Kachelzahlen");
   assert.ok(/for \(const x of \[pProtFehlt, pNachfrage, pBald\]\) x\.catch\(\(\) => \{\}\);/.test(server) && /\.\.\.\(await pProtFehlt\)/.test(server) && /const bald = \(await pBald\)\.filter\(/.test(server), "Schulungsstand liest parallel, ohne unbehandelte Fehler");
-  assert.ok((/const SERVER_VERSION = "2\.(301|312|319|321|323|341|342|350|351|352|362|363|365|368|369|372|382|384|385|387|388|389|390|391|397|403|412|414|418|419|420|422|423|424|425|426|431|432|433|440|442|443|447|448|449|452|453|456|458|461|462|463|464|475|477|478|480|481|482|483|484|485|486|489|490|491|492|493|494|495|496|499|501|502|503|504|506|507|508|509|510|511|512|517|519|520|521|527|529|531|535|536|537|538|539|540|541|549|550|551|554|555|556|563|564|565|567|568|569|576|578|579|581|582|583|584|590|593|597|598|599|600|601|602|603|604|606|607|608|609|614|625|626|629|630|634|635|639|640|641|642|644|646|647|649|654|663|664|665|666|667|668|669|672|673|674|675|676|677|683|685|687|688|689|690|692|693|694|695|696|699|709|710|712|721|722|723|724|726|728|729|730|731|736|738|739|740|741|743|754|755|760|761|762|763|764|765|766|772|773|774|775|776|781|783|784|785|786|789|790|792|795|796|799|800|802|804|806|809|810|813|814|817|818|822|824|829|830|833|834|835|839|840|841|842|843|844|845|846|850|851|857|859|862|863|865|869|870|871|872|878|885|886|887|893|897|899|900|901|902|903|907|909|912|921|934|935|936|938|939|942|943|944|946|947|950|953|954|955|956|957|962|964|966|967|966|968|969|970|971|972|973|974|975|977|978|980|981|982|983|984|985|986|987|988|989|990|991|993|994|995|997|998|999)\.0"/.test(server) || /const SERVER_VERSION = "3\.\d+\.0"/.test(server)), "Serverversion erhöht");
+  assert.ok((/const SERVER_VERSION = "2\.(301|312|319|321|323|341|342|350|351|352|362|363|365|368|369|372|382|384|385|387|388|389|390|391|397|403|412|414|418|419|420|422|423|424|425|426|431|432|433|440|442|443|447|448|449|452|453|456|458|461|462|463|464|475|477|478|480|481|482|483|484|485|486|489|490|491|492|493|494|495|496|499|501|502|503|504|506|507|508|509|510|511|512|517|519|520|521|527|529|531|535|536|537|538|539|540|541|549|550|551|554|555|556|563|564|565|567|568|569|576|578|579|581|582|583|584|590|593|597|598|599|600|601|602|603|604|606|607|608|609|614|625|626|629|630|634|635|639|640|641|642|644|646|647|649|654|663|664|665|666|667|668|669|672|673|674|675|676|677|683|685|687|688|689|690|692|693|694|695|696|699|709|710|712|721|722|723|724|726|728|729|730|731|736|738|739|740|741|743|754|755|760|761|762|763|764|765|766|772|773|774|775|776|781|783|784|785|786|789|790|792|795|796|799|800|802|804|806|809|810|813|814|817|818|822|824|829|830|833|834|835|839|840|841|842|843|844|845|846|850|851|857|859|862|863|865|869|870|871|872|878|885|886|887|893|897|899|900|901|902|903|907|909|912|921|934|935|936|938|939|942|943|944|946|947|950|953|954|955|956|957|962|964|966|967|966|968|969|970|971|972|973|974|975|977|978|980|981|982|983|984|985|986|987|988|989|990|991|993|994|995|997|998|999)\.0"/.test(server) || /const SERVER_VERSION = "[34]\.\d+\.0"/.test(server)), "Serverversion erhöht");
 }
 
 // 2.302.0 KC-CLUB-BUEHNE-MUSIK (Wunsch Hansi „auf der Bühne nur Musik anhören – mehr verschiedene Stücke, auch Reggae“)
@@ -12672,6 +12672,23 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/a4 = new Date\(y, 11, 24 - hl\.getDay\(\)\)/.test(html) && /if \(tag < a1 \|\| tag > hl\) return 0;/.test(html), "4. Advent = Sonntag vor dem 25.12., 1.–4. Advent bis Heiligabend");
   assert.ok(/const agAn = \(\) => einst\("adventgesteck", true\);/.test(html) && /id="setAdventGesteck" onchange="einstellung\('adventgesteck', this\.checked\)/.test(ix), "unter ⚙️ ein/aus");
   assert.ok(/\.ag-gesteck \{ position: absolute;[^}]*pointer-events: none;/.test(ix) && /prefers-reduced-motion: reduce\) \{ \.ag-flamme \{ animation: none; \} \}/.test(ix), "blockiert nichts; ruhige Flammen bei „weniger Bewegung“");
+}
+// 3.98.0 KC-CLUB-IST-KM-KARTE (Hansi 02.12.2026: „die km-Frage muss kommen – frage Christina noch nach den km von heute“)
+{
+  assert.ok(/if \(!offen\.length\) \{ const k = irKmOffen\(\); el\.innerHTML = k \? irKmKarte\(k\) : ""; return; \}/.test(html), "Startseite: km-Karte, wenn kein Dienst mehr offen ist");
+  assert.ok(/d\.antwort && d\.antwort\.ergebnis !== "nicht_da" && String\(d\.datum \|\| ""\) >= ab && !schon\.includes\(d\.ref\)/.test(html), "nur bestätigte Dienste der letzten 2 Tage, je Dienst einmal");
+  assert.ok(/const IR_KM_MERKER = "kc_ir_km_gefragt";/.test(html) && /"kc_ir_km_gefragt"/.test(lies("teile/istzeit.js")), "gleicher Merker wie die Frage nach der Bestätigung");
+  assert.ok(/if \(!schon\) return null;/.test(html), "ohne Gerätespeicher keine Dauer-Karte");
+  assert.ok(/onclick="irKmKarteMerken\('\$\{esc\(d\.ref\)\}'\);irKarteZeichnen\(\)">Nein, danke<\/button>/.test(html), "„Nein, danke“ blendet die Karte für diesen Dienst aus");
+}
+// 3.97.0 KC-CLUB-IST-KM (Wunsch Hansi 02.12.2026: nach der Dienstbestätigung „Willst du auch km mit erfassen?“ – Ja öffnet das km-Fenster)
+{
+  const ir = lies("teile/istzeit.js");
+  assert.ok(/if \(ergebnis !== "nicht_da"\) irKmFragen\(d\);/.test(ir), "Frage nur nach „passt“/„andere Zeiten“, nicht bei „nicht da“");
+  assert.ok(/schon\.includes\(d\.ref\)\) return;/.test(ir) && /"kc_ir_km_gefragt"/.test(ir), "je Dienst nur einmal fragen");
+  assert.ok(/erstattungVorbelegen\(\{ fahrer: true, datum: String\(d\.datum \|\| ""\)\.slice\(0, 10\), titel: "Fahrt zum Budendienst" \}\)/.test(ir), "Ja → Erstattung mit Fahrt, Datum und Grund vorbelegt");
+  assert.ok(/zugang\(\) === "gast"\) return;/.test(ir), "Gäste werden nicht gefragt");
+  assert.ok(/"Fahrt zum Budendienst"/.test(lies("supabase/functions/kc-club/index.ts")), "Grund gibt es in der Grundliste");
 }
 // 3.96.0 KC-CLUB-IST-NOTIZ (Wunsch Hansi 02.12.2026: Notizfeld beim Bewerten des Dienstes, freiwillig, leicht grau)
 {

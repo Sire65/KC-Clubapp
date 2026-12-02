@@ -1,5 +1,5 @@
 {
-  "version": "3.97.0",
+  "version": "4.0.0",
   "datum": "2026-12-02",
   "stufe": "RC",
   "mindest": "2.977.0",
@@ -7,6 +7,27 @@
     "Kleine Systemanpassung"
   ],
   "verlauf": [
+    {
+      "version": "4.0.0",
+      "datum": "2026-12-02",
+      "neu": [
+        "Kleine Systemanpassung"
+      ]
+    },
+    {
+      "version": "3.99.0",
+      "datum": "2026-12-02",
+      "neu": [
+        "Kleine Systemanpassung"
+      ]
+    },
+    {
+      "version": "3.98.0",
+      "datum": "2026-12-02",
+      "neu": [
+        "Kleine Systemanpassung"
+      ]
+    },
     {
       "version": "3.97.0",
       "datum": "2026-12-02",
@@ -261,27 +282,6 @@
     },
     {
       "version": "3.61.0",
-      "datum": "2026-11-28",
-      "neu": [
-        "Kleine Systemanpassung"
-      ]
-    },
-    {
-      "version": "3.60.0",
-      "datum": "2026-11-28",
-      "neu": [
-        "Kleine Systemanpassung"
-      ]
-    },
-    {
-      "version": "3.59.0",
-      "datum": "2026-11-28",
-      "neu": [
-        "Kleine Systemanpassung"
-      ]
-    },
-    {
-      "version": "3.58.0",
       "datum": "2026-11-28",
       "neu": [
         "Kleine Systemanpassung"
