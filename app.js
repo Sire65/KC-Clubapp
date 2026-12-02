@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.94.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.95.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -8256,6 +8256,13 @@ async function erstattungHinzu() {
   const geaendert = Number.isInteger(ERS.aendern) && ERS.pos[ERS.aendern];
   if (geaendert) ERS.pos[ERS.aendern] = p; else ERS.pos.push(p);
   ERS.aendern = null; erstattungArt(ERS.art); erstattungZeigen(); ersEntwurfMerken(); melde(geaendert ? "💾 Position geändert" : "➕ Position hinzugefügt");
+  return true; // 3.95.0 KC-CLUB-ERSTATTUNG-DIREKT-SENDEN: erstattungSenden weiß so, ob die Übernahme geklappt hat
+}
+// 3.95.0 KC-CLUB-ERSTATTUNG-DIREKT-SENDEN (Fund Hansi 02.12.2026: „Christina wollte km und Stunden melden, unten die Taste war aber ausgegraut“):
+// „Antrag senden“ war grau, bis „＋ Position hinzufügen“ getippt war – wer nur die Felder ausfüllte, kam nicht weiter. Jetzt ist der Knopf nie grau:
+// Ausgefülltes oben (km bzw. Betrag) wird beim Senden als Position übernommen (mit denselben Prüfungen), ohne Angaben kommt ein klarer Hinweis.
+function ersFormAngefangen() {
+  return ERS.art === "fahrt" ? zahlDe($("ersKm")?.value) > 0 : !!ERS.art && zahlDe($("ersBetrag")?.value) > 0;
 }
 // ---------- 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF (Hansi 28.11. nach Stevens Frage „kann ich das speichern und später darauf zugreifen?“ – „so, dass man
 // das jederzeit wieder aufrufen kann und was ändern oder löschen usw.“): der angefangene Antrag wird bei jeder Änderung von selbst gemerkt –
@@ -8369,7 +8376,7 @@ function erstattungZeigen() {
       <td style="text-align:right;font-weight:800;white-space:nowrap${ersZaehlt(x) ? "" : ";opacity:.55;text-decoration:line-through"}">${eur(x.betrag)}</td><td style="width:70px;white-space:nowrap"><button aria-label="Ändern" class="weg" onclick="ersPosAendern(${i})">✏️</button><button aria-label="Löschen" class="weg" onclick="ersPosWeg(${i})">🗑️</button></td></tr>`).join("")}
       <tr><td></td><td><b>Summe</b></td><td style="text-align:right;font-weight:900;font-size:1.1rem;white-space:nowrap">${eur(summe)}</td><td></td></tr>${vorschuss > 0 ? `<tr><td></td><td>abzüglich Vorschuss → ${summe - vorschuss >= 0 ? "Auszahlung" : "Rückzahlung an den Club"}</td><td style="text-align:right;font-weight:800;white-space:nowrap">${eur(Math.abs(summe - vorschuss))}</td><td></td></tr>` : ""}</table>`
     : '<p class="hinweis" style="margin:0">Noch keine Position – oben ausfüllen und „＋ Position hinzufügen“ tippen.</p>';
-  $("ersSendenKnopf").disabled = !ERS.pos.length;
+  $("ersSendenKnopf").disabled = false; // 3.95.0 KC-CLUB-ERSTATTUNG-DIREKT-SENDEN: nie grau – erstattungSenden übernimmt Ausgefülltes oder erklärt, was fehlt
   // 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF: Entwurf-Zeile unter der Liste, Knopf „Änderung übernehmen“ beim Ändern
   if (!$("ersEntwurfZeile")) $("ersListe")?.insertAdjacentHTML("afterend", '<p class="hinweis" id="ersEntwurfZeile" style="margin:8px 0 0"></p>');
   ersEntwurfZeile();
@@ -8383,7 +8390,11 @@ function erstattungZeigen() {
 }
 function erstattungAuszahlung(a, merken) { ERS.auszahlung = a; document.querySelectorAll("#ersAuszahlung button").forEach((b) => b.classList.toggle("an", b.dataset.a === a)); if (merken) ersEntwurfMerken(); }
 async function erstattungSenden() {
-  if (!ERS.pos.length) return;
+  if (ersFormAngefangen() && !Number.isInteger(ERS.aendern)) { // 3.95.0 KC-CLUB-ERSTATTUNG-DIREKT-SENDEN
+    const mit = !ERS.pos.length || await frage("Oben steht noch eine Angabe, die nicht in der Liste ist. Mit in den Antrag nehmen?", { ja: "Ja, mitnehmen", nein: "Nein, ohne" });
+    if (mit && !(await erstattungHinzu())) return;
+  }
+  if (!ERS.pos.length) return melde("Bitte zuerst oben ausfüllen – bei einer Fahrt Datum, Kilometer und Grund, sonst den Betrag. Dann hier auf „📨 Antrag senden“ tippen.", true);
   const summe = ERS.pos.filter(ersZaehlt).reduce((a, x) => a + x.betrag, 0);
   const std = ERS.pos.filter((x) => x.stunden).reduce((n, x) => n + ersStd(x.stunden), 0); // KICC-F-112
   if (!(await frage(`Erstattung über ${eur(summe)} beantragen?${std ? `\n\n⏱️ ${ersStdText(std)} Std. kommen sofort auf dein Stundenkonto.` : ""}\n\nDer Antrag geht per Mail an Kassenwart und Clubsprecher. Du bekommst eine Kopie.`))) return;

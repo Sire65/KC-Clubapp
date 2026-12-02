@@ -12673,6 +12673,15 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/const agAn = \(\) => einst\("adventgesteck", true\);/.test(html) && /id="setAdventGesteck" onchange="einstellung\('adventgesteck', this\.checked\)/.test(ix), "unter ⚙️ ein/aus");
   assert.ok(/\.ag-gesteck \{ position: absolute;[^}]*pointer-events: none;/.test(ix) && /prefers-reduced-motion: reduce\) \{ \.ag-flamme \{ animation: none; \} \}/.test(ix), "blockiert nichts; ruhige Flammen bei „weniger Bewegung“");
 }
+// 3.95.0 KC-CLUB-ERSTATTUNG-DIREKT-SENDEN (Fund Hansi 02.12.2026: „Christina wollte km und Stunden melden, unten die Taste war aber ausgegraut“)
+{
+  const ix = lies("index.html");
+  assert.ok(/id="ersSendenKnopf" onclick="erstattungSenden\(\)">/.test(ix) && !/id="ersSendenKnopf"[^>]*disabled/.test(ix), "Antrag-senden-Knopf ist von Anfang an nicht grau");
+  assert.ok(/\$\("ersSendenKnopf"\)\.disabled = false;/.test(html) && !/\$\("ersSendenKnopf"\)\.disabled = !ERS\.pos\.length/.test(html), "Knopf wird auch ohne Position nicht grau");
+  assert.ok(/function ersFormAngefangen\(\)/.test(html) && /if \(mit && !\(await erstattungHinzu\(\)\)\) return;/.test(html), "Ausgefülltes oben wird beim Senden als Position übernommen (mit denselben Prüfungen)");
+  assert.ok(/if \(!ERS\.pos\.length\) return melde\("Bitte zuerst oben ausfüllen/.test(html), "ohne Angaben ein klarer Hinweis statt grauer Knopf");
+  assert.ok(/melde\(geaendert \? "💾 Position geändert" : "➕ Position hinzugefügt"\);\n  return true;/.test(html), "erstattungHinzu meldet Erfolg zurück");
+}
 // 3.66.0 KC-CLUB-KERZE-FLACKERN (Hansi „muss flackern wie eine echte Kerze“)
 {
   const ix = lies("index.html");

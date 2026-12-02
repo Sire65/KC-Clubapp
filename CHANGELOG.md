@@ -1,5 +1,13 @@
 # Änderungen
 
+## 3.95.0 – 2026-12-02 – 📨 Erstattung: „Antrag senden“ nie mehr grau (KC-CLUB-ERSTATTUNG-DIREKT-SENDEN) · nur App
+Fund Hansi 02.12.: „Christina wollte heute km und Stunden melden, unten die Taste war aber ausgegraut.“
+- Ursache: „📨 Antrag senden“ war grau, bis man „＋ Position hinzufügen“ getippt hatte. Wer nur km (und Zeit) eintrug, kam nicht weiter.
+- Jetzt ist der Knopf nie grau. Beim Senden wird das oben Ausgefüllte automatisch als Position übernommen – mit denselben Prüfungen (Datum, km, Grund, Zeit).
+- Steht schon etwas in der Liste und oben noch eine neue Angabe, fragt die App „Mit in den Antrag nehmen?“.
+- Ist nichts ausgefüllt, kommt ein klarer Hinweis, was fehlt.
+- Test: tests/app-vertrag.test.mjs. Nur App, kein Server.
+
 ## 3.94.0 – 2026-12-02 – ↩️ Zurück verlässt die App nicht mehr (KC-CLUB-FENSTER-VERLAUF) · nur App
 Hansi 02.12.: „An vielen Stellen kann man die App einfach verlassen bzw. sie schließt sich von allein, danach muss sie neu gestartet werden.“ – Rückfrage: passiert beim Zurück-Knopf/Wischen, Stelle „weiß ich nicht genau“ (überall).
 - Ursache: Fenster (Blätter, Rückfragen, Menüs – über 300 Stellen) hatten keinen eigenen Verlaufseintrag. „Zurück“ nahm den Eintrag der Ansicht darunter weg und legte ihn ohne Antippen neu an. Android/Chrome überspringt solche Einträge beim nächsten „Zurück“ – auf der Startseite war so der Schutz-Eintrag übersprungen und die App ohne den Hinweis „Zum Beenden nochmal auf Zurück tippen“ weg; in anderen Ansichten sprang „Zurück“ zwei Schritte.

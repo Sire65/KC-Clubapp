@@ -6737,7 +6737,7 @@
       <div class="umschalter" id="ersAuszahlung" data-zyklus="Auszahlung" style="margin:0"><button data-a="ueberweisung" class="an" onclick="erstattungAuszahlung('ueberweisung', true)">🏦 Überweisung</button><button data-a="bar" onclick="erstattungAuszahlung('bar', true)">💶 Bar</button></div>
       <label class="feld">Vorschuss vom Club erhalten? (€, freiwillig)<input id="ersVorschuss" inputmode="decimal" placeholder="z. B. 50" oninput="erstattungZeigen();ersEntwurfMerken()"></label>
       <label class="feld">Bemerkung (freiwillig)<textarea id="ersBemerkung" rows="2" maxlength="1000" placeholder="z. B. Kontodaten hat der Kassenwart" oninput="ersEntwurfMerken()"></textarea></label>
-      <button class="knopf haupt" id="ersSendenKnopf" onclick="erstattungSenden()" disabled>📨 Antrag senden</button>
+      <button class="knopf haupt" id="ersSendenKnopf" onclick="erstattungSenden()">📨 Antrag senden</button>
       <p class="hinweis" style="margin:0">Geht per Mail an <b>Kassenwart</b> und <b>Clubsprecher</b>. Du bekommst eine Kopie.</p></div>
     <div class="karte"><b>📋 Meine Anträge</b><div id="ersMeine" style="margin-top:6px"><p class="hinweis">Wird geladen …</p></div></div>
   </section>
@@ -7568,7 +7568,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.94.0" data-v="3.94.0"></script>
+<script src="app.js?v=3.95.0" data-v="3.95.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
