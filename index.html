@@ -3786,7 +3786,9 @@
   .rc-fortschritt > div { position: absolute; inset: 0 auto 0 0; background: #2e7d4f; transition: width .3s; }
   .rc-fortschritt > span { position: relative; display: block; text-align: center; line-height: 26px; font-weight: 700; color: #222; font-size: .9rem; }
   /* KC-CLUB-DIENST-GRUSS (2.224.0) */
-  .dg-zeit { padding: 6px 10px; margin: 4px 0; border-radius: 10px; background: var(--flaeche2, #f3e9dc); }
+  /* KC-CLUB-DIENST-GRUSS-KONTRAST (02.12.2026, Hansi: Schichtzeile hell auf Creme kaum lesbar): --flaeche2 gibt es nicht, die Schrift erbte
+     im dunklen Design Hellgrau → feste dunkle Schrift wie .dg-wetter (#13293d auf #f3e9dc ≈ 12:1, WCAG AA ≥ 4,5:1) */
+  .dg-zeit { padding: 6px 10px; margin: 4px 0; border-radius: 10px; background: #f3e9dc; color: #13293d; }
   .dg-jacke { display: flex; gap: 12px; align-items: center; margin: 10px 0; padding: 10px; border: 2px solid #741521; border-radius: 12px; font-size: 1.05rem; }
   .dg-farbe { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #555; }
   .dg-wetter { margin: 8px 0 0; padding: 10px; border-radius: 12px; background: #e8f1fb; color: #13293d; } .dg-wetter > div { margin-top: 4px; }
