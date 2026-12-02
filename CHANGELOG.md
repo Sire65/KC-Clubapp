@@ -6,6 +6,7 @@ Hansi 01.12.: „Ja am Vorabend. Freundliche Erinnerung schreiben und einen ange
 - Text: „Hallo Ruth, eine kleine Erinnerung: Morgen, Mittwoch, 02.12., hast du Dienst von 11:00 – 14:00 Uhr in der Weihnachtsmarkthütte. … Wir wünschen dir schon jetzt einen angenehmen Dienst – schön, dass du dabei bist! Liebe Grüße, Köcheclub Werne“.
 - Je Person und Tag genau einmal (Merker `kc_club_dienst_erinnerung` wie bisher).
 - 🎄 **Verpasste Türchen nachholen (KC-CLUB-ADVENT-NACHHOLEN):** Hansi 01.12.: „Sehen die morgen, dass sie 2 Türchen aufmachen dürfen?“ – am 01.12. hatten 4 von 7 den Kalender nicht geöffnet. Das Begrüßungsfenster sagt jetzt z. B. „Heute wartet Türchen 2 auf dich. Und Türchen 1 hast du noch nicht geöffnet – das darfst du nachholen! 🎁“ (kommt auch, wenn das heutige schon offen ist, aber ein älteres noch zu), ebenso der Hinweis oben im Kalender; verpasste Türchen haben im Raster einen goldenen Rahmen. „Geöffnet“ zählt wie bisher je Gerät.
+- Bündel (KC-EINSPIELEN-EINE-VERSION) – dazu aus einer anderen Sitzung: 🕐 Dienst-Gruß: Schichtzeile im dunklen Design lesbar (KC-CLUB-DIENST-GRUSS-KONTRAST) · 📅 ganztägige Veranstaltung von heute wieder änderbar (KC-CLUB-TERMIN-HEUTE-AENDERN, Fund Hansi 02.12.).
 - Rückweg: App 3.90.0 / Server 3.89.0.
 
 ## 3.90.0 – 2026-12-01 – 🔒 Rückseite der Kassen-Karten: Tagesabschluss-Karte (KC-CLUB-ABSCHLUSS-RUECKSEITE) · nur App
