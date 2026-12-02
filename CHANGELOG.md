@@ -1,5 +1,12 @@
 # Änderungen
 
+## 4.0.0 – 2026-12-02 – 👨‍🍳 Kochjacke im Morgengruß: Samstag und Sonntag rot, sonst weiß (KC-CLUB-DP-JACKE) · App + Server 4.0.0
+Hansi 02.12.: „Es gibt immer Morgenmeldung zum Dienst, und da muss am Samstag und Sonntag hin in den Text: Heute bitte in roter Kochjacke, sofern vorhanden. Nur Samstag und Sonntag. Die anderen Tage in weiß.“
+- Morgengruß (Push/Mail am Diensttag): an Markttagen eine Zeile „👨‍🍳 Heute bitte in roter Kochjacke, sofern vorhanden.“ (Sa/So) bzw. „👨‍🍳 Heute bitte in weißer Kochjacke.“ (Mo–Fr). Aufbau/Nachbereitung und reine Bereitschaft ohne Zeile.
+- Vorabend-Erinnerung gleich: „👨‍🍳 Morgen bitte in roter Kochjacke, sofern vorhanden.“ bzw. „… in weißer Kochjacke.“
+- Regel geändert: bisher Freitag, Samstag, Sonntag rot – jetzt **nur Samstag und Sonntag** (gilt auch im Dienst-Fenster der App, dort „Samstag und Sonntag rot – die übrigen Tage weiß“).
+- Rückweg: App 3.99.0 / Server 3.96.0.
+
 ## 3.99.0 – 2026-12-02 – 🗂️ Druckordner reagiert wieder · ＋ Eigene Datei (KC-CLUB-DRUCKORDNER-RUECK-FIX, KC-CLUB-DRUCKORDNER-EIGENE) · nur App
 Fund Hansi 02.12.: „Der reagiert aber nicht und meldet: Da hat was nicht geklappt.“ Dazu: „Noch eine Plus-Taste, damit man selber was zufügen kann.“
 - Ursache: Der Schalter „↩️ Rückseite: Tagesabschluss-Karte“ (nur Admin, sobald Kassen-Codes da sind) sieht aus wie eine Auswahlzeile, hat aber keinen Haken. Beim Aufbau brach die Seite dort ab – alle Knöpfe darunter (Kassen-Karten, Büro-Ordner, „🖨️ Alles drucken“, „💾 Speichern“) blieben ohne Funktion. Jetzt werden nur echte Auswahlzeilen verdrahtet.

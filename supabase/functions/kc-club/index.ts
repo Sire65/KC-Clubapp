@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.96.0";
+const SERVER_VERSION = "4.0.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6248,13 +6248,13 @@ async function dpgVorabend(morgen: string) {
   if (berlinStunde(new Date()) >= DPG.bis) return 0;
   const f = await dpgFrei(), wer = dpgHeute(await dp2Plan(f?.plan ?? null), morgen); if (!wer.size) return 0;
   const leute = new Map((await aktiveMitglieder()).map((m: any) => [m.person_id, m]));
-  const jacke = (await dienstVeranstaltung(morgen).catch(() => null))?.jacke, jackeText = jacke ? JACKE_TEXT[jacke].replace(/^\S+ /, "") : "";
+  const jacke = (await dienstVeranstaltung(morgen).catch(() => null))?.jacke || ""; // 3.97.0 KC-CLUB-DP-JACKE: "rot" | "weiss" | ""
   let n = 0;
   for (const [pid, e] of wer) {
     if (!leute.has(pid)) continue;
     const { data: neu } = await db.from("kc_club_dienst_erinnerung").upsert({ person_id: pid, datum: morgen }, { onConflict: "person_id,datum", ignoreDuplicates: true }).select("person_id");
     if (!neu?.length) continue; // schon erinnert – erst merken, dann senden
-    const r = await dpgSenden(pid, dpgVorabendText(vorname(leute.get(pid)), e, morgen, jackeText), `club-dienst:${pid}:${morgen}`).catch((x) => { console.error("dp vorabend", String(x)); return null; });
+    const r = await dpgSenden(pid, dpgVorabendText(vorname(leute.get(pid)), e, morgen, jacke), `club-dienst:${pid}:${morgen}`).catch((x) => { console.error("dp vorabend", String(x)); return null; });
     if (r?.ok) n++;
   }
   return n;
@@ -6268,11 +6268,12 @@ async function dpgMorgen() {
   const fertig = new Set((schon ?? []).map((x: any) => String(x.details?.person || "")));
   const leute = new Map((await aktiveMitglieder()).map((m: any) => [m.person_id, m]));
   const ohneKasse = (await dsTageOhneKasse().catch(() => new Set<string>())).has(heute); // 3.29.0: Aufbau/Nachbereitung – Hinweis aufs Stempeln
+  const jacke = (await dienstVeranstaltung(heute).catch(() => null))?.jacke || ""; // 3.97.0 KC-CLUB-DP-JACKE: Sa/So rot („sofern vorhanden“), sonst weiß
   let n = 0;
   for (const [pid, e] of wer) {
     if (fertig.has(pid) || !leute.has(pid)) continue;
     await protokoll(null, DPG.aktion, { tag: heute, person: pid, dienst: e.dienst, ber: e.ber }); // erst merken, dann senden
-    const r = await dpgSenden(pid, dpgMorgenText(vorname(leute.get(pid)), e, ohneKasse), `club-dp-gruss:${heute}:${pid}`).catch((x) => { console.error("dp gruss", String(x)); return null; });
+    const r = await dpgSenden(pid, dpgMorgenText(vorname(leute.get(pid)), e, ohneKasse, jacke), `club-dp-gruss:${heute}:${pid}`).catch((x) => { console.error("dp gruss", String(x)); return null; });
     if (r) n++;
   }
   return n;
@@ -9388,7 +9389,8 @@ async function schulungNachfrageFaellig() {
 // Regen: Schirm …); beim Programmstart ein Fenster: ich wünsche einen angenehmen Dienst heute“) ----------
 // Regeln als Registry: weitere Veranstaltung/Kleiderordnung = weiterer Eintrag. Wochentage: 0 = Sonntag … 6 = Samstag.
 const DIENST_KLEIDUNG = [
-  { id: "markt", re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung/i, jacke: (wt: number) => ([5, 6, 0].includes(wt) ? "rot" : "weiss") },
+  // 3.97.0 KC-CLUB-DP-JACKE (Hansi 02.12.: „Nur Samstag und Sonntag [rot]. Die anderen Tage in weiß.“) – vorher Fr/Sa/So rot
+  { id: "markt", re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung/i, jacke: (wt: number) => ([6, 0].includes(wt) ? "rot" : "weiss") },
 ];
 const DG_WIND_KMH = 40; // ab diesen Böen Hinweis „Stand sichern“ (wie Wetter-Hinweis in der App)
 const JACKE_TEXT: Record<string, string> = { rot: "🔴 rote Kochjacke", weiss: "⚪ weiße Kochjacke" };
