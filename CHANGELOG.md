@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.98.0 – 2026-12-02 – 🚗 Startseite: „km für deinen Dienst erfassen?“ (KC-CLUB-IST-KM-KARTE) · nur App
+Hansi 02.12.: „Die km-Frage muss kommen. Frage Christina noch nach den km von heute.“
+- Wer seinen Dienst schon bestätigt hat (auch vor 3.97.0) und noch nicht nach km gefragt wurde, sieht auf der Startseite die Karte „🚗 km für deinen Dienst erfassen?“ – nur für Dienste der letzten 2 Tage, nicht bei „nicht da“.
+- Antippen öffnet 💶 Erstattung mit vorbereiteter Fahrt (Datum, Grund „Fahrt zum Budendienst“); „Nein, danke“ blendet die Karte für diesen Dienst aus.
+- Gleicher Merker wie die Frage nach der Bestätigung (3.97.0) – niemand wird doppelt gefragt.
+- Test: tests/app-vertrag.test.mjs.
+
 ## 3.97.0 – 2026-12-02 – 🚗 Nach der Dienstbestätigung: „Willst du auch km erfassen?“ (KC-CLUB-IST-KM) · nur App
 Wunsch Hansi 02.12.: „In die Club-App die Frage mit einbauen mit der Dienstbestätigung: Willst du auch km mit erfassen? Wenn ja, km-Fenster öffnen.“
 - Nach „✅ Ja, stimmt“ oder „Andere Zeiten“ fragt die App einmal je Dienst: „🚗 Willst du auch km für die Fahrt zu diesem Dienst erfassen?“ (nicht bei „nicht da“, nicht für Gäste).

@@ -141,6 +141,7 @@ async function irKmFragen(d) {
   let schon = []; try { schon = JSON.parse(localStorage.getItem("kc_ir_km_gefragt") || "[]"); } catch {}
   if (!Array.isArray(schon)) schon = []; if (schon.includes(d.ref)) return;
   try { localStorage.setItem("kc_ir_km_gefragt", JSON.stringify([...schon, d.ref].slice(-40))); } catch {}
+  if (typeof irKarteZeichnen === "function") irKarteZeichnen(); // 3.98.0: km-Karte auf der Startseite gleich wieder weg
   if (!(await frage("🚗 Willst du auch km für die Fahrt zu diesem Dienst erfassen?", { ja: "🚗 Ja, km erfassen", nein: "Nein, danke" }))) return;
   fensterZu($("irBlatt"));
   erstattungVorbelegen({ fahrer: true, datum: String(d.datum || "").slice(0, 10), titel: "Fahrt zum Budendienst" });

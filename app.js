@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.97.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.98.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -31,7 +31,7 @@ const TEILE_LISTE = {
   magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-LpnGtqK8uZoNYOuyRtNqJ5bjUv0IXLI316qpXtbibrmGG21k7MDpBQrEiusDanld" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
-  istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-aSO8TqY34rjY4E28NTKk1RKl498t+IYZOc7PeV/cIXucj4zwWSjVHFEsxwvp+SBX" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
+  istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-9h4b5+qQvSRlX9f0vmYBXvWOORShRfRKJomC1UWOJspOTyA6zbBqQxljPOF5R9nt" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-DCvsIhYCyvg67d64FXVSBDGJxNL0DykgTTMh3imL7qAkmT52YbYPR088EpdxiWM0" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
@@ -22701,11 +22701,34 @@ async function irLaden() {
 function irKarteZeichnen() {
   const el = $("irKarte"); if (!el) return;
   const offen = (IRL?.dienste || []).filter((d) => d.zustand === "offen" || d.zustand === "halb");
-  if (!offen.length) { el.innerHTML = ""; return; }
+  if (!offen.length) { const k = irKmOffen(); el.innerHTML = k ? irKmKarte(k) : ""; return; } // 3.98.0 KC-CLUB-IST-KM-KARTE
   const d = offen[0], f = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), u = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const test = nurTest("ist_rueckfrage") ? ' <span class="ds-test" title="Nur für dich sichtbar – noch nicht freigegeben">🔒 Test</span>' : "";
   el.innerHTML = `<button type="button" class="ds-karte ds-aus" onclick="irOeffnen('${esc(d.ref)}')"><span class="ds-sym">🗓️</span><span class="ds-text"><b>Wie lief dein Dienst?${test}</b>
     <small>${esc(f.format(new Date(d.start)))}–${esc(u.format(new Date(d.ende)))} · ${d.zustand === "halb" ? "Wann bist du gegangen?" : "Ist-Zeit bestätigen"}${offen.length > 1 ? ` · ${offen.length} offen` : ""}</small></span></button>`;
+}
+// 3.98.0 KC-CLUB-IST-KM-KARTE (Wunsch Hansi 02.12.2026 „die km-Frage muss kommen – frage Christina noch nach den km von heute“): wer seinen Dienst
+// schon bestätigt hat (auch vor 3.97.0) und noch nicht nach km gefragt wurde, sieht auf der Startseite „🚗 km für deinen Dienst erfassen?“ –
+// nur Dienste der letzten 2 Tage, nicht bei „nicht da“, je Dienst einmal (gleicher Merker wie die Frage nach der Bestätigung, teile/istzeit.js).
+const IR_KM_MERKER = "kc_ir_km_gefragt";
+function irKmGefragt() { try { const l = JSON.parse(localStorage.getItem(IR_KM_MERKER) || "[]"); return Array.isArray(l) ? l : []; } catch { return null; } }
+function irKmOffen() {
+  if (zugang() === "gast" || typeof erstattungVorbelegen !== "function") return null;
+  const schon = irKmGefragt(); if (!schon) return null; // ohne Gerätespeicher nicht fragen (sonst käme die Karte immer wieder)
+  const ab = berlinIso(new Date(Date.now() - 2 * 86400000));
+  return (IRL?.dienste || []).find((d) => d.antwort && d.antwort.ergebnis !== "nicht_da" && String(d.datum || "") >= ab && !schon.includes(d.ref)) || null;
+}
+function irKmKarte(d) {
+  const tag = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, weekday: "short", day: "2-digit", month: "2-digit" }).format(new Date(d.start));
+  return `<div class="ds-karte ds-aus" style="display:flex;align-items:center;gap:8px"><button type="button" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;flex:1" onclick="irKmKarteJa('${esc(d.ref)}')">
+    <span class="ds-sym">🚗</span><span class="ds-text"><b>km für deinen Dienst erfassen?</b><small>${esc(tag)}${d.bereich ? " · " + esc(d.bereich) : ""} · Fahrt ist vorbereitet, nur km eintragen</small></span></button>
+    <button type="button" class="knopf klein" aria-label="Keine km" onclick="irKmKarteMerken('${esc(d.ref)}');irKarteZeichnen()">Nein, danke</button></div>`;
+}
+function irKmKarteMerken(ref) { const l = irKmGefragt() || []; try { localStorage.setItem(IR_KM_MERKER, JSON.stringify([...l.filter((x) => x !== ref), ref].slice(-40))); } catch {} }
+function irKmKarteJa(ref) {
+  const d = (IRL?.dienste || []).find((x) => x.ref === ref); irKmKarteMerken(ref); irKarteZeichnen(); if (!d) return;
+  erstattungVorbelegen({ fahrer: true, datum: String(d.datum || "").slice(0, 10), titel: "Fahrt zum Budendienst" });
+  setTimeout(() => melde("🚗 Fahrt ist vorbereitet – bitte nur die km eintragen und „📨 Antrag senden“ tippen. Die Dienstzeit hast du schon bestätigt."), 900);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - IR_ZULETZT > 10 * 60000) irLaden(); });
 setInterval(() => { try { dsKarteZeichnen(); if (!ruht()) dsWarteSenden(); } catch {} }, 60000);

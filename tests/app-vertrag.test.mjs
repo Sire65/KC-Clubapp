@@ -12673,6 +12673,14 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/const agAn = \(\) => einst\("adventgesteck", true\);/.test(html) && /id="setAdventGesteck" onchange="einstellung\('adventgesteck', this\.checked\)/.test(ix), "unter ⚙️ ein/aus");
   assert.ok(/\.ag-gesteck \{ position: absolute;[^}]*pointer-events: none;/.test(ix) && /prefers-reduced-motion: reduce\) \{ \.ag-flamme \{ animation: none; \} \}/.test(ix), "blockiert nichts; ruhige Flammen bei „weniger Bewegung“");
 }
+// 3.98.0 KC-CLUB-IST-KM-KARTE (Hansi 02.12.2026: „die km-Frage muss kommen – frage Christina noch nach den km von heute“)
+{
+  assert.ok(/if \(!offen\.length\) \{ const k = irKmOffen\(\); el\.innerHTML = k \? irKmKarte\(k\) : ""; return; \}/.test(html), "Startseite: km-Karte, wenn kein Dienst mehr offen ist");
+  assert.ok(/d\.antwort && d\.antwort\.ergebnis !== "nicht_da" && String\(d\.datum \|\| ""\) >= ab && !schon\.includes\(d\.ref\)/.test(html), "nur bestätigte Dienste der letzten 2 Tage, je Dienst einmal");
+  assert.ok(/const IR_KM_MERKER = "kc_ir_km_gefragt";/.test(html) && /"kc_ir_km_gefragt"/.test(lies("teile/istzeit.js")), "gleicher Merker wie die Frage nach der Bestätigung");
+  assert.ok(/if \(!schon\) return null;/.test(html), "ohne Gerätespeicher keine Dauer-Karte");
+  assert.ok(/onclick="irKmKarteMerken\('\$\{esc\(d\.ref\)\}'\);irKarteZeichnen\(\)">Nein, danke<\/button>/.test(html), "„Nein, danke“ blendet die Karte für diesen Dienst aus");
+}
 // 3.97.0 KC-CLUB-IST-KM (Wunsch Hansi 02.12.2026: nach der Dienstbestätigung „Willst du auch km mit erfassen?“ – Ja öffnet das km-Fenster)
 {
   const ir = lies("teile/istzeit.js");
