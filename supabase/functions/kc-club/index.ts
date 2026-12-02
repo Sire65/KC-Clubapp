@@ -6233,10 +6233,12 @@ async function dpDruckNeu(adminId: string) {
 // 3.25.0 KC-CLUB-DP-GRUSS (Wunsch Hansi 25.11.): Nachricht aus dem FREIGEGEBENEN Sollplan – am Morgen des Diensttags und sofort bei Änderungen.
 // Weg: wer ein aktives Push-Abo hat → Push, sonst E-Mail (unabhängig von der eigenen Wahl „Dienste“ – Hansi: „jedes Mitglied“).
 // „Keine Benachrichtigungen“/Sperren gelten weiter (routerSenden). Jede Nachricht wird VOR dem Senden im Protokoll gemerkt (nie doppelt).
-async function dpgSenden(pid: string, v: { titel: string; kurz: string; text: string }, korrelation: string, ziel = "#dienste") { // ziel (3.54.0): Sprungziel in der App
+async function dpgSenden(pid: string, v: { titel: string; kurz: string; text: string }, korrelation: string, ziel = "#dienste", bccAdmin = false) { // ziel (3.54.0): Sprungziel in der App
   const { data: abo } = await db.from("kc_member_push_subscriptions").select("id").eq("person_id", pid).eq("active", true).limit(1);
   const weg = abo?.length ? "push" : "mail";
-  const r: any = await routerSenden(`club_dienst_${weg}`, [pid], { ...v, betreff: `Köcheclub Werne – ${v.titel.replace(/^\S+ /, "")}`, url: `${APP_URL}${ziel}` }, korrelation);
+  // 4.2.0 KC-CLUB-DP-AENDERUNG-BCC (Hansi 02.12.: „Ja, BCC an mich einbauen“): Änderungs-Mails an Mitglieder gehen als Blindkopie an den Admin
+  const bcc = bccAdmin && weg === "mail" ? (await adminIds().catch(() => [] as string[])).filter((id) => id !== pid) : [];
+  const r: any = await routerSenden(`club_dienst_${weg}`, [pid], { ...v, betreff: `Köcheclub Werne – ${v.titel.replace(/^\S+ /, "")}`, url: `${APP_URL}${ziel}` }, korrelation, bcc.length ? { bcc } : undefined);
   return { weg, ok: Number(r?.gesendet || 0) > 0 };
 }
 async function dpgFrei(): Promise<any | null> {
@@ -6287,7 +6289,7 @@ async function dpgAenderungenSenden(altPlan: any, neuPlan: any, stand: string) {
   for (const [pid, x] of ae) {
     if (!leute.has(pid)) continue;
     await protokoll(null, DPG.aenderung, { stand, person: pid, tage: x.tage.map((t: any) => t.d) });
-    const r = await dpgSenden(pid, dpgAenderungText(vorname(leute.get(pid)), x.tage), `club-dp-aenderung:${stand}:${pid}`).catch((e) => { console.error("dp aenderung", String(e)); return null; });
+    const r = await dpgSenden(pid, dpgAenderungText(vorname(leute.get(pid)), x.tage), `club-dp-aenderung:${stand}:${pid}`, "#dienste", true).catch((e) => { console.error("dp aenderung", String(e)); return null; });
     if (r) n++;
   }
   return n;
