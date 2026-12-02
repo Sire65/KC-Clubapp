@@ -257,3 +257,15 @@ console.log("magazin-roman Staffel-2-Bilder: ok");
   assert.ok(/Die Zahlen sind gut, Herr Bertram/.test(t(23)) && /Mr\. Bertram\? Is it the party/.test(t(23)) && /vierzehn Gänse auf sieben Blechen/.test(t(23)), "Folge 11");
   assert.ok(/Zwischenprüfung/.test(t(17)), "Zwischenprüfung bleibt"); }
 console.log("magazin-roman Antworten 12.11.: ok");
+// KC-CLUB-MAGAZIN-ROMAN-AUSBLICK (02.12.2026): „In dieser Folge“ unter „Was bisher geschah“ (Fragen vom Ende der Vorfolge, Heft 1 und 13 eigene Texte),
+// Heft 12 endet mit dem Hinweis auf Staffel 2
+{
+  const h1 = magHeftHtml("roman", MAG_AUSGABEN[1].roman), h4 = magHeftHtml("roman", MAG_AUSGABEN[4].roman), h12 = magHeftHtml("roman", MAG_AUSGABEN[12].roman), h13 = magHeftHtml("roman", MAG_AUSGABEN[13].roman);
+  assert.ok(/class="mag-roman-bisher mag-roman-ausblick"><b>In dieser Folge<\/b><p>Der erste Tag in einer Profiküche/.test(h1), "Heft 1: eigener Ausblick");
+  assert.ok(h4.indexOf("Was bisher geschah") < h4.indexOf("In dieser Folge") && h4.includes("Was sagt Jonas zu Sophie, als im Hof das Licht ausgeht?"), "Heft 4: Fragen vom Ende von Heft 3");
+  assert.ok(!/In dieser Folge<\/b><p>[^<]*\*/.test(h4), "keine Sternchen im Ausblick");
+  assert.ok(h13.includes("Ein neues Jahr in der Alten Mühle"), "Heft 13: eigener Ausblick zum Staffelstart");
+  assert.ok(/Die Geschichte geht weiter: Staffel 2/.test(h12) && !/Die Geschichte geht weiter/.test(h4), "nur Heft 12 mit Hinweis auf Staffel 2");
+  for (let n = 1; n <= 24; n++) assert.ok(/In dieser Folge/.test(magHeftHtml("roman", MAG_AUSGABEN[n].roman)), "Ausblick in Heft " + n);
+}
+console.log("OK – Ausblick „In dieser Folge“ in allen 24 Heften");

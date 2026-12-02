@@ -585,16 +585,31 @@ function magRomanBild(b) {
 // KC-CLUB-MAGAZIN-ROMAN-NACHWEIS (Wunsch Hansi 09.11.2026 „Story by Hans-Joachim Koch, Skizzen by KI“): Urheberangabe je Romanreihe – im Romankopf und im Impressum
 const MAG_ROMAN_NACHWEIS = { "HINTER DEM PASS": "Story by Hans-Joachim Koch · Skizzen by KI" };
 const magRomanNachweis = (x) => x.nachweis || MAG_ROMAN_NACHWEIS[x.reihe] || ""; // KC-CLUB-MAGAZIN-STAFFEL-2: eigene Angabe je Folge (Staffel 2 noch ohne Skizzen)
+// KC-CLUB-MAGAZIN-ROMAN-AUSBLICK (02.12.2026, Wunsch Hansi „mach weiter mit allem, was noch offen ist“ – wie im Hörbuch und in den A4-Heften):
+// „In dieser Folge“ unter „Was bisher geschah“ = die Spannungsfragen vom Ende der Vorfolge; Folge 1 und Staffelstart (Heft 13) eigene Texte.
+// Am Ende von Heft 12 zusätzlich der Hinweis auf Staffel 2.
+const MAG_ROMAN_AUSBLICK = {
+  1: "Der erste Tag in einer Profiküche: Lena Hartmann beginnt ihre Ausbildung in der Alten Mühle. Wie streng ist Küchenchef Matthias Voss wirklich? Was hält der selbstbewusste Jonas aus dem dritten Lehrjahr von der Neuen? Und warum stimmt am Abend eine Zahl im Lager nicht?",
+  13: "Ein neues Jahr in der Alten Mühle – und ein neuer Azubi, der zu früh vor der Personaltür steht und nicht weiß, wohin mit seinen Händen. Warum will Voss unbedingt Forellen aus dem eigenen Teich? Wer ist Ralle? Und was sieht Lena in einer kalten Januarnacht am Mühlenteich?",
+};
+function magRomanNr(x) { const k = Object.keys(MAG_AUSGABEN).find((n) => MAG_AUSGABEN[n].roman === x); return k ? +k : 0; }
+function magRomanAusblick(nr) {
+  if (MAG_ROMAN_AUSBLICK[nr]) return MAG_ROMAN_AUSBLICK[nr];
+  const vor = MAG_AUSGABEN[nr - 1]?.roman;
+  return vor ? vor.ende.filter((t) => t.includes("?")).join(" ").replace(/\*\*[^*]*\?\*\*\s*/g, "").replace(/\*/g, "").trim() : "";
+}
 function magRomanHtml(x) {
   const bild = (wo) => (x.bilder || []).filter((b) => b.wo === wo).map(magRomanBild).join("");
   let absatz = 0;
   // KC-CLUB-MAGAZIN-PROFI: Lesezeit wie in Zeitschriften – gemütliches Lesetempo (ca. 180 Wörter pro Minute)
   const woerter = x.text.reduce((n, [, t]) => n + String(t || "").split(/\s+/).filter(Boolean).length, 0), minuten = Math.max(1, Math.round(woerter / 180));
+  const nr = magRomanNr(x), ausblick = nr ? magRomanAusblick(nr) : "";
   const text = x.text.map(([art, t]) => art === "h" ? `<h3>${magInline(t)}</h3>${bild("h:" + t)}` : art === "s" ? '<hr class="mag-roman-pause">' : `<p>${magInline(t)}</p>${bild("absatz:" + ++absatz)}`).join("");
   return `<article class="mag-roman" lang="de"><header class="mag-roman-kopf"><span class="mag-roman-reihe">${esc(x.reihe)}</span><span class="mag-roman-unter">${esc(x.unter)}</span>
       ${x.staffel ? `<span class="mag-roman-staffel">${esc(x.staffel)}</span>` : ""}<span class="mag-roman-folge">Folge ${x.folge} von ${x.von} – ${esc(x.titel)}</span>${x.untertitel ? `<span class="mag-roman-untertitel">${esc(x.untertitel)}</span>` : ""}${magRomanNachweis(x) ? `<span class="mag-roman-nachweis">${esc(magRomanNachweis(x))}</span>` : ""}<span class="mag-lesezeit">⏱️ ca. ${minuten} Min. Lesezeit</span></header>${bild("kopf")}<p class="mag-roman-vorspann">${magInline(x.vorspann)}</p>
     ${x.bisher ? `<aside class="mag-roman-bisher"><b>Was bisher geschah …</b><p>${magInline(x.bisher)}</p></aside>` : ""}
-    <div class="mag-roman-text">${text}</div><footer class="mag-roman-ende">${x.ende.map((t) => `<p>${magInline(t)}</p>`).join("")}</footer>${magRomanNotiz(x)}</article>`;
+    ${ausblick ? `<aside class="mag-roman-bisher mag-roman-ausblick"><b>In dieser Folge</b><p>${magInline(ausblick)}</p></aside>` : ""}
+    <div class="mag-roman-text">${text}</div><footer class="mag-roman-ende">${x.ende.map((t) => `<p>${magInline(t)}</p>`).join("")}${nr === 12 ? `<p><b>Die Geschichte geht weiter: Staffel 2 – „Was der Mühlbach weiß“</b></p><p><i>${magInline(MAG_ROMAN_AUSBLICK[13])}</i></p>` : ""}</footer>${magRomanNotiz(x)}</article>`;
 }
 // KC-CLUB-MAGAZIN-STAFFEL-2: „Aus Lenas Notizbuch“ (Küchenkniff am Folgenende) und in Folge 12 das Rezept „Forelle Mühlbach“ – nur Text, kein HTML aus dem Heft
 function magRomanNotiz(x) {

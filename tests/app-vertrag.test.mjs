@@ -14078,3 +14078,6 @@ assert.ok(/const akVerpasst = \(\) =>/.test(programm) && /\(akOffen\(\)\.include
   && /\$\{h && n < h && !offen\.includes\(n\) && !vorschau \? " nachholen" : ""\}/.test(programm) && /\.ak-raster \.ak-tuer\.nachholen \{/.test(seite), "verpasste Türchen werden genannt und markiert");
 // 3.97.0 KC-CLUB-DP-JACKE (Hansi 02.12.): Kochjacke im Morgengruß und am Vorabend
 assert.ok(/dpgMorgenText\(vorname\(leute\.get\(pid\)\), e, ohneKasse, jacke\)/.test(server) && /dpgVorabendText\(vorname\(leute\.get\(pid\)\), e, morgen, jacke\)/.test(server), "Kochjacke in Morgengruß und Vorabend");
+// 4.1.0 KC-CLUB-DP-AENDERUNG-BCC (Hansi 02.12.): Änderungs-Mails an Mitglieder als Blindkopie an den Admin (nur Mail-Weg, nicht an sich selbst)
+assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch\(\(\) => \[\] as string\[\]\)\)\.filter\(\(id\) => id !== pid\) : \[\];/.test(server)
+  && /`club-dp-aenderung:\$\{stand\}:\$\{pid\}`, "#dienste", true\)/.test(server), "Änderungs-Mail mit BCC an den Admin");

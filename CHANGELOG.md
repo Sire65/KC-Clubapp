@@ -1,5 +1,13 @@
 # Änderungen
 
+## 4.1.0 – 2026-12-02 – 📖 Roman: „In dieser Folge“ in allen 24 Heften · 📧 Dienstplan-Änderung mit BCC an den Admin · App + Server 4.1.0
+Hansi: „Baue jeweils am Anfang der Kapitel was bisher geschah ein und Ausblick, was kommt in der neuen Folge.“ – „alles einspielen zum nächsten Termin“.
+- Jedes Roman-Kapitel „Hinter dem Pass“ im Magazin zeigt nach „Was bisher geschah“ jetzt auch einen Kasten „In dieser Folge“ (gleiche Texte wie im Hörbuch und in den A4-PDFs).
+- Heft 12 (Ende Staffel 1) endet mit dem Hinweis „Die Geschichte geht weiter: Staffel 2 – „Was der Mühlbach weiß““.
+- Nur Anzeige im Magazin-Teil (`teile/magazin.js`, CSS); Manuskript und zeitgesteuerte Veröffentlichung unverändert. Test in `magazin-roman`.
+- 📧 Dienstplan-Änderung per Mail jetzt mit Blindkopie (BCC) an den Admin (KC-CLUB-DP-AENDERUNG-BCC, Hansi 02.12.: „Ja, BCC an mich einbauen“) – nur wenn das Mitglied kein Push hat; Push-Empfänger bekommen wie bisher die Sammel-Push „Neuer Dienstplan aus DP2“.
+- Rückweg: App + Server 4.0.0.
+
 ## 4.0.0 – 2026-12-02 – 👨‍🍳 Kochjacke im Morgengruß: Samstag und Sonntag rot, sonst weiß (KC-CLUB-DP-JACKE) · App + Server 4.0.0
 Hansi 02.12.: „Es gibt immer Morgenmeldung zum Dienst, und da muss am Samstag und Sonntag hin in den Text: Heute bitte in roter Kochjacke, sofern vorhanden. Nur Samstag und Sonntag. Die anderen Tage in weiß.“
 - Morgengruß (Push/Mail am Diensttag): an Markttagen eine Zeile „👨‍🍳 Heute bitte in roter Kochjacke, sofern vorhanden.“ (Sa/So) bzw. „👨‍🍳 Heute bitte in weißer Kochjacke.“ (Mo–Fr). Aufbau/Nachbereitung und reine Bereitschaft ohne Zeile.
