@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.93.0 – 2026-12-02 – 🗂️ Register-Symbole größer, Tasten flacher, mehr Kontrast bei Tag (KC-CLUB-REGISTER-SYMBOLE) · nur App
+Hansi 02.12. (nach 3.92.0): „In der Tagesansicht zu wenig Kontrast. Die Icons zu klein, die Tasten aber zu hoch.“ – Vorschlag als Bild gezeigt – „OK baue erst die neuen Buttons ein“.
+- Symbole größer (nicht aktiv 44 px statt 34 px, aktiv 34 px statt 28 px), Tasten flacher (mit vier Registern 59 px statt 70 px); Name + Zahl enger unter dem Symbol.
+- Nicht aktive Register: dunklerer Ton, feiner Rand und leichter Schatten – heben sich bei Tag vom hellen Hintergrund ab; aktives Register mit Schatten.
+- Werkzeug mit dunklen Umrissen, Figuren und Schild mit weißem Rand – auch bei Tag gut zu sehen.
+- Effekte unverändert. Rückweg: App 3.92.0.
+
 ## 3.92.0 – 2026-12-02 – 🗂️ Register mit Symbolen (KC-CLUB-REGISTER-SYMBOLE) · nur App
 Hansi 02.12.: „Die aktive hat 3 Figuren, darunter die Bezeichnung Club, daneben die beiden Zahlen, dann genau so die anderen, die nicht aktiven ohne Text. Meins hat nur eine Figur. Technik hat Werkzeug, Admin den Schild. Die Effekte sollen bleiben.“ – „Zahl nur bei Aktiv“ – „Einspielen … sobald möglich, nicht bis Mittag warten“.
 - Schnellzugriff-Register zeigen ein Symbol: Club = 3 blaue Figuren, Meins = 1 Figur, Technik = Werkzeug gekreuzt, Admin = Schild mit Haken (nur für Admins, wie bisher).

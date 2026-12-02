@@ -1863,20 +1863,24 @@
   .register button.reg-lauf .reg-rahmen rect { stroke-dasharray: 9 6; animation: ameisenLauf .6s linear infinite; } /* dieselbe Animation wie „Neue Nachr.“ */
   .register .anz { display: inline-block; min-width: 20px; margin-left: 5px; padding: 0 6px; border-radius: 10px; font-size: .72rem; line-height: 18px; background: rgba(0,0,0,.08); vertical-align: 1px; }
   .register button.an .anz { background: rgba(255,255,255,.25); }
-  /* KC-CLUB-REGISTER-SYMBOLE (3.92.0, Wunsch Hansi 02.12.2026): Symbol je Register, nur das aktive mit Name + Zahl darunter – alle Knöpfe gleich hoch */
-  .register button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; }
+  /* KC-CLUB-REGISTER-SYMBOLE (3.92.0, Wunsch Hansi 02.12.2026): Symbol je Register, nur das aktive mit Name + Zahl darunter – alle Knöpfe gleich hoch.
+     3.93.0 (Hansi: „bei Tag zu wenig Kontrast, Icons zu klein, Tasten zu hoch“): größere Symbole, flachere Tasten, nicht aktive mit dunklerem Ton, Rand und Schatten */
+  .register button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 3px 2px 4px; border: 1.5px solid color-mix(in srgb, var(--text) 22%, transparent); background: color-mix(in srgb, var(--karte2) 88%, var(--text)); box-shadow: 0 2px 5px rgba(0,0,0,.12); }
+  .register button.an { border-color: transparent; box-shadow: 0 3px 9px rgba(0,0,0,.28); }
   .register .reg-sym { display: block; line-height: 0; }
-  .register .reg-sym svg { width: 34px; height: 34px; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.35)); }
-  .register button.an .reg-sym svg { width: 28px; height: 28px; }
-  .register .reg-name { display: block; white-space: nowrap; line-height: 1.2; }
-  .register .reg-sym .fig { fill: #3d8fea; stroke: rgba(255,255,255,.9); stroke-width: .9; }
+  .register .reg-sym svg { width: 44px; height: 44px; overflow: visible; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+  .register button.an .reg-sym svg { width: 34px; height: 34px; }
+  .register .reg-name { display: block; white-space: nowrap; font-size: .92rem; line-height: 1.05; }
+  .register .reg-name .anz { line-height: 16px; }
+  .register .reg-sym .fig { fill: #3d8fea; stroke: #fff; stroke-width: 1.1; }
   .register .reg-sym .fig.hinten { fill: #2a6cc0; }
-  .register .reg-sym .stahl { fill: #b9c4cf; stroke: #5d6b78; stroke-width: .8; stroke-linejoin: round; }
-  .register .reg-sym .griff { fill: #e8892b; stroke: #8a4a12; stroke-width: .8; stroke-linejoin: round; }
-  .register .reg-sym .schild { fill: #3d8fea; stroke: rgba(255,255,255,.9); stroke-width: .9; stroke-linejoin: round; }
+  .register .reg-sym .stahl { fill: #b9c4cf; stroke: #3c4955; stroke-width: 1.1; stroke-linejoin: round; }
+  .register .reg-sym .griff { fill: #e8892b; stroke: #6b3508; stroke-width: 1.1; stroke-linejoin: round; }
+  .register .reg-sym .schild { fill: #3d8fea; stroke: #fff; stroke-width: 1.1; stroke-linejoin: round; }
   .register .reg-sym .haken { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   /* 2.20.0: mit Register „Admin“ vier in einer Reihe (nur beim Admin) */
   .register.vier { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .register.vier button { padding: 11px 2px; font-size: .9rem; } .register.vier .anz { margin-left: 3px; padding: 0 4px; min-width: 16px; }
+  .register.vier button { padding: 3px 2px 4px; } /* 3.93.0 KC-CLUB-REGISTER-SYMBOLE: flachere Tasten auch mit vier Registern */
   .raster { touch-action: pan-y; }
   .rein-links { animation: reinLinks .22s ease-out; }
   /* KC-CLUB-REGISTER-EFFEKTE / KC-CLUB-KONFETTI (2.169.0) */
@@ -7564,7 +7568,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=3.92.0" data-v="3.92.0"></script>
+<script src="app.js?v=3.93.0" data-v="3.93.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
