@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.96.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.97.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18293,7 +18293,7 @@ async function dgZeigen(vonHand = false) {
       <h3 style="margin:6px 0">Hallo ${esc(ICH.vorname || ICH.name || "")}, ich wünsche dir einen angenehmen Dienst heute!</h3>
       ${g.veranstaltung ? `<p style="margin:0 0 6px">${esc(g.veranstaltung.titel)}</p>` : ""}</div>
     ${zeiten}
-    ${j ? `<div class="dg-jacke"><span class="dg-farbe" style="background:${j.farbe}"></span><div>Heute bitte die <b>${esc(j.t)}</b> anziehen.<br><small class="hinweis">Freitag, Samstag und Sonntag rot – die übrigen Tage weiß.</small></div></div>` : ""}
+    ${j ? `<div class="dg-jacke"><span class="dg-farbe" style="background:${j.farbe}"></span><div>Heute bitte die <b>${esc(j.t)}</b> anziehen${g.jacke === "rot" ? ", sofern vorhanden" : ""}.<br><small class="hinweis">Samstag und Sonntag rot – die übrigen Tage weiß.</small></div></div>` : ""}
     ${wetter}
     <div class="knoepfe" style="flex-direction:column;align-items:stretch;margin-top:10px">
       <button class="knopf haupt" style="text-align:center" onclick="$('dgBlatt').remove()">👍 Danke!</button>

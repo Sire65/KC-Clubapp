@@ -1,6 +1,6 @@
 // 3.25.0 KC-CLUB-DP-GRUSS: Morgengruß am Diensttag und Änderungs-Nachricht aus dem freigegebenen Sollplan
 import assert from "node:assert/strict";
-import { DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText, dpgZeit, dpgTag, dpgVorabendText } from "../supabase/functions/kc-club/dp-gruss.js";
+import { DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText, dpgZeit, dpgTag, dpgVorabendText, dpgJackeSatz } from "../supabase/functions/kc-club/dp-gruss.js";
 
 const plan = (tage) => ({ tage });
 const alt = plan([
@@ -64,11 +64,20 @@ console.log("OK – Hinweis an Tagen ohne Kasse");
 }
 // 3.91.0 KC-CLUB-DP-VORABEND: freundliche Erinnerung am Vorabend
 {
-  const v = dpgVorabendText("Ruth", { dienst: [11, 14], dienste: [[11, 14]], ber: null }, "2026-12-02", "rote Kochjacke");
+  const v = dpgVorabendText("Ruth", { dienst: [11, 14], dienste: [[11, 14]], ber: null }, "2026-12-02", "rot");
   assert.equal(v.titel, "🗓️ Morgen hast du Dienst");
   assert.ok(v.text.startsWith("Hallo Ruth,\n\neine kleine Erinnerung: Morgen, Mittwoch, 02.12., hast du Dienst von 11:00 – 14:00 Uhr in der Weihnachtsmarkthütte."));
-  assert.ok(v.text.includes("Bitte die rote Kochjacke anziehen.") && v.text.includes("Wir wünschen dir schon jetzt einen angenehmen Dienst"));
-  const b = dpgVorabendText("Klaus", { dienst: null, dienste: [], ber: [17, 23] }, "2026-12-02", "rote Kochjacke");
+  assert.ok(v.text.includes("👨‍🍳 Morgen bitte in roter Kochjacke, sofern vorhanden.") && v.text.includes("Wir wünschen dir schon jetzt einen angenehmen Dienst"));
+  const b = dpgVorabendText("Klaus", { dienst: null, dienste: [], ber: [17, 23] }, "2026-12-02", "rot");
   assert.ok(b.titel.includes("Bereitschaft") && !b.text.includes("Kochjacke") && b.text.includes("Danke, dass du bereitstehst"));
   console.log("OK – Vorabend-Erinnerung");
+}
+// 3.97.0 KC-CLUB-DP-JACKE: Morgengruß mit Kochjacke (Sa/So rot „sofern vorhanden“, sonst weiß; ohne Markttag keine Zeile)
+{
+  const e = { dienst: [11, 17], dienste: [[11, 17]], ber: null };
+  assert.ok(dpgMorgenText("Anne", e, false, "rot").text.includes("Wir wünschen dir einen angenehmen Dienst in der Weihnachtsmarkthütte.\n👨‍🍳 Heute bitte in roter Kochjacke, sofern vorhanden."));
+  assert.ok(dpgMorgenText("Anne", e, false, "weiss").text.includes("👨‍🍳 Heute bitte in weißer Kochjacke."));
+  assert.ok(!dpgMorgenText("Anne", e, true, "").text.includes("Kochjacke") && !dpgMorgenText("Ruth", { dienst: null, ber: [13, 17] }, false, "rot").text.includes("Kochjacke"));
+  assert.equal(dpgJackeSatz("weiss", "Morgen"), "👨‍🍳 Morgen bitte in weißer Kochjacke.");
+  console.log("OK – Kochjacke im Morgengruß und am Vorabend");
 }

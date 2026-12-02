@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.97.0 – 2026-12-02 – 👨‍🍳 Kochjacke im Morgengruß: Samstag und Sonntag rot, sonst weiß (KC-CLUB-DP-JACKE) · App + Server 3.97.0
+Hansi 02.12.: „Es gibt immer Morgenmeldung zum Dienst, und da muss am Samstag und Sonntag hin in den Text: Heute bitte in roter Kochjacke, sofern vorhanden. Nur Samstag und Sonntag. Die anderen Tage in weiß.“
+- Morgengruß (Push/Mail am Diensttag): an Markttagen eine Zeile „👨‍🍳 Heute bitte in roter Kochjacke, sofern vorhanden.“ (Sa/So) bzw. „👨‍🍳 Heute bitte in weißer Kochjacke.“ (Mo–Fr). Aufbau/Nachbereitung und reine Bereitschaft ohne Zeile.
+- Vorabend-Erinnerung gleich: „👨‍🍳 Morgen bitte in roter Kochjacke, sofern vorhanden.“ bzw. „… in weißer Kochjacke.“
+- Regel geändert: bisher Freitag, Samstag, Sonntag rot – jetzt **nur Samstag und Sonntag** (gilt auch im Dienst-Fenster der App, dort „Samstag und Sonntag rot – die übrigen Tage weiß“).
+- Rückweg: App + Server 3.96.0.
+
 ## 3.96.0 – 2026-12-02 – 📝 Notiz beim Bewerten des Dienstes (KC-CLUB-IST-NOTIZ) · App + Server 3.96.0
 Wunsch Hansi 02.12.: „Beim Bewerten des Tages ein Notizfeld, freiwillig leicht grau gekennzeichnet, damit man selber noch eine kurze Notiz dazu eintragen kann.“
 - Unter „Wie zufrieden warst du …?“ und „Waren die Schichten richtig besetzt?“ gibt es jetzt ein Feld „Notiz (freiwillig)“ mit grauem Platzhalter und „💾 Notiz speichern“ (höchstens 300 Zeichen, leer = löschen).

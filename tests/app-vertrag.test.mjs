@@ -98,7 +98,7 @@ assert.ok(/id="wahlTabelle"/.test(html) && /benachrichtigung_setzen/.test(html),
 
 // 12. KC-CLUB-DIENSTERINNERUNG: höchstens einmal je Tag. 3.91.0 KC-CLUB-DP-VORABEND (Hansi 01.12.): an alle mit Dienst/Bereitschaft am nächsten Tag
 assert.ok(/const dienst = stunde >= 17 \? await dpgVorabend\(morgen\)/.test(server) && /async function dpgVorabend\(morgen: string\)/.test(server)
-  && /dpgSenden\(pid, dpgVorabendText\(vorname\(leute\.get\(pid\)\), e, morgen, jackeText\), `club-dienst:\$\{pid\}:\$\{morgen\}`\)/.test(server), "Vorabend-Erinnerung an alle mit Dienst");
+  && /dpgSenden\(pid, dpgVorabendText\(vorname\(leute\.get\(pid\)\), e, morgen, jacke\), `club-dienst:\$\{pid\}:\$\{morgen\}`\)/.test(server), "Vorabend-Erinnerung an alle mit Dienst");
 assert.ok(server.includes('from("kc_club_dienst_erinnerung").upsert({ person_id: pid, datum: morgen }, { onConflict: "person_id,datum", ignoreDuplicates: true })'), "Doppelversand-Sperre fehlt");
 
 // 13. KC-CLUB-ZURUECK + Kopf: Verlaufseinträge, Kennzahlen führen in Bereiche, kein Zahnrad im Kopf.
@@ -10427,7 +10427,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 // 2.224.0 KC-CLUB-DIENST-GRUSS + Checkliste „Nicht mehr erinnern“ (Wunsch Hansi): Weihnachtsmarkt Fr/Sa/So rote, sonst weiße Kochjacke;
 // am Dienst-Tag Fenster beim Start (Gruß, Schicht, Jacke, Wetter-Hinweise) + Push am Morgen; Kleidungs-Hinweise aus dem Wetter
 {
-  assert.ok(/const DIENST_KLEIDUNG = \[/.test(server) && /jacke: \(wt: number\) => \(\[5, 6, 0\]\.includes\(wt\) \? "rot" : "weiss"\)/.test(server), "Registry: Fr/Sa/So rot, sonst weiß");
+  assert.ok(/const DIENST_KLEIDUNG = \[/.test(server) && /jacke: \(wt: number\) => \(\[6, 0\]\.includes\(wt\) \? "rot" : "weiss"\)/.test(server) /* 3.97.0: nur Sa/So rot */, "Registry: Sa/So rot, sonst weiß");
   assert.ok(/ohne: \/aufbau\|abbau\|nachbereitung\|vorbereitung\/i/.test(server), "Auf-/Abbau zählt nicht als Markt");
   const w = server.slice(server.indexOf("async function dienstWetter("), server.indexOf("async function dienstGruss("));
   assert.ok(/min <= 0\) h\.push\(`🥶 Heute bis \$\{min\} Grad – denk an Handschuhe, Mütze/.test(w) && /denk an den Schirm/.test(w) && /unbekannt: true/.test(w), "Hinweise; ohne Daten ehrlich unbekannt");
@@ -14059,3 +14059,5 @@ assert.ok(/ersEntwurfHolen\(r\.entwurf\);/.test(programm) && /function ersPosAen
 // 3.91.0 KC-CLUB-ADVENT-NACHHOLEN (Hansi 01.12.): verpasste Türchen im Begrüßungsfenster, im Hinweis und im Raster
 assert.ok(/const akVerpasst = \(\) =>/.test(programm) && /\(akOffen\(\)\.includes\(h\) && !akVerpasst\(\)\.length\)\) return;/.test(programm)
   && /\$\{h && n < h && !offen\.includes\(n\) && !vorschau \? " nachholen" : ""\}/.test(programm) && /\.ak-raster \.ak-tuer\.nachholen \{/.test(seite), "verpasste Türchen werden genannt und markiert");
+// 3.97.0 KC-CLUB-DP-JACKE (Hansi 02.12.): Kochjacke im Morgengruß und am Vorabend
+assert.ok(/dpgMorgenText\(vorname\(leute\.get\(pid\)\), e, ohneKasse, jacke\)/.test(server) && /dpgVorabendText\(vorname\(leute\.get\(pid\)\), e, morgen, jacke\)/.test(server), "Kochjacke in Morgengruß und Vorabend");
