@@ -59,3 +59,18 @@ console.log("OK – interne Preisliste ohne Happy Hour");
 assert.ok(/rueckseite: true/.test(quelle) && /id="doRueck"/.test(quelle) && /if \(DO\.rueckseite\)/.test(quelle) && /await doAbschlussKarte\(g2, 105 - KW \/ 2, 230, KW, KH\)/.test(quelle) && /q\.addData\("CMD-TAGESABSCHLUSS"\)/.test(quelle), "Rückseite: Abschluss-Karte deckungsgleich hinter der Scheckkarte");
 console.log("OK – Rückseite der Kassen-Karten: Tagesabschluss-Karte");
 
+// 3.97.0 KC-CLUB-DRUCKORDNER-RUECK-FIX (Fund Hansi 02.12.: „reagiert nicht, meldet ‚da hat was nicht geklappt‘“): der Schalter „Rückseite“ trägt .do-z,
+// hat aber keinen Haken – die Verdrahtung darf nur Zeilen mit data-typ nehmen, sonst bricht doZeigen ab und alle Knöpfe darunter sind tot
+assert.ok(/querySelectorAll\("\.do-z\[data-typ\]"\)\.forEach/.test(quelle) && !/querySelectorAll\("\.do-z"\)\.forEach/.test(quelle), "nur echte Auswahlzeilen verdrahten");
+{ // jede .do-z ohne data-typ darf keinen Haken erwarten: im Seiten-HTML hat genau der Rückseiten-Schalter kein data-typ
+  const ohneTyp = (quelle.match(/<label class="do-z"[^>]*>/g) || []); assert.ok(ohneTyp.length >= 1 && ohneTyp.every((l) => !/data-typ/.test(l)), "Rückseiten-Schalter ohne data-typ"); }
+console.log("OK – Druckordner: Rückseiten-Schalter bricht die Seite nicht mehr ab");
+// 3.97.0 KC-CLUB-DRUCKORDNER-EIGENE (Hansi 02.12.: „Plus-Taste, damit man selber was zufügen kann“)
+assert.ok(/id="doEigene"/.test(quelle) && /id="doEigeneDatei" accept="application\/pdf,\.pdf,image\/jpeg,image\/png,image\/webp" multiple hidden/.test(quelle), "＋ Eigene Datei mit Dateiwahl PDF/Bild");
+assert.ok(/api\("archiv_hochladen", \{ ordner_id: DO\.wmOrdner\.id, register,/.test(quelle) && /doSet\("archiv", d\.datei, 1,/.test(quelle), "lädt in den Weihnachtsmarkt-Ordner und hakt neu Abgelegtes an");
+{ const reg = new vm.Script(quelle.slice(quelle.indexOf("function doEigenesRegister"), quelle.indexOf("async function doEigeneDateien")) + ";doEigenesRegister;");
+  const fn = reg.runInContext(vm.createContext({})), j = new Date().getFullYear();
+  assert.equal(fn({ register: [`${j} › Checklisten`, `${j} › Sonstiges`] }), `${j} › Sonstiges`);
+  assert.equal(fn({ register: ["Allgemein", "Sonstiges"] }), "Sonstiges");
+  assert.equal(fn({ register: ["Allgemein"] }), "Allgemein"); assert.equal(fn(null), ""); }
+console.log("OK – Druckordner: ＋ Eigene Datei");

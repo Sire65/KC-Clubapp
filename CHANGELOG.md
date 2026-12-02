@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.99.0 – 2026-12-02 – 🗂️ Druckordner reagiert wieder · ＋ Eigene Datei (KC-CLUB-DRUCKORDNER-RUECK-FIX, KC-CLUB-DRUCKORDNER-EIGENE) · nur App
+Fund Hansi 02.12.: „Der reagiert aber nicht und meldet: Da hat was nicht geklappt.“ Dazu: „Noch eine Plus-Taste, damit man selber was zufügen kann.“
+- Ursache: Der Schalter „↩️ Rückseite: Tagesabschluss-Karte“ (nur Admin, sobald Kassen-Codes da sind) sieht aus wie eine Auswahlzeile, hat aber keinen Haken. Beim Aufbau brach die Seite dort ab – alle Knöpfe darunter (Kassen-Karten, Büro-Ordner, „🖨️ Alles drucken“, „💾 Speichern“) blieben ohne Funktion. Jetzt werden nur echte Auswahlzeilen verdrahtet.
+- Neu: „＋ Eigene Datei“ beim Büro-Ordner „Weihnachtsmarkt“. PDF oder Bild wählen – es wird dort abgelegt (Register „2026 › Sonstiges“), erscheint sofort in der Liste und ist 1 × angehakt.
+- Geprüft im Browser mit Testdaten: alte Fassung bricht mit „Cannot set properties of null (setting 'onchange')“ ab (wie im Fehlerprotokoll), neue Fassung: Haken, ＋/−, Rückseiten-Schalter, Alles drucken und ＋ Eigene Datei funktionieren.
+
 ## 3.98.0 – 2026-12-02 – 🚗 Startseite: „km für deinen Dienst erfassen?“ (KC-CLUB-IST-KM-KARTE) · nur App
 Hansi 02.12.: „Die km-Frage muss kommen. Frage Christina noch nach den km von heute.“
 - Wer seinen Dienst schon bestätigt hat (auch vor 3.97.0) und noch nicht nach km gefragt wurde, sieht auf der Startseite die Karte „🚗 km für deinen Dienst erfassen?“ – nur für Dienste der letzten 2 Tage, nicht bei „nicht da“.
