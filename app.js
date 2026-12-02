@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "3.93.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "3.94.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19903,11 +19903,39 @@ document.addEventListener("keydown", (e) => {
   const offen = [...document.querySelectorAll(".blatt:not(.versteckt)")]; if (!offen.length) return;
   e.preventDefault(); fensterZuFragen(offen[offen.length - 1]); // nur das oberste (2.425.0: bei Eingaben erst fragen)
 });
+// KC-CLUB-FENSTER-VERLAUF (3.94.0, Hansi 02.12.2026: „An vielen Stellen kann man die App einfach verlassen“ – Zurück-Knopf/Wischen, überall):
+// Jedes Fenster (.blatt) bekommt beim Öffnen einen EIGENEN Verlaufseintrag (gleiche Ansicht + fenster: 1) – angelegt im Moment des Antippens.
+// Vorher legte „Zurück“ den Eintrag der Ansicht darunter nach dem Schließen ohne Antippen neu an (history.pushState im popstate). Android/Chrome
+// überspringt solche ohne Antippen angelegten Einträge beim nächsten „Zurück“ (Schutz gegen Verlaufs-Fallen) – auf der Startseite war damit der
+// Basis-Eintrag übersprungen und die App ohne „Nochmal Zurück“-Hinweis weg. Jetzt nimmt „Zurück“ nur den Fenster-Eintrag weg, nichts wird neu angelegt.
+// Wird das Fenster anders geschlossen (✕, daneben, Speichern, Escape), geht der Fenster-Eintrag still mit weg. Kein zweiter Mechanismus:
+// popstate/zurueck() unten bleiben die eine Zurück-Steuerung; das alte Neu-Anlegen bleibt nur als Rückfall (Fenster ohne eigenen Eintrag, z. B. im Rundgang).
+const FV = { zurueck: false, danach: null, plan: false };
+function fvPruefen() {
+  FV.plan = false;
+  if (FV.zurueck) return; // ein stilles „Zurück“ läuft noch – danach wird neu geprüft
+  const s = history.state;
+  if (!s || s.sz !== SITZUNG || !(s.v || s.basis)) return; // vor dem Start-Verlauf (Anmelden, Gast, früherer Start) nichts anlegen
+  if ($("app")?.classList.contains("versteckt")) return;
+  try { if (RG.an) return; } catch {} // der Rundgang führt Fenster nur vor
+  const offen = !!document.querySelector(".blatt:not(.versteckt)");
+  if (offen && !s.fenster) history.pushState({ ...s, fenster: 1 }, "", location.href);
+  else if (!offen && s.fenster) { FV.zurueck = true; history.back(); }
+}
+const fvPlanen = () => { if (FV.plan) return; FV.plan = true; queueMicrotask(fvPruefen); }; // im selben Antipp-Moment (Mikrotask), nicht später
+new MutationObserver(fvPlanen).observe(document.body, { childList: true, subtree: true });
+document.querySelectorAll(".blatt[data-fest]").forEach((b) => new MutationObserver(fvPlanen).observe(b, { attributes: true, attributeFilter: ["class"] }));
 let letztesZurueck = 0;
 // KC-CLUB-ZURUECK-KNOPF (1.98.0, Gesamtprüfung: „‹ legte einen neuen Verlaufseintrag an – Handy-Zurück öffnete die verlassene
 // Ansicht wieder“): ‹ geht im Verlauf zurück, wenn es eine vorige App-Ansicht gibt (Tiefe im Verlaufseintrag), sonst zur Zielansicht
-function zurueck(ziel) { if ((history.state?.tiefe || 0) > 1) history.back(); else zeige(ziel || "start"); }
+function zurueck(ziel) {
+  // KC-CLUB-FENSTER-VERLAUF: liegt oben noch ein Fenster-Eintrag, ihn erst still wegnehmen, dann wie gewohnt eine Ansicht zurück
+  if (history.state?.fenster && !FV.zurueck) { document.querySelectorAll(".blatt:not(.versteckt)").forEach(fensterZu); FV.zurueck = true; FV.danach = () => zurueck(ziel); history.back(); return; }
+  if ((history.state?.tiefe || 0) > 1) history.back(); else zeige(ziel || "start");
+}
 window.addEventListener("popstate", (e) => {
+  // KC-CLUB-FENSTER-VERLAUF: stilles „Zurück“ (Fenster mit ✕ o. Ä. geschlossen) – nur den Stand übernehmen, nichts anzeigen
+  if (FV.zurueck) { FV.zurueck = false; VERLAUF.state = e.state; VERLAUF.url = location.href; const d = FV.danach; FV.danach = null; if (d) d(); else fvPlanen(); return; }
   if (FILM_ZU && $("filmSchicht")) { FILM_ZU(); if (VERLAUF.state) history.pushState(VERLAUF.state, "", VERLAUF.url); return; } // 2.895.0 KC-CLUB-FILM-ZURUECK: zuerst nur den Film schließen
   if (RG.an) rundgangEnde(true); // KC-CLUB-RUNDGANG: „Zurück“ beendet den Rundgang
   if (BL.zurueck) { BL.zurueck = false; return; } // KC-CLUB-BLAETTERN: mit ✕ geschlossen
@@ -19924,7 +19952,9 @@ window.addEventListener("popstate", (e) => {
     const getippt = offen.filter(blattGeaendert); // 2.425.0: Fenster mit Eingaben nicht wortlos schließen
     if (getippt.length) { offen.filter((x) => !getippt.includes(x)).forEach(fensterZu); fensterZuFragen(getippt[getippt.length - 1]); } // eine Frage, oberstes zuerst
     else offen.forEach(fensterZu);
-    history.pushState(VERLAUF.state, "", VERLAUF.url); return;
+    // KC-CLUB-FENSTER-VERLAUF: hatte das Fenster einen eigenen Eintrag, ist „Zurück“ damit erledigt – nichts neu anlegen (Android überspränge ihn)
+    if (VERLAUF.state.fenster) { VERLAUF.state = e.state; VERLAUF.url = location.href; return; }
+    history.pushState(VERLAUF.state, "", VERLAUF.url); return; // Rückfall: Fenster ohne eigenen Eintrag
   }
   // 2.631.0 KC-CLUB-DW-UNGESPEICHERT: Zurück-Taste bei offenen Dienstwünschen = wie „‹ Zurück“ (mit Prüfung auf Ungespeichertes)
   if ($("dwFenster") && !$("dwFenster").inert && VERLAUF.state) { history.pushState(VERLAUF.state, "", VERLAUF.url); dwZurueck(); return; }
@@ -19932,6 +19962,8 @@ window.addEventListener("popstate", (e) => {
   const s = e.state || {};
   // 2.481.0 KC-CLUB-ZURUECK-SITZUNG: Eintrag eines früheren Starts → Startseite zeigen und weiter zurück (so schließt sich die App wie angekündigt)
   if ((s.v || s.basis) && s.sz !== SITZUNG) { zeige("start", true); history.back(); return; }
+  // KC-CLUB-FENSTER-VERLAUF: übrig gebliebener Fenster-Eintrag (aus dem Fenster heraus in eine andere Ansicht gewechselt) – überspringen
+  if (s.fenster) { history.back(); return; }
   if (s.basis) {
     // ganz am Anfang angekommen: Startseite zeigen; erst das nächste „Zurück“ schließt die App
     zeige("start", true);

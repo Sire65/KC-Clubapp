@@ -3137,7 +3137,8 @@ assert.ok(/HL\.infoNach = f\.id; melde\(r\.benachrichtigt \? "💾 Gespeichert �
 }
 // 279. 1.98.0: Bedienung – Zurück, Fenster, Rückfragen, Begriffe, große Schrift, Mini-Browser
 {
-  assert.ok(/function zurueck\(ziel\) \{ if \(\(history\.state\?\.tiefe \|\| 0\) > 1\) history\.back\(\); else zeige\(ziel \|\| "start"\); \}/.test(html), "zurueck()");
+  // 3.94.0 KC-CLUB-FENSTER-VERLAUF: davor wird ein Fenster-Eintrag still weggenommen (Vertrag: tests/fenster-verlauf.test.mjs)
+  assert.ok(/function zurueck\(ziel\) \{\n(?:  \/\/[^\n]*\n  if \(history\.state\?\.fenster && !FV\.zurueck\) \{[^\n]*\n)?  if \(\(history\.state\?\.tiefe \|\| 0\) > 1\) history\.back\(\); else zeige\(ziel \|\| "start"\);\n\}/.test(html), "zurueck()");
   assert.ok(!/<button class="zurueck" onclick="zeige\(/.test(html), "kein ‹ legt mehr einen neuen Eintrag an");
   assert.equal((html.match(/<button class="zurueck"[^>]*>‹<\/button>/g) || []).filter((b) => !/aria-label=/.test(b)).length, 0, "‹ ohne aria-label");
   assert.ok(/history\.pushState\(\{ v: "start", tiefe: 1 \}/.test(html) && /pushState\(\{ \.\.\.st, tiefe: tiefe \+ 1 \}/.test(html), "Tiefe im Verlauf");

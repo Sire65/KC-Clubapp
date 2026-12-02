@@ -1,5 +1,14 @@
 # Änderungen
 
+## 3.94.0 – 2026-12-02 – ↩️ Zurück verlässt die App nicht mehr (KC-CLUB-FENSTER-VERLAUF) · nur App
+Hansi 02.12.: „An vielen Stellen kann man die App einfach verlassen bzw. sie schließt sich von allein, danach muss sie neu gestartet werden.“ – Rückfrage: passiert beim Zurück-Knopf/Wischen, Stelle „weiß ich nicht genau“ (überall).
+- Ursache: Fenster (Blätter, Rückfragen, Menüs – über 300 Stellen) hatten keinen eigenen Verlaufseintrag. „Zurück“ nahm den Eintrag der Ansicht darunter weg und legte ihn ohne Antippen neu an. Android/Chrome überspringt solche Einträge beim nächsten „Zurück“ – auf der Startseite war so der Schutz-Eintrag übersprungen und die App ohne den Hinweis „Zum Beenden nochmal auf Zurück tippen“ weg; in anderen Ansichten sprang „Zurück“ zwei Schritte.
+- Jetzt bekommt jedes Fenster beim Öffnen einen eigenen Verlaufseintrag (im Moment des Antippens). „Zurück“ schließt nur das Fenster und legt nichts neu an. Wird das Fenster anders geschlossen (✕, daneben tippen, Speichern, Escape), verschwindet sein Eintrag still mit. ‹ mit offenem Fenster geht wie gewohnt eine Ansicht zurück.
+- Kein zweiter Mechanismus: angeschlossen an die bestehende Zurück-Steuerung (popstate, `zurueck()`); Eingaben-Schutz („Wirklich schließen?“), Film, Suche, Blättern, Fotos, Dienstwünsche und Rundgang unverändert. Das alte Neu-Anlegen bleibt als Rückfall für Fenster ohne eigenen Eintrag.
+- Startseite: „Nochmal Zurück zum Verlassen“ gab es schon – er greift jetzt auch, wenn vorher ein Fenster offen war.
+- Tests: `fenster-verlauf` (Vertrag) und `fenster-verlauf.browser` (echter Browser, abgeschirmt; mit dem alten Stand rot); `film-zurueck`, `eingabe-ruhe`, `app-vertrag` an die neue Stelle angepasst.
+- Rückweg: App 3.93.0.
+
 ## 3.93.0 – 2026-12-02 – 🗂️ Register-Symbole größer, Tasten flacher, mehr Kontrast bei Tag (KC-CLUB-REGISTER-SYMBOLE) · nur App
 Hansi 02.12. (nach 3.92.0): „In der Tagesansicht zu wenig Kontrast. Die Icons zu klein, die Tasten aber zu hoch.“ – Vorschlag als Bild gezeigt – „OK baue erst die neuen Buttons ein“.
 - Symbole größer (nicht aktiv 44 px statt 34 px, aktiv 34 px statt 28 px), Tasten flacher (mit vier Registern 59 px statt 70 px); Name + Zahl enger unter dem Symbol.

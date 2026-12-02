@@ -6,7 +6,9 @@ const app = programmText();
 assert.ok(/const FENSTER_OFFEN = "\.blatt:not\(\.versteckt\), #dwFenster";/.test(app), "eine Stelle: offenes Fenster inkl. Dienstwünsche");
 // alle automatischen Hinweise warten über FENSTER_OFFEN – das alte Muster bleibt nur beim Schließen-Kreuz (blattX)
 const alt = app.match(/document\.querySelector\("\.blatt:not\(\.versteckt\)/g) || [];
-assert.equal(alt.length, 2, "nur noch zwei Stellen ohne FENSTER_OFFEN: Schließen-Kreuz und Kopf-Szenen (teile/szenen.js, nur Bewegung im Kopf – unter dem Vollbild nicht zu sehen)");
+// 3.94.0 KC-CLUB-FENSTER-VERLAUF: dazu der Verlaufseintrag je Fenster – zählt bewusst nur .blatt (die Dienstwünsche haben ihre eigene Zurück-Regel, #dwFenster bleibt im Dokument)
+assert.equal(alt.length, 3, "nur noch drei Stellen ohne FENSTER_OFFEN: Schließen-Kreuz, Kopf-Szenen (teile/szenen.js, nur Bewegung im Kopf – unter dem Vollbild nicht zu sehen) und Fenster-Verlauf");
+assert.ok(/const offen = !!document\.querySelector\("\.blatt:not\(\.versteckt\)"\);\n  if \(offen && !s\.fenster\)/.test(app), "die dritte Stelle ist der Fenster-Verlauf (kein Hinweis)");
 assert.ok(/new MutationObserver\(\(\) => \{ if \(blattXPlan \|\| !document\.querySelector\("\.blatt:not\(\.versteckt\)"\)\)/.test(app), "die eine Stelle ist das Schließen-Kreuz");
 for (const f of ["wasNeuZeigen", "pwErinnern", "einstiegPruefen", "filmHinweisPruefen", "startHinweisPruefen", "spEinladung", "dgPruefen", "taHinweisPruefen", "rcAngebotPruefen", "updateRuhig", "smHinweisPruefen", "scHinweisPruefen", "buAufgabePruefen", "ekHinweisPruefen"]) {
   const i = app.indexOf(`function ${f}(`); assert.ok(i > 0, f); assert.ok(app.slice(i, i + 1500).includes("FENSTER_OFFEN"), `${f} wartet bei offenen Dienstwünschen`);

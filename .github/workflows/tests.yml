@@ -131,6 +131,7 @@ jobs:
       - run: node tests/spur-fee.test.mjs
       # KC-CLUB-FILM-ZURUECK (2.895.0)
       - run: node tests/film-zurueck.test.mjs
+      - run: node tests/fenster-verlauf.test.mjs  # 3.94.0 KC-CLUB-FENSTER-VERLAUF: Zurück verlässt die App nicht mehr
       # KC-CLUB-PRUEFUNG-1104 (2.848.0): doppelte Fenster-Kennungen, Kontrast
       - run: node tests/pruefung-1104.test.mjs
       # KC-CLUB-LEITUNG-MESSUNG + KC-CLUB-UPDATE-NUR-GEAENDERT (2.863.0)
@@ -369,3 +370,4 @@ jobs:
       - run: node tests/rundgang.browser.mjs
       - run: node tests/bildschirmfoto-farben.browser.mjs
       - run: node tests/anwesenheit.browser.mjs  # 19.11.2026 KC-CLUB-LEITUNG-SPARSAM: wer ist online / wer ist raus
+      - run: node tests/fenster-verlauf.browser.mjs  # 3.94.0 KC-CLUB-FENSTER-VERLAUF: eigener Verlaufseintrag je Fenster
