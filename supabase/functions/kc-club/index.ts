@@ -12419,7 +12419,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const titel = txt(p.titel, 120) || "Köcheclub-Treffen";
         const beginn = new Date(String(p.beginn || ""));
         if (isNaN(beginn.getTime())) throw new Fehler("Bitte Datum und Uhrzeit angeben.");
-        if (beginn.getTime() < Date.now() - 3600000) throw new Fehler("Das Treffen liegt in der Vergangenheit.");
+        // KC-CLUB-TERMIN-HEUTE-AENDERN (02.12.2026, Fund Hansi: ganztägige Veranstaltung von heute ließ sich nicht ändern – Beginn 0:00 Uhr
+        // galt als „Vergangenheit“): ganztägige Termine von heute und Änderungen an Terminen von heute sind erlaubt; Neues vor heute bleibt gesperrt.
+        const heuteTermin = berlinTag(beginn) === berlinTag(new Date()) && (!!p.id || (p.art === "veranstaltung" && !!p.ganztaegig));
+        if (beginn.getTime() < Date.now() - 3600000 && !heuteTermin) throw new Fehler("Das Treffen liegt in der Vergangenheit.");
         const zeile = { titel, beginn: beginn.toISOString(), ende: p.ende ? isoZeitOderFehler(p.ende, "Ende") : null, ort: txt(p.ort, 200) || null,
           gastgeber_person_id: p.gastgeber_person_id ? String(p.gastgeber_person_id) : null, beschreibung: txt(p.beschreibung, 2000) || null, geaendert_am: jetzt(),
           art: p.art === "veranstaltung" ? "veranstaltung" : "treffen", ganztaegig: p.art === "veranstaltung" && !!p.ganztaegig,

@@ -10428,6 +10428,8 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
   assert.ok(/async function wetterHolen\(/.test(server) && /const q = WETTER_QUELLEN\[k\.quelle\], \{ c, fehler \} = await wetterHolen\(k\);/.test(server), "ein Wetter-Weg (Zwischenspeicher) für beide");
   assert.ok(/function dgPruefen\(/.test(html) && /setTimeout\(\(\) => dgPruefen\(\), 2500\)/.test(html) && /ich wünsche dir einen angenehmen Dienst heute!/.test(html) && /h === "#dienstgruss"/.test(html), "Fenster beim Start");
   assert.ok(/aus: r\?\.aus === true/.test(server) && /if \(r\?\.aus\) continue;/.test(server) && /'aus'\)">🔕 Nicht mehr erinnern/.test(html) && /!st\.aus &&/.test(html), "Checkliste: nicht mehr erinnern");
+  // KC-CLUB-TERMIN-HEUTE-AENDERN (02.12.2026): Termine von heute (ganztägig oder Änderung) dürfen gespeichert werden
+  assert.ok(/const heuteTermin = berlinTag\(beginn\) === berlinTag\(new Date\(\)\) && \(!!p\.id \|\| \(p\.art === "veranstaltung" && !!p\.ganztaegig\)\);/.test(server) && /if \(beginn\.getTime\(\) < Date\.now\(\) - 3600000 && !heuteTermin\) throw new Fehler\("Das Treffen liegt in der Vergangenheit\."\)/.test(server), "heutige Termine änderbar");
   // KC-CLUB-DIENST-GRUSS-KONTRAST (02.12.2026): Schichtzeile mit fester dunkler Schrift auf festem Creme-Grund – nie Theme-Schrift auf hellem Grund
   assert.ok(/\.dg-zeit \{[^}]*background: #f3e9dc; color: #13293d;/.test(seite) && !/\.dg-zeit \{[^}]*var\(--flaeche2/.test(seite), "Schichtzeile lesbar (Kontrast)");
 }
