@@ -1,11 +1,14 @@
 # Änderungen
 
-## 4.1.0 – 2026-12-02 – 📖 Roman: „In dieser Folge“ in allen 24 Heften · 📧 Dienstplan-Änderung mit BCC an den Admin · App + Server 4.1.0
+## 4.1.0 – 2026-12-02 – 📖 Roman: „In dieser Folge“ in allen 24 Heften · 📧 Dienstplan-Änderung mit BCC an den Admin · 🔧 Technik-Symbol neu · 🕶️ Admin-Register pulsiert bei Inkognito · App + Server 4.1.0
 Hansi: „Baue jeweils am Anfang der Kapitel was bisher geschah ein und Ausblick, was kommt in der neuen Folge.“ – „alles einspielen zum nächsten Termin“.
 - Jedes Roman-Kapitel „Hinter dem Pass“ im Magazin zeigt nach „Was bisher geschah“ jetzt auch einen Kasten „In dieser Folge“ (gleiche Texte wie im Hörbuch und in den A4-PDFs).
 - Heft 12 (Ende Staffel 1) endet mit dem Hinweis „Die Geschichte geht weiter: Staffel 2 – „Was der Mühlbach weiß““.
 - Nur Anzeige im Magazin-Teil (`teile/magazin.js`, CSS); Manuskript und zeitgesteuerte Veröffentlichung unverändert. Test in `magazin-roman`.
 - 📧 Dienstplan-Änderung per Mail jetzt mit Blindkopie (BCC) an den Admin (KC-CLUB-DP-AENDERUNG-BCC, Hansi 02.12.: „Ja, BCC an mich einbauen“) – nur wenn das Mitglied kein Push hat; Push-Empfänger bekommen wie bisher die Sammel-Push „Neuer Dienstplan aus DP2“.
+- 🔧 Technik-Register: Maulschlüssel und Schraubendreher (orangefarbener Griff mit Rillen) sauber gekreuzt (KC-CLUB-REGISTER-SYMBOLE, Hansi 02.12.: „Das Werkzeug im Knopf sieht nicht gut aus“).
+- 🕶️ Inkognito: das Admin-Register pulsiert mit gelb-rotem Rahmen im Takt der Brille – wie Kopf, Status und Fußzeile (KC-CLUB-INKO-ADMIN-REGISTER, Hansi 02.12.: „mein Admin-Knopf soll mitpulsieren, wenn ich inkognito bin“). Test `app-vertrag` ergänzt.
+- Bündel: Hansi 02.12. 21:19 „Ja einspielen, aber noch Bündel anfragen“ – Zweige `roman-ausblick-app` (enthält `dp-aenderung-bcc`) und `register-symbole-3` zu einer Version.
 - Rückweg: App + Server 4.0.0.
 
 ## 4.0.0 – 2026-12-02 – 👨‍🍳 Kochjacke im Morgengruß: Samstag und Sonntag rot, sonst weiß (KC-CLUB-DP-JACKE) · App + Server 4.0.0
