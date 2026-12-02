@@ -86,7 +86,7 @@ assert.ok(/String\(m\.id\)\.startsWith\("advent:"\) \|\| l\.indexOf\(m\) < 7\)/.
 // KC-CLUB-ADVENT-FENSTER (Hansi 01.12.2026: „Jeden Tag ein Begrüßungsfenster für alle“): einmal je Tag und Gerät, nur wenn sichtbar, Erinnerung an und Türchen noch zu
 {
   const f = js.slice(js.indexOf("function akFensterPruefen()"), js.indexOf("function agVorschau()"));
-  assert.ok(/if \(!h \|\| !ICH \|\| !akSichtbar\(\) \|\| !akAn\(\) \|\| akOffen\(\)\.includes\(h\)\) return;/.test(f), "nur sichtbar (Freigabe), Erinnerung an, Türchen zu");
+  assert.ok(/if \(!h \|\| !ICH \|\| !akSichtbar\(\) \|\| !akAn\(\) \|\| \(akOffen\(\)\.includes\(h\) && !akVerpasst\(\)\.length\)\) return;/.test(f), "nur sichtbar (Freigabe), Erinnerung an, Türchen zu (3.91.0: oder ein verpasstes noch zu)");
   assert.ok(/localStorage\.getItem\("kc_club_advent_fenster"\) === tag/.test(f) && /localStorage\.setItem\("kc_club_advent_fenster", tag\)/.test(f), "einmal je Tag und Gerät");
   assert.ok(/FENSTER_OFFEN \+ ", \.dlg, #rgSchicht"/.test(f) && /aktuelleAnsicht !== "start"/.test(f), "wartet, bis die Startseite frei ist");
   assert.ok(!/AK_TUERCHEN\[h - 1\]\.(t|art|preis)/.test(f), "verrät den Inhalt nicht (KC-CLUB-ADVENT-NEUTRAL)");

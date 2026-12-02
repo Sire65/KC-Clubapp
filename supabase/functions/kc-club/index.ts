@@ -47,7 +47,7 @@ import { FDK_FELD, fdkNeu, fdkOptionen, fdkZiehen, fdkWurfBeginn, fdkAugen, fdkW
 import { dkNeu, dkVorbehalt, dkErlaubt, dkSpielen, dkStichAbschliessen, dkErgebnis, dkComputerKarte } from "./doppelkopf.js"; // KC-CLUB-DK-MG (2.219.0): Regeln = wörtliche Kopie aus app.js (tools/dk/server-kopie.mjs)
 import { dpRechnen, DP_REGEL, wunschZeile } from "./dp-rechnen.js";
 import { dpSollZeilen, dpSollKanonisch } from "./dp-rechnen.js"; // KC-DP-SOLL-UEBERGABE
-import { DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText } from "./dp-gruss.js"; // 3.25.0 KC-CLUB-DP-GRUSS
+import { DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText, dpgVorabendText } from "./dp-gruss.js"; // 3.25.0 KC-CLUB-DP-GRUSS
 import { anfahrt } from "./anfahrt.js"; // 2.721.0 KC-CLUB-ANFAHRT: km Wohnort → Markt aus der PLZ (ohne fremde Dienste) // 2.665.0 KC-CLUB-DP-NEU-RECHNEN: Dienstplan-Entwurf (gleiche Rechnung wie das Planungswerkzeug)
 import { KT_FRAGEN } from "./kt-fragen.js"; // KC-CLUB-KUECHENTERROR (2.14.0): Fragen = wörtliche Kopie aus lib/kuechenterror/fragen.js
 
@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "3.89.0";
+const SERVER_VERSION = "3.91.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6243,6 +6243,22 @@ async function dpgFrei(): Promise<any | null> {
   const { data } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "dp_plaene_frei").maybeSingle();
   const f: any = data?.wert; return f?.plan && Array.isArray(f.plan.tage) ? f : null;
 }
+// 3.91.0 KC-CLUB-DP-VORABEND: Vorabend-Erinnerung – je Person und Tag genau einmal (Merker kc_club_dienst_erinnerung wie bisher)
+async function dpgVorabend(morgen: string) {
+  if (berlinStunde(new Date()) >= DPG.bis) return 0;
+  const f = await dpgFrei(), wer = dpgHeute(await dp2Plan(f?.plan ?? null), morgen); if (!wer.size) return 0;
+  const leute = new Map((await aktiveMitglieder()).map((m: any) => [m.person_id, m]));
+  const jacke = (await dienstVeranstaltung(morgen).catch(() => null))?.jacke, jackeText = jacke ? JACKE_TEXT[jacke].replace(/^\S+ /, "") : "";
+  let n = 0;
+  for (const [pid, e] of wer) {
+    if (!leute.has(pid)) continue;
+    const { data: neu } = await db.from("kc_club_dienst_erinnerung").upsert({ person_id: pid, datum: morgen }, { onConflict: "person_id,datum", ignoreDuplicates: true }).select("person_id");
+    if (!neu?.length) continue; // schon erinnert – erst merken, dann senden
+    const r = await dpgSenden(pid, dpgVorabendText(vorname(leute.get(pid)), e, morgen, jackeText), `club-dienst:${pid}:${morgen}`).catch((x) => { console.error("dp vorabend", String(x)); return null; });
+    if (r?.ok) n++;
+  }
+  return n;
+}
 // Morgengruß: in der Wartung ab DPG.ab Uhr – je Person und Tag genau einmal
 async function dpgMorgen() {
   const std = berlinStunde(new Date()); if (std < DPG.ab || std >= DPG.bis) return 0;
@@ -11290,29 +11306,9 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       for (const v of abgelaufen ?? []) if (await vorschlagAbschliessen(v, null)) { beendet++; await protokoll(null, "vorschlag_frist_beendet", { vorschlag: v.id }); }
       const stunde = berlinStunde(new Date());
       const morgen = berlinTag(new Date(Date.now() + 86400000));
-      // KC-CLUB-DIENSTERINNERUNG: am Vorabend ab 17 Uhr, nur wer es in den Einstellungen eingeschaltet hat
-      let dienst = 0;
-      if (stunde >= 17) {
-        const { data: an } = await db.from("kc_club_benachrichtigung").select("person_id").eq("bereich", "dienste").or("push.eq.true,email.eq.true");
-        const ids = (an ?? []).map((x: any) => x.person_id);
-        const { data: sch } = ids.length ? await db.from("kc_dp_plan_published").select("person_id,start_time,end_time,area")
-          .eq("org_id", ORG).eq("status", "published").eq("work_date", morgen).in("person_id", ids).order("start_time") : { data: [] as any[] };
-        const jePerson = new Map<string, any[]>();
-        (sch ?? []).forEach((s: any) => jePerson.set(s.person_id, [...(jePerson.get(s.person_id) ?? []), s]));
-        for (const [pid, liste] of jePerson) {
-          const { data: neu } = await db.from("kc_club_dienst_erinnerung").upsert({ person_id: pid, datum: morgen }, { onConflict: "person_id,datum", ignoreDuplicates: true }).select("person_id");
-          if (!neu?.length) continue;
-          const zeiten = liste.map((s: any) => `${String(s.start_time).slice(0, 5)}–${String(s.end_time).slice(0, 5)} Uhr${s.area ? " · " + s.area : ""}`);
-          const jackeMorgen = (await dienstVeranstaltung(morgen).catch(() => null))?.jacke; // KC-CLUB-DIENST-GRUSS (2.224.0)
-          await senden("club_dienst", [pid], {
-            titel: "🗓️ Morgen hast du Dienst", kurz: zeiten.join(", "),
-            betreff: `Köcheclub Werne – Erinnerung: morgen Dienst ${zeiten[0]}`,
-            text: `Hallo,\n\nkurze Erinnerung – morgen hast du Dienst:\n\n${zeiten.map((z) => "🗓️ " + z).join("\n")}${jackeMorgen ? `\n👨‍🍳 Bitte die ${JACKE_TEXT[jackeMorgen].replace(/^\S+ /, "")} anziehen.` : ""}\n\nDein Dienstplan in der Köcheclub-App: ${APP_URL}#dienste\n\nViele Grüße\nKöcheclub Werne`,
-            url: APP_URL + "#dienste",
-          }, `club-dienst:${pid}:${morgen}`);
-          dienst++;
-        }
-      }
+      // KC-CLUB-DIENSTERINNERUNG: am Vorabend ab 17 Uhr. 3.91.0 KC-CLUB-DP-VORABEND (Hansi 01.12.): an alle mit Dienst/Bereitschaft am nächsten Tag
+      // (vorher nur, wer „Erinnerung an meinen Dienst“ eingeschaltet hatte), freundlicher Text, Push – ohne Push per E-Mail (wie der Morgengruß)
+      const dienst = stunde >= 17 ? await dpgVorabend(morgen).catch((e) => { console.error("dp vorabend", String(e)); return 0; }) : 0;
       // 2.590.0 KC-CLUB-DIENST-STEMPEL: Erinnerungen rund um den Dienst (nur wer die Funktion hat – bis zur Freigabe nur Admins):
       // kurz vor Beginn (noch nicht angemeldet), zum geplanten Ende (noch angemeldet), 1 Std. danach (Gehen vergessen). Je Dienst und Art einmal.
       const dpGruss = await dpgMorgen().catch((e) => { console.error("dp gruss", String(e)); return 0; }); // 3.25.0 KC-CLUB-DP-GRUSS: Morgengruß am Diensttag
@@ -12419,7 +12415,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const titel = txt(p.titel, 120) || "Köcheclub-Treffen";
         const beginn = new Date(String(p.beginn || ""));
         if (isNaN(beginn.getTime())) throw new Fehler("Bitte Datum und Uhrzeit angeben.");
-        if (beginn.getTime() < Date.now() - 3600000) throw new Fehler("Das Treffen liegt in der Vergangenheit.");
+        // KC-CLUB-TERMIN-HEUTE-AENDERN (02.12.2026, Fund Hansi: ganztägige Veranstaltung von heute ließ sich nicht ändern – Beginn 0:00 Uhr
+        // galt als „Vergangenheit“): ganztägige Termine von heute und Änderungen an Terminen von heute sind erlaubt; Neues vor heute bleibt gesperrt.
+        const heuteTermin = berlinTag(beginn) === berlinTag(new Date()) && (!!p.id || (p.art === "veranstaltung" && !!p.ganztaegig));
+        if (beginn.getTime() < Date.now() - 3600000 && !heuteTermin) throw new Fehler("Das Treffen liegt in der Vergangenheit.");
         const zeile = { titel, beginn: beginn.toISOString(), ende: p.ende ? isoZeitOderFehler(p.ende, "Ende") : null, ort: txt(p.ort, 200) || null,
           gastgeber_person_id: p.gastgeber_person_id ? String(p.gastgeber_person_id) : null, beschreibung: txt(p.beschreibung, 2000) || null, geaendert_am: jetzt(),
           art: p.art === "veranstaltung" ? "veranstaltung" : "treffen", ganztaegig: p.art === "veranstaltung" && !!p.ganztaegig,

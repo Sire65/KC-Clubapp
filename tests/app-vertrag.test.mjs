@@ -96,8 +96,9 @@ assert.ok(/if \(!key\) continue;/.test(server), "„alles aus“ muss Versand un
 assert.ok(/routerSenden\("club_nachricht_push"/.test(server), "Test-Push muss unabhängig von der Auswahl als Push gehen");
 assert.ok(/id="wahlTabelle"/.test(html) && /benachrichtigung_setzen/.test(html), "Auswahltabelle fehlt");
 
-// 12. KC-CLUB-DIENSTERINNERUNG: nur wer eingeschaltet hat, höchstens einmal je Tag.
-assert.ok(/eq\("bereich", "dienste"\)\.or\("push\.eq\.true,email\.eq\.true"\)/.test(server), "Dienst-Erinnerung nur für Eingeschaltete");
+// 12. KC-CLUB-DIENSTERINNERUNG: höchstens einmal je Tag. 3.91.0 KC-CLUB-DP-VORABEND (Hansi 01.12.): an alle mit Dienst/Bereitschaft am nächsten Tag
+assert.ok(/const dienst = stunde >= 17 \? await dpgVorabend\(morgen\)/.test(server) && /async function dpgVorabend\(morgen: string\)/.test(server)
+  && /dpgSenden\(pid, dpgVorabendText\(vorname\(leute\.get\(pid\)\), e, morgen, jackeText\), `club-dienst:\$\{pid\}:\$\{morgen\}`\)/.test(server), "Vorabend-Erinnerung an alle mit Dienst");
 assert.ok(server.includes('from("kc_club_dienst_erinnerung").upsert({ person_id: pid, datum: morgen }, { onConflict: "person_id,datum", ignoreDuplicates: true })'), "Doppelversand-Sperre fehlt");
 
 // 13. KC-CLUB-ZURUECK + Kopf: Verlaufseinträge, Kennzahlen führen in Bereiche, kein Zahnrad im Kopf.
@@ -10428,6 +10429,10 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
   assert.ok(/async function wetterHolen\(/.test(server) && /const q = WETTER_QUELLEN\[k\.quelle\], \{ c, fehler \} = await wetterHolen\(k\);/.test(server), "ein Wetter-Weg (Zwischenspeicher) für beide");
   assert.ok(/function dgPruefen\(/.test(html) && /setTimeout\(\(\) => dgPruefen\(\), 2500\)/.test(html) && /ich wünsche dir einen angenehmen Dienst heute!/.test(html) && /h === "#dienstgruss"/.test(html), "Fenster beim Start");
   assert.ok(/aus: r\?\.aus === true/.test(server) && /if \(r\?\.aus\) continue;/.test(server) && /'aus'\)">🔕 Nicht mehr erinnern/.test(html) && /!st\.aus &&/.test(html), "Checkliste: nicht mehr erinnern");
+  // KC-CLUB-TERMIN-HEUTE-AENDERN (02.12.2026): Termine von heute (ganztägig oder Änderung) dürfen gespeichert werden
+  assert.ok(/const heuteTermin = berlinTag\(beginn\) === berlinTag\(new Date\(\)\) && \(!!p\.id \|\| \(p\.art === "veranstaltung" && !!p\.ganztaegig\)\);/.test(server) && /if \(beginn\.getTime\(\) < Date\.now\(\) - 3600000 && !heuteTermin\) throw new Fehler\("Das Treffen liegt in der Vergangenheit\."\)/.test(server), "heutige Termine änderbar");
+  // KC-CLUB-DIENST-GRUSS-KONTRAST (02.12.2026): Schichtzeile mit fester dunkler Schrift auf festem Creme-Grund – nie Theme-Schrift auf hellem Grund
+  assert.ok(/\.dg-zeit \{[^}]*background: #f3e9dc; color: #13293d;/.test(seite) && !/\.dg-zeit \{[^}]*var\(--flaeche2/.test(seite), "Schichtzeile lesbar (Kontrast)");
 }
 
 // 2.225.0 KC-CLUB-SUCHE-UNSCHARF (Wunsch Hansi): Tippfehler verzeihen – App und Server mit derselben Regel, erst genau, dann ähnlich
@@ -13966,7 +13971,7 @@ assert.ok(/fest: d\.fest === true/.test(programm) && /🔒 Festgeschrieben:/.tes
 // 3.24.0 KC-CLUB-DRUCK-HELL (Hansi 25.11.: keine Drucke im Dunkelmodus)
 assert.ok(/#druck \{ --bg: #fff; --karte: #fff;[^}]*--schatten: none;[^}]*color-scheme: light; \}/.test(seite) && /#druck td\.tag, #druck th\.tag \{ background: #fff; box-shadow: none; border-radius: 0; \}/.test(seite), "Ausdruck immer hell, Tageszellen ohne Karten-Optik");
 // 3.28.0 KC-CLUB-DP-GRUSS (Hansi 25.11.: Dienst-Nachricht am Morgen und bei Änderungen – nur aus dem freigegebenen Plan)
-assert.ok(/import \{ DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText \} from "\.\/dp-gruss\.js";/.test(server)
+assert.ok(/import \{ DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText(?:, dpgVorabendText)? \} from "\.\/dp-gruss\.js";/.test(server)
   && /const dpGruss = await dpgMorgen\(\)/.test(server) && /schluessel", "dp_plaene_frei"\)\.maybeSingle\(\);\n  const f: any = data\?\.wert; return f\?\.plan/.test(server)
   && /await protokoll\(null, DPG\.aktion, \{ tag: heute, person: pid/.test(server) && /routerSenden\(`club_dienst_\$\{weg\}`/.test(server)
   && /if \(p\.vorschau === true\) return json\(\{ benachrichtigt:/.test(server) && /const n = await dpgAenderungenSenden\(vorher, neu, stand\);/.test(server), "Dienst-Nachrichten je Person einmal – seit 3.49.0 (KC-CLUB-DP2-EIN-STAND) bei neuem DP2-Stand statt bei der Freigabe");
@@ -14026,3 +14031,6 @@ assert.ok(/ersEntwurfHolen\(r\.entwurf\);/.test(programm) && /function ersPosAen
   assert.ok(/letzter\.remove\(\);/.test(programm) && /unten geht es mit Blatt \$\{k \+ 2\} weiter/.test(programm), "reicht Verkleinern nicht: letzter Tag auf ein neues Blatt, Blätter neu gezählt");
   assert.ok(/#druck \.dpd\.plan \.dpd-raster th, #druck \.dpd\.plan \.dpd-raster td \{ height: calc\(6\.4mm \* var\(--zh, 1\)\); \}/.test(ix) && /#druck \.dpd \{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%;/.test(ix), "Zeilenhöhe über --zh verkleinerbar, kein Text-Aufblähen");
 }
+// 3.91.0 KC-CLUB-ADVENT-NACHHOLEN (Hansi 01.12.): verpasste Türchen im Begrüßungsfenster, im Hinweis und im Raster
+assert.ok(/const akVerpasst = \(\) =>/.test(programm) && /\(akOffen\(\)\.includes\(h\) && !akVerpasst\(\)\.length\)\) return;/.test(programm)
+  && /\$\{h && n < h && !offen\.includes\(n\) && !vorschau \? " nachholen" : ""\}/.test(programm) && /\.ak-raster \.ak-tuer\.nachholen \{/.test(seite), "verpasste Türchen werden genannt und markiert");
