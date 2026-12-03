@@ -129,6 +129,7 @@ jobs:
       - run: node tests/fa-neu.test.mjs
       # KC-CLUB-SPUR-FEE (2.855.0)
       - run: node tests/spur-fee.test.mjs
+      - run: node tests/spruch-ohne-wdh.test.mjs
       # KC-CLUB-FILM-ZURUECK (2.895.0)
       - run: node tests/film-zurueck.test.mjs
       - run: node tests/fenster-verlauf.test.mjs  # 3.94.0 KC-CLUB-FENSTER-VERLAUF: Zurück verlässt die App nicht mehr
