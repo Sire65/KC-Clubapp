@@ -155,7 +155,7 @@ function irFeedbackHtml(d) {
     <div class="ir-gesichter" role="group" aria-label="Zufriedenheit">${IR_GESICHT.map(([w, g, t]) => `<button type="button" class="ir-gesicht${f.zufrieden === w ? " an" : ""}" aria-pressed="${f.zufrieden === w}" onclick="irFeedback({ zufrieden: ${w} })"><span aria-hidden="true">${g}</span><small>${t}</small></button>`).join("")}</div>
     <p style="margin:10px 0 6px"><b>Waren die Schichten richtig besetzt?</b></p>
     <div class="ir-gruende" role="group" aria-label="Besetzung">${IR_BESETZT.map(([w, t]) => `<button type="button" class="stmarke${f.besetzung === w ? " an" : ""}" aria-pressed="${f.besetzung === w}" onclick="irFeedback({ besetzung: '${w}' })">${t}</button>`).join("")}</div>
-    <label class="feld ir-notiz" style="margin:10px 0 0"><b>Notiz</b> <span class="hinweis">(freiwillig)</span>
+    <label class="feld ir-notiz" style="margin:10px 0 0"><b>Notiz</b> <span class="hinweis">(freiwillig – sieht auch die Clubleitung)</span>
       <textarea id="irNotiz" rows="2" maxlength="300" placeholder="freiwillig – z. B. was gut lief oder was gefehlt hat">${esc(f.notiz || "")}</textarea></label>
     <div class="knoepfe" style="margin-top:6px"><button type="button" class="knopf klein" onclick="irFeedback({ notiz: $('irNotiz').value.trim() })">💾 Notiz speichern</button></div>
     <p class="hinweis" style="margin:6px 0 0">Das hilft bei der weiteren Planung. Danke!</p></div>`;
@@ -179,5 +179,8 @@ async function irAenderungen() {
     : '<p class="hinweis">Keine Zeitänderungen in den letzten 30 Tagen.</p>';
   if ((r.stimmung || []).length) $("irAeInhalt").insertAdjacentHTML("beforeend", `<h4 style="margin:12px 0 4px">😀 Stimmung &amp; Besetzung</h4><table class="vb-tabelle ir-ae">${r.stimmung.map((g) => `<tr><td><b>${esc(irTag(Date.parse(g.tag + "T12:00:00Z")))}</b>${g.bereich ? `<br><small>${esc(g.bereich)}</small>` : ""}</td>
       <td>😀 ${g.gut} · 🙂 ${g.mittel} · ☹️ ${g.schlecht}</td><td><small>zu wenig ${g.zu_wenig} · richtig ${g.passt} · zu viele ${g.zu_viel}</small></td></tr>`).join("")}</table>`);
+  // 4.2.0 KC-CLUB-IST-NOTIZ-LEITUNG: freiwillige Notizen der Mitglieder zur Dienst-Bewertung (30 Tage, mit Namen – das Mitglied sieht den Hinweis am Feld)
+  if ((r.notizen || []).length) $("irAeInhalt").insertAdjacentHTML("beforeend", `<h4 style="margin:12px 0 4px">📝 Notizen der Mitglieder</h4><table class="vb-tabelle ir-ae">${r.notizen.map((n) => `<tr><td><b>${esc(n.name)}</b><br><small>${esc(irTag(Date.parse(n.tag + "T12:00:00Z")))}${n.bereich ? ` · ${esc(n.bereich)}` : ""}</small></td>
+      <td>${n.zufrieden ? (IR_GESICHT.find(([w]) => w === n.zufrieden)?.[1] || "") + " " : ""}${esc(n.notiz)}</td></tr>`).join("")}</table>`);
   $("irAeInhalt").insertAdjacentHTML("beforeend", `<div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="fensterZu($('irAeBlatt'))">Schließen</button></div>`);
 }

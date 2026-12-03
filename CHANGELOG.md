@@ -1,5 +1,11 @@
 # Änderungen
 
+## 4.2.0 – 2026-12-03 – 📝 Notizen zur Dienst-Bewertung für die Clubleitung (KC-CLUB-IST-NOTIZ-LEITUNG) · App + Server 4.2.0
+Hansi 03.12.: „Ja“ – die Clubleitung soll die freiwilligen Notizen der Mitglieder sehen.
+- In „📋 Zeitänderungen (30 Tage)“ (Clubsprecher, Kassenwart, Admin) gibt es den neuen Abschnitt „📝 Notizen der Mitglieder“: Name, Tag, Bereich, Gesicht und Notiz.
+- Am Notizfeld steht jetzt ehrlich „(freiwillig – sieht auch die Clubleitung)“.
+- Test: tests/app-vertrag.test.mjs.
+
 ## 4.1.0 – 2026-12-02 – 📖 Roman: „In dieser Folge“ in allen 24 Heften · 📧 Dienstplan-Änderung mit BCC an den Admin · 🔧 Technik-Symbol neu · 🕶️ Admin-Register pulsiert bei Inkognito · App + Server 4.1.0
 Hansi: „Baue jeweils am Anfang der Kapitel was bisher geschah ein und Ausblick, was kommt in der neuen Folge.“ – „alles einspielen zum nächsten Termin“.
 - Jedes Roman-Kapitel „Hinter dem Pass“ im Magazin zeigt nach „Was bisher geschah“ jetzt auch einen Kasten „In dieser Folge“ (gleiche Texte wie im Hörbuch und in den A4-PDFs).

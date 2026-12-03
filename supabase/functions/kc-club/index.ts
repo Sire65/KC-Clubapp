@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.1.0";
+const SERVER_VERSION = "4.2.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -16029,8 +16029,13 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         for (const x of fb ?? []) { const k = `${x.work_date}|${x.bereich || ""}`; const g = je.get(k) ?? { tag: x.work_date, bereich: x.bereich || null, gut: 0, mittel: 0, schlecht: 0, zu_wenig: 0, passt: 0, zu_viel: 0 };
           if (x.zufrieden === 1) g.gut++; else if (x.zufrieden === 2) g.mittel++; else if (x.zufrieden === 3) g.schlecht++;
           if (x.besetzung && x.besetzung in g) g[x.besetzung]++; je.set(k, g); }
+        // 4.2.0 KC-CLUB-IST-NOTIZ-LEITUNG (Hansi 03.12.2026 „ja“ – die Clubleitung soll die Notizen sehen; das Mitglied sieht den Hinweis am Feld)
+        const { data: nz } = await db.from("kc_dp_dienst_rueckmeldung").select("person_id,work_date,bereich,zufrieden,feedback_notiz,feedback_am").eq("org_id", ORG)
+          .not("feedback_notiz", "is", null).gte("work_date", tagDazu(berlinTag(new Date()), -30)).order("feedback_am", { ascending: false }).limit(200);
+        const nzLeute = await personen([...new Set((nz ?? []).map((x: any) => x.person_id))] as string[]);
         return json({ liste: (data ?? []).map((x: any) => ({ ...x, name: leute.get(x.person_id)?.display_name || x.person_id })),
-          stimmung: [...je.values()].sort((a, b) => String(b.tag).localeCompare(String(a.tag)) || String(a.bereich).localeCompare(String(b.bereich))) });
+          stimmung: [...je.values()].sort((a, b) => String(b.tag).localeCompare(String(a.tag)) || String(a.bereich).localeCompare(String(b.bereich))),
+          notizen: (nz ?? []).map((x: any) => ({ name: nzLeute.get(x.person_id)?.display_name || x.person_id, tag: x.work_date, bereich: x.bereich || null, zufrieden: x.zufrieden || null, notiz: x.feedback_notiz })) });
       }
       // Admin: wer ist heute im Dienst (Plan + Buchungen), nachtragen für andere, Dienst-Orte
       // ----- 2.606.0 KC-CLUB-DIENST-TAUSCH: Tauschbörse (anbieten → übernehmen → Planer bestätigt) -----

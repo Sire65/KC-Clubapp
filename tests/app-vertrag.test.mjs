@@ -12676,6 +12676,13 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/const agAn = \(\) => einst\("adventgesteck", true\);/.test(html) && /id="setAdventGesteck" onchange="einstellung\('adventgesteck', this\.checked\)/.test(ix), "unter ⚙️ ein/aus");
   assert.ok(/\.ag-gesteck \{ position: absolute;[^}]*pointer-events: none;/.test(ix) && /prefers-reduced-motion: reduce\) \{ \.ag-flamme \{ animation: none; \} \}/.test(ix), "blockiert nichts; ruhige Flammen bei „weniger Bewegung“");
 }
+// 4.2.0 KC-CLUB-IST-NOTIZ-LEITUNG (Hansi 03.12.2026: Clubleitung soll die Notizen sehen)
+{
+  const ir = lies("teile/istzeit.js"), srv = lies("supabase/functions/kc-club/index.ts");
+  assert.ok(/notizen: \(nz \?\? \[\]\)\.map/.test(srv) && /\.not\("feedback_notiz", "is", null\)/.test(srv), "Server liefert die Notizen (30 Tage) in ist_aenderungen");
+  const n = srv.indexOf('case "ist_aenderungen"'); assert.ok(/if \(!ich\.admin && !ich\.aemter\.some\(\(a\) => a === "Clubsprecher" \|\| a === "Kassenwart"\)\)/.test(srv.slice(n, n + 400)), "nur Clubsprecher, Kassenwart, Admin");
+  assert.ok(/📝 Notizen der Mitglieder/.test(ir) && /esc\(n\.notiz\)/.test(ir), "Abschnitt „📝 Notizen der Mitglieder“ in „📋 Zeitänderungen“");
+}
 // 3.98.0 KC-CLUB-IST-KM-KARTE (Hansi 02.12.2026: „die km-Frage muss kommen – frage Christina noch nach den km von heute“)
 {
   assert.ok(/if \(!offen\.length\) \{ const k = irKmOffen\(\); el\.innerHTML = k \? irKmKarte\(k\) : ""; return; \}/.test(html), "Startseite: km-Karte, wenn kein Dienst mehr offen ist");
@@ -12696,7 +12703,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 // 3.96.0 KC-CLUB-IST-NOTIZ (Wunsch Hansi 02.12.2026: Notizfeld beim Bewerten des Dienstes, freiwillig, leicht grau)
 {
   const ir = lies("teile/istzeit.js"), ix = lies("index.html"), srv = lies("supabase/functions/kc-club/index.ts");
-  assert.ok(/<textarea id="irNotiz" rows="2" maxlength="300" placeholder="freiwillig/.test(ir) && /<b>Notiz<\/b> <span class="hinweis">\(freiwillig\)<\/span>/.test(ir), "Notizfeld mit „(freiwillig)“ unter der Bewertung");
+  assert.ok(/<textarea id="irNotiz" rows="2" maxlength="300" placeholder="freiwillig/.test(ir) && /<b>Notiz<\/b> <span class="hinweis">\(freiwillig – sieht auch die Clubleitung\)<\/span>/.test(ir), "Notizfeld mit „(freiwillig)“ unter der Bewertung");
   assert.ok(/\.ir-notiz textarea::placeholder \{ color: var\(--grau/.test(ix), "Platzhalter leicht grau");
   assert.ok(/!\("notiz" in werte\) && n\.value\.trim\(\) !== \(d\.feedback\?\.notiz \|\| ""\)/.test(ir), "erst Notiz schreiben, dann Gesicht tippen – nichts geht verloren");
   assert.ok(/const notiz = p\.notiz == null \? undefined : \(txt\(p\.notiz, 300\) \|\| null\)/.test(srv) && /feedback_notiz: notiz/.test(srv) && /notiz: r\.feedback_notiz \|\| ""/.test(srv), "Server speichert und liefert die Notiz (max. 300 Zeichen)");
