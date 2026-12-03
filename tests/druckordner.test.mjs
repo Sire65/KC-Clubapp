@@ -74,3 +74,9 @@ assert.ok(/api\("archiv_hochladen", \{ ordner_id: DO\.wmOrdner\.id, register,/.t
   assert.equal(fn({ register: ["Allgemein", "Sonstiges"] }), "Sonstiges");
   assert.equal(fn({ register: ["Allgemein"] }), "Allgemein"); assert.equal(fn(null), ""); }
 console.log("OK – Druckordner: ＋ Eigene Datei");
+// 4.3.0 KC-CLUB-MPL-GROSS (Hansi 03.12.: „alles zu klein … Kopf und Fußzeile kleiner“): kurze Namen, ohne Kopf-Satz, Einpassen, Spaltenlinien
+assert.ok(/const DO_MPL_KURZ = \{ knirpsecreme: "Kartoffeln \/ Creme", sauerkrautmett: "Sauerkraut \+ Mettwurst" \}/.test(quelle) && /name: DO_MPL_KURZ\[a\.id\] \|\| a\.name/.test(quelle), "kurze Namen nur in der internen Preisliste");
+assert.ok(/<th class="n">Anzahl →<\/th>/.test(quelle) && !/Preise in € · Getränke inkl\. Pfand/.test(quelle), "Kopf ohne „Preise in € · Getränke inkl. Pfand“");
+assert.ok(/function doMplEinpassen\(m\)/.test(quelle) && /if \(h\.querySelector\("\.mpl"\)\) doMplEinpassen/.test(quelle) && /\.mpl thead th\+th\{border-left-color:[^}]*text-align:center\}/.test(quelle), "Einpassen, Spaltenlinien, Anzahl mittig");
+console.log("OK – interne Preisliste groß (Einpassen, kurze Namen, Spaltenlinien)");
+

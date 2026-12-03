@@ -269,3 +269,16 @@ console.log("magazin-roman Antworten 12.11.: ok");
   for (let n = 1; n <= 24; n++) assert.ok(/In dieser Folge/.test(magHeftHtml("roman", MAG_AUSGABEN[n].roman)), "Ausblick in Heft " + n);
 }
 console.log("OK – Ausblick „In dieser Folge“ in allen 24 Heften");
+// KC-CLUB-MAGAZIN-ROMAN-FIGUREN (03.12.2026): Kurzporträts nur beim ersten Auftritt – Heft 1 „Wer spielt mit?“, Heft 13 auch „Wer ist noch dabei?“
+{
+  const h = (n) => magHeftHtml("roman", MAG_AUSGABEN[n].roman);
+  const h1 = h(1), h13 = h(13), h3 = h(3);
+  assert.ok(/mag-roman-figuren"><b>Wer spielt mit\?<\/b><p><strong>Lena Hartmann, 20<\/strong>/.test(h1) && h1.includes("Louis Bertram") && h1.includes("versnobt"), "Heft 1: Wer spielt mit? mit Lena (20) und Bertram");
+  assert.ok(h1.indexOf("In dieser Folge") < h1.indexOf("Wer spielt mit?"), "Porträts nach dem Ausblick");
+  assert.ok(/Wer ist noch dabei\?/.test(h13) && /Neu in dieser Folge<\/b><p><strong>Ralf Wehmayer/.test(h13), "Heft 13: noch dabei + Ralle neu");
+  assert.ok(!/mag-roman-figuren/.test(h3), "Heft 3 ohne neue Personen: kein Kasten");
+  assert.ok(/Neu in dieser Folge<\/b><p><strong>Mike Seidel/.test(h(4)) && /Verena Falk, 38/.test(h(8)), "Mike in Heft 4, Verena in Heft 8");
+  let lena = 0; for (let n = 1; n <= 24; n++) lena += (h(n).match(/<strong>Lena Hartmann, 20<\/strong>/g) || []).length;
+  assert.equal(lena, 1, "jede Person nur einmal neu vorgestellt");
+}
+console.log("magazin-roman Figuren 03.12.: ok");

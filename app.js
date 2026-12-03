@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.2.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.3.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -13,7 +13,7 @@ const APP_STUFE = "RC";
 // Rückweg: docs/AUFTEILEN.md.
 const TEILE_LISTE = {
   aufbaucheck: { einstieg: ["acStart"], sri: "sha384-NSDW7YTpye6djZPdyWhHZdSzFOwPWKDFZwyYQadFvuLqgqobXJK0G9b2WlfQ0jFx" }, // 3.45.0 KC-CLUB-AUFBAU-CHECK: Admin-Zentrale → 🧰 Aufbau-Check (Stand startklar? Mini-PC, Kassen, WLAN, TV + Liste zum Abhaken)
-  druckordner: { einstieg: ["doStart"], sri: "sha384-LSWp1JRGd39jpXgLxrcyKoNK1v8bHuv9f26oTTWsyjXGYZL14WYk2FMAJ4LV6f97" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
+  druckordner: { einstieg: ["doStart"], sri: "sha384-QXmNh7Fwe/5T4DYnreVsLw5NX8JzMPcrpRnLqaA4Kege0rn0r5ijBTv7KudIwwtR" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-DmV0OmLTEZVKfp4uw7N4JOQiUPdTz7iX4jWgoO06oZyE/PknYjdPdRiO7x/QM9CD" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
   etiketten: { einstieg: ["peStart"], sri: "sha384-hZPVTBtZRkjm/gH7EiiPwId/cpV/5bFoQ/Zasy+rHzKYdMbfrZ1Muv762mCmZd7d" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
   videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-DhhPLfviQW38HTQA7o4V/gTPs5/gsK5O66pGToDcGH/4WI6UywGndRvXbRtSLmcE" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
@@ -28,7 +28,7 @@ const TEILE_LISTE = {
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
   hilfetipp: { einstieg: ["tippSenden", "tippListe"], sri: "sha384-cOxaOEtxAQP/CZRKEEryWTGLYs/TRIWVXRitip1nRotyRzYD9GRoisKEzLGKAbGF" }, // 2.835.0 KC-CLUB-HILFE-TIPPS: Clubleitung – Lösung schicken, Vorlagen, Gesendete Tipps
-  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-dT2UgIBAHkEZL+1nxfrOazqzkWHftp10EUsLDMJOsRWEOfGZ3OjRZA5KscIT/WW6" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
+  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-sKcgMy5JvD3mz4R1Ny8D+UsSV7j/Gxxj4wC42QxJwmuTHFidgrBiRPHQmz+ihwpr" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
   istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-fAEXcDFXJDPmX2egxjxBft73wHg0DV7O/HkByClHmtw4Y+rbWie+43S7G0Fe1E35" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
@@ -11467,6 +11467,66 @@ const KEKS_SPRUECHE = [
   "Bald kostest du etwas, das du nie vergessen wirst.",
   "Kleine Freuden sind die größten. Halte heute die Augen offen.",
   "Du hast mehr Glück, als in diesen Keks passt.",
+  "Ein Freund wird dir bald eine gute Nachricht bringen.",
+  "Dein Fleiß wird schon bald belohnt.",
+  "Eine Reise steht dir bevor – vielleicht nur bis zum Wochenmarkt.",
+  "Wer den Berg erklimmen will, muss unten anfangen.",
+  "Ein kluger Mensch sucht das Glück nicht – er bereitet es zu.",
+  "Heute triffst du eine Entscheidung, über die du dich noch lange freust.",
+  "Glück ist das Einzige, das sich verdoppelt, wenn man es teilt.",
+  "Ein Lächeln ist der kürzeste Weg zwischen zwei Menschen.",
+  "Bald erfüllt sich ein kleiner Wunsch, an den du kaum noch gedacht hast.",
+  "Wer Geduld hat, dem wird die Zeit zur Freundin.",
+  "Dein Charme öffnet dir heute eine Tür.",
+  "Auch der längste Weg beginnt mit dem ersten Schritt.",
+  "Eine angenehme Überraschung wartet schon auf dich.",
+  "Du wirst bald etwas finden, das du lange gesucht hast.",
+  "Das Glück hilft dem, der vorbereitet ist – also: Schürze an!",
+  "Ein guter Rat kommt heute von unerwarteter Seite.",
+  "Wer gibt, ohne zu zählen, wird reich beschenkt.",
+  "Deine Freunde schätzen dich mehr, als du ahnst.",
+  "Heute ist ein glücklicher Tag für neue Pläne.",
+  "Das Glück ist mit den Mutigen – sei heute ein bisschen mutig.",
+  "Eine alte Idee bekommt bald neuen Schwung.",
+  "Ein ruhiger Geist kocht die beste Suppe.",
+  "Bald sitzt du mit lieben Menschen an einem festlich gedeckten Tisch.",
+  "Fröhlichkeit ist das Gewürz, das vielen Tagen fehlt – du hast es dabei.",
+  "Was du heute säst, erntest du morgen.",
+  "Es gibt keinen Fehler, aus dem man nicht etwas Gutes kochen kann.",
+  "Du wirst bald für deine Großzügigkeit belohnt.",
+  "Wer die Stille genießt, hört das Glück leise anklopfen.",
+  "Dein nächster Einfall wird ein Volltreffer.",
+  "Eine kleine Geste von dir bleibt jemandem lange in Erinnerung.",
+  "Das Glück ist schon unterwegs zu dir – mach die Tür auf.",
+  "Ein Wiedersehen bringt dir bald große Freude.",
+  "Lerne von gestern, lebe heute, hoffe auf morgen.",
+  "Wer mit Freude arbeitet, dem geht alles leichter von der Hand.",
+  "Heute meint es der Zufall besonders gut mit dir.",
+  "Ein voller Teller und ein volles Herz – so wird dein Tag.",
+  "Ordnung in der Küche bringt Ordnung in die Gedanken.",
+  "Gute Nachrichten sind schon auf dem Weg zu dir.",
+  "Wer zuhört, gewinnt mehr Freunde als jeder Redner.",
+  "Du bist auf dem richtigen Weg. Geh einfach weiter.",
+  "Der Wind dreht sich bald zu deinen Gunsten.",
+  "Ein Tag ohne Lachen ist ein verlorener Tag – heute wird gelacht!",
+  "Bald wirst du um ein Rezept gebeten. Verrat es ruhig.",
+  "Wo ein Wille ist, ist auch ein Weg – und meistens ein Kuchen.",
+  "Deine Ausdauer wird dich weit bringen.",
+  "Ein Glückspfennig liegt auf deinem Weg. Halte die Augen offen.",
+  "Wer heute einen Baum pflanzt, sitzt morgen im Schatten.",
+  "Du wirst bald jemanden zum Strahlen bringen.",
+  "Heute erledigst du etwas, das lange liegen geblieben ist – und freust dich.",
+  "Gute Freunde sind wie Sterne: Man sieht sie nicht immer, aber sie sind da.",
+  "Eine Einladung bringt bald Abwechslung in deinen Alltag.",
+  "Nicht der Wind, sondern das Segel bestimmt die Richtung.",
+  "Dein Glück hat heute einen guten Appetit.",
+  "Ein unerwartetes Kompliment versüßt dir den Tag.",
+  "Das schönste Geschenk ist die Zeit, die man miteinander verbringt.",
+  "Heute gelingt dir etwas, an dem andere gescheitert sind.",
+  "Eine kleine Pause bringt dir eine große Idee.",
+  "Wer viel lacht, hat viele Freunde – und du lachst gern.",
+  "Bald erwartet dich ein Grund zum Feiern.",
+  "Das Glück liegt oft näher, als du denkst – vielleicht auf deinem Teller.",
 ];
 const KEKS_KEY = "kc_club_keks_gehabt";
 const keksHalbe = (rechts) => `<svg viewBox="0 0 60 70" width="46" height="54" style="display:block${rechts ? ";transform:scaleX(-1)" : ""}" aria-hidden="true">
@@ -11474,13 +11534,17 @@ const keksHalbe = (rechts) => `<svg viewBox="0 0 60 70" width="46" height="54" s
   <path d="M58 14 C40 0 6 10 4 36 C3 58 30 70 58 56 C50 44 50 26 58 14 Z" fill="url(#kg${rechts ? "r" : "l"})" stroke="#9a5d15" stroke-width="1.6"/>
   <path d="M56 18 C44 12 22 18 18 34" fill="none" stroke="#fff3cf" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M58 56 C52 46 52 26 58 14" fill="none" stroke="#9a5d15" stroke-width="2"/></svg>`;
-function keksSpruch() {
-  let gehabt = []; try { gehabt = JSON.parse(localStorage.getItem(KEKS_KEY) || "[]"); } catch {}
-  let frei = KEKS_SPRUECHE.map((_, i) => i).filter((i) => !gehabt.includes(i)); if (!frei.length) { gehabt = []; frei = KEKS_SPRUECHE.map((_, i) => i); }
+// 4.3.0 KC-CLUB-SPRUCH-OHNE-WDH (Wunsch Hansi 03.12.2026 „damit man keine Wiederholungen bekommt“): Nummer eines Spruchs, der auf diesem Gerät
+// noch nicht dran war; erst wenn alle durch sind, geht es von vorn los. Gemerkt werden nur Nummern (je Gerät). Für Glückskeks und Fee.
+function spruchOhneWdh(liste, schluessel) {
+  let gehabt = []; try { gehabt = JSON.parse(localStorage.getItem(schluessel) || "[]"); } catch {}
+  if (!Array.isArray(gehabt)) gehabt = [];
+  let frei = liste.map((_, i) => i).filter((i) => !gehabt.includes(i)); if (!frei.length) { gehabt = []; frei = liste.map((_, i) => i); }
   const i = frei[Math.floor(Math.random() * frei.length)];
-  try { localStorage.setItem(KEKS_KEY, JSON.stringify([...gehabt, i])); } catch {}
-  return KEKS_SPRUECHE[i];
+  try { localStorage.setItem(schluessel, JSON.stringify([...gehabt, i])); } catch {}
+  return i;
 }
+function keksSpruch() { return KEKS_SPRUECHE[spruchOhneWdh(KEKS_SPRUECHE, KEKS_KEY)]; }
 const keksZahlen = () => { const z = new Set(); while (z.size < 3) z.add(1 + Math.floor(Math.random() * 49)); return [...z].sort((a, b) => a - b).join(" · "); };
 function keksZeigen(k = {}) {
   const vn = ICH?.vorname || ICH?.name || "";
@@ -11593,6 +11657,66 @@ const FEE_SPRUECHE = [
   "Bleib neugierig, bleib hungrig, bleib du.",
   "Ruhe bewahren und weiterrühren – das wird was!",
   "Danke, dass du immer wieder vorbeischaust. Das macht den Club lebendig. 💗",
+  "Du machst das großartig – auch wenn es dir heute nicht so vorkommt. ✨",
+  "Jeder Tag, an dem du lächelst, ist ein gewonnener Tag.",
+  "Ich habe dir eine Extraportion Zuversicht in die Tasche gezaubert. 🪄",
+  "Auch Sterne brauchen Dunkelheit, um zu leuchten.",
+  "Dein Einsatz macht den Unterschied – im Club merkt das jeder.",
+  "Heute gilt: erst ein Kaffee, dann die Welt erobern. ☕",
+  "Wer anderen hilft, dem wird selbst das Herz ein bisschen leichter.",
+  "Du hast schon so viel geschafft – schau ruhig mal zurück.",
+  "Kein Rezept gelingt beim ersten Mal. Dir aber gelingt schon ganz viel.",
+  "Lass dich heute von einer Kleinigkeit überraschen.",
+  "Deine Hände zaubern mehr, als du glaubst.",
+  "Mach mal Pause – auch Hefeteig braucht Ruhe, um aufzugehen.",
+  "Du bist genau richtig, so wie du bist.",
+  "Ein freundliches Wort von dir kann heute Wunder wirken.",
+  "Ich glaube an dich – und Feen irren sich selten. ✨",
+  "Heute ist ein guter Tag, um stolz auf das Erreichte zu sein.",
+  "Wenn’s mal brodelt: Deckel kurz runter, durchatmen, weiter.",
+  "Deine Ideen sind wertvoll – trau dich, sie zu teilen.",
+  "Mit jedem Versuch wirst du ein bisschen besser. Das ist echte Magie.",
+  "Gönn dir heute etwas Schönes. Du hast es dir verdient.",
+  "Freude wächst, wenn man sie teilt – fang einfach an.",
+  "Auch ein grauer Tag hat ein buntes Dessert verdient. 🍰",
+  "Du bist stärker als jeder Montag.",
+  "Ein kleiner Schritt heute ist ein großer Schritt für morgen.",
+  "Heute zaubere ich dir Rückenwind. Spürst du ihn? 🌬️",
+  "Dein Lachen ist die schönste Zutat im ganzen Club.",
+  "Was du mit Herz tust, wird immer gut.",
+  "Glaub mir: Das Beste kommt noch – wie der Nachtisch.",
+  "Sei mutig – die Welt ist voller Rezepte, die auf dich warten.",
+  "Du hast heute schon etwas richtig gemacht: Du bist hier! 💗",
+  "Vertrau auf dein Bauchgefühl – es kocht schon lange mit.",
+  "Lach ruhig mal laut. Das hält jung und vertreibt Sorgen.",
+  "Jede Kartoffel war mal klein – und schau, was aus ihr werden kann. 🥔",
+  "Du bist ein Gewinn für jede Küche und jeden Tisch.",
+  "Heute streue ich dir eine Prise Gelassenheit über den Tag. ✨",
+  "Wer dranbleibt, schmeckt am Ende den Erfolg.",
+  "Deine Geduld ist Gold wert – in der Küche und im Leben.",
+  "Gute Freunde sind wie Gewürze: Sie machen alles besser. Du bist so einer.",
+  "Feiere heute die kleinen Dinge – sie sind oft die größten.",
+  "Du darfst auch mal Hilfe annehmen. Dafür ist der Club ja da.",
+  "Jeder Morgen ist ein frischer Teig – forme daraus, was du magst.",
+  "Ich habe nachgezählt: Du hast mindestens hundert gute Seiten. 🪄",
+  "Wenn etwas anbrennt, gibt’s eben eine neue Idee.",
+  "Deine Freundlichkeit hinterlässt Spuren – schöne Spuren.",
+  "Mach heute einfach das, was du kannst. Das ist schon eine ganze Menge.",
+  "Ein bisschen Zauber steckt in jedem, der gern für andere kocht.",
+  "Ohne dich wäre der Club nur halb so lecker.",
+  "Heute ist kein Tag für Sorgen, sondern für Suppe und gute Laune. 🍲",
+  "Sei geduldig mit dir – auch ein Schmorbraten braucht seine Zeit.",
+  "Das Leben ist zu kurz für fades Essen und schlechte Laune.",
+  "Du hast ein großes Herz – und das schmeckt man.",
+  "Glück ist, gebraucht zu werden. Und du wirst gebraucht!",
+  "Ich lasse dir ein paar Glitzerfunken da – für alle Fälle. ✨",
+  "Erfolg ist die Summe kleiner Mühen, jeden Tag ein bisschen.",
+  "Morgen wird ein guter Tag – heute übrigens auch.",
+  "Du bist nicht allein – im Club ist immer jemand für dich da.",
+  "Probier’s einfach. Das Schlimmste, was passiert: Du lernst etwas dazu.",
+  "Jede Mahlzeit mit Freunden ist ein kleines Fest. Feier mit!",
+  "Schön, dass du wieder reingeschaut hast. Die Fee freut sich! 🧚",
+  "Deine Arbeit ist wertvoll – auch die, die keiner sieht.",
 ];
 const FEE_SVG = `<svg viewBox="0 0 170 170" aria-hidden="true"><defs>
 <linearGradient id="feeFg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd1e8" stop-opacity=".9"/><stop offset=".45" stop-color="#e3d0ff" stop-opacity=".65"/><stop offset="1" stop-color="#c9f3e6" stop-opacity=".55"/></linearGradient>
@@ -11811,7 +11935,7 @@ function feeZauberschnee(sx, sy, top, hoehe) {
   }
 }
 function feeSpruch() {
-  const nr = Math.floor(Math.random() * FEE_SPRUECHE.length), s = FEE_SPRUECHE[nr];
+  const nr = spruchOhneWdh(FEE_SPRUECHE, "kc_club_fee_gehabt"), s = FEE_SPRUECHE[nr]; // 4.3.0: keine Wiederholung, bis alle Sprüche dran waren
   const b = blattAuf("feeBlatt", `<h3 style="text-align:center">🧚 Die Fee sagt …</h3><div class="fee-spruch">${s}</div><button type="button" class="knopf haupt" style="width:100%" onclick="document.getElementById('feeBlatt')?.remove()">✨ Danke!</button>`);
   b.style.zIndex = "9200";
   // 2.855.0 KC-CLUB-SPUR-FEE (Wunsch Hansi 04.11.2026 „bau den Spruch mit in die Wege ein“): in den Wegen steht, welchen Spruch die Fee gesagt hat.

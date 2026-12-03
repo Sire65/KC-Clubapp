@@ -1,0 +1,5 @@
+geraet_geloescht=ersetzt
+geraet_abgeschaltet=ersetzt
+alles_abgeschaltet=abgeschaltet
+haupt_trigger_unveraendert=t
+keine_doppelten=t
