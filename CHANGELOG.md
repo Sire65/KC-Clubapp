@@ -1,5 +1,14 @@
 # Änderungen
 
+## 4.3.0 – 2026-12-03 – 🧚 60 neue Fee-Sprüche · 🥠 60 neue Glückskeks-Sprüche · keine Wiederholungen (KC-CLUB-SPRUCH-OHNE-WDH) · 📖 Roman: „Wer spielt mit?“ (KC-CLUB-MAGAZIN-ROMAN-FIGUREN) · nur App
+Hansi 03.12.: „Mache noch weitere aufmunternde und motivierende Sprüche für die Fee und weitere typische für die Glückskekse. Damit man keine Wiederholungen bekommt.“
+- 🧚 Die Fee hat jetzt 100 statt 40 aufmunternde Sprüche, 🥠 die Glückskekse 100 statt 40 typische Glückskeks-Sprüche.
+- Die Fee wiederholt sich nicht mehr: Wie beim Glückskeks kommt auf jedem Gerät jeder Spruch erst einmal dran, bevor einer wiederkommt (gemerkt werden nur Nummern, Schlüssel `kc_club_fee_gehabt`). Gemeinsamer Helfer `spruchOhneWdh` für Fee und Keks.
+- Neue Sprüche stehen hinten an – die alten Nummern bleiben, damit die „Wege“ (`feeBlatt:<nr>`) und die schon gezogenen Kekse weiter stimmen.
+- Test: `tests/spruch-ohne-wdh.test.mjs` (neu), `tests/spur-fee.test.mjs` angepasst.
+- 📖 Roman „Hinter dem Pass“ im Magazin (Hansi 03.12.: „die Personen kurz vorstellen … die in jeder Folge neu dazukommen“, „auch die Kästen, wer dabei ist“): Kasten mit Kurzporträts beim ersten Auftritt – Heft 1 „Wer spielt mit?“ (Lena 20, Bertram schon in Folge 1), danach „Neu in dieser Folge“ nur, wenn jemand neu dazukommt (u. a. Mira, Mike, Verena, Martin Schuster, Leon, Ralle, Kommissarin Brandt); Heft 13 zusätzlich „Wer ist noch dabei?“. Nichts verraten, was erst später herauskommt. Gleiche Texte wie Hörbuch und A4-PDF. Test in `magazin-roman`.
+- Rückweg: App 4.2.0.
+
 ## 4.2.0 – 2026-12-03 – 📝 Notizen zur Dienst-Bewertung für die Clubleitung (KC-CLUB-IST-NOTIZ-LEITUNG) · App + Server 4.2.0
 Hansi 03.12.: „Ja“ – die Clubleitung soll die freiwilligen Notizen der Mitglieder sehen.
 - In „📋 Zeitänderungen (30 Tage)“ (Clubsprecher, Kassenwart, Admin) gibt es den neuen Abschnitt „📝 Notizen der Mitglieder“: Name, Tag, Bereich, Gesicht und Notiz.
