@@ -1,12 +1,18 @@
 # Änderungen
 
-## 4.3.0 – 2026-12-03 – 🧚 60 neue Fee-Sprüche · 🥠 60 neue Glückskeks-Sprüche · keine Wiederholungen (KC-CLUB-SPRUCH-OHNE-WDH) · 📖 Roman: „Wer spielt mit?“ (KC-CLUB-MAGAZIN-ROMAN-FIGUREN) · nur App
+## 4.3.0 – 2026-12-03 – 🧚 60 neue Fee-Sprüche · 🥠 60 neue Glückskeks-Sprüche · keine Wiederholungen (KC-CLUB-SPRUCH-OHNE-WDH) · 📖 Roman: „Wer spielt mit?“ (KC-CLUB-MAGAZIN-ROMAN-FIGUREN) · 🔑 Abgemeldetes Gerät wird erkannt (KC-CLUB-GERAET-ABGEMELDET-ALT) · App 4.3.0 · DB-Migration
 Hansi 03.12.: „Mache noch weitere aufmunternde und motivierende Sprüche für die Fee und weitere typische für die Glückskekse. Damit man keine Wiederholungen bekommt.“
 - 🧚 Die Fee hat jetzt 100 statt 40 aufmunternde Sprüche, 🥠 die Glückskekse 100 statt 40 typische Glückskeks-Sprüche.
 - Die Fee wiederholt sich nicht mehr: Wie beim Glückskeks kommt auf jedem Gerät jeder Spruch erst einmal dran, bevor einer wiederkommt (gemerkt werden nur Nummern, Schlüssel `kc_club_fee_gehabt`). Gemeinsamer Helfer `spruchOhneWdh` für Fee und Keks.
 - Neue Sprüche stehen hinten an – die alten Nummern bleiben, damit die „Wege“ (`feeBlatt:<nr>`) und die schon gezogenen Kekse weiter stimmen.
 - Test: `tests/spruch-ohne-wdh.test.mjs` (neu), `tests/spur-fee.test.mjs` angepasst.
 - 📖 Roman „Hinter dem Pass“ im Magazin (Hansi 03.12.: „die Personen kurz vorstellen … die in jeder Folge neu dazukommen“, „auch die Kästen, wer dabei ist“): Kasten mit Kurzporträts beim ersten Auftritt – Heft 1 „Wer spielt mit?“ (Lena 20, Bertram schon in Folge 1), danach „Neu in dieser Folge“ nur, wenn jemand neu dazukommt (u. a. Mira, Mike, Verena, Martin Schuster, Leon, Ralle, Kommissarin Brandt); Heft 13 zusätzlich „Wer ist noch dabei?“. Nichts verraten, was erst später herauskommt. Gleiche Texte wie Hörbuch und A4-PDF. Test in `magazin-roman`.
+- 🔑 Abgemeldetes Gerät wird erkannt (KC-CLUB-GERAET-ABGEMELDET-ALT, Fund 03.12., Fall Dieter – Hansi: „ja, bau das zum nächsten Termin“): Dieter hatte am 02.12. auf die Frage „Warst du das?“ zu seinem eigenen PC „Nein“ getippt; die App hat daraufhin alle anderen Geräte abgemeldet. Der PC versuchte es danach 21-mal – als „unbekannt“, ohne Hinweis und ohne Knopf „Neuen Link per Mail“. Ursache: Zusätzliche Geräte-Zugänge (3.77.0) werden beim Abmelden gelöscht, ihr Fingerabdruck kam aber nicht in die Liste der alten Links (`kc_club_zugang_alt`).
+  - Neu: Datenbank-Trigger auf `kc_club_zugang_geraete` merkt jeden gelöschten oder abgeschalteten Geräte-Zugang – Haupt-Zugang noch aktiv → „alter Link“ (Zugangs-Hilfe mit Mail-Knopf und 6-stelligem Code, Fremdzugriff ordnet sicher zu), Zugang ganz abgeschaltet → „pausiert“.
+  - Server, App und Anmelde-Pfad unverändert. Ein Fehler beim Merken blockiert nie das Abmelden.
+  - Migration `supabase/migrations/20261203_kc_club_zugang_geraete_alt.sql` – einspielen mit „Datenbank einspielen“, Testdatei `tools/db-test/118_geraet_abgemeldet_alt_test.sql`, erwartet `tools/db-test/118_erwartet.txt`, Nachprüfung `select exists (select 1 from pg_trigger where tgname = 'kc_club_zugang_geraete_alt_merken')`.
+  - Test: `tests/geraet-abgemeldet-alt.test.mjs` (neu); Probelauf lokal (PostgreSQL 16) grün, auch zweimal hintereinander eingespielt.
+  - Rückweg DB: `drop trigger if exists kc_club_zugang_geraete_alt_merken on public.kc_club_zugang_geraete; drop function if exists public.kc_club_zugang_geraete_alt_merken();`
 - Rückweg: App 4.2.0.
 
 ## 4.2.0 – 2026-12-03 – 📝 Notizen zur Dienst-Bewertung für die Clubleitung (KC-CLUB-IST-NOTIZ-LEITUNG) · App + Server 4.2.0
