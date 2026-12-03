@@ -458,6 +458,7 @@
 }
 .mag-roman-ausblick { margin-top: -.9rem; border-top: 1px dashed var(--mag-gold); } /* KC-CLUB-MAGAZIN-ROMAN-AUSBLICK: direkt unter „Was bisher geschah“ */
 .mag-roman-ausblick p { font-style: italic; }
+.mag-roman-figuren p { margin: .3rem 0; } .mag-roman-figuren strong { color: var(--mag-wine); } /* KC-CLUB-MAGAZIN-ROMAN-FIGUREN */
 .mag-roman-text {
   font: 400 clamp(1.02rem, 2.65vw, 1.11rem)/1.76 Georgia, "Times New Roman", serif;
   letter-spacing: .003em;

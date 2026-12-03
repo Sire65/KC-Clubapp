@@ -598,6 +598,24 @@ function magRomanAusblick(nr) {
   const vor = MAG_AUSGABEN[nr - 1]?.roman;
   return vor ? vor.ende.filter((t) => t.includes("?")).join(" ").replace(/\*\*[^*]*\?\*\*\s*/g, "").replace(/\*/g, "").trim() : "";
 }
+// KC-CLUB-MAGAZIN-ROMAN-FIGUREN (Wunsch Hansi 03.12.2026: „die Personen kurz vorstellen … die in jeder Folge neu dazukommen“, „auch die Kästen, wer dabei ist“):
+// Kurzporträt beim ersten Auftritt, ohne etwas zu verraten; Heft 1 „Wer spielt mit?“, Heft 13 zusätzlich „Wer ist noch dabei?“ (gleich wie Hörbuch und A4-PDF)
+const MAG_ROMAN_FIGUREN = {
+  1: [["Lena Hartmann, 20", "Sie beginnt ihre Ausbildung zur Köchin in der Alten Mühle in Werne. Aufmerksam, ehrgeizig – und alles, was sie lernt, schreibt sie in ihr Notizbuch."], ["Matthias Voss, 49", "Küchenchef der Alten Mühle. Ein gestandener Koch mit viel Erfahrung und Fingerspitzengefühl. Streng, aber gerecht."], ["Louis Bertram", "Der Besitzer der Alten Mühle. Fährt einen großen SUV, ist ein bisschen versnobt – aber wenn es darauf ankommt, packt er mit an."], ["Jonas Feldmann", "Junger Koch in der Alten Mühle und Lenas Kollege am Posten. Schnell, talentiert, mit einem Lächeln, das man nicht so leicht vergisst."], ["Sophie Berger", "Bedienung im Restaurant. Sie versteht ihren Job und behält auch an vollen Abenden den Überblick. Sie kennt Jonas gut."], ["Timo Reuter", "Geselle, seit Jahren im Haus. Er nimmt die Ware an, arbeitet ruhig und gründlich und redet nicht viel."], ["Herr Reimers", "Von Reimers Feinkost. Er liefert die Ware in die Mühle."]],
+  2: [["Mira", "Die Pâtissière der Alten Mühle. Wenige Worte, präzise Hände – und morgens als Erste im Kühlhaus."], ["Paul Brinkmann", "Der Bäcker. Er bringt das Brot in die Mühle."]],
+  4: [["Mike Seidel", "Der neue Auszubildende. Redet gern und viel und kennt jedes Gerät aus irgendeinem Video."], ["Christian Seidel", "Mikes Vater. Rechtsanwalt mit eigener Kanzlei."]],
+  8: [["Verena Falk, 38", "Eine erfahrene Köchin, die in der Küche einspringt. Sie hat schon Ordnung gemacht, bevor man sie vorstellen kann."]],
+  10: [["Leon", "Der neue Geselle in der Küche."], ["Nora", "Eine junge Servicekraft."]],
+  11: [["Elisabeth Winter", "Stammgast der Alten Mühle seit vielen Jahren. Früher hat sie eine Firma für Lebensmittel-Logistik geführt."]],
+  12: [["Luca Hansen", "Ein Mann auf Sylt, den Sophie kennenlernt."]],
+  13: [["Ralf Wehmayer, genannt Ralle, Mitte 50", "Hausmeister und Teichwirt der Alten Mühle seit über zwanzig Jahren. Wortkarg, mit Händen wie Schraubstöcke – und er redet mit den Forellen."], ["Emma Wehmayer, 14", "Ralles Tochter. Sie liebt den Kräutergarten."], ["Gerd Hollmann", "Fischzüchter. Er liefert seit Jahren die jungen Forellen für den Mühlteich."]],
+  14: [["Hubert Lammerding", "Vom Forellenhof Lammerding. Räucherfisch aus Langern."]],
+  16: [["Herr Akın, um die 40", "Vom Umweltamt. Wachsjacke, Gummistiefel und ein Koffer voller Messgeräte."]],
+  17: [["Kommissarin Brandt, Anfang 50", "Von der Kriminalpolizei. Sachlich und ruhig, sie verlässt sich nicht auf ihr Bauchgefühl."]],
+  18: [["Henrik Brüggemann", "Er liefert seit vier Jahren die Kartoffeln an die Mühle."], ["Dirk Wessels, Mitte 30", "Von Getränke Wessels. Kurze Hose bei jedem Wetter, Kugelschreiber hinter dem Ohr."]],
+};
+const MAG_ROMAN_NOCH_DABEI = [["Lena Hartmann", "Macht ihre Ausbildung jetzt in Teilzeit und steht am Gemüseposten."], ["Jonas Feldmann", "Steht als Jungkoch am Pass."], ["Leon", "Sous-Chef. Er führt abends den Service."], ["Matthias Voss", "Nur noch halbe Tage, meistens im Büro – und hadert mit Bildschirmen."], ["Mira", "Regiert die Pâtisserie."], ["Louis Bertram", "Der Besitzer der Alten Mühle."], ["Mike Seidel", "Beginnt jetzt seine Ausbildung zum Koch."]];
+const magRomanFiguren = (titel, liste) => liste && liste.length ? `<aside class="mag-roman-bisher mag-roman-figuren"><b>${titel}</b>${liste.map(([n, t]) => `<p><strong>${esc(n)}</strong> – ${esc(t)}</p>`).join("")}</aside>` : "";
 function magRomanHtml(x) {
   const bild = (wo) => (x.bilder || []).filter((b) => b.wo === wo).map(magRomanBild).join("");
   let absatz = 0;
@@ -609,6 +627,7 @@ function magRomanHtml(x) {
       ${x.staffel ? `<span class="mag-roman-staffel">${esc(x.staffel)}</span>` : ""}<span class="mag-roman-folge">Folge ${x.folge} von ${x.von} – ${esc(x.titel)}</span>${x.untertitel ? `<span class="mag-roman-untertitel">${esc(x.untertitel)}</span>` : ""}${magRomanNachweis(x) ? `<span class="mag-roman-nachweis">${esc(magRomanNachweis(x))}</span>` : ""}<span class="mag-lesezeit">⏱️ ca. ${minuten} Min. Lesezeit</span></header>${bild("kopf")}<p class="mag-roman-vorspann">${magInline(x.vorspann)}</p>
     ${x.bisher ? `<aside class="mag-roman-bisher"><b>Was bisher geschah …</b><p>${magInline(x.bisher)}</p></aside>` : ""}
     ${ausblick ? `<aside class="mag-roman-bisher mag-roman-ausblick"><b>In dieser Folge</b><p>${magInline(ausblick)}</p></aside>` : ""}
+    ${nr === 13 ? magRomanFiguren("Wer ist noch dabei?", MAG_ROMAN_NOCH_DABEI) : ""}${nr ? magRomanFiguren(nr === 1 ? "Wer spielt mit?" : "Neu in dieser Folge", MAG_ROMAN_FIGUREN[nr]) : ""}
     <div class="mag-roman-text">${text}</div><footer class="mag-roman-ende">${x.ende.map((t) => `<p>${magInline(t)}</p>`).join("")}${nr === 12 ? `<p><b>Die Geschichte geht weiter: Staffel 2 – „Was der Mühlbach weiß“</b></p><p><i>${magInline(MAG_ROMAN_AUSBLICK[13])}</i></p>` : ""}</footer>${magRomanNotiz(x)}</article>`;
 }
 // KC-CLUB-MAGAZIN-STAFFEL-2: „Aus Lenas Notizbuch“ (Küchenkniff am Folgenende) und in Folge 12 das Rezept „Forelle Mühlbach“ – nur Text, kein HTML aus dem Heft
