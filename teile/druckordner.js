@@ -154,12 +154,28 @@ async function doHtmlBild(html, css) { // 1123 × 794 px (A4 quer bei 96 dpi) �
   const h = document.createElement("div"); h.className = "kpl-halter"; h.innerHTML = html; document.body.appendChild(h);
   try {
     await Promise.all([...h.querySelectorAll("img")].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; }))));
+    if (h.querySelector(".mpl")) doMplEinpassen(h.querySelector(".mpl")); // 4.3.0 KC-CLUB-MPL-GROSS
     const c = await window.html2canvas(h.firstElementChild, { scale: 3508 / 1123, backgroundColor: "#ffffff", logging: false, scrollX: 0, scrollY: -window.scrollY, windowWidth: Math.max(1200, innerWidth) });
     const s = schHochkant(c); c.width = c.height = 0; return s;
   } finally { h.remove(); }
 }
 
+// 4.3.0 KC-CLUB-MPL-GROSS: Grundschrift so groß wie möglich – das Blatt darf nicht überlaufen, jede Zahl muss in ihre Spalte passen;
+// die Artikelspalte ist genau so breit wie der längste Name (die Zahlen rücken nach links)
+function doMplEinpassen(m) {
+  const ra = m.querySelector(".mpl-rahmen"), tab = m.querySelector("table");
+  const nb = () => Math.max(...[...m.querySelectorAll("td.n b, td.n small")].map((x) => x.getBoundingClientRect().width), 120);
+  const spalte = () => { tab.style.tableLayout = "auto"; m.style.setProperty("--sp", "auto"); const w = Math.ceil(nb()) + 14; tab.style.tableLayout = "fixed"; m.style.setProperty("--sp", w + "px"); };
+  const passt = () => ra.scrollHeight <= ra.clientHeight + 1 && [...m.querySelectorAll("td:not(.n), thead th:not(.n)")].every((x) => x.scrollWidth <= x.clientWidth + 1);
+  let g = 15.5;
+  for (let x = 15.5; x <= 40; x += 0.5) { m.style.setProperty("--g", x + "px"); spalte(); if (passt()) g = x; else break; }
+  m.style.setProperty("--g", g + "px"); spalte();
+  return g;
+}
 // Interne Preisliste: Mengen 1–10 inkl. Pfand – Club-Design (Weinrot, Gold, Kochmütze), wie die gedruckte „Preisliste 2026“ vom Stand
+// 4.3.0 KC-CLUB-MPL-GROSS (Hansi 03.12.: „kann man nicht gut lesen, alles zu klein – alles größer, Kopf und Fußzeile kleiner“, „Kartoffeln mit
+// Kartoffelcreme abkürzen auf Kartoffeln / Creme“): kurze Namen nur in der internen Preisliste (Kasse, Bon, Etiketten behalten ihre Namen)
+const DO_MPL_KURZ = { knirpsecreme: "Kartoffeln / Creme", sauerkrautmett: "Sauerkraut + Mettwurst" };
 const DO_MIT_ALK = ["eier", "grot", "gweiss", "feuer"], DO_SCHUSS = ["schussrum", "schussamaretto"], DO_OHNE_ALK = ["roterfeger", "apfel"];
 function doMplGruppen() {
   const v = doVerkauf(), getr = v.filter((a) => /^Getränke$/i.test(a.kategorie || ""));
@@ -168,7 +184,7 @@ function doMplGruppen() {
   const schuss = getr.filter((a) => DO_SCHUSS.includes(a.id)), rest = v.filter((a) => !getr.includes(a) && !/^happy\s*hour$/i.test(a.kategorie || "")); // 3.88.0 KC-CLUB-MPL-OHNE-HH: Happy Hour gibt es auf diesem Markt nicht – die zwei Zeilen schoben die Fußzeile vom Blatt
   const pfText = (a) => { const p = Array.isArray(a.pfand) ? a.pfand.filter((k) => Number(k?.betrag) > 0) : []; if (!p.length) return "";
     return p.length === 1 ? `inkl. ${doGeld(p[0].betrag)} € ${p[0].name || "Pfand"}` : `inkl. ${doGeld(doPfand(a))} € Pfand (${p.map((k) => String(k.name || "").replace(/n?pfand$/i, "") || "Pfand").join(" + ")})`; };
-  const zeile = (a) => ({ name: a.name, unter: pfText(a), preis: Number(a.preis) + doPfand(a) });
+  const zeile = (a) => ({ name: DO_MPL_KURZ[a.id] || a.name, unter: pfText(a), preis: Number(a.preis) + doPfand(a) });
   const g = [];
   if (mit.length || schuss.length) g.push({ t: "Getränke mit Alkohol", f: "#741521", z: [...mit.map(zeile), ...(schuss.length ? [{ name: "+ Schuss " + schuss.map((a) => a.name.replace(/^Schuss\s*/i, "")).join(" / "), unter: "Zuschlag je Glas – ohne Pfand", preis: Math.max(...schuss.map((a) => Number(a.preis))), klein: true }] : [])] });
   if (ohne.length) g.push({ t: "Alkoholfreie Getränke", f: "#2f6b34", z: ohne.map(zeile) });
@@ -184,7 +200,7 @@ function doMplHtml() {
   return `<div class="mpl"><div class="mpl-rahmen">
     <div class="mpl-kopf"><span class="mpl-logo"><img src="${esc(new URL(KC_CD.logo, location.href).href)}" alt=""></span><div class="mpl-marke"><b>${e(KC_CD.name)}</b><i>${e(KC_CD.zeile)}</i></div>
       <div class="mpl-titel"><h1>Interne Preisliste ${new Date().getFullYear()}</h1><div>Nur für Mitarbeiter · nicht für Kunden</div></div></div>
-    <table><thead><tr><th class="n">Anzahl →<small>Preise in € · Getränke inkl. Pfand</small></th>${Array.from({ length: 10 }, (_, k) => `<th>${k + 1}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table>
+    <table><thead><tr><th class="n">Anzahl →</th>${Array.from({ length: 10 }, (_, k) => `<th>${k + 1}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table>
     <div class="mpl-hinweis"><span><b>Pfand</b> ist in den Getränkepreisen schon enthalten${glas ? `: Glaspfand ${doGeld(glas.preis)} €` : ""}${zange ? ` · Feuerzangenpfand ${doGeld(zange.preis)} €` : ""}. Pfand gibt es bei Rückgabe von Glas bzw. Feuerzange zurück.</span><span class="st">Stand ${heute} · Preise aus dem PC-Manager</span></div>
     <div class="mpl-fuss"><span>${e(KC_CD.name)} · <b>Weihnachtsmarkt ${new Date().getFullYear()}</b></span><span class="mpl-bar">Nur Barzahlung</span></div></div></div>`;
 }
@@ -200,7 +216,16 @@ const DO_MPL_CSS = `.mpl{width:1123px;height:794px;box-sizing:border-box;backgro
 .mpl td.n{text-align:left;font-weight:700;border-left:5px solid var(--f)}.mpl td.n small{display:block;font-size:10.5px;color:var(--f);font-weight:700}.mpl td.e{color:var(--f);font-weight:800;font-size:17px}
 .mpl tr.kl td{font-size:13px}.mpl-hinweis{margin-top:auto;padding:6px 0;font-size:12px;display:flex;justify-content:space-between;gap:10px}.mpl-hinweis b{color:#741521}.mpl-hinweis span.st{font-style:italic;color:#5b544d;white-space:nowrap}
 .mpl-fuss{margin:0 -22px;padding:7px 22px;background:#741521;color:#f3e9dc;display:flex;justify-content:space-between;align-items:center;font-size:14px;border-radius:0 0 8px 8px}.mpl-fuss b{color:#e7c35a}
-.mpl-bar{border:2px solid #c9a227;color:#f6e7b8;border-radius:6px;padding:2px 10px;font-weight:700}`;
+.mpl-bar{border:2px solid #c9a227;color:#f6e7b8;border-radius:6px;padding:2px 10px;font-weight:700}
+/* 4.3.0 KC-CLUB-MPL-GROSS: Kopf und Fuß schmal, Tabelle so groß wie möglich (--g, --sp setzt doMplEinpassen), Spalten mit Linien, Anzahl mittig */
+.mpl{padding:10px}.mpl-rahmen{padding:6px 18px 0}
+.mpl-kopf{gap:10px;padding-bottom:4px;border-bottom-width:2px}.mpl-logo{width:36px;height:36px;box-shadow:0 0 0 2px #c9a227}.mpl-logo img{width:25px;height:25px}
+.mpl-marke b{font-size:18px}.mpl-marke i{font-size:10px}.mpl-titel h1{font-size:24px}.mpl-titel div{font-size:10px;margin-top:1px}
+.mpl table{margin-top:4px;font-size:var(--g,15.5px);line-height:1.2;table-layout:fixed;width:100%}.mpl thead th{font-size:calc(var(--g,15.5px)*1.12);padding:1px 6px}.mpl thead th.n{font-size:calc(var(--g,15.5px)*.9)}
+.mpl-gr th{font-size:calc(var(--g,15.5px)*.85);padding:1px 8px}.mpl td{padding:0 6px;white-space:nowrap;overflow:hidden}.mpl td.n{font-size:calc(var(--g,15.5px)*1.02)}.mpl td.n small{font-size:calc(var(--g,15.5px)*.55)}
+.mpl td.e{font-size:calc(var(--g,15.5px)*1.12)}.mpl tr.kl td{font-size:calc(var(--g,15.5px)*.8)}
+.mpl th.n,.mpl td.n{width:var(--sp,30%);text-align:left}.mpl td+td,.mpl thead th+th{border-left:1.5px solid rgba(116,21,33,.32)}.mpl thead th+th{border-left-color:rgba(255,255,255,.4);text-align:center}
+.mpl-hinweis{padding:2px 0;font-size:10px}.mpl-fuss{padding:3px 18px;font-size:11px;margin:0 -18px}.mpl-bar{padding:0 8px;border-width:1.5px}`;
 
 // Allergen-Aushang aus den Artikeldaten: ✕ enthalten, (✕) Spuren/kann enthalten, – nicht enthalten, leer = noch nicht erfasst
 function doAllergenStatus(a) {

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 4.3.0 – 2026-12-03 – 📊 Interne Preisliste groß und gut lesbar (KC-CLUB-MPL-GROSS) · nur App
+Hansi 03.12.: „Die kann man nicht gut lesen, alles zu klein. Mache alles größer, dafür Kopf und Fußzeile kleiner.“ – über vier Entwürfe abgestimmt, „passt“.
+- Druckordner → Interne Preisliste: Kopf und Fuß schmal, Tabelle so groß wie möglich (Grundschrift wird beim Drucken eingepasst, mit 14 Artikeln ca. 24,5 statt 15,5 px), Artikelspalte genau so breit wie der längste Name (Zahlen rücken nach links), feste Spaltenbreiten, sichtbare Spaltenlinien, Anzahl 1–10 mittig über den Spalten, ohne den Satz „Preise in € · Getränke inkl. Pfand“.
+- Kurze Namen nur in dieser Liste: „Kartoffeln / Creme“, „Sauerkraut + Mettwurst“ (Kasse, Bon, Etiketten unverändert).
+- Test `druckordner` ergänzt. Rückweg: App 4.2.0.
+
 ## 4.2.0 – 2026-12-03 – 📝 Notizen zur Dienst-Bewertung für die Clubleitung (KC-CLUB-IST-NOTIZ-LEITUNG) · App + Server 4.2.0
 Hansi 03.12.: „Ja“ – die Clubleitung soll die freiwilligen Notizen der Mitglieder sehen.
 - In „📋 Zeitänderungen (30 Tage)“ (Clubsprecher, Kassenwart, Admin) gibt es den neuen Abschnitt „📝 Notizen der Mitglieder“: Name, Tag, Bereich, Gesicht und Notiz.
