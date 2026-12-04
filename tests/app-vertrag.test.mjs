@@ -11950,6 +11950,14 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(!/id: "online"/.test(m) && !/id: "countdown:/.test(m) && !/id: "anmelden:/.test(m) && /id: "geb:"/.test(m), "Laufband ohne Doppel");
   assert.ok(/return t >= 1 && t <= 14 \? \{ id: "m" \+ g\.person_id/.test(programm), "Countdown: Mitglieder-Geburtstage nur vorab");
 }
+// DB 04.12.2026 KC-DB-BACKUP-GROSSE-EINZELN (Fund Tagesprüfung: Satz 323/327, Worker 16× WORKER_RESOURCE_LIMIT): große Tabellen je eigenes Paket
+{
+  const mig = lies("supabase/migrations/20261204_kc_db_backup_grosse_einzeln.sql");
+  assert.ok(/create or replace function public\.kc_db_backup_nachholen\(\)/.test(mig) && /v_satz\.zurueck \? tr\.table_name/.test(mig), "gleiche Auswahl der fehlenden Tabellen wie bisher");
+  assert.ok(/if v_satz\.spaeter \? v_t or coalesce\(pg_total_relation_size\(to_regclass\('public\.' \|\| quote_ident\(v_t\)\)\), 0\) > v_gross_bytes then/.test(mig) && /v_pakete := v_pakete \|\| jsonb_build_array\(to_jsonb\(array\[v_t\]\)\);/.test(mig), "große Tabellen (spaeter oder > 2 MB) einzeln");
+  assert.ok(/foreach v_t in array v_fehlend\[1:v_paketgroesse \* v_max_pakete\]/.test(mig) && /v_max_versuche constant int := 16;/.test(mig) && /backup_nachholen_aufgegeben/.test(mig), "höchstens 15 Tabellen je Lauf, 16 Versuche, Aufgeben wie bisher");
+  assert.ok(/Rückweg:/.test(mig), "Rückweg dokumentiert");
+}
 // DB 18.10.2026 KC-CORE-BACKUP-NACHHOLEN-DISPATCH: Nachholen lädt nur Tabellen, die zum Satz gehören; Prüfen schaut auf den LETZTEN Restore-Test
 {
   const mig = lies("supabase/migrations/20261018_kc_core_backup_nachholen_nur_dispatch.sql");
