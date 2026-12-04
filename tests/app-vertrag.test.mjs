@@ -8484,7 +8484,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.ok(/const da = m\.person_id === ICH\.person_id \? "" : mgDaText\(m\);/.test(html) && /<small class="mg-da/.test(html), "Tafel zeigt die Zeile");
   const ms = server.slice(server.indexOf("async function onlineSeitMerken("), server.indexOf("async function onlineJetzt("));
   assert.ok(/jetztMs - z > ONLINE_SEK \* 1000/.test(ms) && /schluessel: "online_seit"/.test(ms) && /if \(!neu && jetztMs - z < 30000\) return;/.test(ms), "Sitzungsbeginn: neue Sitzung nach ONLINE_SEK Pause, höchstens alle 30 s schreiben");
-  assert.ok((/if \(!ich\.nurLesen\) await onlineSeitMerken\(ich\.person_id(, mein\.get\("online_seit"\) \?\? null)?\)/.test(server) || /ich\.nurLesen \? Promise\.resolve\(null\) : onlineSeitMerken\(ich\.person_id, mein\.get\("online_seit"\) \?\? null\)/.test(server)) && /"inkognito", "online_seit"\]/.test(server), "beim Online-Takt gemerkt, über zuletztDaMap (mit Privatsphäre) geliefert");
+  assert.ok((/if \(!ich\.nurLesen\) await onlineSeitMerken\(ich\.person_id(, mein\.get\("online_seit"\) \?\? null)?\)/.test(server) || /ich\.nurLesen \? Promise\.resolve\(null\) : onlineSeitMerken\(ich\.person_id, mein\.get\("online_seit"\) \?\? null(, \{ ich, req \})?\)/.test(server)) && /"inkognito", "online_seit"\]/.test(server), "beim Online-Takt gemerkt, über zuletztDaMap (mit Privatsphäre) geliefert");
 }
 
 // 4xx. 2.25.6: ↻ Aktualisieren oben rechts auf der Mitglieder-Seite (KC-CLUB-MG-AKTUALISIEREN, Wunsch Hansi „wie auf der Startseite“)

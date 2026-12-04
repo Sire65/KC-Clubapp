@@ -1691,8 +1691,17 @@ async function onlinePushMarkeHolen(pid: string, marke: string): Promise<boolean
     return (error as any).code !== "23505"; // Primärschlüssel belegt = Merke schon gesetzt (diese Marke oder gerade eben von einer gleichzeitigen Anfrage)
   } catch { return true; }
 }
-async function onlinePushMelden(wer: Ich, ua = "", hinweis = "") {
+// 4.5.0 KC-CLUB-ONLINE-PUSH-SICHTBAR (04.12.2026, Fund Hansi „Ansage ‚Willfried am Tablet ist jetzt online‘ – in der App aber nicht online“): Die Ansage hing an
+// JEDER Anfrage nach ≥ 10 Min. Pause, auch an Hintergrund-Anfragen (Mitteilung angetippt, App nur kurz offen). Die Online-Liste blendet aber aus, wer „weg“
+// gemeldet hat und seitdem nicht wieder SICHTBAR war (KC-CLUB-ONLINE-ECHT). Jetzt gilt für die Ansage dieselbe Regel: steht „weg“, wird nicht angesagt –
+// angesagt wird, sobald die sichtbare App die neue Sitzung beginnt (onlineSeitMerken, ausSichtbar). Ohne „weg“ (alte App, Meldung nicht angekommen) wie bisher.
+// Doppelt geht nichts raus: dieselbe Merke je 10-Minuten-Fenster (KC-CLUB-ONLINE-EINMAL). Datenbank unklar → wie bisher ansagen.
+async function onlinePushMelden(wer: Ich, ua = "", hinweis = "", ausSichtbar = false) {
   if (wer.person_id.startsWith("KC-P-TEST")) return;
+  if (!ausSichtbar) {
+    const { data: os } = await db.from("kc_club_person_einstellung").select("wert").eq("person_id", wer.person_id).eq("schluessel", "online_seit").maybeSingle();
+    if (istWeg(os?.wert)) return; // KC-CLUB-ONLINE-PUSH-SICHTBAR: erst die sichtbare App sagt an (Merke bleibt frei)
+  }
   const fenster = Math.floor(Date.now() / ONLINE_PUSH_PAUSE_MS);
   if (!(await onlinePushMarkeHolen(wer.person_id, String(fenster)))) return; // KC-CLUB-ONLINE-EINMAL
   if ((await onlineZeigenMap([wer.person_id])).get(wer.person_id) === false) return;
@@ -1822,24 +1831,29 @@ async function offlineNachWeg(pid: string, weg: string) {
 // als Lebenszeichen (Feld _sichtbar: 1 im Inhalt – keine neue Kopfzeile, damit App und Server beim Einspielen nie über CORS stolpern) – höchstens alle 30 s je Person und Server-Instanz geschrieben, im Hintergrund (bremst die Anfrage nicht).
 // Nicht: weg, die eigene Online-Meldung (macht es selbst), Hintergrund-Meldungen ohne _sichtbar (Wege beim Schließen, Push-Quittungen), Testkonten, nur lesend.
 const ONLINE_ANFRAGE_MS = 30000, ONLINE_ANFRAGE_LETZT = new Map<string, number>();
-function onlineBeiAnfrage(ich: Ich, a: string, p: any) {
+function onlineBeiAnfrage(ich: Ich, a: string, p: any, req?: Request) {
   try {
     if (p?._sichtbar !== 1 || a === "online" || a === "weg" || ich.nurLesen || !ich.person_id.startsWith("KC-P-") || ich.person_id.startsWith("KC-P-TEST")) return;
     const t = Date.now(), l = ONLINE_ANFRAGE_LETZT.get(ich.person_id) ?? 0;
     if (t - l < ONLINE_ANFRAGE_MS) return;
     ONLINE_ANFRAGE_LETZT.set(ich.person_id, t);
     if (ONLINE_ANFRAGE_LETZT.size > 500) ONLINE_ANFRAGE_LETZT.clear();
-    const lauf = onlineSeitMerken(ich.person_id).catch(() => null);
+    const lauf = onlineSeitMerken(ich.person_id, undefined, { ich, req }).catch(() => null); // 4.5.0 KC-CLUB-ONLINE-PUSH-SICHTBAR
     try { (globalThis as any).EdgeRuntime?.waitUntil?.(lauf); } catch { /* läuft trotzdem */ }
   } catch { /* nie die Anfrage stören */ }
 }
-async function onlineSeitMerken(pid: string, vorab?: { wert: any } | null) { // KC-CLUB-ONLINE-SPARSAM: vorab = schon gelesener Eintrag (undefined = selbst lesen)
+async function onlineSeitMerken(pid: string, vorab?: { wert: any } | null, ansage?: { ich: Ich; req?: Request }) { // KC-CLUB-ONLINE-SPARSAM: vorab = schon gelesener Eintrag (undefined = selbst lesen)
   const { data } = vorab !== undefined ? { data: vorab } : await db.from("kc_club_person_einstellung").select("wert").eq("person_id", pid).eq("schluessel", "online_seit").maybeSingle();
   const jetztMs = Date.now(), z = Date.parse(data?.wert?.zuletzt || ""), w = Date.parse(data?.wert?.weg || "");
   if (w > 0 && jetztMs - w < ONLINE_WEG_TOLERANZ_MS) return; // KC-CLUB-ONLINE-ECHT: verspäteter Ping von vor dem Weglegen
   const warWeg = istWeg(data?.wert), neu = !(z > 0) || jetztMs - z > ONLINE_SEK * 1000 || warWeg; // nach „weg“ beginnt eine neue Sitzung
   if (!neu && jetztMs - z < 30000) return;
   await db.from("kc_club_person_einstellung").upsert({ person_id: pid, schluessel: "online_seit", wert: { seit: neu ? jetzt() : data!.wert.seit, zuletzt: jetzt() }, geaendert_am: jetzt() }, { onConflict: "person_id,schluessel" });
+  // 4.5.0 KC-CLUB-ONLINE-PUSH-SICHTBAR: nach „weg“ wieder sichtbar und zuletzt vor ≥ 10 Min. sichtbar → jetzt ansagen (die Anmeldung hat es wegen „weg“ ausgelassen)
+  if (ansage && warWeg && !(jetztMs - z < ONLINE_PUSH_PAUSE_MS)) {
+    const r = ansage.req;
+    nebenbei(onlinePushMelden(ansage.ich, r?.headers.get("user-agent") || "", r ? GERAET_HINWEIS.get(r) || "" : "", true).catch((e) => console.error("online push", String(e))));
+  }
 }
 // KC-CLUB-PUSH-NUR-OFFLINE (2.138.0, Wunsch Hansi „Push nur, wenn das Mitglied gerade nicht in der App ist – sind beide online, ist das nicht nötig“):
 // wer die App in den letzten IN_APP_SEK Sekunden sichtbar offen hatte (die App meldet sich nur, solange sie sichtbar ist), sieht neue Nachrichten
@@ -11836,7 +11850,7 @@ Köcheclub Werne`,
       if (bis) return json({ error: "Wir führen gerade eine kurze Wartung durch.", einspielen: true, vorname: ich.vorname, bis, fertig }, 423);
     }
     const anmeldungMs = Date.now() - tAnm;
-    onlineBeiAnfrage(ich, a, p); // KC-CLUB-ONLINE-JEDE-ANFRAGE
+    onlineBeiAnfrage(ich, a, p, req); // KC-CLUB-ONLINE-JEDE-ANFRAGE
     // KC-CLUB-VERTRETUNG: „fuer“ = für ein anderes Mitglied handeln (nur erlaubte Aktionen, Erlaubnis jedes Mal neu geprüft)
     // 2.677.0 KC-CLUB-VERTRETUNG-NUR-ERLAUBT (Fall Klaus 26.10.): „fuer“ heißt nur bei den Vertretungs-Aktionen „für ein Mitglied handeln“. Andere
     // Aktionen nutzen das Feld selbst (anruf_neu_antwort: ICE-Kennung, todo_anlegen „ich/alle“, pinnwand_anheften, dienst_tausch_aktion, clubjahr_speichern,
@@ -18762,7 +18776,7 @@ Köcheclub-App`,
         // 2.597.0 KC-CLUB-GLEICHZEITIG: „online seit“ und Fenster merken (nur meine Zeilen), wer sonst online ist und die Live-Umfrage hängen nicht
         // voneinander ab – sie laufen jetzt gleichzeitig statt nacheinander. Gleiche Abfragen, gleiches Ergebnis.
         const [, fensterAnders, { on, einst, versteckt }, liveT] = await Promise.all([
-          ich.nurLesen ? Promise.resolve(null) : onlineSeitMerken(ich.person_id, mein.get("online_seit") ?? null).catch(() => null), // KC-CLUB-ONLINE-SEIT (2.25.5)
+          ich.nurLesen ? Promise.resolve(null) : onlineSeitMerken(ich.person_id, mein.get("online_seit") ?? null, { ich, req }).catch(() => null), // KC-CLUB-ONLINE-SEIT (2.25.5) · 4.5.0 Ansage
           fensterAbgleich(ich, p.fenster, req, mein.get("fenster") ?? null).catch(() => null), // KC-CLUB-ZWEI-BROWSER
           zeigen || ich.admin ? onlineJetztMit(["anklopfen", "online_seit", ...(ich.admin ? ["fenster"] : [])]) : Promise.resolve({ on: new Set<string>(), einst: new Map<string, Map<string, any>>(), versteckt: new Set<string>() }), // 3.5.0: Admin immer
           liveTerminKurz().catch(() => null), // KC-CLUB-LIVE-TERMIN (2.231.0): auch ohne direkte Leitung bemerken

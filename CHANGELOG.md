@@ -1,6 +1,6 @@
 # Änderungen
 
-## 4.5.0 – 2026-12-04 – 🔁 Dienst-Tausch auch im Dienstwunsch und im Dienstplan (KC-CLUB-DW-TAUSCH, KC-CLUB-DIENST-TAUSCH-DP) · App + Server 4.5.0 · DB-Migration
+## 4.5.0 – 2026-12-04 – 🔁 Dienst-Tausch auch im Dienstwunsch und im Dienstplan (KC-CLUB-DW-TAUSCH, KC-CLUB-DIENST-TAUSCH-DP) · 🟢 Online-Ansage nur bei sichtbarer App (KC-CLUB-ONLINE-PUSH-SICHTBAR) · App + Server 4.5.0 · DB-Migration
 Hansi 04.12.: „prüfe, ob das wirklich gebaut ist, auch in Zusammenarbeit mit dp2“ → zwei Lücken gefunden, „beide Lücken beheben“.
 - 🔁 „Mein Dienstplan“ im Dienstwunsch (DP2-Twinkey) rechnet bestätigte Tausche jetzt ein wie „Mein Dienst“ (KC-CLUB-DP2-EIN-STAND): abgegebene Dienste weg, übernommene dazu – nur Übergaben dieser Veranstaltung (Server `dienstwunsch_laden`, `dwSchichtenMitTausch`).
 - 🗓️ DP2/DP3 übernimmt bestätigte Tausche selbst (Auftrag B2, `docs/CODEX_AUFTRAG_DIENST_TAUSCH.md`, DP3 Build 335): neue Lese-Funktion `kc_dp_dienst_tausch_liste` (auth.uid() + aktive DP-Mitgliedschaft; Planer alle, sonst eigene; nie Probe-Angebote; nur lesen) mit Prüfregister-Eintrag.
@@ -8,7 +8,8 @@ Hansi 04.12.: „prüfe, ob das wirklich gebaut ist, auch in Zusammenarbeit mit 
 - Migration `supabase/migrations/20261204_kc_dp_dienst_tausch_liste.sql` – einspielen mit „Datenbank einspielen“, Testdatei `tools/db-test/119_dienst_tausch_liste_test.sql`, erwartet `tools/db-test/119_erwartet.txt`, Nachprüfung `select to_regprocedure('public.kc_dp_dienst_tausch_liste(text,date,date)') is not null`. Probelauf lokal (PostgreSQL 16) grün, auch zweimal hintereinander eingespielt.
 - Reihenfolge: erst Migration, dann Server 4.5.0, dann DP3 Build 335 (ohne Migration meldet DP3 beim Abholen nur einen Fehler, sonst nichts).
 - 📄 Hinweis im Einzelplan berichtigt (Fund Hansi 04.12.: „Ich finde den Button Tauschbörse nicht“): eine Kachel „Dienst-Tausch-Börse“ gibt es nicht (nur ein Sprungziel in Nachrichten) – jetzt „🗓️ Mein Dienst (einfache Ansicht: „Mein Dienstplan“) → Kasten „Sollplan“ → 🔁 Tauschbörse“. App 4.5.0.
-- Test: `tests/dw-tausch.test.mjs` (neu).
+- 🟢 „ist jetzt online“-Ansage nur noch, wenn die App wirklich sichtbar offen ist (KC-CLUB-ONLINE-PUSH-SICHTBAR, Fund Hansi 04.12.: Ansage „Willfried am Tablet ist jetzt online“, in der App aber nicht online): Die Ansage hing an jeder Anfrage nach ≥ 10 Min. Pause, auch an Hintergrund-Anfragen (Mitteilung angetippt, App nur kurz offen). Die Online-Liste blendet aber aus, wer „weg“ gemeldet hat und seitdem nicht wieder sichtbar war. Jetzt gilt für beide dieselbe Regel: steht „weg“, sagt die Anmeldung nichts an; angesagt wird beim ersten sichtbaren Lebenszeichen (`onlineSeitMerken`, nur nach ≥ 10 Min.). Ohne „weg“ (alte App) wie bisher; doppelt geht nichts raus (Merke je 10-Minuten-Fenster). Nur Server.
+- Test: `tests/dw-tausch.test.mjs`, `tests/online-push-sichtbar.test.mjs` (neu); angepasst (nur Aufrufform): `app-vertrag`, `leitung-sparsam`, `online-jede-anfrage`.
 - Rückweg: App + Server 4.4.0; DB `drop function public.kc_dp_dienst_tausch_liste(text, date, date);`
 
 ## 4.4.0 – 2026-12-04 – 🩺 Kein Fehlalarm mehr beim Neuladen nach einem Update (KC-CLUB-MISCHSTAND-KEIN-ALARM) · App + Server 4.4.0
