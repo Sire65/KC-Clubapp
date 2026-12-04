@@ -71,6 +71,35 @@ assert.equal(schlecht["Mini-PC meldet sich"], "fehlt"); assert.equal(schlecht["K
 assert.equal(klAmpel(null, {})[0][1], "fehlt", "ohne Stand nie grün");
 assert.ok(klAmpel({ stand: { zuletzt: jetzt, aktiv: { "KASSE-01": jetzt } }, kassen: [] }, {}, 10 * 60000).every(([, st]) => st !== "ok"), "veraltete Anzeige nie grün (Regel 11)");
 
+// 4.10.0 KC-CLUB-KASSEN-AKKU (Anlass 04.12.: Kasse 1 ging um 17:43 aus, vermutlich Akku leer)
+const klAkkuCode = server.slice(server.indexOf("// 4.10.0 KC-CLUB-KASSEN-AKKU"), server.indexOf("// ---------- 2.730.0 KC-CLUB-REZEPT-WEIHNACHT")).replace(/\((a|inhalt|k): any\)/g, "($1)");
+const { klAkku: sAkku, klKassen } = new Function("txt", klAkkuCode + "; return { klAkku, klKassen };")((v, m) => String(v ?? "").slice(0, m));
+assert.deepEqual(sAkku({ stand: 14.4, laedt: false, gemeldetUm: jetzt }), { stand: 14, laedt: false, unbekannt: false, grund: null, zeit: jetzt }, "Server: gültiger Akku");
+assert.equal(sAkku(undefined).unbekannt, true, "Server: älterer Mini-PC ohne Akku → unbekannt"); assert.equal(sAkku(undefined).grund, "mini_pc_meldet_nicht");
+assert.equal(sAkku({ stand: 80 }).unbekannt, true, "Server: ohne „lädt“ nie bekannt");
+assert.equal(sAkku({ stand: 180, laedt: true }).stand, null, "Server: Unsinn → unbekannt");
+assert.equal(sAkku({ unbekannt: true, grund: "<script>" }).grund, "unbekannt", "Server: fremder Grund wird nicht durchgereicht");
+assert.equal(sAkku({ unbekannt: true, grund: "keine_sichere_seite" }).grund, "keine_sichere_seite");
+assert.deepEqual(klKassen({ kassen: [{ kasse: "KASSE-01", gekoppelt: true, akku: { stand: 50, laedt: true, gemeldetUm: jetzt } }] })[0].akku.stand, 50, "Server: Akku je Kasse");
+assert.ok(/kassen: klKassen\(kv\.data\.inhalt\)/.test(fall("kassen_live")) && /const kassen = klKassen\(kv\.data\?\.inhalt\)/.test(fall("kassen_live")), "Akku beim ersten und bei jedem Folgeabruf");
+const kasse1 = (akku, aktiv = jetzt) => klAmpel({ stand: { zuletzt: jetzt, aktiv: { "KASSE-01": aktiv } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true, akku }] }, {}).find(([t]) => t === "Kasse 1");
+const frisch = (stand, laedt, zeit = jetzt) => ({ stand, laedt, unbekannt: false, grund: null, zeit });
+assert.equal(kasse1(frisch(80, false))[1], "ok", "80 % → grün");
+assert.ok(/Akku 80 %/.test(kasse1(frisch(80, false))[2]), "Akkustand steht da");
+assert.equal(kasse1(frisch(29, false))[1], "warn", "unter 30 % ohne Laden → gelb");
+assert.equal(kasse1(frisch(30, false))[1], "ok", "genau 30 % → noch grün");
+assert.equal(kasse1(frisch(14, false))[1], "fehlt", "unter 15 % ohne Laden → rot");
+assert.ok(/sofort laden/.test(kasse1(frisch(14, false))[2]), "rot sagt „sofort laden“");
+assert.equal(kasse1(frisch(5, true))[1], "ok", "lädt → keine Warnung");
+assert.ok(/lädt/.test(kasse1(frisch(5, true))[2]), "„lädt“ steht da");
+assert.equal(kasse1(frisch(10, false), alt)[1], "fehlt", "kein Lebenszeichen bleibt rot, auch wenn der Akku …");
+const unb = kasse1({ stand: null, laedt: null, unbekannt: true, grund: "nicht_unterstuetzt", zeit: jetzt });
+assert.ok(/Akku unbekannt/.test(unb[2]) && /iPad/.test(unb[2]) && !/Akku \d/.test(unb[2]), "unbekannt steht ausdrücklich da, nie als Prozentwert");
+assert.ok(/Akku unbekannt/.test(kasse1(undefined)[2]), "älterer Server ohne Akku → unbekannt");
+const altAkku = kasse1(frisch(60, false, new Date(Date.now() - 10 * 60000).toISOString()));
+assert.ok(/veraltet/.test(altAkku[2]), "Akkuwert älter als 3 Min. ist als veraltet markiert");
+assert.equal(kasse1(frisch(20, false, alt))[1], "warn", "veralteter niedriger Wert warnt weiter");
+
 // Einbindung: Teil, Kachel im Register Admin, Register für Freigeschaltete, Takt nur sichtbar
 assert.ok(/kassenlive: \{ einstieg: \["klStart"\]/.test(app) && /kassenlive: "/.test(sw), "Teil eingetragen");
 assert.ok(/id: "ad-kassenlive", sym: "🧾", t: "Kassen live", nur: \(\) => !!\(ICH\?\.admin \|\| INIT\?\.kassenLiveDarf\)/.test(app), "Kachel im Register Admin");
