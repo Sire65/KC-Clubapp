@@ -1,0 +1,13 @@
+ohne_anmeldung=abgewiesen
+ohne_planerrolle=abgewiesen
+offen_bestaetigen=abgewiesen
+probe=abgewiesen
+vorbei=abgewiesen
+falsche_aktion=abgewiesen
+bestaetigt=bestaetigt
+zeile=bestaetigt/KC-P-ZZTEST120P/dp3/offen
+doppelt=abgewiesen
+abgelehnt=abgelehnt/Bereich voll
+zu_melden=2
+anon_darf=f
+im_register=t

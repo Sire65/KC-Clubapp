@@ -1,0 +1,8 @@
+ohne_anmeldung=abgewiesen
+ohne_mitgliedschaft=abgewiesen
+zeitraum_zu_lang=abgewiesen
+planer=ZZTEST119-S1:bestaetigt,ZZTEST119-S2:offen
+planer_ohne_probe=t
+mitglied=ZZTEST119-S1>KC-P-ZZTEST119B
+anon_darf=f
+im_register=t
