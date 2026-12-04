@@ -22167,7 +22167,7 @@ async function epBauen() {
     <div class="ep-leg">${leg}</div>
     <div class="ep-fuss"><span><b>Summe: ${String(+(+d.stunden || 0).toFixed(1)).replace(".", ",")} Stunden</b> an ${tage} Tag${tage === 1 ? "" : "en"}${bers ? ` · ${bers} Bereitschaft${bers === 1 ? "" : "en"}` : ""}</span><span>Farben wie in Twinkey (Dienstwünsche)</span></div>
     <div class="ep-tausch">🔁 <b>Dienst tauschen?</b> In der Club-App gibt es eine <b>Tauschbörse</b>: Dienst hineinstellen, ein anderes Mitglied übernimmt – du bekommst Bescheid, sobald jemand zusagt.
-      <small>Zu finden unter <b>🗓️ Mein Dienst → 🔁 Tauschbörse</b> (oder Kachel „Dienst-Tausch-Börse“) · Fragen: ${esc(adminName())}</small></div></div>`;
+      <small>Zu finden unter <b>🗓️ Mein Dienst</b> (einfache Ansicht: „Mein Dienstplan“) → Kasten „Sollplan“ → <b>🔁 Tauschbörse</b> · Fragen: ${esc(adminName())}</small></div></div>`;
   return { titel: `Einzelplan ${d.name || ""}`.trim(), ohneRahmen: true, quer: true, html };
 }
 // ---------- KC-CLUB-MEIN-DIENST (2.23.74, Wunsch Hansi): Wunschplan → Sollplan → Istplan in einem Fenster ----------

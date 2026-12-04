@@ -55,3 +55,12 @@ console.log("dw-tausch: ok");
   assert.deepEqual(a2.map((r) => r.source_shift_id), ["s9", "s2"], "Abgeber hat s1 nicht mehr");
   console.log("dw-tausch (DP3 umgeschrieben): ok");
 }
+
+// 4.5.0: Hinweis im Einzelplan nennt den echten Weg (eine Kachel „Dienst-Tausch-Börse“ gibt es nicht – Fund Hansi 04.12.2026)
+{
+  const app = lies("app.js");
+  assert.ok(!/oder Kachel „Dienst-Tausch-Börse“/.test(app), "keine erfundene Kachel");
+  assert.ok(app.includes("Zu finden unter <b>🗓️ Mein Dienst</b> (einfache Ansicht: „Mein Dienstplan“) → Kasten „Sollplan“ → <b>🔁 Tauschbörse</b>"), "richtiger Weg");
+  assert.ok(/frei\("dienst_tausch"\) \? `<button class="knopf klein" onclick="\$\('mdBlatt'\)\.remove\(\);dtOeffnen\(\)">🔁 Tauschbörse/.test(app), "Knopf steht im Blatt „Mein Dienst“");
+  console.log("dw-tausch (Hinweis Einzelplan): ok");
+}
