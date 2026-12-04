@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.5.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.6.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -8131,7 +8131,7 @@ function erstattungArt(art, getippt) {
        <input type="file" id="ersFoto" accept="image/*" capture="environment" class="versteckt" onchange="erstattungBeleg(this)">
        <input type="file" id="ersDatei" accept="image/*,application/pdf" multiple class="versteckt" onchange="erstattungBeleg(this)"></div><div class="chips" id="ersBelege"></div>`;
   $("ersForm").innerHTML = (art === "fahrt" && ICH?.admin ? `<button type="button" class="knopf" style="margin-bottom:8px" onclick="ersBesucheWahl()">🎓 Fahrten aus Besuchen übernehmen</button>` : "") // KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4)
-    + `<label class="feld">Datum<input type="date" id="ersDatum" value="${ERS.vorDatum && ERS.vorDatum <= heute ? ERS.vorDatum : heute}" max="${heute}" oninput="if(ERS.art==='fahrt')erstattungVorschau()"></label>` + (art === "fahrt"
+    + `<label class="feld">Datum<input type="date" id="ersDatum" value="${ERS.vorDatum && ERS.vorDatum <= heute ? ERS.vorDatum : heute}" max="${heute}" oninput="if(ERS.art==='fahrt')erstattungVorschau();ersZeitVorschau()"></label>` + (art === "fahrt"
     ? `<label class="feld">Gefahrene Kilometer (hin und zurück)<input id="ersKm" inputmode="decimal" placeholder="z. B. 82" oninput="erstattungVorschau()"></label>
        ${comboFeld("ersGrund", "Grund der Fahrt", ERS.gruende, ERS.vorGrund || "", "– bitte wählen –", "✏️ Anderer Grund …", "z. B. Messebesuch")}
        <label class="feld">Ziel / Ort (freiwillig)<input id="ersZiel" maxlength="120" placeholder="z. B. Dortmund" value="${esc(ERS.vorZiel || "")}"></label>
@@ -8169,7 +8169,7 @@ function ersZeitFeld(art) {
     <div id="ersZeitFelder" class="versteckt">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="feld">Von<select id="ersVon" onchange="ersZeitVorschau()">${opt(0, 23.75, 9)}</select></label>
         <label class="feld">Bis<select id="ersBis" onchange="ersZeitVorschau()">${opt(0.25, 30, 10)}</select></label></div>
-      <label class="feld">Wofür?<select id="ersZeitEinsatz">${(st.einsaetze || []).map((e) => `<option value="${esc(e.id)}" ${e.id === (ERS.vorSonder && st.einsaetze.some((x) => x.id === ERS.vorSonder) ? ERS.vorSonder : st.standard) ? "selected" : ""}>${esc(e.titel)}${e.laufend ? "" : e.markttage ? " · Markttage" : e.von ? " · " + esc(e.von.split("-").reverse().join(".")) : ""}</option>`).join("")}</select></label>
+      <label class="feld">Wofür?<select id="ersZeitEinsatz" onchange="ersZeitVorschau()">${(st.einsaetze || []).map((e) => `<option value="${esc(e.id)}" ${e.id === (ERS.vorSonder && st.einsaetze.some((x) => x.id === ERS.vorSonder) ? ERS.vorSonder : st.standard) ? "selected" : ""}>${esc(e.titel)}${e.laufend ? "" : e.markttage ? " · Markttage" : e.von ? " · " + esc(e.von.split("-").reverse().join(".")) : ""}</option>`).join("")}</select></label>
       <label class="feld">Tätigkeit<select id="ersTaet">${taet.map((t) => `<option value="${esc(t)}" ${t === vor ? "selected" : ""}>${esc(ERS_TAET[t] || t)}</option>`).join("")}</select></label>
       <p class="hinweis" id="ersZeitVorschau" style="margin:0"></p></div>`;
 }
@@ -8183,8 +8183,20 @@ function ersZeitLesen() {
   return { von: Number($("ersVon").value), bis: Number($("ersBis").value), pause: 0, special_event_id: $("ersZeitEinsatz").value, taetigkeit: $("ersTaet").value,
     titel: (ERS.stunden?.einsaetze || []).find((e) => e.id === $("ersZeitEinsatz").value)?.titel || "" };
 }
+// 4.6.0 KC-CLUB-ERSTATTUNG-EINSATZ-DATUM (Fund Frank 04.12.2026: Senden scheiterte zweimal mit „Das Datum gehört nicht zu diesem Einsatz.“ –
+// Fahrt am 03.12., Zeit am Einsatz vom 30.11.): dieselbe Prüfung wie der Server (shEinsatzPruefen, nur Termin FEST mit Datum) schon im Formular,
+// mit klarer Anleitung. Markttage prüft weiter nur der Server (die Tage kennt das Formular nicht).
+function ersEinsatzDatumFehler(id, datum) {
+  const e = (ERS.stunden?.einsaetze || []).find((x) => x.id === id);
+  if (!e || !e.fest || !e.von || !/^\d{4}-\d{2}-\d{2}$/.test(String(datum || ""))) return "";
+  const bis = e.bis || e.von; if (datum >= e.von && datum <= bis) return "";
+  const d = (x) => x.split("-").reverse().join(".");
+  return `Der Einsatz „${e.titel}“ war ${bis !== e.von ? `vom ${d(e.von)} bis ${d(bis)}` : `am ${d(e.von)}`} – dein Datum ist der ${d(datum)}. Bitte bei „Wofür?“ den passenden Einsatz wählen oder bei „Zeit fürs Stundenkonto“ auf „Nein“ tippen.`;
+}
 function ersZeitVorschau() {
   const st = ersZeitLesen(); if (!st || !$("ersZeitVorschau")) return;
+  const falsch = ersEinsatzDatumFehler(st.special_event_id, $("ersDatum")?.value);
+  if (falsch) { $("ersZeitVorschau").textContent = "⚠️ " + falsch; return; }
   $("ersZeitVorschau").textContent = st.bis > st.von ? `= ${ersStdText(ersStd(st))} Std. – zählt sofort in deinem Stundenkonto (${ERS.stunden?.veranstaltung || "Veranstaltung"}). Fahrzeit von zuhause bis zuhause zählt mit.` : "Bitte „Bis“ nach „Von“ wählen.";
 }
 function ersKautionAus(k) { ERS.kautionAus = k; document.querySelectorAll("#ersKautionAus button").forEach((b) => b.classList.toggle("an", b.dataset.k === k)); }
@@ -8246,6 +8258,7 @@ async function erstattungHinzu() {
   const zeit = ersZeitLesen(); // KICC-F-112
   if (zeit) {
     if (!zeit.special_event_id) return melde("Bitte wählen, wofür die Zeit war.", true);
+    const falsch = ersEinsatzDatumFehler(zeit.special_event_id, datum); if (falsch) return melde(falsch, true); // 4.6.0 KC-CLUB-ERSTATTUNG-EINSATZ-DATUM
     if (!(zeit.bis > zeit.von)) return melde("Bitte bei der Zeit „Bis“ nach „Von“ wählen.", true);
     if (zeit.bis - zeit.von > 16) return melde("Mehr als 16 Stunden am Stück bitte beim Planer melden.", true);
     if (ERS.pos.some((y, k) => k !== ERS.aendern && y.stunden && y.datum === datum && y.stunden.von < zeit.bis && y.stunden.bis > zeit.von)) return melde("Diese Zeit steht schon in einer anderen Position.", true);
@@ -8396,6 +8409,10 @@ async function erstattungSenden() {
     if (mit && !(await erstattungHinzu())) return;
   }
   if (!ERS.pos.length) return melde("Bitte zuerst oben ausfüllen – bei einer Fahrt Datum, Kilometer und Grund, sonst den Betrag. Dann hier auf „📨 Antrag senden“ tippen.", true);
+  for (const [i, x] of ERS.pos.entries()) { // 4.6.0 KC-CLUB-ERSTATTUNG-EINSATZ-DATUM: auch schon gemerkte Positionen (Entwurf) vor dem Senden prüfen
+    const falsch = x.stunden && ersEinsatzDatumFehler(x.stunden.special_event_id, x.datum);
+    if (falsch) return melde(`Position ${i + 1}: ${falsch.replace("Bitte bei", "Tippe dort auf ✏️ Ändern, dann bei")}`, true);
+  }
   const summe = ERS.pos.filter(ersZaehlt).reduce((a, x) => a + x.betrag, 0);
   const std = ERS.pos.filter((x) => x.stunden).reduce((n, x) => n + ersStd(x.stunden), 0); // KICC-F-112
   if (!(await frage(`Erstattung über ${eur(summe)} beantragen?${std ? `\n\n⏱️ ${ersStdText(std)} Std. kommen sofort auf dein Stundenkonto.` : ""}\n\nDer Antrag geht per Mail an Kassenwart und Clubsprecher. Du bekommst eine Kopie.`))) return;

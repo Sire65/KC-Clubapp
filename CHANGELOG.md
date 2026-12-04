@@ -1,5 +1,15 @@
 # Änderungen
 
+## 4.6.0 – 2026-12-04 – 💶 Erstattung: falscher Tag zum Einsatz schon beim Eintragen melden (KC-CLUB-ERSTATTUNG-EINSATZ-DATUM) · App + Server 4.6.0
+Fund 04.12. (Frank, „Moin, mache ich was falsch?“): Antrag über 11,40 € · 2,5 Std. ließ sich nicht senden – zweimal „Das Datum gehört nicht zu diesem Einsatz.“
+(Fahrt am 03.12., Zeit am Einsatz „Elektroinstallation EDV an der Bude“ vom 30.11.). Die Meldung kam erst vom Server und sagte nicht, was zu tun ist. Hansi: „Ja, einbauen“.
+- Das Formular prüft jetzt selbst wie der Server (`shEinsatzPruefen`, nur Einsatz mit festem Termin und Datum): Hinweis unter der Zeit, sobald Datum oder „Wofür?“ nicht zusammenpassen;
+  „Hinzufügen“ nimmt so eine Position nicht an; „Senden“ prüft auch schon gemerkte Positionen (Entwurf) und sagt „Position 1: Der Einsatz „…“ war am 30.11. – dein Datum ist der 03.12. Tippe dort auf ✏️ Ändern …“.
+- Server: das Angebot der Einsätze für das Formular (`ersStundenAngebot`) meldet zusätzlich `fest` (Termin FEST). Ohne diese Angabe (älterer Server) prüft das Formular nicht – dann wie bisher nur der Server.
+- Markttage prüft weiter nur der Server.
+- Test: `tests/erstattung-einsatz-datum.test.mjs` (neu); `tests/erstattung-stunden.test.mjs` angepasst (Auswahlfeld hat jetzt `onchange`).
+- Rückweg: App + Server 4.5.0.
+
 ## 4.5.0 – 2026-12-04 – 🔁 Dienst-Tausch auch im Dienstwunsch und im Dienstplan (KC-CLUB-DW-TAUSCH, KC-CLUB-DIENST-TAUSCH-DP) · 🟢 Online-Ansage nur bei sichtbarer App (KC-CLUB-ONLINE-PUSH-SICHTBAR) · App + Server 4.5.0 · DB-Migration
 Hansi 04.12.: „prüfe, ob das wirklich gebaut ist, auch in Zusammenarbeit mit dp2“ → zwei Lücken gefunden, „beide Lücken beheben“.
 - 🔁 „Mein Dienstplan“ im Dienstwunsch (DP2-Twinkey) rechnet bestätigte Tausche jetzt ein wie „Mein Dienst“ (KC-CLUB-DP2-EIN-STAND): abgegebene Dienste weg, übernommene dazu – nur Übergaben dieser Veranstaltung (Server `dienstwunsch_laden`, `dwSchichtenMitTausch`).

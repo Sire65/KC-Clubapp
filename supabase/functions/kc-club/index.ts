@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.5.0";
+const SERVER_VERSION = "4.6.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -3603,7 +3603,8 @@ async function ersStundenAngebot(ich: Ich) {
     .eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("status", "published").neq("termin_status", "OFFEN").order("datum_von", { nullsFirst: true }).limit(50);
   const heute = berlinTag(new Date());
   const einsaetze = (ev ?? []).filter((e: any) => e.wiederkehrend || !e.datum_von || e.datum_von <= heute)
-    .map((e: any) => ({ id: e.source_id, titel: e.titel, laufend: e.wiederkehrend === "laufend", markttage: e.wiederkehrend === "markttage", von: e.wiederkehrend ? null : e.datum_von, bis: e.wiederkehrend ? null : (e.datum_bis || e.datum_von) }));
+    .map((e: any) => ({ id: e.source_id, titel: e.titel, laufend: e.wiederkehrend === "laufend", markttage: e.wiederkehrend === "markttage", von: e.wiederkehrend ? null : e.datum_von, bis: e.wiederkehrend ? null : (e.datum_bis || e.datum_von),
+      fest: e.termin_status === "FEST" })); // 4.6.0 KC-CLUB-ERSTATTUNG-EINSATZ-DATUM: Formular prüft das Datum nur bei festem Termin (wie shEinsatzPruefen)
   return { moeglich: einsaetze.length > 0, einsaetze, standard: einsaetze.find((e: any) => e.laufend)?.id || null, veranstaltung: DW.name };
 }
 // KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4): Besuche, die schon in einem nicht abgelehnten Antrag dieser Person stehen

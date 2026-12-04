@@ -126,7 +126,7 @@ assert.match(server, /status: "gemeldet", verspaetet, source: "club_app"/, "Twin
 // ---------- 3. App ----------
 assert.match(app, /function ersZeitFeld\(art\) \{\s*const st = ERS\.stunden \|\| \{\}; if \(!st\.moeglich \|\| !\["fahrt", "einkauf"\]\.includes\(art\)\) return "";/, "Schalter nur bei Fahrt/Einkauf und wenn möglich");
 assert.match(app, /⏱️ Zeit fürs Stundenkonto mitmelden\?/); assert.match(app, /data-z="nein" class="an"/, "Vorgabe: Nein");
-assert.match(app, /<select id="ersVon"/); assert.match(app, /<select id="ersBis"/); assert.match(app, /<select id="ersZeitEinsatz">/); assert.match(app, /<select id="ersTaet">/);
+assert.match(app, /<select id="ersVon"/); assert.match(app, /<select id="ersBis"/); assert.match(app, /<select id="ersZeitEinsatz"[ >]/); assert.match(app, /<select id="ersTaet">/);
 assert.ok(!/<input[^>]*id="ers(Von|Bis|Taet|ZeitEinsatz)"/.test(app), "nur Auswahl, kein Freitext");
 assert.match(app, /\+ ersZeitFeld\(art\) \+ ersSonderFeld\(\)/);
 assert.match(app, /h > 2 && h > p\.km \/ 10 \+ 2/, "Rückfrage bei viel Zeit für wenig Strecke (keine Sperre)");
