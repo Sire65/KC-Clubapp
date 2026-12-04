@@ -2626,6 +2626,13 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   assert.equal(fpStufe("hilferuf", {}), "schwer"); assert.equal(fpStufe("fehler_anonym_start_kaputt", {}), "schwer");
   assert.equal(fpStufe("fehler_skript", { text: "Script error." }), "info", "Safari ohne Einzelheiten nur Info (seit 2.95.0 grau, Wunsch Hansi)");
   assert.equal(fpStufe("fehler_skript", { text: "x is not defined" }), "schwer");
+  // KC-CLUB-MISCHSTAND-KEIN-ALARM (04.12.2026): gewolltes Neuladen bei Mischstand Seite/Programm ist Info, „Neuladen hat nicht geholfen“ bleibt schwer
+  assert.equal(fpStufe("fehler_skript", { text: "Seite und Programm passen nicht zusammen – wird neu geladen", datei: "app.js", zeile: 254 }), "info", "Mischstand-Neuladen nur Info");
+  assert.equal(fpStufe("fehler_skript", { text: "Seite und Programm passen nicht zusammen – Neuladen hat nicht geholfen", datei: "app.js", zeile: 254 }), "schwer", "Neuladen half nicht → schwer");
+  assert.equal(fpStufe("fehler_skript", { text: "Seite und Programm passen nicht zusammen – wird neu geladen; x is not defined" }), "schwer", "nur der genaue Text ist harmlos");
+  assert.ok(/&& \(a !== "skript" \|\| !fpMischstandNeuladen\(e\)\); \}\);/.test(srv), "kein Alarm-Mail beim gewollten Neuladen");
+  { const prog = lies("app.js"); const i = prog.indexOf('if (schon) throw new Error("Seite und Programm passen nicht zusammen – Neuladen hat nicht geholfen");'), j = prog.indexOf('throw new Error("Seite und Programm passen nicht zusammen – wird neu geladen");');
+    assert.ok(i > 0 && j > i, "App meldet „Neuladen hat nicht geholfen“ mit eigenem Text (bleibt Alarm)"); }
   assert.equal(fpStufe("fehler_sicherheit", { probleme: [] }), "info"); assert.equal(fpStufe("fehler_sicherheit", { probleme: ["a"] }), "schwer");
   for (const a of ["fehler_alte_version", "fehler_update_getippt", "diagnose_start", "fehler_umgebung"]) assert.equal(fpStufe(a, {}), "info", a);
   assert.equal(fpStufe("fehler_api", { text: "x" }), "hinweis");

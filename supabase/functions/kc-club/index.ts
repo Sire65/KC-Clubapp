@@ -1607,11 +1607,16 @@ FP_INFO.add("fremd"); FP_INFO.add("fremd_alarm"); // KC-CLUB-FREMDFEHLER (21.11.
 FP_INFO.add("update_mindest"); FP_INFO.add("leitung"); /* 2.863.0 KC-CLUB-LEITUNG-MESSUNG */ FP_INFO.add("schluessel_zurueck"); // KC-CLUB-SCHLUESSEL-SICHERN: still wiederhergestellt = Info // KC-CLUB-MINDESTVERSION (RC 20.10.2026): erzwungenes Update ist Info, kein Fehler
 const FP_VOLL = 300; // ab so vielen Einträgen fragt die Tagesinfo, ob geleert werden soll
 const fpNurBrowser = (d: any) => /^Script error\.?$/i.test(String(d?.text ?? "").trim()) && !d?.datei && !Number(d?.zeile) && !String(d?.stapel ?? "").trim();
+// KC-CLUB-MISCHSTAND-KEIN-ALARM (04.12.2026, Fund: Alarm-Mail KC-F-001 bei einem Mitglied, Mac/Safari, App 4.2.0): passen Seite und Programm nach einem Update
+// kurz nicht zusammen, lädt die App sich absichtlich einmal neu und hält das alte Programm mit „… – wird neu geladen“ an. Das ist kein Programmfehler,
+// sondern der Mischstand-Schutz (Regel 16) – nur Info, kein Alarm (auch von älteren App-Ständen). Hilft das Neuladen nicht, meldet die App einen anderen Text → bleibt schwer.
+const fpMischstandNeuladen = (d: any) => /^Seite und Programm passen nicht zusammen – wird neu geladen$/.test(String(d?.text ?? "").trim());
 function fpStufe(aktion: string, d: any): "schwer" | "hinweis" | "info" {
   const art = String(aktion).replace(/^fehler_anonym_/, "").replace(/^fehler_/, "");
   if (FP_SCHWER.has(art)) return "schwer";
   // 2.95.0 KC-CLUB-FP-SAFARI-GRAU (Wunsch Hansi): „Script error.“ ganz ohne Datei/Zeile/Stapel kommt vom Browser selbst (z. B. Safari-Teilen-Menü) → grau (Info)
   if (art === "skript" && /ResizeObserver loop/i.test(String(d?.text ?? ""))) return "info"; // 2.368.0 KC-CLUB-FP-RESIZE: harmlose Browser-Warnung (auch von älteren App-Ständen)
+  if (art === "skript" && fpMischstandNeuladen(d)) return "info"; // KC-CLUB-MISCHSTAND-KEIN-ALARM
   if (art === "skript") return fpNurBrowser(d) ? "info" : /^Script error\.?$/i.test(String(d?.text ?? "").trim()) ? "hinweis" : "schwer";
   if (art === "sicherheit") return Array.isArray(d?.probleme) && d.probleme.length ? "schwer" : "info";
   return FP_INFO.has(art) ? "info" : "hinweis";
@@ -10621,7 +10626,7 @@ async function fehlerKatalog(): Promise<any[]> {
 const faHaengerErnst = (e: any) => Number(e?.ms) >= 10000 && txt(e?.ursache, 30) !== "haenger_hintergrund";
 async function fehlerAlarm(ich: Ich, liste: any[], ua: string, version: string) {
   if (/^KC-P-TEST/.test(ich.person_id)) return;
-  const ernst = liste.find((e: any) => { const a = fpArt(e?.art); return a in FA_ARTEN && a !== "versprechen" && (a !== "haenger" || faHaengerErnst(e)) && (a !== "skript" || !fpNurBrowser(e)); }); // KC-CLUB-FREMDFEHLER: auch ältere App-Stände („skript“ ohne Fundstelle) lösen keinen Alarm aus
+  const ernst = liste.find((e: any) => { const a = fpArt(e?.art); return a in FA_ARTEN && a !== "versprechen" && (a !== "haenger" || faHaengerErnst(e)) && (a !== "skript" || !fpNurBrowser(e)) && (a !== "skript" || !fpMischstandNeuladen(e)); }); // KC-CLUB-MISCHSTAND-KEIN-ALARM: gewolltes Neuladen bei Mischstand ist kein Alarm // KC-CLUB-FREMDFEHLER: auch ältere App-Stände („skript“ ohne Fundstelle) lösen keinen Alarm aus
   if (!ernst) return;
   const jetztMs = Date.now();
   const [{ count: jeMitglied }, { count: alle }] = await Promise.all([

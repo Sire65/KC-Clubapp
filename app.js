@@ -251,6 +251,7 @@ if (document.currentScript?.dataset.v !== APP_VERSION) {
   let schon = false; try { schon = sessionStorage.getItem("kc_club_mischstand") === APP_VERSION; sessionStorage.setItem("kc_club_mischstand", APP_VERSION); } catch {}
   try { window.KCFP?.neu?.("mischstand", { text: `Seite ${document.currentScript?.dataset.v || "?"} / Programm ${APP_VERSION}` }); } catch {}
   if (!schon) { try { localStorage.setItem("kc_club_neustart_update", "mischstand"); } catch {} location.replace(location.pathname + "?neu=" + Date.now() + location.hash); } // 2.945.0 KC-CLUB-UPDATE-HINWEIS: Ladeanzeige sagt „Update“ statt „Netz langsam“
+  if (schon) throw new Error("Seite und Programm passen nicht zusammen – Neuladen hat nicht geholfen"); // KC-CLUB-MISCHSTAND-KEIN-ALARM: dieser Fall bleibt ein Alarm
   throw new Error("Seite und Programm passen nicht zusammen – wird neu geladen");
 }
 // KC-CLUB-STARTZEIT (2.24.11, Wunsch Hansi): jeden Start in Abschnitte zerlegen – Seite, Programm laden, Programm einrichten,
