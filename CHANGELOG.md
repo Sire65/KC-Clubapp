@@ -1,5 +1,13 @@
 # Änderungen
 
+## 4.4.0 – 2026-12-04 – 🩺 Kein Fehlalarm mehr beim Neuladen nach einem Update (KC-CLUB-MISCHSTAND-KEIN-ALARM) · App + Server 4.4.0
+Fund 03.12.: Alarm-Mail „Programmfehler KC-F-001“ bei einem Mitglied (Mac/Safari, App 4.2.0) – „Seite und Programm passen nicht zusammen – wird neu geladen“. Hansi 04.12.: „Jetzt einspielen“.
+- Das war kein Programmfehler, sondern der Mischstand-Schutz (Regel 16): nach einem Update passte kurz die alte Seite nicht zum neuen Programm, die App hat sich richtig einmal neu geladen.
+- Server: dieser genaue Text ist im Fehlerprotokoll nur noch „Info“ und löst keine Alarm-Mail mehr aus (auch von älteren App-Ständen).
+- App: hilft das Neuladen nicht, meldet sie „… – Neuladen hat nicht geholfen“ – das bleibt schwer und löst weiter Alarm aus.
+- Test: tests/app-vertrag.test.mjs (Block 228).
+- Rückweg: App + Server 4.3.0.
+
 ## 4.3.0 – 2026-12-03 – 🧚 60 neue Fee-Sprüche · 🥠 60 neue Glückskeks-Sprüche · keine Wiederholungen (KC-CLUB-SPRUCH-OHNE-WDH) · 📖 Roman: „Wer spielt mit?“ (KC-CLUB-MAGAZIN-ROMAN-FIGUREN) · 🔑 Abgemeldetes Gerät wird erkannt (KC-CLUB-GERAET-ABGEMELDET-ALT) · App 4.3.0 · DB-Migration · 📊 Interne Preisliste groß
 Hansi 03.12.: „Mache noch weitere aufmunternde und motivierende Sprüche für die Fee und weitere typische für die Glückskekse. Damit man keine Wiederholungen bekommt.“
 - 🧚 Die Fee hat jetzt 100 statt 40 aufmunternde Sprüche, 🥠 die Glückskekse 100 statt 40 typische Glückskeks-Sprüche.
