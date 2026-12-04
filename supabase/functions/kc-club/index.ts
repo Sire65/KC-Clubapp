@@ -3543,7 +3543,7 @@ const ersStunden = (st: any) => Math.max(0, Number(st.bis) - Number(st.von) - Nu
 const ersUhr = (h: number) => `${String(Math.floor(h % 24)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 function ersStundenText(st: any) {
   if (!st) return "";
-  return `⏱️ ${ersUhr(Number(st.von))}–${ersUhr(Number(st.bis))} Uhr${st.pause ? ` (Pause ${st.pause} Min.)` : ""} = ${String(Math.round(ersStunden(st) * 100) / 100).replace(".", ",")} Std. aufs Stundenkonto${st.titel ? ` („${st.titel}“)` : ""}`;
+  return `⏱️ ${ersUhr(Number(st.von))}–${ersUhr(Number(st.bis))} Uhr${st.pause ? ` (Pause ${st.pause} Min.)` : ""} = ${String(Math.round(ersStunden(st) * 100) / 100).replace(".", ",")} Std. ${st.ohne ? "fürs Stundenkonto – bestätigt der Planer" : "aufs Stundenkonto"}${st.titel ? ` („${st.titel}“)` : ""}`;
 }
 // Vor dem Speichern: Einsatz/Datum wie bei Sonderstunden, keine Dienstplan-Ausnahme, keine doppelte Zeit (im Antrag und schon gemeldet)
 async function ersStundenVorpruefen(ich: Ich, pos: any[]) {
@@ -3552,8 +3552,10 @@ async function ersStundenVorpruefen(ich: Ich, pos: any[]) {
   const heute = berlinTag(new Date());
   for (const [i, x] of mit.entries()) {
     if (x.datum > heute) throw new Fehler("Zeit kann erst nach dem Einsatz gemeldet werden.");
-    const ev = await shEinsatzPruefen(x.stunden.special_event_id, x.datum);
+    const ohneOrt = SH_OHNE_EINSATZ.get(x.stunden.special_event_id); // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ: wie Twinkey „➕ Ohne Einsatz“ – kein Einsatz zu prüfen, der Planer bestätigt
+    const ev = ohneOrt ? { titel: `➕ Ohne Einsatz: ${ohneOrt}` } : await shEinsatzPruefen(x.stunden.special_event_id, x.datum);
     x.stunden.titel = txt(ev.titel, 120);
+    if (ohneOrt) x.stunden.ohne = true; else delete x.stunden.ohne;
     for (const y of mit.slice(i + 1)) if (y.datum === x.datum && y.stunden.von < x.stunden.bis && y.stunden.bis > x.stunden.von) throw new Fehler("Zwei Positionen haben dieselbe Zeit – bitte nur einmal angeben.");
   }
   const tage = [...new Set(mit.map((x) => x.datum))];
@@ -3573,8 +3575,10 @@ async function ersStundenAnlegen(ich: Ich, antragId: string, pos: any[]) {
     return { org_id: ORG, event_id: DW.veranstaltung, special_event_id: x.stunden.special_event_id, special_event_title: x.stunden.titel || null, sammel_id: sammel,
       person_id: ich.person_id, gemeldet_von: ich.person_id, work_date: x.datum, start_h: x.stunden.von, end_h: x.stunden.bis, break_minutes: x.stunden.pause || 0,
       fahrt_rolle: x.art === "fahrt" ? "fahrer" : null, taetigkeit: x.stunden.taetigkeit, bemerkung: txt(x.art === "fahrt" ? `Erstattung: ${x.km} km · ${x.grund || ""}` : `Erstattung: Einkauf · ${x.was || ""}`, 500),
-      status: "bestaetigt", verspaetet: heute > frist.toISOString().slice(0, 10), source: "erstattung", erstattung_id: antragId,
-      entschieden_am: zeit, benachrichtigt_am: zeit }; }); // benachrichtigt_am: kein „gutgeschrieben“-Push – das Mitglied sieht es sofort
+      verspaetet: heute > frist.toISOString().slice(0, 10), erstattung_id: antragId,
+      // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ: ohne Einsatz = normale Sonderstunden-Meldung (wie Twinkey), DP2 bestätigt/lehnt ab
+      ...(x.stunden.ohne ? { status: "gemeldet", source: "club_app" }
+        : { status: "bestaetigt", source: "erstattung", entschieden_am: zeit, benachrichtigt_am: zeit }) }; }); // benachrichtigt_am: kein „gutgeschrieben“-Push – das Mitglied sieht es sofort
   const r = await db.from("kc_dp_hour_reports").insert(zeilen).select("id");
   if (r.error || (r.data ?? []).length !== zeilen.length) {
     if ((r.data ?? []).length) await db.from("kc_dp_hour_reports").delete().in("id", (r.data ?? []).map((z: any) => z.id));
@@ -3587,10 +3591,12 @@ async function ersStundenAnlegen(ich: Ich, antragId: string, pos: any[]) {
 }
 // Antrag abgelehnt → Zeit zurücknehmen (DP2 bucht automatisch aus). Liefert die zurückgenommenen Stunden.
 async function ersStundenZuruecknehmen(antragId: string) {
-  const { data } = await db.from("kc_dp_hour_reports").select("id,version,start_h,end_h,break_minutes").eq("erstattung_id", antragId).eq("source", "erstattung").eq("status", "bestaetigt");
+  const { data: roh } = await db.from("kc_dp_hour_reports").select("id,version,start_h,end_h,break_minutes,status,source,special_event_id").eq("erstattung_id", antragId).in("source", ["erstattung", "club_app"]).in("status", ["bestaetigt", "gemeldet"]);
+  // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ: sofort gebuchte Zeit (erstattung, bestätigt) und Zeit „Ohne Einsatz“ aus diesem Antrag (club_app, offen oder schon bestätigt)
+  const data = (roh ?? []).filter((r: any) => r.source === "erstattung" ? r.status === "bestaetigt" : SH_OHNE_EINSATZ.has(String(r.special_event_id)));
   let std = 0;
-  for (const r of data ?? []) {
-    const { error } = await db.from("kc_dp_hour_reports").update({ status: "zurueckgezogen", ablehngrund: "Erstattungsantrag abgelehnt", version: Number(r.version || 1) + 1, updated_at: jetzt() }).eq("id", r.id).eq("status", "bestaetigt");
+  for (const r of data) {
+    const { error } = await db.from("kc_dp_hour_reports").update({ status: "zurueckgezogen", ablehngrund: "Erstattungsantrag abgelehnt", version: Number(r.version || 1) + 1, updated_at: jetzt() }).eq("id", r.id).eq("status", r.status);
     if (!error) std += Math.max(0, Number(r.end_h) - Number(r.start_h) - Number(r.break_minutes || 0) / 60);
   }
   return Math.round(std * 100) / 100;
@@ -3605,6 +3611,8 @@ async function ersStundenAngebot(ich: Ich) {
   const einsaetze = (ev ?? []).filter((e: any) => e.wiederkehrend || !e.datum_von || e.datum_von <= heute)
     .map((e: any) => ({ id: e.source_id, titel: e.titel, laufend: e.wiederkehrend === "laufend", markttage: e.wiederkehrend === "markttage", von: e.wiederkehrend ? null : e.datum_von, bis: e.wiederkehrend ? null : (e.datum_bis || e.datum_von),
       fest: e.termin_status === "FEST" })); // 4.6.0 KC-CLUB-ERSTATTUNG-EINSATZ-DATUM: Formular prüft das Datum nur bei festem Termin (wie shEinsatzPruefen)
+  // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ (Wunsch Hansi 04.12.2026 „selber was eintragen“): dieselben Kennungen wie Twinkey, Zeit zählt erst nach Bestätigung durch den Planer
+  for (const [id, ort] of SH_OHNE_EINSATZ) einsaetze.push({ id, titel: `➕ Ohne Einsatz: ${ort}`, ohne: true, laufend: false, markttage: false, von: null, bis: null, fest: false });
   return { moeglich: einsaetze.length > 0, einsaetze, standard: einsaetze.find((e: any) => e.laufend)?.id || null, veranstaltung: DW.name };
 }
 // KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4): Besuche, die schon in einem nicht abgelehnten Antrag dieser Person stehen
@@ -19574,7 +19582,8 @@ Köcheclub-App`,
         const zeitStand = (id: string) => { const z = (hr ?? []).filter((r: any) => r.erstattung_id === id); if (!z.length) return null;
           const h = (r: any) => Math.max(0, Number(r.end_h) - Number(r.start_h) - Number(r.break_minutes || 0) / 60);
           return { gebucht: Math.round(z.filter((r: any) => r.status === "bestaetigt").reduce((n: number, r: any) => n + h(r), 0) * 100) / 100,
-            zurueck: Math.round(z.filter((r: any) => r.status !== "bestaetigt").reduce((n: number, r: any) => n + h(r), 0) * 100) / 100,
+            zurueck: Math.round(z.filter((r: any) => r.status !== "bestaetigt" && r.status !== "gemeldet").reduce((n: number, r: any) => n + h(r), 0) * 100) / 100,
+            offen: Math.round(z.filter((r: any) => r.status === "gemeldet").reduce((n: number, r: any) => n + h(r), 0) * 100) / 100, // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ: beim Planer
             grund: z.find((r: any) => r.status === "abgelehnt" && r.ablehngrund)?.ablehngrund || null }; };
         const { data: rollen } = await db.from("kc_club_rollen").select("person_id,aemter");
         const hat = (amt: string) => (rollen ?? []).some((r: any) => (r.aemter || []).includes(amt));
@@ -20003,7 +20012,8 @@ Köcheclub-App`,
         if (versand.gesendet) await routerSenden("club_nachricht_push", [ich.person_id], erstattungBestaetigung(ich.vorname, { id: a.id, positionen: pos, summe, auszahlung }), `club-bestaetigung-ers:${a.id}`).catch(() => null);
         if (!versand.gesendet) throw new Fehler("Der Antrag ist gespeichert, aber die Mail konnte nicht verschickt werden – bitte später nochmal versuchen oder Hansi Bescheid geben.", 502);
         const leute = await personen([...an, ...cc]);
-        return json({ ok: true, id: a.id, summe, stunden: Math.round(pos.filter((x) => x.stunden).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100, an: an.map((id) => leute.get(id)?.display_name || id), cc: cc.map((id) => leute.get(id)?.display_name || id) });
+        return json({ ok: true, id: a.id, summe, stunden: Math.round(pos.filter((x) => x.stunden && !x.stunden.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100,
+          stundenPlaner: Math.round(pos.filter((x) => x.stunden?.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100, an: an.map((id) => leute.get(id)?.display_name || id), cc: cc.map((id) => leute.get(id)?.display_name || id) });
       }
 
       // ----- KC-CLUB-AENDERUNG (2.22.7): „Meine Daten haben sich geändert“ -----

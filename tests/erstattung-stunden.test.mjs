@@ -15,6 +15,7 @@ const ci = fs.readFileSync(new URL("../.github/workflows/tests.yml", import.meta
 // ---------- 1. Server-Block ausführen ----------
 const block = server.slice(server.indexOf("// ---------- KICC-F-112 / KC-CLUB-ERSTATTUNG-STUNDEN"), server.indexOf("// KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4): Besuche, die schon"));
 assert.ok(block.length > 2000, "Block KC-CLUB-ERSTATTUNG-STUNDEN fehlt");
+const SH_OHNE_EINSATZ = (() => { const m = server.match(/const SH_OHNE_EINSATZ = (new Map\(\[[\s\S]*?\]\));\n/); return Function(`return ${m[1]}`)(); })();
 const SH = (() => { const m = server.match(/const SH = (\{[\s\S]*?\});\n/); return Function(`return ${m[1]}`)(); })();
 // Datenbank-Nachbildung (nur was der Block braucht)
 function neueDb() {
@@ -40,9 +41,9 @@ function lade(db, { ausnahmen = new Set(), heute = "2026-11-24" } = {}) {
   const shEinsatzPruefen = async (evId) => { const ev = db.t.kc_dp_special_events.find((e) => e.source_id === evId); if (!ev) throw new Fehler("Diesen Sondereinsatz gibt es nicht (mehr).", 404);
     if (ev.termin_status === "OFFEN") throw new Fehler("Für diesen Einsatz steht der Termin noch nicht fest.", 409); return ev; };
   const js = stripTypeScriptTypes(block);
-  return Function("db", "SH", "Fehler", "txt", "ORG", "DW", "berlinTag", "jetzt", "dienstAusnahmen", "shEinsatzPruefen", "crypto",
+  return Function("db", "SH", "SH_OHNE_EINSATZ", "Fehler", "txt", "ORG", "DW", "berlinTag", "jetzt", "dienstAusnahmen", "shEinsatzPruefen", "crypto",
     `${js}\nreturn { ERS_STUNDEN, ersStundenPruefen, ersStunden, ersStundenText, ersStundenVorpruefen, ersStundenAnlegen, ersStundenZuruecknehmen, ersStundenAngebot };`)(
-    db, SH, Fehler, txt, "KC_WERNE", { veranstaltung: "KC-WM-2026", name: "Weihnachtsmarkt Werne 2026" }, () => heute, () => "2026-11-24T10:00:00Z",
+    db, SH, SH_OHNE_EINSATZ, Fehler, txt, "KC_WERNE", { veranstaltung: "KC-WM-2026", name: "Weihnachtsmarkt Werne 2026" }, () => heute, () => "2026-11-24T10:00:00Z",
     async () => ausnahmen, shEinsatzPruefen, { randomUUID: () => "sammel-1" });
 }
 const ich = { person_id: "KC-P-M0007", name: "Anna Muster", vorname: "Anna" };
@@ -67,10 +68,11 @@ const ich = { person_id: "KC-P-M0007", name: "Anna Muster", vorname: "Anna" };
 
   // Angebot fürs Formular: immer, wenn ein meldbarer Einsatz da ist; Vorbelegung der ständige Einsatz
   let ang = await S.ersStundenAngebot(ich);
-  assert.equal(ang.moeglich, true); assert.equal(ang.standard, "SE-BF"); assert.equal(ang.einsaetze.length, 2);
+  assert.equal(ang.moeglich, true); assert.equal(ang.standard, "SE-BF"); assert.equal(ang.einsaetze.length, 2 + 4, "2 Einsätze + 4× „Ohne Einsatz“ (4.6.0)");
   assert.equal(ang.einsaetze.find((e) => e.id === "SE-BF").laufend, true);
   assert.equal((await lade(db, { ausnahmen: new Set([ich.person_id]) }).ersStundenAngebot(ich)).moeglich, false, "Dienstplan-Ausnahme: kein Schalter");
-  assert.equal((await lade(neueDb()).ersStundenAngebot(ich)).moeglich, false, "ohne Einsatz kein Schalter");
+  assert.equal((await lade(neueDb()).ersStundenAngebot(ich)).moeglich, true, "4.6.0: auch ohne angelegten Einsatz – „➕ Ohne Einsatz“ geht immer");
+  assert.ok((await lade(neueDb()).ersStundenAngebot(ich)).einsaetze.every((e) => e.ohne && e.titel.startsWith("➕ Ohne Einsatz: ")));
 
   // Einreichen: Mitglied – Wurst beim Metzger abholen, zum Weihnachtsmarkt bringen
   const pos = [{ art: "fahrt", datum: "2026-11-20", km: 32, satz: 0.38, grund: "Veranstaltung / Weihnachtsmarkt", betrag: 12.16, stunden: S.ersStundenPruefen({ von: 14, bis: 15.5, special_event_id: "SE-BF" }, "fahrt") }];
@@ -106,13 +108,31 @@ const ich = { person_id: "KC-P-M0007", name: "Anna Muster", vorname: "Anna" };
   // Zeile aus dem Twinkey-Weg (club_app) bleibt unberührt
   db.t.kc_dp_hour_reports.push({ id: "tw", erstattung_id: "A-3", source: "club_app", status: "bestaetigt", start_h: 1, end_h: 2 });
   assert.equal(await S.ersStundenZuruecknehmen("A-3"), 0); assert.equal(db.t.kc_dp_hour_reports.find((r) => r.id === "tw").status, "bestaetigt");
+
+  // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ: Zeit ohne angelegten Einsatz → Meldung an den Planer (wie Twinkey), nicht sofort gebucht
+  const ohne = [{ art: "fahrt", datum: "2026-11-23", km: 38, satz: 0.3, grund: "Fahrt zum Budendienst", betrag: 11.4, stunden: S.ersStundenPruefen({ von: 16.5, bis: 19, special_event_id: "KC-OHNE-HUETTE", ohne: false }, "fahrt") }];
+  assert.equal(ohne[0].stunden.ohne, undefined, "„ohne“ kommt nie vom Mitglied");
+  await S.ersStundenVorpruefen(ich, ohne);
+  assert.equal(ohne[0].stunden.titel, "➕ Ohne Einsatz: Hütte / Stand"); assert.equal(ohne[0].stunden.ohne, true);
+  await assert.rejects(() => S.ersStundenVorpruefen(ich, [{ ...ohne[0], stunden: { ...ohne[0].stunden, special_event_id: "KC-OHNE-QUATSCH" } }]), /gibt es nicht/, "nur die festen Kennungen");
+  db.t.kc_club_erstattung.push({ id: "A-4", positionen: [] });
+  assert.equal(await S.ersStundenAnlegen(ich, "A-4", ohne), 1);
+  const zo = db.t.kc_dp_hour_reports.find((r) => r.erstattung_id === "A-4");
+  assert.equal(zo.status, "gemeldet", "Planer bestätigt"); assert.equal(zo.source, "club_app", "wie Twinkey-Meldung → erscheint in DP2 zur Bestätigung");
+  assert.equal(zo.special_event_id, "KC-OHNE-HUETTE"); assert.equal(zo.special_event_title, "➕ Ohne Einsatz: Hütte / Stand");
+  assert.equal(zo.entschieden_am, undefined); assert.equal(zo.benachrichtigt_am, undefined, "Push „gutgeschrieben“ kommt nach der Bestätigung");
+  assert.match(S.ersStundenText(ohne[0].stunden), /2,5 Std\. fürs Stundenkonto – bestätigt der Planer \(„➕ Ohne Einsatz: Hütte \/ Stand“\)/);
+  await assert.rejects(() => S.ersStundenVorpruefen(ich, [{ ...ohne[0], stunden: { ...ohne[0].stunden } }]), /schon eine Stundenmeldung/, "Doppelschutz auch ohne Einsatz");
+  assert.equal(await S.ersStundenZuruecknehmen("A-4"), 2.5, "Kassenwart lehnt ab → auch offene Zeit ohne Einsatz zurück");
+  assert.equal(zo.status, "zurueckgezogen");
 }
 
 // ---------- 2. Einbindung im Server ----------
 const senden = server.slice(server.indexOf('case "erstattung_senden": {'), server.indexOf('case "erstattung_senden": {') + 9000);
 assert.ok(senden.indexOf("await ersStundenVorpruefen(ich, pos)") < senden.indexOf('db.from("kc_club_erstattung").insert('), "Zeit wird vor dem Speichern geprüft");
 assert.ok(senden.indexOf("await ersStundenAnlegen(ich, a.id, pos)") < senden.indexOf('routerSenden("club_nachricht_mail"'), "Zeit wird vor dem Mailversand eingetragen");
-assert.match(senden, /stunden: Math\.round\(pos\.filter\(\(x\) => x\.stunden\)/, "Antwort nennt die gebuchten Stunden");
+assert.match(senden, /stunden: Math\.round\(pos\.filter\(\(x\) => x\.stunden && !x\.stunden\.ohne\)/, "Antwort nennt die gebuchten Stunden");
+assert.match(senden, /stundenPlaner: Math\.round\(pos\.filter\(\(x\) => x\.stunden\?\.ohne\)/, "… und getrennt die beim Planer (4.6.0)");
 assert.match(server, /if \(x\?\.stunden && typeof x\.stunden === "object"\) \{\s*if \(!ERS_STUNDEN\.arten\.includes\(letzte\.art\)\)/, "Zeit nur bei Fahrt/Einkauf");
 const erl = server.slice(server.indexOf('case "erstattung_erledigen": {'), server.indexOf('case "erstattung_erledigen": {') + 3000);
 assert.match(erl, /const zurueck = status === "abgelehnt" \? await ersStundenZuruecknehmen\(ok\.id\) : 0;/, "Ablehnen nimmt die Zeit zurück");

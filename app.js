@@ -8158,7 +8158,7 @@ const ersStd = (st) => Math.max(0, Number(st.bis) - Number(st.von) - Number(st.p
 const ersStdText = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
 function ersZeitStandText(z) {
   if (!z) return "";
-  return (z.gebucht ? ` · ⏱️ ${ersStdText(z.gebucht)} Std. im Stundenkonto` : "") + (z.zurueck ? ` · ⏱️ ${ersStdText(z.zurueck)} Std. zurückgenommen${z.grund ? " (" + esc(z.grund) + ")" : ""}` : "");
+  return (z.gebucht ? ` · ⏱️ ${ersStdText(z.gebucht)} Std. im Stundenkonto` : "") + (z.offen ? ` · ⏳ ${ersStdText(z.offen)} Std. beim Planer` : "") + (z.zurueck ? ` · ⏱️ ${ersStdText(z.zurueck)} Std. zurückgenommen${z.grund ? " (" + esc(z.grund) + ")" : ""}` : "");
 }
 function ersZeitFeld(art) {
   const st = ERS.stunden || {}; if (!st.moeglich || !["fahrt", "einkauf"].includes(art)) return "";
@@ -8169,7 +8169,7 @@ function ersZeitFeld(art) {
     <div id="ersZeitFelder" class="versteckt">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="feld">Von<select id="ersVon" onchange="ersZeitVorschau()">${opt(0, 23.75, 9)}</select></label>
         <label class="feld">Bis<select id="ersBis" onchange="ersZeitVorschau()">${opt(0.25, 30, 10)}</select></label></div>
-      <label class="feld">Wofür?<select id="ersZeitEinsatz" onchange="ersZeitVorschau()">${(st.einsaetze || []).map((e) => `<option value="${esc(e.id)}" ${e.id === (ERS.vorSonder && st.einsaetze.some((x) => x.id === ERS.vorSonder) ? ERS.vorSonder : st.standard) ? "selected" : ""}>${esc(e.titel)}${e.laufend ? "" : e.markttage ? " · Markttage" : e.von ? " · " + esc(e.von.split("-").reverse().join(".")) : ""}</option>`).join("")}</select></label>
+      <label class="feld">Wofür?<select id="ersZeitEinsatz" onchange="ersZeitVorschau()">${(st.einsaetze || []).map((e) => `<option value="${esc(e.id)}" ${e.id === (ERS.vorSonder && st.einsaetze.some((x) => x.id === ERS.vorSonder) ? ERS.vorSonder : st.standard) ? "selected" : ""}>${esc(e.titel)}${e.laufend || e.ohne ? "" : e.markttage ? " · Markttage" : e.von ? " · " + esc(e.von.split("-").reverse().join(".")) : ""}</option>`).join("")}</select></label>
       <label class="feld">Tätigkeit<select id="ersTaet">${taet.map((t) => `<option value="${esc(t)}" ${t === vor ? "selected" : ""}>${esc(ERS_TAET[t] || t)}</option>`).join("")}</select></label>
       <p class="hinweis" id="ersZeitVorschau" style="margin:0"></p></div>`;
 }
@@ -8186,17 +8186,19 @@ function ersZeitLesen() {
 // 4.6.0 KC-CLUB-ERSTATTUNG-EINSATZ-DATUM (Fund Frank 04.12.2026: Senden scheiterte zweimal mit „Das Datum gehört nicht zu diesem Einsatz.“ –
 // Fahrt am 03.12., Zeit am Einsatz vom 30.11.): dieselbe Prüfung wie der Server (shEinsatzPruefen, nur Termin FEST mit Datum) schon im Formular,
 // mit klarer Anleitung. Markttage prüft weiter nur der Server (die Tage kennt das Formular nicht).
+const ersOhne = (id) => !!(ERS.stunden?.einsaetze || []).find((x) => x.id === id)?.ohne; // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ
 function ersEinsatzDatumFehler(id, datum) {
   const e = (ERS.stunden?.einsaetze || []).find((x) => x.id === id);
   if (!e || !e.fest || !e.von || !/^\d{4}-\d{2}-\d{2}$/.test(String(datum || ""))) return "";
   const bis = e.bis || e.von; if (datum >= e.von && datum <= bis) return "";
   const d = (x) => x.split("-").reverse().join(".");
-  return `Der Einsatz „${e.titel}“ war ${bis !== e.von ? `vom ${d(e.von)} bis ${d(bis)}` : `am ${d(e.von)}`} – dein Datum ist der ${d(datum)}. Bitte bei „Wofür?“ den passenden Einsatz wählen oder bei „Zeit fürs Stundenkonto“ auf „Nein“ tippen.`;
+  return `Der Einsatz „${e.titel}“ war ${bis !== e.von ? `vom ${d(e.von)} bis ${d(bis)}` : `am ${d(e.von)}`} – dein Datum ist der ${d(datum)}. Bitte bei „Wofür?“ den passenden Einsatz wählen – gibt es keinen, ganz unten „➕ Ohne Einsatz“ (der Planer bestätigt dann).`;
 }
 function ersZeitVorschau() {
   const st = ersZeitLesen(); if (!st || !$("ersZeitVorschau")) return;
   const falsch = ersEinsatzDatumFehler(st.special_event_id, $("ersDatum")?.value);
   if (falsch) { $("ersZeitVorschau").textContent = "⚠️ " + falsch; return; }
+  if (ersOhne(st.special_event_id) && st.bis > st.von) { $("ersZeitVorschau").textContent = `= ${ersStdText(ersStd(st))} Std. – ohne angelegten Einsatz: Die Zeit geht an den Planer und zählt in deinem Stundenkonto, sobald er sie bestätigt. Fahrzeit von zuhause bis zuhause zählt mit.`; return; } // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ
   $("ersZeitVorschau").textContent = st.bis > st.von ? `= ${ersStdText(ersStd(st))} Std. – zählt sofort in deinem Stundenkonto (${ERS.stunden?.veranstaltung || "Veranstaltung"}). Fahrzeit von zuhause bis zuhause zählt mit.` : "Bitte „Bis“ nach „Von“ wählen.";
 }
 function ersKautionAus(k) { ERS.kautionAus = k; document.querySelectorAll("#ersKautionAus button").forEach((b) => b.classList.toggle("an", b.dataset.k === k)); }
@@ -8386,7 +8388,7 @@ function erstattungZeigen() {
   const d = (iso) => iso.split("-").reverse().join(".");
   const summe = ERS.pos.filter(ersZaehlt).reduce((a, x) => a + x.betrag, 0), vorschuss = zahlDe($("ersVorschuss")?.value) || 0;
   $("ersListe").innerHTML = ERS.pos.length ? `<table class="todotab">${ERS.pos.map((x, i) => `<tr><td class="kat">${ERS_SYM[x.art] || "📦"}</td>
-      <td><div class="aufgabe">${x.art === "fahrt" ? `${String(x.km).replace(".", ",")} km – ${esc(x.grund)}` : esc(x.was || ({ kraftstoff: "Kraftstoff", parken: "Parkgebühren", kaution: "Kaution" })[x.art] || "")}</div>${x.art === "fahrt" ? `<div class="meta">${String(x.km).replace(".", ",")} km × ${eur(x.satz)}</div>` : ""}${x.stunden ? `<div class="meta">⏱️ ${ersUhr(x.stunden.von)}–${ersUhr(x.stunden.bis)} Uhr = <b>${ersStdText(ersStd(x.stunden))} Std.</b> aufs Stundenkonto${x.stunden.titel ? " · " + esc(x.stunden.titel) : ""}</div>` : ""}<div class="meta">${d(x.datum)}${x.besuch_id ? " · 🎓 " + esc(x.besuch_id) : ""}${x.ziel ? " · " + esc(x.ziel) : ""}${x.geschaeft ? " · " + esc(x.geschaeft) : ""}${x.belege?.length ? " · 📎 Beleg" : x.beleg_status === "papier" ? " · 🧾 Beleg auf Papier" : x.beleg_status === "kein" ? " · ❌ kein Beleg" : ""}${x.fahrzeug ? " · " + (x.fahrzeug === "miete" ? "Mietfahrzeug" : "Clubfahrzeug") : ""}${x.art === "kaution" ? ` · aus ${x.bezahlt_aus === "vorschuss" ? "Club-Vorschuss" : "eigenem Geld"} · zählt nicht zur Summe` : ""}${x.sonder_titel ? " · ★ " + esc(x.sonder_titel) : ""}</div></td>
+      <td><div class="aufgabe">${x.art === "fahrt" ? `${String(x.km).replace(".", ",")} km – ${esc(x.grund)}` : esc(x.was || ({ kraftstoff: "Kraftstoff", parken: "Parkgebühren", kaution: "Kaution" })[x.art] || "")}</div>${x.art === "fahrt" ? `<div class="meta">${String(x.km).replace(".", ",")} km × ${eur(x.satz)}</div>` : ""}${x.stunden ? `<div class="meta">⏱️ ${ersUhr(x.stunden.von)}–${ersUhr(x.stunden.bis)} Uhr = <b>${ersStdText(ersStd(x.stunden))} Std.</b> ${ersOhne(x.stunden.special_event_id) ? "fürs Stundenkonto (bestätigt der Planer)" : "aufs Stundenkonto"}${x.stunden.titel ? " · " + esc(x.stunden.titel) : ""}</div>` : ""}<div class="meta">${d(x.datum)}${x.besuch_id ? " · 🎓 " + esc(x.besuch_id) : ""}${x.ziel ? " · " + esc(x.ziel) : ""}${x.geschaeft ? " · " + esc(x.geschaeft) : ""}${x.belege?.length ? " · 📎 Beleg" : x.beleg_status === "papier" ? " · 🧾 Beleg auf Papier" : x.beleg_status === "kein" ? " · ❌ kein Beleg" : ""}${x.fahrzeug ? " · " + (x.fahrzeug === "miete" ? "Mietfahrzeug" : "Clubfahrzeug") : ""}${x.art === "kaution" ? ` · aus ${x.bezahlt_aus === "vorschuss" ? "Club-Vorschuss" : "eigenem Geld"} · zählt nicht zur Summe` : ""}${x.sonder_titel ? " · ★ " + esc(x.sonder_titel) : ""}</div></td>
       <td style="text-align:right;font-weight:800;white-space:nowrap${ersZaehlt(x) ? "" : ";opacity:.55;text-decoration:line-through"}">${eur(x.betrag)}</td><td style="width:70px;white-space:nowrap"><button aria-label="Ändern" class="weg" onclick="ersPosAendern(${i})">✏️</button><button aria-label="Löschen" class="weg" onclick="ersPosWeg(${i})">🗑️</button></td></tr>`).join("")}
       <tr><td></td><td><b>Summe</b></td><td style="text-align:right;font-weight:900;font-size:1.1rem;white-space:nowrap">${eur(summe)}</td><td></td></tr>${vorschuss > 0 ? `<tr><td></td><td>abzüglich Vorschuss → ${summe - vorschuss >= 0 ? "Auszahlung" : "Rückzahlung an den Club"}</td><td style="text-align:right;font-weight:800;white-space:nowrap">${eur(Math.abs(summe - vorschuss))}</td><td></td></tr>` : ""}</table>`
     : '<p class="hinweis" style="margin:0">Noch keine Position – oben ausfüllen und „＋ Position hinzufügen“ tippen.</p>';
@@ -8414,15 +8416,16 @@ async function erstattungSenden() {
     if (falsch) return melde(`Position ${i + 1}: ${falsch.replace("Bitte bei", "Tippe dort auf ✏️ Ändern, dann bei")}`, true);
   }
   const summe = ERS.pos.filter(ersZaehlt).reduce((a, x) => a + x.betrag, 0);
-  const std = ERS.pos.filter((x) => x.stunden).reduce((n, x) => n + ersStd(x.stunden), 0); // KICC-F-112
-  if (!(await frage(`Erstattung über ${eur(summe)} beantragen?${std ? `\n\n⏱️ ${ersStdText(std)} Std. kommen sofort auf dein Stundenkonto.` : ""}\n\nDer Antrag geht per Mail an Kassenwart und Clubsprecher. Du bekommst eine Kopie.`))) return;
+  const std = ERS.pos.filter((x) => x.stunden && !ersOhne(x.stunden.special_event_id)).reduce((n, x) => n + ersStd(x.stunden), 0); // KICC-F-112
+  const stdPlaner = ERS.pos.filter((x) => x.stunden && ersOhne(x.stunden.special_event_id)).reduce((n, x) => n + ersStd(x.stunden), 0); // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ
+  if (!(await frage(`Erstattung über ${eur(summe)} beantragen?${std ? `\n\n⏱️ ${ersStdText(std)} Std. kommen sofort auf dein Stundenkonto.` : ""}${stdPlaner ? `\n\n⏱️ ${ersStdText(stdPlaner)} Std. ohne Einsatz gehen an den Planer – sie zählen, sobald er bestätigt.` : ""}\n\nDer Antrag geht per Mail an Kassenwart und Clubsprecher. Du bekommst eine Kopie.`))) return;
   try {
     const kopie = { pos: ERS.pos.slice(), auszahlung: ERS.auszahlung, bemerkung: $("ersBemerkung").value.trim(), vorschuss: zahlDe($("ersVorschuss")?.value) || 0 };
     const r = await api("erstattung_senden", { positionen: ERS.pos.map(({ belegNamen, belegDateien, satz, sonder_titel, ...x }) => x), // stunden.titel nimmt der Server nicht an (ersStundenPruefen) auszahlung: ERS.auszahlung, bemerkung: kopie.bemerkung,
       vorschuss: kopie.vorschuss });
     ERS.pos = []; ERS.aendern = null; ERS.gewaehlt = false; Object.assign(ERS, { vorSonder: null, vorDatum: null, vorGrund: null, vorZiel: null }); $("ersBemerkung").value = ""; if ($("ersVorschuss")) $("ersVorschuss").value = ""; erstattungZeigen();
     ersEntwurfMerken(true); // 3.61.0: gesendet → Entwurf leer
-    melde(`📨 Antrag über ${eur(r.summe)} verschickt an ${[...r.an, ...r.cc].join(" und ")} – du bekommst eine Kopie per Mail.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}`);
+    melde(`📨 Antrag über ${eur(r.summe)} verschickt an ${[...r.an, ...r.cc].join(" und ")} – du bekommst eine Kopie per Mail.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}${r.stundenPlaner ? ` ⏱️ ${ersStdText(r.stundenPlaner)} Std. ohne Einsatz liegen beim Planer zur Bestätigung.` : ""}`);
     erstattungLaden();
     // 2.526.0 KC-CLUB-ERSTATTUNG-BRIEFBOGEN: Antrag auf dem Club-Briefbogen anbieten (PDF/Drucken), danach wie bisher die Ablage-Frage
     const blatt = erstDaten({ positionen: kopie.pos, auszahlung: kopie.auszahlung, bemerkung: kopie.bemerkung, vorschuss: kopie.vorschuss, summe: r.summe, name: ICH?.name || "", zeit: new Date().toISOString(), status: "eingereicht" });

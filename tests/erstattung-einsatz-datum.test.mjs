@@ -20,7 +20,7 @@ const ERS = { stunden: { einsaetze: [
 const pruefe = Function("ERS", app.slice(a, b) + "\nreturn ersEinsatzDatumFehler;")(ERS);
 const frank = pruefe("SE-EDV", "2026-12-03");
 assert.match(frank, /Elektroinstallation EDV an der Bude“ war am 30\.11\.2026 – dein Datum ist der 03\.12\.2026/);
-assert.match(frank, /„Wofür\?“.*„Nein“/);
+assert.match(frank, /„Wofür\?“.*„➕ Ohne Einsatz“/);
 assert.equal(pruefe("SE-EDV", "2026-11-30"), "", "richtiger Tag");
 assert.equal(pruefe("SE-AUFBAU", "2026-11-21"), "", "im Zeitraum");
 assert.match(pruefe("SE-AUFBAU", "2026-11-23"), /vom 20\.11\.2026 bis 22\.11\.2026/);
@@ -45,4 +45,10 @@ assert.ok(senden.indexOf("ersEinsatzDatumFehler") < senden.indexOf("await frage(
 const angebot = server.slice(server.indexOf("async function ersStundenAngebot("), server.indexOf("\n}", server.indexOf("async function ersStundenAngebot(")));
 assert.ok(angebot.includes('fest: e.termin_status === "FEST"'), "Angebot meldet festen Termin");
 assert.ok(/if \(ev\.termin_status === "FEST" && ev\.wiederkehrend !== "laufend"\)/.test(server), "Server-Regel unverändert (Formular spiegelt sie)");
+// ---------- 4. „Ohne Einsatz“ im Formular (KC-CLUB-ERSTATTUNG-OHNE-EINSATZ) ----------
+assert.ok(app.includes("const ersOhne = (id) =>"), "App kennt „Ohne Einsatz“");
+assert.ok(app.includes("ohne angelegten Einsatz: Die Zeit geht an den Planer"), "Vorschau erklärt die Bestätigung");
+assert.ok(app.includes("Std. ohne Einsatz gehen an den Planer"), "Rückfrage beim Senden nennt es");
+assert.ok(app.includes("Std. beim Planer"), "„Meine Anträge“ zeigt offene Zeit");
+assert.ok(server.includes("for (const [id, ort] of SH_OHNE_EINSATZ) einsaetze.push("), "Server bietet die Kennungen an");
 console.log("✓ erstattung-einsatz-datum: alle Prüfungen grün");

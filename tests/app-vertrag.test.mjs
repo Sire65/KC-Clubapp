@@ -11624,9 +11624,15 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(hm.length > 500 && /r\.person_id !== ich\.person_id \|\| r\.gemeldet_von !== ich\.person_id \|\| r\.source !== "club_app"/.test(hm) && /if \(r\.status !== "gemeldet"\) throw/.test(hm)
     && (hm.match(/\.eq\("id", r\.id\)\.eq\("status", "gemeldet"\)/g) || []).length === 2 && !/status: "bestaetigt"/.test(hm) && !/\.delete\(/.test(hm), "Heimarbeit: nur eigene, noch nicht bestätigte Meldungen ändern/zurückziehen");
   const ohne112 = server.replace(ers112, "").replace(hm, "");
-  assert.ok(ers112.length > 500 && /status: "bestaetigt", verspaetet: [^\n]*?, source: "erstattung", erstattung_id: antragId/.test(ers112)
-    && /\.eq\("erstattung_id", antragId\)\.eq\("source", "erstattung"\)\.eq\("status", "bestaetigt"\)/.test(ers112) && /update\(\{ status: "zurueckgezogen"/.test(ers112),
-    "Zeit aus der Erstattung: nur Quelle erstattung, sofort bestätigt, Rücknahme nur eigener bestätigter Zeilen");
+  // 4.6.0 KC-CLUB-ERSTATTUNG-OHNE-EINSATZ (Hansi 04.12.2026 „selber was eintragen“): Zeit „➕ Ohne Einsatz“ aus der Erstattung ist KEINE Ausnahme –
+  // sie wird wie Twinkey gemeldet (club_app, gemeldet, Planer bestätigt). Rücknahme nur Zeilen dieses Antrags: erstattung+bestätigt oder Kennung KC-OHNE-….
+  assert.ok(ers112.length > 500 && /verspaetet: [^\n]*?, erstattung_id: antragId,/.test(ers112)
+    && /x\.stunden\.ohne \? \{ status: "gemeldet", source: "club_app" \}\s*: \{ status: "bestaetigt", source: "erstattung", entschieden_am: zeit, benachrichtigt_am: zeit \}/.test(ers112)
+    && /if \(ohneOrt\) x\.stunden\.ohne = true; else delete x\.stunden\.ohne;/.test(ers112)
+    && /\.eq\("erstattung_id", antragId\)\.in\("source", \["erstattung", "club_app"\]\)/.test(ers112)
+    && /r\.source === "erstattung" \? r\.status === "bestaetigt" : SH_OHNE_EINSATZ\.has\(String\(r\.special_event_id\)\)/.test(ers112)
+    && /update\(\{ status: "zurueckgezogen"/.test(ers112),
+    "Zeit aus der Erstattung: sofort bestätigt nur mit Einsatz (Quelle erstattung), ohne Einsatz an den Planer; Rücknahme nur Zeilen dieses Antrags");
   assert.ok(/status: "gemeldet", verspaetet, source: "club_app"/.test(server) && !/from\("kc_dp_hour_reports"\)\.update/.test(ohne112.replace('db.from("kc_dp_hour_reports").update({ benachrichtigt_am: jetzt() })', "")) && !/from\("kc_dp_hour_reports"\)\.delete/.test(ohne112),
     "Club-App darf nur melden (Status gemeldet), nicht bestätigen/ändern/löschen");
   assert.ok(/\.or\(`person_id\.eq\.\$\{pid\},gemeldet_von\.eq\.\$\{pid\}`\)/.test(server), "Mitglied sieht nur eigene und selbst gemeldete Zeilen");
