@@ -9016,7 +9016,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.ok(/const PROT_LAERM_TAGE = 60, PROT_ALT_TAGE = 365, PROT_MAX_ZEILEN = 50000, PROT_ZIEL_ZEILEN = 40000;/.test(w), "Fristen und Grenzen");
   for (const m of ["%zugang%", "%sperr%", "%geloescht%", "%zusammengefuehrt%", "%notbetrieb%", "%schnappschuss%", "aenderung_%", "erstattung%", "protokoll_waechter"]) assert.ok(w.includes(`"${m}"`), "wichtig bleibt: " + m);
   assert.ok(/protNichtWichtig\(db\.from\("kc_club_protokoll"\)\.delete\(\{ count: "exact" \}\)\.lt\("zeit", tag\(PROT_ALT_TAGE\)\)\)/.test(w) && /protNichtWichtig\(db\.from\("kc_club_protokoll"\)\.delete\(\{ count: "exact" \}\)\.lt\("zeit", g\[0\]\.zeit\)\)/.test(w), "Altes und Füllstand nur ohne Wichtiges");
-  assert.ok((w.match(/\.delete\(/g) || []).length === 4 && !/\.delete\(\{ count: "exact" \}\)\)?\s*;/.test(w), "kein Löschen ohne Bedingung");
+  assert.ok((w.match(/\.delete\(/g) || []).length === 5 /* 4.6.0: + Technik-Messwerte nach 60 Tagen */ && /from\("kc_club_technik_messwerte"\)\.delete\(\{ count: "exact" \}\)\.lt\("zeit", tag\(MESSWERT_TAGE\)\)/.test(w) && !/\.delete\(\{ count: "exact" \}\)\)?\s*;/.test(w), "kein Löschen ohne Bedingung");
   assert.ok(/await protokoll\(null, "protokoll_waechter", \{ laerm, alt, voll, vorher: /.test(w), "Zahlen im Protokoll, keine Inhalte");
   assert.ok(/await protokollWaechter\(\)\.catch\(/.test(server), "läuft im Wartungslauf");
 }
@@ -11955,6 +11955,15 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   const m = programm.slice(programm.indexOf("function ilMeldungen("), programm.indexOf("function ilHtml("));
   assert.ok(!/id: "online"/.test(m) && !/id: "countdown:/.test(m) && !/id: "anmelden:/.test(m) && /id: "geb:"/.test(m), "Laufband ohne Doppel");
   assert.ok(/return t >= 1 && t <= 14 \? \{ id: "m" \+ g\.person_id/.test(programm), "Countdown: Mitglieder-Geburtstage nur vorab");
+}
+// 4.6.0 KC-CLUB-TECHNIK-MESSWERTE (Freigabe Hansi 04.12.2026): Technik-Messwerte in eigener Tabelle – Protokoll passt wieder in die Nachtsicherung
+{
+  const srv = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261204_kc_club_technik_messwerte.sql");
+  assert.ok(/async function messwert\(aktion: "egress_messung" \| "waechter_stand"/.test(srv) && /db\.from\("kc_club_technik_messwerte"\)\.insert\(\{ aktion, details \}\)/.test(srv), "Server schreibt Messwerte in die eigene Tabelle");
+  assert.ok(!/protokoll\(null, "(egress_messung|waechter_stand)"/.test(srv) && !/from\("kc_club_protokoll"\)\.select\("details"\)\.eq\("aktion", "waechter_stand"\)/.test(srv), "nichts mehr davon im Protokoll");
+  assert.ok(/from\("kc_club_technik_messwerte"\)\.delete\(\{ count: "exact" \}\)\.lt\("zeit", tag\(MESSWERT_TAGE\)\)/.test(srv) && /const MESSWERT_TAGE = 60;/.test(srv), "60 Tage Aufbewahrung im Wartungslauf");
+  assert.ok(/enable row level security/.test(mig) && /revoke all on public\.kc_club_technik_messwerte from public, anon, authenticated/.test(mig) && /'kc_club_technik_messwerte', 'Club-App', 'sensitive', false, true, true/.test(mig), "nur Server, gespiegelt und gesichert");
+  assert.ok(/with weg as \(delete from public\.kc_club_protokoll where aktion = 'egress_messung' returning zeit, aktion, details\)/.test(mig) && /Rückweg:/.test(mig), "Zeilen werden verschoben, nicht gelöscht; Rückweg dokumentiert");
 }
 // DB 04.12.2026 KC-DB-BACKUP-GROSSE-EINZELN (Fund Tagesprüfung: Satz 323/327, Worker 16× WORKER_RESOURCE_LIMIT): große Tabellen je eigenes Paket
 {

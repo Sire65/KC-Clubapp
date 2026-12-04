@@ -1,6 +1,16 @@
 # Änderungen
 
-## 4.6.0 – 2026-12-04 – 💶 Erstattung: falscher Tag zum Einsatz schon beim Eintragen melden (KC-CLUB-ERSTATTUNG-EINSATZ-DATUM) · ➕ Zeit auch ohne angelegten Einsatz (KC-CLUB-ERSTATTUNG-OHNE-EINSATZ) · App + Server 4.6.0
+## 4.6.0 – 2026-12-04 – Bündel: 🗄️ Nachtsicherung wieder vollständig (KC-CLUB-TECHNIK-MESSWERTE, KC-DB-BACKUP-GROSSE-EINZELN) · 💶 Erstattung: falscher Tag zum Einsatz und Zeit ohne Einsatz (KC-CLUB-ERSTATTUNG-EINSATZ-DATUM, KC-CLUB-ERSTATTUNG-OHNE-EINSATZ) · App + Server 4.6.0 · DB-Migration
+Eingespielt auf Hansis Wort „jetzt einspielen und Bündel beachten“ (04.12., ~09:10) – beide fertigen 4.6.0-Stände zu EINER Version gebündelt.
+
+### 🗄️ Nachtsicherung
+Fund Tagesprüfung 04.12.: Die Nachtsicherung war unvollständig (323/327) – die großen Tabellen passten nicht mehr in den Sicherungs-Dienst (WORKER_RESOURCE_LIMIT). Freigabe Hansi „ja umsetzen“ / „eigene Tabelle umsetzen“.
+- Datenbank: Das Nachholen schickt große Tabellen einzeln an den Sicherungs-Dienst (Migration 20261204_kc_db_backup_grosse_einzeln.sql).
+- Datenbank: Neue Tabelle kc_club_technik_messwerte für „egress_messung“ und „waechter_stand“ (keine Personen, keine Inhalte), 60 Tage; die vorhandenen Zeilen wurden verschoben, nichts gelöscht. Das Protokoll schrumpft von 20 auf rund 7 MB.
+- Server: schreibt und liest diese Messwerte in der neuen Tabelle; der Wartungslauf räumt sie nach 60 Tagen auf.
+- Tests: tests/app-vertrag.test.mjs, tests/egress-messung.test.mjs.
+
+### 💶 Erstattung
 Fund 04.12. (Frank, „Moin, mache ich was falsch?“): Antrag über 11,40 € · 2,5 Std. ließ sich nicht senden – zweimal „Das Datum gehört nicht zu diesem Einsatz.“
 (Fahrt am 03.12., Zeit am Einsatz „Elektroinstallation EDV an der Bude“ vom 30.11.). Die Meldung kam erst vom Server und sagte nicht, was zu tun ist. Hansi: „Ja, einbauen“.
 - Das Formular prüft jetzt selbst wie der Server (`shEinsatzPruefen`, nur Einsatz mit festem Termin und Datum): Hinweis unter der Zeit, sobald Datum oder „Wofür?“ nicht zusammenpassen;
@@ -12,7 +22,7 @@ Fund 04.12. (Frank, „Moin, mache ich was falsch?“): Antrag über 11,40 € �
   Vorschau, Rückfrage, Erfolgsmeldung, Mail und „Meine Anträge“ (⏳ … Std. beim Planer) sagen das. Lehnt der Kassenwart den Antrag ab, wird auch diese Zeit zurückgezogen. Das Kennzeichen `ohne` setzt nur der Server.
   Der Schalter „⏱️ Zeit fürs Stundenkonto mitmelden?“ erscheint damit auch, wenn gerade kein Einsatz angelegt ist (nicht bei Dienstplan-Ausnahme).
 - Test: `tests/erstattung-einsatz-datum.test.mjs` (neu); `tests/app-vertrag.test.mjs` (Regel Zeit aus der Erstattung) und `tests/erstattung-stunden.test.mjs` erweitert (Ohne Einsatz: Meldung an Planer, Doppelschutz, Rücknahme; Auswahlfeld hat `onchange`).
-- Rückweg: App + Server 4.5.0.
+- Rückweg (beide Teile): App + Server 4.5.0; die Datenbank-Änderungen der Nachtsicherung bleiben.
 
 ## 4.5.0 – 2026-12-04 – 🔁 Dienst-Tausch auch im Dienstwunsch und im Dienstplan (KC-CLUB-DW-TAUSCH, KC-CLUB-DIENST-TAUSCH-DP) · 🟢 Online-Ansage nur bei sichtbarer App (KC-CLUB-ONLINE-PUSH-SICHTBAR) · App + Server 4.5.0 · DB-Migration
 Hansi 04.12.: „prüfe, ob das wirklich gebaut ist, auch in Zusammenarbeit mit dp2“ → zwei Lücken gefunden, „beide Lücken beheben“.
@@ -37,7 +47,7 @@ Fund 03.12.: Alarm-Mail „Programmfehler KC-F-001“ bei einem Mitglied (Mac/Sa
 - Server: dieser genaue Text ist im Fehlerprotokoll nur noch „Info“ und löst keine Alarm-Mail mehr aus (auch von älteren App-Ständen).
 - App: hilft das Neuladen nicht, meldet sie „… – Neuladen hat nicht geholfen“ – das bleibt schwer und löst weiter Alarm aus.
 - Test: tests/app-vertrag.test.mjs (Block 228).
-- Rückweg: App + Server 4.3.0.
+- Rückweg: App + Server 4.6.0.
 
 ## 4.3.0 – 2026-12-03 – 🧚 60 neue Fee-Sprüche · 🥠 60 neue Glückskeks-Sprüche · keine Wiederholungen (KC-CLUB-SPRUCH-OHNE-WDH) · 📖 Roman: „Wer spielt mit?“ (KC-CLUB-MAGAZIN-ROMAN-FIGUREN) · 🔑 Abgemeldetes Gerät wird erkannt (KC-CLUB-GERAET-ABGEMELDET-ALT) · App 4.3.0 · DB-Migration · 📊 Interne Preisliste groß
 Hansi 03.12.: „Mache noch weitere aufmunternde und motivierende Sprüche für die Fee und weitere typische für die Glückskekse. Damit man keine Wiederholungen bekommt.“
