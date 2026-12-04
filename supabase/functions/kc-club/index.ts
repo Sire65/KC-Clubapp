@@ -6618,6 +6618,52 @@ async function dtSenden(ids: string[], probe: boolean, vars: { titel: string; ku
   if (!ziel.length) return null;
   return await senden("club_dienst", ziel, { ...vars, betreff: vars.titel.replace(/^\S+ /, ""), text: `${vars.kurz}\n\n${APP_URL}#diensttausch`, url: `${APP_URL}#diensttausch` }, `club-dienst-tausch:${schl}`).catch(() => null);
 }
+// 4.5.0 KC-CLUB-DIENST-TAUSCH-MELDEN (04.12.2026, Hansi „alle drei bauen“): Mitteilungen zu einer Tausch-Aktion – EINE Stelle für die Club-App
+// (dienst_tausch_aktion) und für Entscheidungen in DP3 (dtDp3MeldenLauf). Texte und Schlüssel wie bisher; neu:
+//  · „bitte bestätigen“ geht an alle Planer (Admins + aktive Mitglieder mit Amt „Dienstplan“/„Planer“, wie dtPlaner) statt nur an Admins (KC-CLUB-DIENST-TAUSCH-PLANER)
+//  · nach der Bestätigung erfahren es alle anderen aktiven Mitglieder: „🔁 Christina übernimmt einen Dienst“ (KC-CLUB-DIENST-TAUSCH-ALLE)
+async function dtPlanerIds(): Promise<string[]> {
+  const [{ data }, aktiv] = await Promise.all([db.from("kc_club_rollen").select("person_id,aemter,ist_admin"), aktiveMitglieder()]);
+  const ak = new Set(aktiv.map((m: any) => m.person_id as string));
+  return [...new Set((data ?? []).filter((x: any) => x.ist_admin || (ak.has(x.person_id) && ((x.aemter || []) as string[]).some((a) => /dienstplan|planer/i.test(a))))
+    .map((x: any) => String(x.person_id)))];
+}
+async function dtMelden(r: any, aktion: string, an: string | null, grund: string | null, wer: string, t = Date.now()) {
+  const pm = await personen([r.von_person, an || "", r.an_person || ""].filter(Boolean)), nm = (id: string | null) => (id ? (pm.get(id)?.display_name || id).split(" ")[0] : "");
+  const wann = dtText(dtAus(r), TZ);
+  if (aktion === "uebernehmen") {
+    await dtSenden([r.von_person], r.probe, { titel: `🔁 ${nm(an)} übernimmt deinen Dienst`, kurz: `${wann} · wartet noch auf die Bestätigung des Planers` }, `${r.id}:ueb:${an}`);
+    await dtSenden((await dtPlanerIds()).filter((x) => x !== wer), r.probe, { titel: "🔁 Dienst-Tausch bitte bestätigen", kurz: `${nm(r.von_person)} → ${nm(an)} · ${wann}` }, `${r.id}:planer:${an}`);
+    if (an !== wer) await dtSenden([an!], r.probe, { titel: "🔁 Du wurdest für einen Dienst eingetragen", kurz: `${wann} (vorher ${nm(r.von_person)}) · wartet auf Bestätigung` }, `${r.id}:fuer:${an}`);
+  } else if (aktion === "zuruecktreten") {
+    await dtSenden([r.von_person], r.probe, { titel: "🔁 Dein Dienst ist wieder offen", kurz: `${nm(r.an_person)} kann doch nicht · ${wann}` }, `${r.id}:zurueck:${r.an_person}:${t}`);
+  } else if (aktion === "bestaetigen") {
+    await dtSenden([r.von_person, an!], r.probe, { titel: "✅ Dienst-Tausch bestätigt", kurz: `${wann}: jetzt ${nm(an)} statt ${nm(r.von_person)}` }, `${r.id}:ok`);
+    const andere = (await aktiveMitglieder()).map((m: any) => m.person_id as string).filter((x) => x !== r.von_person && x !== an && x !== wer && !x.startsWith("KC-P-TEST"));
+    await dtSenden(andere, r.probe, { titel: `🔁 ${nm(an)} übernimmt einen Dienst`, kurz: `${wann}: ${nm(an)} statt ${nm(r.von_person)}` }, `${r.id}:alle`); // KC-CLUB-DIENST-TAUSCH-ALLE
+  } else if (aktion === "ablehnen") {
+    await dtSenden([r.von_person, an || ""], r.probe, { titel: "✖ Dienst-Tausch abgelehnt", kurz: `${wann}${grund ? ` · ${grund}` : ""} · der Dienst bleibt bei ${nm(r.von_person)}` }, `${r.id}:nein`);
+  }
+}
+// 4.5.0 KC-CLUB-DIENST-TAUSCH-DP3-ENTSCHEIDEN: Der Planer hat in DP3 bestätigt/abgelehnt (kc_dp_dienst_tausch_entscheiden markiert entschieden_quelle = 'dp3',
+// gemeldet_am = null). Hier dieselben Mitteilungen wie in der Club-App – je Zeile genau einmal (erst gemeldet_am setzen, dann senden). Ruft geplant_faellig
+// (Minuten-Zeitplan, nur wenn so eine Zeile wartet). Fehlt die Spalte (Migration noch nicht da) → nichts.
+async function dtDp3MeldenLauf() {
+  const { data, error } = await db.from("kc_club_dienst_tausch").select("*").eq("entschieden_quelle", "dp3").is("gemeldet_am", null).order("entschieden_am").limit(20);
+  if (error || !data?.length) return { n: 0 };
+  let n = 0;
+  for (const r of data) {
+    const { data: ok } = await db.from("kc_club_dienst_tausch").update({ gemeldet_am: jetzt() }).eq("id", r.id).is("gemeldet_am", null).select("id");
+    if (!ok?.length) continue; // ein gleichzeitiger Lauf hat sie schon
+    const aktion = r.status === "bestaetigt" ? "bestaetigen" : r.status === "abgelehnt" ? "ablehnen" : null;
+    if (!aktion) continue;
+    await dtMelden(r, aktion, r.an_person, r.grund, String(r.entschieden_von || "")).catch((e) => console.error("dienst tausch dp3 melden", String(e)));
+    await protokoll(r.entschieden_von || null, "dienst_tausch", { id: r.id, aktion, quelle: "dp3", an: r.an_person, probe: !!r.probe }).catch(() => {});
+    n++;
+  }
+  if (n) await dtSignal(false, ""); // KC-CLUB-RT-DIENST: offene Tauschbörsen laden neu
+  return { n };
+}
 // ---------- 2.762.0 KC-CLUB-RUNDER-TISCH (Stufe RT1, Spezifikation docs/RUNDER_TISCH.md, Wunsch Hansi 30.10.2026) ----------
 // Jedes Mitglied lädt zu Thema und Uhrzeit ein, jedes Mitglied darf zusagen und ab 15 Min. vor Beginn Platz nehmen (höchstens 18).
 // Der Tisch-Chat ist eine normale Unterhaltung (Text, Sprachnachricht, Foto, PDF wie im Clubchat). „Am Tisch“ = Herzschlag der App alle 60 s
@@ -11266,9 +11312,10 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       const warteschlange = await mailWarteschlange().catch((e) => ({ fehler: String(e) })); // 2.520.0 KC-COMM-WARTEN
       const wecker = await weckerFaelligLauf().catch((e) => ({ fehler: String(e) })); // 2.640.0 KC-CLUB-UHR-WECKER
       const zusage = await maErinnernLauf().catch((e) => ({ fehler: String(e) })); // KC-CLUB-MAIL-ZUSAGE-2: Erinnerung bei „Vielleicht“
+      const tausch = await dtDp3MeldenLauf().catch((e) => ({ fehler: String(e) })); // 4.5.0 KC-CLUB-DIENST-TAUSCH-DP3-ENTSCHEIDEN
       // 2.851.0 KC-CLUB-OFFLINE-PUSH – sparsam (Hansi: „kostet das wieder Datenbank? Da müssen wir sparen“): nur jede 5. Minute → 288 kleine Abfragen am Tag
       const offline = new Date().getUTCMinutes() % OFFLINE_TAKT_MIN === 0 ? await offlinePushLauf().catch((e) => ({ fehler: String(e) })) : null;
-      return json({ ok: true, ...lauf, warteschlange, wecker, offline, zusage });
+      return json({ ok: true, ...lauf, warteschlange, wecker, offline, zusage, tausch });
     }
     // ----- Zeitplaner: Erinnerung am Vortag (ab 9 Uhr) an alle, die nicht abgesagt haben -----
     if (a === "wartung") {
@@ -16331,19 +16378,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (!neu?.length) throw new Fehler("Jemand anderes war schneller – die Liste wird neu geladen.", 409);
         if (/^[a-z_]{1,18}$/.test(aktion)) await spurServer(ich.person_id, "tat_tausch_" + aktion, r.work_date ? "d" + r.work_date : undefined); // KC-CLUB-SPUR-DIENST
         await protokoll(ich.person_id, "dienst_tausch", { id: r.id, aktion, von: r.status, nach: w.nach, an, probe: r.probe });
-        const pm = await personen([r.von_person, an || ""].filter(Boolean)), nm = (id: string | null) => (id ? (pm.get(id)?.display_name || id).split(" ")[0] : "");
-        const wann = dtText(a, TZ), planerIds = await adminIds();
-        if (aktion === "uebernehmen") {
-          await dtSenden([r.von_person], r.probe, { titel: `🔁 ${nm(an)} übernimmt deinen Dienst`, kurz: `${wann} · wartet noch auf die Bestätigung des Planers` }, `${r.id}:ueb:${an}`);
-          await dtSenden(planerIds.filter((x) => x !== ich.person_id), r.probe, { titel: "🔁 Dienst-Tausch bitte bestätigen", kurz: `${nm(r.von_person)} → ${nm(an)} · ${wann}` }, `${r.id}:planer:${an}`);
-          if (an !== ich.person_id) await dtSenden([an!], r.probe, { titel: "🔁 Du wurdest für einen Dienst eingetragen", kurz: `${wann} (vorher ${nm(r.von_person)}) · wartet auf Bestätigung` }, `${r.id}:fuer:${an}`);
-        } else if (aktion === "zuruecktreten") {
-          await dtSenden([r.von_person], r.probe, { titel: "🔁 Dein Dienst ist wieder offen", kurz: `${nm(r.an_person)} kann doch nicht · ${wann}` }, `${r.id}:zurueck:${r.an_person}:${t}`);
-        } else if (aktion === "bestaetigen") {
-          await dtSenden([r.von_person, an!], r.probe, { titel: "✅ Dienst-Tausch bestätigt", kurz: `${wann}: jetzt ${nm(an)} statt ${nm(r.von_person)}` }, `${r.id}:ok`);
-        } else if (aktion === "ablehnen") {
-          await dtSenden([r.von_person, an || ""], r.probe, { titel: "✖ Dienst-Tausch abgelehnt", kurz: `${wann}${set.grund ? ` · ${set.grund}` : ""} · der Dienst bleibt bei ${nm(r.von_person)}` }, `${r.id}:nein`);
-        }
+        await dtMelden(r, aktion, an, (set.grund as string | null) ?? null, ich.person_id, t); // 4.5.0 KC-CLUB-DIENST-TAUSCH-MELDEN: gemeinsam mit DP3
         await dtSignal(!!r.probe, ich.person_id); // KC-CLUB-RT-DIENST
         return json({ ok: true, status: w.nach, lage: await dtLage(ich) });
       }
