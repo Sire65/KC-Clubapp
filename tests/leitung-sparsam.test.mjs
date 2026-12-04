@@ -107,7 +107,7 @@ assert.ok(/for \(const k of Object\.keys\(d\.payload\?\.leaves \|\| \{\}\)\) RT\
 // Lebenszeichen bleibt unverändert – es hält „online“ (150 s), die Einspiel-Sperre (3 Min.) und IN_APP (75 s) frisch
 assert.ok(/const HERZ = \{ takt: 60, abstand: 20,/.test(app) && app.includes('const r = await apiRoh("lebenszeichen", { geraet: herzGeraet(), sichtbar: document.visibilityState !== "hidden", verkehr: verkehrStand() });'), "Lebenszeichen alle 60 s");
 assert.ok(/_sichtbar: 1 \} : \{\}\) \/\* KC-CLUB-ONLINE-JEDE-ANFRAGE \*\//.test(app), "jede Anfrage einer sichtbaren App trägt _sichtbar");
-assert.ok(/if \(p\?\._sichtbar !== 1 \|\| a === "online" \|\| a === "weg"/.test(server) && /onlineBeiAnfrage\(ich, a, p\);/.test(server), "Server: jede sichtbare Anfrage (auch das Lebenszeichen) hält online_seit frisch");
+assert.ok(/if \(p\?\._sichtbar !== 1 \|\| a === "online" \|\| a === "weg"/.test(server) && /onlineBeiAnfrage\(ich, a, p(, req)?\);/.test(server), "Server: jede sichtbare Anfrage (auch das Lebenszeichen) hält online_seit frisch");
 assert.ok(/ZULETZT_TAKT_MS = 30_000/.test(server) && /update\(\{ zuletzt_gesehen: jetzt\(\), app_version: version \}\)/.test(server), "Server: zuletzt_gesehen bei jeder Anfrage (höchstens alle 30 s)");
 
 // g) Nutzung und Wege: Takt 5 statt 2 Min., Weglegen/Schließen sofort (keepalive), neue Wege nach 15 s

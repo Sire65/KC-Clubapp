@@ -10,8 +10,8 @@ assert.ok(server.includes('"Access-Control-Allow-Headers": "content-type, x-club
 const f = server.slice(server.indexOf("function onlineBeiAnfrage("), server.indexOf("async function onlineSeitMerken("));
 assert.ok(f.includes('p?._sichtbar !== 1 || a === "online" || a === "weg" || ich.nurLesen'), "Ausnahmen");
 assert.ok(f.includes("t - l < ONLINE_ANFRAGE_MS") && server.includes("const ONLINE_ANFRAGE_MS = 30000"), "höchstens alle 30 s");
-assert.ok(f.includes("onlineSeitMerken(ich.person_id).catch(() => null)") && f.includes("waitUntil"), "im Hintergrund, Fehler still");
-assert.ok(server.includes("onlineBeiAnfrage(ich, a, p); // KC-CLUB-ONLINE-JEDE-ANFRAGE"), "nach der Anmeldung jeder Anfrage");
+assert.ok(f.includes("onlineSeitMerken(ich.person_id, undefined, { ich, req }).catch(() => null)") /* 4.5.0 KC-CLUB-ONLINE-PUSH-SICHTBAR: + Ansage */ && f.includes("waitUntil"), "im Hintergrund, Fehler still");
+assert.ok(server.includes("onlineBeiAnfrage(ich, a, p, req); // KC-CLUB-ONLINE-JEDE-ANFRAGE"), "nach der Anmeldung jeder Anfrage");
 // Takt: ohne Leitung nie seltener als 90 s (Server zeigt 150 s) – auch nicht im Sparmodus
 const ONLINE_SEK = Number(server.match(/const ONLINE_SEK = (\d+)/)[1]), max = Number(app.match(/const ONLINE_TAKT_MAX_MS = (\d+)/)[1]);
 assert.ok(max < ONLINE_SEK * 1000, `Takt ${max} ms < ${ONLINE_SEK} s`);

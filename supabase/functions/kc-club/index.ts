@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.4.0";
+const SERVER_VERSION = "4.5.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -1691,8 +1691,17 @@ async function onlinePushMarkeHolen(pid: string, marke: string): Promise<boolean
     return (error as any).code !== "23505"; // Primärschlüssel belegt = Merke schon gesetzt (diese Marke oder gerade eben von einer gleichzeitigen Anfrage)
   } catch { return true; }
 }
-async function onlinePushMelden(wer: Ich, ua = "", hinweis = "") {
+// 4.5.0 KC-CLUB-ONLINE-PUSH-SICHTBAR (04.12.2026, Fund Hansi „Ansage ‚Willfried am Tablet ist jetzt online‘ – in der App aber nicht online“): Die Ansage hing an
+// JEDER Anfrage nach ≥ 10 Min. Pause, auch an Hintergrund-Anfragen (Mitteilung angetippt, App nur kurz offen). Die Online-Liste blendet aber aus, wer „weg“
+// gemeldet hat und seitdem nicht wieder SICHTBAR war (KC-CLUB-ONLINE-ECHT). Jetzt gilt für die Ansage dieselbe Regel: steht „weg“, wird nicht angesagt –
+// angesagt wird, sobald die sichtbare App die neue Sitzung beginnt (onlineSeitMerken, ausSichtbar). Ohne „weg“ (alte App, Meldung nicht angekommen) wie bisher.
+// Doppelt geht nichts raus: dieselbe Merke je 10-Minuten-Fenster (KC-CLUB-ONLINE-EINMAL). Datenbank unklar → wie bisher ansagen.
+async function onlinePushMelden(wer: Ich, ua = "", hinweis = "", ausSichtbar = false) {
   if (wer.person_id.startsWith("KC-P-TEST")) return;
+  if (!ausSichtbar) {
+    const { data: os } = await db.from("kc_club_person_einstellung").select("wert").eq("person_id", wer.person_id).eq("schluessel", "online_seit").maybeSingle();
+    if (istWeg(os?.wert)) return; // KC-CLUB-ONLINE-PUSH-SICHTBAR: erst die sichtbare App sagt an (Merke bleibt frei)
+  }
   const fenster = Math.floor(Date.now() / ONLINE_PUSH_PAUSE_MS);
   if (!(await onlinePushMarkeHolen(wer.person_id, String(fenster)))) return; // KC-CLUB-ONLINE-EINMAL
   if ((await onlineZeigenMap([wer.person_id])).get(wer.person_id) === false) return;
@@ -1822,24 +1831,29 @@ async function offlineNachWeg(pid: string, weg: string) {
 // als Lebenszeichen (Feld _sichtbar: 1 im Inhalt – keine neue Kopfzeile, damit App und Server beim Einspielen nie über CORS stolpern) – höchstens alle 30 s je Person und Server-Instanz geschrieben, im Hintergrund (bremst die Anfrage nicht).
 // Nicht: weg, die eigene Online-Meldung (macht es selbst), Hintergrund-Meldungen ohne _sichtbar (Wege beim Schließen, Push-Quittungen), Testkonten, nur lesend.
 const ONLINE_ANFRAGE_MS = 30000, ONLINE_ANFRAGE_LETZT = new Map<string, number>();
-function onlineBeiAnfrage(ich: Ich, a: string, p: any) {
+function onlineBeiAnfrage(ich: Ich, a: string, p: any, req?: Request) {
   try {
     if (p?._sichtbar !== 1 || a === "online" || a === "weg" || ich.nurLesen || !ich.person_id.startsWith("KC-P-") || ich.person_id.startsWith("KC-P-TEST")) return;
     const t = Date.now(), l = ONLINE_ANFRAGE_LETZT.get(ich.person_id) ?? 0;
     if (t - l < ONLINE_ANFRAGE_MS) return;
     ONLINE_ANFRAGE_LETZT.set(ich.person_id, t);
     if (ONLINE_ANFRAGE_LETZT.size > 500) ONLINE_ANFRAGE_LETZT.clear();
-    const lauf = onlineSeitMerken(ich.person_id).catch(() => null);
+    const lauf = onlineSeitMerken(ich.person_id, undefined, { ich, req }).catch(() => null); // 4.5.0 KC-CLUB-ONLINE-PUSH-SICHTBAR
     try { (globalThis as any).EdgeRuntime?.waitUntil?.(lauf); } catch { /* läuft trotzdem */ }
   } catch { /* nie die Anfrage stören */ }
 }
-async function onlineSeitMerken(pid: string, vorab?: { wert: any } | null) { // KC-CLUB-ONLINE-SPARSAM: vorab = schon gelesener Eintrag (undefined = selbst lesen)
+async function onlineSeitMerken(pid: string, vorab?: { wert: any } | null, ansage?: { ich: Ich; req?: Request }) { // KC-CLUB-ONLINE-SPARSAM: vorab = schon gelesener Eintrag (undefined = selbst lesen)
   const { data } = vorab !== undefined ? { data: vorab } : await db.from("kc_club_person_einstellung").select("wert").eq("person_id", pid).eq("schluessel", "online_seit").maybeSingle();
   const jetztMs = Date.now(), z = Date.parse(data?.wert?.zuletzt || ""), w = Date.parse(data?.wert?.weg || "");
   if (w > 0 && jetztMs - w < ONLINE_WEG_TOLERANZ_MS) return; // KC-CLUB-ONLINE-ECHT: verspäteter Ping von vor dem Weglegen
   const warWeg = istWeg(data?.wert), neu = !(z > 0) || jetztMs - z > ONLINE_SEK * 1000 || warWeg; // nach „weg“ beginnt eine neue Sitzung
   if (!neu && jetztMs - z < 30000) return;
   await db.from("kc_club_person_einstellung").upsert({ person_id: pid, schluessel: "online_seit", wert: { seit: neu ? jetzt() : data!.wert.seit, zuletzt: jetzt() }, geaendert_am: jetzt() }, { onConflict: "person_id,schluessel" });
+  // 4.5.0 KC-CLUB-ONLINE-PUSH-SICHTBAR: nach „weg“ wieder sichtbar und zuletzt vor ≥ 10 Min. sichtbar → jetzt ansagen (die Anmeldung hat es wegen „weg“ ausgelassen)
+  if (ansage && warWeg && !(jetztMs - z < ONLINE_PUSH_PAUSE_MS)) {
+    const r = ansage.req;
+    nebenbei(onlinePushMelden(ansage.ich, r?.headers.get("user-agent") || "", r ? GERAET_HINWEIS.get(r) || "" : "", true).catch((e) => console.error("online push", String(e))));
+  }
 }
 // KC-CLUB-PUSH-NUR-OFFLINE (2.138.0, Wunsch Hansi „Push nur, wenn das Mitglied gerade nicht in der App ist – sind beide online, ist das nicht nötig“):
 // wer die App in den letzten IN_APP_SEK Sekunden sichtbar offen hatte (die App meldet sich nur, solange sie sichtbar ist), sieht neue Nachrichten
@@ -6551,16 +6565,25 @@ async function dtUebergaben(tage: string[] | { ab: string }, person?: string): P
 }
 const dtUhr = (iso: string) => new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 // Planzeilen (kc_dp_plan_published-Form mit person_id) + Übergaben: abgegebene Dienste weg, übernommene dazu (getauscht: true)
+// 4.5.0 KC-CLUB-DIENST-TAUSCH-DP: Hat DP3 die Übergabe schon in den Plan geschrieben (Schicht steht bei an_person), kommt sie nicht ein zweites Mal dazu.
 function dtPlanZeilen(plan: any[], ueb: any[], person?: string) {
   const weg = new Set(ueb.map((u) => `${u.dienst_ref}|${u.von_person}`));
   const rest = plan.filter((r) => !weg.has(`${r.source_shift_id}|${r.person_id ?? person}`));
-  const dazu = ueb.filter((u) => u.an_person && (!person || u.an_person === person)).map((u) => ({ person_id: u.an_person, source_shift_id: u.dienst_ref, event_id: u.event_id,
+  const schon = new Set(rest.map((r) => `${r.source_shift_id}|${r.person_id ?? person}`));
+  const dazu = ueb.filter((u) => u.an_person && (!person || u.an_person === person) && !schon.has(`${u.dienst_ref}|${u.an_person}`)).map((u) => ({ person_id: u.an_person, source_shift_id: u.dienst_ref, event_id: u.event_id,
     work_date: u.work_date, start_time: dtUhr(u.start_zeit), end_time: dtUhr(u.ende_zeit), break_minutes: u.pause_min || 0, area: u.bereich, zone: u.zone, getauscht: true }));
   return [...rest, ...dazu];
 }
 const dtPlaner = (ich: Ich) => ich.admin || ich.aemter.some((a) => /dienstplan|planer/i.test(a));
 const dtDarf = async (ich: Ich) => ich.admin || (await freigaben()).dienst_tausch === "alle";
 const dtAus = (r: any) => ({ ...r, ref: r.dienst_ref, startMs: Date.parse(r.start_zeit), endeMs: Date.parse(r.ende_zeit) });
+// KC-CLUB-DW-TAUSCH (4.5.0): eigener Sollplan für den DP2-Twinkey (Dienstwunsch) mit bestätigten Tauschen – dieselbe Rechnung wie „Mein Dienst“.
+// Übernommene Dienste bekommen published_at des Plans (DP2 liest planVersions[0].publishedAt), sortiert nach Tag und Beginn.
+function dwSchichtenMitTausch(plan: any[], ueb: any[], person: string) {
+  const stand = plan.map((r) => r.published_at).filter(Boolean).sort().pop() ?? null;
+  return dtPlanZeilen(plan, ueb, person).map((r: any) => ({ ...r, published_at: r.published_at ?? stand }))
+    .sort((a: any, b: any) => String(a.work_date).localeCompare(String(b.work_date)) || String(a.start_time).localeCompare(String(b.start_time)));
+}
 // eigene kommende Dienste (Plan + Übergaben) – zum Anbieten und für die Überschneidungs-Prüfung beim Übernehmen
 async function dtMeineDienste(person: string) {
   const heute = berlinTag(new Date(Date.now() - 86400000));
@@ -6594,6 +6617,52 @@ async function dtSenden(ids: string[], probe: boolean, vars: { titel: string; ku
   if (probe || (await freigaben()).dienst_tausch !== "alle") { const ad = new Set(await adminIds()); ziel = ziel.filter((x) => ad.has(x)); } // Probe/Test: nur Admins bekommen etwas
   if (!ziel.length) return null;
   return await senden("club_dienst", ziel, { ...vars, betreff: vars.titel.replace(/^\S+ /, ""), text: `${vars.kurz}\n\n${APP_URL}#diensttausch`, url: `${APP_URL}#diensttausch` }, `club-dienst-tausch:${schl}`).catch(() => null);
+}
+// 4.5.0 KC-CLUB-DIENST-TAUSCH-MELDEN (04.12.2026, Hansi „alle drei bauen“): Mitteilungen zu einer Tausch-Aktion – EINE Stelle für die Club-App
+// (dienst_tausch_aktion) und für Entscheidungen in DP3 (dtDp3MeldenLauf). Texte und Schlüssel wie bisher; neu:
+//  · „bitte bestätigen“ geht an alle Planer (Admins + aktive Mitglieder mit Amt „Dienstplan“/„Planer“, wie dtPlaner) statt nur an Admins (KC-CLUB-DIENST-TAUSCH-PLANER)
+//  · nach der Bestätigung erfahren es alle anderen aktiven Mitglieder: „🔁 Christina übernimmt einen Dienst“ (KC-CLUB-DIENST-TAUSCH-ALLE)
+async function dtPlanerIds(): Promise<string[]> {
+  const [{ data }, aktiv] = await Promise.all([db.from("kc_club_rollen").select("person_id,aemter,ist_admin"), aktiveMitglieder()]);
+  const ak = new Set(aktiv.map((m: any) => m.person_id as string));
+  return [...new Set((data ?? []).filter((x: any) => x.ist_admin || (ak.has(x.person_id) && ((x.aemter || []) as string[]).some((a) => /dienstplan|planer/i.test(a))))
+    .map((x: any) => String(x.person_id)))];
+}
+async function dtMelden(r: any, aktion: string, an: string | null, grund: string | null, wer: string, t = Date.now()) {
+  const pm = await personen([r.von_person, an || "", r.an_person || ""].filter(Boolean)), nm = (id: string | null) => (id ? (pm.get(id)?.display_name || id).split(" ")[0] : "");
+  const wann = dtText(dtAus(r), TZ);
+  if (aktion === "uebernehmen") {
+    await dtSenden([r.von_person], r.probe, { titel: `🔁 ${nm(an)} übernimmt deinen Dienst`, kurz: `${wann} · wartet noch auf die Bestätigung des Planers` }, `${r.id}:ueb:${an}`);
+    await dtSenden((await dtPlanerIds()).filter((x) => x !== wer), r.probe, { titel: "🔁 Dienst-Tausch bitte bestätigen", kurz: `${nm(r.von_person)} → ${nm(an)} · ${wann}` }, `${r.id}:planer:${an}`);
+    if (an !== wer) await dtSenden([an!], r.probe, { titel: "🔁 Du wurdest für einen Dienst eingetragen", kurz: `${wann} (vorher ${nm(r.von_person)}) · wartet auf Bestätigung` }, `${r.id}:fuer:${an}`);
+  } else if (aktion === "zuruecktreten") {
+    await dtSenden([r.von_person], r.probe, { titel: "🔁 Dein Dienst ist wieder offen", kurz: `${nm(r.an_person)} kann doch nicht · ${wann}` }, `${r.id}:zurueck:${r.an_person}:${t}`);
+  } else if (aktion === "bestaetigen") {
+    await dtSenden([r.von_person, an!], r.probe, { titel: "✅ Dienst-Tausch bestätigt", kurz: `${wann}: jetzt ${nm(an)} statt ${nm(r.von_person)}` }, `${r.id}:ok`);
+    const andere = (await aktiveMitglieder()).map((m: any) => m.person_id as string).filter((x) => x !== r.von_person && x !== an && x !== wer && !x.startsWith("KC-P-TEST"));
+    await dtSenden(andere, r.probe, { titel: `🔁 ${nm(an)} übernimmt einen Dienst`, kurz: `${wann}: ${nm(an)} statt ${nm(r.von_person)}` }, `${r.id}:alle`); // KC-CLUB-DIENST-TAUSCH-ALLE
+  } else if (aktion === "ablehnen") {
+    await dtSenden([r.von_person, an || ""], r.probe, { titel: "✖ Dienst-Tausch abgelehnt", kurz: `${wann}${grund ? ` · ${grund}` : ""} · der Dienst bleibt bei ${nm(r.von_person)}` }, `${r.id}:nein`);
+  }
+}
+// 4.5.0 KC-CLUB-DIENST-TAUSCH-DP3-ENTSCHEIDEN: Der Planer hat in DP3 bestätigt/abgelehnt (kc_dp_dienst_tausch_entscheiden markiert entschieden_quelle = 'dp3',
+// gemeldet_am = null). Hier dieselben Mitteilungen wie in der Club-App – je Zeile genau einmal (erst gemeldet_am setzen, dann senden). Ruft geplant_faellig
+// (Minuten-Zeitplan, nur wenn so eine Zeile wartet). Fehlt die Spalte (Migration noch nicht da) → nichts.
+async function dtDp3MeldenLauf() {
+  const { data, error } = await db.from("kc_club_dienst_tausch").select("*").eq("entschieden_quelle", "dp3").is("gemeldet_am", null).order("entschieden_am").limit(20);
+  if (error || !data?.length) return { n: 0 };
+  let n = 0;
+  for (const r of data) {
+    const { data: ok } = await db.from("kc_club_dienst_tausch").update({ gemeldet_am: jetzt() }).eq("id", r.id).is("gemeldet_am", null).select("id");
+    if (!ok?.length) continue; // ein gleichzeitiger Lauf hat sie schon
+    const aktion = r.status === "bestaetigt" ? "bestaetigen" : r.status === "abgelehnt" ? "ablehnen" : null;
+    if (!aktion) continue;
+    await dtMelden(r, aktion, r.an_person, r.grund, String(r.entschieden_von || "")).catch((e) => console.error("dienst tausch dp3 melden", String(e)));
+    await protokoll(r.entschieden_von || null, "dienst_tausch", { id: r.id, aktion, quelle: "dp3", an: r.an_person, probe: !!r.probe }).catch(() => {});
+    n++;
+  }
+  if (n) await dtSignal(false, ""); // KC-CLUB-RT-DIENST: offene Tauschbörsen laden neu
+  return { n };
 }
 // ---------- 2.762.0 KC-CLUB-RUNDER-TISCH (Stufe RT1, Spezifikation docs/RUNDER_TISCH.md, Wunsch Hansi 30.10.2026) ----------
 // Jedes Mitglied lädt zu Thema und Uhrzeit ein, jedes Mitglied darf zusagen und ab 15 Min. vor Beginn Platz nehmen (höchstens 18).
@@ -11243,9 +11312,10 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       const warteschlange = await mailWarteschlange().catch((e) => ({ fehler: String(e) })); // 2.520.0 KC-COMM-WARTEN
       const wecker = await weckerFaelligLauf().catch((e) => ({ fehler: String(e) })); // 2.640.0 KC-CLUB-UHR-WECKER
       const zusage = await maErinnernLauf().catch((e) => ({ fehler: String(e) })); // KC-CLUB-MAIL-ZUSAGE-2: Erinnerung bei „Vielleicht“
+      const tausch = await dtDp3MeldenLauf().catch((e) => ({ fehler: String(e) })); // 4.5.0 KC-CLUB-DIENST-TAUSCH-DP3-ENTSCHEIDEN
       // 2.851.0 KC-CLUB-OFFLINE-PUSH – sparsam (Hansi: „kostet das wieder Datenbank? Da müssen wir sparen“): nur jede 5. Minute → 288 kleine Abfragen am Tag
       const offline = new Date().getUTCMinutes() % OFFLINE_TAKT_MIN === 0 ? await offlinePushLauf().catch((e) => ({ fehler: String(e) })) : null;
-      return json({ ok: true, ...lauf, warteschlange, wecker, offline, zusage });
+      return json({ ok: true, ...lauf, warteschlange, wecker, offline, zusage, tausch });
     }
     // ----- Zeitplaner: Erinnerung am Vortag (ab 9 Uhr) an alle, die nicht abgesagt haben -----
     if (a === "wartung") {
@@ -11827,7 +11897,7 @@ Köcheclub Werne`,
       if (bis) return json({ error: "Wir führen gerade eine kurze Wartung durch.", einspielen: true, vorname: ich.vorname, bis, fertig }, 423);
     }
     const anmeldungMs = Date.now() - tAnm;
-    onlineBeiAnfrage(ich, a, p); // KC-CLUB-ONLINE-JEDE-ANFRAGE
+    onlineBeiAnfrage(ich, a, p, req); // KC-CLUB-ONLINE-JEDE-ANFRAGE
     // KC-CLUB-VERTRETUNG: „fuer“ = für ein anderes Mitglied handeln (nur erlaubte Aktionen, Erlaubnis jedes Mal neu geprüft)
     // 2.677.0 KC-CLUB-VERTRETUNG-NUR-ERLAUBT (Fall Klaus 26.10.): „fuer“ heißt nur bei den Vertretungs-Aktionen „für ein Mitglied handeln“. Andere
     // Aktionen nutzen das Feld selbst (anruf_neu_antwort: ICE-Kennung, todo_anlegen „ich/alle“, pinnwand_anheften, dienst_tausch_aktion, clubjahr_speichern,
@@ -16308,19 +16378,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (!neu?.length) throw new Fehler("Jemand anderes war schneller – die Liste wird neu geladen.", 409);
         if (/^[a-z_]{1,18}$/.test(aktion)) await spurServer(ich.person_id, "tat_tausch_" + aktion, r.work_date ? "d" + r.work_date : undefined); // KC-CLUB-SPUR-DIENST
         await protokoll(ich.person_id, "dienst_tausch", { id: r.id, aktion, von: r.status, nach: w.nach, an, probe: r.probe });
-        const pm = await personen([r.von_person, an || ""].filter(Boolean)), nm = (id: string | null) => (id ? (pm.get(id)?.display_name || id).split(" ")[0] : "");
-        const wann = dtText(a, TZ), planerIds = await adminIds();
-        if (aktion === "uebernehmen") {
-          await dtSenden([r.von_person], r.probe, { titel: `🔁 ${nm(an)} übernimmt deinen Dienst`, kurz: `${wann} · wartet noch auf die Bestätigung des Planers` }, `${r.id}:ueb:${an}`);
-          await dtSenden(planerIds.filter((x) => x !== ich.person_id), r.probe, { titel: "🔁 Dienst-Tausch bitte bestätigen", kurz: `${nm(r.von_person)} → ${nm(an)} · ${wann}` }, `${r.id}:planer:${an}`);
-          if (an !== ich.person_id) await dtSenden([an!], r.probe, { titel: "🔁 Du wurdest für einen Dienst eingetragen", kurz: `${wann} (vorher ${nm(r.von_person)}) · wartet auf Bestätigung` }, `${r.id}:fuer:${an}`);
-        } else if (aktion === "zuruecktreten") {
-          await dtSenden([r.von_person], r.probe, { titel: "🔁 Dein Dienst ist wieder offen", kurz: `${nm(r.an_person)} kann doch nicht · ${wann}` }, `${r.id}:zurueck:${r.an_person}:${t}`);
-        } else if (aktion === "bestaetigen") {
-          await dtSenden([r.von_person, an!], r.probe, { titel: "✅ Dienst-Tausch bestätigt", kurz: `${wann}: jetzt ${nm(an)} statt ${nm(r.von_person)}` }, `${r.id}:ok`);
-        } else if (aktion === "ablehnen") {
-          await dtSenden([r.von_person, an || ""], r.probe, { titel: "✖ Dienst-Tausch abgelehnt", kurz: `${wann}${set.grund ? ` · ${set.grund}` : ""} · der Dienst bleibt bei ${nm(r.von_person)}` }, `${r.id}:nein`);
-        }
+        await dtMelden(r, aktion, an, (set.grund as string | null) ?? null, ich.person_id, t); // 4.5.0 KC-CLUB-DIENST-TAUSCH-MELDEN: gemeinsam mit DP3
         await dtSignal(!!r.probe, ich.person_id); // KC-CLUB-RT-DIENST
         return json({ ok: true, status: w.nach, lage: await dtLage(ich) });
       }
@@ -16550,7 +16608,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       }
 
       case "dienstwunsch_laden": {
-        const [{ data: phase }, { data: tage }, { data: meine }, { data: geteilt }, { data: freigaben }, { data: schichten }, { data: verz }] = await Promise.all([
+        const [{ data: phase }, { data: tage }, { data: meine }, { data: geteilt }, { data: freigaben }, { data: schichtenRoh }, { data: verz }, tausch] = await Promise.all([
           db.from("kc_dp_wish_phase_settings").select("status,close_at,deadline_date").eq("org_id", ORG).eq("project_id", DW.projekt).maybeSingle(),
           db.from("kc_dp_days_published").select("work_date,day_type,day_start,day_end,core_start,core_end,pre_open_minutes,demand,program,label,published_at")
             .eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("status", "published").order("work_date"),
@@ -16561,7 +16619,11 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           db.from("kc_dp_plan_published").select("source_shift_id,work_date,start_time,end_time,break_minutes,zone,area,published_at")
             .eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("person_id", ich.person_id).eq("status", "published"),
           db.from("kc_core_operational_directory").select("person_id,display_name,active").eq("org_id", ORG).eq("person_id", ich.person_id).maybeSingle(),
+          dtDarf(ich).then((ok) => (ok ? dtUebergaben({ ab: "2000-01-01" }, ich.person_id) : [])).catch(() => []),
         ]);
+        // KC-CLUB-DW-TAUSCH (4.5.0, 04.12.2026, Fund Hansi „prüfe, ob das wirklich gebaut ist, auch mit DP2“): „Mein Dienstplan“ im Twinkey zeigt
+        // bestätigte Tausche wie „Mein Dienst“ (KC-CLUB-DP2-EIN-STAND) – abgegebene Dienste weg, übernommene dazu; nur Übergaben dieser Veranstaltung.
+        const schichten = dwSchichtenMitTausch(schichtenRoh ?? [], tausch.filter((u: any) => !u.event_id || u.event_id === DW.veranstaltung), ich.person_id);
         const { sondereinsaetze, stunden, mitglieder, zusagen, fahrgemeinschaften } = await sonderstundenLaden(ich.person_id); // KC-CLUB-SONDERSTUNDEN (KICC-F-100)
         // Freigaben „Kollegen dürfen meine Zeiten sehen/übernehmen“: DP2-Tabelle + was Mitglieder in der Club-App gewählt haben
         const kollegen = (geteilt ?? []).map((x: any) => ({ personId: x.person_id, entries: (x.entries ?? []).filter((e: any) => ["available", "if_needed", "preferred"].includes(e.wishType)) }));
@@ -18749,7 +18811,7 @@ Köcheclub-App`,
         // 2.597.0 KC-CLUB-GLEICHZEITIG: „online seit“ und Fenster merken (nur meine Zeilen), wer sonst online ist und die Live-Umfrage hängen nicht
         // voneinander ab – sie laufen jetzt gleichzeitig statt nacheinander. Gleiche Abfragen, gleiches Ergebnis.
         const [, fensterAnders, { on, einst, versteckt }, liveT] = await Promise.all([
-          ich.nurLesen ? Promise.resolve(null) : onlineSeitMerken(ich.person_id, mein.get("online_seit") ?? null).catch(() => null), // KC-CLUB-ONLINE-SEIT (2.25.5)
+          ich.nurLesen ? Promise.resolve(null) : onlineSeitMerken(ich.person_id, mein.get("online_seit") ?? null, { ich, req }).catch(() => null), // KC-CLUB-ONLINE-SEIT (2.25.5) · 4.5.0 Ansage
           fensterAbgleich(ich, p.fenster, req, mein.get("fenster") ?? null).catch(() => null), // KC-CLUB-ZWEI-BROWSER
           zeigen || ich.admin ? onlineJetztMit(["anklopfen", "online_seit", ...(ich.admin ? ["fenster"] : [])]) : Promise.resolve({ on: new Set<string>(), einst: new Map<string, Map<string, any>>(), versteckt: new Set<string>() }), // 3.5.0: Admin immer
           liveTerminKurz().catch(() => null), // KC-CLUB-LIVE-TERMIN (2.231.0): auch ohne direkte Leitung bemerken

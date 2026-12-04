@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.4.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.5.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -22167,7 +22167,7 @@ async function epBauen() {
     <div class="ep-leg">${leg}</div>
     <div class="ep-fuss"><span><b>Summe: ${String(+(+d.stunden || 0).toFixed(1)).replace(".", ",")} Stunden</b> an ${tage} Tag${tage === 1 ? "" : "en"}${bers ? ` · ${bers} Bereitschaft${bers === 1 ? "" : "en"}` : ""}</span><span>Farben wie in Twinkey (Dienstwünsche)</span></div>
     <div class="ep-tausch">🔁 <b>Dienst tauschen?</b> In der Club-App gibt es eine <b>Tauschbörse</b>: Dienst hineinstellen, ein anderes Mitglied übernimmt – du bekommst Bescheid, sobald jemand zusagt.
-      <small>Zu finden unter <b>🗓️ Mein Dienst → 🔁 Tauschbörse</b> (oder Kachel „Dienst-Tausch-Börse“) · Fragen: ${esc(adminName())}</small></div></div>`;
+      <small>Zu finden unter <b>🗓️ Mein Dienst</b> (einfache Ansicht: „Mein Dienstplan“) → Kasten „Sollplan“ → <b>🔁 Tauschbörse</b> · Fragen: ${esc(adminName())}</small></div></div>`;
   return { titel: `Einzelplan ${d.name || ""}`.trim(), ohneRahmen: true, quer: true, html };
 }
 // ---------- KC-CLUB-MEIN-DIENST (2.23.74, Wunsch Hansi): Wunschplan → Sollplan → Istplan in einem Fenster ----------

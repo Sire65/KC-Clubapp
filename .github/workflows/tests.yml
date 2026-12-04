@@ -24,6 +24,9 @@ jobs:
       - run: node tests/nt-aus.test.mjs
       - run: node tests/zugang-einzeln.test.mjs
       - run: node tests/dp2-ein-stand.test.mjs
+      - run: node tests/dw-tausch.test.mjs  # 4.5.0 KC-CLUB-DW-TAUSCH
+      - run: node tests/online-push-sichtbar.test.mjs  # 4.5.0 KC-CLUB-ONLINE-PUSH-SICHTBAR
+      - run: node tests/dienst-tausch-melden.test.mjs  # 4.5.0 KC-CLUB-DIENST-TAUSCH-MELDEN/-ALLE/-PLANER/-DP3-ENTSCHEIDEN
       - run: node tests/dienste-alle.test.mjs
       - run: node tests/fra-verschluesselung.test.mjs
       - run: node tests/fra-teile.test.mjs
