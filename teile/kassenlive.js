@@ -33,6 +33,19 @@ function klZaehlen(summe, e) {
 // Auffällig = sollte man sich ansehen (Storno/Auszahlung, Verbindung weg, Abschluss fehlt, Fehlermeldung, unbekannte Art)
 const klStorno = (e) => e.sorte === "storno" || e.sorte === "reklamation" || (!e.sorte && !!e.storno);
 const klAuffaellig = (e) => !!e.meldung || klStorno(e) || e.art === "connection_lost" || (e.art === "abschluss_status" && e.status === "noch_nicht_gemacht") || !KL_ART[e.art];
+// 4.10.0 KC-CLUB-KASSEN-AKKU (Anlass 04.12.: Kasse 1 ging um 17:43 aus, vermutlich Akku leer): Akkustand je Kasse aus dem Lebenszeichen.
+// Lädt das Tablet nicht: unter 30 % gelb, unter 15 % rot. Unbekannt ist nie grün und steht ausdrücklich da; ein Wert älter als 3 Min. ist als veraltet markiert.
+const KL_AKKU_ALT_MIN = 3;
+const KL_AKKU_GRUND = { nicht_unterstuetzt: "der Browser des Tablets gibt ihn nicht heraus (z. B. iPad)", keine_sichere_seite: "der Tablet-Browser gibt ihn über http nicht heraus",
+  nicht_verfuegbar: "Abfrage verweigert", noch_nicht_gemessen: "noch nicht gemessen", wert_ungueltig: "ungültiger Wert", kasse_meldet_nicht: "Kasse meldet ihn noch nicht (ältere Kasse)",
+  keine_meldung: "noch kein Lebenszeichen", mini_pc_meldet_nicht: "Mini-PC meldet ihn noch nicht (älterer Stand)" };
+function klAkku(a) {
+  if (!a || a.unbekannt || typeof a.stand !== "number") return { st: null, t: `🔋 Akku unbekannt${a && KL_AKKU_GRUND[a.grund] ? ` (${KL_AKKU_GRUND[a.grund]})` : ""}` };
+  const st = a.laedt ? null : a.stand < 15 ? "fehlt" : a.stand < 30 ? "warn" : null, alt = klMin(a.zeit) > KL_AKKU_ALT_MIN;
+  return { st, t: `${a.laedt ? "⚡" : "🔋"} Akku ${a.stand} %${a.laedt ? " · lädt" : st === "fehlt" ? " · sofort laden!" : st ? " · bald laden" : " · lädt nicht"}${alt ? ` · ⚠️ Stand ${klUhr(a.zeit)}, veraltet` : ""}` };
+}
+const KL_RANG = { ok: 0, info: 0, warn: 1, fehlt: 2 };
+const klSchlechter = (a, b) => (b && KL_RANG[b] > KL_RANG[a] ? b : a);
 // Ampel oben: ok (grün), warn (gelb), fehlt (rot), info (grau). Daten älter als 2 Takte → alles höchstens gelb („veraltet“)
 function klAmpel(d, summe, alterMs = 0) {
   const z = [], s = d?.stand, veraltet = alterMs > 2 * KL_TAKT_MS + 5000;
@@ -44,8 +57,9 @@ function klAmpel(d, summe, alterMs = 0) {
   for (const k of namen) {
     const kv = (d.kassen || []).find((x) => x.kasse === k), a = klMin(s.aktiv?.[k]), su = summe[k];
     const st = kv && !kv.gekoppelt ? "fehlt" : a <= 2 ? "ok" : a <= 10 ? "warn" : "fehlt";
-    const teile = [kv ? (kv.gekoppelt ? "gekoppelt" : "nicht gekoppelt") : "", s.aktiv?.[k] ? `Lebenszeichen ${klUhr(s.aktiv[k])}` : "kein Lebenszeichen", su?.weg ? `${su.weg}× Verbindung weg heute` : ""].filter(Boolean);
-    z.push([klKasseName(k), su?.weg && st === "ok" ? "warn" : st, teile.join(" · ")]);
+    const akku = kv ? klAkku(kv.akku) : null;
+    const teile = [kv ? (kv.gekoppelt ? "gekoppelt" : "nicht gekoppelt") : "", s.aktiv?.[k] ? `Lebenszeichen ${klUhr(s.aktiv[k])}` : "kein Lebenszeichen", akku?.t || "", su?.weg ? `${su.weg}× Verbindung weg heute` : ""].filter(Boolean);
+    z.push([klKasseName(k), klSchlechter(su?.weg && st === "ok" ? "warn" : st, akku?.st), teile.join(" · ")]);
   }
   if (!namen.length) z.push(["Kassen", "fehlt", "keine Kasse gemeldet"]);
   return veraltet ? z.map(([t, st, u]) => [t, st === "ok" ? "warn" : st, u + " · ⚠️ Anzeige veraltet"]) : z;

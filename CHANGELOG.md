@@ -1,5 +1,18 @@
 # Änderungen
 
+## 4.10.0 – 2026-12-04 – 🔋 Kassen live: Akkustand der Tablets (KC-CLUB-KASSEN-AKKU) · App + Server 4.10.0 · keine DB-Migration
+Anlass: Am 04.12. ging Kasse 1 um 17:43 aus, vermutlich war der Akku leer.
+- In der Ampel von **🧾 Kassen live** steht je Kasse der Akkustand: „🔋 Akku 64 % · lädt nicht“, „⚡ Akku 40 % · lädt“. Lädt das Tablet **nicht**:
+  **unter 30 % gelb** („bald laden“), **unter 15 % rot** („sofort laden!“). Die schlechtere Farbe aus Verbindung und Akku gilt.
+- Liefert das Tablet keinen Akkustand, steht ausdrücklich „🔋 Akku unbekannt (Grund)“ da, nie ein Prozentwert und nie grün durch den Akku (Regel 11).
+  Ein Akkuwert älter als 3 Min. ist als „⚠️ Stand HH:MM, veraltet“ markiert.
+- Quelle: Lebenszeichen der Kasse → Mini-PC → Spiegel `/kassen-verbindungen` (Repo Kasse, gleicher Arbeitszweig). Server `kassen_live` gibt den Akku geprüft weiter
+  (`klAkku`) und liefert die Kassen-Übersicht jetzt auch beim Folgeabruf mit, sonst bliebe der Akkustand vom Öffnen stehen. Das ist eine kleine Spiegelzeile mehr je 20 s, nur solange das Fenster offen ist.
+- **Wichtig:** Safari auf dem iPad hat keine Batterie-Schnittstelle, und Chrome gibt sie nur auf https-Seiten heraus. Die Tablets öffnen die Kasse über http://Mini-PC.
+  Dort steht also „unbekannt“, bis die Kasse den Akku auf anderem Weg bekommt.
+- Älterer Mini-PC/ältere Kasse: „Akku unbekannt (… meldet ihn noch nicht)“. Test `tests/kassen-live.test.mjs` erweitert.
+- Rückweg: App + Server 4.9.0.
+
 ## 4.9.0 – 2026-12-04 – 🧾 Kassen live: Pfand ist kein Storno, Geräte nicht verwechselt (KC-CLUB-KASSEN-LIVE-PFAND) · App + Server 4.9.0 · keine DB-Migration
 Fund Hansi 04.12. abends (Bildschirmfoto): „Warum werden Pfandrückgaben als Storno bezeichnet? Warum sind keine einzelnen Buchungen Kasse 1 zu sehen?“
 - Art einer Buchung jetzt wie die Kasse sie führt (`klSorte`): `reversal` = **Storno (Gegenbon)**, `refund` = **Reklamation**, negativer Betrag/Auszahlung = **♻️ Pfandrückgabe**,

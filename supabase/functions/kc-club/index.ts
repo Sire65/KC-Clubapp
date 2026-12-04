@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.9.0";
+const SERVER_VERSION = "4.10.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7293,6 +7293,18 @@ async function nurWennFrei(id: string, ich: Ich, was: string) {
 const VF_EV_MAX = 40; // KC-CLUB-VORFUEHREN: so viele Ereignisse merkt sich der Server je Vorführung
 const FIT_MAX = 1500; // KC-CLUB-FITNESS: so viele Einheiten je Mitglied (gut 4 Jahre täglich)
 const REZEPT_KATEGORIEN = ["vorspeise", "suppe", "hauptgericht", "beilage", "dessert", "gebaeck", "getraenk", "sonstiges"]; // KC-CLUB-REZEPTBUCH (2.23.83)
+// 4.10.0 KC-CLUB-KASSEN-AKKU (Anlass 04.12.: Kasse 1 ging um 17:43 aus, vermutlich Akku leer): Akkustand je Kasse aus dem Spiegel /kassen-verbindungen
+// (Lebenszeichen der Kasse → Mini-PC). Nur geprüft weitergeben; alles andere ist „unbekannt“ (Regel 11). zeit = Uhr des Mini-PCs beim letzten Lebenszeichen.
+const KL_AKKU_GRUENDE = new Set(["nicht_unterstuetzt", "keine_sichere_seite", "nicht_verfuegbar", "noch_nicht_gemessen", "wert_ungueltig", "kasse_meldet_nicht", "keine_meldung"]);
+function klAkku(a: any) {
+  const zeit = a && typeof a.gemeldetUm === "string" && !Number.isNaN(Date.parse(a.gemeldetUm)) ? a.gemeldetUm : null;
+  if (!a || typeof a !== "object") return { stand: null, laedt: null, unbekannt: true, grund: "mini_pc_meldet_nicht", zeit: null };
+  if (!a.unbekannt && typeof a.stand === "number" && Number.isFinite(a.stand) && a.stand >= 0 && a.stand <= 100 && typeof a.laedt === "boolean")
+    return { stand: Math.round(a.stand), laedt: a.laedt, unbekannt: false, grund: null, zeit };
+  return { stand: null, laedt: null, unbekannt: true, grund: KL_AKKU_GRUENDE.has(a.grund) ? a.grund : "unbekannt", zeit };
+}
+const klKassen = (inhalt: any) => (Array.isArray(inhalt?.kassen) ? inhalt.kassen : []).slice(0, 20)
+  .map((k: any) => ({ kasse: txt(k.kasse, 40), gekoppelt: !!k.gekoppelt, zustand: txt(k.zustand, 30) || null, zuletzt: k.zuletztGemeldet || null, akku: klAkku(k.akku) }));
 // ---------- 2.730.0 KC-CLUB-REZEPT-WEIHNACHT (Wunschliste #45): Themen im Rezeptbuch, Sterne, „nachgebacken“, Hinweis im Info-Laufband ----------
 // Thema setzt nur der Admin (Mitglieder tragen weiter frei ein, Hansi wählt aus, was ins Thema kommt). Regeln rein in rezepte.js.
 const rzThemaSaison = (thema: string, d = new Date()) => rzSaisonTag(thema, berlinTag(d));
@@ -23662,10 +23674,15 @@ Köcheclub-App`,
             aktiv: Object.fromEntries(Object.entries(akt).slice(0, 20).filter(([, v]) => typeof v === "string").map(([k, v]) => [txt(k, 40), v])) } : null };
         if (!stand) return json({ ...kopf, ereignisse: [], letzte: 0 });
         if (Number.isSafeInteger(nach) && nach > 0) { // Folgeabruf: nur, was seit dem letzten Mal dazukam
-          const { data, error } = await db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id).gt("id", nach).order("id").limit(KL.max);
+          // 4.10.0 KC-CLUB-KASSEN-AKKU: Kassen-Übersicht (Akku, Kopplung) auch beim Folgeabruf – eine kleine Zeile, sonst bliebe der Akkustand vom Öffnen stehen
+          const [{ data, error }, kv] = await Promise.all([
+            db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id).gt("id", nach).order("id").limit(KL.max),
+            db.from("kc_stand_spiegel").select("inhalt,stand_zeit").eq("stand_id", stand.id).eq("pfad", "/kassen-verbindungen").maybeSingle(),
+          ]);
           if (error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
           const l = (data ?? []).map(klEreignis);
-          return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : nach, mehr: l.length >= KL.max });
+          return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : nach, mehr: l.length >= KL.max,
+            ...(kv.error || !kv.data ? {} : { kassen: klKassen(kv.data.inhalt), kassen_stand: kv.data.stand_zeit || null }) });
         }
         // Erster Abruf: Tagessummen (nur Zahlen, seitenweise), die letzten Ereignisse und die Kopplung der Kassen
         const t = berlinTeile(new Date()), beginn = berlinZuUtc(t.y, t.m, t.d, 0, 0).toISOString();
@@ -23685,8 +23702,7 @@ Köcheclub-App`,
           }
           if ((data ?? []).length < KL.seite) break;
         }
-        const kassen = (Array.isArray((kv.data?.inhalt as any)?.kassen) ? (kv.data!.inhalt as any).kassen : []).slice(0, 20)
-          .map((k: any) => ({ kasse: txt(k.kasse, 40), gekoppelt: !!k.gekoppelt, zustand: txt(k.zustand, 30) || null, zuletzt: k.zuletztGemeldet || null }));
+        const kassen = klKassen(kv.data?.inhalt);
         const l = (letzte.data ?? []).map(klEreignis).reverse();
         return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : 0, summe, kassen, kassen_stand: kv.data?.stand_zeit || null });
       }
