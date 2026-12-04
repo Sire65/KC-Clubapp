@@ -99,7 +99,7 @@ const r = { id: "T1", von_person: "KC-P-W", an_person: "KC-P-C", status: "uebern
 
 // --- Verdrahtung ---
 const aktion = server.slice(server.indexOf('case "dienst_tausch_aktion": {'), server.indexOf('case "dienst_heute": {'));
-assert.ok(aktion.includes("await dtMelden(r, aktion, an, (set.grund as string | null) ?? null, ich.person_id, t);"), "Club-App nutzt dieselbe Stelle");
+assert.ok(/await dtMelden\((r|rJetzt), aktion, an, \(set\.grund as string \| null\) \?\? null, ich\.person_id, t\);/.test(aktion), "Club-App nutzt dieselbe Stelle (4.7.0: rJetzt = Teil-Zeiten)");
 assert.ok(!aktion.includes("planerIds = await adminIds()"), "nicht mehr nur Admins");
 assert.ok(server.includes("const tausch = await dtDp3MeldenLauf().catch(") && server.includes("zusage, tausch });"), "Minuten-Lauf");
 const mig = lies("supabase/migrations/20261204_kc_dp_dienst_tausch_entscheiden.sql");

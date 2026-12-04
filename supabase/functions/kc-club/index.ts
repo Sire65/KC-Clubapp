@@ -32,7 +32,7 @@ import { SI, siGeraetKlasse, siGeraetMerken, siLinksVerdacht } from "./sicherhei
 // @ts-ignore: reine JS-Datei ohne Typen
 import { DS, DS_GRUENDE, dsStand, dsDienstJetzt, dsKarteZeigen, dsPruefen, dsGrundNoetig, dsKorrekturErlaubt, dsVorOrt, dsPaare, dsPause, dsMinuten } from "./dienst-stempel.js"; // KC-CLUB-DIENST-STEMPEL (2.590.0)
 import { zgBewerten, zgAuffaellig, ZG, ZG_REIHE } from "./zugang-pruefen.js"; // KC-CLUB-ZUGANG-AUFRAEUMEN (2.607.0)
-import { DT, dtAnbietenPruefen, dtUebernehmenPruefen, dtWechsel, dtRollen, dtText } from "./dienst-tausch.js"; // KC-CLUB-DIENST-TAUSCH (2.606.0)
+import { DT, dtAnbietenPruefen, dtUebernehmenPruefen, dtWechsel, dtRollen, dtText, dtTeilPruefen, dtTeilen, dtTeilZeiten } from "./dienst-tausch.js"; // KC-CLUB-DIENST-TAUSCH (2.606.0)
 import { RT, RT_ARTEN, rtArt, rtPhase, rtEndeMs, rtAnlegenPruefen, rtSitzt, rtSicher, rtGastgeberPruefen, rtAufraeumen, rtText, rtZusagePruefen, rtBestaetigung, rtKonflikte, rtKonfliktText, rtTreffenBis, RT_TASCHE, rtTascheArt, rtTascheLegenPruefen, rtTascheSchieben, RT_GAST, rtGastPid, rtIstGast, rtGastFenster, rtGastEinladenPruefen } from "./runder-tisch.js"; // KC-CLUB-RUNDER-TISCH (2.762.0), -ARTEN (2.762.0)
 import { REZEPT_THEMEN, REZEPT_STERNE_AB, rzThemaSaison as rzSaisonTag, rzBewertungen, rzBewertungPruefen } from "./rezepte.js"; // KC-CLUB-REZEPT-WEIHNACHT (2.730.0)
 // @ts-types="./db-puffer.d.ts"
@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.6.0";
+const SERVER_VERSION = "4.7.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6573,22 +6573,59 @@ function dsDienstAus(r: any) {
 // ---------- 2.606.0 KC-CLUB-DIENST-TAUSCH: bestätigte Übergaben aus der Tauschbörse (Probe-Angebote zählen nie) ----------
 // Der Dienstplan selbst bleibt unverändert (DP3 übernimmt das später); bis dahin rechnet die Club-App die Übergaben hier ein.
 async function dtUebergaben(tage: string[] | { ab: string }, person?: string): Promise<any[]> {
-  let q = db.from("kc_club_dienst_tausch").select("dienst_ref,von_person,an_person,event_id,work_date,start_zeit,ende_zeit,pause_min,bereich,zone")
-    .eq("org_id", ORG).eq("status", "bestaetigt").eq("probe", false);
-  q = Array.isArray(tage) ? q.in("work_date", tage) : q.gte("work_date", tage.ab);
-  if (person) q = q.or(`von_person.eq.${person},an_person.eq.${person}`);
-  const { data, error } = await q.limit(300);
+  const holen = async (spalten: string) => {
+    let q = db.from("kc_club_dienst_tausch").select(spalten).eq("org_id", ORG).eq("status", "bestaetigt").eq("probe", false);
+    q = Array.isArray(tage) ? q.in("work_date", tage) : q.gte("work_date", tage.ab);
+    if (person) q = q.or(`von_person.eq.${person},an_person.eq.${person}`);
+    return await q.limit(300);
+  };
+  const grund = "dienst_ref,von_person,an_person,event_id,work_date,start_zeit,ende_zeit,pause_min,bereich,zone";
+  let { data, error } = await holen(grund + ",id,teil"); // 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL
+  if (error) ({ data, error } = await holen(grund)); // Spalte teil noch nicht da → ganze Dienste wie bisher
   return error ? [] : data ?? []; // Tabelle fehlt/Fehler → Plan wie bisher (nie den Dienst blockieren)
 }
 const dtUhr = (iso: string) => new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 // Planzeilen (kc_dp_plan_published-Form mit person_id) + Übergaben: abgegebene Dienste weg, übernommene dazu (getauscht: true)
 // 4.5.0 KC-CLUB-DIENST-TAUSCH-DP: Hat DP3 die Übergabe schon in den Plan geschrieben (Schicht steht bei an_person), kommt sie nicht ein zweites Mal dazu.
+// 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL: Teil-Übergaben (u.teil) nehmen dem Abgeber nur ihr Zeitfenster weg – übrig bleiben Reststücke (Pause aufs längste);
+// der Übernehmer bekommt das Stück als eigene Zeile mit der Kennung, die DP3 beim Teilen vergibt (`${dienst_ref}-T${id 8 Zeichen}`). Hat DP3 schon geteilt
+// (Zeile mit gleicher Zeit beim Übernehmer, Kennung dienst_ref oder dienst_ref-T…), kommt nichts doppelt dazu. Ganze Übergaben wie bisher.
+const dtMin = (hhmm: unknown) => { const [h, m] = String(hhmm ?? "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const dtHHMM = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+const dtGehoert = (id: unknown, ref: string) => String(id ?? "") === ref || String(id ?? "").startsWith(ref + "-T");
+const dtTeilRef = (u: any) => `${u.dienst_ref}-T${String(u.id ?? "").slice(0, 8)}`;
+function dtFenster(u: any, s: number, e: number): [number, number] | null { // Übergabe in Minuten relativ zum Plantag (über Mitternacht)
+  let a = dtMin(dtUhr(u.start_zeit)); if (a < s && a + 1440 < e) a += 1440;
+  let b = dtMin(dtUhr(u.ende_zeit)); while (b <= a) b += 1440;
+  return b > s && a < e ? [a, b] : null;
+}
 function dtPlanZeilen(plan: any[], ueb: any[], person?: string) {
-  const weg = new Set(ueb.map((u) => `${u.dienst_ref}|${u.von_person}`));
-  const rest = plan.filter((r) => !weg.has(`${r.source_shift_id}|${r.person_id ?? person}`));
-  const schon = new Set(rest.map((r) => `${r.source_shift_id}|${r.person_id ?? person}`));
-  const dazu = ueb.filter((u) => u.an_person && (!person || u.an_person === person) && !schon.has(`${u.dienst_ref}|${u.an_person}`)).map((u) => ({ person_id: u.an_person, source_shift_id: u.dienst_ref, event_id: u.event_id,
-    work_date: u.work_date, start_time: dtUhr(u.start_zeit), end_time: dtUhr(u.ende_zeit), break_minutes: u.pause_min || 0, area: u.bereich, zone: u.zone, getauscht: true }));
+  const pid = (r: any) => r.person_id ?? person;
+  const ganz = ueb.filter((u) => !u.teil), teile = ueb.filter((u) => u.teil);
+  const weg = new Set(ganz.map((u) => `${u.dienst_ref}|${u.von_person}`));
+  const rest: any[] = [];
+  for (const r of plan) {
+    if (weg.has(`${r.source_shift_id}|${pid(r)}`)) continue;
+    const meine = teile.filter((u) => u.von_person === pid(r) && dtGehoert(r.source_shift_id, String(u.dienst_ref)));
+    if (!meine.length) { rest.push(r); continue; }
+    const s = dtMin(r.start_time); let e = dtMin(r.end_time); if (e <= s) e += 1440;
+    let stuecke: [number, number][] = [[s, e]], abgegeben = 0;
+    for (const u of meine) {
+      const f = dtFenster(u, s, e); if (!f) continue;
+      abgegeben += Number(u.pause_min) || 0;
+      stuecke = stuecke.flatMap(([x, y]) => [[x, Math.min(y, f[0])], [Math.max(x, f[1]), y]] as [number, number][]).filter(([x, y]) => y > x);
+    }
+    if (stuecke.length === 1 && stuecke[0][0] === s && stuecke[0][1] === e) { rest.push(r); continue; }
+    const pause = Math.max(0, (Number(r.break_minutes) || 0) - abgegeben);
+    const lang = stuecke.reduce((m, x, i) => (x[1] - x[0] > stuecke[m][1] - stuecke[m][0] ? i : m), 0);
+    stuecke.forEach(([x, y], i) => rest.push({ ...r, start_time: dtHHMM(x), end_time: dtHHMM(y), break_minutes: i === lang ? pause : 0, teil: true }));
+  }
+  const schon = new Set(rest.map((r) => `${r.source_shift_id}|${pid(r)}`));
+  const schonTeil = (u: any) => plan.some((r) => pid(r) === u.an_person && dtGehoert(r.source_shift_id, String(u.dienst_ref))
+    && String(r.start_time).slice(0, 5) === dtUhr(u.start_zeit) && String(r.end_time).slice(0, 5) === dtUhr(u.ende_zeit));
+  const dazu = ueb.filter((u) => u.an_person && (!person || u.an_person === person) && (u.teil ? !schonTeil(u) : !schon.has(`${u.dienst_ref}|${u.an_person}`)))
+    .map((u) => ({ person_id: u.an_person, source_shift_id: u.teil ? dtTeilRef(u) : u.dienst_ref, event_id: u.event_id,
+      work_date: u.work_date, start_time: dtUhr(u.start_zeit), end_time: dtUhr(u.ende_zeit), break_minutes: u.pause_min || 0, area: u.bereich, zone: u.zone, getauscht: true, ...(u.teil ? { teil: true } : {}) }));
   return [...rest, ...dazu];
 }
 const dtPlaner = (ich: Ich) => ich.admin || ich.aemter.some((a) => /dienstplan|planer/i.test(a));
@@ -6623,7 +6660,10 @@ async function dtLage(ich: Ich) {
     return { id: r.id, ref: r.dienst_ref, start: r.start_zeit, ende: r.ende_zeit, text: dtText(a, TZ), bereich: r.bereich, status: r.status, probe: r.probe, nachricht: r.nachricht, grund: r.grund,
       von: r.von_person, vonName: nm(r.von_person), an: r.an_person, anName: nm(r.an_person), anAm: r.an_am, entschiedenAm: r.entschieden_am,
       vorbei: a.startMs <= t, rollen: dtRollen(r, ich.person_id, planer),
-      kannUebernehmen: !dtUebernehmenPruefen(a, ich.person_id, meine.filter((d) => d.ref !== r.dienst_ref), t) }; });
+      kannUebernehmen: !dtUebernehmenPruefen(a, ich.person_id, meine.filter((d) => d.ref !== r.dienst_ref), t),
+      // 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL: Teil-Kennung und mögliche Von/Bis-Zeiten (Auswahl statt Freitext) für „Nur einen Teil“
+      teil: !!r.teil, ...(r.status === "offen" && r.von_person !== ich.person_id && a.startMs > t ? (() => { const z = dtTeilZeiten(a);
+        return z.von.length ? { teilVon: z.von.map((x: number) => new Date(x).toISOString()), teilBis: z.bis.map((x: number) => new Date(x).toISOString()) } : {}; })() : {}) }; });
   const aktiv = new Map((zs ?? []).filter((r: any) => r.von_person === ich.person_id && (r.status === "offen" || r.status === "uebernommen")).map((r: any) => [r.dienst_ref, r.id]));
   return { aktiv: true, planer, admin: ich.admin, angebote, regeln: { vorlaufStd: DT.vorlaufStd },
     meine: meine.filter((d) => d.startMs > t).slice(0, 30).map((d) => ({ ref: d.ref, text: dtText(d, TZ), start: new Date(d.startMs).toISOString(), getauscht: d.getauscht, angeboten: aktiv.get(d.ref) || null,
@@ -6661,6 +6701,33 @@ async function dtMelden(r: any, aktion: string, an: string | null, grund: string
   } else if (aktion === "ablehnen") {
     await dtSenden([r.von_person, an || ""], r.probe, { titel: "✖ Dienst-Tausch abgelehnt", kurz: `${wann}${grund ? ` · ${grund}` : ""} · der Dienst bleibt bei ${nm(r.von_person)}` }, `${r.id}:nein`);
   }
+}
+// 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL: Rest eines teilweise übernommenen Dienstes – Mitteilung an alle anderen aktiven Mitglieder (wie beim Anbieten)
+async function dtRestMelden(r: any, reste: any[], an: string, wer: string) {
+  const pm = await personen([r.von_person, an]), nm = (id: string) => (pm.get(id)?.display_name || id).split(" ")[0];
+  const andere = (await aktiveMitglieder()).map((m: any) => m.person_id as string).filter((x) => x !== r.von_person && x !== an && x !== wer && !x.startsWith("KC-P-TEST"));
+  for (const x of reste) {
+    await dtSenden(andere, !!r.probe, { titel: `🔁 ${nm(r.von_person)} sucht noch Ersatz (Rest)`,
+      kurz: `${dtText(dtAus(x), TZ)} · ${nm(an)} übernimmt ${dtText(dtAus(r), TZ).replace(/^\S+ \S+ /, "").replace(/ Uhr.*$/, " Uhr")} · Kannst du den Rest übernehmen?` }, `${x.id}:neu`);
+  }
+}
+// 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL: Planer-Hinweis, wenn ein Angebot (ganzer Dienst oder Rest) 24 Std. vor Beginn noch offen ist – je Angebot einmal
+// (erinnert_am, erst setzen, dann senden). Stündlicher Wartungslauf; fehlt die Spalte (Migration noch nicht da) → nichts.
+async function dtOffenErinnernLauf() {
+  const t = Date.now();
+  const { data, error } = await db.from("kc_club_dienst_tausch").select("*").eq("org_id", ORG).eq("status", "offen").eq("probe", false).is("erinnert_am", null)
+    .gt("start_zeit", new Date(t).toISOString()).lte("start_zeit", new Date(t + 24 * 3600000).toISOString()).order("start_zeit").limit(30);
+  if (error || !data?.length) return { n: 0 };
+  const planer = await dtPlanerIds();
+  const pm = await personen(data.map((r: any) => r.von_person)), nm = (id: string) => (pm.get(id)?.display_name || id).split(" ")[0];
+  let n = 0;
+  for (const r of data) {
+    const { data: ok } = await db.from("kc_club_dienst_tausch").update({ erinnert_am: jetzt() }).eq("id", r.id).is("erinnert_am", null).select("id");
+    if (!ok?.length) continue;
+    await dtSenden(planer, false, { titel: "⚠️ Dienst noch nicht übernommen", kurz: `${dtText(dtAus(r), TZ)} · ${nm(r.von_person)} sucht Ersatz${r.teil ? " (Rest)" : ""} – bitte kümmern` }, `${r.id}:erinnern`);
+    n++;
+  }
+  return { n };
 }
 // 4.5.0 KC-CLUB-DIENST-TAUSCH-DP3-ENTSCHEIDEN: Der Planer hat in DP3 bestätigt/abgelehnt (kc_dp_dienst_tausch_entscheiden markiert entschieden_quelle = 'dp3',
 // gemeldet_am = null). Hier dieselben Mitteilungen wie in der Club-App – je Zeile genau einmal (erst gemeldet_am setzen, dann senden). Ruft geplant_faellig
@@ -11359,6 +11426,7 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       await aeFreigabeMelden().catch((e) => console.error("aenderung freigabe", String(e))); // KC-CLUB-AE-FREIGABE-PUSH (2.88.0)
       await waechterMeldenLauf().catch((e) => console.error("waechter melden", String(e))); // 2.726.0 KC-CLUB-WAECHTER-MELDEN (alle 15 Min.)
       if (stuendlich) await wochenberichtLauf().catch((e) => console.error("wochenbericht", String(e))); // KC-CLUB-WOCHENBERICHT (2.23.81)
+      if (stuendlich) await dtOffenErinnernLauf().catch((e) => console.error("dienst tausch erinnern", String(e))); // 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL
       if (stuendlich) await dbWarnungLauf().catch((e) => console.error("db warnung", String(e))); // KC-CLUB-DB-AUFRAEUMEN (2.24.7)
       if (stuendlich) await ablagekorbAufraeumen().catch((e) => console.error("ablagekorb aufraeumen", String(e))); // 2.511.0 KC-CLUB-ABLAGEKORB
       if (stuendlich) await schulungNachfrageErinnern().catch((e) => console.error("schulung nachfrage", String(e))); // KC-CLUB-SCHULUNG-NACHFRAGE (2.35.0)
@@ -16380,12 +16448,21 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (w.fehler) throw new Fehler(w.fehler, 409);
         const a = dtAus(r), set: Record<string, unknown> = { status: w.nach, geaendert_am: jetzt() };
         let an = r.an_person as string | null;
+        // 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL: „Nur einen Teil“ – p.teil = { von, bis } (ISO), Regeln in dienst-tausch.js; der Rest wird ein neues Angebot
+        let teil: ReturnType<typeof dtTeilen> | null = null;
+        if (aktion === "uebernehmen" && p.teil) {
+          const ft = dtTeilPruefen(a, Date.parse(String(p.teil?.von || "")), Date.parse(String(p.teil?.bis || "")));
+          if (ft) throw new Fehler(ft, 409);
+          teil = dtTeilen(a, Date.parse(String(p.teil.von)), Date.parse(String(p.teil.bis)), r.pause_min);
+        }
         if (aktion === "uebernehmen") {
           an = planer && p.fuer ? String(p.fuer) : ich.person_id; // Planer kann jemanden eintragen (z. B. nach Anruf)
           if (an !== ich.person_id && !(await aktiveMitglieder()).some((m) => m.person_id === an)) throw new Fehler("Mitglied nicht gefunden.", 404);
-          const f = dtUebernehmenPruefen(a, an, (await dtMeineDienste(an)).filter((d) => d.ref !== r.dienst_ref), t);
+          const f = dtUebernehmenPruefen(teil ? { ...a, startMs: teil.teil!.startMs, endeMs: teil.teil!.endeMs } : a, an, (await dtMeineDienste(an)).filter((d) => d.ref !== r.dienst_ref), t);
           if (f) throw new Fehler(an === ich.person_id ? f : f.replace("Du hast", "Diese Person hat").replace("dein eigener", "ihr eigener"), 409);
           Object.assign(set, { an_person: an, an_am: jetzt() });
+          if (teil) Object.assign(set, { start_zeit: new Date(teil.teil!.startMs).toISOString(), ende_zeit: new Date(teil.teil!.endeMs).toISOString(), pause_min: teil.teil!.pause,
+            teil: true, teil_von: r.teil_von ?? r.id });
         } else if (aktion === "zuruecktreten") Object.assign(set, { an_person: null, an_am: null });
         else if (aktion === "bestaetigen" || aktion === "ablehnen") Object.assign(set, { entschieden_von: ich.person_id, entschieden_am: jetzt(), grund: txt(p.grund, DT.grundMax) || null });
         if (aktion === "bestaetigen" && a.startMs <= t - 12 * 3600000) throw new Fehler("Der Dienst ist schon vorbei.", 409);
@@ -16393,9 +16470,24 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const { data: neu, error } = await db.from("kc_club_dienst_tausch").update(set).eq("id", r.id).eq("status", r.status).select("id");
         if (error) throw new Fehler("Das hat nicht geklappt – bitte nochmal.", 503);
         if (!neu?.length) throw new Fehler("Jemand anderes war schneller – die Liste wird neu geladen.", 409);
+        let reste: any[] = [];
+        if (teil) { // Reste als neue offene Angebote; klappt das nicht, Teil zurückdrehen (nie ein halber Stand)
+          const zeilen = teil.reste.map((x) => ({ org_id: ORG, event_id: r.event_id, dienst_ref: r.dienst_ref, work_date: r.work_date, start_zeit: new Date(x.startMs).toISOString(),
+            ende_zeit: new Date(x.endeMs).toISOString(), pause_min: x.pause, bereich: r.bereich, zone: r.zone, von_person: r.von_person, nachricht: r.nachricht, probe: r.probe,
+            teil: true, teil_von: r.teil_von ?? r.id }));
+          const { data: rn, error: re } = await db.from("kc_club_dienst_tausch").insert(zeilen).select("*");
+          if (re) {
+            await db.from("kc_club_dienst_tausch").update({ status: r.status, an_person: r.an_person ?? null, an_am: r.an_am ?? null, start_zeit: r.start_zeit, ende_zeit: r.ende_zeit,
+              pause_min: r.pause_min, teil: !!r.teil, teil_von: r.teil_von ?? null, geaendert_am: jetzt() }).eq("id", r.id).eq("status", w.nach);
+            throw new Fehler("Der Rest des Dienstes konnte nicht angelegt werden – bitte nochmal.", 503);
+          }
+          reste = rn ?? [];
+        }
         if (/^[a-z_]{1,18}$/.test(aktion)) await spurServer(ich.person_id, "tat_tausch_" + aktion, r.work_date ? "d" + r.work_date : undefined); // KC-CLUB-SPUR-DIENST
-        await protokoll(ich.person_id, "dienst_tausch", { id: r.id, aktion, von: r.status, nach: w.nach, an, probe: r.probe });
-        await dtMelden(r, aktion, an, (set.grund as string | null) ?? null, ich.person_id, t); // 4.5.0 KC-CLUB-DIENST-TAUSCH-MELDEN: gemeinsam mit DP3
+        await protokoll(ich.person_id, "dienst_tausch", { id: r.id, aktion, von: r.status, nach: w.nach, an, probe: r.probe, ...(teil ? { teil: true, reste: reste.map((x: any) => x.id) } : {}) });
+        const rJetzt = teil ? { ...r, start_zeit: set.start_zeit, ende_zeit: set.ende_zeit, pause_min: set.pause_min, teil: true } : r;
+        if (reste.length) await dtRestMelden(rJetzt, reste, an!, ich.person_id); // 4.7.0 „Rest sucht Ersatz“ an alle
+        await dtMelden(rJetzt, aktion, an, (set.grund as string | null) ?? null, ich.person_id, t); // 4.5.0 KC-CLUB-DIENST-TAUSCH-MELDEN: gemeinsam mit DP3
         await dtSignal(!!r.probe, ich.person_id); // KC-CLUB-RT-DIENST
         return json({ ok: true, status: w.nach, lage: await dtLage(ich) });
       }
