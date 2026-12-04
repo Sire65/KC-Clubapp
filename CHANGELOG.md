@@ -1,5 +1,15 @@
 # Änderungen
 
+## 4.7.0 – 2026-12-04 – ✂️ Dienst-Tausch: nur einen Teil übernehmen (KC-CLUB-DIENST-TAUSCH-TEIL)
+Hansi 04.12.: „Christina kann nur einen Teil der Stunden übernehmen“ (Winny, Mi 09.12. 13–18 Uhr) – „die Änderung in der App soll gebaut und eingespielt werden“. Konzept: docs/KONZEPT_DIENST_TAUSCH_TEIL.md.
+- App: Gesuchte Dienste haben „✂️ Nur einen Teil“ – Von/Bis in Viertelstunden auswählen (mindestens 2 Std., nicht der ganze Dienst). Teil-Angebote zeigen „✂️ Teil“.
+- Server: teilt das Angebot – das gewählte Stück wird übernommen (wartet wie bisher auf den Planer), die Restzeit wird sofort ein neues Angebot „sucht noch Ersatz“ mit Mitteilung an alle. Klappt das Anlegen des Rests nicht, wird nichts geändert.
+- Restzeit darf kürzer als 2 Std. sein (wird dann nur ganz übernommen); die Pause liegt beim längsten Stück; ein Rest, den niemand nimmt, bleibt im Sollplan beim Abgeber.
+- Planer bekommen 24 Std. vor Beginn einen Hinweis, wenn ein Angebot noch offen ist („⚠️ Dienst noch nicht übernommen“, einmal je Angebot, stündlicher Lauf).
+- „Mein Dienst“, Dienstwunsch und Stunden rechnen Teil-Übernahmen ein: der Abgeber behält nur die Reststücke, der Übernehmer bekommt sein Stück (Kennung wie DP3 `<Dienst>-T<Tausch>`), nach dem Teilen in DP3 nichts doppelt.
+- Datenbank (Migration 20261204_kc_dp_dienst_tausch_teil.sql): Spalten teil, teil_von, erinnert_am; eindeutig je Stück (dienst_ref, von_person, start_zeit); DP3-Liste liefert teil/teil_von. Probelauf tools/db-test/121.
+- Tests: tests/dienst-tausch-teil.test.mjs (neu), tests/dw-tausch.test.mjs.
+
 ## 4.6.0 – 2026-12-04 – Bündel: 🗄️ Nachtsicherung wieder vollständig (KC-CLUB-TECHNIK-MESSWERTE, KC-DB-BACKUP-GROSSE-EINZELN) · 💶 Erstattung: falscher Tag zum Einsatz und Zeit ohne Einsatz (KC-CLUB-ERSTATTUNG-EINSATZ-DATUM, KC-CLUB-ERSTATTUNG-OHNE-EINSATZ) · App + Server 4.6.0 · DB-Migration
 Eingespielt auf Hansis Wort „jetzt einspielen und Bündel beachten“ (04.12., ~09:10) – beide fertigen 4.6.0-Stände zu EINER Version gebündelt.
 

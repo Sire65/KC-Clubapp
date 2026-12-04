@@ -1,0 +1,7 @@
+zwei_reste=erlaubt
+doppelt=abgewiesen
+liste=12:00:offen:true,13:00:uebernommen:true,15:00:offen:true
+teil_von=2
+alter_index=f
+neuer_index=t
+spalte_erinnert=t

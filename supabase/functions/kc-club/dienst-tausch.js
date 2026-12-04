@@ -4,7 +4,7 @@
 // bis dahin rechnet die Club-App bestätigte Übernahmen selbst ein (Mein Dienst, Dienst-Anmeldung).
 // Rein (ohne Datenbank/Netz) – tests/dienst-tausch.test.mjs.
 
-export const DT = { vorlaufStd: 2, nachrichtMax: 300, grundMax: 200, offenMax: 10 };
+export const DT = { vorlaufStd: 2, nachrichtMax: 300, grundMax: 200, offenMax: 10, teilMinStd: 2, rasterMin: 15 }; // 4.7.0: teilMinStd/rasterMin KC-CLUB-DIENST-TAUSCH-TEIL
 export const DT_STATUS = ["offen", "uebernommen", "bestaetigt", "abgelehnt", "zurueckgezogen"];
 const STD = 3600000;
 
@@ -63,6 +63,39 @@ export function dtPlanMitTausch(plan, tausch) {
     const x = m.get(`${d.ref}|${d.person}`);
     return x ? { ...d, person: x.an_person, getauscht: true, vorher: d.person } : d;
   });
+}
+
+// ---------- 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL (04.12.2026, Hansi „Christina kann nur einen Teil übernehmen“, Konzept docs/KONZEPT_DIENST_TAUSCH_TEIL.md) ----------
+// Ein Mitglied übernimmt nur einen Teil eines offenen Angebots: Viertelstunden, innerhalb des Angebots, mindestens DT.teilMinStd Std., nicht das Ganze
+// (dann normal „Ich übernehme“). Der Rest wird ein neues offenes Angebot (vorher und/oder nachher, höchstens zwei). Ein Rest darf kürzer als
+// DT.teilMinStd sein – er kann dann als Ganzes übernommen werden. Die Pause geht an das längste Stück (bei Gleichstand an das frühere).
+export function dtTeilPruefen(angebot, vonMs, bisMs) {
+  if (!angebot || !Number.isFinite(angebot.startMs) || !Number.isFinite(angebot.endeMs)) return "Angebot nicht gefunden.";
+  if (!Number.isFinite(vonMs) || !Number.isFinite(bisMs) || bisMs <= vonMs) return "Bitte Beginn und Ende wählen.";
+  const raster = DT.rasterMin * 60000;
+  if (vonMs % raster || bisMs % raster) return `Bitte in ${DT.rasterMin}-Minuten-Schritten wählen.`;
+  if (vonMs < angebot.startMs || bisMs > angebot.endeMs) return "Der Teil muss innerhalb des Dienstes liegen.";
+  if (vonMs === angebot.startMs && bisMs === angebot.endeMs) return "Das ist der ganze Dienst – bitte „Ich übernehme“ wählen.";
+  if (bisMs - vonMs < DT.teilMinStd * STD) return `Ein Teil muss mindestens ${DT.teilMinStd} Stunden lang sein.`;
+  return null;
+}
+export function dtTeilen(angebot, vonMs, bisMs, pause = 0) {
+  const stuecke = [
+    { art: "rest", startMs: angebot.startMs, endeMs: vonMs },
+    { art: "teil", startMs: vonMs, endeMs: bisMs },
+    { art: "rest", startMs: bisMs, endeMs: angebot.endeMs },
+  ].filter((x) => x.endeMs > x.startMs);
+  const lang = stuecke.reduce((m, x, i) => (x.endeMs - x.startMs > stuecke[m].endeMs - stuecke[m].startMs ? i : m), 0);
+  stuecke.forEach((x, i) => { x.pause = i === lang ? Math.max(0, Math.round(Number(pause) || 0)) : 0; });
+  return { teil: stuecke.find((x) => x.art === "teil"), reste: stuecke.filter((x) => x.art === "rest") };
+}
+// Mögliche Beginn-/Endzeiten für die Auswahl in der App (Viertelstunden, Teil ≥ teilMinStd, nicht das Ganze) – Auswahl statt Freitext
+export function dtTeilZeiten(angebot) {
+  const r = DT.rasterMin * 60000, min = DT.teilMinStd * STD, von = [], bis = [];
+  if (!angebot || !(angebot.endeMs - angebot.startMs > min)) return { von, bis };
+  for (let t = Math.ceil(angebot.startMs / r) * r; t + min <= angebot.endeMs; t += r) von.push(t);
+  for (let t = Math.ceil((angebot.startMs + min) / r) * r; t <= angebot.endeMs; t += r) bis.push(t);
+  return { von, bis };
 }
 
 // kurzer Text für Push/Liste: „Sa 06.12. 16:00–20:00 Uhr · Küche“

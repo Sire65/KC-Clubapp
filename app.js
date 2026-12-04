@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.6.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.7.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -22246,7 +22246,7 @@ async function dtOeffnen() {
 }
 function dtKarte(a, knoepfe) {
   const stand = a.status === "uebernommen" && a.anName ? `🙋 ${esc(a.anName)} übernimmt – wartet auf den Planer` : a.status === "bestaetigt" && a.anName ? `✅ bestätigt: jetzt ${esc(a.anName)}` : esc(DT_STATUS[a.status] || a.status);
-  return `<div class="karte dt-karte dt-${esc(a.status)}"><div><b>${esc(a.text)}</b>${a.probe ? ' <span class="ds-test">🧪 Probe</span>' : ""}</div>
+  return `<div class="karte dt-karte dt-${esc(a.status)}"><div><b>${esc(a.text)}</b>${a.probe ? ' <span class="ds-test">🧪 Probe</span>' : ""}${a.teil ? ' <span class="hinweis">✂️ Teil</span>' : ""}</div>
     <div class="hinweis">von ${esc(a.vonName || "?")} · ${stand}${a.vorbei ? " · vorbei" : ""}</div>
     ${a.nachricht ? `<div class="dt-nachricht">„${esc(a.nachricht)}“</div>` : ""}${a.grund ? `<div class="hinweis">Grund: ${esc(a.grund)}</div>` : ""}
     ${knoepfe ? `<div class="knoepfe">${knoepfe}</div>` : ""}</div>`;
@@ -22260,9 +22260,10 @@ function dtZeichnen() {
   const planer = l.planer ? A.filter((a) => a.status === "uebernommen" || (a.status === "offen" && !a.vorbei)) : [];
   const mgWahl = (a) => (MITGLIEDER || []).filter((m) => m.person_id !== a.von).map((m) => `<option value="${esc(m.person_id)}">${esc(m.name)}</option>`).join("");
   el.innerHTML = `<h3 style="margin-top:0">🔁 Dienst-Tausch-Börse${nurTest("dienst_tausch") ? ' <small class="ds-test">🔒 Test – nur für dich</small>' : ""}</h3>
-    <p class="hinweis" style="margin-top:0">Du kannst einen Dienst nicht? Biete ihn an – alle bekommen Bescheid. Wer übernimmt, tippt „🙋 Ich übernehme“; der Planer bestätigt. Erst dann ist der Dienst übergeben.</p>
+    <p class="hinweis" style="margin-top:0">Du kannst einen Dienst nicht? Biete ihn an – alle bekommen Bescheid. Wer übernimmt, tippt „🙋 Ich übernehme“ – oder „✂️ Nur einen Teil“, wenn er nur einen Teil der Zeit kann (der Rest wird wieder angeboten). Der Planer bestätigt. Erst dann ist der Dienst übergeben.</p>
     <h4>🙋 Gesucht – kannst du übernehmen?</h4>
-    ${gesucht.map((a) => dtKarte(a, a.kannUebernehmen ? k(a.id, "uebernehmen", "🙋 Ich übernehme", true) : '<span class="hinweis">Du hast zu dieser Zeit schon Dienst.</span>')).join("") || '<p class="hinweis">Gerade sucht niemand Ersatz.</p>'}
+    ${gesucht.map((a) => dtKarte(a, (a.kannUebernehmen ? k(a.id, "uebernehmen", "🙋 Ich übernehme", true) : '<span class="hinweis">Du hast zu dieser Zeit schon Dienst.</span>')
+      + (a.teilVon?.length ? `<button class="knopf klein" onclick="dtTeilWaehlen(${jsArg(a.id)})">✂️ Nur einen Teil</button>` : ""))).join("") || '<p class="hinweis">Gerade sucht niemand Ersatz.</p>'}
     ${planer.length ? `<h4>🗂️ Für den Planer</h4>${planer.map((a) => dtKarte(a, a.status === "uebernommen"
       ? k(a.id, "bestaetigen", "✅ Bestätigen", true) + k(a.id, "ablehnen", "✖ Ablehnen")
       : `<select id="dtFuer-${esc(a.id)}"><option value="">– jemanden eintragen –</option>${mgWahl(a)}</select>${k(a.id, "eintragen", "🙋 Eintragen")}${k(a.id, "ablehnen", "✖ Ablehnen")}`)).join("")}` : ""}
@@ -22294,6 +22295,26 @@ async function dtAktion(id, aktion) {
   else if (aktion === "zuruecktreten" && !(await frage(`↩️ Doch nicht übernehmen?\n${a.text}\n\n${a.vonName} bekommt Bescheid, der Dienst ist wieder offen.`, { ja: "↩️ Doch nicht" }))) return;
   try { const r = await api("dienst_tausch_aktion", p); DTL = r.lage; dtZeichnen(); melde({ uebernommen: "🙋 Eingetragen – der Planer bestätigt noch", bestaetigt: "✅ Tausch bestätigt", abgelehnt: "✖ Abgelehnt", zurueckgezogen: "↩️ Zurückgezogen", offen: "↩️ Der Dienst ist wieder offen" }[r.status] || "✅ Erledigt"); }
   catch (e) { meldeFehler(e); if (/schneller|nicht mehr/.test(String(e?.message))) dtOeffnen(); }
+}
+// 4.7.0 KC-CLUB-DIENST-TAUSCH-TEIL (Hansi 04.12.2026 „Christina kann nur einen Teil übernehmen“): Von–Bis wählen (Viertelstunden, mind. 2 Std. –
+// die möglichen Zeiten liefert der Server, Auswahl statt Freitext). Der Rest des Dienstes wird automatisch wieder angeboten.
+const dtUhrText = (iso) => new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+function dtTeilWaehlen(id) {
+  const a = (DTL?.angebote || []).find((x) => x.id === id); if (!a?.teilVon?.length) return;
+  const opt = (l) => l.map((x) => `<option value="${esc(x)}">${esc(dtUhrText(x))}</option>`).join("");
+  const f = dlgOeffnen(`<h3 class="dlg-kopf">✂️ Nur einen Teil übernehmen</h3><p class="dlg-text">${esc(a.text)} (von ${esc(a.vonName || "?")})<br>Wähle, wann du kannst – mindestens 2 Stunden. Den Rest bieten wir automatisch wieder allen an.</p>
+    <label class="feld">von <select id="dtTeilVon">${opt(a.teilVon)}</select></label><label class="feld">bis <select id="dtTeilBis">${opt(a.teilBis)}</select></label>
+    <p class="hinweis" id="dtTeilInfo"></p><div class="dlg-knoepfe"><button class="knopf haupt" id="dtTeilOk">🙋 Diesen Teil übernehmen</button><button class="knopf" id="dtTeilAb">Abbrechen</button></div>`, () => f.remove());
+  const von = $("dtTeilVon"), bis = $("dtTeilBis"), info = $("dtTeilInfo"), ok = $("dtTeilOk");
+  bis.value = a.teilBis[a.teilBis.length - 1];
+  const pruefen = () => { const d = (Date.parse(bis.value) - Date.parse(von.value)) / 3600000, ganz = Date.parse(von.value) === Date.parse(a.start) && Date.parse(bis.value) === Date.parse(a.ende);
+    const fehler = !(d >= 2) ? "Bitte mindestens 2 Stunden wählen." : ganz ? "Das ist der ganze Dienst – dafür „🙋 Ich übernehme“ tippen." : "";
+    info.textContent = fehler || `Du übernimmst ${dtUhrText(von.value)}–${dtUhrText(bis.value)} Uhr (${String(d).replace(".", ",")} Std.). Der Planer bestätigt noch.`; ok.disabled = !!fehler; };
+  von.onchange = bis.onchange = pruefen; pruefen();
+  $("dtTeilAb").onclick = () => f.remove();
+  ok.onclick = async () => { ok.disabled = true;
+    try { const r = await api("dienst_tausch_aktion", { id, aktion: "uebernehmen", teil: { von: von.value, bis: bis.value } }); f.remove(); DTL = r.lage; dtZeichnen(); melde("🙋 Teil eingetragen – der Planer bestätigt noch, der Rest wird wieder angeboten"); }
+    catch (e) { ok.disabled = false; meldeFehler(e); if (/schneller|nicht mehr/.test(String(e?.message))) { f.remove(); dtOeffnen(); } } };
 }
 async function dtProbe() {
   const datum = $("dtPTag")?.value, start = $("dtPVon")?.value, ende = $("dtPBis")?.value;

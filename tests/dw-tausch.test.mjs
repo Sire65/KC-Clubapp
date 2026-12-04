@@ -3,13 +3,14 @@
 // Aufruf: node tests/dw-tausch.test.mjs (offline)
 import fs from "node:fs";
 import assert from "node:assert/strict";
+import { stripTypeScriptTypes } from "node:module";
 const lies = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const server = lies("supabase/functions/kc-club/index.ts");
 const teil = (a, b) => server.slice(server.indexOf(a), server.indexOf(b));
 
 // Rechnung im Sandkasten: dtPlanZeilen + dwSchichtenMitTausch (Typen weg, dtUhr fest auf Berlin)
-const code = (teil("function dtPlanZeilen(", "const dtPlaner =") + teil("function dwSchichtenMitTausch(", "// eigene kommende Dienste"))
-  .replace(/\?: string|: any\[\]|: any|: string/g, "");
+// 4.7.0: Hilfen für Teil-Übergaben stehen vor dtPlanZeilen; Typen entfernt Node selbst (stripTypeScriptTypes)
+const code = stripTypeScriptTypes(teil("const dtMin = ", "const dtPlaner =") + teil("function dwSchichtenMitTausch(", "// eigene kommende Dienste"));
 const dtUhr = (iso) => new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 const { dwSchichtenMitTausch } = new Function("dtUhr", code + "; return { dwSchichtenMitTausch };")(dtUhr);
 
