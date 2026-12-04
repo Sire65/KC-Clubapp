@@ -1,5 +1,12 @@
 # Änderungen
 
+## 4.6.0 – 2026-12-04 – 🗄️ Nachtsicherung wieder vollständig: Technik-Messwerte in eigener Tabelle (KC-CLUB-TECHNIK-MESSWERTE, KC-DB-BACKUP-GROSSE-EINZELN) · App + Server 4.6.0
+Fund Tagesprüfung 04.12.: Die Nachtsicherung war unvollständig (323/327) – die großen Tabellen passten nicht mehr in den Sicherungs-Dienst (WORKER_RESOURCE_LIMIT). Freigabe Hansi „ja umsetzen“ / „eigene Tabelle umsetzen“.
+- Datenbank: Das Nachholen schickt große Tabellen einzeln an den Sicherungs-Dienst (Migration 20261204_kc_db_backup_grosse_einzeln.sql).
+- Datenbank: Neue Tabelle kc_club_technik_messwerte für „egress_messung“ und „waechter_stand“ (keine Personen, keine Inhalte), 60 Tage; die vorhandenen Zeilen wurden verschoben, nichts gelöscht. Das Protokoll schrumpft von 20 auf rund 7 MB.
+- Server: schreibt und liest diese Messwerte in der neuen Tabelle; der Wartungslauf räumt sie nach 60 Tagen auf.
+- Tests: tests/app-vertrag.test.mjs, tests/egress-messung.test.mjs.
+
 ## 4.5.0 – 2026-12-04 – 🔁 Dienst-Tausch auch im Dienstwunsch und im Dienstplan (KC-CLUB-DW-TAUSCH, KC-CLUB-DIENST-TAUSCH-DP) · 🟢 Online-Ansage nur bei sichtbarer App (KC-CLUB-ONLINE-PUSH-SICHTBAR) · App + Server 4.5.0 · DB-Migration
 Hansi 04.12.: „prüfe, ob das wirklich gebaut ist, auch in Zusammenarbeit mit dp2“ → zwei Lücken gefunden, „beide Lücken beheben“.
 - 🔁 „Mein Dienstplan“ im Dienstwunsch (DP2-Twinkey) rechnet bestätigte Tausche jetzt ein wie „Mein Dienst“ (KC-CLUB-DP2-EIN-STAND): abgegebene Dienste weg, übernommene dazu – nur Übergaben dieser Veranstaltung (Server `dienstwunsch_laden`, `dwSchichtenMitTausch`).
@@ -23,7 +30,7 @@ Fund 03.12.: Alarm-Mail „Programmfehler KC-F-001“ bei einem Mitglied (Mac/Sa
 - Server: dieser genaue Text ist im Fehlerprotokoll nur noch „Info“ und löst keine Alarm-Mail mehr aus (auch von älteren App-Ständen).
 - App: hilft das Neuladen nicht, meldet sie „… – Neuladen hat nicht geholfen“ – das bleibt schwer und löst weiter Alarm aus.
 - Test: tests/app-vertrag.test.mjs (Block 228).
-- Rückweg: App + Server 4.3.0.
+- Rückweg: App + Server 4.6.0.
 
 ## 4.3.0 – 2026-12-03 – 🧚 60 neue Fee-Sprüche · 🥠 60 neue Glückskeks-Sprüche · keine Wiederholungen (KC-CLUB-SPRUCH-OHNE-WDH) · 📖 Roman: „Wer spielt mit?“ (KC-CLUB-MAGAZIN-ROMAN-FIGUREN) · 🔑 Abgemeldetes Gerät wird erkannt (KC-CLUB-GERAET-ABGEMELDET-ALT) · App 4.3.0 · DB-Migration · 📊 Interne Preisliste groß
 Hansi 03.12.: „Mache noch weitere aufmunternde und motivierende Sprüche für die Fee und weitere typische für die Glückskekse. Damit man keine Wiederholungen bekommt.“

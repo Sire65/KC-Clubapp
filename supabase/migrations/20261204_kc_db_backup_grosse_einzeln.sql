@@ -132,3 +132,7 @@ begin
   return jsonb_build_object('status', case when jsonb_array_length(v_ergebnis) = 0 then 'nichts_zu_tun' else 'nachgeholt' end, 'saetze', v_ergebnis);
 end
 $function$;
+
+-- nur Datenbank-Zeitplan und Server dürfen nachholen (wie bisher, ausdrücklich)
+revoke all on function public.kc_db_backup_nachholen() from public, anon, authenticated;
+grant execute on function public.kc_db_backup_nachholen() to service_role;

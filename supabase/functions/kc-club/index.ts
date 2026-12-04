@@ -105,7 +105,7 @@ const dbFetch: typeof fetch = (input, init) => {
 // KC-CLUB-EGRESS-MESSUNG (2.869.0, Supabase-Warnung 05.11.2026 „Egress überschritten, Schonfrist bis 16.11.“, Freigabe Hansi „bau die Messung für 12 Uhr ein“):
 // Jede Server-Instanz zählt im Speicher, wie viele Bytes die Datenbank-Schnittstelle (PostgREST) je Ziel (Tabelle/Funktion, Methode) und je App-Aktion
 // zurückgibt und wie groß die Antworten an die Apps sind. Alle EGRESS_MS eine Zeile „egress_messung“ ins Protokoll – nur Namen und Zahlen, nie Inhalte oder Personen.
-// Auswertung: SQL auf kc_club_protokoll (aktion = 'egress_messung'), Feld db/aktion/antwort = { name: [Anzahl, Bytes, Bytes laut Content-Length] }.
+// Auswertung: SQL auf kc_club_technik_messwerte (aktion = 'egress_messung', seit 4.6.0 – vorher kc_club_protokoll), Feld db/aktion/antwort = { name: [Anzahl, Bytes, Bytes laut Content-Length] }.
 // 2.887.0: Messung 07./08.11. – App-Instanzen leben meist nur 20–75 s, darum kam alle 3 Min. kaum eine Zeile an (2 Tage: 1 Zeile von App-Aufrufen).
 // Jetzt alle 30 s; befristet bis EGRESS_BIS (danach misst der Server nicht mehr – Protokoll bleibt klein).
 // KC-CLUB-SCHLAFMODUS (20.11.2026, Wunsch Hansi): bis 05.12.2026 verlängert – Vorher/Nachher-Vergleich (vergessene offene Geräte schlafen jetzt ein).
@@ -135,7 +135,7 @@ function egressMelden(sofort = false) {
   if (!sofort && Date.now() - EGRESS.ab < EGRESS_MS) return;
   const details = { sek: Math.round((Date.now() - EGRESS.ab) / 1000), db: egressTop(EGRESS.db), aktion: egressTop(EGRESS.aktion), antwort: egressTop(EGRESS.antwort), version: SERVER_VERSION };
   EGRESS.ab = Date.now(); EGRESS.db = new Map(); EGRESS.aktion = new Map(); EGRESS.antwort = new Map();
-  nebenbei(protokoll(null, "egress_messung", details).catch((e) => console.error("egress_messung", String(e))));
+  nebenbei(messwert("egress_messung", details).catch((e) => console.error("egress_messung", String(e)))); // 4.6.0 KC-CLUB-TECHNIK-MESSWERTE
 }
 try { addEventListener("beforeunload", () => egressMelden(true)); } catch {} // Instanz wird beendet → Rest noch melden (wenn die Laufzeit es zulässt)
 const dbFetchNetz: typeof fetch = (input, init) => {
@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.5.0";
+const SERVER_VERSION = "4.6.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -768,6 +768,13 @@ function startTage(liste: any[] | null): any[] {
 }
 async function protokoll(person: string | null, aktion: string, details: Record<string, unknown> = {}) {
   await db.from("kc_club_protokoll").insert({ person_id: person, aktion, details });
+}
+// 4.6.0 KC-CLUB-TECHNIK-MESSWERTE (Freigabe Hansi 04.12.2026): Technik-Messwerte ohne Personen und Inhalte (Datenverkehr, Wächter-Stand) stehen in einer
+// eigenen Tabelle – das Protokoll war mit ihnen 20 MB groß und passte nicht mehr in die Nachtsicherung (kc-db-backup-worker, WORKER_RESOURCE_LIMIT).
+const MESSWERT_TAGE = 60;
+async function messwert(aktion: "egress_messung" | "waechter_stand", details: Record<string, unknown> = {}) {
+  const { error } = await db.from("kc_club_technik_messwerte").insert({ aktion, details });
+  if (error) throw new Error(error.message);
 }
 // KC-CLUB-PROTOKOLL-BREMSE (2.122.0, Gesamtprüfung 4): Meldungen ohne Inhalt (Spur, Start, Diagnose, Sprache) höchstens n je Person und Stunde –
 // sonst könnte jemand das Protokoll fluten, und der Protokoll-Wächter würde dafür die normalen Einträge der anderen wegräumen. Muster mit % = Anfang.
@@ -6086,6 +6093,7 @@ async function protokollWaechter() {
   { const { count } = await db.from("kc_club_protokoll").delete({ count: "exact" }).in("aktion", PROT_LAERM).lt("zeit", tag(PROT_LAERM_TAGE)); laerm += count ?? 0; }
   for (const m of PROT_LAERM_PRAEFIX) { const { count } = await db.from("kc_club_protokoll").delete({ count: "exact" }).like("aktion", m).lt("zeit", tag(PROT_LAERM_TAGE)); laerm += count ?? 0; }
   { const { count } = await protNichtWichtig(db.from("kc_club_protokoll").delete({ count: "exact" }).lt("zeit", tag(PROT_ALT_TAGE))); alt = count ?? 0; }
+  { const { count } = await db.from("kc_club_technik_messwerte").delete({ count: "exact" }).lt("zeit", tag(MESSWERT_TAGE)); laerm += count ?? 0; } // 4.6.0 KC-CLUB-TECHNIK-MESSWERTE
   const { count: n } = await db.from("kc_club_protokoll").select("id", { count: "exact", head: true });
   if ((n ?? 0) > PROT_MAX_ZEILEN) {
     // Grenze: Zeitpunkt, ab dem die jüngsten PROT_ZIEL_ZEILEN Einträge beginnen – alles Nicht-Wichtige davor geht
@@ -9852,7 +9860,7 @@ async function waechterLage(): Promise<any> {
 // Grau (unbekannt, z. B. GitHub antwortet nicht) meldet nichts – sonst gäbe es bei jedem GitHub-Schluckauf Alarm.
 async function waechterMeldenLauf() {
   const d = await waechterLage(), bew = d.bewertung as Record<string, [string, string, string]>;
-  const { data: alt0 } = await db.from("kc_club_protokoll").select("details").eq("aktion", "waechter_stand").order("zeit", { ascending: false }).limit(1);
+  const { data: alt0 } = await db.from("kc_club_technik_messwerte").select("details").eq("aktion", "waechter_stand").order("zeit", { ascending: false }).limit(1); // 4.6.0
   const alt: Record<string, { f: string; seit: string; gemeldet: string | null; gf?: string | null }> = (alt0?.[0]?.details as any)?.stand ?? {};
   const jetztIso = new Date().toISOString(), neu: typeof alt = {}, melden: string[] = [], wieder: string[] = [];
   const rang = (f?: string | null) => (f === "rot" ? 2 : f === "gelb" ? 1 : 0);
@@ -9875,13 +9883,13 @@ async function waechterMeldenLauf() {
     await routerSenden("club_fehler", an, { titel, kurz: zeilen.join(" · ").slice(0, 180), betreff: `Köcheclub-App – ${titel.replace(/^\S+ /, "")}`,
       text: `Die Wächter melden:\n\n${zeilen.join("\n")}\n\nEinzelheiten: Admin → 🛡️ Wächter\n${APP_URL}`, url: APP_URL }, `club-waechter:${jetztIso.slice(0, 16)}`);
   }
-  if (geaendert || melden.length || wieder.length) await protokoll(null, "waechter_stand", { stand: neu, gemeldet: melden.length, entwarnt: wieder.length });
+  if (geaendert || melden.length || wieder.length) await messwert("waechter_stand", { stand: neu, gemeldet: melden.length, entwarnt: wieder.length }); // 4.6.0
   return { gemeldet: melden.length, entwarnt: wieder.length };
 }
 // Wochenbericht: Zustand jedes Wächters jetzt + wie oft er sich in der Woche gemeldet hat
 async function waechterWochenAbschnitt(): Promise<{ zeilen: [string, string][]; probleme: number }> {
   const d = await waechterLage(), bew = d.bewertung as Record<string, [string, string, string]>;
-  const { data: st } = await db.from("kc_club_protokoll").select("details").eq("aktion", "waechter_stand").gte("zeit", new Date(Date.now() - 7 * 86400000).toISOString()).limit(700);
+  const { data: st } = await db.from("kc_club_technik_messwerte").select("details").eq("aktion", "waechter_stand").gte("zeit", new Date(Date.now() - 7 * 86400000).toISOString()).limit(700); // 4.6.0
   const gemeldet = new Map<string, Set<string>>(); // je Wächter: verschiedene Meldezeitpunkte der Woche = wie oft er sich gemeldet hat
   for (const x of st ?? []) for (const [id, v] of Object.entries(((x as any).details?.stand ?? {}) as Record<string, any>)) if (v?.gemeldet && Date.parse(v.gemeldet) > Date.now() - 7 * 86400000) (gemeldet.get(id) ?? gemeldet.set(id, new Set()).get(id)!).add(v.gemeldet);
   const zeichen = { gruen: "✅", gelb: "🟡", rot: "🔴", grau: "❔" } as Record<string, string>;
