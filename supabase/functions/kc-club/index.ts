@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.4.0";
+const SERVER_VERSION = "4.5.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6551,16 +6551,25 @@ async function dtUebergaben(tage: string[] | { ab: string }, person?: string): P
 }
 const dtUhr = (iso: string) => new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 // Planzeilen (kc_dp_plan_published-Form mit person_id) + Übergaben: abgegebene Dienste weg, übernommene dazu (getauscht: true)
+// 4.5.0 KC-CLUB-DIENST-TAUSCH-DP: Hat DP3 die Übergabe schon in den Plan geschrieben (Schicht steht bei an_person), kommt sie nicht ein zweites Mal dazu.
 function dtPlanZeilen(plan: any[], ueb: any[], person?: string) {
   const weg = new Set(ueb.map((u) => `${u.dienst_ref}|${u.von_person}`));
   const rest = plan.filter((r) => !weg.has(`${r.source_shift_id}|${r.person_id ?? person}`));
-  const dazu = ueb.filter((u) => u.an_person && (!person || u.an_person === person)).map((u) => ({ person_id: u.an_person, source_shift_id: u.dienst_ref, event_id: u.event_id,
+  const schon = new Set(rest.map((r) => `${r.source_shift_id}|${r.person_id ?? person}`));
+  const dazu = ueb.filter((u) => u.an_person && (!person || u.an_person === person) && !schon.has(`${u.dienst_ref}|${u.an_person}`)).map((u) => ({ person_id: u.an_person, source_shift_id: u.dienst_ref, event_id: u.event_id,
     work_date: u.work_date, start_time: dtUhr(u.start_zeit), end_time: dtUhr(u.ende_zeit), break_minutes: u.pause_min || 0, area: u.bereich, zone: u.zone, getauscht: true }));
   return [...rest, ...dazu];
 }
 const dtPlaner = (ich: Ich) => ich.admin || ich.aemter.some((a) => /dienstplan|planer/i.test(a));
 const dtDarf = async (ich: Ich) => ich.admin || (await freigaben()).dienst_tausch === "alle";
 const dtAus = (r: any) => ({ ...r, ref: r.dienst_ref, startMs: Date.parse(r.start_zeit), endeMs: Date.parse(r.ende_zeit) });
+// KC-CLUB-DW-TAUSCH (4.5.0): eigener Sollplan für den DP2-Twinkey (Dienstwunsch) mit bestätigten Tauschen – dieselbe Rechnung wie „Mein Dienst“.
+// Übernommene Dienste bekommen published_at des Plans (DP2 liest planVersions[0].publishedAt), sortiert nach Tag und Beginn.
+function dwSchichtenMitTausch(plan: any[], ueb: any[], person: string) {
+  const stand = plan.map((r) => r.published_at).filter(Boolean).sort().pop() ?? null;
+  return dtPlanZeilen(plan, ueb, person).map((r: any) => ({ ...r, published_at: r.published_at ?? stand }))
+    .sort((a: any, b: any) => String(a.work_date).localeCompare(String(b.work_date)) || String(a.start_time).localeCompare(String(b.start_time)));
+}
 // eigene kommende Dienste (Plan + Übergaben) – zum Anbieten und für die Überschneidungs-Prüfung beim Übernehmen
 async function dtMeineDienste(person: string) {
   const heute = berlinTag(new Date(Date.now() - 86400000));
@@ -16550,7 +16559,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       }
 
       case "dienstwunsch_laden": {
-        const [{ data: phase }, { data: tage }, { data: meine }, { data: geteilt }, { data: freigaben }, { data: schichten }, { data: verz }] = await Promise.all([
+        const [{ data: phase }, { data: tage }, { data: meine }, { data: geteilt }, { data: freigaben }, { data: schichtenRoh }, { data: verz }, tausch] = await Promise.all([
           db.from("kc_dp_wish_phase_settings").select("status,close_at,deadline_date").eq("org_id", ORG).eq("project_id", DW.projekt).maybeSingle(),
           db.from("kc_dp_days_published").select("work_date,day_type,day_start,day_end,core_start,core_end,pre_open_minutes,demand,program,label,published_at")
             .eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("status", "published").order("work_date"),
@@ -16561,7 +16570,11 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           db.from("kc_dp_plan_published").select("source_shift_id,work_date,start_time,end_time,break_minutes,zone,area,published_at")
             .eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("person_id", ich.person_id).eq("status", "published"),
           db.from("kc_core_operational_directory").select("person_id,display_name,active").eq("org_id", ORG).eq("person_id", ich.person_id).maybeSingle(),
+          dtDarf(ich).then((ok) => (ok ? dtUebergaben({ ab: "2000-01-01" }, ich.person_id) : [])).catch(() => []),
         ]);
+        // KC-CLUB-DW-TAUSCH (4.5.0, 04.12.2026, Fund Hansi „prüfe, ob das wirklich gebaut ist, auch mit DP2“): „Mein Dienstplan“ im Twinkey zeigt
+        // bestätigte Tausche wie „Mein Dienst“ (KC-CLUB-DP2-EIN-STAND) – abgegebene Dienste weg, übernommene dazu; nur Übergaben dieser Veranstaltung.
+        const schichten = dwSchichtenMitTausch(schichtenRoh ?? [], tausch.filter((u: any) => !u.event_id || u.event_id === DW.veranstaltung), ich.person_id);
         const { sondereinsaetze, stunden, mitglieder, zusagen, fahrgemeinschaften } = await sonderstundenLaden(ich.person_id); // KC-CLUB-SONDERSTUNDEN (KICC-F-100)
         // Freigaben „Kollegen dürfen meine Zeiten sehen/übernehmen“: DP2-Tabelle + was Mitglieder in der Club-App gewählt haben
         const kollegen = (geteilt ?? []).map((x: any) => ({ personId: x.person_id, entries: (x.entries ?? []).filter((e: any) => ["available", "if_needed", "preferred"].includes(e.wishType)) }));
