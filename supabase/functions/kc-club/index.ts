@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.8.0";
+const SERVER_VERSION = "4.9.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7243,7 +7243,7 @@ async function mcDarf(ich: Ich) {
 // des Mini-PCs (kc_stand_ereignis: dieselben Ereignisse wie der Live-Monitor im PC-Manager – Verkauf, Storno, Kommen/Gehen, Ausverkauft, Verbindung
 // verloren/wieder da, Kassenstart, Abschluss). Nur lesen, Kasse und Mini-PC bleiben unverändert. Freigabe je Person: kc_club_konfig „kassen_live“
 // {personen: [...]}; der Admin darf immer und schaltet frei – nur Clubleitung, Clubsprecher (auch Stellvertreter) und Kassenwart. Keine Migration.
-const KL = { schluessel: "kassen_live", aemter: /^(clubsprecher|stellv|kassenwart)/i, start: 150, max: 300, seite: 1000, seitenMax: 20 };
+const KL = { schluessel: "kassen_live", aemter: /^(clubsprecher|stellv|kassenwart)/i, start: 400, max: 300, seite: 1000, seitenMax: 20 };
 const klKannFrei = (r: { ist_vorstand?: boolean | null; aemter?: string[] | null } | null) => !!r && (!!r.ist_vorstand || (r.aemter || []).some((a) => KL.aemter.test(String(a))));
 async function klPersonen(): Promise<string[]> {
   const { data } = await konfigZeile(KL.schluessel); const l = (data?.wert as any)?.personen;
@@ -7254,13 +7254,20 @@ async function klDarf(ich: Ich) {
   if (ich.zugang !== "mitglied" || !klKannFrei({ ist_vorstand: ich.vorstand, aemter: ich.aemter })) return false;
   return (await klPersonen()).includes(ich.person_id);
 }
+// 4.9.0 KC-CLUB-KASSEN-LIVE-PFAND (Fund Hansi 04.12. abends: „Warum werden Pfandrückgaben als Storno bezeichnet?“): Art einer Buchung wie die Kasse sie
+// führt – type „reversal“ = Storno (Gegenbon), „refund“ = Reklamation, sonst negativer Betrag (isPayout) = Pfandrückgabe/Auszahlung, sonst Verkauf
+function klSorte(typ: unknown, auszahlung: unknown, betrag: number | null) {
+  const t = String(typ || "");
+  return t === "reversal" ? "storno" : t === "refund" ? "reklamation" : auszahlung === true || auszahlung === "true" || (betrag ?? 0) < 0 ? "pfand" : "verkauf";
+}
 // Ereignis für die App kürzen: nur, was der Live-Monitor zeigt (Betrag, Zahlart, Anzahl, Bediener, Bon) – keine Artikelliste, kein Gerät
 function klEreignis(e: any) {
   const p = e?.payload || {}, n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null), art = txt(e?.art, 40);
   const meldung = p.fehler || p.error || p.message;
   return { id: Number(e.id), art, kasse: txt(e.kasse || p.registerId, 40) || null, zeit: e.zeitpunkt || e.empfangen || null,
     betrag: n(p.due), methode: txt(p.method, 20) || null, anzahl: n(p.itemCount), bediener: txt(p.operator || p.personName, 60) || null, bon: txt(p.bon, 30) || null,
-    storno: art === "sale" && (!!p.isPayout || (n(p.due) ?? 0) < 0 || /storno/i.test(String(p.type || ""))),
+    sorte: art === "sale" ? klSorte(p.type, p.isPayout, n(p.due)) : null, typ: art === "sale" ? txt(p.type, 20) || null : null,
+    storno: art === "sale" && klSorte(p.type, p.isPayout, n(p.due)) === "storno", // für App 4.8.0
     ...(art === "staff" ? { kommen: p.kind === "in", grund: txt(p.shiftReason, 80) || null } : {}),
     ...(art === "sold_out_changed" ? { artikel: txt(p.articleName || p.articleId, 60) || null, aus: !!p.soldOut } : {}),
     ...(art === "abschluss_status" ? { status: txt(p.status, 40) || null } : {}),
@@ -7268,12 +7275,15 @@ function klEreignis(e: any) {
     ...(meldung ? { meldung: txt(typeof meldung === "string" ? meldung : JSON.stringify(meldung), 200) } : {}) };
 }
 // Tagessummen je Kasse – dieselbe Regel rechnet die App für neue Ereignisse weiter (teile/kassenlive.js klZaehlen)
-function klZaehlen(summe: Record<string, any>, e: { art: string; kasse: string | null; betrag: number | null; storno: boolean }) {
+function klZaehlen(summe: Record<string, any>, e: { art: string; kasse: string | null; betrag: number | null; sorte: string | null; zeit: string | null }) {
   const k = e.kasse || "?";
-  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, weg: 0 };
+  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 0, letzte: null };
   const s = summe[k];
-  if (e.art === "sale") { s.umsatz = Math.round((s.umsatz + (e.betrag ?? 0)) * 100) / 100; if (e.storno) s.storno++; else s.verkaeufe++; }
-  else if (e.art === "connection_lost") s.weg++;
+  if (e.art === "sale") {
+    if (e.sorte === "pfand") { s.pfand++; s.pfandSumme = Math.round((s.pfandSumme + (e.betrag ?? 0)) * 100) / 100; }
+    else { s.umsatz = Math.round((s.umsatz + (e.betrag ?? 0)) * 100) / 100; if (e.sorte === "storno" || e.sorte === "reklamation") s.storno++; else s.verkaeufe++; }
+    if (e.zeit && (!s.letzte || String(e.zeit) > String(s.letzte))) s.letzte = e.zeit;
+  } else if (e.art === "connection_lost") s.weg++;
   return summe;
 }
 async function nurWennFrei(id: string, ich: Ich, was: string) {
@@ -23666,12 +23676,12 @@ Köcheclub-App`,
         if (letzte.error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
         const summe: Record<string, any> = {};
         for (let i = 0; i < KL.seitenMax; i++) {
-          const { data, error } = await db.from("kc_stand_ereignis").select("id,art,kasse,due:payload->due,payout:payload->isPayout,typ:payload->>type,reg:payload->>registerId")
+          const { data, error } = await db.from("kc_stand_ereignis").select("id,art,kasse,zeitpunkt,due:payload->due,payout:payload->isPayout,typ:payload->>type,reg:payload->>registerId")
             .eq("stand_id", stand.id).gte("zeitpunkt", beginn).in("art", ["sale", "connection_lost"]).order("id").range(i * KL.seite, (i + 1) * KL.seite - 1);
           if (error) throw new Fehler("Tagessummen gerade nicht abrufbar.", 503);
           for (const z of data ?? []) {
             const betrag = typeof z.due === "number" && Number.isFinite(z.due) ? z.due : null;
-            klZaehlen(summe, { art: z.art, kasse: txt(z.kasse || z.reg, 40) || null, betrag, storno: z.art === "sale" && (!!z.payout || (betrag ?? 0) < 0 || /storno/i.test(String(z.typ || ""))) });
+            klZaehlen(summe, { art: z.art, kasse: txt(z.kasse || z.reg, 40) || null, betrag, sorte: z.art === "sale" ? klSorte(z.typ, z.payout, betrag) : null, zeit: z.zeitpunkt || null });
           }
           if ((data ?? []).length < KL.seite) break;
         }

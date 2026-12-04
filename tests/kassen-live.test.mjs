@@ -7,7 +7,7 @@ const server = lies("supabase/functions/kc-club/index.ts"), teil = lies("teile/k
 const fall = (n) => server.slice(server.indexOf(`case "${n}": {`), server.indexOf("      case ", server.indexOf(`case "${n}": {`) + 10));
 
 // Rechte: Admin immer; sonst nur Mitglied aus Clubleitung/Clubsprecher/Kassenwart UND einzeln freigeschaltet
-const klDarfCode = server.slice(server.indexOf("const KL = {"), server.indexOf("// Ereignis für die App kürzen"));
+const klDarfCode = server.slice(server.indexOf("const KL = {"), server.indexOf("// 4.9.0 KC-CLUB-KASSEN-LIVE-PFAND"));
 const { klDarf, klKannFrei } = new Function("konfigZeile", klDarfCode.replace(/: Promise<string\[\]>/g, "").replace(/\(ich: Ich\)/g, "(ich)")
   .replace(/\(r: \{[^)]*\} \| null\)/, "(r)").replace(/\(x: unknown\)/g, "(x)").replace(/as any/g, "").replace(/\(a\) => KL\.aemter/g, "(a) => KL.aemter")
   + "; return { klDarf, klKannFrei };")(async () => ({ data: { wert: { personen: ["P-KW"] } } }));
@@ -32,7 +32,7 @@ const ke = server.slice(server.indexOf("function klEreignis("), server.indexOf("
 assert.ok(!/items|geraet|userAgent/.test(ke), "keine Artikelliste, kein Gerät");
 
 // gleiche Zählregel in Server und App
-const zServer = server.slice(server.indexOf("function klZaehlen("), server.indexOf("async function nurWennFrei")).replace(/: Record<string, any>|: \{ art: string; kasse: string \| null; betrag: number \| null; storno: boolean \}/g, "");
+const zServer = server.slice(server.indexOf("function klZaehlen("), server.indexOf("async function nurWennFrei")).replace(/: Record<string, any>|: \{ art: string; kasse: string \| null; betrag: number \| null; sorte: string \| null; zeit: string \| null \}/g, "");
 const zApp = teil.slice(teil.indexOf("function klZaehlen("), teil.indexOf("// Auffällig ="));
 const norm = (x) => x.replace(/\s+/g, " ").trim();
 assert.equal(norm(zServer), norm(zApp), "klZaehlen gleich in Server und App");
@@ -40,13 +40,29 @@ assert.equal(norm(zServer), norm(zApp), "klZaehlen gleich in Server und App");
 // App-Logik mit Beispieldaten
 const esc = (s) => String(s);
 const { klZaehlen, klAmpel, klAuffaellig } = new Function("esc", teil.slice(0, teil.indexOf("function klZeileHtml")) + "; return { klZaehlen, klAmpel, klAuffaellig };")(esc);
+// 4.9.0 KC-CLUB-KASSEN-LIVE-PFAND: Art wie die Kasse sie führt (Fund 04.12.: 67 Pfandrückgaben standen als „Storno“ da)
+const klSorteCode = server.slice(server.indexOf("function klSorte("), server.indexOf("// Ereignis für die App kürzen")).replace(/: unknown|: number \| null/g, "");
+const klSorte = new Function(klSorteCode + "; return klSorte;")();
+assert.equal(klSorte("sale", true, -4), "pfand", "Pfandrückgabe (cash-button-payout) ist kein Storno");
+assert.equal(klSorte("sale", "true", -0.5), "pfand", "Pfand als Trinkgeld");
+assert.equal(klSorte("reversal", false, -7), "storno", "Gegenbon = Storno");
+assert.equal(klSorte("refund", false, -5.5), "reklamation");
+assert.equal(klSorte("sale", false, 7), "verkauf"); assert.equal(klSorte("personal", false, 3), "verkauf");
 const s = {};
-klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: 12.5, storno: false });
-klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -4, storno: true });
-klZaehlen(s, { art: "connection_lost", kasse: "KASSE-02", betrag: null, storno: false });
-assert.deepEqual(s, { "KASSE-01": { umsatz: 8.5, verkaeufe: 1, storno: 1, weg: 0 }, "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, weg: 1 } });
-assert.ok(klAuffaellig({ art: "sale", storno: true }) && klAuffaellig({ art: "connection_lost" }) && klAuffaellig({ art: "abschluss_status", status: "noch_nicht_gemacht" })
-  && klAuffaellig({ art: "etwas_neues" }) && klAuffaellig({ art: "sale", meldung: "x" }) && !klAuffaellig({ art: "sale", storno: false }), "Auffälligkeiten");
+klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: 12.5, sorte: "verkauf", zeit: "2026-12-04T16:10:00+00:00" });
+klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -7, sorte: "storno", zeit: "2026-12-04T16:12:00+00:00" });
+klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -4, sorte: "pfand", zeit: "2026-12-04T16:11:00+00:00" });
+klZaehlen(s, { art: "connection_lost", kasse: "KASSE-02", betrag: null, sorte: null, zeit: null });
+assert.deepEqual(s, { "KASSE-01": { umsatz: 5.5, verkaeufe: 1, storno: 1, pfand: 1, pfandSumme: -4, weg: 0, letzte: "2026-12-04T16:12:00+00:00" },
+  "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 1, letzte: null } }, "Pfand getrennt, nicht im Umsatz, letzte Buchung");
+assert.ok(!klAuffaellig({ art: "sale", sorte: "pfand" }), "Pfandrückgabe ist nicht auffällig");
+assert.ok(klAuffaellig({ art: "sale", sorte: "storno" }) && klAuffaellig({ art: "sale", sorte: "reklamation" }) && klAuffaellig({ art: "connection_lost" }) && klAuffaellig({ art: "abschluss_status", status: "noch_nicht_gemacht" })
+  && klAuffaellig({ art: "etwas_neues" }) && klAuffaellig({ art: "sale", meldung: "x" }) && !klAuffaellig({ art: "sale", sorte: "verkauf" }), "Auffälligkeiten");
+// Gerätenamen (Fund 04.12.: Stechuhr-Gerät „Kasse 1“ und Kasse „KASSE-01“ standen beide als „Kasse 1“ da)
+const { klKasseName } = new Function("esc", teil.slice(0, teil.indexOf("function klZeileHtml")) + "; return { klKasseName };")(esc);
+assert.equal(klKasseName("KASSE-01"), "Kasse 1"); assert.equal(klKasseName("KASSE-12"), "Kasse 12"); assert.equal(klKasseName("Kasse 1"), "Gerät „Kasse 1“");
+assert.ok(/"cash-button-payout": "bar ausgezahlt"/.test(teil) && /"cash-button-direct": "bar"/.test(teil), "Zahlwege lesbar");
+assert.ok(/return x\.verkaeufe \+ x\.storno \+ \(x\.pfand \|\| 0\) > 0/.test(teil), "Kacheln nur für Geräte mit Buchungen");
 const jetzt = new Date().toISOString(), alt = new Date(Date.now() - 3600000).toISOString();
 const gut = klAmpel({ stand: { zuletzt: jetzt, aktiv: { "KASSE-01": jetzt } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true }] }, {});
 assert.ok(gut.every(([, st]) => st === "ok"), "alles frisch → grün");

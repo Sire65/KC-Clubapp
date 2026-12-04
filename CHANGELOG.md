@@ -1,5 +1,18 @@
 # Änderungen
 
+## 4.9.0 – 2026-12-04 – 🧾 Kassen live: Pfand ist kein Storno, Geräte nicht verwechselt (KC-CLUB-KASSEN-LIVE-PFAND) · App + Server 4.9.0 · keine DB-Migration
+Fund Hansi 04.12. abends (Bildschirmfoto): „Warum werden Pfandrückgaben als Storno bezeichnet? Warum sind keine einzelnen Buchungen Kasse 1 zu sehen?“
+- Art einer Buchung jetzt wie die Kasse sie führt (`klSorte`): `reversal` = **Storno (Gegenbon)**, `refund` = **Reklamation**, negativer Betrag/Auszahlung = **♻️ Pfandrückgabe**,
+  sonst Verkauf. Vorher zählte jede Auszahlung als Storno (heute 67 Pfandrückgaben, kein echter Storno). Pfand steht je Kasse getrennt (Anzahl, Summe) und nicht im Umsatz;
+  Pfand ist nicht „auffällig“, Storno und Reklamation schon.
+- Zahlwege lesbar („bar“, „bar ausgezahlt“, „Pfand als Trinkgeld“ … statt `cash-button-direct`).
+- Zwei Geräte hießen „Kasse 1“: die Kasse `KASSE-01` und ein Gerät, das sich „Kasse 1“ nennt (nur Kommen/Gehen und Verbindungsabbrüche). Jetzt heißen nur `KASSE-NN` „Kasse N“,
+  andere Geräte stehen als „Gerät „…““; Umsatz-Kacheln nur für Geräte mit Buchungen.
+- Je Kasse „letzte Buchung HH:MM“; seit mehr als 30 Min. nichts → Kachel gelb gestrichelt mit „seit … Min. nichts“ (Kasse 1 hatte ab 17:12 nichts mehr gebucht).
+- Beim Öffnen die letzten 400 statt 150 Meldungen (Kasse 1 war bei viel Betrieb an Kasse 2 aus der Liste gerutscht).
+- Server liefert zusätzlich `sorte`/`typ`; `storno` bleibt für App 4.8.0 (jetzt nur echte Stornos). Test `tests/kassen-live.test.mjs` erweitert.
+- Rückweg: App + Server 4.8.0.
+
 ## 4.8.0 – 2026-12-04 – 🧾 Kassen live im Register Admin (KC-CLUB-KASSEN-LIVE) · App + Server 4.8.0 · keine DB-Migration
 Wunsch Hansi 04.12.: „Buchungen in der Club-App anzeigen – nur Clubleitung, Admin, Kassenwart, aber einzeln freigebbar, im Register Admin. Am wichtigsten zur Überwachung,
 ob alles läuft – an den Buchungen Fehler sehen und eingreifen.“

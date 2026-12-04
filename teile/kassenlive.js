@@ -4,27 +4,35 @@
 // je Kasse + die letzten Ereignisse; danach nur, was neu dazukam (alle 20 s, solange das Fenster offen und die App sichtbar ist). Veraltete Daten sind
 // sichtbar markiert, unbekannt ist nie grün (Regel 11). Der Admin schaltet unten einzelne Personen aus Clubleitung/Kassenwart frei.
 const KL = { daten: null, liste: [], summe: {}, letzte: 0, tag: "", fehler: "", geholt: 0, uhr: 0, filter: "alle", rechte: null, laedt: false };
-const KL_TAKT_MS = 20000, KL_MAX = 400;
+const KL_TAKT_MS = 20000, KL_MAX = 600;
 const KL_ART = { sale: "Verkauf", staff: "Kommen/Gehen", sold_out_changed: "Ausverkauft", connection_lost: "Verbindung verloren", connection_regained: "Verbindung wieder da",
   kasse_start: "Kasse gestartet", abschluss_status: "Abschluss" };
-const KL_ZAHLART = { bar: "bar", card: "Karte", account: "Konto", personal: "Personal" };
+// Zahlwege so, wie die Kasse sie meldet (4.9.0: vorher stand dort roh „cash-button-direct“)
+const KL_ZAHLART = { bar: "bar", card: "Karte", account: "Konto", personal: "Personal", "cash-button-direct": "bar", "cash-button-change": "bar mit Rückgeld",
+  "cash-button-payout": "bar ausgezahlt", "card-head": "Karte", "account-charge": "auf Konto", "internal-personal": "Personal", "internal-helfer": "Helfer",
+  "complaint-refund": "Reklamation", "pfand-trinkgeld": "Pfand als Trinkgeld", "pfand-spende": "Pfand gespendet", "pfand-behalten": "Pfand behalten", "pfand-rab": "Pfand verrechnet" };
 const klMin = (iso) => (iso ? (Date.now() - Date.parse(iso)) / 60000 : Infinity);
 const klUhr = (iso) => (iso ? new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "–");
 const klEuro = (x) => (typeof x === "number" ? x.toLocaleString("de-DE", { style: "currency", currency: "EUR" }) : "");
 const KL_TAG_FMT = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" });
 const klTag = (iso) => (iso && !Number.isNaN(Date.parse(iso)) ? KL_TAG_FMT.format(new Date(iso)) : ""); // Tag nach deutscher Zeit (wie der Server)
-const klKasseName = (k) => { const m = /(\d+)$/.exec(String(k || "")); return m ? `Kasse ${Number(m[1])}` : String(k || "Kasse ?"); };
-// gleiche Regel wie der Server (klZaehlen in kc-club): Umsatz netto, Verkäufe, Storno/Auszahlung, Verbindungsabbrüche
+// 4.9.0 (Fund Hansi: zweimal „Kasse 1“): nur die echten Kassen „KASSE-01“ … heißen „Kasse 1“ …; jedes andere Gerät behält seinen Namen in Anführungszeichen
+const klKasseName = (k) => { const m = /^KASSE-0*(\d+)$/i.exec(String(k || "")); return m ? `Kasse ${Number(m[1])}` : k ? `Gerät „${k}“` : "Gerät ?"; };
+// gleiche Regel wie der Server (klZaehlen in kc-club): Umsatz ohne Pfand, Verkäufe, Storno/Reklamation, Pfandrückgaben, letzte Buchung, Verbindungsabbrüche
 function klZaehlen(summe, e) {
   const k = e.kasse || "?";
-  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, weg: 0 };
+  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 0, letzte: null };
   const s = summe[k];
-  if (e.art === "sale") { s.umsatz = Math.round((s.umsatz + (e.betrag ?? 0)) * 100) / 100; if (e.storno) s.storno++; else s.verkaeufe++; }
-  else if (e.art === "connection_lost") s.weg++;
+  if (e.art === "sale") {
+    if (e.sorte === "pfand") { s.pfand++; s.pfandSumme = Math.round((s.pfandSumme + (e.betrag ?? 0)) * 100) / 100; }
+    else { s.umsatz = Math.round((s.umsatz + (e.betrag ?? 0)) * 100) / 100; if (e.sorte === "storno" || e.sorte === "reklamation") s.storno++; else s.verkaeufe++; }
+    if (e.zeit && (!s.letzte || String(e.zeit) > String(s.letzte))) s.letzte = e.zeit;
+  } else if (e.art === "connection_lost") s.weg++;
   return summe;
 }
 // Auffällig = sollte man sich ansehen (Storno/Auszahlung, Verbindung weg, Abschluss fehlt, Fehlermeldung, unbekannte Art)
-const klAuffaellig = (e) => !!e.meldung || e.storno || e.art === "connection_lost" || (e.art === "abschluss_status" && e.status === "noch_nicht_gemacht") || !KL_ART[e.art];
+const klStorno = (e) => e.sorte === "storno" || e.sorte === "reklamation" || (!e.sorte && !!e.storno);
+const klAuffaellig = (e) => !!e.meldung || klStorno(e) || e.art === "connection_lost" || (e.art === "abschluss_status" && e.status === "noch_nicht_gemacht") || !KL_ART[e.art];
 // Ampel oben: ok (grün), warn (gelb), fehlt (rot), info (grau). Daten älter als 2 Takte → alles höchstens gelb („veraltet“)
 function klAmpel(d, summe, alterMs = 0) {
   const z = [], s = d?.stand, veraltet = alterMs > 2 * KL_TAKT_MS + 5000;
@@ -45,7 +53,7 @@ function klAmpel(d, summe, alterMs = 0) {
 function klZeileHtml(e) {
   const k = esc(klKasseName(e.kasse)), wer = e.bediener ? ` · ${esc(e.bediener)}` : "";
   let t;
-  if (e.art === "sale") t = `${e.storno ? "↩️ <b>Storno/Auszahlung</b>" : "🧾 Verkauf"} <b>${esc(klEuro(e.betrag))}</b>${e.methode ? ` · ${esc(KL_ZAHLART[e.methode] || e.methode)}` : ""}${e.anzahl ? ` · ${e.anzahl} Pos.` : ""}${e.bon ? ` · Bon ${esc(e.bon)}` : ""}`;
+  if (e.art === "sale") t = `${e.sorte === "pfand" ? "♻️ Pfandrückgabe" : e.sorte === "reklamation" ? "↩️ <b>Reklamation</b>" : klStorno(e) ? "↩️ <b>Storno (Gegenbon)</b>" : e.typ === "personal" ? "🧑‍🍳 Personal" : e.typ === "helfer" ? "🤝 Helfer" : "🧾 Verkauf"} <b>${esc(klEuro(e.betrag))}</b>${e.methode ? ` · ${esc(KL_ZAHLART[e.methode] || e.methode)}` : ""}${e.anzahl ? ` · ${e.anzahl} Pos.` : ""}${e.bon ? ` · Bon ${esc(e.bon)}` : ""}`;
   else if (e.art === "staff") t = `${e.kommen ? "🟢 Kommen" : "⚪ Gehen"}${e.grund ? ` · ${esc(e.grund)}` : ""}`;
   else if (e.art === "sold_out_changed") t = `${e.aus ? "🚫 Ausverkauft" : "✅ Wieder da"}: ${esc(e.artikel || "")}`;
   else if (e.art === "connection_lost") t = "🔴 <b>Verbindung verloren</b>";
@@ -59,7 +67,8 @@ function klHtml() {
   const d = KL.daten;
   if (!d) return KL.fehler ? `<p class="hinweis">⚠️ ${esc(KL.fehler)}</p>` : '<p class="hinweis">⏳ Wird geladen …</p>';
   const alter = Date.now() - KL.geholt, ampel = klAmpel(d, KL.summe, alter), schlecht = ampel.filter((x) => x[1] === "fehlt").length, gelb = ampel.filter((x) => x[1] === "warn").length;
-  const kassen = Object.keys(KL.summe).sort(), ges = kassen.reduce((a, k) => ({ u: a.u + KL.summe[k].umsatz, v: a.v + KL.summe[k].verkaeufe, s: a.s + KL.summe[k].storno }), { u: 0, v: 0, s: 0 });
+  const kassen = Object.keys(KL.summe).filter((k) => { const x = KL.summe[k]; return x.verkaeufe + x.storno + (x.pfand || 0) > 0; }).sort();
+  const ges = kassen.reduce((a, k) => ({ u: a.u + KL.summe[k].umsatz, v: a.v + KL.summe[k].verkaeufe, s: a.s + KL.summe[k].storno, p: a.p + (KL.summe[k].pfand || 0), ps: a.ps + (KL.summe[k].pfandSumme || 0) }), { u: 0, v: 0, s: 0, p: 0, ps: 0 });
   const auff = KL.liste.filter((e) => klTag(e.zeit) === KL.tag && klAuffaellig(e));
   const sicht = (KL.filter === "verkauf" ? KL.liste.filter((e) => e.art === "sale") : KL.filter === "auff" ? auff : KL.liste).slice(-150).reverse();
   const filter = [["alle", "Alle"], ["verkauf", "🧾 Verkäufe"], ["auff", `⚠️ Auffällig (${auff.length})`]]
@@ -68,8 +77,9 @@ function klHtml() {
       <br><small>${KL.fehler ? `⚠️ Letzter Abruf fehlgeschlagen (${esc(KL.fehler)}) – ` : ""}Stand ${esc(klUhr(new Date(KL.geholt).toISOString()))} · ${d.stand?.name ? esc(d.stand.name) + " · " : ""}neu alle 20 Sekunden</small></p>
     <div class="kl-ampel">${ampel.map(([t, st, u]) => `<div class="kl-a kl-${st}"><span aria-hidden="true">${{ ok: "✅", warn: "⚠️", fehlt: "❌", info: "ℹ️" }[st]}</span><span><b>${esc(t)}</b><small>${esc(u)}</small></span></div>`).join("")}</div>
     <h4 class="kl-h">💶 Heute (${esc(d.tag.split("-").reverse().join("."))})</h4>
-    <div class="kl-summen">${kassen.map((k) => { const s = KL.summe[k]; return `<div><b>${esc(klKasseName(k))}</b><span>${esc(klEuro(s.umsatz))}</span><small>${s.verkaeufe} Verkäufe${s.storno ? ` · ${s.storno} Storno` : ""}</small></div>`; }).join("")}
-      <div class="kl-ges"><b>Gesamt</b><span>${esc(klEuro(Math.round(ges.u * 100) / 100))}</span><small>${ges.v} Verkäufe${ges.s ? ` · ${ges.s} Storno` : ""}</small></div></div>
+    <div class="kl-summen">${kassen.map((k) => { const s = KL.summe[k], ruhe = klMin(s.letzte);
+      return `<div class="${ruhe > 30 ? "kl-ruhig" : ""}"><b>${esc(klKasseName(k))}</b><span>${esc(klEuro(s.umsatz))}</span><small>${s.verkaeufe} Verkäufe${s.storno ? ` · ${s.storno} Storno` : ""}</small>${s.pfand ? `<small>♻️ ${s.pfand}× Pfand ${esc(klEuro(s.pfandSumme))}</small>` : ""}<small>${s.letzte ? `letzte Buchung ${esc(klUhr(s.letzte).slice(0, 5))}${ruhe > 30 ? ` · seit ${Math.round(ruhe)} Min. nichts` : ""}` : ""}</small></div>`; }).join("")}
+      <div class="kl-ges"><b>Gesamt</b><span>${esc(klEuro(Math.round(ges.u * 100) / 100))}</span><small>${ges.v} Verkäufe${ges.s ? ` · ${ges.s} Storno` : ""}</small>${ges.p ? `<small>♻️ ${ges.p}× Pfand ${esc(klEuro(Math.round(ges.ps * 100) / 100))}</small>` : ""}</div></div>
     ${kassen.length ? "" : '<p class="hinweis">Heute noch keine Buchung.</p>'}
     <h4 class="kl-h">📜 Buchungen und Meldungen</h4>
     <div class="knoepfe" style="margin:0 0 6px">${filter}</div>
@@ -88,7 +98,7 @@ function klHtml() {
       #klBlatt .kl-meld{color:var(--textNotruf,#c0392b);opacity:1}
       #klBlatt .kl-summen{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
       #klBlatt .kl-summen>div{display:flex;flex-direction:column;padding:8px;border-radius:10px;background:var(--karte2,#efe5d6)}#klBlatt .kl-summen span{font-size:1.15rem;font-weight:700}
-      #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
+      #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
       #klBlatt .kl-recht input{width:22px;height:22px;flex:none}#klBlatt .kl-recht span{display:flex;flex-direction:column}</style>`;
 }
 function klRechteHtml() {
