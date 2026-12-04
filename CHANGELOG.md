@@ -1,5 +1,21 @@
 # Änderungen
 
+## 4.8.0 – 2026-12-04 – 🧾 Kassen live im Register Admin (KC-CLUB-KASSEN-LIVE) · App + Server 4.8.0 · keine DB-Migration
+Wunsch Hansi 04.12.: „Buchungen in der Club-App anzeigen – nur Clubleitung, Admin, Kassenwart, aber einzeln freigebbar, im Register Admin. Am wichtigsten zur Überwachung,
+ob alles läuft – an den Buchungen Fehler sehen und eingreifen.“
+- Neue Kachel **🧾 Kassen live** im Register Admin (Teil `teile/kassenlive.js`): Ampel oben (Mini-PC meldet sich, je Kasse gekoppelt + Lebenszeichen, Verbindungsabbrüche heute),
+  Umsatz heute je Kasse und gesamt (Verkäufe, Storno), darunter alle Buchungen und Meldungen wie im Live-Monitor des PC-Managers (Verkauf, Storno/Auszahlung, Kommen/Gehen,
+  Ausverkauft, Verbindung verloren/wieder da, Kasse gestartet, Abschluss); Filter „⚠️ Auffällig“. Neu alle 20 s, nur solange das Fenster offen und die App sichtbar ist;
+  ältere Anzeige ist als „veraltet“ markiert und nie grün (Regel 11).
+- Server: `kassen_live` liest nur aus der Stand-Brücke (`kc_stand`, `kc_stand_ereignis`, `kc_stand_spiegel` /kassen-verbindungen) – erster Abruf Tagessummen + letzte 150 Ereignisse,
+  danach nur Neues (`nach`). An die App gehen Betrag, Zahlart, Anzahl, Bediener (Pseudonym), Bon – keine Artikelliste, kein Gerät. Kasse und Mini-PC bleiben unverändert.
+- Rechte: Admin immer. Clubleitung, Clubsprecher (auch Stellv.) und Kassenwart nur, wenn der Admin sie **einzeln** freischaltet (unten im Fenster; `kassen_live_rechte`,
+  `kassen_live_freigabe`, gespeichert in `kc_club_konfig` „kassen_live“, protokolliert). Freigeschaltete sehen das Register Admin – dort nur diese Kachel
+  (alle anderen Admin-Kacheln bleiben nur für den Admin). Vertragstest 321 entsprechend angepasst.
+- Hilfe „Kassen live: Läuft am Stand alles?“ (Clubleitung).
+- Test: `tests/kassen-live.test.mjs` (neu, in der CI).
+- Browser-Rundgang: das Advents-Fenster „Heute wartet Türchen n“ gilt im Rundgang als gesehen (Fund 04.12. abends: sein „Später“-Knopf lag über der Leiste unten → Rundgang rot, auch für 4.6.0/4.7.0; nur der Test geändert).
+- Rückweg: App + Server 4.7.0 (keine Datenbank-Änderung; der Konfig-Eintrag „kassen_live“ stört 4.7.0 nicht).
 ## 4.7.0 – 2026-12-04 – ✂️ Dienst-Tausch: nur einen Teil übernehmen (KC-CLUB-DIENST-TAUSCH-TEIL)
 Hansi 04.12.: „Christina kann nur einen Teil der Stunden übernehmen“ (Winny, Mi 09.12. 13–18 Uhr) – „die Änderung in der App soll gebaut und eingespielt werden“. Konzept: docs/KONZEPT_DIENST_TAUSCH_TEIL.md.
 - App: Gesuchte Dienste haben „✂️ Nur einen Teil“ – Von/Bis in Viertelstunden auswählen (mindestens 2 Std., nicht der ganze Dienst). Teil-Angebote zeigen „✂️ Teil“.

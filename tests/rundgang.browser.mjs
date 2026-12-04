@@ -95,6 +95,10 @@ try {
     await ctx.addInitScript(() => { try { const d = new Date(), y = d.getFullYear(), hl = new Date(y, 11, 24), a4 = new Date(y, 11, 24 - hl.getDay()), a1 = new Date(y, 11, a4.getDate() - 21);
       const tag = new Date(y, d.getMonth(), d.getDate()); const n = tag < a1 || tag > hl ? 0 : Math.min(4, 1 + Math.floor((tag - a1) / (7 * 86400000)));
       if (n) localStorage.setItem("kc_club_advent_gruss", `${y}-${n}`); } catch {} });
+    // KC-CLUB-ADVENT-FENSTER (seit 01.12.2026): 1.–24.12. kommt beim ersten Start des Tages „Heute wartet Türchen n“ (Fenster über der Leiste) – im Rundgang
+    // ebenfalls als „schon gesehen“ merken (Fund 04.12.2026: Rundgang rot „Leiste unten“, der „Später“-Knopf des Fensters lag über der Leiste)
+    await ctx.addInitScript(() => { try { const [j, m, t] = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).split("-").map(Number);
+      if (m === 12) localStorage.setItem("kc_club_advent_fenster", `${j}-12-${Math.min(t, 24)}`); } catch {} });
     if (process.env.RUNDGANG_SPRACHE === "en") await ctx.addInitScript(() => { try { localStorage.setItem("kc_club_englisch", "1"); } catch {} }); // KC-CLUB-SPRACHE: ganzer Rundgang mit englischer Bedienung
     const seite = await ctx.newPage(), melde = (t) => fehler.push(`[${g.name}] ${t}`);
     seite.on("pageerror", (e) => melde("Programmfehler: " + String(e.message || e).slice(0, 200)));

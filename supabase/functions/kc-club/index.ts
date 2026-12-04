@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.7.0";
+const SERVER_VERSION = "4.8.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7238,6 +7238,44 @@ async function mcDarf(ich: Ich) {
   const heute = berlinTag(new Date());
   return (await irDienste([heute], ich.person_id)).some((x: any) => x.datum === heute);
 }
+// ---------- 4.8.0 KC-CLUB-KASSEN-LIVE (Wunsch Hansi 04.12.2026 „Buchungen der Kassen live in der Club-App – nur Clubleitung, Admin, Kassenwart, aber einzeln
+// freigebbar, im Register Admin. Am wichtigsten: Überwachung, ob alles läuft – an den Buchungen Fehler sehen und eingreifen“). Quelle ist die Stand-Brücke
+// des Mini-PCs (kc_stand_ereignis: dieselben Ereignisse wie der Live-Monitor im PC-Manager – Verkauf, Storno, Kommen/Gehen, Ausverkauft, Verbindung
+// verloren/wieder da, Kassenstart, Abschluss). Nur lesen, Kasse und Mini-PC bleiben unverändert. Freigabe je Person: kc_club_konfig „kassen_live“
+// {personen: [...]}; der Admin darf immer und schaltet frei – nur Clubleitung, Clubsprecher (auch Stellvertreter) und Kassenwart. Keine Migration.
+const KL = { schluessel: "kassen_live", aemter: /^(clubsprecher|stellv|kassenwart)/i, start: 150, max: 300, seite: 1000, seitenMax: 20 };
+const klKannFrei = (r: { ist_vorstand?: boolean | null; aemter?: string[] | null } | null) => !!r && (!!r.ist_vorstand || (r.aemter || []).some((a) => KL.aemter.test(String(a))));
+async function klPersonen(): Promise<string[]> {
+  const { data } = await konfigZeile(KL.schluessel); const l = (data?.wert as any)?.personen;
+  return Array.isArray(l) ? l.filter((x: unknown) => typeof x === "string") : [];
+}
+async function klDarf(ich: Ich) {
+  if (ich.admin) return true;
+  if (ich.zugang !== "mitglied" || !klKannFrei({ ist_vorstand: ich.vorstand, aemter: ich.aemter })) return false;
+  return (await klPersonen()).includes(ich.person_id);
+}
+// Ereignis für die App kürzen: nur, was der Live-Monitor zeigt (Betrag, Zahlart, Anzahl, Bediener, Bon) – keine Artikelliste, kein Gerät
+function klEreignis(e: any) {
+  const p = e?.payload || {}, n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null), art = txt(e?.art, 40);
+  const meldung = p.fehler || p.error || p.message;
+  return { id: Number(e.id), art, kasse: txt(e.kasse || p.registerId, 40) || null, zeit: e.zeitpunkt || e.empfangen || null,
+    betrag: n(p.due), methode: txt(p.method, 20) || null, anzahl: n(p.itemCount), bediener: txt(p.operator || p.personName, 60) || null, bon: txt(p.bon, 30) || null,
+    storno: art === "sale" && (!!p.isPayout || (n(p.due) ?? 0) < 0 || /storno/i.test(String(p.type || ""))),
+    ...(art === "staff" ? { kommen: p.kind === "in", grund: txt(p.shiftReason, 80) || null } : {}),
+    ...(art === "sold_out_changed" ? { artikel: txt(p.articleName || p.articleId, 60) || null, aus: !!p.soldOut } : {}),
+    ...(art === "abschluss_status" ? { status: txt(p.status, 40) || null } : {}),
+    ...(art === "kasse_start" ? { freigabe: txt(p.freigabe, 20) || null } : {}),
+    ...(meldung ? { meldung: txt(typeof meldung === "string" ? meldung : JSON.stringify(meldung), 200) } : {}) };
+}
+// Tagessummen je Kasse – dieselbe Regel rechnet die App für neue Ereignisse weiter (teile/kassenlive.js klZaehlen)
+function klZaehlen(summe: Record<string, any>, e: { art: string; kasse: string | null; betrag: number | null; storno: boolean }) {
+  const k = e.kasse || "?";
+  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, weg: 0 };
+  const s = summe[k];
+  if (e.art === "sale") { s.umsatz = Math.round((s.umsatz + (e.betrag ?? 0)) * 100) / 100; if (e.storno) s.storno++; else s.verkaeufe++; }
+  else if (e.art === "connection_lost") s.weg++;
+  return summe;
+}
 async function nurWennFrei(id: string, ich: Ich, was: string) {
   if (ich.zugang === "tischgast") return; // 2.776.0: der Gast ist von einem Mitglied zu genau einem Tisch eingeladen (Aktionen prüfen die Tisch-Kennung)
   if (!ich.admin && (await freigaben())[id] !== "alle") throw new Fehler(`${was} ist noch nicht freigegeben.`, 403);
@@ -12347,6 +12385,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         pNotfall.catch(() => {});
         // 2.362.0 KC-CLUB-EXPRESS: ungelesene Express-Sendungen an mich (7 Tage) → App zeigt das Express-Fenster (Öffnen / Später / Nein)
         const pExpress = expressOffen(ich, zahlen).catch((e) => { console.error("express", String(e)); return []; });
+        const pKlDarf = klDarf(ich).catch(() => false); // 4.8.0 KC-CLUB-KASSEN-LIVE: Admin immer; Clubleitung/Kassenwart nur, wenn einzeln freigeschaltet
         const pSnDarf = snDarf(ich).catch(() => false); // 2.482.0 KC-CLUB-STARTNACHRICHT: Admin sofort; Clubsprecher/Kassenwart nur, wenn freigeschaltet
         const { data: grNeu, error: grFehler } = neuIds.length ? await db.from("kc_club_gruppen").select("thread_id").in("thread_id", neuIds) : { data: [] as any[], error: null };
         const grSet = new Set((grNeu ?? []).map((g: any) => g.thread_id));
@@ -12399,7 +12438,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -23599,6 +23638,72 @@ Köcheclub-App`,
         if (error) throw new Fehler("Konnte nicht gespeichert werden.", 500);
         await protokoll(ich.person_id, "aufbau_haken", { punkt, erledigt: zeile.erledigt });
         return json({ ok: true });
+      }
+      // ----- 4.8.0 KC-CLUB-KASSEN-LIVE: Buchungen der Kassen live (nur Admin und einzeln freigeschaltete Personen der Clubleitung) -----
+      case "kassen_live": {
+        if (!(await klDarf(ich))) throw new Fehler("Kassen live sehen nur der Admin und freigeschaltete Personen aus Clubleitung und Kassenwart.", 403);
+        const { data: st, error: e0 } = await db.from("kc_stand").select("id,name,zuletzt_gemeldet,info").eq("aktiv", true)
+          .order("zuletzt_gemeldet", { ascending: false, nullsFirst: false }).limit(1);
+        if (e0) throw new Fehler("Kassen gerade nicht abrufbar.", 503);
+        const stand = st?.[0] ?? null, info: any = stand?.info || {}, nach = Number(p.nach);
+        const akt = info.letzteAktivitaet && typeof info.letzteAktivitaet === "object" ? info.letzteAktivitaet : {};
+        const kopf = { jetzt: jetzt(), tag: berlinTag(new Date()),
+          stand: stand ? { name: txt(stand.name, 80), zuletzt: stand.zuletzt_gemeldet, version: txt(info.version, 40) || null, rueckstand: Number(info.rueckstand) || 0,
+            aktiv: Object.fromEntries(Object.entries(akt).slice(0, 20).filter(([, v]) => typeof v === "string").map(([k, v]) => [txt(k, 40), v])) } : null };
+        if (!stand) return json({ ...kopf, ereignisse: [], letzte: 0 });
+        if (Number.isSafeInteger(nach) && nach > 0) { // Folgeabruf: nur, was seit dem letzten Mal dazukam
+          const { data, error } = await db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id).gt("id", nach).order("id").limit(KL.max);
+          if (error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
+          const l = (data ?? []).map(klEreignis);
+          return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : nach, mehr: l.length >= KL.max });
+        }
+        // Erster Abruf: Tagessummen (nur Zahlen, seitenweise), die letzten Ereignisse und die Kopplung der Kassen
+        const t = berlinTeile(new Date()), beginn = berlinZuUtc(t.y, t.m, t.d, 0, 0).toISOString();
+        const [letzte, kv] = await Promise.all([
+          db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id).order("id", { ascending: false }).limit(KL.start),
+          db.from("kc_stand_spiegel").select("inhalt,stand_zeit").eq("stand_id", stand.id).eq("pfad", "/kassen-verbindungen").maybeSingle(),
+        ]);
+        if (letzte.error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
+        const summe: Record<string, any> = {};
+        for (let i = 0; i < KL.seitenMax; i++) {
+          const { data, error } = await db.from("kc_stand_ereignis").select("id,art,kasse,due:payload->due,payout:payload->isPayout,typ:payload->>type,reg:payload->>registerId")
+            .eq("stand_id", stand.id).gte("zeitpunkt", beginn).in("art", ["sale", "connection_lost"]).order("id").range(i * KL.seite, (i + 1) * KL.seite - 1);
+          if (error) throw new Fehler("Tagessummen gerade nicht abrufbar.", 503);
+          for (const z of data ?? []) {
+            const betrag = typeof z.due === "number" && Number.isFinite(z.due) ? z.due : null;
+            klZaehlen(summe, { art: z.art, kasse: txt(z.kasse || z.reg, 40) || null, betrag, storno: z.art === "sale" && (!!z.payout || (betrag ?? 0) < 0 || /storno/i.test(String(z.typ || ""))) });
+          }
+          if ((data ?? []).length < KL.seite) break;
+        }
+        const kassen = (Array.isArray((kv.data?.inhalt as any)?.kassen) ? (kv.data!.inhalt as any).kassen : []).slice(0, 20)
+          .map((k: any) => ({ kasse: txt(k.kasse, 40), gekoppelt: !!k.gekoppelt, zustand: txt(k.zustand, 30) || null, zuletzt: k.zuletztGemeldet || null }));
+        const l = (letzte.data ?? []).map(klEreignis).reverse();
+        return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : 0, summe, kassen, kassen_stand: kv.data?.stand_zeit || null });
+      }
+      case "kassen_live_rechte": {
+        nurAdmin(ich);
+        const [mg, { data: ro, error }, frei] = await Promise.all([aktiveMitglieder(), db.from("kc_club_rollen").select("person_id,ist_admin,ist_vorstand,aemter"), klPersonen()]);
+        if (error) throw new Fehler("Rollen gerade nicht abrufbar.", 503);
+        const r = new Map((ro ?? []).map((x: any) => [x.person_id, x]));
+        const liste = mg.filter((m) => { const x: any = r.get(m.person_id); return x && !x.ist_admin && klKannFrei(x); }).map((m) => {
+          const x: any = r.get(m.person_id);
+          return { person_id: m.person_id, name: m.display_name, clubleitung: !!x.ist_vorstand, aemter: (x.aemter || []).filter((a: string) => KL.aemter.test(String(a))), frei: frei.includes(m.person_id) };
+        });
+        return json({ liste });
+      }
+      case "kassen_live_freigabe": {
+        nurAdmin(ich);
+        const pid = txt(p.person_id, 80), an = p.an === true;
+        if (!pid) throw new Fehler("Bitte eine Person wählen.", 400);
+        if (an) {
+          const { data: x } = await db.from("kc_club_rollen").select("ist_vorstand,aemter").eq("person_id", pid).maybeSingle();
+          if (!klKannFrei(x)) throw new Fehler("Freischalten geht nur für Clubleitung, Clubsprecher und Kassenwart.", 400);
+        }
+        const alt = await klPersonen(), neu = an ? [...new Set([...alt, pid])] : alt.filter((y) => y !== pid);
+        const { error } = await db.from("kc_club_konfig").upsert({ schluessel: KL.schluessel, wert: { personen: neu }, geaendert_von: ich.person_id, geaendert_am: jetzt() }, { onConflict: "schluessel" });
+        if (error) throw new Fehler("Freigabe konnte nicht gespeichert werden.", 500);
+        await protokoll(ich.person_id, "kassen_live_freigabe", { fuer: pid, an });
+        return json({ ok: true, an });
       }
       case "wl_liste": {
         nurAdmin(ich);

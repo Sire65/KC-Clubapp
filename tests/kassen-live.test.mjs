@@ -1,0 +1,67 @@
+// 4.8.0 KC-CLUB-KASSEN-LIVE (Wunsch Hansi 04.12.2026): Buchungen der Kassen live im Register Admin – nur Admin und einzeln freigeschaltete Personen
+// aus Clubleitung/Kassenwart. Nur lesen (Stand-Brücke), keine Migration. Aufruf: node tests/kassen-live.test.mjs
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const lies = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+const server = lies("supabase/functions/kc-club/index.ts"), teil = lies("teile/kassenlive.js"), app = lies("app.js"), sw = lies("sw.js");
+const fall = (n) => server.slice(server.indexOf(`case "${n}": {`), server.indexOf("      case ", server.indexOf(`case "${n}": {`) + 10));
+
+// Rechte: Admin immer; sonst nur Mitglied aus Clubleitung/Clubsprecher/Kassenwart UND einzeln freigeschaltet
+const klDarfCode = server.slice(server.indexOf("const KL = {"), server.indexOf("// Ereignis für die App kürzen"));
+const { klDarf, klKannFrei } = new Function("konfigZeile", klDarfCode.replace(/: Promise<string\[\]>/g, "").replace(/\(ich: Ich\)/g, "(ich)")
+  .replace(/\(r: \{[^)]*\} \| null\)/, "(r)").replace(/\(x: unknown\)/g, "(x)").replace(/as any/g, "").replace(/\(a\) => KL\.aemter/g, "(a) => KL.aemter")
+  + "; return { klDarf, klKannFrei };")(async () => ({ data: { wert: { personen: ["P-KW"] } } }));
+const ich = (x) => ({ person_id: "P-X", admin: false, vorstand: false, aemter: [], zugang: "mitglied", ...x });
+assert.equal(await klDarf(ich({ admin: true })), true, "Admin immer");
+assert.equal(await klDarf(ich({ person_id: "P-KW", aemter: ["Kassenwart"] })), true, "Kassenwart freigeschaltet");
+assert.equal(await klDarf(ich({ person_id: "P-CS", aemter: ["Clubsprecher"] })), false, "Clubsprecher ohne Freischaltung nicht");
+assert.equal(await klDarf(ich({ person_id: "P-KW" })), false, "freigeschaltet, aber ohne Amt/Clubleitung → nicht");
+assert.equal(await klDarf(ich({ person_id: "P-KW", aemter: ["Kassenwart"], zugang: "aushilfe" })), false, "nie für Aushilfen/Gäste");
+assert.ok(klKannFrei({ ist_vorstand: true, aemter: [] }) && klKannFrei({ aemter: ["Stellv. Clubsprecher"] }) && !klKannFrei({ aemter: ["Dienstplan"] }) && !klKannFrei(null), "wer freigeschaltet werden kann");
+
+// Server: Lesen nur mit klDarf, Freigabe nur Admin, nur lesen aus der Stand-Brücke, keine Artikelliste an die App
+assert.ok(/if \(!\(await klDarf\(ich\)\)\) throw new Fehler/.test(fall("kassen_live")), "kassen_live prüft die Freigabe");
+for (const n of ["kassen_live_rechte", "kassen_live_freigabe"]) assert.ok(/^\s*case "[a-z_]+": \{\s*nurAdmin\(ich\);/.test(fall(n)), `${n}: nur Admin`);
+assert.ok(/if \(!klKannFrei\(x\)\) throw new Fehler/.test(fall("kassen_live_freigabe")), "nur Clubleitung/Kassenwart freischaltbar");
+assert.ok(/await protokoll\(ich\.person_id, "kassen_live_freigabe"/.test(fall("kassen_live_freigabe")), "Freigabe wird protokolliert");
+assert.ok(!/\.(insert|update|upsert|delete)\(/.test(fall("kassen_live")), "kassen_live schreibt nichts");
+assert.ok(!/kc_stand_auftrag/.test(fall("kassen_live")), "keine Aufträge an den Stand");
+assert.ok(/\.gt\("id", nach\)\.order\("id"\)\.limit\(KL\.max\)/.test(fall("kassen_live")), "Folgeabruf: nur Neues");
+assert.ok(/kassenLiveDarf: await pKlDarf/.test(server), "init meldet die Freigabe");
+const ke = server.slice(server.indexOf("function klEreignis("), server.indexOf("// Tagessummen je Kasse"));
+assert.ok(!/items|geraet|userAgent/.test(ke), "keine Artikelliste, kein Gerät");
+
+// gleiche Zählregel in Server und App
+const zServer = server.slice(server.indexOf("function klZaehlen("), server.indexOf("async function nurWennFrei")).replace(/: Record<string, any>|: \{ art: string; kasse: string \| null; betrag: number \| null; storno: boolean \}/g, "");
+const zApp = teil.slice(teil.indexOf("function klZaehlen("), teil.indexOf("// Auffällig ="));
+const norm = (x) => x.replace(/\s+/g, " ").trim();
+assert.equal(norm(zServer), norm(zApp), "klZaehlen gleich in Server und App");
+
+// App-Logik mit Beispieldaten
+const esc = (s) => String(s);
+const { klZaehlen, klAmpel, klAuffaellig } = new Function("esc", teil.slice(0, teil.indexOf("function klZeileHtml")) + "; return { klZaehlen, klAmpel, klAuffaellig };")(esc);
+const s = {};
+klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: 12.5, storno: false });
+klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -4, storno: true });
+klZaehlen(s, { art: "connection_lost", kasse: "KASSE-02", betrag: null, storno: false });
+assert.deepEqual(s, { "KASSE-01": { umsatz: 8.5, verkaeufe: 1, storno: 1, weg: 0 }, "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, weg: 1 } });
+assert.ok(klAuffaellig({ art: "sale", storno: true }) && klAuffaellig({ art: "connection_lost" }) && klAuffaellig({ art: "abschluss_status", status: "noch_nicht_gemacht" })
+  && klAuffaellig({ art: "etwas_neues" }) && klAuffaellig({ art: "sale", meldung: "x" }) && !klAuffaellig({ art: "sale", storno: false }), "Auffälligkeiten");
+const jetzt = new Date().toISOString(), alt = new Date(Date.now() - 3600000).toISOString();
+const gut = klAmpel({ stand: { zuletzt: jetzt, aktiv: { "KASSE-01": jetzt } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true }] }, {});
+assert.ok(gut.every(([, st]) => st === "ok"), "alles frisch → grün");
+const schlecht = Object.fromEntries(klAmpel({ stand: { zuletzt: alt, aktiv: { "KASSE-01": alt } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true }, { kasse: "KASSE-02", gekoppelt: false }] }, {}).map(([t, st]) => [t, st]));
+assert.equal(schlecht["Mini-PC meldet sich"], "fehlt"); assert.equal(schlecht["Kasse 1"], "fehlt"); assert.equal(schlecht["Kasse 2"], "fehlt");
+assert.equal(klAmpel(null, {})[0][1], "fehlt", "ohne Stand nie grün");
+assert.ok(klAmpel({ stand: { zuletzt: jetzt, aktiv: { "KASSE-01": jetzt } }, kassen: [] }, {}, 10 * 60000).every(([, st]) => st !== "ok"), "veraltete Anzeige nie grün (Regel 11)");
+
+// Einbindung: Teil, Kachel im Register Admin, Register für Freigeschaltete, Takt nur sichtbar
+assert.ok(/kassenlive: \{ einstieg: \["klStart"\]/.test(app) && /kassenlive: "/.test(sw), "Teil eingetragen");
+assert.ok(/id: "ad-kassenlive", sym: "🧾", t: "Kassen live", nur: \(\) => !!\(ICH\?\.admin \|\| INIT\?\.kassenLiveDarf\)/.test(app), "Kachel im Register Admin");
+assert.ok(/r\[0\] !== "admin" \|\| !!ICH\?\.admin \|\| !!INIT\?\.kassenLiveDarf/.test(app), "Register Admin auch für Freigeschaltete");
+const adK = [...app.matchAll(/KACHELN\.admin(?:\.unshift\(\{| = AD_KACHELN\.map)[^\n]*/g)].map((m) => m[0]).filter((z) => !z.includes("ad-kassenlive"));
+assert.ok(adK.length >= 3 && adK.every((z) => /nur: \(\) => !!ICH\?\.admin\b/.test(z)), "alle anderen Admin-Kacheln bleiben nur für den Admin");
+assert.ok(/if \(!document\.hidden && !ruht\(\)\) klLaden\(false\)/.test(teil) && /KL_TAKT_MS = 20000/.test(teil), "Takt 20 s, ruht im Hintergrund");
+assert.ok(/id: "kassen_live"/.test(app) && /klBlatt: "🧾 Kassen live"/.test(app), "Hilfe und Fenstername");
+assert.ok(lies(".github/workflows/tests.yml").includes("node tests/kassen-live.test.mjs"), "läuft in der CI");
+console.log("kassen-live: ok");

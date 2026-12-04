@@ -3530,7 +3530,9 @@ assert.ok(/HL\.infoNach = f\.id; melde\(r\.benachrichtigt \? "💾 Gespeichert �
 }
 // 321. 2.20.0: Register „Admin“ (KC-CLUB-ADMIN-REGISTER) – nur für Admins, Lämpchen nie grün ohne Messung, keine Schlüssel in der App
 {
-  assert.ok(/REGISTER_ALLE\.filter\(\(r\) => r\[0\] !== "admin" \|\| !!ICH\?\.admin\)/.test(html), "Register Admin nur für Admins");
+  // 4.8.0 KC-CLUB-KASSEN-LIVE (Wunsch Hansi 04.12.2026): einzeln freigeschaltete Clubleitung/Kassenwart sehen das Register auch – dort aber nur
+  // die Kachel „Kassen live“ (alle anderen Admin-Kacheln bleiben nur: ICH.admin, geprüft in tests/kassen-live.test.mjs)
+  assert.ok(/REGISTER_ALLE\.filter\(\(r\) => r\[0\] !== "admin" \|\| !!ICH\?\.admin \|\| !!INIT\?\.kassenLiveDarf\)/.test(html), "Register Admin nur für Admins (und Kassen-live-Freigabe)");
   assert.ok(/KACHELN\.admin = AD_KACHELN\.map\([^\n]*nur: \(\) => !!ICH\?\.admin/.test(html), "jede Admin-Kachel nur für Admins (auch in Suche/Schnellstart)");
   const ad = html.slice(html.indexOf("// ---------- KC-CLUB-ADMIN-REGISTER (2.20.0"), html.indexOf("// Feld 4 (0.43.0): Demnächst"));
   assert.ok(ad.length > 5000 && /const gemessen = \(z\) => \(!r \? \["grau"[^\n]*: alt \? \["grau", "⚠️ veraltet · "/.test(ad), "unbekannt/veraltet = grau, nie grün");
