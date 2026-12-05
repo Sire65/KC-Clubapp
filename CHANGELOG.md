@@ -1,6 +1,30 @@
 # Änderungen
 
-## 4.14.0 – 2026-12-05 – ⌨️ Dienst beginnen/beenden: Uhrzeit eintippen (KC-CLUB-DS-EINTIPPEN) · nur App · keine DB-Migration
+## 4.14.0 – 2026-12-05 – Bündel: 🧾 Kassen live Standby + 📈 Statistik · ⌨️ Dienst-Uhrzeit eintippen · 📒 Stempelbuch Veranstaltung ergänzen · App + Server
+
+### 🧾 Kassen live: Standby grau, „heute nicht im Einsatz“, 📈 Statistik (KC-CLUB-KASSEN-STANDBY / -RUHEND / -STATISTIK)
+App + Server · keine DB-Migration in der Club-App (Migration im Repo Kasse)
+Fund Hansi 05.12. am Weihnachtsmarkt (Bildschirmfotos): „Warum sind die Kassen gelb, die Buchungen laufen doch, und warum geht zwischendurch die Verbindung immer verloren?“
+Kasse 1/2 standen den ganzen Tag gelb (5×/1× „Verbindung weg heute“), Kasse 3 rot („1 Problem“), obwohl sie nicht aufgestellt war.
+- **Gelb wegen „Verbindung weg“ nur noch, wenn der letzte Abbruch höchstens 15 Min. her ist.** Die Zahl für heute bleibt stehen, mit Uhrzeit des letzten Abbruchs
+  (`klZaehlen` merkt `wegZuletzt`, gleich in Server und App).
+- **🌙 Standby:** Ursache der Abbrüche war der Bildschirm-Timeout der Tablets (Android hält den Browser an, keine Lebenszeichen). Die neue Kasse meldet „Bildschirm aus“
+  (`screen_off`) und der Mini-PC danach „Bildschirm wieder an“ (`screen_on`) statt „Verbindung verloren/wieder da“ (Repo Kasse, KASSE-STANDBY, gleicher Arbeitszweig).
+  In der Ampel steht die Kasse dann **grau (ℹ️)** „Bildschirm aus seit HH:MM (Standby)“ statt gelb/rot; nicht auffällig.
+- **💤 Heute nicht im Einsatz:** Knopf an gelben/roten Kassen. Die Kasse steht grau statt rot, solange sie sich nicht meldet; gilt nur für heute (deutsche Zeit),
+  „↩️ Doch im Einsatz“ nimmt es zurück. Server-Aktion `kassen_live_ruhend` (gleiche Freigabe wie Kassen live, protokolliert), Club-Einstellung `kassen_live_ruhend`, keine Migration.
+- Grau ist nie „OK“ (Regel 11): eigenes Symbol ℹ️, Kopfzeile nennt „N× grau“.
+- **📈 Statistik (KC-CLUB-KASSEN-STATISTIK):** neuer Reiter in Kassen live (gleiche Freigabe). Je Kasse und Tag: Überblick-Tabelle (Verfügbarkeit %, verbunden/Standby/weg,
+  Antwortzeit typisch/langsamste, Akku min.), Tagesleiste (grün verbunden, grau Standby, rot weg, „keine Daten“, Striche = Buchungen), Antwortzeit-Kurve
+  (logarithmisch, Hilfslinien 200 ms / 1 s / 3 s), Balken „Verbindung weg“ gegen „Bildschirm dunkel“, Akku-Kurve (30 % / 15 %), Markttage im Vergleich.
+  Selbst gezeichnetes SVG, keine Bibliothek; Tag wählbar (‹ ›, Datum). Server-Aktion `kassen_statistik` (nur lesen; von den Buchungen nur Kasse + Uhrzeit).
+  Quelle: 5-Minuten-Fenster des Mini-PCs (Repo Kasse KASSE-STATISTIK Stufe 1+2, Migration `20261205_kc_kassen_statistik.sql` dort). Ohne Migration steht
+  „noch nicht eingerichtet“. Im Statistik-Reiter keine Live-Abrufe alle 20 s, die Statistik selbst höchstens alle 5 Min.
+  Festlegung Hansi 05.12.: Sicht wie Kassen live, Fenster 90 Tage / Tagessummen Saison, Akku ja, gelb ≥ 1 s, rot ≥ 3 s.
+- Test `tests/kassen-live.test.mjs` erweitert. Rückweg: App + Server 4.13.0.
+- **Am Stand trotzdem empfohlen:** Bildschirm-Timeout der Kassen-Tablets auf die längste Zeit stellen, Tablets am Strom lassen.
+
+### ⌨️ Dienst beginnen/beenden: Uhrzeit eintippen (KC-CLUB-DS-EINTIPPEN) · nur App
 Wunsch Hansi 05.12.2026 (Bildschirmfoto „Gegangen um 14:40“): „Hier muss auch manuelle Eingabe möglich sein. Ich war heute von 10.00 bis 10.30 vor Ort.
 Das kann ich hier nicht eintragen in diesem Fenster.“
 - Unter jeder Uhr im Blatt „Dienst beginnen/beenden“ (Kommen, Gehen, Nachtragen) steht jetzt „⌨️ oder Uhrzeit eintippen“ mit einem Uhrzeit-Feld
@@ -9,6 +33,11 @@ Das kann ich hier nicht eintragen in diesem Fenster.“
 - Auch im Fenster „✏️ Kommen/Gehen ändern“ (eigene Buchung korrigieren) kann die Uhrzeit eingetippt werden.
 - Die Regeln prüft weiter der Server (Gehen nach Kommen, höchstens 12 Std., Grund ab 15 Min. Abweichung).
 - Englisch: „or type the time“. Test: `tests/dienst-stempel.test.mjs`.
+
+### 📒 Stempelbuch: fehlende Veranstaltung beim Nachtragen ergänzen (PR #284)
+Befund 05.12.: Ein Nachtrag aus der App am nächsten Morgen (KC-0013, Gehen 04.12. 22:00) bekam keine event_id und fehlte im DP2-Istplan.
+- Trigger `kc_dp_stempel_event_ergaenzen` ergänzt vor dem Einfügen fehlende event_id/member_no; vorhandene Werte bleiben.
+- Migration `20261205_kc_dp_stempel_event_ergaenzen.sql` war schon am 05.12. eingespielt (wiederholbar). Test `tests/dienst-stempel-event.test.mjs`.
 
 ## 4.13.0 – 2026-12-05 – 🧾 Kassen live: nach Tag und Kasse filtern (KC-CLUB-KASSEN-FILTER) · App + Server · keine DB-Migration
 Wunsch Hansi 05.12.2026 (Bildschirmfoto Kassen live): „Nach Datum filtern, nach Kasse filtern. Aber nicht zu viel Platz verschwenden. Die Beträge müssen nach Filter anzeigen.
