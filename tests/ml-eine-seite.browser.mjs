@@ -2,6 +2,8 @@
 // Mitgliederliste „Alle Daten“ und „Alle Daten + KFZ“ passen mit 17 Mitgliedern auf EINE A4-Seite quer (Drucker-Rand 10 mm).
 // Echte Druckvorlage (CD-Kopf/-Fuß, Druck-CSS aus index.html, druckMitgliederliste aus teile/buero.js), aber nur ERFUNDENE Mitglieder
 // mit langen Namen, Adressen und E-Mails – keine echten Daten. Ohne Server: jede Anfrage abgeschirmt, Netzsperre.
+// 4.15.0 KC-CLUB-ML-GROSS (Hansi 05.12.2026 „die Schrift ist zu klein … nutze die komplette A4 aus“): alle Listenarten werden mit mlEinpassen
+// vergrößert und müssen trotzdem auf EINE Seite passen – mit 10 mm und mit 12 mm Drucker-Rand; die Schrift muss größer werden als die Grundschrift.
 // Aufruf: node tests/ml-eine-seite.browser.mjs
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -19,26 +21,34 @@ const css = index.slice(p, q + 1).replace("@media print {", "@media all {");
 assert.ok(css.includes("#druck") && css.includes("cd-kopf"), "Druck-CSS gefunden");
 const VN = ["Hans-Joachim", "Wilhelmine", "Klaus-Dieter", "Annegret", "Friedrich-Wilhelm", "Marianne", "Bernhard", "Reinhilde", "Karl-Heinz", "Christiane", "Maximilian", "Gertrud", "Hans-Peter", "Elisabeth", "Wolfgang", "Brunhilde", "Theodor"];
 const NN = ["Musterkochmann", "Beispielhausen", "Testermann-Schulze", "Probelöffel", "Kochmützenträger", "Pfannenwender", "Suppenschöpfer", "Bratpfannhuber", "Rührlöffelmeyer", "Topfdeckelmann", "Würzmischer", "Kartoffelschäler", "Zwiebelschneider", "Bratenwender", "Knödelmacher", "Grünkohlstampfer", "Sauerkrautmeister"];
-const liste = VN.map((v, i) => ({ name: `${v} ${NN[i]}`, vorname: v, nachname: NN[i], kennzeichen: `UN-KC ${100 + i}`,
+const liste = VN.map((v, i) => ({ name: `${v} ${NN[i]}`, vorname: v, nachname: NN[i], kennzeichen: `UN-KC ${100 + i}`, aemter: i < 3 ? ["Vorstand", "Kassenwart"] : [], eintritt: `${1990 + i}-03-01`,
   kontakt: { handy: `0170 1234567${i % 10}`, festnetz: `02389 12345${i % 10}`, mail: `${v}.${NN[i]}`.toLowerCase().replace(/[^a-z.]/g, "") + "@beispiel-musterdomain.de", adresse: `Lange Musterstraße ${100 + i}a, 59368 Werne-Stockum` } }));
+// 4.15.0: zweite Liste mit üblich langen Angaben (alles erfunden) – dort muss auch „Alle Daten“/„KFZ“ größer werden;
+// bei den extra langen Angaben oben reicht es, wenn alles auf eine Seite passt (Breite ist schon bei der Grundschrift voll).
+const VN2 = ["Klaus", "Anne", "Peter", "Maria", "Uwe", "Petra", "Jürgen", "Heike", "Frank", "Sabine", "Dieter", "Ute", "Rolf", "Karin", "Bernd", "Doris", "Horst"];
+const NN2 = ["Muster", "Beispiel", "Probe", "Testmann", "Koch", "Pfanne", "Löffel", "Topf", "Brater", "Sieb", "Kelle", "Gabel", "Teller", "Messer", "Schale", "Krug", "Deckel"];
+const liste2 = VN2.map((v, i) => ({ name: `${v} ${NN2[i]}`, vorname: v, nachname: NN2[i], kennzeichen: `UN-K ${10 + i}`, aemter: [], eintritt: `${2000 + i}-05-01`,
+  kontakt: { handy: `0171 98765${i % 10}`, festnetz: `02389 7${100 + i}`, mail: `${v[0]}.${NN2[i]}`.toLowerCase().replace(/[^a-z.]/g, "") + "@web.de", adresse: `Kirchstraße ${1 + i}, 59368 Werne` } }));
 const b = await chromium.launch({ args: [OHNE_ECHTSERVER, "--no-proxy-server"] });
 let fehler = 0;
 try {
-  for (const art of ["alle", "kfz"]) {
+  const ARTEN = { uebersicht: false, telefon: false, adressen: false, alle: true, kfz: true, unterschrift: false, abhaken: false, anfahrt: false };
+  for (const [art, querSoll] of Object.entries(ARTEN)) for (const [daten, l] of [["lang", liste], ["üblich", liste2]]) for (const rand of [10, 12]) {
     const c = await b.newContext();
     await c.route("**/*", (r) => (/^(data:|about:)/.test(r.request().url()) ? r.continue() : r.abort()));
     const s = await c.newPage();
     await s.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${css}</style><style id="pg"></style></head><body><div id="druck"></div></body></html>`);
-    await s.addScriptTag({ content: `window.esc=(x)=>String(x??"").replace(/[&<>"]/g,(z)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[z]);window.MITGLIEDER=[];window.anfahrtText=()=>"";${cd};${ml};window.__ml={ML,druckMitgliederliste,cdKopf,cdFuss};` });
-    const quer = await s.evaluate(({ liste, art }) => { const { ML, druckMitgliederliste, cdKopf, cdFuss } = window.__ml; ML.daten = { liste }; ML.art = art; ML.sort = "name"; ML.titel = "";
+    await s.addScriptTag({ content: `window.esc=(x)=>String(x??"").replace(/[&<>"]/g,(z)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[z]);window.MITGLIEDER=[];window.anfahrtText=()=>"";${cd};${ml};window.__ml={ML,druckMitgliederliste,cdKopf,cdFuss,mlEinpassen};` });
+    const { quer, g, g0, br } = await s.evaluate(({ liste, art }) => { const { ML, druckMitgliederliste, cdKopf, cdFuss, mlEinpassen } = window.__ml; ML.daten = { liste }; ML.art = art; ML.sort = "name"; ML.titel = "";
       const d = druckMitgliederliste(); document.getElementById("druck").innerHTML = `<div class="cd-blatt">${cdKopf(d.titel, d.unter, "01.12.26")}${d.html}${cdFuss("Gedruckt am 01.12.2026 · Köcheclub-App · " + d.fuss)}</div>`;
-      document.getElementById("pg").textContent = `@page { size: A4 ${d.quer ? "landscape" : "portrait"}; }`; return d.quer; }, { liste, art });
-    const pdf = await s.pdf({ preferCSSPageSize: true, margin: { top: "10mm", bottom: "10mm", left: "10mm", right: "10mm" }, printBackground: true });
+      document.getElementById("pg").textContent = `@page { size: A4 ${d.quer ? "landscape" : "portrait"}; }`;
+      const { g, br } = mlEinpassen(document, d.quer); return { quer: !!d.quer, g, br, g0: parseFloat(document.querySelector("table.ml-druck").dataset.g0) }; }, { liste: l, art });
+    const pdf = await s.pdf({ preferCSSPageSize: true, margin: { top: rand + "mm", bottom: rand + "mm", left: rand + "mm", right: rand + "mm" }, printBackground: true });
     const seiten = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
-    const ok = quer && seiten === 1; if (!ok) fehler++;
-    console.log(`${ok ? "  OK  " : "FEHLER"}  „${art}“: quer, ${seiten} Seite(n) bei 17 Mitgliedern`);
+    const ok = quer === querSoll && seiten === 1 && (g > g0 || (querSoll && daten === "lang" && g === g0)); if (!ok) fehler++;
+    console.log(`${ok ? "  OK  " : "FEHLER"}  „${art}“ (${daten}, ${quer ? "quer" : "hochkant"}, Rand ${rand} mm): Schrift ${g0} → ${g} mm (Anschrift ${br}), ${seiten} Seite(n) bei 17 Mitgliedern`);
     await c.close();
   }
 } finally { await b.close(); }
-assert.equal(fehler, 0, "Mitgliederliste passt nicht auf eine Seite");
+assert.equal(fehler, 0, "Mitgliederliste passt nicht auf eine Seite oder wird nicht größer");
 console.log("ml-eine-seite: alle Prüfungen bestanden");

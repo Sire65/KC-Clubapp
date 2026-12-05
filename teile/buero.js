@@ -2305,19 +2305,53 @@ function buListeHtml() {
     ${hinweis}${d ? lvKasten() : vorschau}
     <div class="bu-leiste"><div class="knoepfe" style="margin:0"><button class="knopf haupt" style="flex:1;text-align:center" ${d ? "" : "disabled"} onclick="druckStarten('mitgliederliste')">🖨️ Vorschau & Drucken</button><button class="knopf" onclick="buZurueck()">🗂️ Büro</button></div></div>`;
 }
+// KC-CLUB-ML-GROSS (4.15.0, Wunsch Hansi 05.12.2026 „die Schrift ist zu klein … nutze die komplette A4 aus“): Grundschrift wie bisher
+// (eng 3,1 mm, sonst 3,5 mm), Abstände und Spaltenbreiten in em. mlEinpassen vergrößert alles gemeinsam (--mlg), bis die Seite gefüllt ist –
+// höchstens ML_GROSS_MAX (5 mm ≈ 14 pt), immer auf EINER Seite. Gemessen mit ML_RAND_MM Druckerrand (Reserve für Drucker mit größerem Rand).
+const ML_GROSS_MAX = 5, ML_RAND_MM = 12, ML_RESERVE_MM = 4;
 function druckMitgliederliste() {
   const d = ML.daten, a = ML_ARTEN[ML.art]; if (!d) throw new Error("Bitte die Liste im Büro öffnen.");
-  const breit = { nr: "8mm", kfz: "24mm", haken: "10mm", unterschrift: "60mm", notiz: "45mm" };
+  const breit = { nr: "2.6em", kfz: "7.7em", haken: "2.9em", unterschrift: "60mm", notiz: "45mm" };
   const hoch = ["unterschrift", "abhaken"].includes(ML.art) ? "height:9mm;" : "";
-  // KC-CLUB-ML-EINE-SEITE (3.75.0, Hansi 30.11.: „die Liste passt nicht auf eine A4-Seite“): „eng“ = kleinere Schrift, flachere Zeilen, keine Umbrüche –
-  // vorher 188 mm hoch bei ~190 mm Platz (Drucker mit größerem Rand → Seite 2)
-  const pad = a.eng ? "1mm 1.6mm" : "1.4mm 2mm";
-  const zelle = `padding:${pad};border-bottom:.2mm solid #999;vertical-align:middle;${a.eng ? "white-space:nowrap;" : ""}`;
-  const html = `<table style="width:100%;border-collapse:collapse;font-size:${a.eng ? "3.1mm" : "3.5mm"}"><thead><tr style="text-align:left;border-bottom:.5mm solid #741521">${a.spalten.map((s) => `<th style="padding:${pad};${breit[s] ? `width:${breit[s]};` : ""}">${esc(ML_SPALTEN[s])}</th>`).join("")}</tr></thead>
-    <tbody>${mlZeilen().map((m, i) => `<tr style="break-inside:avoid">${a.spalten.map((s) => `<td style="${zelle}${hoch}${s === "name" || s === "kurzname" ? "font-weight:700;" : ""}${["kfz", "kurzname", "handy", "festnetz"].includes(s) ? "white-space:nowrap;" : ""}">${esc(mlWert(m, s, i))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  // KC-CLUB-ML-EINE-SEITE (3.75.0, Hansi 30.11.: „die Liste passt nicht auf eine A4-Seite“): „eng“ = kleinere Schrift, flachere Zeilen, keine Umbrüche
+  const g0 = a.eng ? 3.1 : 3.5, pad = a.eng ? ".32em .52em" : ".4em .57em";
+  const zelle = `padding:${pad};border-bottom:.25mm solid #8c8c8c;vertical-align:middle;${a.eng ? "white-space:nowrap;" : ""}`;
+  const html = `<table class="ml-druck" data-g0="${g0}" style="--mlg:${g0}mm;width:100%;border-collapse:collapse;font-size:var(--mlg)"><thead><tr style="text-align:left;border-bottom:.6mm solid #741521;color:#741521">${a.spalten.map((s) => `<th style="padding:${pad};${breit[s] ? `width:${breit[s]};` : ""}">${esc(ML_SPALTEN[s])}</th>`).join("")}</tr></thead>
+    <tbody>${mlZeilen().map((m, i) => `<tr style="break-inside:avoid${i % 2 ? ";background:#f4ede3" : ""}">${a.spalten.map((s) => `<td style="${zelle}${hoch}${s === "name" || s === "kurzname" ? "font-weight:700;" : ""}${["kfz", "kurzname", "handy", "festnetz"].includes(s) ? "white-space:nowrap;font-variant-numeric:tabular-nums;" : ""}">${s === "adresse" ? esc(mlWert(m, s, i)).replace(", ", ",<span style=\"display:var(--mlbr,inline)\"> </span>") : esc(mlWert(m, s, i))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const privat = ["telefon", "adressen", "alle", "kfz"].includes(ML.art);
   return { titel: ML.titel.trim() || `Mitgliederliste – ${a.t}`, unter: `${d.liste.length} aktive Mitglieder · ${ML.sort === "eintritt" ? "nach Eintritt" : "nach Name"}${ML.titel.trim() ? " · " + a.t : ""}`, html,
-    fuss: privat ? "Vertraulich – nur für Vereinszwecke, nicht weitergeben · nur freigegebene Angaben" : "", quer: !!a.quer }; // KC-CLUB-ML-ALLE: „Alle Daten“ quer
+    fuss: privat ? "Vertraulich – nur für Vereinszwecke, nicht weitergeben · nur freigegebene Angaben" : "", quer: !!a.quer, einpassen: mlEinpassenImRahmen }; // KC-CLUB-ML-ALLE: „Alle Daten“ quer
+}
+// KC-CLUB-ML-GROSS: größte Schrift suchen, bei der Kopf + Tabelle + Fuß auf eine A4-Seite passen (Höhe) und die Tabelle nicht breiter als das Blatt wird.
+// Breite Listen (Anschrift): zusätzlich mit zweizeiliger Anschrift (Straße / PLZ Ort, --mlbr:block) probieren – was die größere Schrift ergibt, gewinnt.
+// Passt schon die Grundschrift nicht (sehr viele Mitglieder), bleibt sie wie bisher. Liefert { g: Schrift in mm, br: "inline"|"block" } (null = keine Mitgliederliste).
+function mlEinpassen(doc, quer) {
+  const dr = doc.getElementById("druck"), tab = dr?.querySelector("table.ml-druck"), blatt = dr?.querySelector(".cd-blatt"); if (!tab || !blatt) return null;
+  const mm = 96 / 25.4, w = (quer ? 297 : 210) - 2 * ML_RAND_MM, h = (quer ? 210 : 297) - 2 * ML_RAND_MM - ML_RESERVE_MM;
+  dr.style.cssText += `;width:${w}mm;padding:0;min-height:0;box-sizing:content-box`;
+  const setze = (g) => tab.style.setProperty("--mlg", g + "mm");
+  const passt = (g) => { setze(g); return blatt.getBoundingClientRect().height <= h * mm && tab.getBoundingClientRect().width <= w * mm + 1; };
+  const g0 = parseFloat(tab.dataset.g0) || 3.1;
+  const suche = () => { if (!passt(g0)) return 0; let lo = g0, hi = ML_GROSS_MAX;
+    if (passt(hi)) return hi; for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (passt(m)) lo = m; else hi = m; } return Math.floor(lo * 20) / 20; };
+  let best = { g: suche(), br: "inline" };
+  if (tab.querySelector("span[style*='--mlbr']")) { tab.style.setProperty("--mlbr", "block"); const g = suche(); if (g > best.g) best = { g, br: "block" }; }
+  if (!best.g) best.g = g0;
+  tab.style.setProperty("--mlbr", best.br); setze(best.g); return best;
+}
+// Im unsichtbaren Rahmen messen (die Druckseite selbst ist auf dem Bildschirm ausgeblendet), Ergebnis in die Druckseite übernehmen
+async function mlEinpassenImRahmen() {
+  if (!$("druck")?.querySelector("table.ml-druck")) return;
+  const ifr = document.createElement("iframe"); ifr.setAttribute("aria-hidden", "true");
+  ifr.style.cssText = "position:fixed;left:-12000px;top:0;width:1200px;height:1200px;border:0;pointer-events:none";
+  document.body.appendChild(ifr);
+  try {
+    const css = "html,body{background:#fff!important;padding:0!important;margin:0!important} #druck{box-shadow:none!important;margin:0!important}";
+    await new Promise((ok) => { ifr.onload = ok; ifr.srcdoc = druckHtml(true).replace("</style>", css + "</style>"); });
+    const doc = ifr.contentDocument; await doc.fonts?.ready?.catch?.(() => {});
+    const r = mlEinpassen(doc, DRUCK.quer), tab = $("druck").querySelector("table.ml-druck");
+    if (r) { tab.style.setProperty("--mlg", r.g + "mm"); tab.style.setProperty("--mlbr", r.br); }
+  } catch (e) { console.warn("ml einpassen", e); } finally { ifr.remove(); }
 }
 
 // ---------- KC-CLUB-FREUD-LEID (1.32.0, Wunsch Hansi): Freud & Leid – nur Clubleitung ----------

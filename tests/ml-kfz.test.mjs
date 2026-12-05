@@ -7,7 +7,10 @@ const app = programmText();
 const server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 assert.ok(/kfz: \{ sym: "🚙", t: "Alle Daten \+ KFZ", u: "[^"]+", spalten: \["nr", "kurzname", "handy", "festnetz", "mail", "adresse", "kfz"\], quer: true, eng: true \}/.test(app), "Art „Alle Daten + KFZ“, quer und eng");
 // 3.75.0 KC-CLUB-ML-EINE-SEITE: eng = kleinere Schrift, flachere Zeilen, keine Umbrüche (passt auf eine A4-Seite)
-assert.ok(/const pad = a\.eng \? "1mm 1\.6mm"/.test(app) && /a\.eng \? "3\.1mm" : "3\.5mm"/.test(app), "eng: kleinere Schrift und flachere Zeilen");
+// 4.15.0 KC-CLUB-ML-GROSS: Grundschrift bleibt (eng 3,1 mm, sonst 3,5 mm), Abstände in em – mlEinpassen vergrößert, bis die A4-Seite gefüllt ist
+assert.ok(/const g0 = a\.eng \? 3\.1 : 3\.5, pad = a\.eng \? "\.32em \.52em"/.test(app) && /font-size:var\(--mlg\)/.test(app), "eng: kleinere Grundschrift und flachere Zeilen");
+assert.ok(/einpassen: mlEinpassenImRahmen \}/.test(app) && /if \(s\.einpassen\) await s\.einpassen\(\);/.test(app), "Mitgliederliste wird beim Drucken eingepasst");
+assert.ok(/const ML_GROSS_MAX = 5, ML_RAND_MM = 12, ML_RESERVE_MM = 4;/.test(app), "Grenzen fürs Einpassen (max. 5 mm Schrift, 12 mm Rand + 4 mm Reserve)");
 assert.ok(/const privat = \["telefon", "adressen", "alle", "kfz"\]\.includes\(ML\.art\);/.test(app), "Fuß „Vertraulich“ auch bei KFZ-Liste");
 assert.ok(/kc_club_fahrtprofil"\)\.select\("person_id,kennzeichen"\)\.in\("person_id", ids\)/.test(server), "Server holt Kennzeichen für die Liste");
 assert.ok(/case "buero_mitgliederliste": \{\s*nurVorstand\(ich\);/.test(server), "Liste nur für die Clubleitung");

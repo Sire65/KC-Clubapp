@@ -1,5 +1,17 @@
 # Änderungen
 
+## 4.15.0 – 2026-12-05 – 🖨️ Mitgliederliste füllt die A4-Seite, größere Schrift (KC-CLUB-ML-GROSS) · nur App · keine DB-Migration
+Wunsch Hansi 05.12.2026: „Die Schrift ist zu klein. Nutze die komplette A4 aus, um alles etwas größer und leserlicher darzustellen.“
+Seit 3.75.0/3.87.0 (eine Seite) war die Schrift fest 3,1 mm (≈ 9 pt, „Alle Daten“, „KFZ“) bzw. 3,5 mm (≈ 10 pt) – oft blieb die halbe Seite leer.
+- **Seite füllen:** Beim Drucken misst die App (unsichtbar, wie beim Dienstplan-Blatt) und vergrößert Schrift, Zeilenabstand und Spaltenbreiten gemeinsam,
+  bis Kopf + Liste + Fuß die Seite füllen – höchstens 5 mm (≈ 14 pt), **immer auf einer Seite**, gemessen mit 12 mm Druckerrand + 4 mm Reserve.
+  Passt schon die alte Schrift nicht (sehr viele Mitglieder), bleibt sie wie bisher. Bei breiten Listen probiert die App auch eine zweizeilige Anschrift
+  (Straße / PLZ Ort) und nimmt, was die größere Schrift ergibt.
+- **Leichter zu lesen:** jede zweite Zeile hellbeige, Kopfzeile weinrot, kräftigere Trennlinien, Telefonnummern und Kennzeichen sauber untereinander.
+- Mit 17 Mitgliedern (erfundene Daten, üblich lang): Übersicht/Telefon/Adressen/Anfahrt 3,5 → 5 mm, Unterschriften/Abhaken → 4,3 mm, Alle Daten/KFZ 3,1 → 3,7 mm.
+- Tests: `tests/ml-eine-seite.browser.mjs` prüft jetzt alle 8 Listenarten mit 10 und 12 mm Rand (eine Seite, Schrift größer); `tests/ml-kfz.test.mjs` angepasst.
+- Rückweg: App 4.14.0.
+
 ## 4.14.0 – 2026-12-05 – Bündel: 🧾 Kassen live Standby + 📈 Statistik · ⌨️ Dienst-Uhrzeit eintippen · 📒 Stempelbuch Veranstaltung ergänzen · App + Server
 
 ### 🧾 Kassen live: Standby grau, „heute nicht im Einsatz“, 📈 Statistik (KC-CLUB-KASSEN-STANDBY / -RUHEND / -STATISTIK)
