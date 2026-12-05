@@ -127,7 +127,7 @@ const SP_EN = {
   "Etwas ausleihen": "Borrow something", "Gegenstände & Anzahl pflegen": "Manage items & quantity", "Meinen Dienstplan ansehen": "View my roster",
   "Kann ich nicht – anbieten": "Can't – offer it", "Probe-Angebot anlegen": "Create test offer", "Platz nehmen": "Take a seat", "Verlassen": "Leave",
   "Gast von außen einladen": "Invite outside guest", "Link erzeugen": "Create link", "Teilnahmebestätigung": "Certificate of attendance", "Vom Handy": "From the phone",
-  "Ich helfe spontan mit": "I'll help spontaneously", "Jetzt": "Now", "Wie geplant": "As planned",
+  "Ich helfe spontan mit": "I'll help spontaneously", "Jetzt": "Now", "Wie geplant": "As planned", "oder Uhrzeit eintippen": "or type the time",
   "Kommen vergessen – ich gehe schon": "Forgot to clock in – I'm leaving already", "Wer ist im Dienst": "Who is on duty", "Dienst-Orte": "Duty locations",
   "Nachtragen": "Add later", "Hier ist ein Dienst-Ort": "This is a duty location", "Standort jetzt speichern": "Save location now",
   "Zurück zu den Chats": "Back to chats", "Gruppe & Einstellungen": "Group & settings", "Aufheben": "Lift", "Alle Chats": "All chats",

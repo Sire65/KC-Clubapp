@@ -53,8 +53,8 @@ klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: 12.5, sorte: "verkauf", z
 klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -7, sorte: "storno", zeit: "2026-12-04T16:12:00+00:00" });
 klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -4, sorte: "pfand", zeit: "2026-12-04T16:11:00+00:00" });
 klZaehlen(s, { art: "connection_lost", kasse: "KASSE-02", betrag: null, sorte: null, zeit: null });
-assert.deepEqual(s, { "KASSE-01": { umsatz: 5.5, verkaeufe: 1, storno: 1, pfand: 1, pfandSumme: -4, weg: 0, letzte: "2026-12-04T16:12:00+00:00" },
-  "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 1, letzte: null } }, "Pfand getrennt, nicht im Umsatz, letzte Buchung");
+assert.deepEqual(s, { "KASSE-01": { umsatz: 5.5, verkaeufe: 1, storno: 1, pfand: 1, pfandSumme: -4, weg: 0, wegZuletzt: null, letzte: "2026-12-04T16:12:00+00:00" },
+  "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 1, wegZuletzt: null, letzte: null } }, "Pfand getrennt, nicht im Umsatz, letzte Buchung");
 assert.ok(!klAuffaellig({ art: "sale", sorte: "pfand" }), "Pfandrückgabe ist nicht auffällig");
 assert.ok(klAuffaellig({ art: "sale", sorte: "storno" }) && klAuffaellig({ art: "sale", sorte: "reklamation" }) && klAuffaellig({ art: "connection_lost" }) && klAuffaellig({ art: "abschluss_status", status: "noch_nicht_gemacht" })
   && klAuffaellig({ art: "etwas_neues" }) && klAuffaellig({ art: "sale", meldung: "x" }) && !klAuffaellig({ art: "sale", sorte: "verkauf" }), "Auffälligkeiten");
@@ -139,7 +139,7 @@ assert.equal(T.klZeitraumText({ von: "2026-12-01", bis: "2026-12-01" }, H), "Di 
 assert.equal(T.klZeitraumText(zr7, H), "29.11.–05.12.2026"); assert.equal(T.klZeitraumText({ von: null, bis: H }, H), "Alle Tage (bis 05.12.2026)");
 assert.ok(/for \(const e of r\.ereignisse \|\| \[\]\) if \(klImZeitraum\(KL\.zr, e\)\)/.test(teil), "Folgeabruf: nur Neues im gewählten Zeitraum zählt");
 assert.ok(/KL\.zr = r\.zeitraum \|\| \{ schluessel: "heute"/.test(teil), "Anzeige folgt dem, was der Server geliefert hat (Regel 11)");
-assert.ok(/klAmpel\(d, nurHeute \? KL\.summe : \{\}, alter\)/.test(teil), "„Verbindung weg heute“ nur aus heutigen Summen");
+assert.ok(/klAmpel\(d, nurHeute \? KL\.summe : \{\}, alter, nurHeute \? KL\.liste : \[\]\)/.test(teil), "„Verbindung weg heute“ und Standby nur aus heutigen Daten (4.14.0)");
 assert.ok(/d\.summe_voll === false/.test(teil), "unvollständige Summen sichtbar markiert");
 assert.ok(/<select data-klzeit/.test(teil) && /<select data-klkasse/.test(teil) && /class="kl-filter"/.test(teil), "eine schmale Filterzeile: Zeitraum + Kasse");
 
@@ -153,3 +153,85 @@ assert.ok(/if \(!document\.hidden && !ruht\(\)\) klLaden\(false\)/.test(teil) &&
 assert.ok(/id: "kassen_live"/.test(app) && /klBlatt: "🧾 Kassen live"/.test(app), "Hilfe und Fenstername");
 assert.ok(lies(".github/workflows/tests.yml").includes("node tests/kassen-live.test.mjs"), "läuft in der CI");
 console.log("kassen-live: ok");
+
+// 4.13.0 KC-CLUB-KASSEN-STANDBY / KC-CLUB-KASSEN-RUHEND (Fund Hansi 05.12.2026 Weihnachtsmarkt: Kasse 1/2 gelb trotz laufender Buchungen, Kasse 3 rot, obwohl nicht aufgestellt)
+{
+  const min = (m) => new Date(Date.now() - m * 60000).toISOString(), frisch = min(0.2);
+  const d = (x = {}) => ({ stand: { zuletzt: frisch, aktiv: { "KASSE-01": frisch, ...(x.aktiv || {}) } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true }, { kasse: "KASSE-03", gekoppelt: true }], ruhend: x.ruhend || [] });
+  const st = (z, t) => z.find((r) => r[0] === t)?.[1];
+  // Verbindung weg: nur frisch (≤ 15 Min.) gelb, die Zahl bleibt stehen
+  const alt = {}; klZaehlen(alt, { art: "connection_lost", kasse: "KASSE-01", zeit: min(40) });
+  const za = klAmpel(d(), alt);
+  assert.equal(st(za, "Kasse 1"), "ok", "Abbruch vor 40 Min., Kasse meldet sich → grün");
+  assert.ok(za.find((r) => r[0] === "Kasse 1")[2].includes("1× Verbindung weg heute"), "Zahl der Abbrüche bleibt sichtbar");
+  const neu = {}; klZaehlen(neu, { art: "connection_lost", kasse: "KASSE-01", zeit: min(40) }); klZaehlen(neu, { art: "connection_lost", kasse: "KASSE-01", zeit: min(5) });
+  assert.ok(neu["KASSE-01"].weg === 2 && Math.abs(Date.parse(neu["KASSE-01"].wegZuletzt) - Date.parse(min(5))) < 5000, "wegZuletzt = jüngster Abbruch");
+  assert.equal(st(klAmpel(d(), neu), "Kasse 1"), "warn", "Abbruch vor 5 Min. → gelb");
+  // Standby: Bildschirm aus → grau (info), nie grün; nach neuem Lebenszeichen normal
+  const liste = [{ art: "sale", kasse: "KASSE-03", zeit: min(30) }, { art: "screen_off", kasse: "KASSE-03", zeit: min(12) }];
+  const zs = klAmpel(d({ aktiv: { "KASSE-03": min(12) } }), {}, 0, liste);
+  assert.equal(st(zs, "Kasse 3"), "info", "Bildschirm aus seit 12 Min. → grau statt rot");
+  assert.ok(zs.find((r) => r[0] === "Kasse 3")[2].includes("Bildschirm aus seit"), "Standby steht im Text");
+  assert.equal(st(klAmpel(d({ aktiv: { "KASSE-03": min(12) } }), {}, 0, [...liste, { art: "screen_on", kasse: "KASSE-03", zeit: min(11) }]), "Kasse 3"), "fehlt", "nach „Bildschirm wieder an“ und dann still → wieder rot");
+  assert.equal(st(klAmpel(d({ aktiv: { "KASSE-03": min(2.5) } }), {}, 0, liste), "Kasse 3"), "warn", "Lebenszeichen nach dem Standby → normal überwacht");
+  assert.ok(klAmpel(d({ aktiv: { "KASSE-03": min(12) } }), {}, 10 * 60000, liste).every(([, x]) => x !== "ok"), "veraltet: nie grün");
+  assert.ok(!klAuffaellig({ art: "screen_off" }) && !klAuffaellig({ art: "screen_on" }), "Standby ist nicht auffällig");
+  // Heute nicht im Einsatz: grau statt rot, solange sie sich nicht meldet; Knopf-Daten in der Zeile
+  const zr = klAmpel(d({ ruhend: ["KASSE-03"] }), {});
+  assert.equal(st(zr, "Kasse 3"), "info", "markiert und still → grau");
+  assert.deepEqual(zr.find((r) => r[0] === "Kasse 3").slice(3), ["KASSE-03", true], "Zeile trägt Kasse und Markierung (Knopf „Doch im Einsatz“)");
+  assert.equal(st(klAmpel(d({ ruhend: ["KASSE-03"], aktiv: { "KASSE-03": frisch } }), {}), "Kasse 3"), "ok", "markiert, meldet sich aber → normal überwacht");
+  assert.equal(st(klAmpel(d(), {}), "Kasse 3"), "fehlt", "ohne Markierung bleibt sie rot");
+  // Server: Markierung nur mit Freigabe, nur für heute, protokolliert; kassen_live liefert sie mit
+  const fr = fall("kassen_live_ruhend");
+  assert.ok(/if \(!\(await klDarf\(ich\)\)\) throw new Fehler/.test(fr), "kassen_live_ruhend prüft die Freigabe");
+  assert.ok(/await protokoll\(ich\.person_id, "kassen_live_ruhend"/.test(fr), "Markierung wird protokolliert");
+  assert.ok(/w\?\.tag === tag/.test(server) && /wert: \{ tag: alt\.tag, kassen \}/.test(fr), "gilt nur für den Tag");
+  assert.ok(/tag: berlinTag\(new Date\(\)\), ruhend,/.test(fall("kassen_live")), "kassen_live liefert ruhend");
+  assert.ok(/data-klruhend/.test(teil) && /api\("kassen_live_ruhend"/.test(teil), "App: Knopf ruft kassen_live_ruhend");
+}
+
+// 4.14.0 KC-CLUB-KASSEN-STATISTIK (Weihnachtsmarkt 05.12.2026, Festlegung Hansi: Sicht wie Kassen live, gelb ≥ 1 s, rot ≥ 3 s, Akku ja)
+{
+  const fs_ = fall("kassen_statistik");
+  assert.ok(/if \(!\(await klDarf\(ich\)\)\) throw new Fehler/.test(fs_), "kassen_statistik: gleiche Freigabe wie Kassen live");
+  assert.ok(!/\.(insert|update|upsert|delete)\(/.test(fs_), "kassen_statistik schreibt nichts");
+  assert.ok(/select\("kasse,zeitpunkt,reg:payload->>registerId"\)/.test(fs_) && !/due|isPayout|operator|bon/.test(fs_), "von den Buchungen nur Kasse und Uhrzeit – keine Beträge, Bons oder Namen");
+  assert.ok(/fehlt: "statistik_noch_nicht_eingerichtet"/.test(fs_), "ohne Migration ehrlich „noch nicht eingerichtet“");
+  assert.ok(/const KST_SCHWELLEN = \{ gutMs: 200, gelbMs: 1000, rotMs: 3000 \}/.test(server), "Schwellen wie festgelegt");
+  const spalten = /const KST_FENSTER_SPALTEN = "([^"]+)"/.exec(server)[1] + /const KST_TAG_SPALTEN = "([^"]+)"/.exec(server)[1];
+  assert.ok(!/betrag|bon|operator|name|artikel/.test(spalten), "nur technische Spalten");
+
+  const block = teil.slice(teil.indexOf("// ==== 4.14.0 KC-CLUB-KASSEN-STATISTIK"), teil.indexOf("async function kstLaden"));
+  const S = new Function("esc", "api", teil.slice(0, teil.indexOf("function klZeileHtml")) + block
+    + "; return { kstVerfuegbar, kstAntwortStufe, kstSumme, kstAchse, kstLeisteSvg, kstAntwortSvg, kstAkkuSvg, kstTageHtml, kstHtml, KST, KL, kstTagPlus };")(esc, async () => ({}));
+  assert.equal(S.kstVerfuegbar({ sek_verbunden: 270, sek_standby: 0, sek_weg: 30 }), 90, "Verfügbarkeit 90 %");
+  assert.equal(S.kstVerfuegbar({ sek_verbunden: 0, sek_standby: 300, sek_weg: 0 }), 100, "Standby ist kein Ausfall");
+  assert.equal(S.kstVerfuegbar({}), null, "ohne Messzeit unbekannt – nie 100 % (Regel 11)");
+  assert.equal(S.kstAntwortStufe(999), "ok"); assert.equal(S.kstAntwortStufe(1000), "warn"); assert.equal(S.kstAntwortStufe(3000), "fehlt"); assert.equal(S.kstAntwortStufe(null), null, "unbekannt nie grün");
+  const T = Date.parse("2026-12-05T10:00:00Z"), f = (i, x = {}) => ({ kasse: "KASSE-01", fenster_start: new Date(T + i * 300000).toISOString(), lebenszeichen: 20, antwort_ms_typisch: 150, antwort_ms_max: 400,
+    antwort_anzahl: 19, sek_verbunden: 300, sek_standby: 0, sek_weg: 0, abbrueche: 0, standby_wechsel: 0, akku_min: 80 - i, ...x });
+  const fl = [f(0), f(1, { sek_verbunden: 100, sek_standby: 200, standby_wechsel: 1, antwort_ms_typisch: 250 }), f(2, { sek_verbunden: 0, sek_weg: 300, abbrueche: 1, antwort_ms_typisch: null, antwort_ms_max: null, akku_min: null })];
+  const sm = S.kstSumme(fl)["KASSE-01"];
+  assert.deepEqual([sm.sek_verbunden, sm.sek_standby, sm.sek_weg, sm.abbrueche, sm.standby_wechsel, sm.antwort_ms_typisch, sm.antwort_ms_max, sm.akku_min], [400, 200, 300, 1, 1, 200, 400, 79], "Summe je Kasse wie der Mini-PC");
+  const ax = S.kstAchse(fl, { "KASSE-01": ["2026-12-05T11:20:00Z"] });
+  assert.deepEqual([new Date(ax.von).toISOString(), new Date(ax.bis).toISOString()], ["2026-12-05T10:00:00.000Z", "2026-12-05T12:00:00.000Z"], "Achse in vollen Stunden, Buchungen eingeschlossen");
+  assert.equal(S.kstAchse([], {}), null, "ohne Werte keine Achse");
+  const svg = S.kstLeisteSvg(fl, ["2026-12-05T10:01:00Z"], ax) + S.kstAntwortSvg(fl, ax, { gutMs: 200, gelbMs: 1000, rotMs: 3000 }) + S.kstAkkuSvg(fl, ax);
+  assert.ok(!/NaN|undefined|Infinity/.test(svg), "Grafiken ohne NaN");
+  assert.ok(/fill="#dc3c3d"/.test(svg) && /fill="#9a9a9a"/.test(svg) && /fill="#0aac23"/.test(svg), "Tagesleiste: weg rot, Standby grau, verbunden grün");
+  assert.ok((svg.match(/<path d="M/g) || []).length >= 1 && /M[^"]*L[^"]*"/.test(svg), "Antwortzeit als Linie, Lücke bleibt Lücke");
+  assert.ok(/Akku unbekannt/.test(S.kstAkkuSvg([f(0, { akku_min: null })], ax)), "Akku unbekannt steht da");
+  assert.ok(/keine Antwortzeit gemessen/.test(S.kstAntwortSvg([f(0, { antwort_ms_typisch: null, antwort_ms_max: null })], ax, { gutMs: 200, gelbMs: 1000, rotMs: 3000 })), "ohne Messung keine erfundene Linie");
+  assert.equal(S.kstTagPlus("2026-12-31", 1), "2027-01-01"); assert.equal(S.kstTagPlus("2026-03-01", -1), "2026-02-28");
+  S.KST.daten = { heute: "2026-12-05", tag: "2026-12-05", fehlt: "statistik_noch_nicht_eingerichtet", fenster: [], tage: [], buchungen: {} };
+  assert.ok(/noch nicht eingerichtet/.test(S.kstHtml()), "fehlende Migration sichtbar, kein leerer „alles gut“-Bildschirm");
+  S.KST.daten = { heute: "2026-12-05", tag: "2026-12-05", schwellen: { gutMs: 200, gelbMs: 1000, rotMs: 3000 }, fenster: fl, tage: [{ kasse: "KASSE-01", tag: "2026-12-04", sek_verbunden: 100, sek_standby: 0, sek_weg: 0 }], buchungen: {}, stand_zeit: new Date(Date.now() - 40 * 60000).toISOString() };
+  const h = S.kstHtml();
+  assert.ok(/veraltet/.test(h), "heute und Stand älter als 15 Min. → veraltet markiert");
+  assert.ok(/<table>/.test(h) && /Markttage im Vergleich/.test(h) && /04\.12\.2026/.test(h), "Tabellenansicht und Markttage");
+  assert.ok(/class="ks-leg"/.test(h) && /keine Daten/.test(h), "Legende – Farbe nie allein");
+  assert.ok(/KL\.reiter === "statistik"\) \{ if \(!document\.hidden && !ruht\(\) && Date\.now\(\) - KST\.geholt > KST_TAKT_MS\) kstLaden\(\); return; \}/.test(teil), "Statistik-Reiter: keine Live-Abrufe, Statistik höchstens alle 5 Min.");
+  assert.ok(/api\("kassen_statistik"/.test(teil) && /data-klreiter/.test(teil), "Reiter und Abruf eingebunden");
+  console.log("kassen-statistik: ok");
+}

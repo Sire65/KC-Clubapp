@@ -84,3 +84,21 @@ assert.equal(dsVorOrt(null, [heim]), null); assert.equal(dsVorOrt({ lat: 1, lon:
   assert.ok(lies(".github/workflows/tests.yml").includes("node tests/dienst-stempel.test.mjs"), "läuft in der CI");
 }
 console.log("dienst-stempel: alle Prüfungen bestanden");
+
+// 4.14.0 KC-CLUB-DS-EINTIPPEN (Wunsch Hansi 05.12.2026 „hier muss auch manuelle Eingabe möglich sein – ich war heute von 10.00 bis 10.30 vor Ort“)
+{
+  const app = programmText();
+  assert.match(app, /function dsZeitEingabeC\(ms, hhmm\)/, "Hilfsfunktion zum Eintippen");
+  assert.match(app, /type="time"[^>]*onchange="dsEintippen\('\$\{welche\}',this\.value\)"/, "Eingabefeld unter jeder Uhr im Blatt");
+  assert.match(app, /id="dsKorrTippen"/, "Eingabefeld auch beim Ändern einer Buchung");
+  // Rechnung nachbauen (wie in app.js): gleicher Tag, minutengenau, Berliner Zeit
+  const fZeit = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+  const src = app.slice(app.indexOf("function dsZeitEingabeC"), app.indexOf("function dsEintippen"));
+  const dsZeitEingabeC = new Function("dsUhr", "DS_MIN", src + "; return dsZeitEingabeC;")((ms) => fZeit.format(new Date(ms)), M);
+  const gehen = Date.parse("2026-12-05T13:40:00Z"); // 14:40 Uhr Berlin (Bildschirmfoto)
+  assert.equal(dsZeitEingabeC(gehen, "10:30"), Date.parse("2026-12-05T09:30:00Z"), "14:40 → 10:30 am selben Tag");
+  assert.equal(dsZeitEingabeC(gehen, "10:37"), Date.parse("2026-12-05T09:37:00Z"), "minutengenau, nicht nur 5er-Schritte");
+  assert.equal(dsZeitEingabeC(gehen, "00:05"), Date.parse("2026-12-04T23:05:00Z"), "kurz nach Mitternacht: gleicher Kalendertag");
+  assert.equal(dsZeitEingabeC(gehen, ""), null); assert.equal(dsZeitEingabeC(gehen, "25:00"), null); assert.equal(dsZeitEingabeC(gehen, "abc"), null);
+}
+console.log("✅ dienst-stempel: Uhrzeit eintippen");
