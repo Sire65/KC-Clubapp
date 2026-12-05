@@ -190,3 +190,48 @@ console.log("kassen-live: ok");
   assert.ok(/tag: berlinTag\(new Date\(\)\), ruhend,/.test(fall("kassen_live")), "kassen_live liefert ruhend");
   assert.ok(/data-klruhend/.test(teil) && /api\("kassen_live_ruhend"/.test(teil), "App: Knopf ruft kassen_live_ruhend");
 }
+
+// 4.14.0 KC-CLUB-KASSEN-STATISTIK (Weihnachtsmarkt 05.12.2026, Festlegung Hansi: Sicht wie Kassen live, gelb ≥ 1 s, rot ≥ 3 s, Akku ja)
+{
+  const fs_ = fall("kassen_statistik");
+  assert.ok(/if \(!\(await klDarf\(ich\)\)\) throw new Fehler/.test(fs_), "kassen_statistik: gleiche Freigabe wie Kassen live");
+  assert.ok(!/\.(insert|update|upsert|delete)\(/.test(fs_), "kassen_statistik schreibt nichts");
+  assert.ok(/select\("kasse,zeitpunkt,reg:payload->>registerId"\)/.test(fs_) && !/due|isPayout|operator|bon/.test(fs_), "von den Buchungen nur Kasse und Uhrzeit – keine Beträge, Bons oder Namen");
+  assert.ok(/fehlt: "statistik_noch_nicht_eingerichtet"/.test(fs_), "ohne Migration ehrlich „noch nicht eingerichtet“");
+  assert.ok(/const KST_SCHWELLEN = \{ gutMs: 200, gelbMs: 1000, rotMs: 3000 \}/.test(server), "Schwellen wie festgelegt");
+  const spalten = /const KST_FENSTER_SPALTEN = "([^"]+)"/.exec(server)[1] + /const KST_TAG_SPALTEN = "([^"]+)"/.exec(server)[1];
+  assert.ok(!/betrag|bon|operator|name|artikel/.test(spalten), "nur technische Spalten");
+
+  const block = teil.slice(teil.indexOf("// ==== 4.14.0 KC-CLUB-KASSEN-STATISTIK"), teil.indexOf("async function kstLaden"));
+  const S = new Function("esc", "api", teil.slice(0, teil.indexOf("function klZeileHtml")) + block
+    + "; return { kstVerfuegbar, kstAntwortStufe, kstSumme, kstAchse, kstLeisteSvg, kstAntwortSvg, kstAkkuSvg, kstTageHtml, kstHtml, KST, KL, kstTagPlus };")(esc, async () => ({}));
+  assert.equal(S.kstVerfuegbar({ sek_verbunden: 270, sek_standby: 0, sek_weg: 30 }), 90, "Verfügbarkeit 90 %");
+  assert.equal(S.kstVerfuegbar({ sek_verbunden: 0, sek_standby: 300, sek_weg: 0 }), 100, "Standby ist kein Ausfall");
+  assert.equal(S.kstVerfuegbar({}), null, "ohne Messzeit unbekannt – nie 100 % (Regel 11)");
+  assert.equal(S.kstAntwortStufe(999), "ok"); assert.equal(S.kstAntwortStufe(1000), "warn"); assert.equal(S.kstAntwortStufe(3000), "fehlt"); assert.equal(S.kstAntwortStufe(null), null, "unbekannt nie grün");
+  const T = Date.parse("2026-12-05T10:00:00Z"), f = (i, x = {}) => ({ kasse: "KASSE-01", fenster_start: new Date(T + i * 300000).toISOString(), lebenszeichen: 20, antwort_ms_typisch: 150, antwort_ms_max: 400,
+    antwort_anzahl: 19, sek_verbunden: 300, sek_standby: 0, sek_weg: 0, abbrueche: 0, standby_wechsel: 0, akku_min: 80 - i, ...x });
+  const fl = [f(0), f(1, { sek_verbunden: 100, sek_standby: 200, standby_wechsel: 1, antwort_ms_typisch: 250 }), f(2, { sek_verbunden: 0, sek_weg: 300, abbrueche: 1, antwort_ms_typisch: null, antwort_ms_max: null, akku_min: null })];
+  const sm = S.kstSumme(fl)["KASSE-01"];
+  assert.deepEqual([sm.sek_verbunden, sm.sek_standby, sm.sek_weg, sm.abbrueche, sm.standby_wechsel, sm.antwort_ms_typisch, sm.antwort_ms_max, sm.akku_min], [400, 200, 300, 1, 1, 200, 400, 79], "Summe je Kasse wie der Mini-PC");
+  const ax = S.kstAchse(fl, { "KASSE-01": ["2026-12-05T11:20:00Z"] });
+  assert.deepEqual([new Date(ax.von).toISOString(), new Date(ax.bis).toISOString()], ["2026-12-05T10:00:00.000Z", "2026-12-05T12:00:00.000Z"], "Achse in vollen Stunden, Buchungen eingeschlossen");
+  assert.equal(S.kstAchse([], {}), null, "ohne Werte keine Achse");
+  const svg = S.kstLeisteSvg(fl, ["2026-12-05T10:01:00Z"], ax) + S.kstAntwortSvg(fl, ax, { gutMs: 200, gelbMs: 1000, rotMs: 3000 }) + S.kstAkkuSvg(fl, ax);
+  assert.ok(!/NaN|undefined|Infinity/.test(svg), "Grafiken ohne NaN");
+  assert.ok(/fill="#dc3c3d"/.test(svg) && /fill="#9a9a9a"/.test(svg) && /fill="#0aac23"/.test(svg), "Tagesleiste: weg rot, Standby grau, verbunden grün");
+  assert.ok((svg.match(/<path d="M/g) || []).length >= 1 && /M[^"]*L[^"]*"/.test(svg), "Antwortzeit als Linie, Lücke bleibt Lücke");
+  assert.ok(/Akku unbekannt/.test(S.kstAkkuSvg([f(0, { akku_min: null })], ax)), "Akku unbekannt steht da");
+  assert.ok(/keine Antwortzeit gemessen/.test(S.kstAntwortSvg([f(0, { antwort_ms_typisch: null, antwort_ms_max: null })], ax, { gutMs: 200, gelbMs: 1000, rotMs: 3000 })), "ohne Messung keine erfundene Linie");
+  assert.equal(S.kstTagPlus("2026-12-31", 1), "2027-01-01"); assert.equal(S.kstTagPlus("2026-03-01", -1), "2026-02-28");
+  S.KST.daten = { heute: "2026-12-05", tag: "2026-12-05", fehlt: "statistik_noch_nicht_eingerichtet", fenster: [], tage: [], buchungen: {} };
+  assert.ok(/noch nicht eingerichtet/.test(S.kstHtml()), "fehlende Migration sichtbar, kein leerer „alles gut“-Bildschirm");
+  S.KST.daten = { heute: "2026-12-05", tag: "2026-12-05", schwellen: { gutMs: 200, gelbMs: 1000, rotMs: 3000 }, fenster: fl, tage: [{ kasse: "KASSE-01", tag: "2026-12-04", sek_verbunden: 100, sek_standby: 0, sek_weg: 0 }], buchungen: {}, stand_zeit: new Date(Date.now() - 40 * 60000).toISOString() };
+  const h = S.kstHtml();
+  assert.ok(/veraltet/.test(h), "heute und Stand älter als 15 Min. → veraltet markiert");
+  assert.ok(/<table>/.test(h) && /Markttage im Vergleich/.test(h) && /04\.12\.2026/.test(h), "Tabellenansicht und Markttage");
+  assert.ok(/class="ks-leg"/.test(h) && /keine Daten/.test(h), "Legende – Farbe nie allein");
+  assert.ok(/KL\.reiter === "statistik"\) \{ if \(!document\.hidden && !ruht\(\) && Date\.now\(\) - KST\.geholt > KST_TAKT_MS\) kstLaden\(\); return; \}/.test(teil), "Statistik-Reiter: keine Live-Abrufe, Statistik höchstens alle 5 Min.");
+  assert.ok(/api\("kassen_statistik"/.test(teil) && /data-klreiter/.test(teil), "Reiter und Abruf eingebunden");
+  console.log("kassen-statistik: ok");
+}

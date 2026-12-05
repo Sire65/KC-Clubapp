@@ -7325,6 +7325,11 @@ function klAkku(a: any) {
 }
 const klKassen = (inhalt: any) => (Array.isArray(inhalt?.kassen) ? inhalt.kassen : []).slice(0, 20)
   .map((k: any) => ({ kasse: txt(k.kasse, 40), gekoppelt: !!k.gekoppelt, zustand: txt(k.zustand, 30) || null, zuletzt: k.zuletztGemeldet || null, akku: klAkku(k.akku) }));
+// 4.14.0 KC-CLUB-KASSEN-STATISTIK (Festlegung Hansi 05.12.2026): Antwortzeit gut bis 200 ms, gelb ab 1 s, rot ab 3 s. Fenster 90 Tage, Tagessummen Saison.
+const KST_SCHWELLEN = { gutMs: 200, gelbMs: 1000, rotMs: 3000 };
+const KST_MAX_FENSTER = 2000, KST_MAX_TAGE = 400, KST_MAX_BUCHUNGEN = 6000;
+const KST_FENSTER_SPALTEN = "kasse,fenster_start,lebenszeichen,antwort_ms_typisch,antwort_ms_max,antwort_anzahl,sek_verbunden,sek_standby,sek_weg,abbrueche,standby_wechsel,akku_min,abgeschlossen,geaendert_am";
+const KST_TAG_SPALTEN = "kasse,tag,fenster,lebenszeichen,antwort_ms_typisch,antwort_ms_max,antwort_anzahl,sek_verbunden,sek_standby,sek_weg,abbrueche,standby_wechsel,akku_min,erstes_fenster,letztes_fenster,geaendert_am";
 // ---------- 2.730.0 KC-CLUB-REZEPT-WEIHNACHT (Wunschliste #45): Themen im Rezeptbuch, Sterne, „nachgebacken“, Hinweis im Info-Laufband ----------
 // Thema setzt nur der Admin (Mitglieder tragen weiter frei ein, Hansi wählt aus, was ins Thema kommt). Regeln rein in rezepte.js.
 const rzThemaSaison = (thema: string, d = new Date()) => rzSaisonTag(thema, berlinTag(d));
@@ -23768,6 +23773,36 @@ Köcheclub-App`,
         const l = (letzte.data ?? []).map(klEreignis).reverse(), oben = Number((neueste as any)?.data?.[0]?.id) || 0;
         return json({ ...kopf, ereignisse: l, letzte: Math.max(l.length ? l[l.length - 1].id : 0, oben), summe, kassen, kassen_stand: kv.data?.stand_zeit || null,
           zeitraum: zr, summe_voll: summeVoll, liste_voll: l.length < KL.start });
+      }
+      // ----- 4.14.0 KC-CLUB-KASSEN-STATISTIK: technische Verbindungsstatistik je Kasse (Reiter „📈 Statistik“ in Kassen live) -----
+      // Quelle: 5-Minuten-Fenster des Mini-PCs (Repo Kasse KASSE-STATISTIK, Stand-Brücke → kc_kassen_statistik_fenster/_tag). Nur technische Werte;
+      // dazu nur die Uhrzeiten der Buchungen (Striche in der Tagesleiste) – keine Beträge, Bons, Artikel oder Namen. Gleiche Freigabe wie Kassen live. Nur lesen.
+      case "kassen_statistik": {
+        if (!(await klDarf(ich))) throw new Fehler("Kassen live sehen nur der Admin und freigeschaltete Personen aus Clubleitung und Kassenwart.", 403);
+        const heute = berlinTag(new Date()), tag = /^\d{4}-\d{2}-\d{2}$/.test(String(p.tag || "")) ? String(p.tag) : heute;
+        const kopf = { jetzt: jetzt(), heute, tag, schwellen: KST_SCHWELLEN };
+        const { data: st, error: e0 } = await db.from("kc_stand").select("id,name").eq("aktiv", true).order("zuletzt_gemeldet", { ascending: false, nullsFirst: false }).limit(1);
+        if (e0) throw new Fehler("Statistik gerade nicht abrufbar.", 503);
+        const stand = st?.[0] ?? null;
+        if (!stand) return json({ ...kopf, stand: null, fenster: [], tage: [], buchungen: {} });
+        const [y, m, d] = tag.split("-").map(Number), von = berlinZuUtc(y, m, d, 0, 0), bis = new Date(von.getTime() + 36 * 3600000); // Folgetag sicher erfassen, gefiltert unten
+        const [f, t, b] = await Promise.all([
+          db.from("kc_kassen_statistik_fenster").select(KST_FENSTER_SPALTEN).eq("stand_id", stand.id).eq("tag", tag).order("fenster_start").limit(KST_MAX_FENSTER),
+          db.from("kc_kassen_statistik_tag").select(KST_TAG_SPALTEN).eq("stand_id", stand.id).order("tag", { ascending: false }).limit(KST_MAX_TAGE),
+          db.from("kc_stand_ereignis").select("kasse,zeitpunkt,reg:payload->>registerId").eq("stand_id", stand.id).eq("art", "sale")
+            .gte("zeitpunkt", von.toISOString()).lt("zeitpunkt", bis.toISOString()).order("id").limit(KST_MAX_BUCHUNGEN),
+        ]);
+        // Migration noch nicht eingespielt → ehrlich „noch keine Statistik“, kein Fehler für die ganze Ansicht (Regel 11: nichts erfinden)
+        if (f.error || t.error) return json({ ...kopf, stand: { name: txt(stand.name, 80) }, fenster: [], tage: [], buchungen: {}, fehlt: "statistik_noch_nicht_eingerichtet" });
+        const buchungen: Record<string, string[]> = {};
+        for (const z of (b.error ? [] : b.data ?? []) as any[]) {
+          if (!z.zeitpunkt || berlinTag(new Date(z.zeitpunkt)) !== tag) continue;
+          const k = txt(z.kasse || z.reg, 40) || "?"; (buchungen[k] ||= []).push(z.zeitpunkt);
+        }
+        const fenster = f.data ?? [], tage = t.data ?? [];
+        const stand_zeit = [...fenster, ...tage].reduce((a: string | null, z: any) => (z.geaendert_am && (!a || z.geaendert_am > a) ? z.geaendert_am : a), null);
+        return json({ ...kopf, stand: { name: txt(stand.name, 80) }, fenster, tage, buchungen, stand_zeit,
+          voll: { fenster: fenster.length >= KST_MAX_FENSTER, buchungen: (b.data ?? []).length >= KST_MAX_BUCHUNGEN } });
       }
       case "kassen_live_ruhend": { // 4.13.0 KC-CLUB-KASSEN-RUHEND: Kasse „heute nicht im Einsatz“ (an) oder wieder überwachen (aus)
         if (!(await klDarf(ich))) throw new Fehler("Kassen live sehen nur der Admin und freigeschaltete Personen aus Clubleitung und Kassenwart.", 403);
