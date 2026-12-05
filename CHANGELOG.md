@@ -1,5 +1,18 @@
 # Änderungen
 
+## 4.11.0 – 2026-12-05 – 🪪 Ausweis-QR frischt sich von selbst auf (KC-CLUB-AUSWEIS-AUFFRISCHEN) · nur App · keine DB-Migration
+Fund 04./05.12.: Bei einigen Mitgliedern wurde der Handy-QR an der Kasse nicht erkannt. Am 03.12. wurden die Nummern KC-0013 … KC-0017 zentral korrigiert
+(sie waren vertauscht). Die App merkt sich den Ausweis-QR, erneuert ihn aber nur beim Öffnen von „Mein Ausweis“ **mit** Netz. Am Stand fehlt oft das Netz, dann
+zeigte sie die alte Nummer. Kasse, Stechuhr-Liste, Bediener-Liste und Club-App stimmen am 05.12. für alle 17 aktiven Mitglieder überein (geprüft).
+- Startet die App mit Netz, frischt sie den gemerkten Ausweis im Hintergrund auf (8 s nach dem Start, nicht im Startweg). Sparsam: nur wenn schon ein Ausweis gemerkt ist,
+  höchstens alle 6 Std., eine Abfrage `mein_ausweis`. Gemerkte Stände von vor 4.11.0 (ohne Prüfzeit) werden beim ersten Start einmal geprüft. Damit sind die
+  betroffenen Handys nach dem nächsten Start mit Netz wieder richtig.
+- Liefert der Server keine Nummer mehr, wird der gemerkte Ausweis gelöscht (nie ein alter oder geratener QR). Ohne Netz oder bei Fehlern bleibt der alte Stand, der nächste Start versucht es wieder.
+- Ohne Netz steht jetzt **deutlich** (gelber Kasten) da, von wann der gemerkte Stand ist, und was zu tun ist, wenn sich die Nummer geändert hat (Regel 11: veraltete Daten sichtbar markieren).
+  Vorher stand das nur klein gedruckt da.
+- Test `tests/ausweis-auffrischen.test.mjs` (neu, in der CI).
+- Rückweg: App 4.10.0.
+
 ## 4.10.0 – 2026-12-04 – 🔋 Kassen live: Akkustand der Tablets (KC-CLUB-KASSEN-AKKU) · App + Server 4.10.0 · keine DB-Migration
 Anlass: Am 04.12. ging Kasse 1 um 17:43 aus, vermutlich war der Akku leer.
 - In der Ampel von **🧾 Kassen live** steht je Kasse der Akkustand: „🔋 Akku 64 % · lädt nicht“, „⚡ Akku 40 % · lädt“. Lädt das Tablet **nicht**:

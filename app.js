@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.10.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.11.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19524,6 +19524,7 @@ async function neuLadenRoh(vonHand) {
     try { const alt = localStorage.getItem("kc_club_clubThema"), neu = JSON.stringify(INIT.clubThema || null); if (alt !== neu) { localStorage.setItem("kc_club_clubThema", neu); themaAnwenden(); } } catch {} // 2.323.0 KC-CLUB-THEMEN
     rtVerbinden(); // KC-CLUB-REALTIME (2.226.0): Leitung aufbauen bzw. halten
     if (!PUSH_PRUEF.lief) { PUSH_PRUEF.lief = true; setTimeout(() => pushPruefen().catch(() => {}), 6000); } // 2.321.0 KC-CLUB-PUSH-WIEDER (einmal je Start, nicht im Startweg)
+    setTimeout(() => { try { ausweisAuffrischen(); } catch {} }, 8000); // 4.11.0 KC-CLUB-AUSWEIS-AUFFRISCHEN (nicht im Startweg; höchstens alle 6 Std.)
     if (vonHand) { melde("Aktualisiert"); updatePruefen(false); }
     standMerken(); offlineStandZeigen(false); owSenden(); // KC-CLUB-OFFLINE (2.1.0)
     if (ICH) startBereitLoesen(); // KC-CLUB-START-BEREIT
@@ -36396,7 +36397,35 @@ function ausweisHtml(x, frisch) {
   if (!x) return kopf + `<p class="hinweis">Für dich ist noch keine Mitgliedsnummer hinterlegt. Bitte bei der Clubleitung melden – dann erscheint hier dein QR-Code.</p>`;
   return kopf + `<div class="ausweis-karte"><div class="ausweis-kopf">${cdLogo(9)}<b>${esc(KC_CD.name)}</b></div>
     <div class="ausweis-qr">${x.svg}</div><div class="ausweis-name">${esc(ICH?.name || "")}</div><div class="ausweis-nr">${esc(x.nummer)}</div>${ausweisPseudoHtml(x.pseudonym)}</div>
-    <p class="hinweis" style="text-align:center">An der <b>Kasse</b> oder <b>Stechuhr</b> einfach vor den Scanner halten – wie den Plastik-Ausweis.<br>Tipp: Bildschirm ganz hell stellen.${frisch ? "" : "<br><small>⚠️ Ohne Netz: zuletzt gemerkter Stand.</small>"}</p>`;
+    ${frisch ? "" : ausweisAltHtml(x)}<p class="hinweis" style="text-align:center">An der <b>Kasse</b> oder <b>Stechuhr</b> einfach vor den Scanner halten – wie den Plastik-Ausweis.<br>Tipp: Bildschirm ganz hell stellen.</p>`;
+}
+// 4.11.0 KC-CLUB-AUSWEIS-AUFFRISCHEN (Fund 04./05.12.2026: am 03.12. wurden die Nummern KC-0013 … KC-0017 zentral korrigiert; wer seinen Ausweis vorher
+// gemerkt hatte und ihn am Stand ohne Netz öffnete, zeigte die ALTE Nummer – die Kasse erkannte ihn nicht oder hätte die falsche Person gebucht):
+// ohne Netz steht deutlich sichtbar da, von wann der gemerkte Stand ist (Regel 11: veraltete Daten sichtbar markieren) – nicht mehr nur klein gedruckt.
+function ausweisAltHtml(x) {
+  const stand = x?.am ? wann(new Date(x.am).toISOString()) : "unbekannt (vor Version 4.11.0)";
+  return `<div class="ausweis-alt" role="status">⚠️ <b>Ohne Netz: zuletzt gemerkter Stand</b> vom ${esc(stand)}.<br>Wurde deine Mitgliedsnummer seitdem geändert, erkennt die Kasse den Code nicht. Dann einmal mit Internet öffnen.</div>`;
+}
+// 4.11.0 KC-CLUB-AUSWEIS-AUFFRISCHEN: den gemerkten Ausweis im Hintergrund auffrischen, sobald die App mit Netz startet – nicht erst, wenn das Mitglied
+// „Mein Ausweis“ öffnet (das tut es oft erst an der Kasse, wo das Netz fehlt). Sparsam (KC-DB-SPARSAM): nur wer schon einen Ausweis gemerkt hat,
+// höchstens alle 6 Stunden, eine Abfrage (mein_ausweis). Gemerkte Stände ohne Zeitstempel (vor 4.11.0) werden beim ersten Start einmal geprüft.
+const AUSWEIS_PRUEF_MS = 6 * 3600 * 1000;
+let ausweisAuffrischenLauf = null;
+function ausweisAuffrischen(jetzt = Date.now()) {
+  const alt = ausweisGemerkt();
+  if (!alt || !ICH?.person_id || INIT?._offline || ausweisAuffrischenLauf) return null;
+  if (alt.am && jetzt - alt.am < AUSWEIS_PRUEF_MS) return null;
+  ausweisAuffrischenLauf = (async () => {
+    try {
+      const { nummer, pseudonym } = await api("mein_ausweis");
+      if (!nummer) { try { localStorage.removeItem(ausweisSpeicher()); } catch {} return "entfernt"; }
+      const x = { nummer, pseudonym: pseudonym || "", svg: alt.nummer === nummer ? alt.svg : (await qrLaden(), ausweisSvg(nummer)), am: Date.now() };
+      try { localStorage.setItem(ausweisSpeicher(), JSON.stringify(x)); } catch {}
+      return alt.nummer === nummer ? "gleich" : "neu";
+    } catch { return "fehler"; } // ohne Netz/Fehler: alter Stand bleibt, nächster Start versucht es wieder
+    finally { ausweisAuffrischenLauf = null; }
+  })();
+  return ausweisAuffrischenLauf;
 }
 // 3.42.0 KC-CLUB-AUSWEIS-PSEUDONYM (Wunsch Hansi 26.11.2026 „der Pseudoname ist zur Sicherheit unter dem Code, aber verdeckt. Ansehen kann man mit dem Auge“):
 // verdeckt (••••••), 👁️ zeigt es 10 Sekunden lang, dann wieder verdeckt. Nur das eigene Pseudonym (Server mein_ausweis).
@@ -36419,7 +36448,7 @@ async function ausweisZeigen() {
   try {
     const { nummer, pseudonym } = await api("mein_ausweis");
     if (!nummer) { try { localStorage.removeItem(ausweisSpeicher()); } catch {} }
-    const x = nummer ? { nummer, pseudonym: pseudonym || "", svg: alt?.nummer === nummer ? alt.svg : (await qrLaden(), ausweisSvg(nummer)) } : null;
+    const x = nummer ? { nummer, pseudonym: pseudonym || "", svg: alt?.nummer === nummer ? alt.svg : (await qrLaden(), ausweisSvg(nummer)), am: Date.now() } : null; // 4.11.0: am = Zeitpunkt der Prüfung
     if (x) try { localStorage.setItem(ausweisSpeicher(), JSON.stringify(x)); } catch {}
     const f = $("ausweisBlatt")?.querySelector(".blatt-innen"); if (f) f.innerHTML = ausweisHtml(x, true);
   } catch (e) { if (!alt) { $("ausweisBlatt")?.remove(); meldeFehler(e); } }
