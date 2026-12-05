@@ -1,5 +1,19 @@
 # Änderungen
 
+## 4.13.0 – 2026-12-05 – 🧾 Kassen live: Gelb nur bei frischem Abbruch, Standby grau, „heute nicht im Einsatz“ (KC-CLUB-KASSEN-STANDBY / KC-CLUB-KASSEN-RUHEND) · App + Server 4.13.0 · keine DB-Migration
+Fund Hansi 05.12. am Weihnachtsmarkt (Bildschirmfotos): „Warum sind die Kassen gelb, die Buchungen laufen doch, und warum geht zwischendurch die Verbindung immer verloren?“
+Kasse 1/2 standen den ganzen Tag gelb (5×/1× „Verbindung weg heute“), Kasse 3 rot („1 Problem“), obwohl sie nicht aufgestellt war.
+- **Gelb wegen „Verbindung weg“ nur noch, wenn der letzte Abbruch höchstens 15 Min. her ist.** Die Zahl für heute bleibt stehen, mit Uhrzeit des letzten Abbruchs
+  (`klZaehlen` merkt `wegZuletzt`, gleich in Server und App).
+- **🌙 Standby:** Ursache der Abbrüche war der Bildschirm-Timeout der Tablets (Android hält den Browser an, keine Lebenszeichen). Die neue Kasse meldet „Bildschirm aus“
+  (`screen_off`) und der Mini-PC danach „Bildschirm wieder an“ (`screen_on`) statt „Verbindung verloren/wieder da“ (Repo Kasse, KASSE-STANDBY, gleicher Arbeitszweig).
+  In der Ampel steht die Kasse dann **grau (ℹ️)** „Bildschirm aus seit HH:MM (Standby)“ statt gelb/rot; nicht auffällig.
+- **💤 Heute nicht im Einsatz:** Knopf an gelben/roten Kassen. Die Kasse steht grau statt rot, solange sie sich nicht meldet; gilt nur für heute (deutsche Zeit),
+  „↩️ Doch im Einsatz“ nimmt es zurück. Server-Aktion `kassen_live_ruhend` (gleiche Freigabe wie Kassen live, protokolliert), Club-Einstellung `kassen_live_ruhend`, keine Migration.
+- Grau ist nie „OK“ (Regel 11): eigenes Symbol ℹ️, Kopfzeile nennt „N× grau“.
+- Test `tests/kassen-live.test.mjs` erweitert. Rückweg: App + Server 4.12.0.
+- **Am Stand trotzdem empfohlen:** Bildschirm-Timeout der Kassen-Tablets auf die längste Zeit stellen, Tablets am Strom lassen.
+
 ## 4.12.0 – 2026-12-05 – 🧾 Kontoauszug in „Mein Stundenkonto“ – wie in DP2 (KICC-F-115 / KC-CLUB-KONTOAUSZUG) · App + Server · DB-Migration
 Wunsch Hansi 05.12.2026: „In Club App bei Mein Stundenkonto muss ein Button Kontoauszug hin und dann als PDF anzeigen und drucken und weiterleiten und in Ordner ablegen.
 Schau in dp3, wie der Auszug aufgebaut ist.“ Entscheidungen: Wunsch-Spalte ja · Auszug eines Mitglieds in dessen Ordner · DP2 im selben Zug (Build 340) · Grafikseite an.

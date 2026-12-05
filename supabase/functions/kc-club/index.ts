@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.12.0";
+const SERVER_VERSION = "4.13.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7277,13 +7277,13 @@ function klEreignis(e: any) {
 // Tagessummen je Kasse – dieselbe Regel rechnet die App für neue Ereignisse weiter (teile/kassenlive.js klZaehlen)
 function klZaehlen(summe: Record<string, any>, e: { art: string; kasse: string | null; betrag: number | null; sorte: string | null; zeit: string | null }) {
   const k = e.kasse || "?";
-  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 0, letzte: null };
+  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 0, wegZuletzt: null, letzte: null };
   const s = summe[k];
   if (e.art === "sale") {
     if (e.sorte === "pfand") { s.pfand++; s.pfandSumme = Math.round((s.pfandSumme + (e.betrag ?? 0)) * 100) / 100; }
     else { s.umsatz = Math.round((s.umsatz + (e.betrag ?? 0)) * 100) / 100; if (e.sorte === "storno" || e.sorte === "reklamation") s.storno++; else s.verkaeufe++; }
     if (e.zeit && (!s.letzte || String(e.zeit) > String(s.letzte))) s.letzte = e.zeit;
-  } else if (e.art === "connection_lost") s.weg++;
+  } else if (e.art === "connection_lost") { s.weg++; if (e.zeit && (!s.wegZuletzt || String(e.zeit) > String(s.wegZuletzt))) s.wegZuletzt = e.zeit; }
   return summe;
 }
 async function nurWennFrei(id: string, ich: Ich, was: string) {
@@ -7293,6 +7293,15 @@ async function nurWennFrei(id: string, ich: Ich, was: string) {
 const VF_EV_MAX = 40; // KC-CLUB-VORFUEHREN: so viele Ereignisse merkt sich der Server je Vorführung
 const FIT_MAX = 1500; // KC-CLUB-FITNESS: so viele Einheiten je Mitglied (gut 4 Jahre täglich)
 const REZEPT_KATEGORIEN = ["vorspeise", "suppe", "hauptgericht", "beilage", "dessert", "gebaeck", "getraenk", "sonstiges"]; // KC-CLUB-REZEPTBUCH (2.23.83)
+// 4.13.0 KC-CLUB-KASSEN-RUHEND (Fund Hansi 05.12.2026 Weihnachtsmarkt: Kasse 3 gekoppelt, aber heute nicht aufgestellt → dauerhaft rot „1 Problem“):
+// wer Kassen live sehen darf, markiert eine Kasse als „heute nicht im Einsatz“. Gilt nur für den Tag (deutsche Zeit), danach von selbst aus.
+// kc_club_konfig „kassen_live_ruhend“ {tag, kassen: [{kasse, von, um}]} – keine Migration. Nur Anzeige: Kasse und Mini-PC bleiben unverändert.
+const KL_RUHEND = "kassen_live_ruhend";
+async function klRuhend(): Promise<{ tag: string; kassen: { kasse: string; von: string; um: string }[] }> {
+  const tag = berlinTag(new Date()), { data } = await konfigZeile(KL_RUHEND), w: any = data?.wert;
+  const kassen = w?.tag === tag && Array.isArray(w.kassen) ? w.kassen.filter((x: any) => x && typeof x.kasse === "string").slice(0, 20) : [];
+  return { tag, kassen };
+}
 // 4.10.0 KC-CLUB-KASSEN-AKKU (Anlass 04.12.: Kasse 1 ging um 17:43 aus, vermutlich Akku leer): Akkustand je Kasse aus dem Spiegel /kassen-verbindungen
 // (Lebenszeichen der Kasse → Mini-PC). Nur geprüft weitergeben; alles andere ist „unbekannt“ (Regel 11). zeit = Uhr des Mini-PCs beim letzten Lebenszeichen.
 const KL_AKKU_GRUENDE = new Set(["nicht_unterstuetzt", "keine_sichere_seite", "nicht_verfuegbar", "noch_nicht_gemessen", "wert_ungueltig", "kasse_meldet_nicht", "keine_meldung"]);
@@ -23702,8 +23711,9 @@ Köcheclub-App`,
           .order("zuletzt_gemeldet", { ascending: false, nullsFirst: false }).limit(1);
         if (e0) throw new Fehler("Kassen gerade nicht abrufbar.", 503);
         const stand = st?.[0] ?? null, info: any = stand?.info || {}, nach = Number(p.nach);
+        const ruhend = (await klRuhend().catch(() => ({ kassen: [] as { kasse: string }[] }))).kassen.map((x) => x.kasse); // 4.13.0 KC-CLUB-KASSEN-RUHEND (gemerkte Club-Einstellung, keine Extra-Abfrage je Abruf)
         const akt = info.letzteAktivitaet && typeof info.letzteAktivitaet === "object" ? info.letzteAktivitaet : {};
-        const kopf = { jetzt: jetzt(), tag: berlinTag(new Date()),
+        const kopf = { jetzt: jetzt(), tag: berlinTag(new Date()), ruhend,
           stand: stand ? { name: txt(stand.name, 80), zuletzt: stand.zuletzt_gemeldet, version: txt(info.version, 40) || null, rueckstand: Number(info.rueckstand) || 0,
             aktiv: Object.fromEntries(Object.entries(akt).slice(0, 20).filter(([, v]) => typeof v === "string").map(([k, v]) => [txt(k, 40), v])) } : null };
         if (!stand) return json({ ...kopf, ereignisse: [], letzte: 0 });
@@ -23739,6 +23749,17 @@ Köcheclub-App`,
         const kassen = klKassen(kv.data?.inhalt);
         const l = (letzte.data ?? []).map(klEreignis).reverse();
         return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : 0, summe, kassen, kassen_stand: kv.data?.stand_zeit || null });
+      }
+      case "kassen_live_ruhend": { // 4.13.0 KC-CLUB-KASSEN-RUHEND: Kasse „heute nicht im Einsatz“ (an) oder wieder überwachen (aus)
+        if (!(await klDarf(ich))) throw new Fehler("Kassen live sehen nur der Admin und freigeschaltete Personen aus Clubleitung und Kassenwart.", 403);
+        const kasse = txt(p.kasse, 40), an = p.an === true;
+        if (!kasse) throw new Fehler("Bitte eine Kasse wählen.", 400);
+        const alt = await klRuhend(), ohne = alt.kassen.filter((x) => x.kasse !== kasse);
+        const kassen = an ? [...ohne, { kasse, von: ich.person_id, um: jetzt() }].slice(-20) : ohne;
+        const { error } = await db.from("kc_club_konfig").upsert({ schluessel: KL_RUHEND, wert: { tag: alt.tag, kassen }, geaendert_von: ich.person_id, geaendert_am: jetzt() }, { onConflict: "schluessel" });
+        if (error) throw new Fehler("Konnte nicht gespeichert werden.", 500);
+        await protokoll(ich.person_id, "kassen_live_ruhend", { kasse, an, tag: alt.tag });
+        return json({ ok: true, an, ruhend: kassen.map((x) => x.kasse) });
       }
       case "kassen_live_rechte": {
         nurAdmin(ich);
