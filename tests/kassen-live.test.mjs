@@ -100,6 +100,49 @@ const altAkku = kasse1(frisch(60, false, new Date(Date.now() - 10 * 60000).toISO
 assert.ok(/veraltet/.test(altAkku[2]), "Akkuwert älter als 3 Min. ist als veraltet markiert");
 assert.equal(kasse1(frisch(20, false, alt))[1], "warn", "veralteter niedriger Wert warnt weiter");
 
+// 4.13.0 KC-CLUB-KASSEN-FILTER (Wunsch Hansi 05.12.2026 „nach Datum filtern, nach Kasse filtern … die Beträge müssen nach Filter anzeigen“)
+const zrCode = server.slice(server.indexOf("const klTagPlus ="), server.indexOf("const VF_EV_MAX")).replace(/: unknown|: string\b(?! \|)|: number|: \{ schluessel: string; von: string \| null; bis: string \}/g, "");
+const klZeitraum = new Function(zrCode + "; return klZeitraum;")();
+const H = "2026-12-05";
+assert.deepEqual(klZeitraum(undefined, H), { schluessel: "heute", von: H, bis: H }, "ohne Wahl: heute (wie bisher)");
+assert.deepEqual(klZeitraum("gestern", H), { schluessel: "gestern", von: "2026-12-04", bis: "2026-12-04" });
+assert.deepEqual(klZeitraum("7", H), { schluessel: "7", von: "2026-11-29", bis: H }, "7 Tage inkl. heute");
+assert.deepEqual(klZeitraum("30", "2026-03-01"), { schluessel: "30", von: "2026-01-31", bis: "2026-03-01" }, "über Monatsgrenzen");
+assert.deepEqual(klZeitraum("alle", H), { schluessel: "alle", von: null, bis: H });
+assert.deepEqual(klZeitraum("2026-12-01", H), { schluessel: "2026-12-01", von: "2026-12-01", bis: "2026-12-01" }, "ein bestimmter Tag");
+assert.equal(klZeitraum(H, H).schluessel, "heute", "heutiges Datum = heute");
+for (const x of ["2026-12-06", "2026-02-30", "x", "'; drop", null, 8]) assert.equal(klZeitraum(x, H).schluessel, "heute", `ungültig/Zukunft → heute: ${x}`);
+const kl = fall("kassen_live");
+assert.ok(/const zr = klZeitraum\(p\.zeitraum, kopf\.tag\)/.test(kl) && /zeitraum: zr, summe_voll: summeVoll/.test(kl), "Server: Zeitraum aus der Anfrage, geliefert zurück");
+assert.ok((kl.match(/imZeitraum\(db\.from\("kc_stand_ereignis"\)/g) || []).length === 2, "Server: Liste und Summen beide im Zeitraum");
+assert.ok(/letzte: Math\.max\(/.test(kl) && /zr\.bis === kopf\.tag \? Promise\.resolve\(null\)/.test(kl), "vergangener Tag: Folgeabruf zählt ab der neuesten Meldung, holt nicht alles nach");
+
+const T = new Function("esc", teil.slice(0, teil.indexOf("function klZeileHtml")) + "; return { klSummenSicht, klImZeitraum, klZeitraumText, klNurHeute, klTagPlus };")(esc);
+const sm = {};
+klZaehlen(sm, { art: "sale", kasse: "KASSE-01", betrag: 10, sorte: "verkauf", zeit: "2026-12-05T11:50:00Z" });
+klZaehlen(sm, { art: "sale", kasse: "KASSE-01", betrag: -4, sorte: "pfand", zeit: "2026-12-05T11:51:00Z" });
+klZaehlen(sm, { art: "sale", kasse: "KASSE-02", betrag: 22.5, sorte: "verkauf", zeit: "2026-12-05T11:50:00Z" });
+klZaehlen(sm, { art: "sale", kasse: "KASSE-02", betrag: 0.1, sorte: "verkauf", zeit: "2026-12-05T11:52:00Z" });
+klZaehlen(sm, { art: "connection_lost", kasse: "Kasse 1", betrag: null, sorte: null, zeit: null });
+const alle = T.klSummenSicht(sm, ""), k2 = T.klSummenSicht(sm, "KASSE-02");
+assert.deepEqual(alle.kassen, ["KASSE-01", "KASSE-02"], "alle Kassen mit Buchungen (Gerät ohne Buchung nicht)");
+assert.deepEqual(alle.ges, { u: 32.6, v: 3, s: 0, p: 1, ps: -4 }, "Gesamt über alle Kassen, Pfand getrennt");
+assert.deepEqual(k2.kassen, ["KASSE-02"]); assert.deepEqual(k2.ges, { u: 22.6, v: 2, s: 0, p: 0, ps: 0 }, "Beträge nur der gewählten Kasse");
+assert.deepEqual(T.klSummenSicht(sm, "KASSE-09").kassen, [], "Kasse ohne Buchung im Zeitraum → keine Kachel");
+const zr7 = { von: "2026-11-29", bis: "2026-12-05" };
+assert.ok(T.klImZeitraum(zr7, { zeit: "2026-11-28T23:30:00Z" }), "Zeit nach deutscher Uhr (23:30 UTC = 00:30 Berlin am 29.)");
+assert.ok(!T.klImZeitraum(zr7, { zeit: "2026-11-28T22:30:00Z" }) && !T.klImZeitraum(zr7, { zeit: null }), "außerhalb / ohne Zeit nicht im Zeitraum");
+assert.ok(T.klImZeitraum({ von: null, bis: "2026-12-05" }, { zeit: "2020-01-01T10:00:00Z" }), "alle Tage");
+assert.equal(T.klZeitraumText({ von: H, bis: H }, H), "Heute (05.12.2026)");
+assert.equal(T.klZeitraumText({ von: "2026-12-04", bis: "2026-12-04" }, H), "Gestern (04.12.2026)");
+assert.equal(T.klZeitraumText({ von: "2026-12-01", bis: "2026-12-01" }, H), "Di (01.12.2026)");
+assert.equal(T.klZeitraumText(zr7, H), "29.11.–05.12.2026"); assert.equal(T.klZeitraumText({ von: null, bis: H }, H), "Alle Tage (bis 05.12.2026)");
+assert.ok(/for \(const e of r\.ereignisse \|\| \[\]\) if \(klImZeitraum\(KL\.zr, e\)\)/.test(teil), "Folgeabruf: nur Neues im gewählten Zeitraum zählt");
+assert.ok(/KL\.zr = r\.zeitraum \|\| \{ schluessel: "heute"/.test(teil), "Anzeige folgt dem, was der Server geliefert hat (Regel 11)");
+assert.ok(/klAmpel\(d, nurHeute \? KL\.summe : \{\}, alter\)/.test(teil), "„Verbindung weg heute“ nur aus heutigen Summen");
+assert.ok(/d\.summe_voll === false/.test(teil), "unvollständige Summen sichtbar markiert");
+assert.ok(/<select data-klzeit/.test(teil) && /<select data-klkasse/.test(teil) && /class="kl-filter"/.test(teil), "eine schmale Filterzeile: Zeitraum + Kasse");
+
 // Einbindung: Teil, Kachel im Register Admin, Register für Freigeschaltete, Takt nur sichtbar
 assert.ok(/kassenlive: \{ einstieg: \["klStart"\]/.test(app) && /kassenlive: "/.test(sw), "Teil eingetragen");
 assert.ok(/id: "ad-kassenlive", sym: "🧾", t: "Kassen live", nur: \(\) => !!\(ICH\?\.admin \|\| INIT\?\.kassenLiveDarf\)/.test(app), "Kachel im Register Admin");

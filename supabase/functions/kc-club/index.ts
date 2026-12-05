@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.12.0";
+const SERVER_VERSION = "4.13.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7289,6 +7289,17 @@ function klZaehlen(summe: Record<string, any>, e: { art: string; kasse: string |
 async function nurWennFrei(id: string, ich: Ich, was: string) {
   if (ich.zugang === "tischgast") return; // 2.776.0: der Gast ist von einem Mitglied zu genau einem Tisch eingeladen (Aktionen prüfen die Tisch-Kennung)
   if (!ich.admin && (await freigaben())[id] !== "alle") throw new Fehler(`${was} ist noch nicht freigegeben.`, 403);
+}
+// 4.13.0 KC-CLUB-KASSEN-FILTER (Wunsch Hansi 05.12.2026 „nach Datum filtern, nach Kasse filtern … die Beträge müssen nach Filter anzeigen“): Zeitraum in
+// deutschen Tagen – heute (Vorgabe), gestern, 7 oder 30 Tage, alle, oder ein Tag JJJJ-MM-TT (kein Tag in der Zukunft). Alles andere = heute.
+const klTagPlus = (tag: string, n: number) => new Date(Date.UTC(+tag.slice(0, 4), +tag.slice(5, 7) - 1, +tag.slice(8, 10) + n)).toISOString().slice(0, 10);
+function klZeitraum(wert: unknown, heute: string): { schluessel: string; von: string | null; bis: string } {
+  const w = String(wert ?? "heute");
+  if (w === "gestern") return { schluessel: w, von: klTagPlus(heute, -1), bis: klTagPlus(heute, -1) };
+  if (w === "7" || w === "30") return { schluessel: w, von: klTagPlus(heute, 1 - Number(w)), bis: heute };
+  if (w === "alle") return { schluessel: w, von: null, bis: heute };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(w) && klTagPlus(w, 0) === w && w <= heute) return { schluessel: w === heute ? "heute" : w, von: w, bis: w };
+  return { schluessel: "heute", von: heute, bis: heute };
 }
 const VF_EV_MAX = 40; // KC-CLUB-VORFUEHREN: so viele Ereignisse merkt sich der Server je Vorführung
 const FIT_MAX = 1500; // KC-CLUB-FITNESS: so viele Einheiten je Mitglied (gut 4 Jahre täglich)
@@ -23718,27 +23729,35 @@ Köcheclub-App`,
           return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : nach, mehr: l.length >= KL.max,
             ...(kv.error || !kv.data ? {} : { kassen: klKassen(kv.data.inhalt), kassen_stand: kv.data.stand_zeit || null }) });
         }
-        // Erster Abruf: Tagessummen (nur Zahlen, seitenweise), die letzten Ereignisse und die Kopplung der Kassen
-        const t = berlinTeile(new Date()), beginn = berlinZuUtc(t.y, t.m, t.d, 0, 0).toISOString();
-        const [letzte, kv] = await Promise.all([
-          db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id).order("id", { ascending: false }).limit(KL.start),
+        // Erster Abruf: Summen des Zeitraums (nur Zahlen, seitenweise), die letzten Ereignisse des Zeitraums und die Kopplung der Kassen.
+        // 4.13.0 KC-CLUB-KASSEN-FILTER: Zeitraum wählbar (Vorgabe heute); die Kasse filtert die App aus denselben Daten (Summen stehen je Kasse da).
+        const zr = klZeitraum(p.zeitraum, kopf.tag), tagBeginn = (tag: string) => berlinZuUtc(+tag.slice(0, 4), +tag.slice(5, 7), +tag.slice(8, 10), 0, 0).toISOString();
+        // bis heute: ohne Obergrenze wie bisher (eine Kasse mit vorgehender Uhr fällt nicht heraus)
+        const beginn = zr.von ? tagBeginn(zr.von) : null, ende = zr.bis === kopf.tag ? null : tagBeginn(klTagPlus(zr.bis, 1));
+        const imZeitraum = (q: any) => { const r = beginn ? q.gte("zeitpunkt", beginn) : q; return ende ? r.lt("zeitpunkt", ende) : r; };
+        const [letzte, kv, neueste] = await Promise.all([
+          imZeitraum(db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id)).order("id", { ascending: false }).limit(KL.start),
           db.from("kc_stand_spiegel").select("inhalt,stand_zeit").eq("stand_id", stand.id).eq("pfad", "/kassen-verbindungen").maybeSingle(),
+          // Folgeabrufe zählen ab der neuesten Meldung überhaupt – sonst holte ein vergangener Tag danach alles Spätere nach
+          zr.bis === kopf.tag ? Promise.resolve(null) : db.from("kc_stand_ereignis").select("id").eq("stand_id", stand.id).order("id", { ascending: false }).limit(1),
         ]);
         if (letzte.error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
         const summe: Record<string, any> = {};
+        let summeVoll = false;
         for (let i = 0; i < KL.seitenMax; i++) {
-          const { data, error } = await db.from("kc_stand_ereignis").select("id,art,kasse,zeitpunkt,due:payload->due,payout:payload->isPayout,typ:payload->>type,reg:payload->>registerId")
-            .eq("stand_id", stand.id).gte("zeitpunkt", beginn).in("art", ["sale", "connection_lost"]).order("id").range(i * KL.seite, (i + 1) * KL.seite - 1);
+          const { data, error } = await imZeitraum(db.from("kc_stand_ereignis").select("id,art,kasse,zeitpunkt,due:payload->due,payout:payload->isPayout,typ:payload->>type,reg:payload->>registerId")
+            .eq("stand_id", stand.id)).in("art", ["sale", "connection_lost"]).order("id").range(i * KL.seite, (i + 1) * KL.seite - 1);
           if (error) throw new Fehler("Tagessummen gerade nicht abrufbar.", 503);
           for (const z of data ?? []) {
             const betrag = typeof z.due === "number" && Number.isFinite(z.due) ? z.due : null;
             klZaehlen(summe, { art: z.art, kasse: txt(z.kasse || z.reg, 40) || null, betrag, sorte: z.art === "sale" ? klSorte(z.typ, z.payout, betrag) : null, zeit: z.zeitpunkt || null });
           }
-          if ((data ?? []).length < KL.seite) break;
+          if ((data ?? []).length < KL.seite) { summeVoll = true; break; }
         }
         const kassen = klKassen(kv.data?.inhalt);
-        const l = (letzte.data ?? []).map(klEreignis).reverse();
-        return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : 0, summe, kassen, kassen_stand: kv.data?.stand_zeit || null });
+        const l = (letzte.data ?? []).map(klEreignis).reverse(), oben = Number((neueste as any)?.data?.[0]?.id) || 0;
+        return json({ ...kopf, ereignisse: l, letzte: Math.max(l.length ? l[l.length - 1].id : 0, oben), summe, kassen, kassen_stand: kv.data?.stand_zeit || null,
+          zeitraum: zr, summe_voll: summeVoll, liste_voll: l.length < KL.start });
       }
       case "kassen_live_rechte": {
         nurAdmin(ich);
