@@ -1,5 +1,20 @@
 # Änderungen
 
+## 4.13.0 – 2026-12-05 – 🧾 Kassen live: nach Tag und Kasse filtern (KC-CLUB-KASSEN-FILTER) · App + Server · keine DB-Migration
+Wunsch Hansi 05.12.2026 (Bildschirmfoto Kassen live): „Nach Datum filtern, nach Kasse filtern. Aber nicht zu viel Platz verschwenden. Die Beträge müssen nach Filter anzeigen.
+Aber auch nach alles anzeigen usw.“
+- Eine schmale Zeile mit zwei Auswahlfeldern über den Beträgen: **📅 Zeitraum** (Heute · Gestern · die 5 Tage davor einzeln · Letzte 7 Tage · Letzte 30 Tage · Alle Tage ·
+  „Anderer Tag …“ mit Kalender) und **🧾 Kasse** (Alle Kassen · Kasse 1 · Kasse 2 …). Vorgabe beim Öffnen wie bisher: Heute, alle Kassen.
+- Die **Beträge folgen dem Filter**: Kacheln, Gesamt (bei einer Kasse nur deren Kachel), Pfand, Anzahl „Auffällig“ und die Liste. Überschrift sagt, was gilt
+  („💶 Gestern (04.12.2026) · Kasse 2“, „29.11.–05.12.2026“, „Alle Tage (bis …)“). Bei mehreren Tagen steht in der Liste das Datum über der Uhrzeit.
+- Server `kassen_live`: neuer, freiwilliger Wert `zeitraum` (`heute` | `gestern` | `7` | `30` | `alle` | `JJJJ-MM-TT`, nie in der Zukunft; alles andere = heute).
+  Summen und Liste nur aus diesem Zeitraum (deutsche Tage); Antwort enthält `zeitraum`, `summe_voll`, `liste_voll`. Folgeabrufe unverändert (nur Neues); die App zählt
+  Neues nur, wenn es in den gewählten Zeitraum fällt. Die Kasse filtert die App aus denselben Daten (keine zusätzliche Abfrage).
+- Regel 11: Die App zeigt den Zeitraum an, den der Server wirklich geliefert hat (älterer Server → „Heute“). Reichen die Summen-Seiten nicht (sehr langer Zeitraum),
+  steht „⚠️ Summen unvollständig“ da. Die Ampel oben zeigt immer den Zustand **jetzt**; „Verbindung weg heute“ nur bei Zeitraum Heute.
+- Geändert: „Heute“ zeigt in der Liste nur noch Meldungen von heute (vorher die letzten 400, auch von gestern) – dafür gibt es jetzt „Gestern“.
+- Test `tests/kassen-live.test.mjs` erweitert. Rückweg: App + Server 4.12.0.
+
 ## 4.12.0 – 2026-12-05 – 🧾 Kontoauszug in „Mein Stundenkonto“ – wie in DP2 (KICC-F-115 / KC-CLUB-KONTOAUSZUG) · App + Server · DB-Migration
 Wunsch Hansi 05.12.2026: „In Club App bei Mein Stundenkonto muss ein Button Kontoauszug hin und dann als PDF anzeigen und drucken und weiterleiten und in Ordner ablegen.
 Schau in dp3, wie der Auszug aufgebaut ist.“ Entscheidungen: Wunsch-Spalte ja · Auszug eines Mitglieds in dessen Ordner · DP2 im selben Zug (Build 340) · Grafikseite an.
