@@ -53,8 +53,8 @@ klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: 12.5, sorte: "verkauf", z
 klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -7, sorte: "storno", zeit: "2026-12-04T16:12:00+00:00" });
 klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -4, sorte: "pfand", zeit: "2026-12-04T16:11:00+00:00" });
 klZaehlen(s, { art: "connection_lost", kasse: "KASSE-02", betrag: null, sorte: null, zeit: null });
-assert.deepEqual(s, { "KASSE-01": { umsatz: 5.5, verkaeufe: 1, storno: 1, pfand: 1, pfandSumme: -4, weg: 0, letzte: "2026-12-04T16:12:00+00:00" },
-  "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 1, letzte: null } }, "Pfand getrennt, nicht im Umsatz, letzte Buchung");
+assert.deepEqual(s, { "KASSE-01": { umsatz: 5.5, verkaeufe: 1, storno: 1, pfand: 1, pfandSumme: -4, weg: 0, wegZuletzt: null, letzte: "2026-12-04T16:12:00+00:00" },
+  "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 1, wegZuletzt: null, letzte: null } }, "Pfand getrennt, nicht im Umsatz, letzte Buchung");
 assert.ok(!klAuffaellig({ art: "sale", sorte: "pfand" }), "Pfandrückgabe ist nicht auffällig");
 assert.ok(klAuffaellig({ art: "sale", sorte: "storno" }) && klAuffaellig({ art: "sale", sorte: "reklamation" }) && klAuffaellig({ art: "connection_lost" }) && klAuffaellig({ art: "abschluss_status", status: "noch_nicht_gemacht" })
   && klAuffaellig({ art: "etwas_neues" }) && klAuffaellig({ art: "sale", meldung: "x" }) && !klAuffaellig({ art: "sale", sorte: "verkauf" }), "Auffälligkeiten");
@@ -139,7 +139,7 @@ assert.equal(T.klZeitraumText({ von: "2026-12-01", bis: "2026-12-01" }, H), "Di 
 assert.equal(T.klZeitraumText(zr7, H), "29.11.–05.12.2026"); assert.equal(T.klZeitraumText({ von: null, bis: H }, H), "Alle Tage (bis 05.12.2026)");
 assert.ok(/for \(const e of r\.ereignisse \|\| \[\]\) if \(klImZeitraum\(KL\.zr, e\)\)/.test(teil), "Folgeabruf: nur Neues im gewählten Zeitraum zählt");
 assert.ok(/KL\.zr = r\.zeitraum \|\| \{ schluessel: "heute"/.test(teil), "Anzeige folgt dem, was der Server geliefert hat (Regel 11)");
-assert.ok(/klAmpel\(d, nurHeute \? KL\.summe : \{\}, alter\)/.test(teil), "„Verbindung weg heute“ nur aus heutigen Summen");
+assert.ok(/klAmpel\(d, nurHeute \? KL\.summe : \{\}, alter, nurHeute \? KL\.liste : \[\]\)/.test(teil), "„Verbindung weg heute“ und Standby nur aus heutigen Daten (4.14.0)");
 assert.ok(/d\.summe_voll === false/.test(teil), "unvollständige Summen sichtbar markiert");
 assert.ok(/<select data-klzeit/.test(teil) && /<select data-klkasse/.test(teil) && /class="kl-filter"/.test(teil), "eine schmale Filterzeile: Zeitraum + Kasse");
 
@@ -153,3 +153,40 @@ assert.ok(/if \(!document\.hidden && !ruht\(\)\) klLaden\(false\)/.test(teil) &&
 assert.ok(/id: "kassen_live"/.test(app) && /klBlatt: "🧾 Kassen live"/.test(app), "Hilfe und Fenstername");
 assert.ok(lies(".github/workflows/tests.yml").includes("node tests/kassen-live.test.mjs"), "läuft in der CI");
 console.log("kassen-live: ok");
+
+// 4.13.0 KC-CLUB-KASSEN-STANDBY / KC-CLUB-KASSEN-RUHEND (Fund Hansi 05.12.2026 Weihnachtsmarkt: Kasse 1/2 gelb trotz laufender Buchungen, Kasse 3 rot, obwohl nicht aufgestellt)
+{
+  const min = (m) => new Date(Date.now() - m * 60000).toISOString(), frisch = min(0.2);
+  const d = (x = {}) => ({ stand: { zuletzt: frisch, aktiv: { "KASSE-01": frisch, ...(x.aktiv || {}) } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true }, { kasse: "KASSE-03", gekoppelt: true }], ruhend: x.ruhend || [] });
+  const st = (z, t) => z.find((r) => r[0] === t)?.[1];
+  // Verbindung weg: nur frisch (≤ 15 Min.) gelb, die Zahl bleibt stehen
+  const alt = {}; klZaehlen(alt, { art: "connection_lost", kasse: "KASSE-01", zeit: min(40) });
+  const za = klAmpel(d(), alt);
+  assert.equal(st(za, "Kasse 1"), "ok", "Abbruch vor 40 Min., Kasse meldet sich → grün");
+  assert.ok(za.find((r) => r[0] === "Kasse 1")[2].includes("1× Verbindung weg heute"), "Zahl der Abbrüche bleibt sichtbar");
+  const neu = {}; klZaehlen(neu, { art: "connection_lost", kasse: "KASSE-01", zeit: min(40) }); klZaehlen(neu, { art: "connection_lost", kasse: "KASSE-01", zeit: min(5) });
+  assert.ok(neu["KASSE-01"].weg === 2 && Math.abs(Date.parse(neu["KASSE-01"].wegZuletzt) - Date.parse(min(5))) < 5000, "wegZuletzt = jüngster Abbruch");
+  assert.equal(st(klAmpel(d(), neu), "Kasse 1"), "warn", "Abbruch vor 5 Min. → gelb");
+  // Standby: Bildschirm aus → grau (info), nie grün; nach neuem Lebenszeichen normal
+  const liste = [{ art: "sale", kasse: "KASSE-03", zeit: min(30) }, { art: "screen_off", kasse: "KASSE-03", zeit: min(12) }];
+  const zs = klAmpel(d({ aktiv: { "KASSE-03": min(12) } }), {}, 0, liste);
+  assert.equal(st(zs, "Kasse 3"), "info", "Bildschirm aus seit 12 Min. → grau statt rot");
+  assert.ok(zs.find((r) => r[0] === "Kasse 3")[2].includes("Bildschirm aus seit"), "Standby steht im Text");
+  assert.equal(st(klAmpel(d({ aktiv: { "KASSE-03": min(12) } }), {}, 0, [...liste, { art: "screen_on", kasse: "KASSE-03", zeit: min(11) }]), "Kasse 3"), "fehlt", "nach „Bildschirm wieder an“ und dann still → wieder rot");
+  assert.equal(st(klAmpel(d({ aktiv: { "KASSE-03": min(2.5) } }), {}, 0, liste), "Kasse 3"), "warn", "Lebenszeichen nach dem Standby → normal überwacht");
+  assert.ok(klAmpel(d({ aktiv: { "KASSE-03": min(12) } }), {}, 10 * 60000, liste).every(([, x]) => x !== "ok"), "veraltet: nie grün");
+  assert.ok(!klAuffaellig({ art: "screen_off" }) && !klAuffaellig({ art: "screen_on" }), "Standby ist nicht auffällig");
+  // Heute nicht im Einsatz: grau statt rot, solange sie sich nicht meldet; Knopf-Daten in der Zeile
+  const zr = klAmpel(d({ ruhend: ["KASSE-03"] }), {});
+  assert.equal(st(zr, "Kasse 3"), "info", "markiert und still → grau");
+  assert.deepEqual(zr.find((r) => r[0] === "Kasse 3").slice(3), ["KASSE-03", true], "Zeile trägt Kasse und Markierung (Knopf „Doch im Einsatz“)");
+  assert.equal(st(klAmpel(d({ ruhend: ["KASSE-03"], aktiv: { "KASSE-03": frisch } }), {}), "Kasse 3"), "ok", "markiert, meldet sich aber → normal überwacht");
+  assert.equal(st(klAmpel(d(), {}), "Kasse 3"), "fehlt", "ohne Markierung bleibt sie rot");
+  // Server: Markierung nur mit Freigabe, nur für heute, protokolliert; kassen_live liefert sie mit
+  const fr = fall("kassen_live_ruhend");
+  assert.ok(/if \(!\(await klDarf\(ich\)\)\) throw new Fehler/.test(fr), "kassen_live_ruhend prüft die Freigabe");
+  assert.ok(/await protokoll\(ich\.person_id, "kassen_live_ruhend"/.test(fr), "Markierung wird protokolliert");
+  assert.ok(/w\?\.tag === tag/.test(server) && /wert: \{ tag: alt\.tag, kassen \}/.test(fr), "gilt nur für den Tag");
+  assert.ok(/tag: berlinTag\(new Date\(\)\), ruhend,/.test(fall("kassen_live")), "kassen_live liefert ruhend");
+  assert.ok(/data-klruhend/.test(teil) && /api\("kassen_live_ruhend"/.test(teil), "App: Knopf ruft kassen_live_ruhend");
+}
