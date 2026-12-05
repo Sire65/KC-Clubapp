@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.11.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.12.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -36,7 +36,7 @@ const TEILE_LISTE = {
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-DCvsIhYCyvg67d64FXVSBDGJxNL0DykgTTMh3imL7qAkmT52YbYPR088EpdxiWM0" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
-  stundenkonto: { einstieg: ["skStart"], sri: "sha384-EGNMdBFAMKb7waf0gADd0ACATD7rImUz2ZkfOK8KO5OYd035aJIJnx2YCR72EsuU" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
+  stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
@@ -3065,7 +3065,7 @@ const HILFE = [
   { id: "sonderstunden_ohne_einsatz", thema: "termine", sym: "➕", t: "Sonderstunden ohne angelegten Einsatz melden", x: "Spontan an der Hütte gestrichen, Elektrik an der Bude gemacht oder etwas vorbereitet, ohne dass der Planer dafür einen Sondereinsatz angelegt hat? In <b>📝 Dienstwunsch → Twinkey → „Sonderstunden melden“</b> stehen unter den Einsätzen die Knöpfe <b>„➕ Ohne Einsatz: Hütte / Stand“, „Zu Hause“, „Einkauf / Transport“</b> und <b>„Sonstiges“</b>. Danach wie gewohnt: Tag (nicht in der Zukunft, Meldefrist 3 Tage), Zeit von–bis, Tätigkeit, wer dabei war und in der Bemerkung, was ihr gemacht habt. Die Meldung landet beim Planer in der Bestätigungsliste (erkennbar an „➕ Ohne Einsatz“); erst nach seiner Bestätigung zählen die Stunden im Stundenkonto, eine Ablehnung kommt mit Grund.", seit: "3.81.0" },
   { id: "sonderstunden", thema: "termine", sym: "★", t: "Sonderstunden melden und den Stand sehen", x: "Hast du bei einem Sondereinsatz geholfen (z. B. Grünkohl kochen), meldest du die Zeit über <b>📝 Dienstwunsch → Twinkey → „Sonderstunden melden“</b>: Einsatz, Tag, Zeit von zuhause bis zuhause, Tätigkeit und wer noch dabei war. <b>Ohne angelegten Einsatz</b> (spontane Arbeit, z. B. Hütte streichen) wählst du ganz unten <b>„➕ Ohne Einsatz: …“</b> mit dem Ort – der Planer bestätigt genauso. Danach kannst du gleich Fahrtkosten oder Auslagen erfassen. Den Stand siehst du in <b>🗓️ Mein Dienst</b> auf der Karte <b>„★ Sonderstunden“</b>: gutgeschrieben, offen (zählt erst nach Bestätigung) oder abgelehnt mit Grund.", seit: "2.423.0" },
   { id: "erstattung_zeit", thema: "club", sym: "⏱️", t: "Zeit gleich mit der Erstattung melden", x: "Fährst du z. B. mit deinem Auto zum Metzger und bringst die Wurst zum Weihnachtsmarkt, meldest du Kilometer <b>und</b> Zeit in einem Antrag: <b>💶 Erstattung → 🚗 Fahrtkosten</b> (oder 🛒 Einkauf) ausfüllen, bei <b>„⏱️ Zeit fürs Stundenkonto mitmelden?“</b> auf <b>Ja</b> tippen und <b>Von</b>/<b>Bis</b> wählen (Fahrzeit von zuhause bis zuhause zählt). Die Kilometer bekommst du mit dem km-Satz erstattet, die Zeit steht <b>sofort</b> in deinem Stundenkonto – ohne Freigabe. Lehnt der Kassenwart den Antrag ab, wird die Zeit wieder herausgenommen. Den Stand siehst du unter „Meine Anträge“.", seit: "3.22.0" },
-  { id: "stundenkonto", thema: "termine", sym: "⏱️", t: "Mein Stundenkonto: Stunden und km", x: "Alle deine Stunden und Kilometer an einer Stelle – <b>Meins → ⏱️ Mein Stundenkonto</b>: Dienste am Stand, Sondereinsätze und Zeit aus der Erstattung. Filter nach <b>Tag, Monat, Jahr</b>, <b>Anlass</b> (z. B. Weihnachtsmarkt) und Art. Oben die Summen, darunter Säulen-, Balken-, Linien- oder Kreisdiagramm, unten die Liste mit ID, Datum, Zeit, Stunden, Anlass und km. <b>📄 Als PDF / Drucken</b> gibt alles auf dem Club-Kopfbogen aus. <b>⏳ vorläufig</b> heißt: der Planer hat es in DP2 noch nicht geprüft – das zählt nicht in die Summe. Clubleitung und Planer können oben ein anderes Mitglied wählen.", seit: "3.22.0" },
+  { id: "stundenkonto", thema: "termine", sym: "⏱️", t: "Mein Stundenkonto: Stunden und km", x: "Alle deine Stunden und Kilometer an einer Stelle – <b>Meins → ⏱️ Mein Stundenkonto</b>: Dienste am Stand, Sondereinsätze und Zeit aus der Erstattung. Filter nach <b>Tag, Monat, Jahr</b>, <b>Anlass</b> (z. B. Weihnachtsmarkt) und Art. Oben die Summen, darunter Säulen-, Balken-, Linien- oder Kreisdiagramm, unten die Liste mit ID, Datum, Zeit, Stunden, Anlass und km. <b>📄 Liste als PDF / Drucken</b> gibt die Liste auf dem Club-Kopfbogen aus. <b>🧾 Kontoauszug</b> zeigt alles wie der Kontoauszug in DP2 – je Tag Wunsch, Soll, geprüftes Ist und die ursprüngliche Buchung mit Abweichungen, Summen und Grafiken – zum Drucken, als PDF zum Weiterleiten, in der Club-App senden oder in deinem Ordner ablegen. <b>⏳ vorläufig</b> heißt: der Planer hat es in DP2 noch nicht geprüft – das zählt nicht in die Summe. Clubleitung und Planer können oben ein anderes Mitglied wählen.", seit: "3.22.0" },
   { id: "fahrten", thema: "club", sym: "🚗", t: "Fahrtkosten einfach abrechnen", x: "Wer mit dem eigenen Auto zum Stand kommt, stellt das <b>einmal</b> ein: <b>Meins → 🚗 Fahrten &amp; Abrechnung</b> → „🚗 Eigenes Auto“ und die km hin und zurück (nur km, keine Adresse – gilt für alle Veranstaltungen). Wer am Ort wohnt oder nichts möchte, lässt „🚲 Fahrrad / zu Fuß“ (keine Fahrtkosten) – dann passiert nichts. Nach der Veranstaltung steht dort die fertige Abrechnung: alle geprüften Dienste und Einsätze nach Datum, je Tag eine Fahrt. Ausgegraut ist, was nicht zählt (z. B. noch nicht geprüft, Mitfahrer, schon abgerechnet) – mit Grund. km je Fahrt ändern oder abwählen geht; ungewöhnlich viele km (über 300) markiert die App gelb und fragt nach. Dann <b>✅ Abrechnung einreichen</b>: ein Antrag an den Kassenwart statt vieler einzelner. Ist die Abrechnung fertig, erinnert dich die App einmal: „🚗 Deine Fahrtkosten-Abrechnung ist bereit“. Den Parkausweis für den Weihnachtsmarkt bestellst du an derselben Stelle (siehe „Parkausweis“).", zeig: () => fsStart(), seit: "3.34.0" },
   { id: "parkausweis", thema: "club", sym: "🅿️", t: "Parkausweis für den Weihnachtsmarkt", x: "Fürs Parken auf dem Weihnachtsmarkt gibt es laut Schreiben der Stadt <b>zwei Sorten</b>: die <b>Park-Ausnahmegenehmigung für Auf- und Abbau</b> (ohne Gebühr) und den <b>Parkausweis für die Marktzeit</b> (5 oder 10 Tage, 2 € je Tag – gilt auf allen öffentlichen Parkplätzen der Stadt). <b>Meins → 🚗 Fahrten &amp; Abrechnung → 🅿️ Parken</b>: bei <b>🚚 Auf- und Abbau</b> Nein oder Ja wählen, bei <b>🅿️ Parken in der Marktzeit</b> Nein, 5 Tage oder 10 Tage (der Betrag steht gleich dabei; bei 5 Tagen wählst du den ersten Markttag), dein <b>Kennzeichen</b> ist <b>freiwillig</b> (z. B. „UN-AB 123“ – Großbuchstaben setzt die App selbst; es muss jeder selbst auf seinen Parkausweis schreiben), dann <b>💾 Wunsch speichern</b>. Das geht unabhängig von den Fahrtkosten – auch wer am Ort wohnt, kann parken. Der Kassenwart holt alle Ausweise gesammelt in der Tourist-Info ab. Brauchst du nichts mehr: zweimal Nein und speichern – ein eingetragenes Kennzeichen bleibt fürs nächste Jahr gemerkt.", zeig: () => fsStart(), seit: "3.34.0" },
   { id: "fahrten_leitung", thema: "club", sym: "🚗", nur: () => fsDarfLeitung(), t: "Sammel-Abrechnungen freigeben und Parkausweis-Liste (Kassenwart, Clubsprecher)", x: "Im <b>🗂️ Büro</b> im Ordner <b>💶 Erstattung</b> (oder unter Erstattung direkt): Knöpfe <b>„🅿️ Parkausweise“</b> und <b>„🚗 Sammel-Freigabe“</b>. Reiter <b>📋 Sammel-Freigabe</b>: alle eingereichten Fahrtkosten einer Veranstaltung mit Fahrten, km, Betrag und Auszahlungsweg – anhaken und <b>✅ Alle … freigeben</b>, jedes Mitglied bekommt seine Nachricht. Reiter <b>🚗 Fahrtprofile</b>: wer mit wie vielen km abrechnet. Reiter <b>🅿️ Parkausweise</b>: Anzahl je Sorte und Summe; <b>📄 Liste für die Stadt drucken</b> gibt sie auf dem Club-Kopfbogen aus – getrennt nach Ausnahmegenehmigung Auf-/Abbau und Parkausweis Marktzeit (Nr., ID, Name, Vorname, Kennzeichen – leer, wenn keins eingetragen ist, beim Parkausweis dazu Zeitraum, Tage, Betrag und Summe) mit Ausgabe-Hinweis. <b>⚙️ Preis und Ausgabe ändern</b>, falls die Stadt etwas anderes schreibt.", seit: "3.34.0" },
@@ -34755,6 +34755,7 @@ async function druckVorschau() {
   $("druckVorschauAendern").classList.toggle("versteckt", !DRUCKARTEN[DRUCK.art].optionen);
   $("druckVorschauTeilen").classList.toggle("versteckt", !IST_IOS_APP());
   $("druckVorschauAblegen")?.classList.toggle("versteckt", !DRUCKARTEN[DRUCK.art]?.ablegen); // KC-CLUB-DRUCK-ABLEGEN: nur wo die Druckart es anbietet
+  if ($("druckVorschauAblegen")) $("druckVorschauAblegen").textContent = druckAblegenText(); // 4.12.0 KICC-F-115: „Im Ordner von …“ beim Auszug eines anderen Mitglieds
   $("druckVorschauHinweis").textContent = IST_IOS_APP() ? "iPhone: Klappt das Drucken aus der App nicht, „📤 Teilen“ antippen und dort drucken oder als PDF sichern." : "Im Druckfenster kannst du auch „Als PDF speichern“ wählen.";
   v.classList.remove("versteckt"); document.body.style.overflow = "hidden";
   // A4-Blatt auf Bildschirmbreite verkleinern (1 mm ≈ 3,78 px)
@@ -34900,9 +34901,25 @@ async function druckInAppSenden() {
 }
 // KC-CLUB-DRUCK-ABLEGEN (Wunsch Hansi 07.11.2026, zuerst für die Club-Küche): dasselbe A4-PDF in den eigenen Ordner im Archiv legen (wie die Reise-Checkliste).
 // Nur Druckarten mit „ablegen“ zeigen den Knopf; Register: erstes passendes aus der Vorschlagsliste, sonst das erste des Ordners.
+// 4.12.0 KICC-F-115 KC-CLUB-KONTOAUSZUG (Hansi 05.12.2026 „Ordner des Mitglieds“): gibt die Druckart mit ablegen.fuer() ein ANDERES Mitglied an
+// (Clubleitung/Planer drucken dessen Kontoauszug), geht das PDF über ablegen.fuerAktion in den Eingangskorb DIESES Mitglieds (Kern KC-CLUB-EINGANGSKORB) –
+// das Mitglied übernimmt es in seinen Ordner. Ohne fuer bleibt alles wie bisher (eigener Ordner).
+const druckAblegenFuer = () => { const cfg = DRUCKARTEN[DRUCK?.art]?.ablegen, f = typeof cfg?.fuer === "function" ? cfg.fuer() : null; return f && f.id && f.id !== ICH?.person_id ? f : null; };
+const druckAblegenText = () => { const f = druckAblegenFuer(); return f ? `🗄️ Im Ordner von ${String(f.name || "").split(" ")[0] || "Mitglied"} ablegen` : "🗄️ In meinem Ordner ablegen"; };
 async function druckAblegen() {
   const k = $("druckVorschauAblegen"), cfg = DRUCKARTEN[DRUCK.art]?.ablegen; if (!cfg) return;
   if (k) { k.disabled = true; k.textContent = "⏳ Wird abgelegt …"; }
+  const fuer = druckAblegenFuer();
+  if (fuer) {
+    try {
+      const blob = await druckPdfBlob();
+      await api(cfg.fuerAktion, { person: fuer.id, titel: DRUCK.titel || "Ausdruck", datum: heuteIso(), stichworte: cfg.stichworte || "", name: druckDateiName(), mime: "application/pdf",
+        zeitraum: typeof cfg.zeitraum === "function" ? cfg.zeitraum() : "", daten: base64(await blob.arrayBuffer()) }, { warten: true });
+      melde(`📥 Liegt im Eingangskorb von ${fuer.name} – übernimmt es in den eigenen Ordner`);
+    } catch (e) { meldeFehler(e); }
+    finally { if (k) { k.disabled = false; k.textContent = druckAblegenText(); } }
+    return;
+  }
   try {
     const ar = await api("archiv_liste", {}, { warten: true });
     const jahr = +heuteIso().slice(0, 4), o = (ar.ordner || []).filter((x) => x.besitzer && x.eigen).sort((x, y) => (y.jahr === jahr) - (x.jahr === jahr) || y.jahr - x.jahr)[0];
@@ -34913,7 +34930,7 @@ async function druckAblegen() {
     if (typeof AR !== "undefined") AR.daten = null;
     melde(`🗄️ Liegt in deinem Ordner ${o.jahr} (Register „${register}“)`);
   } catch (e) { meldeFehler(e); }
-  finally { if (k) { k.disabled = false; k.textContent = "🗄️ In meinem Ordner ablegen"; } }
+  finally { if (k) { k.disabled = false; k.textContent = druckAblegenText(); } }
 }
 async function anlageInNeueNachricht(liste) { // hochgeladene Anlagen [{ r, name }] → „Neue Nachricht“ mit Empfängerwahl (Druckvorschau und Teilen an sich selbst)
   anlagen = [...anlagen.filter((a) => !a.laedt), ...liste.map(({ r, name }) => ({ id: r.id, name: r.name || name, laedt: false }))]; EINMAL = false;

@@ -21,6 +21,7 @@ jobs:
       - run: node tests/ausweis-pseudonym.test.mjs
       - run: node tests/ausweis-auffrischen.test.mjs
       - run: node tests/aufbau-check.test.mjs
+      - run: node tests/kontoauszug.test.mjs  # 4.12.0 KICC-F-115 KC-CLUB-KONTOAUSZUG
       - run: node tests/kassen-live.test.mjs  # 4.8.0 KC-CLUB-KASSEN-LIVE
       - run: node tests/fahrt-wechsel.test.mjs
       - run: node tests/nt-aus.test.mjs

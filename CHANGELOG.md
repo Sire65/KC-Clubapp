@@ -1,5 +1,24 @@
 # Änderungen
 
+## 4.12.0 – 2026-12-05 – 🧾 Kontoauszug in „Mein Stundenkonto“ – wie in DP2 (KICC-F-115 / KC-CLUB-KONTOAUSZUG) · App + Server · DB-Migration
+Wunsch Hansi 05.12.2026: „In Club App bei Mein Stundenkonto muss ein Button Kontoauszug hin und dann als PDF anzeigen und drucken und weiterleiten und in Ordner ablegen.
+Schau in dp3, wie der Auszug aufgebaut ist.“ Entscheidungen: Wunsch-Spalte ja · Auszug eines Mitglieds in dessen Ordner · DP2 im selben Zug (Build 340) · Grafikseite an.
+Konzept: KICC `docs/KONZEPT-CLUB-KONTOAUSZUG.md`.
+- **Meins → ⏱️ Mein Stundenkonto → 🧾 Kontoauszug**: Auswahl Von/Bis (übernimmt den Filter), Veranstaltung, Spalten (alle Abweichungen / kompakt), Tage (mit Eintrag / alle),
+  Grafikseite (an). Vorschau A4 quer im Aufbau des DP2-Kontoauszugs: je Tag Wunsch · Soll · Ist geprüft · Ist aus Buchungen · Δ W→S · Δ S→I · Δ W→I · Tageszeit,
+  Marker (korrigiert, Buchung fehlt, nicht da, Rückmeldung offen …), 12 Tage je Blatt, Summenblock wie DP2, Grafikseite (Säulen je Tag, Gesamt, Tagesverlauf).
+- Aus der Vorschau wie überall: 🖨️ Drucken · 📄 PDF speichern / teilen (WhatsApp, Mail …) · 💬 In der Club-App senden · 🗄️ ablegen.
+  Eigener Auszug → „In meinem Ordner ablegen“. Auszug eines anderen Mitglieds (Clubleitung/Planer) → „Im Ordner von ‹Vorname› ablegen“: kommt über den
+  Eingangskorb (Kern KC-CLUB-EINGANGSKORB) in den Ordner des Mitglieds, das ihn übernimmt; protokolliert (`kontoauszug_abgelegt`), Mitglied bekommt Bescheid.
+- Eine Wahrheit: die Zahlen kommen fertig aus DP2 (neue Tabelle `kc_dp_konto_tage_published`, Vertrag `KC_DP_KONTO_V2`, Migration `20261205_kc_dp_konto_tage_published.sql`,
+  geschrieben von DP2 Build 340 über `kc_dp_konto_tage_publish`, nur Planungsrollen, im Prüfregister). Die App addiert nur.
+  Solange DP2 noch keine Tageszeilen gemeldet hat: Rückfall auf die Ist-Zeilen (V1) + Soll, Wunsch/Buchungen sichtbar „folgt mit DP2-Update“.
+  Tage, die DP2 noch nicht kennt (Kasse-Stechuhr, gemeldete Stunden), stehen als „⏳ noch nicht von DP2 geprüft“ und zählen nicht in die Summe. Stand DP2 älter als 7 Tage: orange.
+- Server: Aktionen `kontoauszug` (Rechte wie `stundenkonto`, Ansehen anderer protokolliert) und `kontoauszug_ablegen` (nur Clubleitung/Planer, nur PDF).
+  Der Eingangskorb ist dafür als gemeinsamer Kern `archivEingangLegen` herausgelöst; `archiv_eingang_senden` verhält sich unverändert.
+- Keine Freitext-Gründe und keine Stimmung im Auszug (DP2 sendet sie nicht). Kein fremder Dienst, keine neue Bibliothek.
+- Stundenkonto: der bisherige Knopf heißt jetzt „📄 Liste als PDF / Drucken“ (gleiche Funktion). Test `tests/kontoauszug.test.mjs`.
+
 ## 4.11.0 – 2026-12-05 – 🪪 Ausweis-QR frischt sich von selbst auf (KC-CLUB-AUSWEIS-AUFFRISCHEN) · nur App · keine DB-Migration
 Fund 04./05.12.: Bei einigen Mitgliedern wurde der Handy-QR an der Kasse nicht erkannt. Am 03.12. wurden die Nummern KC-0013 … KC-0017 zentral korrigiert
 (sie waren vertauscht). Die App merkt sich den Ausweis-QR, erneuert ihn aber nur beim Öffnen von „Mein Ausweis“ **mit** Netz. Am Stand fehlt oft das Netz, dann
