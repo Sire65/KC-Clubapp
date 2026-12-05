@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.13.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.14.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19,7 +19,7 @@ const TEILE_LISTE = {
   etiketten: { einstieg: ["peStart"], sri: "sha384-hZPVTBtZRkjm/gH7EiiPwId/cpV/5bFoQ/Zasy+rHzKYdMbfrZ1Muv762mCmZd7d" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
   videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-DhhPLfviQW38HTQA7o4V/gTPs5/gsK5O66pGToDcGH/4WI6UywGndRvXbRtSLmcE" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
   szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-mAuFkYPP7UnZNUqE/gD38eJ/THfwNSgLrJyvGLQUb5PBmCArQZ8wIH5DiImNHvlj" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
-  sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-ClAyep1YzwEniJlCEsh1IBmuGtitUSrdvupHqcasL5jZH2Dmq6pi+/IZYyAoZrem" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
+  sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-Jsenl5yzR5mhrZFDE/uIYAowEU1CYCZut/IEp/nWsrgC+eODSHyFXtA6GLypsJx8" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
@@ -22940,7 +22940,8 @@ function dsZeichnen() {
   const grundNoetig = nachtrag || dsGrundNoetigC(nachtrag ? "out" : art, DSB.zeit, d, DSB.spontan);
   const planZeit = d ? Date.parse(art === "in" && !nachtrag ? d.start : d.ende) : null;
   const uhr = (welche, ms, titel) => `<div class="ds-uhr-feld"><div class="ds-uhr-titel">${titel}</div><div class="ds-uhr" aria-live="polite">${esc(dsUhr(ms))}</div>
-    <div class="ds-schritte"><button class="knopf" onclick="dsSchieben('${welche}',-60)">−1 Std.</button><button class="knopf" onclick="dsSchieben('${welche}',-5)">−5</button><button class="knopf" onclick="dsSchieben('${welche}',5)">+5</button><button class="knopf" onclick="dsSchieben('${welche}',60)">+1 Std.</button></div></div>`;
+    <div class="ds-schritte"><button class="knopf" onclick="dsSchieben('${welche}',-60)">−1 Std.</button><button class="knopf" onclick="dsSchieben('${welche}',-5)">−5</button><button class="knopf" onclick="dsSchieben('${welche}',5)">+5</button><button class="knopf" onclick="dsSchieben('${welche}',60)">+1 Std.</button></div>
+    <label class="ds-tippen">⌨️ oder Uhrzeit eintippen <input type="time" step="60" value="${esc(dsUhr(ms))}" aria-label="${titel} – Uhrzeit eintippen" onchange="dsEintippen('${welche}',this.value)"></label></div>`;
   el.innerHTML = kopf + (nachtrag ? uhr("kommen", DSB.kommen, "Gekommen um") : "") + uhr("zeit", DSB.zeit, nachtrag || an ? "Gegangen um" : "Gekommen um")
     + `<p class="hinweis" style="text-align:center;margin:4px 0 10px">jetzt ${esc(dsUhr(t))}${planZeit ? ` · geplant ${esc(dsUhr(planZeit))}` : ""}
       <button class="knopf klein" onclick="DSB.zeit=${dsRundC(t)};dsZeichnen()">Jetzt</button>${planZeit ? ` <button class="knopf klein" onclick="DSB.zeit=${planZeit};dsZeichnen()">Wie geplant</button>` : ""}</p>`
@@ -22954,6 +22955,19 @@ function dsZeichnen() {
       ${dsHeuteHtml()}<div class="knoepfe">${dsAdminKnoepfe()}<button class="knopf" onclick="fensterZu($('dsBlatt'))">Schließen</button></div>`;
 }
 function dsNachtragStart() { const d = DSL?.dienst; DSB.kommen = d ? Date.parse(d.start) : dsRundC(Date.now() - 4 * 3600000); DSB.zeit = d && Date.now() > Date.parse(d.ende) ? Date.parse(d.ende) : dsRundC(Date.now()); DSB.pause = dsPauseC(DSB.kommen, DSB.zeit, d?.pause || 0); dsZeichnen(); }
+// 4.14.0 KC-CLUB-DS-EINTIPPEN (Wunsch Hansi 05.12.2026 „hier muss auch manuelle Eingabe möglich sein – ich war heute von 10.00 bis 10.30 vor Ort“):
+// Uhrzeit direkt eintippen statt nur ±5/±1 Std. Gleicher Tag wie die angezeigte Zeit, minutengenau; nicht weiter in der Zukunft als die Knöpfe erlauben.
+function dsZeitEingabeC(ms, hhmm) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || "")); if (!m || +m[1] > 23 || +m[2] > 59) return null;
+  const [h0, m0] = dsUhr(ms).split(":").map(Number);
+  return ms - (ms % DS_MIN) + ((+m[1] * 60 + +m[2]) - (h0 * 60 + m0)) * DS_MIN;
+}
+function dsEintippen(welche, hhmm) {
+  const neu = dsZeitEingabeC(DSB[welche], hhmm); if (neu == null) return melde("Bitte eine Uhrzeit wie 10:30 eingeben.", true);
+  const max = dsRundC(Date.now()) + DS_SCHRITT;
+  if (neu > max) melde("Die Zeit liegt in der Zukunft – ich habe sie auf jetzt gesetzt.", true);
+  DSB[welche] = Math.min(max, neu); dsZeichnen();
+}
 function dsSchieben(welche, min) { DSB[welche] = Math.min(dsRundC(Date.now()) + DS_SCHRITT, DSB[welche] + min * DS_MIN); dsZeichnen(); }
 function dsHeuteHtml() {
   const l = (DSL?.buchungen || []).filter((b) => !b.storniert);
@@ -22990,9 +23004,11 @@ async function dsKorrigieren(id) {
   let ms = Date.parse(b.zeit);
   const f = dlgOeffnen(`<h3 class="dlg-kopf">✏️ ${b.art === "in" ? "Kommen" : "Gehen"} ändern</h3><p class="dlg-text">Gebucht: ${esc(zeitKurz(b.zeit))}. Die alte Zeit bleibt für den Planer sichtbar.</p>
     <div class="ds-uhr" id="dsKorrUhr">${esc(dsUhr(ms))}</div><div class="ds-schritte"><button class="knopf" data-m="-60">−1 Std.</button><button class="knopf" data-m="-5">−5</button><button class="knopf" data-m="5">+5</button><button class="knopf" data-m="60">+1 Std.</button></div>
+    <label class="ds-tippen">⌨️ oder Uhrzeit eintippen <input type="time" step="60" id="dsKorrTippen" value="${esc(dsUhr(ms))}"></label>
     <label class="feld">Grund<input id="dsKorrGrund" maxlength="120" placeholder="z. B. falsch getippt"></label>
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">💾 Ändern</button><button class="knopf" data-w="zu">Abbrechen</button></div>`, () => f.remove());
-  f.querySelectorAll("[data-m]").forEach((k) => (k.onclick = () => { ms += Number(k.dataset.m) * DS_MIN; $("dsKorrUhr").textContent = dsUhr(ms); }));
+  f.querySelectorAll("[data-m]").forEach((k) => (k.onclick = () => { ms += Number(k.dataset.m) * DS_MIN; $("dsKorrUhr").textContent = dsUhr(ms); $("dsKorrTippen").value = dsUhr(ms); }));
+  $("dsKorrTippen").onchange = (e) => { const neu = dsZeitEingabeC(ms, e.target.value); if (neu == null) return melde("Bitte eine Uhrzeit wie 10:30 eingeben.", true); ms = neu; $("dsKorrUhr").textContent = dsUhr(ms); };
   f.querySelector('[data-w="zu"]').onclick = () => f.remove();
   f.querySelector('[data-w="ok"]').onclick = async () => {
     try { const r = await api("dienst_korrigieren", { id, zeit: new Date(ms).toISOString(), grund: $("dsKorrGrund").value.trim() }, { warten: true }); f.remove(); dsLageSetzen(r.lage); dsZeichnen(); melde("💾 Geändert"); }

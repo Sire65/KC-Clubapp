@@ -1,5 +1,15 @@
 # Änderungen
 
+## 4.14.0 – 2026-12-05 – ⌨️ Dienst beginnen/beenden: Uhrzeit eintippen (KC-CLUB-DS-EINTIPPEN) · nur App · keine DB-Migration
+Wunsch Hansi 05.12.2026 (Bildschirmfoto „Gegangen um 14:40“): „Hier muss auch manuelle Eingabe möglich sein. Ich war heute von 10.00 bis 10.30 vor Ort.
+Das kann ich hier nicht eintragen in diesem Fenster.“
+- Unter jeder Uhr im Blatt „Dienst beginnen/beenden“ (Kommen, Gehen, Nachtragen) steht jetzt „⌨️ oder Uhrzeit eintippen“ mit einem Uhrzeit-Feld
+  (am Handy öffnet sich die Uhrzeit-Auswahl). Die Knöpfe −1 Std./−5/+5/+1 Std., „Jetzt“ und „Wie geplant“ bleiben unverändert.
+- Gleicher Tag wie die angezeigte Zeit, minutengenau. Eine Zeit in der Zukunft wird auf jetzt begrenzt (wie bei den Knöpfen), mit Hinweis.
+- Auch im Fenster „✏️ Kommen/Gehen ändern“ (eigene Buchung korrigieren) kann die Uhrzeit eingetippt werden.
+- Die Regeln prüft weiter der Server (Gehen nach Kommen, höchstens 12 Std., Grund ab 15 Min. Abweichung).
+- Englisch: „or type the time“. Test: `tests/dienst-stempel.test.mjs`.
+
 ## 4.13.0 – 2026-12-05 – 🧾 Kassen live: nach Tag und Kasse filtern (KC-CLUB-KASSEN-FILTER) · App + Server · keine DB-Migration
 Wunsch Hansi 05.12.2026 (Bildschirmfoto Kassen live): „Nach Datum filtern, nach Kasse filtern. Aber nicht zu viel Platz verschwenden. Die Beträge müssen nach Filter anzeigen.
 Aber auch nach alles anzeigen usw.“
