@@ -11859,8 +11859,10 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 2.432.0 KC-CLUB-EINGANGSKORB: Leitung legt Dokument zur Prüfung in den Ordner eines Mitglieds
 {
-  const e = server.slice(server.indexOf('case "archiv_eingang_senden"'), server.indexOf('case "archiv_ausblenden"'));
-  assert.ok(e.length > 0 && /nurLeitung\(ich\);/.test(e), "nur Admin/Clubleitung");
+  // 4.12.0 KICC-F-115: Kern als archivEingangLegen herausgelöst (auch für den Kontoauszug) – Fall + Kern zusammen prüfen
+  const e = server.slice(server.indexOf('case "archiv_eingang_senden"'), server.indexOf('case "archiv_ausblenden"'))
+    + server.slice(server.indexOf("async function archivEingangLegen("), server.indexOf("async function archivBelegtVon("));
+  assert.ok(e.length > 0 && /nurLeitung\(ich\);\s*return json\(await archivEingangLegen\(/.test(e), "nur Admin/Clubleitung");
   assert.ok(/status: "pruefung"/.test(e) && !/status: "ok"/.test(e), "immer nur zur Prüfung – erst nach Annahme sichtbar");
   assert.ok(/zugangAus\(ro\) !== "mitglied"/.test(e) && /PERSOENLICH_GRENZE/.test(e) && /ARCHIV_DATEITYPEN/.test(e) && /dateienEntfernen\(\[datei\.id\]\)/.test(e), "Gast/Aushilfe, voller Ordner, Dateityp, Aufräumen");
   assert.ok(/eingangskorb: await pEingang, /.test(server) && /\.neq\("hochgeladen_von", ich\.person_id\)/.test(server), "Anzahl beim Start");

@@ -197,7 +197,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.10.0";
+const SERVER_VERSION = "4.12.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7467,6 +7467,42 @@ async function archivOrdnerVon(pid: string, name: string, jahr: number, von: str
     register: PERSOENLICH_REGISTER, erstellt_von: von }).select("id").maybeSingle();
   if (neu) await protokoll(von, "archiv_eigener_ordner_angelegt", { ordner: neu.id, jahr, ...(von !== pid ? { fuer: pid } : {}) });
   return neu?.id as string | undefined;
+}
+// 2.432.0 KC-CLUB-EINGANGSKORB als gemeinsamer Kern (4.12.0 KICC-F-115: auch für den Kontoauszug, den Clubleitung/Planer für ein Mitglied ablegen).
+// Dokument im persönlichen Ordner des Mitglieds mit Status „zur Prüfung“ – das Mitglied übernimmt es in sein Archiv oder lehnt ab. Rechte prüft der Aufrufer.
+async function archivEingangLegen(ich: Ich, pid: string, p: any, art: { protokoll?: string; details?: Record<string, unknown>; nachricht?: (x: any) => Record<string, unknown> } = {}) {
+  if (pid === ich.person_id) throw new Fehler("In deinen eigenen Ordner legst du Dokumente direkt im Archiv ab.");
+  const [{ data: pe }, { data: ro }] = await Promise.all([
+    db.from("kc_core_people").select("person_id,display_name,given_name,preferred_name").eq("person_id", pid).eq("active", true).maybeSingle(),
+    db.from("kc_club_rollen").select("*").eq("person_id", pid).maybeSingle()]);
+  if (!pe) throw new Fehler("Mitglied nicht gefunden.", 404);
+  if (zugangAus(ro) !== "mitglied") throw new Fehler(`${vorname(pe)} hat als Gast/Aushilfe kein Archiv – bitte als Nachricht mit Anhang schicken.`);
+  if ((await archivBelegtVon(pid)) >= PERSOENLICH_GRENZE) throw new Fehler(`Der Ordner von ${vorname(pe)} ist voll (50 MB).`, 507);
+  const sp = await speicherStand();
+  if (sp.belegt >= SPEICHER_GRENZE * ARCHIV_STOPP) throw new Fehler("Der kostenlose Speicher ist voll – bitte zuerst Altes löschen.", 507);
+  const oid = await archivOrdnerVon(pid, pe.display_name || vorname(pe), new Date().getFullYear(), ich.person_id);
+  if (!oid) throw new Fehler("Ordner konnte nicht angelegt werden.", 500);
+  const { data: o } = await db.from("kc_club_archiv_ordner").select("id,register,geloescht_am").eq("id", oid).single();
+  if (o?.geloescht_am) throw new Fehler(`${vorname(pe)} hat den Ordner ${new Date().getFullYear()} in den Papierkorb gelegt – bitte als Nachricht mit Anhang schicken.`, 409);
+  const datei = await dateiAblegen(ich, p.name, p.mime, p.daten, ARCHIV_DATEITYPEN);
+  try {
+    const regs: string[] = o?.register ?? PERSOENLICH_REGISTER, register = regs.includes(String(p.register)) ? String(p.register) : regs.includes("Sonstiges") ? "Sonstiges" : regs[0] ?? null;
+    const titel = txt(p.titel, 120) || datei.name, notiz = txt(p.notiz, 500);
+    const { data: d, error } = await db.from("kc_club_archiv_dokumente").insert({
+      ordner_id: oid, register, titel, datum: archivDatum(p.datum), stichworte: archivStichworte(p.stichworte), beschreibung: notiz,
+      attachment_id: datei.id, datei_name: datei.name, mime: txt(p.mime, 100), groesse: datei.groesse, hochgeladen_von: ich.person_id, status: "pruefung",
+    }).select("id").single();
+    if (error || !d) throw new Fehler("Dokument konnte nicht gespeichert werden.", 500);
+    await protokoll(ich.person_id, art.protokoll || "archiv_eingang_gesendet", { dokument: d.id, ordner: oid, fuer: pid, register, groesse: datei.groesse, ...(art.details || {}) });
+    const url = `${APP_URL}#archiv`;
+    await senden("club_nachricht", [pid], art.nachricht ? art.nachricht({ pe, titel, register, url }) : {
+      titel: "📥 Neu in deinem Eingangskorb", kurz: `${ich.name}: „${titel}“ – in dein Archiv übernehmen oder ablehnen`,
+      betreff: "Köcheclub Werne – ein Dokument liegt in deinem Eingangskorb",
+      text: `Hallo ${vorname(pe)},\n\n${ich.name} hat dir „${titel}“ in deinen Eingangskorb gelegt${register ? ` (für das Register ${register})` : ""}.${notiz ? `\n\n${notiz}` : ""}\n\nIn der App unter „Heute wichtig“ → 📥 Eingangskorb kannst du es ansehen und in dein Archiv übernehmen – oder ablehnen, dann wird es gelöscht. Dein Ordner bleibt privat.\n\n${url}\n\nViele Grüße\nKöcheclub-App`,
+      url,
+    }, `club-archiv-eingang:${d.id}`).catch(() => null);
+    return { ok: true, id: d.id, register };
+  } catch (e) { await dateienEntfernen([datei.id]); throw e; }
 }
 async function archivBelegtVon(pid: string) {
   const { data: oo } = await db.from("kc_club_archiv_ordner").select("id").eq("besitzer", pid);
@@ -16706,6 +16742,36 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           mitglieder: darf ? (await aktiveMitglieder()).map((m) => ({ id: m.person_id, name: m.display_name })).sort((a, b) => String(a.name).localeCompare(String(b.name), "de")) : [] });
       }
 
+      // 4.12.0 KICC-F-115 KC-CLUB-KONTOAUSZUG (Hansi 05.12.2026): Kontoauszug wie in DP2 – Tageszeilen aus kc_dp_konto_tage_published (Vertrag KC_DP_KONTO_V2).
+      // Rechte wie „stundenkonto“: jeder sich selbst, Clubleitung/Planer auch andere (protokolliert). Der Server rechnet nichts nach, er reicht DP2 durch.
+      case "kontoauszug": {
+        const darf = skDarfAndere(ich), wunsch = txt(p.person, 80);
+        let pid = ich.person_id;
+        if (wunsch && wunsch !== ich.person_id) {
+          if (!darf) throw new Fehler("Andere Kontoauszüge dürfen nur Clubleitung und Planer ansehen.", 403);
+          if (!(await aktiveMitglieder()).some((m) => m.person_id === wunsch)) throw new Fehler("Mitglied nicht gefunden.", 404);
+          pid = wunsch; await protokoll(ich.person_id, "kontoauszug_angesehen", { person: pid });
+        }
+        const k = await kontoauszugLaden(pid), name = pid === ich.person_id ? ich.name : (await personen([pid])).get(pid)?.display_name || pid;
+        return json({ person: { id: pid, name }, ...k, darfAndere: darf });
+      }
+      // Kontoauszug eines Mitglieds (Clubleitung/Planer) in dessen Ordner – über den Eingangskorb (Kern KC-CLUB-EINGANGSKORB): das Mitglied übernimmt ihn.
+      // Den eigenen Auszug legt jeder direkt über „🗄️ In meinem Ordner ablegen“ ab (archiv_hochladen).
+      case "kontoauszug_ablegen": {
+        const pid = txt(p.person, 80);
+        if (!pid || pid === ich.person_id) throw new Fehler("Deinen eigenen Kontoauszug legst du mit „In meinem Ordner ablegen“ ab.");
+        if (!skDarfAndere(ich)) throw new Fehler("Kontoauszüge anderer dürfen nur Clubleitung und Planer ablegen.", 403);
+        if (String(p.mime || "") !== "application/pdf") throw new Fehler("Nur PDF.");
+        const zeitraum = txt(p.zeitraum, 80);
+        return json(await archivEingangLegen(ich, pid, { ...p, register: "Stundenkonto", notiz: zeitraum ? `Kontoauszug · ${zeitraum}` : "Kontoauszug" }, {
+          protokoll: "kontoauszug_abgelegt", details: { zeitraum },
+          nachricht: ({ pe, titel, url }: any) => ({
+            titel: "🧾 Dein Kontoauszug liegt in deinem Eingangskorb", kurz: `${ich.name}: „${titel}“ – in deinen Ordner übernehmen`,
+            betreff: "Köcheclub Werne – dein Kontoauszug",
+            text: `Hallo ${vorname(pe)},\n\n${ich.name} hat dir deinen Kontoauszug „${titel}“ in deinen Eingangskorb gelegt.\n\nIn der App unter „Heute wichtig“ → 📥 Eingangskorb kannst du ihn ansehen und in deinen Ordner übernehmen.\n\n${url}\n\nViele Grüße\nKöcheclub-App`,
+            url }) }));
+      }
+
       // 3.54.0 KC-CLUB-HEIMARBEIT: Stunden von zu Hause direkt im Stundenkonto eintragen / ändern / zurückziehen (nur wer im Heimarbeit-Einsatz vorgesehen ist)
       case "heimarbeit_melden": {
         const e = (await hmEinsaetze(ich.person_id)).find((x) => x.id === txt(p.einsatz, 80));
@@ -23144,39 +23210,7 @@ Köcheclub-App`,
       }
       case "archiv_eingang_senden": {
         nurLeitung(ich);
-        const pid = String(p.person_id || "");
-        if (pid === ich.person_id) throw new Fehler("In deinen eigenen Ordner legst du Dokumente direkt im Archiv ab.");
-        const [{ data: pe }, { data: ro }] = await Promise.all([
-          db.from("kc_core_people").select("person_id,display_name,given_name,preferred_name").eq("person_id", pid).eq("active", true).maybeSingle(),
-          db.from("kc_club_rollen").select("*").eq("person_id", pid).maybeSingle()]);
-        if (!pe) throw new Fehler("Mitglied nicht gefunden.", 404);
-        if (zugangAus(ro) !== "mitglied") throw new Fehler(`${vorname(pe)} hat als Gast/Aushilfe kein Archiv – bitte als Nachricht mit Anhang schicken.`);
-        if ((await archivBelegtVon(pid)) >= PERSOENLICH_GRENZE) throw new Fehler(`Der Ordner von ${vorname(pe)} ist voll (50 MB).`, 507);
-        const sp = await speicherStand();
-        if (sp.belegt >= SPEICHER_GRENZE * ARCHIV_STOPP) throw new Fehler("Der kostenlose Speicher ist voll – bitte zuerst Altes löschen.", 507);
-        const oid = await archivOrdnerVon(pid, pe.display_name || vorname(pe), new Date().getFullYear(), ich.person_id);
-        if (!oid) throw new Fehler("Ordner konnte nicht angelegt werden.", 500);
-        const { data: o } = await db.from("kc_club_archiv_ordner").select("id,register,geloescht_am").eq("id", oid).single();
-        if (o?.geloescht_am) throw new Fehler(`${vorname(pe)} hat den Ordner ${new Date().getFullYear()} in den Papierkorb gelegt – bitte als Nachricht mit Anhang schicken.`, 409);
-        const datei = await dateiAblegen(ich, p.name, p.mime, p.daten, ARCHIV_DATEITYPEN);
-        try {
-          const regs: string[] = o?.register ?? PERSOENLICH_REGISTER, register = regs.includes(String(p.register)) ? String(p.register) : regs.includes("Sonstiges") ? "Sonstiges" : regs[0] ?? null;
-          const titel = txt(p.titel, 120) || datei.name, notiz = txt(p.notiz, 500);
-          const { data: d, error } = await db.from("kc_club_archiv_dokumente").insert({
-            ordner_id: oid, register, titel, datum: archivDatum(p.datum), stichworte: archivStichworte(p.stichworte), beschreibung: notiz,
-            attachment_id: datei.id, datei_name: datei.name, mime: txt(p.mime, 100), groesse: datei.groesse, hochgeladen_von: ich.person_id, status: "pruefung",
-          }).select("id").single();
-          if (error || !d) throw new Fehler("Dokument konnte nicht gespeichert werden.", 500);
-          await protokoll(ich.person_id, "archiv_eingang_gesendet", { dokument: d.id, ordner: oid, fuer: pid, register, groesse: datei.groesse });
-          const url = `${APP_URL}#archiv`;
-          await senden("club_nachricht", [pid], {
-            titel: "📥 Neu in deinem Eingangskorb", kurz: `${ich.name}: „${titel}“ – in dein Archiv übernehmen oder ablehnen`,
-            betreff: "Köcheclub Werne – ein Dokument liegt in deinem Eingangskorb",
-            text: `Hallo ${vorname(pe)},\n\n${ich.name} hat dir „${titel}“ in deinen Eingangskorb gelegt${register ? ` (für das Register ${register})` : ""}.${notiz ? `\n\n${notiz}` : ""}\n\nIn der App unter „Heute wichtig“ → 📥 Eingangskorb kannst du es ansehen und in dein Archiv übernehmen – oder ablehnen, dann wird es gelöscht. Dein Ordner bleibt privat.\n\n${url}\n\nViele Grüße\nKöcheclub-App`,
-            url,
-          }, `club-archiv-eingang:${d.id}`).catch(() => null);
-          return json({ ok: true, id: d.id, register });
-        } catch (e) { await dateienEntfernen([datei.id]); throw e; }
+        return json(await archivEingangLegen(ich, String(p.person_id || ""), p));
       }
 
       case "archiv_ausblenden": {
@@ -25263,6 +25297,48 @@ async function stundenkontoLaden(pid: string) {
   const standDp2 = (dp ?? []).reduce((m: string, x: any) => (String(x.published_at || "") > m ? String(x.published_at) : m), "") || null;
   return { standDp2, zeilen, soll: [...sollTage.entries()].map(([datum, min]) => ({ datum, min, veranstaltung: DW.name })).sort((a, b) => a.datum.localeCompare(b.datum)),
     stand: stand || null, phase: (dp ?? []).length ? 2 : 1 };
+}
+// ---------- KICC-F-115 / KC-CLUB-KONTOAUSZUG (4.12.0): Tageszeilen des DP2-Kontoauszugs (KC_DP_KONTO_V2) ----------
+// Gibt DP2s Tageszeilen unverändert weiter (Zeiten als „HH:MM“). Rückfall, solange DP2 noch keine Tageszeilen hat (Migration/Build 340 noch nicht da):
+// Tage aus den Ist-Zeilen V1 + Soll – gekennzeichnet (quelle "dp2-v1"), Wunsch/Buchungen fehlen dann sichtbar. Tage, die DP2 noch nicht kennt
+// (Kasse-Stechuhr, gemeldete Stunden), stehen als „⏳ noch nicht von DP2 geprüft“ und zählen nicht in die Summe (AGENTS 11).
+const kaZeit = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v) === 24 ? "24:00" : skHHMM(Number(v)));
+const kaListe = (v: unknown) => (Array.isArray(v) ? v.slice(0, 40) : []);
+const kaMin = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
+async function kontoauszugLaden(pid: string) {
+  const ab = berlinTag(new Date(Date.now() - SK.tage * 86400000));
+  const veranst = (ev: unknown) => (ev === DW.veranstaltung ? DW.name : String(ev || "Sonstiges"));
+  const [{ data: tg, error: tgFehler }, sk] = await Promise.all([
+    db.from("kc_dp_konto_tage_published").select("event_id,work_date,wunsch,soll,ist,buchungen,hinweise,marker,w_min,s_min,i_min,b_min,sp_min,p_min,rp_min,self_min,published_at")
+      .eq("org_id", ORG).eq("person_id", pid).eq("status", "published").gte("work_date", ab).order("work_date").limit(3000),
+    stundenkontoLaden(pid)]);
+  if (tgFehler) console.error("kontoauszug tage", String(tgFehler.message || tgFehler));
+  let tage: any[] = (tg ?? []).map((t: any) => ({
+    datum: t.work_date, veranstaltung: veranst(t.event_id), quelle: "dp2",
+    wunsch: kaListe(t.wunsch).map((x: any) => ({ von: kaZeit(x.von), bis: kaZeit(x.bis), art: txt(x.art, 40) })),
+    soll: kaListe(t.soll).map((x: any) => ({ von: kaZeit(x.von), bis: kaZeit(x.bis), bereich: txt(x.bereich, 40) })),
+    ist: kaListe(t.ist).map((x: any) => ({ von: kaZeit(x.von), bis: kaZeit(x.bis), kennz: txt(x.kennz, 30) || "ist", titel: txt(x.titel, 80), min: kaMin(x.min) })),
+    buchungen: kaListe(t.buchungen).map((x: any) => ({ von: kaZeit(x.von), bis: kaZeit(x.bis), quelle: txt(x.quelle, 40) })),
+    hinweise: kaListe(t.hinweise).map((x: any) => ({ code: txt(x.code, 30), von: kaZeit(x.von), bis: kaZeit(x.bis), titel: txt(x.titel, 80), soll: txt(x.soll, 20), ist: txt(x.ist, 20) })),
+    marker: kaListe(t.marker).map((x: unknown) => txt(x, 30)).filter(Boolean),
+    w: kaMin(t.w_min), s: kaMin(t.s_min), i: kaMin(t.i_min), b: kaMin(t.b_min), sp: kaMin(t.sp_min), p: kaMin(t.p_min), rp: kaMin(t.rp_min), self: kaMin(t.self_min) }));
+  const standTage = (tg ?? []).reduce((m: string, x: any) => (String(x.published_at || "") > m ? String(x.published_at) : m), "") || null;
+  const v2 = tage.length > 0;
+  if (!v2) { // Rückfall V1: geprüfte Ist-Zeilen je Tag + Soll
+    const nachTag = new Map<string, any>();
+    const tagVon = (d: string, ev: string) => { let t = nachTag.get(d); if (!t) { t = { datum: d, veranstaltung: ev, quelle: "dp2-v1", wunsch: [], soll: [], ist: [], buchungen: [], hinweise: [], marker: [], w: 0, s: 0, i: 0, b: 0, sp: 0, p: 0, rp: 0, self: 0 }; nachTag.set(d, t); } return t; };
+    for (const z of sk.zeilen) if (z.quelle === "dp2" && z.status === "bestaetigt") {
+      const t = tagVon(z.datum, z.veranstaltung); t.ist.push({ von: z.von, bis: z.bis, kennz: z.art === "stand" ? (/korrigiert/.test(z.hinweis || "") ? "korrigiert" : "ist") : "sonder", titel: z.art === "stand" ? null : z.anlass, min: z.min });
+      t.i += z.min; if (z.art !== "stand") t.sp += z.min; if (/korrigiert/.test(z.hinweis || "") && !t.marker.includes("korrigiert")) t.marker.push("korrigiert");
+    }
+    for (const x of sk.soll) { const t = tagVon(x.datum, x.veranstaltung); t.s += x.min; }
+    tage = [...nachTag.values()].sort((a, b) => a.datum.localeCompare(b.datum));
+  }
+  const bekannt = new Set(tage.map((t) => t.datum));
+  const ungeprueft = sk.zeilen.filter((z: any) => z.status !== "bestaetigt" && z.min > 0 && !bekannt.has(z.datum))
+    .map((z: any) => ({ datum: z.datum, von: z.von, bis: z.bis, min: z.min, anlass: z.anlass, veranstaltung: z.veranstaltung, hinweis: z.hinweis || null }))
+    .sort((a: any, b: any) => a.datum.localeCompare(b.datum));
+  return { vertrag: v2 ? "KC_DP_KONTO_V2" : "KC_DP_KONTO_V1", tage, ungeprueft, standDp2: (v2 ? standTage : sk.standDp2) || null };
 }
 // ---------- KICC-F-114 / KC-CLUB-FAHRTKOSTEN-SAMMEL (Hansi 25./26.11.2026): Fahrtprofil + Sammel-Abrechnung je Veranstaltung ----------
 // Entscheidungen: Fahrt zum Budendienst wird erstattet · Abrechnung einmal nach der Veranstaltung · Kassenwart gibt alle auf einmal frei ·
