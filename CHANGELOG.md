@@ -1,5 +1,30 @@
 # Änderungen
 
+## 4.16.0 – 2026-12-05 – 🗓️ Dienstplan drucken: jeder Tag passt aufs Blatt (PC, Android, iPhone) · nur einen Tag drucken · App
+
+### 🗓️ Dienstplan-Blätter: gemessen statt gestreckt (KC-CLUB-DP-BLATT-GEMESSEN)
+Nur App · keine DB-Migration · keine Server-Änderung
+Fund Hansi 05.12. (Bildschirmfoto Druckvorschau): „ich will den Samstag drucken, aber auf eigene Seite – hier ist das PDF verschoben“ –
+auf Blatt 1 (Fr 04.12. + Sa 05.12.) lag Leon über der Fußzeile, Bedarf/Ampel waren abgeschnitten. „Auch auf iPhone muss es passen! Bitte genau prüfen!“
+- **Ursache 1:** Das Dienstplan-Blatt („plan“) war eine flex-Spalte, die Tabelle wurde auf die Blatthöhe gezogen. Als flex-Element bekommt eine Tabelle im Druck
+  (Chrome, Safari) eine kleinere Box als ihre Zeilen; die Prüfung „passt das Blatt?“ (3.80.0) maß ohne flex und sah den Überlauf nicht (nachgestellt: 20,6 mm zu viel).
+  Jetzt normaler Fluss, die Fußzeile steht fest unten im Blatt; das Füllen bis unten macht `dpdBlaetterEinpassen` gemessen über die Zeilenhöhe (`--zh` bis 1,8).
+- **Ursache 2:** Der Messrahmen (und PDF/iPhone-Teilen) übernimmt nur `#druck`-Regeln, nicht `* { box-sizing: border-box }` der App – Zellen mit Innenabstand waren
+  dort höher als im Druck. Jetzt gilt die Regel auch für `#druck .dpd`.
+- Die Prüfung misst im echten Layout (kein Umschalten auf `display: block` mehr) und zählt jede Tabellenzeile mit.
+
+### 📄 Übersichtsblätter nicht mehr abgeschnitten (KC-CLUB-DP-BLATT-GANZ-SICHTBAR)
+Beim genauen Prüfen gefunden (Testdaten mit 20 Markttagen): „Regelzeit und Besetzung“ verlor die Fußzeile, „Hier fehlen noch Helfer“ die letzten Tage.
+Blätter ohne Tagesraster werden jetzt gemessen verkleinert (`transform: scale`, bis 60 %; misst in allen Browsern gleich). Passt es auch dann nicht,
+läuft das Blatt in voller Größe auf die nächste Seite weiter (`dpd-lang`) statt Zeilen abzuschneiden.
+
+### 📅 Nur einen Tag drucken (KC-CLUB-DP-EIN-TAG)
+Dienstplan und Wunschplan („alle Tage“): neues Feld **„📅 Nur einen Tag drucken“**. Leer = wie bisher alle Tage; mit Datum kommt nur dieser Tag auf ein eigenes Blatt
+(ohne Übersichts- und Auswertungsblätter, Überschrift „… · Sa 05.12.“, Stunden „ges.“ weiter über alle Tage). Datum ohne Markttag → Hinweis, nichts wird gedruckt.
+
+**Tests:** neu `tests/dp-blatt-gemessen.browser.mjs` (Android, iPhone-Bildschirm/Kennung, PC × alle Tage, sehr volle Tage, 2 Blätter breit, große Schrift, Wunschplan,
+nur ein Tag): jede Zeile über der Fußzeile, Fußzeile im Blatt, Browser-PDF und App-PDF mit so vielen Seiten wie Blätter. Gegen 4.14.0/4.15.0 rot (Sa 05.12. 20,6 mm über der Fußzeile),
+jetzt grün. `tests/dp-blatt-gemessen.test.mjs` (Vertrag, offline). Hinweis: iPhone ist in Chromium nachgestellt (Bildschirm, Kennung, Pixeldichte) – Safari selbst läuft hier nicht.
 ## 4.15.0 – 2026-12-05 – 🖨️ Mitgliederliste füllt die A4-Seite, größere Schrift (KC-CLUB-ML-GROSS) · nur App · keine DB-Migration
 Wunsch Hansi 05.12.2026: „Die Schrift ist zu klein. Nutze die komplette A4 aus, um alles etwas größer und leserlicher darzustellen.“
 Seit 3.75.0/3.87.0 (eine Seite) war die Schrift fest 3,1 mm (≈ 9 pt, „Alle Daten“, „KFZ“) bzw. 3,5 mm (≈ 10 pt) – oft blieb die halbe Seite leer.

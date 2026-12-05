@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.15.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.16.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -37478,7 +37478,10 @@ async function dpdNeuRechnen(k) {
 }
 function dpdBreitWahl(text) { // 2.996.0: Hinweis und Blattbreite für Wunschplan / Dienstplan
   const r = (v, t, x) => `<label class="feld" style="display:flex;gap:8px;align-items:flex-start"><input type="radio" name="dpdBreit" value="${v}" ${DPD.breit === v ? "checked" : ""} onchange="DPD.breit=this.value"><span><b>${t}</b><br><small>${x}</small></span></label>`;
-  return `<p class="hinweis">${esc(text)}</p>${r("1", "1 Blatt breit", "8–23 Uhr auf einem Blatt")}${r("2", "2 Blätter breit (größer)", "links 8–16, rechts 15:30–23 Uhr")}<p class="hinweis">Beim Drucken „A4 Querformat“ und „Hintergrundgrafiken“ wählen.</p>`;
+  // 4.16.0 KC-CLUB-DP-EIN-TAG (Wunsch Hansi 05.12.2026 „ich will den Samstag drucken, aber auf eigene Seite“): wahlweise nur ein Tag, auf einem eigenen Blatt
+  const tag = `<label class="feld"><b>📅 Nur einen Tag drucken</b><br><input type="date" id="dpdTag" value="${esc(DPD.tag || "")}" onchange="DPD.tag=this.value" style="margin-top:4px">
+    <small class="hinweis" style="display:block">Leer lassen = alle Tage. Ein gewählter Tag kommt allein auf ein eigenes Blatt.</small></label>`;
+  return `<p class="hinweis">${esc(text)}</p>${r("1", "1 Blatt breit", "8–23 Uhr auf einem Blatt")}${r("2", "2 Blätter breit (größer)", "links 8–16, rechts 15:30–23 Uhr")}${tag}<p class="hinweis">Beim Drucken „A4 Querformat“ und „Hintergrundgrafiken“ wählen.</p>`;
 }
 // 2.999.0 KC-CLUB-DP-PLAENE-FREI: Admin gibt Wunschplan + Dienstplan für alle frei (Meins → Mein Dienst, Club → Dienstpläne)
 async function dpdFreiZeigen() { const el = $("dpdFreiZeile"); if (!el) return;
@@ -37694,15 +37697,18 @@ async function dpdBauen(art = "voll", frei = false) {
   DPD.frei = false; // 2.999.0 KC-CLUB-DP-PLAN-STUNDEN (Hansi 21.11.: „auf den Plan müssen auch die nicht geteilten – das war nur für die Planungsphase“): niemand wird mehr ausgeblendet
   if (!d?.tage?.length) { melde("Noch keine Übersicht abgelegt – Claude bitten, sie zu rechnen.", true); return null; }
   DPD.daten = d; const breit = document.querySelector('input[name="dpdBreit"]:checked')?.value || DPD.breit; DPD.breit = breit;
+  const feldTag = document.getElementById("dpdTag"), nurTag = /^\d{4}-\d{2}-\d{2}$/.test(feldTag ? feldTag.value : "") ? feldTag.value : ""; DPD.tag = nurTag; // 4.16.0 KC-CLUB-DP-EIN-TAG
+  if (nurTag && !d.tage.some((t) => t.d === nurTag)) { melde(`Am ${nurTag.slice(8, 10)}.${nurTag.slice(5, 7)}. steht kein Tag im Plan – bitte einen Markttag wählen.`, true); return null; }
   const von = d.von ?? 8, bis = d.bis ?? 23, ges = {}, gesBer = {};
   for (const t of d.tage) { for (const p of t.leute) ges[p.n] = (ges[p.n] || 0) + (art === "wunsch" ? dpdWunschStd(p) : p.s ? p.s[1] - p.s[0] : 0); for (const x of t.ber || []) gesBer[x.n] = (gesBer[x.n] || 0) + x.s[1] - x.s[0]; }
   const gesP = {}; for (const t of d.tage) for (const p of t.leute) gesP[p.n] = (gesP[p.n] || 0) + (p.s ? p.s[1] - p.s[0] : 0); // 2.999.0 Stunden laut Sollplan
   const tageP = d.tage.map((t) => { const x = new Date(t.d + "T12:00:00"); return { ...t, ...dpdTag(t, von, bis, gesP, "plan"), wt: DPD_WD[x.getDay()], dt: `${t.d.slice(8, 10)}.${t.d.slice(5, 7)}.` }; });
   const tage = d.tage.map((t) => { const x = new Date(t.d + "T12:00:00"); return { ...t, ...dpdTag(t, von, bis, ges, art), name: dpdArtName(t.art, x), wt: DPD_WD[x.getDay()], dt: `${t.d.slice(8, 10)}.${t.d.slice(5, 7)}.`, regel: dpdBereiche(t, von) }; });
+  const nurDer = (x) => !nurTag || x.d === nurTag; // Summen („ges.“) bleiben über alle Tage gerechnet, gedruckt wird nur der gewählte Tag
   const blaetter = [[]]; let n = 0; // 3.3.0: −0,6 Zeilen für die zweite Kopfzeile („:00 | :30“)
   // 3.28.0 KC-CLUB-DP-PLAN-LESBAR: im Dienstplan („plan“) zwischen zwei Tagen eine freie Zeile – zählt beim Aufteilen mit
   const luft = art === "plan", zeilenMax = luft ? DPD_ZEILEN_PLAN : DPD_ZEILEN;
-  for (const t of tage) { const z = t.rows.length + 0.6, l = luft && blaetter[blaetter.length - 1].length ? 1 : 0; if (blaetter[blaetter.length - 1].length && n + l + z > zeilenMax - 0.6 - (breit === "2" ? 4.5 : 0)) { blaetter.push([]); n = 0; } else n += l; blaetter[blaetter.length - 1].push(t); n += z; }
+  for (const t of tage.filter(nurDer)) { const z = t.rows.length + 0.6, l = luft && blaetter[blaetter.length - 1].length ? 1 : 0; if (blaetter[blaetter.length - 1].length && n + l + z > zeilenMax - 0.6 - (breit === "2" ? 4.5 : 0)) { blaetter.push([]); n = 0; } else n += l; blaetter[blaetter.length - 1].push(t); n += z; }
   const S = dpdSlots(von, bis), teile = breit === "2" ? [S.filter((s) => s < 16), S.filter((s) => s >= 15.5)] : [S];
   const stand = d.stand ? wann(d.stand) : "", eb = `<p class="dpd-eb">Köcheclub Werne · ${esc(d.titel || "Dienstplan")} · ${art === "wunsch" ? "Wünsche der Mitglieder" : frei ? "Dienstplan" : "Entwurf, nicht veröffentlicht"}${frei && d.frei?.dp2 ? " · Dienstzeiten aus DP2" : frei && d.frei?.am ? " · freigegeben " + esc(wann(d.frei.am)) : ""}${stand ? " · Stand " + esc(stand) : ""}</p>`;
   const legW = '<div class="dpd-leg"><span><i class="pref"></i>Wunschzeit</span><span><i class="avai"></i>kann</span><span><i class="if_n"></i>nur wenn nötig</span><span><i class="unav">×</i>gesperrt</span><span><b>5/3</b> = Bedarf / so viele wünschen sich die Zeit</span><span><i class="zu"></i>kein Bedarf</span></div>';
@@ -37712,37 +37718,59 @@ async function dpdBauen(art = "voll", frei = false) {
   const legB = `<div class="dpd-leg"><span><b>3/2</b> = Soll / eingeteilt</span><span><b>2 V · 1 H</b> = Soll vorne / hinten</span><span><b>+1 🎵</b> = Konzertabend: zusätzliche Person (vorne oder hinten) – darum V + H kleiner als das Soll</span><span><i class="a-rot">3/2</i>fehlt</span><span><i class="a-gruen">3/3</i>passt</span><span><i class="a-gelb">3/4</i>zu viel</span><span><i class="zu"></i>kein Dienst</span><span><i class="wu"></i><b style="color:#3d5fa8">7</b> = so viele haben sich eingetragen (Aufbau/Nachbereitung)</span></div>`;
   const bed = teile.map((teil, k) => `<section class="dpd-blatt"><header class="dpd-kopf"><div>${eb}<h1>Regelzeit und Besetzung je Stunde</h1></div>${legB}</header>${dpdBedarf(tage, von, bis, teil, k === teile.length - 1)}<footer class="dpd-fuss">Regelzeit und Besetzung je halbe Stunde${teile.length > 1 ? (k ? " · rechts – linken Rand bis 16 Uhr umknicken und auf das linke Blatt legen" : " · links") : ""} · vorne vor Blatt 1</footer></section>`).join("");
   const ueberschrift = art === "wunsch" ? "Wunschplan – so haben sich die Mitglieder eingetragen" : art === "plan" ? "Dienstplan – berechnete Einteilung" : "Dienstplan – Wünsche und offene Zeiten";
-  const nb = blaetter.length, html = (art === "voll" ? bed + dpdLueckenBlatt(d) : art === "plan" ? bed : "") + blaetter.flatMap((bl, i) => teile.map((teil, k) => {
-    const fuss = [teile.length > 1 ? `Blatt ${i + 1} ${k ? "rechts" : "links"}` : `Blatt ${i + 1} von ${nb}`,
+  const tagName = nurTag ? (({ wt, dt }) => `${wt} ${dt}`)(tage.find(nurDer)) : ""; // 4.16.0 KC-CLUB-DP-EIN-TAG: nur dieser Tag – ohne Übersichts- und Auswertungsblätter
+  const nb = blaetter.length, html = (nurTag ? "" : art === "voll" ? bed + dpdLueckenBlatt(d) : art === "plan" ? bed : "") + blaetter.flatMap((bl, i) => teile.map((teil, k) => {
+    const fuss = [teile.length > 1 ? `Blatt ${i + 1} ${k ? "rechts" : "links"}` : nurTag ? `Nur ${tagName}` : `Blatt ${i + 1} von ${nb}`,
       teile.length > 1 ? (k ? `linken Rand bis 16 Uhr umknicken und auf Blatt ${i + 1} links legen` : `rechts an Blatt ${i + 1} rechts anlegen (Klebekante 15:30–16 Uhr)`) : "",
-      i < nb - 1 ? `unten geht es mit Blatt ${i + 2} weiter` : "danach: Stunden je Person"].filter(Boolean).join(" · ");
+      nurTag ? "" : i < nb - 1 ? `unten geht es mit Blatt ${i + 2} weiter` : "danach: Stunden je Person"].filter(Boolean).join(" · ");
     // 3.28.0 KC-CLUB-DP-PLAN-LESBAR: Schrift wächst mit der Zeilenhöhe des Blatts (Platz ≈ 172 mm für alle Zeilen, Grundmaß 6,4 mm, höchstens 1,25-fach)
     const zeilen = bl.reduce((a, t) => a + t.rows.length + 0.6, 0) + (luft ? bl.length - 1 : 0), zf = luft ? Math.min(1.25, Math.max(1, 172 / zeilen / 6.4)) : 1;
     return `<section class="dpd-blatt"${luft ? ` style="--zf:${zf.toFixed(2)}"` : ""}><header class="dpd-kopf"><div>${eb}
-      <h1>${ueberschrift}</h1></div>${leg}</header>${dpdTabelle(bl, von, teil, S[S.length - 1], luft)}<footer class="dpd-fuss">${esc(fuss)}</footer></section>`; })).join("")
-    + (art === "wunsch" ? `<section class="dpd-blatt"><header class="dpd-kopf"><div>${eb}<h1>Wunschstunden je Person – alle Tage</h1></div></header>${dpdUebersichtWunsch(tage, ges)}<footer class="dpd-fuss">Wunschstunden · danach: Stunden laut Sollplan</footer></section>` : "")
+      <h1>${ueberschrift}${nurTag ? ` · ${esc(tagName)}` : ""}</h1></div>${leg}</header>${dpdTabelle(bl, von, teil, S[S.length - 1], luft)}<footer class="dpd-fuss">${esc(fuss)}</footer></section>`; })).join("")
+    + (nurTag ? "" : (art === "wunsch" ? `<section class="dpd-blatt"><header class="dpd-kopf"><div>${eb}<h1>Wunschstunden je Person – alle Tage</h1></div></header>${dpdUebersichtWunsch(tage, ges)}<footer class="dpd-fuss">Wunschstunden · danach: Stunden laut Sollplan</footer></section>` : "")
     + `<section class="dpd-blatt"><header class="dpd-kopf"><div>${eb}<h1>Stunden je Person laut Sollplan – alle Tage</h1></div></header>${dpdUebersicht(tageP, gesP, gesBer)}<footer class="dpd-fuss">Stundenauswertung nach Sollplan${art === "voll" ? " · letztes Blatt" : " · danach: wo noch Helfer fehlen"}</footer></section>`
-    + (art === "voll" ? "" : dpdLueckenBlatt(d)); // 2.999.0: zuletzt Stundenauswertung nach Sollplan und wo noch Personen fehlen
-  return { titel: `${art === "wunsch" ? "Wunschplan" : "Dienstplan"} ${d.titel || ""}`.trim(), ohneRahmen: true, randlos: true, quer: true, html: `<div class="dpd${breit === "2" ? " breit" : ""}${luft ? " plan" : ""}">${html}</div>` };
+    + (art === "voll" ? "" : dpdLueckenBlatt(d))); // 2.999.0: zuletzt Stundenauswertung nach Sollplan und wo noch Personen fehlen
+  return { titel: `${art === "wunsch" ? "Wunschplan" : "Dienstplan"} ${d.titel || ""}${tagName ? " " + tagName : ""}`.trim(), ohneRahmen: true, randlos: true, quer: true, html: `<div class="dpd${breit === "2" ? " breit" : ""}${luft ? " plan" : ""}">${html}</div>` };
 }
 // 3.80.0 KC-CLUB-DP-BLATT-EINPASSEN (Fund Hansi 30.11.: „Wilfried hat im PDF nicht alle Tage komplett drauf – ein Freitag und ein weiterer Tag“):
 // Die Aufteilung der Tage auf die Blätter schätzt die Zeilenhöhe. Jedes Blatt ist fest 210 mm hoch (overflow: hidden) – auf Handys mit größerer
 // Schrift wurden die Zeilen höher und die letzten Zeilen eines Blatts fielen weg (am knappsten: Do 10./Fr 11.12. und So 06./Mo 07.12.).
 // Jetzt wird jedes Blatt auf dem Gerät selbst gemessen: passt es nicht, werden Schrift (--zf) und Zeilenhöhe (--zh) schrittweise kleiner;
 // reicht auch das nicht, kommt der letzte Tag auf ein eigenes Blatt (nur „1 Blatt breit“, Blattnummern werden neu gezählt). Nie wird ein Tag geteilt.
-const DPD_ZF_MIN = 0.8, DPD_ZH_MIN = 0.78, DPD_RESERVE_MM = 3;
+// 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN (Fund Hansi 05.12.: „Samstag drucken – im PDF ist es verschoben“, Leon und die Ampel liefen über die Fußzeile):
+// Der Dienstplan („plan“) zog die Tabelle per flex auf die Blatthöhe. Gemessen wurde aber die natürliche Höhe – beim Strecken wuchsen die Zeilen
+// (am stärksten bei Tagen mit hoher Tag-Spalte und wenigen Zeilen, z. B. Fr 04.12. + Sa 05.12.) und das Blatt lief über, auf PC, Android und iPhone.
+// Jetzt streckt nichts mehr von selbst: dieselbe Messung füllt das Blatt über die Zeilenhöhe (--zh bis DPD_ZH_MAX) – was gemessen wird, wird gedruckt.
+const DPD_ZF_MIN = 0.8, DPD_ZH_MIN = 0.78, DPD_ZH_MAX = 1.8, DPD_ZOOM_MIN = 0.6, DPD_ZH_SCHRITT = 0.03, DPD_RESERVE_MM = 3;
 function dpdBlaetterEinpassen(doc) {
   const wurzel = doc.getElementById("druck")?.querySelector(".dpd"); if (!wurzel) return false;
   const win = doc.defaultView, mm = 96 / 25.4, plan = wurzel.classList.contains("plan"), breit = wurzel.classList.contains("breit");
-  const zuViel = (b) => { // natürliche Höhe messen (ohne flex-Füllung): wie weit ragt der Inhalt über die Innenkante unten (minus Reserve)?
-    const alt = b.style.display; b.style.display = "block";
-    const r = b.getBoundingClientRect(), pad = parseFloat(win.getComputedStyle(b).paddingBottom) || 0;
-    const unten = Math.max(...[...b.children].map((k) => k.getBoundingClientRect().bottom));
-    b.style.display = alt; return unten - (r.bottom - pad - DPD_RESERVE_MM * mm); };
+  const zuViel = (b) => { // wie weit ragt der Inhalt über die Fußzeile bzw. die Innenkante unten (minus Reserve)? > 0 = passt nicht
+    // 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN: im echten Layout messen (vorher display:block – dort fallen Ränder zusammen und flex streckt nicht, darum sah die
+    // Prüfung weniger Höhe als der Druck); jede Tabellenzeile zählt mit (eine Tabelle in flex kann eine kleinere Box haben als ihre Zeilen)
+    const r = b.getBoundingClientRect(), pad = parseFloat(win.getComputedStyle(b).paddingBottom) || 0, innen = r.bottom - pad;
+    const fuss = [...b.children].find((k) => k.matches(".dpd-fuss, .cd-fuss")), fest = !!fuss && win.getComputedStyle(fuss).position === "absolute";
+    const unten = Math.max(...[...b.children].filter((k) => k !== fuss).map((k) => k.getBoundingClientRect().bottom), ...[...b.querySelectorAll("tr")].map((k) => k.getBoundingClientRect().bottom));
+    if (!fuss) return unten - (innen - DPD_RESERVE_MM * mm);
+    const f = fuss.getBoundingClientRect();
+    return Math.max(unten - (f.top - (fest ? 1.5 * mm : 0)), f.bottom - (innen - (fest ? 0 : DPD_RESERVE_MM * mm)) - 0.5); };
   const setze = (b, zf, zh) => { if (plan) b.style.setProperty("--zf", zf.toFixed(2)); b.style.setProperty("--zh", zh.toFixed(2)); };
   let geaendert = false, geteilt = false;
   for (let i = 0; i < wurzel.children.length; i++) {
-    const b = wurzel.children[i]; if (!b.matches(".dpd-blatt") || !b.querySelector("tbody.dpd-tag")) continue;
+    const b = wurzel.children[i]; if (!b.matches(".dpd-blatt")) continue;
+    if (!b.querySelector("tbody.dpd-tag")) { // 4.16.0 KC-CLUB-DP-BLATT-GANZ-SICHTBAR: Blätter ohne Tagesraster (Regelzeit/Besetzung, Stunden je Person,
+      // „Hier fehlen noch Helfer“) wurden bei vielen Markttagen unten abgeschnitten (letzte Tage bzw. Fußzeile fehlten) – jetzt gemessen verkleinern
+      const inhalt = [...b.children].filter((k) => k.tagName === "TABLE" || k.querySelector?.(":scope > table")).filter((k) => !k.matches(".dpd-kopf, .dpd-fuss, .cd-kopf, .cd-fuss"));
+      // verkleinert wird mit transform: scale (misst in Chrome, Safari und Firefox gleich – „zoom“ nicht); Breite ausgleichen, Höhe über negativen Rand zurückgeben
+      const mb = inhalt.map((k) => parseFloat(win.getComputedStyle(k).marginBottom) || 0);
+      const skaliere = (z) => inhalt.forEach((k, n) => { k.style.transformOrigin = "0 0"; k.style.transform = z < 1 ? `scale(${z.toFixed(3)})` : ""; k.style.width = z < 1 ? `${(100 / z).toFixed(3)}%` : "";
+        k.style.marginBottom = ""; if (z < 1) k.style.marginBottom = `${(mb[n] - k.offsetHeight * (1 - z)).toFixed(1)}px`; });
+      let z = 1;
+      while (inhalt.length && zuViel(b) > 0 && z > DPD_ZOOM_MIN) { z = Math.max(DPD_ZOOM_MIN, z - 0.01); skaliere(z); geaendert = true; }
+      if (zuViel(b) > 0) { // passt auch klein nicht (z. B. sehr viele Lücken): lesbar auf das nächste Blatt weiterlaufen lassen statt Zeilen abzuschneiden
+        skaliere(1); b.classList.add("dpd-lang"); geaendert = true; } // in voller Größe – verkleinert bricht der Browser-Druck nicht sauber um
+      continue;
+    }
     const zf0 = parseFloat(b.style.getPropertyValue("--zf")) || 1; let zf = zf0, zh = 1;
     while (zuViel(b) > 0) { // erst die Vergrößerung zurücknehmen, dann Schrift und Zeilen gemeinsam verkleinern
       if (plan && zf > 1) zf = Math.max(1, zf - 0.05);
@@ -37751,6 +37779,9 @@ function dpdBlaetterEinpassen(doc) {
       setze(b, zf, zh); geaendert = true;
     }
     const tage = b.querySelectorAll("tbody.dpd-tag");
+    if (plan && zh >= 1 && zuViel(b) <= 0) { // KC-CLUB-DP-BLATT-GEMESSEN: Blatt bis unten füllen – Zeilen höher, solange es gemessen passt
+      while (zh + DPD_ZH_SCHRITT <= DPD_ZH_MAX) { setze(b, zf, zh + DPD_ZH_SCHRITT); if (zuViel(b) > 0) { setze(b, zf, zh); break; } zh += DPD_ZH_SCHRITT; geaendert = true; }
+    }
     if (zuViel(b) > 0 && !breit && tage.length > 1) { // letzten Tag auf ein neues Blatt, dann dieses Blatt neu einpassen
       const neu = b.cloneNode(true), letzter = tage[tage.length - 1], vor = letzter.previousElementSibling;
       letzter.remove(); if (vor?.classList.contains("dpd-luft")) vor.remove();
