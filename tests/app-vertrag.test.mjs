@@ -13490,7 +13490,7 @@ function idx0() { return lies("index.html"); }
   assert.ok(r2.rows[0].std === "1,5" && r2.rows[0].klein === "ges. 12,5" && r2.ueber === 1 && r2.fehl === 0.5 && r2.regelStd === 2 && r2.bedarfStd === 6, "Stunden je Zeile und Tag");
   assert.ok(/function dpdUebersicht\(tage, ges, gesBer\)/.test(programm) && /Stunden je Person – alle Tage/.test(programm) && /<td class="std \$\{r\.art\}">/.test(programm), "Stundenspalte und Blatt „Stunden je Person“");
   assert.ok(/#druck \.dpd-raster td\.a-gelb \{/.test(html) && /#druck \.dpd-sum \{/.test(html), "Ampel- und Übersichts-Stil im Druckblock");
-  assert.ok(/function dpdBedarf\(tage, von, bis(?:, teil = dpdSlots\(von, bis\), rechts = true)?\)/.test(programm) && /Regelzeit und Besetzung je Stunde/.test(programm) && /html = (?:bed \+ (?:dpdLueckenBlatt\(d\) \+ )?|\(art === "voll" \? bed \+ dpdLueckenBlatt\(d\) : (?:art === "plan" \? bed : )?""\) \+ )blaetter\.flatMap/.test(programm) && /#druck \.dpd-bed \{/.test(html), "vorn das Blatt Regelzeit und Besetzung je Stunde");
+  assert.ok(/function dpdBedarf\(tage, von, bis(?:, teil = dpdSlots\(von, bis\), rechts = true)?\)/.test(programm) && /Regelzeit und Besetzung je Stunde/.test(programm) && /html = (?:bed \+ (?:dpdLueckenBlatt\(d\) \+ )?|\((?:nurTag \? "" : )?art === "voll" \? bed \+ dpdLueckenBlatt\(d\) : (?:art === "plan" \? bed : )?""\) \+ )blaetter\.flatMap/.test(programm) && /#druck \.dpd-bed \{/.test(html), "vorn das Blatt Regelzeit und Besetzung je Stunde");
   assert.ok(/if \(t\.art !== "Markttag"\) \{ \/\/ Aufbau\/Nachbereitung: keine Vorgabe/.test(programm) && /So haben sich eingetragen:/.test(programm) && /"aus Wunschplänen, keine Vorgabe"/.test(programm), "Aufbau und Nachbereitung ohne Vorgabe, aus den Wunschplänen");
   assert.ok(/#druck:has\(\.dpd\) \{ padding: 0 !important; width: 297mm !important; \}/.test(html) && /#druck \.dpd-blatt \{[^}]*height: 210mm;[^}]*break-after: page;/.test(html), "je Blatt genau A4 quer");
   const druckBlock = html.slice(html.indexOf("  @media print {"), html.indexOf("\n  }\n", html.indexOf("  @media print {")));
@@ -13736,7 +13736,7 @@ assert.ok(/:where\(:root\.sch-an\) :is\(\.kachel,[^)]*\.register button\) \{ box
   assert.equal(nurKann[1] - nurKann[0], 8, "ohne Wunschzeit gilt wie bisher die Kann-Zeit");
   assert.ok(/if \(await dpDruckVeraltet\(ich\.person_id, w\)\.catch\(\(\) => false\)\)/.test(server) && /w\.regel !== DP_REGEL/.test(server), "Stand veraltet (Wunsch, Bedarf, Einstellung, Regel) → von selbst neu");
   assert.ok(/nebenbei\(dpDruckAlleNeu\(\)\.catch/.test(server), "neuer Wunschplan → gleich neu gerechnet");
-  assert.ok(/dpLuecken: \{ titel: "🧩 Wo noch Helfer fehlen"/.test(programm) && /html = (?:\(art === "voll" \? )?bed \+ dpdLueckenBlatt\(d\)/.test(programm), "eigenes Blatt und im Gesamtdruck");
+  assert.ok(/dpLuecken: \{ titel: "🧩 Wo noch Helfer fehlen"/.test(programm) && /html = (?:\((?:nurTag \? "" : )?art === "voll" \? )?bed \+ dpdLueckenBlatt\(d\)/.test(programm), "eigenes Blatt und im Gesamtdruck"); // 4.16.0: „nur ein Tag“ ohne Übersichtsblätter
   assert.ok(/cdKopf\("Hier fehlen noch Helfer"/.test(programm) && /\$\{cdFuss\(/.test(programm.slice(programm.indexOf("function dpdLueckenBlatt"))), "Kopf und Fuß nach CD");
   assert.ok(/#druck \.dpl-tab th, #druck \.dpl-tab td \{ border: \.25mm solid/.test(html), "Längs- und Querlinien");
 }
@@ -13987,7 +13987,7 @@ assert.ok(/if \(!gezeigt && !nurZaehlen && !\(START_HASH && START_HASH !== "#"\)
   assert.ok(programm.includes(`onclick="druckZu();druckStarten('dpWunsch')"`) && programm.includes(`onclick="druckZu();druckStarten('dpPlan')"`), "Knöpfe im Ordner");
   const i = programm.indexOf("function dpdTag(d, von, bis, ges = {}, art = \"voll\")"), f = programm.slice(i, i + 3000);
   assert.ok(i > 0 && /if \(art === "wunsch"\)/.test(f) && /art === "plan" \? d\.leute\.filter\(\(x\) => x\.s\)/.test(f) && /const t = art === "plan" \? "leer"/.test(f), "Wunsch ohne Einteilung, Plan ohne Wunschfarben");
-  assert.ok(/html = \(art === "voll" \? bed \+ dpdLueckenBlatt\(d\) : (?:art === "plan" \? bed : )?""\)/.test(programm), "Bedarfs- und Lückenblatt nur im großen Ausdruck (3.3.0: Besetzungsmatrix auch im Dienstplan)");
+  assert.ok(/html = \((?:nurTag \? "" : )?art === "voll" \? bed \+ dpdLueckenBlatt\(d\) : (?:art === "plan" \? bed : )?""\)/.test(programm), "Bedarfs- und Lückenblatt nur im großen Ausdruck (3.3.0: Besetzungsmatrix auch im Dienstplan)");
 }
 // 2.997.0 KC-CLUB-DP-WUNSCH-FREMD / KC-CLUB-DP-AUS-REGISTER (Hansi 21.11.: Anne und Leon ohne eigenen Wunschplan im Wunschplan leer; Karla/Fridbert nie im Sollplan)
 {
@@ -14064,7 +14064,8 @@ assert.ok(/import \{ DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungT
 assert.ok(/api\("dp_plaene_freigeben", \{ vorschau: true \}\)/.test(programm) && /Am Morgen jedes Diensttags \(ab 8 Uhr\)/.test(programm), "Rückfrage vor dem Freigeben nennt die Nachrichten");
 // 3.28.0 KC-CLUB-DP-PLAN-LESBAR (Hansi 25.11.: freie Zeile zwischen Tagen, Blatt bis unten, höhere Zeilen, dünnere Balken)
 assert.ok(/const DPD_ZEILEN_PLAN = 27;/.test(programm) && /\.join\(luft \? `<tbody class="dpd-luft">/.test(programm) && /zf = luft \? Math\.min\(1\.25, Math\.max\(1, 172 \/ zeilen \/ 6\.4\)\) : 1;/.test(programm)
-  && /#druck \.dpd\.plan \.dpd-blatt > \.dpd-raster \{ flex: 1 1 auto;/.test(seite) && /#druck \.dpd\.plan \.dpd-raster td\.dienst\.anf\.end \{ box-shadow: inset 0 0 0 \.45mm var\(--dienst\); \}/.test(seite), "Dienstplan-Druck: Luft zwischen Tagen, füllt das Blatt, dünnere Balken");
+  // 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN: „füllt das Blatt“ jetzt gemessen über --zh statt per flex (flex ließ die Tabelle im Druck über die Fußzeile laufen)
+  && /#druck \.dpd\.plan \.dpd-blatt > \.dpd-raster \{ font-size: calc\(7\.4pt \* var\(--zf, 1\)\); \}/.test(seite) && /zh \+ DPD_ZH_SCHRITT <= DPD_ZH_MAX/.test(programm) && /#druck \.dpd\.plan \.dpd-raster td\.dienst\.anf\.end \{ box-shadow: inset 0 0 0 \.45mm var\(--dienst\); \}/.test(seite), "Dienstplan-Druck: Luft zwischen Tagen, füllt das Blatt, dünnere Balken");
 // 3.54.0 KC-CLUB-HEIMARBEIT (Hansi 28.11.2026: Andrea trägt Heimarbeit-Stunden im Stundenkonto ein – erst nur für sie)
 {
   const sk = lies("teile/stundenkonto.js");

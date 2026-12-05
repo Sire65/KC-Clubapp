@@ -15,7 +15,7 @@ const f = new Function("esc", "cdKopf", "cdFuss", "wann", block + "; return { dp
 
 // 1. Matrix im Dienstplan („plan“) als erstes Blatt, halbstündig, bei breit=2 links/rechts
 const bauen = stueck("async function dpdBauen(", "\n}\n");
-assert.ok(/html = \(art === "voll" \? bed \+ dpdLueckenBlatt\(d\) : art === "plan" \? bed : ""\) \+ blaetter\.flatMap/.test(bauen), "Matrix im Dienstplan als erstes Blatt");
+assert.ok(/html = \(nurTag \? "" : art === "voll" \? bed \+ dpdLueckenBlatt\(d\) : art === "plan" \? bed : ""\) \+ blaetter\.flatMap/.test(bauen), "Matrix im Dienstplan als erstes Blatt"); // 4.16.0: außer bei „nur ein Tag“ (KC-CLUB-DP-EIN-TAG)
 assert.ok(/const bed = teile\.map\(\(teil, k\) =>[^\n]*dpdBedarf\(tage, von, bis, teil, k === teile\.length - 1\)/.test(bauen), "Matrix wie das Raster links/rechts geteilt");
 assert.ok(/teile = breit === "2" \? \[S\.filter\(\(s\) => s < 16\), S\.filter\(\(s\) => s >= 15\.5\)\] : \[S\]/.test(bauen), "Teilung bei 15:30/16 Uhr erhalten");
 assert.ok(/\+1 🎵<\/b> = Konzertabend/.test(bauen), "Legende erklärt den Konzertzuschlag");

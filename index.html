@@ -3405,8 +3405,11 @@
     /* 2.642.0 KC-CLUB-DP-DRUCK: Dienstplan-Übersicht, je Blatt A4 quer randlos; Tage als Zeilengruppen, halbe Stunden als Spalten */
     #druck:has(.dpd) { padding: 0 !important; width: 297mm !important; }
     #druck .dpd { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; --ink: #1f1b18; --mut: #5d554e; --lin: #bdb5a8; --pref: #dbe6f8; --avai: #e2f1e6; --ifn: #fdeec4; --unav: #f7d9d6; --dienst: #7d1727; --ber: #425b6e; --berbg: #dfe5ea; --fehlt: #c62a1f; --fehltbg: #fbd0ca; --zu: #ebe8e3; color: var(--ink); font: 7pt/1.2 "Segoe UI", Roboto, Arial, sans-serif; }
+    #druck .dpd *, #druck .dpd *::before, #druck .dpd *::after { box-sizing: border-box; } /* 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN: wie „* { box-sizing }“ der App – auch in Messrahmen, PDF und iPhone-Teilen (die übernehmen nur #druck-Regeln), sonst waren Zellen mit Innenabstand dort höher als im Druck */
     #druck .dpd-blatt { box-sizing: border-box; width: 297mm; height: 210mm; padding: 7mm; overflow: hidden; break-after: page; background: #fff; }
     #druck .dpd-blatt:last-child { break-after: auto; }
+    #druck .dpd-blatt.dpd-lang { height: auto; min-height: 210mm; overflow: visible; } /* 4.16.0 KC-CLUB-DP-BLATT-GANZ-SICHTBAR: passt ein Übersichtsblatt auch verkleinert nicht, läuft es weiter statt abgeschnitten zu werden */
+    #druck .dpd-blatt.dpd-lang tr { break-inside: avoid; page-break-inside: avoid; }
     #druck .dpd-kopf { display: flex; justify-content: space-between; align-items: flex-end; gap: 4mm; flex-wrap: wrap; margin-bottom: 2mm; }
     #druck .dpd-eb { margin: 0; font-size: 6.5pt; color: var(--mut); letter-spacing: .04em; text-transform: uppercase; }
     #druck .dpd h1 { margin: 0; font: 700 12pt/1.2 Georgia, "Times New Roman", serif; color: #741521; }
@@ -3441,8 +3444,13 @@
     #druck .dpd-raster td.dienst.anf.end { box-shadow: inset 0 0 0 .8mm var(--dienst); }
     /* 3.28.0 KC-CLUB-DP-PLAN-LESBAR (Hansi 25.11.: „zwischen zwei Tagen eine Zeile frei, Platz bis unten ausnutzen, Zeilen etwas höher, Schrift größer,
        Balkenrahmen nicht ganz so fett“): nur das Blatt „Dienstplan – berechnete Einteilung“ (.dpd.plan) – Tabelle füllt das Blatt, Zeilen wachsen mit */
-    #druck .dpd.plan .dpd-blatt { display: flex; flex-direction: column; }
-    #druck .dpd.plan .dpd-blatt > .dpd-raster { flex: 1 1 auto; font-size: calc(7.4pt * var(--zf, 1)); }
+    /* 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN (Fund Hansi 05.12.: „der Samstag ist im PDF verschoben“ – Leon und die Ampel liefen über die Fußzeile):
+       vorher war das Blatt eine flex-Spalte (Tabelle flex: 1). Als flex-Element bekommt eine Tabelle im Druck (Chrome, Safari) eine kleinere Box als ihre Zeilen –
+       die Prüfung „passt das Blatt?“ maß aber ohne flex und sah den Überlauf nicht. Jetzt normaler Fluss, Fußzeile fest unten im Blatt; das Füllen bis unten
+       macht dpdBlaetterEinpassen gemessen über --zh (Zeilenhöhe). Was gemessen wird, wird gedruckt – auf PC, Android und iPhone. */
+    #druck .dpd.plan .dpd-blatt:has(> .dpd-raster) { position: relative; }
+    #druck .dpd.plan .dpd-blatt > .dpd-raster { font-size: calc(7.4pt * var(--zf, 1)); }
+    #druck .dpd.plan .dpd-blatt:has(> .dpd-raster) > .dpd-fuss { position: absolute; left: 7mm; right: 7mm; bottom: 7mm; margin: 0; }
     #druck .dpd.plan .dpd-raster th, #druck .dpd.plan .dpd-raster td { height: calc(6.4mm * var(--zh, 1)); } /* 3.80.0 KC-CLUB-DP-BLATT-EINPASSEN: --zh verkleinert, wenn ein Blatt sonst überläuft */
     #druck .dpd.plan .dpd-raster thead th { height: calc(4.6mm * var(--zh, 1)); font-size: calc(7.4pt * var(--zf, 1)); } #druck .dpd.plan .dpd-raster thead tr.hm th { height: calc(3mm * var(--zh, 1)); font-size: calc(5.4pt * var(--zf, 1)); }
     #druck .dpd.plan .dpd-raster th.tag b { font-size: calc(10pt * var(--zf, 1)); } #druck .dpd.plan .dpd-raster th.tag span { font-size: calc(7.4pt * var(--zf, 1)); }
@@ -7577,7 +7585,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.15.0" data-v="4.15.0"></script>
+<script src="app.js?v=4.16.0" data-v="4.16.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
