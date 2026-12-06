@@ -22,6 +22,10 @@ for (const id of ["gruss", "advent"]) assert.deepEqual(vorschlag[id], { push: tr
 for (const id of ["a_gruss", "a_advent"]) assert.deepEqual(vorschlag[id], { an: true }, id);
 for (const id of ["chat_gruppe", "erinnerungen", "termine", "dienste", "aufgaben", "pinnwand", "sonstiges", "reaktion", "geburtstag", "spiele"]) assert.deepEqual(vorschlag[id], { push: false, mail: false }, id);
 for (const id of ["a_tipps", "a_hilfe", "a_neu", "a_pinnwand", "a_ungelesen", "a_rueckfragen", "a_push", "a_einladungen", "a_infoleiste"]) assert.deepEqual(vorschlag[id], { an: false }, id);
+assert.deepEqual(vorschlag.dienstgruss, { push: true, mail: false }, "Dienstgruß: Vorschlag nur Push");
+assert.equal(meldungZeile("club-dp-gruss:2026-12-07:KC-P-1"), "dienstgruss"); assert.equal(meldungZeile("club-dienst-gruss:KC-P-1:2026-12-07"), "dienstgruss");
+assert.equal(meldungZeile("club-dienst:KC-P-1:2026-12-07"), "dienstgruss", "Vorabend-Hinweis"); assert.equal(meldungZeile("club-dp-aenderung:x:KC-P-1"), "dienste");
+assert.equal(meldungZeile("club-dienst-tausch:x"), "dienste");
 assert.equal(meldungStand({}).an, false, "Grundstand nach dem Einspielen: Tabelle wirkt noch nicht");
 
 // 2. Jede Versand-Kennung im Club-Server gehört zu einer Zeile (neue Kennung → hier eintragen, sonst ist sie im Still-Betrieb unter „Alles andere“)
