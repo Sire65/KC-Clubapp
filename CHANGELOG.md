@@ -1,5 +1,18 @@
 # Änderungen
 
+## 4.20.0 – 2026-12-06 – 🚗 Anfahrt zum Markt: echte km statt Luftlinie eintragen (KC-CLUB-ANFAHRT-ECHT) · App + Server · keine DB-Migration
+
+Wunsch Hansi 06.12.2026: bei Thomas Hess „was richtig ist und nicht Luftlinie“ – 18 km Anfahrt (hin und zurück 36 km). Bisher wurde „Anfahrt zum Markt“ nur aus der
+Postleitzahl geschätzt (Luftlinie × 1,3); eintragen ließ sich nichts.
+- **Clubleitung trägt die echte Strecke ein:** Mitglied öffnen → Zeile „🚗 Anfahrt zum Markt Werne“ → **✏️ km** → km für **einen Weg** eingeben. Leer lassen = wieder schätzen.
+  Gespeichert in `kc_club_person_einstellung` (Schlüssel `anfahrt_km`, mit wer/wann), Protokoll `anfahrt_km_gesetzt`. Nur Clubsprecher, Kassenwart, Admin (`nurVorstand`).
+- Eingetragen heißt es „**18 km Fahrt (eingetragen)**“ statt „ca. … km Fahrt (Luftlinie … km)“ – in der Mitglied-Ansicht, in „Meine Daten“ und in der Büro-Liste „Anfahrt“
+  (sortiert jetzt nach Fahrt-km, damit eingetragene km mitzählen).
+- **Dienstplan** nimmt dieselbe Zahl: Ausnahme je Person im Plan (`anfahrtKm`) → eingetragene echte km → Schätzung aus der PLZ. Ohne Eintrag ändert sich nichts.
+- Getrennt davon bleibt das **Fahrtprofil** (km hin und zurück für die Fahrtkosten-Abrechnung) – das stellt weiterhin jedes Mitglied selbst ein.
+
+**Tests:** neu `tests/anfahrt-echt.test.mjs` (Rechnung, Anzeige, Rechte, Protokoll, gleiche Quelle für Anzeige und Dienstplan); `tests/app-vertrag.test.mjs` an die neue Anzeige angepasst.
+
 ## 4.19.0 – 2026-12-06 – 🧾 Kassen live: Filter nach Art, Bediener und Zahlweg · Helfer/Personal mit eigener Summe · Auffällig mit Unterarten (KC-CLUB-KASSEN-ARTFILTER) · App + Server · keine DB-Migration
 
 Wunsch Hansi 06.12.2026 (Bildschirmfoto „Buchungen und Meldungen“): „Baue hier noch weitere Filter ein. Nach Meldungen wie Helfer, Personal, Pseudonym, Pfand usw.“ –

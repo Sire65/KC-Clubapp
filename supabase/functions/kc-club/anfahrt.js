@@ -16,3 +16,15 @@ export function anfahrt(plz, ort) {
   const luft = luftlinieKm(k, [ANFAHRT_ZIEL.lat, ANFAHRT_ZIEL.lon]);
   return { ort: String(ort || "").trim().slice(0, 80) || null, luft: Math.round(luft), fahrt: Math.round(luft * ANFAHRT_UMWEG) };
 }
+// 4.20.0 KC-CLUB-ANFAHRT-ECHT (Wunsch Hansi 06.12.2026 „was richtig ist und nicht Luftlinie“): hat die Clubleitung die echte Strecke (km, ein Weg) eingetragen,
+// gilt sie statt der Schätzung aus der PLZ → { ort, luft, fahrt: km, echt: true }. Ohne gültigen Eintrag kommt `a` unverändert zurück.
+export const ANFAHRT_ECHT_MAX = 500;
+export function anfahrtEchtKm(km) {
+  if (km === null || km === undefined || km === "") return null;
+  const k = Math.round(Number(String(km).replace(",", ".")) * 10) / 10;
+  return Number.isFinite(k) && k > 0 && k <= ANFAHRT_ECHT_MAX ? k : null;
+}
+export function anfahrtMitEcht(a, km, ort) {
+  const k = anfahrtEchtKm(km); if (k === null) return a;
+  return { ort: a?.ort ?? (String(ort || "").trim().slice(0, 80) || null), luft: a?.luft ?? null, fahrt: k, echt: true };
+}

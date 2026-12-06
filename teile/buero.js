@@ -2275,7 +2275,7 @@ async function buListe() {
 }
 function mlZeilen() {
   const l = (ML.daten?.liste || []).slice();
-  if (ML_ARTEN[ML.art]?.sortKm) return l.sort((a, b) => (b.anfahrt?.luft ?? -1) - (a.anfahrt?.luft ?? -1) || a.nachname.localeCompare(b.nachname)); // 2.721.0: weiteste Anfahrt zuerst
+  if (ML_ARTEN[ML.art]?.sortKm) return l.sort((a, b) => (b.anfahrt?.fahrt ?? -1) - (a.anfahrt?.fahrt ?? -1) || a.nachname.localeCompare(b.nachname)); // 2.721.0: weiteste Anfahrt zuerst · 4.20.0: nach Fahrt-km (echte km, wenn eingetragen)
   return ML.sort === "eintritt" ? l.sort((a, b) => (a.eintritt || "9999").localeCompare(b.eintritt || "9999") || a.nachname.localeCompare(b.nachname))
     : l.sort((a, b) => a.nachname.localeCompare(b.nachname) || a.name.localeCompare(b.name));
 }

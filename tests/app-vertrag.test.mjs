@@ -13796,9 +13796,9 @@ assert.ok(/<th class="std alle">Std\.<small>wenn alle ganz<\/small><\/th>/.test(
   const kamen = anfahrt("59174", "Kamen"); assert.ok(kamen.luft >= 6 && kamen.luft <= 10 && kamen.fahrt === Math.round(kamen.luft * 1.3) || Math.abs(kamen.fahrt - kamen.luft * 1.3) < 1, "Kamen ca. 8 km Luftlinie");
   assert.ok(anfahrt("38707", "")?.luft > 150, "Harz weit weg");
   assert.equal(anfahrt("1234", "x"), null); assert.equal(anfahrt("00000", "x"), null);
-  assert.ok(/import \{ anfahrt \} from "\.\/anfahrt\.js";/.test(server) && /\.\.\.\(selbst \|\| ich\.admin \|\| ich\.vorstand \? \{ anfahrt: anfahrt\(pe\.postal_code, pe\.city\) \} : \{\}\)/.test(server), "Mitglied: nur selbst und Clubleitung");
+  assert.ok(/import \{ anfahrt \} from "\.\/anfahrt\.js";/.test(server) && /\.\.\.\(selbst \|\| ich\.admin \|\| ich\.vorstand \? \{ anfahrt: anfahrtMitEcht\(anfahrt\(pe\.postal_code, pe\.city\), \(await anfahrtEchtMap\(\[pid\]\)\)\.get\(pid\), pe\.city\) \} : \{\}\)/.test(server), "Mitglied: nur selbst und Clubleitung");
   const ml = server.slice(server.indexOf('case "buero_mitgliederliste": {'), server.indexOf('case "buero_mitgliederliste": {') + 400);
-  assert.ok(/nurVorstand\(ich\);/.test(ml) && /anfahrt: anfahrt\(p\.postal_code, p\.city\) \}/.test(server), "Liste nur für die Clubleitung, ohne Straße");
+  assert.ok(/nurVorstand\(ich\);/.test(ml) && /anfahrt: anfahrtMitEcht\(anfahrt\(p\.postal_code, p\.city\), echtKm\.get\(m\.person_id\), p\.city\) \}/.test(server), "Liste nur für die Clubleitung, ohne Straße");
   assert.ok(/anfahrt: \{ sym: "🚗", t: "Anfahrt", u: "Wohnort · km zum Markt Werne", spalten: \["nr", "name", "ort", "anfahrt"\], sortKm: true \}/.test(programm), "Büro-Liste „Anfahrt“");
   assert.ok(!/fetch\(|https?:\/\//.test(lies("supabase/functions/kc-club/anfahrt.js").replace(/www\.geonames\.org/, "")), "km-Rechnung ohne fremde Dienste");
 }

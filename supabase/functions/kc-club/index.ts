@@ -50,6 +50,7 @@ import { dpSollZeilen, dpSollKanonisch } from "./dp-rechnen.js"; // KC-DP-SOLL-U
 import { DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText, dpgVorabendText } from "./dp-gruss.js"; // 3.25.0 KC-CLUB-DP-GRUSS
 import { MELDUNG_SCHLUESSEL, meldungStand, meldungEntscheid, meldungWahlSaeubern, meldungAppStand, meldungKatalog } from "./meldungen.js"; // 4.17.0 KC-CLUB-MELDUNGEN
 import { anfahrt } from "./anfahrt.js"; // 2.721.0 KC-CLUB-ANFAHRT: km Wohnort → Markt aus der PLZ (ohne fremde Dienste) // 2.665.0 KC-CLUB-DP-NEU-RECHNEN: Dienstplan-Entwurf (gleiche Rechnung wie das Planungswerkzeug)
+import { anfahrtEchtKm, anfahrtMitEcht } from "./anfahrt.js"; // 4.20.0 KC-CLUB-ANFAHRT-ECHT: echte km statt Schätzung
 import { KT_FRAGEN } from "./kt-fragen.js"; // KC-CLUB-KUECHENTERROR (2.14.0): Fragen = wörtliche Kopie aus lib/kuechenterror/fragen.js
 
 const SUPA = Deno.env.get("SUPABASE_URL")!;
@@ -198,7 +199,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.19.0";
+const SERVER_VERSION = "4.20.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -5063,6 +5064,15 @@ function ichAus(p: any, r: any): Ich {
     buero: r?.ist_admin ? "schreiben" : (BUERO_RECHTE as readonly string[]).includes(r?.buero_recht) ? r.buero_recht : null });
 }
 // „vorstand“ ist intern das Recht, Treffen/Veranstaltungen/Abstimmungen anzulegen (im Club: Clubsprecher, Kassenwart, Admin)
+// 4.20.0 KC-CLUB-ANFAHRT-ECHT (Wunsch Hansi 06.12.2026 „was richtig ist und nicht Luftlinie“): echte Strecke zum Markt (km, ein Weg), von der Clubleitung
+// je Mitglied eingetragen – in kc_club_person_einstellung (schluessel "anfahrt_km", wert { km, von, am }). Ohne Eintrag bleibt die Schätzung aus der PLZ.
+const ANFAHRT_ECHT_KEY = "anfahrt_km";
+async function anfahrtEchtMap(pids: string[]): Promise<Map<string, number>> {
+  const m = new Map<string, number>(); if (!pids.length) return m;
+  const { data } = await db.from("kc_club_person_einstellung").select("person_id,wert").eq("schluessel", ANFAHRT_ECHT_KEY).in("person_id", pids);
+  for (const x of (data ?? []) as any[]) { const k = anfahrtEchtKm(x.wert?.km); if (k !== null) m.set(String(x.person_id), k); }
+  return m;
+}
 const nurVorstand = (ich: Ich) => { if (!ich.vorstand) throw new Fehler("Das dürfen nur Clubsprecher, Kassenwart und Admin.", 403); };
 // ---------- 2.765.0 KC-CLUB-BUERO-ANSICHT (Wunsch Hansi 30.10.2026 „Schalter, dass ich heute Abend während der Clubsitzung das Büro für alle zur
 // Ansicht freischalte – allen nur read only: ansehen alles, aber nix auslösen und verändern. Und fertige Zeitknöpfe: 12, 24, 48 Std., ganze Woche,
@@ -6204,7 +6214,8 @@ async function dpDruckNeu(adminId: string) {
   const ids = [...new Set([...(wRoh ?? []).map((w: any) => String(w.person_id)), ...leerIds, ...Object.keys(ersatz), ...(Array.isArray(konf.bereitschaft) ? konf.bereitschaft : []).map((x: any) => String(x.person_id)), ...(Array.isArray(konf.bereitschaftFest) ? konf.bereitschaftFest : []).map((x: any) => String(x.person_id))])]
     .filter((id) => !id.startsWith("KC-P-TEST") && !aus(id));
   const { data: leute } = ids.length ? await db.from("kc_core_people").select("person_id,display_name,postal_code,city").in("person_id", ids) : { data: [] as any[] };
-  const kmVon = new Map((leute ?? []).map((p: any) => [String(p.person_id), Number.isFinite(Number(pk[p.person_id]?.anfahrtKm)) ? Number(pk[p.person_id].anfahrtKm) : (anfahrt(p.postal_code, p.city)?.fahrt ?? 0)]));
+  const echtKm = await anfahrtEchtMap((leute ?? []).map((p: any) => String(p.person_id))); // 4.20.0 KC-CLUB-ANFAHRT-ECHT: eingetragene echte km vor der PLZ-Schätzung
+  const kmVon = new Map((leute ?? []).map((p: any) => [String(p.person_id), Number.isFinite(Number(pk[p.person_id]?.anfahrtKm)) ? Number(pk[p.person_id].anfahrtKm) : (echtKm.get(String(p.person_id)) ?? anfahrt(p.postal_code, p.city)?.fahrt ?? 0)]));
   const grenzeKm = Number(konf.anfahrtGrenzeKm ?? 10), minWeit = Number(konf.anfahrtMinDienst ?? 3);
   const grenzen = (pid: string) => ({ ...(Number.isFinite(Number(pk[pid]?.maxGesamt)) ? { maxGesamt: Number(pk[pid].maxGesamt) } : {}), ...(Number.isFinite(Number(pk[pid]?.maxDienst)) ? { maxDienst: Number(pk[pid].maxDienst) } : {}),
     ...(Number.isFinite(Number(pk[pid]?.begleitet)) ? { begleitet: Number(pk[pid].begleitet) } : {}), ...(pk[pid]?.ohneRuhetag === true ? { ohneRuhetag: true } : {}), // 3.16.0 KC-CLUB-DP-OHNE-RUHETAG ...(pk[pid]?.hinweis ? { hinweis: String(pk[pid].hinweis).slice(0, 60) } : {}), // 2.722.0
@@ -14296,7 +14307,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           db.from("kc_core_people").select("display_name,postal_code,city").eq("person_id", pid).maybeSingle(),
           db.from("kc_dp_wish_inbox").select("standby_general").eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("person_id", pid).maybeSingle()]);
         const name = String(pe?.display_name || ""), pk = konf.personen?.[pid] || {}, von = Number(w.von) || 8;
-        const km = Number.isFinite(Number(pk.anfahrtKm)) ? Number(pk.anfahrtKm) : (anfahrt(pe?.postal_code, pe?.city)?.fahrt ?? null);
+        const km = Number.isFinite(Number(pk.anfahrtKm)) ? Number(pk.anfahrtKm) : ((await anfahrtEchtMap([pid])).get(pid) ?? anfahrt(pe?.postal_code, pe?.city)?.fahrt ?? null); // 4.20.0 echte km vor Schätzung
         const tage = (w.tage as any[]).map((t: any) => {
           const b: number[] = Array.isArray(t.bedarf) ? t.bedarf : [], an = b.findIndex((x) => x > 0), ab = b.length - 1 - [...b].reverse().findIndex((x) => x > 0);
           const meine = (t.leute || []).filter((l: any) => l.n === name), ich2 = meine.find((l: any) => !l.zusatz) || meine[0], ber = (t.ber || []).find((x: any) => x.n === name);
@@ -14458,6 +14469,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const mgListe = Array.isArray(mg?.payload?.data) ? mg.payload.data : [];
         const ausManager = (p: any) => mgListe.find((x: any) => namensSchluessel(x.firstName, x.lastName) === namensSchluessel(p.given_name || p.display_name.split(" ")[0], p.family_name || p.display_name.split(" ").slice(-1)[0]));
         let verborgen = 0;
+        const echtKm = await anfahrtEchtMap(ids); // 4.20.0 KC-CLUB-ANFAHRT-ECHT
         const liste = leute.map((m) => {
           const p: any = (pe ?? []).find((x: any) => x.person_id === m.person_id) ?? {}, km: any = ausManager({ ...m, ...p });
           const frei = (b: string) => (fr ?? []).some((x: any) => x.person_id === m.person_id && x.bereich === b);
@@ -14470,7 +14482,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             kennzeichen: txt((kfz ?? []).find((x: any) => x.person_id === m.person_id)?.kennzeichen, 20) || null, aemter: (rollen ?? []).find((r: any) => r.person_id === m.person_id)?.aemter ?? [],
             eintritt: /^\d{4}-\d{2}-\d{2}/.test(String(km?.joinedAt || "")) ? String(km.joinedAt).slice(0, 10) : null,
             geburtstag: p.birth_date && (frei("geburtstag") || m.person_id === ich.person_id) ? String(p.birth_date).slice(5, 10) : null, kontakt,
-            anfahrt: anfahrt(p.postal_code, p.city) }; // 2.721.0 KC-CLUB-ANFAHRT: nur Ort und km (Liste sieht nur die Clubleitung)
+            anfahrt: anfahrtMitEcht(anfahrt(p.postal_code, p.city), echtKm.get(m.person_id), p.city) }; // 4.20.0 KC-CLUB-ANFAHRT-ECHT: echte km, wenn eingetragen · 2.721.0 KC-CLUB-ANFAHRT: nur Ort und km (Liste sieht nur die Clubleitung)
         });
         await protokoll(ich.person_id, "buero_mitgliederliste", { anzahl: liste.length, verborgen });
         return json({ liste, verborgen, admin: ich.admin });
@@ -17167,12 +17179,29 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           ...(selbst || ich.admin ? { freigegeben: Object.fromEntries(KONTAKT_FELDER.map((f) => [f, frei("kontakt_" + f)])) } : {}),
           darfKontakte: ich.kontakte || ich.admin,
           notfall: nf ?? null,
-          ...(selbst || ich.admin || ich.vorstand ? { anfahrt: anfahrt(pe.postal_code, pe.city) } : {}), // 2.721.0 KC-CLUB-ANFAHRT: km zum Markt (man selbst und Clubleitung)
+          ...(selbst || ich.admin || ich.vorstand ? { anfahrt: anfahrtMitEcht(anfahrt(pe.postal_code, pe.city), (await anfahrtEchtMap([pid])).get(pid), pe.city) } : {}), // 2.721.0 KC-CLUB-ANFAHRT: km zum Markt (man selbst und Clubleitung) · 4.20.0 echte km, wenn eingetragen
+          ...(ich.vorstand ? { anfahrtEintragen: true } : {}), // 4.20.0 KC-CLUB-ANFAHRT-ECHT: Clubleitung darf die echte Strecke eintragen
           zuletztDa: zdPid, // KC-CLUB-ZULETZT-DA (1.20.0)
           chatAnzahl, // KC-CLUB-NACHRICHTEN-ZAHL (2.34.0)
           ...(ich.admin && !selbst ? { probe: probeEintrag, probeMoeglich: !/^KC-P-TEST/.test(pid) } : {}), // KC-CLUB-PROBEPHASE
           ...(ich.admin ? { rose: roseStand(mdEinst), vertretung: vertretungIds(mdEinst[VERTRETUNG_KEY]) } : {}), // KC-CLUB-ROSE · KC-CLUB-VERTRETUNG: nur der Admin
         });
+      }
+
+      case "anfahrt_km_setzen": {
+        // 4.20.0 KC-CLUB-ANFAHRT-ECHT: Clubleitung trägt die echte Strecke zum Markt ein (km, ein Weg) – leer = wieder aus der PLZ schätzen
+        nurVorstand(ich);
+        const pid = String(p.person_id || "");
+        const { data: pe } = await db.from("kc_core_people").select("person_id,postal_code,city,active,org_id").eq("person_id", pid).maybeSingle();
+        if (!pe?.active || pe.org_id !== ORG) throw new Fehler("Mitglied nicht gefunden.", 404);
+        const leer = p.km === null || p.km === undefined || String(p.km).trim() === "", km = leer ? null : anfahrtEchtKm(p.km);
+        if (!leer && km === null) throw new Fehler("Bitte eine Zahl zwischen 0,1 und 500 km eingeben (ein Weg).");
+        const { error } = km === null
+          ? await db.from("kc_club_person_einstellung").delete().eq("person_id", pid).eq("schluessel", ANFAHRT_ECHT_KEY)
+          : await db.from("kc_club_person_einstellung").upsert({ person_id: pid, schluessel: ANFAHRT_ECHT_KEY, wert: { km, von: ich.person_id, am: jetzt() }, geaendert_am: jetzt() });
+        if (error) throw new Error(error.message);
+        await protokoll(ich.person_id, "anfahrt_km_gesetzt", { fuer: pid, km });
+        return json({ ok: true, anfahrt: anfahrtMitEcht(anfahrt(pe.postal_code, pe.city), km, pe.city) });
       }
 
       case "sos_kontakte": {
@@ -20338,7 +20367,7 @@ Köcheclub-App`,
         return json({
           stand: jetzt(),
           person: pe ? { nummer: pe.person_id, name: pe.display_name, vorname: pe.given_name, nachname: pe.family_name, rufname: pe.preferred_name, email: pe.email, telefon: pe.phone,
-            geburtstag: pe.birth_date, strasse: pe.street, plz: pe.postal_code, ort: pe.city, land: pe.country_code, seit: pe.created_at, anfahrt: anfahrt(pe.postal_code, pe.city) } : null,
+            geburtstag: pe.birth_date, strasse: pe.street, plz: pe.postal_code, ort: pe.city, land: pe.country_code, seit: pe.created_at, anfahrt: anfahrtMitEcht(anfahrt(pe.postal_code, pe.city), (await anfahrtEchtMap([pid])).get(pid), pe.city) } : null, // 4.20.0 echte km
           zugang: zu ? { aktiv: zu.aktiv, erstellt: zu.erstellt_am, erstmals: zu.erstmals_gesehen, zuletzt: zu.zuletzt_gesehen, version: zu.app_version } : null,
           rollen: { admin: !!ro?.ist_admin, clubleitung: !!ro?.ist_vorstand, aemter: ro?.aemter ?? [], protokolle: ro ? ro.protokolle_lesen !== false : true, kontakte: ro ? ro.kontakte_sehen !== false : true, buero: ich.buero },
           status: st ?? null, benachrichtigung: be ?? [], einstellungen: (ei ?? []).map((x: any) => x.schluessel),

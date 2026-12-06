@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.19.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.20.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -23,7 +23,7 @@ const TEILE_LISTE = {
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
-  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-uZ+ABH6purphaAdiQa7xdQd/kev9ILAuWSfKeLQyosbMF6ivxhYowRrultXQVTOy" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
+  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-qnDzuda13dumUBTZoYtO75cTSDK+LNfYA2wWpREhy/Wa73umXbj+e4qEKcjOcqEZ" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-+9Yauk6E+COWh2UczngE9Ygh2R6cIncWCLizrFGDv3laTvjg5TZJaDPwy5LQ7AjR" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
@@ -21626,7 +21626,8 @@ let BRIEF = null;
 // Geburtstage nur, wer sie freigegeben hat, und nur Tag/Monat (wie überall in der App); Jubiläen aus dem Eintrittsdatum im KC Manager.
 let BU_F = null;
 // 2.721.0 KC-CLUB-ANFAHRT: km aus der PLZ (Server), „Fahrt“ ist geschätzt (Luftlinie × 1,3)
-const anfahrtText = (a) => !a ? "" : a.luft < 3 ? "in Werne" : `ca. ${a.fahrt} km Fahrt (Luftlinie ${a.luft} km)`;
+// 4.20.0 KC-CLUB-ANFAHRT-ECHT: von der Clubleitung eingetragene echte Strecke ohne „ca.“ und ohne Luftlinie
+const anfahrtText = (a) => !a ? "" : a.echt ? `${String(a.fahrt).replace(".", ",")} km Fahrt (eingetragen)` : a.luft < 3 ? "in Werne" : `ca. ${a.fahrt} km Fahrt (Luftlinie ${a.luft} km)`;
 
 // ---------- KC-CLUB-HELFEN & KC-CLUB-LEIHEN (1.23.0, Wunsch Hansi): eine Kachel, zwei Bereiche – fast alles per Antippen ----------
 let HL = { tab: "helfen", hilfe: null, leihen: null, form: null, angebotForm: null, edit: false };
@@ -35539,6 +35540,19 @@ function externBlatt(art, wege, wert, versucht) {
   });
   $("externBlatt").classList.remove("versteckt");
 }
+// 4.20.0 KC-CLUB-ANFAHRT-ECHT (Wunsch Hansi 06.12.2026): Clubleitung trägt die echte Strecke zum Markt ein (km, ein Weg) – leer = wieder aus der PLZ schätzen
+async function mdAnfahrtKm() {
+  if (!MD?.anfahrtEintragen) return;
+  const a = MD.anfahrt, pid = MD.person_id;
+  const w = await eingabe(`🚗 Anfahrt zum Markt Werne\n\nEchte Strecke für ${MD.name} in km – ein Weg, so wie mit dem Auto gefahren.${a && !a.echt ? ` Bisher geschätzt: ${anfahrtText(a)}.` : ""} Leer lassen = wieder aus der Postleitzahl schätzen.`,
+    a?.echt ? String(a.fahrt).replace(".", ",") : "", { ja: "💾 Speichern" });
+  if (w === null) return;
+  try {
+    const r = await api("anfahrt_km_setzen", { person_id: pid, km: String(w).trim() });
+    if (MD?.person_id === pid) { MD.anfahrt = r.anfahrt; mitgliedZeigen(); }
+    melde(r.anfahrt?.echt ? `✓ Anfahrt gespeichert: ${anfahrtText(r.anfahrt)}` : "✓ Anfahrt wird wieder aus der Postleitzahl geschätzt");
+  } catch (e) { meldeFehler(e); }
+}
 async function mitgliedOeffnen(pid, ausHistorie) {
   mitgliedId = pid; MD = null; spur("mitglied", pid); // KC-CLUB-SPUR
   $("mitgliedInhalt").innerHTML = '<div class="karte hinweis">Wird geladen …</div>';
@@ -35557,7 +35571,7 @@ function mitgliedZeigen() {
     k.festnetz ? zeile("festnetz", k.festnetz, `<a class="knopf klein" href="tel:${esc(nurZiffern(k.festnetz))}" onclick="spur('telefon', mitgliedId)">📞</a>`) : "",
     k.mail ? zeile("mail", k.mail, `<a class="knopf klein" href="mailto:${esc(k.mail)}" onclick="spur('mail', mitgliedId)">✉️</a>`) : "",
     k.adresse ? zeile("adresse", adresseText(k.adresse), `<button class="knopf klein" onclick="extern('route', adresseText(MD.kontakt.adresse))">🗺️ Route</button>`) : "",
-    m.anfahrt ? `<div class="zeile"><div style="flex:1"><div class="hinweis" style="font-size:.85rem">🚗 Anfahrt zum Markt Werne <small>· nur für ${m.selbst ? "dich" : "die Clubleitung"}</small></div><b>${esc(anfahrtText(m.anfahrt))}</b></div></div>` : "", // 2.721.0 KC-CLUB-ANFAHRT
+    m.anfahrt || m.anfahrtEintragen ? `<div class="zeile"><div style="flex:1"><div class="hinweis" style="font-size:.85rem">🚗 Anfahrt zum Markt Werne <small>· nur für ${m.selbst ? "dich" : "die Clubleitung"}</small></div><b>${m.anfahrt ? esc(anfahrtText(m.anfahrt)) : "–"}</b></div>${m.anfahrtEintragen ? `<button class="knopf klein" onclick="mdAnfahrtKm()" title="Echte Strecke eintragen">✏️ km</button>` : ""}</div>` : "", // 2.721.0 KC-CLUB-ANFAHRT · 4.20.0 KC-CLUB-ANFAHRT-ECHT
   ].join("");
   const leer = !zeilen ? `<p class="hinweis">${!m.darfKontakte ? "Kontaktdaten anderer Mitglieder sind für dich nicht freigeschaltet." : m.selbst ? "Für dich sind keine Kontaktdaten gespeichert." : `${esc(m.vorname)} hat noch keine Kontaktdaten freigegeben.`}</p>` : "";
   $("mitgliedInhalt").innerHTML = `
