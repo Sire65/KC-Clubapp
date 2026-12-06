@@ -161,6 +161,13 @@ async function senden(eventKey: string, personIds: string[], vars: Record<string
   const still: Versand[] = [...ohneKomm].map((id) => ({ name: id, mail: false, push: false, hinweis: "möchte keine Benachrichtigungen" }));
   personIds = personIds.filter((id) => !ohneKomm.has(id));
   if (!personIds.length) return still;
+  // 4.17.0 KC-CLUB-MELDUNGEN: Tabelle des Admins (kc_club_konfig „meldungen“, Zeilen „termine“ bzw. „admin“ – Vorschläge wie in kc-club/meldungen.js,
+  // Test meldungen.test.mjs). Termine kennen nur an/aus: ist bei der Zeile Push oder E-Mail angehakt, geht es wie bisher raus. Nicht lesbar → wie bisher.
+  const { data: md } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "meldungen").maybeSingle();
+  if (md?.wert?.an === true) {
+    const zeile = /_hansi$/.test(eventKey) ? "admin" : "termine", g = md.wert.wahl?.[zeile] ?? (zeile === "admin" ? MELDUNG_ADMIN_STANDARD : MELDUNG_TERMINE_STANDARD);
+    if (g.push !== true && g.mail !== true) return still.concat(personIds.map((id) => ({ name: id, mail: false, push: false, hinweis: "in der Meldungs-Tabelle ausgeschaltet" })));
+  }
   // Jede Mail an Mitglieder geht als echtes BCC auch an Hansi (KC-COMM-CCBCC im Communicator) – das Mitglied sieht davon nichts
   const bcc = MITGLIED_EREIGNISSE.includes(eventKey) && !personIds.includes(HANSI) ? [{ personId: HANSI }] : undefined;
   const r = await fetch(`${SUPA}/functions/v1/kc-communication-router`, {
@@ -180,6 +187,7 @@ async function senden(eventKey: string, personIds: string[], vars: Record<string
     return { name: x.displayName || x.personId, mail: ok("email"), push: ok("push"), hinweis: [...fehl, ...doppelt].join(", ") || undefined };
   }).concat(still);
 }
+const MELDUNG_TERMINE_STANDARD = { push: false, mail: false }, MELDUNG_ADMIN_STANDARD = { push: true, mail: true }; // 4.17.0 KC-CLUB-MELDUNGEN
 const MITGLIED_EREIGNISSE = ["termin_einladung", "termin_bestaetigung", "termin_info_mitglied"];
 const versandText = (v: Versand[]) => v.map((x) => `${x.name}: ${[x.mail && "Mail", x.push && "Push"].filter(Boolean).join(" + ") || "nicht zugestellt"}${x.hinweis ? ` (${x.hinweis})` : ""}`).join("; ");
 

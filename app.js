@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.16.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.17.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -1403,6 +1403,7 @@ const eingabeRuhe = () => !!document.getElementById("dwFenster"); // Sprach-Ansa
 // 2.835.0 KC-CLUB-WAS-NEU-AUS (Wunsch Hansi 03.11.2026 „Schalte bei allen ab: Neuigkeiten beim Start“): neuer Schlüssel „wasNeu2“, vorgegeben aus –
 // gilt für alle Geräte, auch wo es bisher an war. Wer es möchte: ⚙️ Einstellungen → „👋 Beim Öffnen zeigen, was neu ist“.
 function wasNeuZeigen(pw) {
+  if (!meldungAn("a_ungelesen")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   const n = INIT?.ungelesen || 0, gr = INIT?.ungelesenGruppen, p = pw?.length || 0, sp = INIT?.spieleDran || 0; // 2.24.13: auch Spiele (Einladung / du bist dran)
   if (!einst("wasNeu2", false) || (!n && !p && !sp) || (START_HASH && START_HASH !== "#") || INIT?.alarm || aktuelleAnsicht !== "start" || document.querySelector(FENSTER_OFFEN)) return false;
   const mz = (k, w1, wn) => `<b>${k}</b> ${k === 1 ? w1 : wn}`, einzel = gr == null ? null : n - gr;
@@ -1547,6 +1548,7 @@ async function pwFristenSpeichern() {
   catch (e) { meldeFehler(e); pwFristenZeigen(); }
 }
 function pwErinnern() {
+  if (!meldungAn("a_pinnwand")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   const { erinnernTage: PW_ERINNERN_TAGE, pauseTage: PW_ERINNERN_PAUSE_TAGE } = pwFristen();
   if (document.getElementById("pwFenster") || document.querySelector(FENSTER_OFFEN)) return true; // nie über ein anderes Fenster (dann auch kein Tipp)
   const bis = INIT?.einstellungen?.pinnwand_erinnert?.bis || {}, jetzt = Date.now();
@@ -1715,6 +1717,7 @@ function hbSpielen(laut = 0.22, schlag = 0.42) { // 2.553.0: Lautstärke/Tempo w
   } catch { return false; }
 }
 function geburtstagPruefen() {
+  if (!meldungAn("a_einladungen")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!INIT?.meinGeburtstag || !ICH?.person_id) return false;
   const k = `kc_club_hb_${ICH.person_id}_${heuteIso()}`;
   try { if (localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); } catch {}
@@ -1830,6 +1833,7 @@ async function pwAbnehmen(id, ausFormular) {
 // ---------- KC-CLUB-BEGRUESSUNG (0.28.0): beim ersten Start einmal je Mitglied, danach nie wieder (auch nicht auf neuen Geräten) ----------
 let BG_GEZEIGT = false;
 function begruessungPruefen() {
+  if (!meldungAn("a_begruessung")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   if (BG_GEZEIGT || !ICH) return false;
   let lokal = false; try { lokal = localStorage.getItem("kc_club_begruesst_" + ICH.person_id) === "1"; } catch {}
   if (lokal || INIT?.einstellungen?.begruessung?.gesehen) return false;
@@ -1897,6 +1901,7 @@ function ansichtUebernehmen(w) {
 }
 let ANSICHT_GEFRAGT = false;
 function ansichtPruefen() {
+  if (!meldungAn("a_hilfe")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   if (ANSICHT_GEFRAGT || !ICH || INIT?.einstellungen?.ansicht?.gewaehlt) return false;
   ANSICHT_GEFRAGT = true;
   $("ansichtText").innerHTML = `<h3 style="font-size:1.3rem;margin-top:0">Hallo ${esc(ICH.vorname || ICH.name)}! 👋</h3>
@@ -1994,6 +1999,7 @@ const EINSTIEG_SCHRITTE = [
     ja: () => zeige("feedback") },
 ];
 function einstiegPruefen() {
+  if (!meldungAn("a_hilfe")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!INIT?.einstieg || !eiF().aktiv || document.querySelector(FENSTER_OFFEN) || document.getElementById("pwFenster")) return false;
   const e = INIT.einstieg, s = INIT.einstellungen?.einstieg?.schritte || {};
   if (Object.values(s).some((x) => tageSeit(x.am) < EINSTIEG_ABSTAND_TAGE)) return false; // höchstens ein Tipp je Tag
@@ -2143,6 +2149,7 @@ const EINW_TAGE = 3, EINW_GEZEIGT = "kc_club_einw_gezeigt";
 const einwGezeigt = () => { try { return JSON.parse(localStorage.getItem(EINW_GEZEIGT) || "{}") || {}; } catch { return {}; } };
 function einwTagMerken(v) { const g = einwGezeigt(), t = heuteIso(), l = g[v] || []; if (!l.includes(t)) { g[v] = [...l, t].slice(-EINW_TAGE); try { localStorage.setItem(EINW_GEZEIGT, JSON.stringify(g)); } catch {} } }
 function einwOffen(v) {
+  if (!meldungAn("a_hilfe")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   const st = einwStand(), e = EINWEISUNG.find((x) => x.id === v), tage = einwGezeigt()[v] || [];
   if (tage.length >= EINW_TAGE && !tage.includes(heuteIso())) return false;
   if (RG.an) return false; // KC-CLUB-RUNDGANG: keine Einweisungs-Karten während des Rundgangs
@@ -2275,6 +2282,7 @@ const RG_SPAETER = "kc_club_rg_spaeter";
 const rgErledigt = () => !!INIT?.einstellungen?.rundgang?.erledigt;
 function rgHinweisZeigen() {
   const b = $("rgHinweis"); if (!b) return;
+  if (!meldungAn("a_hilfe")) { b.innerHTML = ""; return; } // 4.17.0 KC-CLUB-MELDUNGEN
   let spaeter = ""; try { spaeter = localStorage.getItem(RG_SPAETER) || ""; } catch {}
   const zeigen = !!(INIT && ICH && !RG.an && !rgErledigt() && spaeter !== heuteIso());
   if (!zeigen) { b.innerHTML = ""; return; }
@@ -2344,6 +2352,7 @@ async function filmMerken(id, wie) {
   try { await einstSpeichern("filme", neu); } catch (e) { console.warn("filme", e); } // Regel 11: bei Fehler fragt die App beim nächsten Start einfach noch einmal
 }
 async function filmHinweisPruefen() {
+  if (!meldungAn("a_hilfe")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const f = filmeFuerMich().find((x) => !filmErledigt(x.id)); if (!f) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #filmSchicht") || aktuelleAnsicht !== "start") { FILM_START.offen = true; if (++FILM_START.versuche < 20) setTimeout(filmHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
   FILM_START.offen = false;
@@ -2444,6 +2453,7 @@ function startNachrichtenLage() {
 async function startHinweisPruefen() {
   const h = INIT?.einstellungen?.start_hinweis; if (!h || h.erledigt || !["ungelesen", "danke"].includes(h.art) || !ICH) return;
   if (h.art === "danke") return dankeHinweis(h);
+  if (!meldungAn("a_ungelesen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { SH_START.offen = true; if (++SH_START.versuche < 20) setTimeout(startHinweisPruefen, 3000); return; } // erst wenn nichts anderes offen ist
   SH_START.offen = false;
   const n = Number(INIT?.ungelesen) || 0, erledigt = () => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; }).catch((e) => console.warn("start_hinweis", e));
@@ -2491,6 +2501,7 @@ async function gbvMerken(datum, pid, wert) {
   try { await einstSpeichern("geb_vorschlag", neu); if (INIT) INIT.einstellungen = { ...(INIT.einstellungen || {}), geb_vorschlag: neu }; } catch (e) { console.warn("geb_vorschlag", e); }
 }
 async function gbVorschlagPruefen() {
+  if (!meldungAn("a_einladungen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!ICH?.admin || GBV.lauf || GBV.gefragt) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { GBV.offen = true; if (++GBV.versuche < 100) setTimeout(gbVorschlagPruefen, 3000); return; }
   GBV.offen = false; GBV.lauf = true;
@@ -2519,6 +2530,7 @@ async function gbVorschlagPruefen() {
   } catch (e) { console.warn("Geburtstags-Vorschlag", e); } finally { GBV.lauf = false; }
 }
 async function dankeHinweis(h) {
+  if (!meldungAn("a_rueckfragen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { SH_START.offen = true; if (++SH_START.versuche < 100) setTimeout(() => dankeHinweis(h), 3000); return; } // bis 5 Min. warten (Tipp des Tages o. Ä. zuerst)
   SH_START.offen = false;
   const erledigt = (wie) => einstSpeichern("start_hinweis", { art: h.art, erledigt: new Date().toISOString() }).then(() => { INIT.einstellungen.start_hinweis = { ...h, erledigt: new Date().toISOString() }; spur("start_danke_" + wie); }).catch((e) => console.warn("start_hinweis", e));
@@ -2616,6 +2628,10 @@ function tippSpeichern(neu) {
   INIT.einstellungen = { ...(INIT.einstellungen || {}), tipps: w };
   api("einstellung_setzen", { schluessel: "tipps", wert: w }).catch(einstNurLokal); // KC-CLUB-RC-PRUEFUNG (20.10.2026)
 }
+// ---------- 4.17.0 KC-CLUB-MELDUNGEN (Wunsch Hansi 06.12.2026: „zu viele Meldungen … keine Hilfe anbieten, keine Hinweise. Nur die Gruß-Nachricht und
+// Adventskalender“): Tabelle des Admins (🛠️ → 🔕 Meldungen ankreuzen). INIT.meldungen = null → Tabelle wirkt nicht (wie bisher), sonst { a_tipps: false, … }.
+// Gilt auch für den Admin (er sieht, was die Mitglieder sehen). Eigene Rückmeldungen auf Tippen („✅ Gespeichert“) sind keine Meldungen und bleiben.
+const meldungAn = (id) => { const m = INIT?.meldungen; return !m || typeof m !== "object" || m[id] !== false; };
 // ---------- KC-CLUB-RUHE (2.24.13, Wunsch Hansi „Mitglieder nicht überhäufen – nur Notwendiges, moderat“) ----------
 // Je Öffnen höchstens EIN Info-Fenster (Was-ist-neu, Pinnwand-Zettel, Tipp, Spiele-Einladung) – was zuerst kommt, gewinnt (Was-ist-neu
 // kommt als Erstes). Fenster, die eine Antwort brauchen (Notfall, Schulung, Terminanfrage, Twinkey), bleiben wie bisher.
@@ -2625,6 +2641,7 @@ const ruheInfo = () => { if (ICH?.admin) return true; if (RUHE_INFO) return fals
 const RUHE_WOCHE_MS = 7 * 86400000;
 const ruheSeit = (iso) => !iso || Date.now() - new Date(iso).getTime() >= RUHE_WOCHE_MS;
 function tippDesTages() {
+  if (!meldungAn("a_tipps")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   const st = tippStand();
   if (!st.an || !INIT || document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start") return false;
   if (einwOffen("start")) return false; // KC-CLUB-EINWEISUNG: erst die Startseite erklären, Tipps danach
@@ -3216,6 +3233,7 @@ const UST_STUFEN = [
 ];
 const ustKey = () => "kc_club_unterstuetzung_" + (ICH?.person_id || "");
 function ustPruefen() {
+  if (!meldungAn("a_hilfe")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (UST.gefragt || !ICH || INIT?.einstellungen?.unterstuetzung || lsLesen(ustKey())) return;
   UST.gefragt = true; setTimeout(() => ustWennFrei(0), 8000);
 }
@@ -8057,6 +8075,7 @@ const SPE_GEZEIGT = "kc_club_spiel_einl_gezeigt"; // KC-CLUB-RUHE (2.24.13): wan
 const SPE_TAG = "kc_club_spiel_einl_tag", SPE_SPAETER = "kc_club_spiel_einl_spaeter", SPE_SPAETER_MS = 2 * 3600000;
 const spEinlAn = () => INIT?.einstellungen?.spiel_einladung?.an !== false;
 function spEinladung(versuch = 0) {
+  if (!meldungAn("a_einladungen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!ICH || !INIT || !spEinlAn() || document.body.classList.contains("im-notbetrieb")) return;
   try { if (localStorage.getItem(SPE_TAG) === heuteIso() || Date.now() < Number(localStorage.getItem(SPE_SPAETER) || 0)) return; } catch { return; }
   try { if (!ICH.admin && !ruheSeit(localStorage.getItem(SPE_GEZEIGT))) return; } catch {} // KC-CLUB-RUHE: höchstens einmal je Woche
@@ -8775,6 +8794,7 @@ function einrichtenSchritteRoh(g, S) {
 }
 // einmal je Gerät von selbst: Handy/Tablet nutzt die App noch im Browser → Assistent öffnen (danach nur noch über „Heute wichtig“/⚙️)
 function einrichtenEinmal() {
+  if (!meldungAn("a_hilfe")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   const g = einrichtenGeraet();
   if (START_ART !== "browser" || schonInstalliert || g.pc || lsLesen("kc_club_einrichten_gezeigt") || document.querySelector(FENSTER_OFFEN)) return false;
   lsSetzen("kc_club_einrichten_gezeigt", "1"); einrichtenAssistent(); return true;
@@ -13058,6 +13078,7 @@ function gartenKurz() {
   return g.pflanzen?.length ? `${g.pflanzen.length} Pflanze${g.pflanzen.length === 1 ? "" : "n"} · ${g.tage} Tage dabei` : `${g.tage} Tage dabei`;
 }
 function gartenTagPruefen() {
+  if (!meldungAn("a_einladungen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!ICH || (zugang() !== "mitglied" && zugang() !== "aushilfe") || !zugangKachel("garten") || !frei("garten")) return; // 3.56.0: auch Aushilfen
   // KC-CLUB-GARTEN-ERNTE: heute schon gezählt → ohne Abfrage nur prüfen, ob ein Kraut reif geworden ist (nur wenn Pflanzen da sind)
   if (gartenSpeicher()?.tag === heuteIso()) { if (gartenSpeicher()?.g?.pflanzen?.length) gartenReif().catch(() => {}); return; }
@@ -15078,6 +15099,7 @@ function adZustand(id) {
     case "wartung": return gemessen(!r ? null : r.wartung?.an ? ["gelb", "AN – Mitglieder sehen Blau"] : ["gruen", "aus"]);
     case "freigaben": { const f = INIT?.freigaben || {}, n = Object.values(f).filter((x) => x !== "alle").length; return ["keine", n ? `${n} nur für dich (Test)` : "alles freigegeben"]; } // KC-CLUB-FREIGABE (2.23.86)
     case "inkognito": return ["keine", inkognitoAn() ? "🕶️ AN" : "aus"];
+    case "meldungen": return ["keine", INIT?.meldungen ? "🔕 Tabelle AN – nur Angehaktes meldet sich" : "Tabelle aus – alles wie bisher"]; // 4.17.0 KC-CLUB-MELDUNGEN
     case "nutzung": return ["keine", r ? `${m.heute} heute · ${m.online} online` : "Nutzung der App"];
     case "fehler": return ["keine", "Startprobleme der Mitglieder"];
     case "notfall": return ["keine", "Fahrplan · Diagnose · Daten zurückholen"];
@@ -15095,7 +15117,7 @@ const AD_KACHELN = [
   ["neon", "🪞", "Neon-Spiegel", "ueb"], ["backup", "🛟", "Backups", "ueb"], ["b2", "💾", "B2-Backup", "ueb"], ["not", "🚑", "Notbetrieb", "ueb"],
   ["comm", "📨", "Communicator", "dienst"], ["mail", "✉️", "Mail · Brevo", "dienst"], ["push", "🔔", "Push", "dienst"], ["kasse", "🧾", "Kasse · Gateway", "dienst"],
   ["programme", "💻", "KC-Programme", "dienst"], ["rt", "⚡", "Direkte Leitung", "ueb"], ["versionen", "📱", "Versionen", "app"], ["fehler", "🩺", "Fehler", "app"], ["nutzung", "👥", "Nutzung", "app"],
-  ["zugang", "🔑", "Zugänge", "app"], ["wartung", "🛠️", "Wartung", "app"], ["stumm", "📵", "Ohne Benachrichtigungen", "app"], ["strom", "🔋", "Stromverbrauch", "app"], ["installiert", "📲", "Installiert?", "app"], ["freigaben", "🚦", "Freigaben", "app"], ["inkognito", "🕶️", "Inkognito", "app"], ["stadt", "🏙️", "Stadt-Termine", "app"], ["anbieter", "📰", "Anbieter", "app"], // 2.842.0 KC-CLUB-ANBIETER-NEUES
+  ["zugang", "🔑", "Zugänge", "app"], ["wartung", "🛠️", "Wartung", "app"], ["stumm", "📵", "Ohne Benachrichtigungen", "app"], ["meldungen", "🔕", "Meldungen ankreuzen", "app"], ["strom", "🔋", "Stromverbrauch", "app"], ["installiert", "📲", "Installiert?", "app"], ["freigaben", "🚦", "Freigaben", "app"], ["inkognito", "🕶️", "Inkognito", "app"], ["stadt", "🏙️", "Stadt-Termine", "app"], ["anbieter", "📰", "Anbieter", "app"], // 2.842.0 KC-CLUB-ANBIETER-NEUES
   ...Object.entries(AD_DIENSTE).map(([k, d]) => ["l-" + k, d.sym, d.t, "link"]),
 ];
 KACHELN.admin = AD_KACHELN.map(([id, sym, t, gr]) => ({ id: "ad-" + id, sym, t, nur: () => !!ICH?.admin, aktion: `adBlatt('${id}')`,
@@ -15395,6 +15417,7 @@ function pinFragen(titel) {
 function pinAnzeige() { const p = lsLiegenPin(), el = $("pinStand"); if (el) el.textContent = p ? `eingerichtet seit ${tagKurz(String(p.seit).slice(0, 10))}` : "nicht eingerichtet"; if ($("pinKnopf")) $("pinKnopf").textContent = p ? "Ändern / entfernen" : "Einrichten"; }
 // 2.726.0 KC-CLUB-NEUES-GERAET: „Warst du das?“ – nur auf einem ANDEREN Gerät als dem neuen (sonst könnte ein Fremder selbst „Ja“ sagen)
 async function neuesGeraetFragen() {
+  if (!meldungAn("a_sicherheit")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const f0 = INIT?.neuesGeraet; if (!f0?.k || f0.k === INIT?.meinGeraet) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #lsSperre") || aktuelleAnsicht !== "start") return setTimeout(neuesGeraetFragen, 4000);
   const wahl = await new Promise((fertig) => { let f; const zu = (w) => { f?.remove(); fertig(w); };
@@ -16029,6 +16052,13 @@ function adBlatt(id) {
         <b style="font-size:.95rem">Zurzeit ohne Benachrichtigungen</b><div id="adOhneKomm"><p class="hinweis" style="margin:0">Wird geladen …</p></div>`;
       setTimeout(kommAusLaden, 0);
       break;
+    case "meldungen": // 4.17.0 KC-CLUB-MELDUNGEN
+      html = `${kopf("🔕", "Meldungen ankreuzen")}
+        <p class="hinweis" style="margin:0">Hier legst du für <b>alle</b> fest, was sich von selbst meldet: Push und E-Mail vom Club-Server und die Fenster, die die App beim Öffnen zeigt.
+        Was nicht angehakt ist, kommt nicht – die Inhalte (Chats, Termine, Pinnwand …) bleiben in der App sichtbar. Die eigenen Einstellungen der Mitglieder gelten zusätzlich weiter.</p>
+        <div id="adMeldungen"><p class="hinweis" style="margin:0">Wird geladen …</p></div>`;
+      setTimeout(mdLaden, 0);
+      break;
     case "freigaben":
       html = `${kopf("🚦", "Freigaben")}<p class="hinweis" style="margin:0">Neue Funktionen erst <b>🔒 nur für dich</b> testen – wenn alles passt, mit einem Tipp <b>✅ für alle</b> freigeben. Mitglieder sehen nicht Freigegebenes gar nicht.</p>
         <div id="adFreigaben"><p class="hinweis" style="margin:0">Wird geladen …</p></div>`;
@@ -16196,6 +16226,46 @@ async function kommAusSetzen(pid, aus, knopf) {
     : `${name} wieder benachrichtigen?\n\nDann gelten wieder die eigenen Einstellungen von ${name} für Push und E-Mail.`, { ja: aus ? "📵 Herausnehmen" : "🔔 Wieder benachrichtigen" }))) return;
   await einmal(knopf, async () => {
     try { await api("komm_aus_setzen", { id: pid, aus }, { warten: true }); melde(aus ? `📵 ${name}: keine Push, keine E-Mail mehr` : `🔔 ${name} wird wieder benachrichtigt`); $("kaBlatt")?.remove(); kommAusLaden(); }
+    catch (e) { meldeFehler(e); }
+  });
+}
+// ---------- 4.17.0 KC-CLUB-MELDUNGEN: Tabelle „Welche Meldungen sind an?“ (Admin → 🔕). Registry und Zuordnung im Club-Server (meldungen.js) ----------
+const MLD = { daten: null, an: false, wahl: {}, geaendert: false };
+async function mdLaden() {
+  if (!$("adMeldungen")) return;
+  try {
+    const d = await api("meldungen_laden"); if (!$("adMeldungen")) return;
+    MLD.daten = d; MLD.an = !!d.an; MLD.wahl = JSON.parse(JSON.stringify(d.zeilen || {})); MLD.geaendert = false; mdZeichnen();
+  } catch (e) { if ($("adMeldungen")) $("adMeldungen").innerHTML = `<p class="hinweis" style="margin:0">⚠️ Tabelle nicht geladen: ${esc(fehlerText(e))} – es gilt der bisherige Stand.</p>`; }
+}
+function mdHaken(id, weg, an) { return `<input type="checkbox" aria-label="${esc(weg)}" ${an ? "checked" : ""} onchange="mdSetzen('${esc(id)}','${esc(weg)}',this.checked)" style="width:24px;height:24px">`; }
+function mdZeichnen() {
+  const el = $("adMeldungen"), d = MLD.daten; if (!el || !d) return;
+  const zeile = (z) => `<td><b>${z.sym} ${esc(z.t)}</b>${z.u ? `<br><small class="hinweis">${esc(z.u)}</small>` : ""}${z.emp ? `<br><small style="color:var(--gruen,#1a7f37)">${esc(z.emp)}</small>` : ""}</td>`;
+  const versand = d.katalog.filter((z) => z.art === "versand"), app = d.katalog.filter((z) => z.art === "app");
+  const n = (d.ausgeschaltet && Object.values(d.ausgeschaltet).reduce((a, b) => a + b, 0)) || 0;
+  el.innerHTML = `${d.lesbar === false ? '<p class="hinweis" style="margin:0">⚠️ Gespeicherter Stand gerade nicht lesbar – angezeigt wird der letzte bekannte bzw. der Vorschlag.</p>' : ""}
+    <label class="ps-zeile" style="gap:10px;cursor:pointer"><input type="checkbox" id="mdAn" ${MLD.an ? "checked" : ""} onchange="MLD.an=this.checked;MLD.geaendert=true;mdZeichnen()" style="width:28px;height:28px">
+      <span><b>${MLD.an ? "🔕 Tabelle ist AN – nur Angehaktes meldet sich" : "🔔 Tabelle ist AUS – alles wie bisher"}</b><br><small class="hinweis">Haken setzen und speichern = die Tabelle gilt für alle.</small></span></label>
+    <b style="font-size:.95rem">📱 Push und ✉️ E-Mail</b>
+    <table class="todotab md-tab"><tr><td></td><td style="text-align:center"><b>📱</b><br><small>Push</small></td><td style="text-align:center"><b>✉️</b><br><small>Mail</small></td></tr>
+      ${versand.map((z) => `<tr>${zeile(z)}<td style="text-align:center">${mdHaken(z.id, "push", MLD.wahl[z.id]?.push)}</td><td style="text-align:center">${mdHaken(z.id, "mail", MLD.wahl[z.id]?.mail)}</td></tr>`).join("")}</table>
+    <b style="font-size:.95rem">🪟 Fenster und Hinweise in der App</b>
+    <table class="todotab md-tab"><tr><td></td><td style="text-align:center"><b>🪟</b><br><small>zeigen</small></td></tr>
+      ${app.map((z) => `<tr>${zeile(z)}<td style="text-align:center">${mdHaken(z.id, "an", MLD.wahl[z.id]?.an)}</td></tr>`).join("")}</table>
+    <p class="hinweis" style="margin:0">Rückmeldungen auf eigenes Tippen („✅ Gespeichert“, Fehler) bleiben immer. Gilt auch für dich – so siehst du, was die Mitglieder sehen.
+      ${d.geaendert_am ? `Zuletzt gespeichert ${esc(wann(d.geaendert_am))}${d.geaendert_von ? " von " + esc(vfName(d.geaendert_von)) : ""}.` : "Noch nie gespeichert."}
+      ${MLD.an && n ? ` Seit ${esc(wann(d.ausgeschaltetSeit))} nicht gesendet: ${n} (nur gezählt, ohne Inhalt).` : ""}</p>
+    <div class="knoepfe"><button class="knopf haupt" onclick="mdSpeichern(this)">💾 Speichern</button><button class="knopf" onclick="mdVorschlag()">↩️ Vorschlag einsetzen</button></div>
+    ${MLD.geaendert ? '<p class="hinweis" style="margin:0">✏️ Noch nicht gespeichert.</p>' : ""}`;
+}
+function mdSetzen(id, weg, an) { MLD.wahl[id] = { ...(MLD.wahl[id] || {}), [weg]: !!an }; MLD.geaendert = true; const h = $("adMeldungen")?.querySelector(".knoepfe + .hinweis"); if (!h) mdZeichnen(); }
+function mdVorschlag() { for (const z of MLD.daten?.katalog || []) MLD.wahl[z.id] = { ...z.standard }; MLD.geaendert = true; mdZeichnen(); melde("↩️ Vorschlag eingesetzt – noch speichern"); }
+async function mdSpeichern(knopf) {
+  const ein = MLD.an && !MLD.daten?.an;
+  if (ein && !(await frage("Tabelle jetzt für alle einschalten?\n\nAb sofort meldet sich nur noch, was angehakt ist – bei allen Mitgliedern und bei dir. Ausschalten geht jederzeit hier.", { ja: "🔕 Einschalten" }))) return;
+  await einmal(knopf, async () => {
+    try { await api("meldungen_speichern", { an: MLD.an, wahl: MLD.wahl }, { warten: true }); melde(MLD.an ? "🔕 Gespeichert – nur Angehaktes meldet sich (Server spätestens nach 1 Min., App beim nächsten Öffnen)" : "🔔 Gespeichert – Tabelle ist aus, alles wie bisher"); if (INIT) INIT.meldungen = MLD.an ? Object.fromEntries((MLD.daten?.katalog || []).filter((z) => z.art === "app").map((z) => [z.id, MLD.wahl[z.id]?.an === true])) : null; mdLaden(); }
     catch (e) { meldeFehler(e); }
   });
 }
@@ -17475,6 +17545,7 @@ async function notfallProbe() {
 async function notfallKopieren() { try { await navigator.clipboard.writeText(notfallTeilText($("notfallBlatt")?.dataset.text || "")); melde("📋 Kopiert"); } catch { melde("Kopieren ging nicht.", true); } }
 // beim Öffnen der App: ungelesene Notfall-Meldung (48 Std.) groß in Rot – jede Meldung nur einmal
 function alarmPruefen() {
+  if (!meldungAn("a_notfall")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const a = INIT?.alarm; if (!a?.id) return;
   let gesehen = ""; try { gesehen = localStorage.getItem("kc_club_alarm_gesehen") || ""; } catch {}
   if (gesehen === a.id || document.getElementById("alarmBlatt")) return;
@@ -18063,6 +18134,7 @@ function ilStadt() {
     auf: `window.open(${JSON.stringify(url)}, '_blank', 'noopener')` }; // auf läuft über new Function (kein HTML-Attribut) – JSON genügt
 }
 function ilMeldungen() {
+  const nurAdvent = !meldungAn("a_infoleiste"); // 4.17.0 KC-CLUB-MELDUNGEN: aus → nur der Adventskalender läuft durch
   const L = [], add = (m) => L.push(m), t = INIT?.naechstesTreffen, kz = INIT?.kz || {}, leitung = !!(ICH?.vorstand || ICH?.admin);
   const anz = (n, ein, mehr) => `${n} ${n === 1 ? ein : mehr}`;
   // 🔴 bitte erledigen (fertig = Text der grünen Bestätigung, wenn es erledigt ist)
@@ -18168,6 +18240,7 @@ function ilMeldungen() {
   let folge = [...rot, ...rest];
   if (rot.length && rest.length > 2) { folge = [...rot]; rest.forEach((m, i) => { folge.push(m); if (i % 2 === 1) folge.push(rot[(i >> 1) % rot.length]); }); }
   IL.alle = [tf, ...sichtbar.filter((m) => m.id !== tf.id)]; // KC-CLUB-LAUFBAND-LISTE: die Rollliste zeigt alle (nach Wichtigkeit), nicht nur die 7 im Laufband
+  if (nurAdvent) { IL.alle = IL.alle.filter((m) => String(m.id).startsWith("advent:")); return folge.filter((m) => String(m.id).startsWith("advent:")); } // 4.17.0 KC-CLUB-MELDUNGEN
   return tf.stufe === "rot" ? folge : [tf, ...folge]; // das Treffen steht immer vorn; ist die Antwort offen, kommt es als rote Meldung zwischendurch wieder
 }
 function ilThemaNeu(id) { zeige("vorschlaege"); VS_ZIEL = id; setTimeout(() => { if (aktuelleAnsicht === "vorschlaege") vorschlagForm("thema"); }, 500); } // 2.463.0: Formular mit der Sitzung vorgewählt
@@ -19397,6 +19470,7 @@ function adventSonntag(d = new Date()) { const n = agAdvent(d); return n && d.ge
 // 3.64.0 KC-CLUB-ADVENTSWOCHE (Hansi 29.11.: „nur wer heute öffnet, aber sonst wir wünschen eine schöne 1. Adventswoche“): am Sonntag der Advents-Gruß,
 // wer in der Woche danach (Mo–Sa, bis Heiligabend) zum ersten Mal öffnet, bekommt einmal „schöne 1. Adventswoche“. Ein Gruß je Adventswoche und Gerät.
 function adventGrussPruefen() {
+  if (!meldungAn("a_advent")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const n = agAdvent(), sonntag = n && adventSonntag() === n; if (!n || !ICH) return;
   const tag = `${new Date().getFullYear()}-${n}`;
   try { if (localStorage.getItem("kc_club_advent_gruss") === tag) return; } catch { return; }
@@ -19422,6 +19496,7 @@ const AK_FENSTER = { versuche: 0 };
 const akVerpasst = () => { const h = akHeute(), offen = akOffen(); return h ? AK_REIHE.filter((n) => n < h && !offen.includes(n)).sort((a, b) => a - b) : []; };
 const akNachholText = (l) => !l.length ? "" : l.length === 1 ? `<b>Türchen ${l[0]}</b> hast du noch nicht geöffnet – das darfst du nachholen! 🎁` : `<b>Türchen ${l.slice(0, -1).join(", ")} und ${l[l.length - 1]}</b> hast du noch nicht geöffnet – die darfst du nachholen! 🎁`;
 function akFensterPruefen() {
+  if (!meldungAn("a_advent")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const h = akHeute(); if (!h || !ICH || !akSichtbar() || !akAn() || (akOffen().includes(h) && !akVerpasst().length)) return;
   const tag = `${akBerlin(akJetzt()).j}-12-${h}`;
   try { if (localStorage.getItem("kc_club_advent_fenster") === tag) return; } catch { return; }
@@ -22864,6 +22939,7 @@ const DS_NACHLADEN = { lief: false };
 // ---------- KC-CLUB-IST-RUECKFRAGE: Karte „Wie lief dein Dienst?“ (Blatt im Teil „istzeit“). Laden kurz nach dem Start und beim Zurückkommen (höchstens alle 10 Min.) ----------
 let IRL = null, IR_ZULETZT = 0;
 async function irLaden() {
+  if (!meldungAn("a_rueckfragen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!INIT || !frei("ist_rueckfrage") || zugang() === "gast") return;
   IR_ZULETZT = Date.now();
   try { const r = await api("ist_offen", {}, { still: true }); IRL = r?.aktiv ? r : null; } catch { return; }
@@ -27022,6 +27098,7 @@ const EXP = { weg: new Set(), akt: null };
 const SN = { weg: new Set(), daten: null, an: { art: "alle", aemter: new Set(), personen: new Set(), gruppe: "" } };
 const snOffen = () => (INIT?.einstellungen?.startnachricht?.liste || []).filter((x) => x && !x.gelesen_am && !SN.weg.has(x.id) && !(Date.parse(x.spaeter_bis || "") > Date.now())); // 2.600.0: „später“ = bis dahin nicht zeigen
 function snPruefen() {
+  if (!meldungAn("a_gruss")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const l = snOffen();
   if (!l.length || document.hidden || $("snBlatt") || $("expressBlatt") || $("alarmBlatt") || RUF) return;
   const x = l[0], vn = String(x.vonName || "").split(" ")[0] || "der Clubleitung", tag = x.am ? gpWann(x.am).replace(" um ", ", ") : "";
@@ -27149,6 +27226,7 @@ async function snFreigabe(an) {
   try { await api("startnachricht_freigabe", { aemter: an }); SN.daten.aemterFrei = an; snZeigen(); melde(an ? "Clubsprecher und Kassenwart dürfen jetzt Startnachrichten schicken" : "Nur noch der Admin schickt Startnachrichten"); } catch (e) { meldeFehler(e); }
 }
 function expressPruefen() {
+  if (!meldungAn("a_notfall")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const l = (INIT?.express || []).filter((x) => !EXP.weg.has(x.id));
   if (!l.length || document.hidden || $("expressBlatt") || $("alarmBlatt") || RUF) return;
   const x = l[0];
@@ -30195,6 +30273,7 @@ const AST_TEXT = { erledigt: "Was ist dabei herausgekommen? (freiwillig – wer 
 function astFragenJetzt() { return ICH?.protokolle !== false && !document.body.classList.contains("rg-ohne-admin") && (AST.fragen || Date.now() - AST.zuletzt > 6 * 3600000); }
 function astNachInit(d) {
   AST.fragen = false; AST.zuletzt = Date.now(); AST.dran = Array.isArray(d?.aufgabenDran) ? d.aufgabenDran : [];
+  if (!meldungAn("a_rueckfragen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (AST.dran.length && !AST.offen) setTimeout(() => astPruefen(0), 9500);
 }
 // „21.11.“ – Datum (JJJJ-MM-TT) bzw. Zeitpunkt (deutsche Zeit)
@@ -33033,6 +33112,7 @@ async function aeErbitten(pid, vn) {
 }
 const AE_BITTE = { versuche: 0 };
 async function aeBittePruefen() {
+  if (!meldungAn("a_rueckfragen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const w = INIT?.einstellungen?.aenderung_bitte, arten = (w?.arten || []).filter((id) => AE_BITTE_ARTEN.some(([a]) => a === id));
   if (!ICH || !arten.length) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, .dlg-blatt, #rgSchicht")) { if (++AE_BITTE.versuche < 20) setTimeout(aeBittePruefen, 4000); return; } // erst wenn nichts anderes offen ist
@@ -36992,6 +37072,7 @@ async function pushEinschalten() {
 //     (höchstens einmal am Tag; ist sie im Handy gesperrt, steht dort, wo man sie wieder erlaubt).
 const PUSH_PRUEF = { lief: false };
 async function pushPruefen() {
+  if (!meldungAn("a_push")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!KEY || !ICH || !pushMoeglich() || pushWeg() || !INIT?.vapidPublicKey) return;
   const reg = await navigator.serviceWorker.ready; let sub = null; try { sub = await reg.pushManager.getSubscription(); } catch {}
   const r = await api("push_pruefen", { endpoint: sub?.endpoint || "", ua: navigator.userAgent });
@@ -37243,6 +37324,7 @@ function updateFenster() {
 // Nach einem Update (auch automatisch): einmal zeigen, was seit der zuletzt benutzten Version neu ist
 async function nachUpdatePruefen(begruesst) {
   let alt = null; try { alt = localStorage.getItem("kc_club_version_gesehen"); localStorage.setItem("kc_club_version_gesehen", APP_VERSION); } catch {}
+  if (!meldungAn("a_neu")) return; // 4.17.0 KC-CLUB-MELDUNGEN (Version gilt trotzdem als gesehen)
   if (!alt || begruesst || !versionNeuer(APP_VERSION, alt)) return; // erste Nutzung oder nichts Neues
   if (!ICH?.admin) return; // KC-CLUB-RUHE (2.24.13): Mitglieder bekommen kein „Neu in dieser Version“-Fenster mehr
   try { const v = VERSION_INFO || await (await fetch("version.json?x=" + Date.now(), { cache: "no-store", signal: zeitSignal(15000) })).json(); VERSION_INFO = VERSION_INFO || v;
@@ -37970,6 +38052,7 @@ const EGH = { gezeigt: false, versuche: 0, t: 0 };
 // Bescheid bekommen, nicht erst nach Neustart“): Signal der direkten Leitung (art „eingang“) oder Push bei offener App → nach 1,5 s (gebündelt) das Fenster
 function eingangNeu() { EGH.gezeigt = false; clearTimeout(EGH.t); EGH.t = setTimeout(() => { try { navigator.vibrate?.([120, 80, 120]); } catch {} eingangHinweisPruefen(true); }, 1500); }
 async function eingangHinweisPruefen(neu = false) {
+  if (!meldungAn("a_rueckfragen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!ICH || (!neu && !(INIT?.eingangskorb > 0)) || (EGH.gezeigt && !neu)) return;
   if (document.querySelector(neu ? ".dlg, #rgSchicht, #filmSchicht, #egBlatt, #dwFenster" : FENSTER_OFFEN + ", .dlg, #rgSchicht, #filmSchicht, #egBlatt") || aktuelleAnsicht === "dokansicht") { if (eingabeRuhe() || ++EGH.versuche < 30) setTimeout(() => eingangHinweisPruefen(neu), 3000); /* 2.789.0: während der Dienstwünsche zählt das Warten nicht */ return; } // neu: auch über offenen Fenstern (z. B. Clubabend Live)
   EGH.gezeigt = true; EGH.versuche = 0;

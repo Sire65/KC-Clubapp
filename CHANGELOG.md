@@ -1,5 +1,33 @@
 # Änderungen
 
+## 4.17.0 – 2026-12-06 – 🔕 Meldungen ankreuzen: eine Tabelle für alle Push, E-Mails und Start-Fenster (KC-CLUB-MELDUNGEN) · App + Server + Termine · keine DB-Migration
+
+Wunsch Hansi 06.12.2026: „Ich stehe massiv in der Kritik, weil in der Club-App zu viele Meldungen angezeigt werden, zu viele Push, zu viele E-Mails usw.
+Schalte alles aus, was geht, keine Hilfe anbieten, keine Hinweise. Nur die Gruß-Nachricht und Adventskalender melden, sonst nix.“ –
+„Bau alles mit einer Liste oder Tabelle, wo ich ankreuzen kann, welche Meldungen eingeschaltet werden sollen.“
+Konzept: KICC `docs/KONZEPT-CLUB-APP-STILL.md`.
+
+- **Admin → 🛠️ → 🔕 Meldungen ankreuzen:** oben ein Hauptschalter („Tabelle AN – nur Angehaktes meldet sich“ / „AUS – alles wie bisher“),
+  darunter **26 Zeilen Push/E-Mail** (Spalten 📱 Push und ✉️ E-Mail) und **14 Zeilen Fenster in der App** (Spalte 🪟). „↩️ Vorschlag einsetzen“, „💾 Speichern“.
+- **Vorschlag** = Wunsch Hansi: 📣 Gruß-Nachricht (Startnachricht) und 🕯️ Adventskalender an; dazu, was sonst nicht funktioniert oder der Sicherheit dient
+  (🚨 Notfall, 📞 Anruf/Anklopfen, 🔑 Anmelde-Link/Code/neues Gerät, 🛠️ Technik nur an den Admin, ⏰ selbst gestellte Erinnerungen, 💬 persönliche Nachricht nur als Push,
+  🏎️ Express). Alles andere aus: Gruppen-Chats, Sammel-E-Mail, Erinnerungen, Termine, Dienste, Aufgaben, Protokolle, Pinnwand, Tipp des Tages, Hilfe-Angebote,
+  „Neu in Version“, Rückfragen beim Öffnen, Info-Leiste (läuft dann nur noch mit dem Adventskalender).
+- **Nach dem Einspielen ist die Tabelle AUS** – nichts ändert sich, bis Hansi sie einschaltet.
+- **Server:** Registry `supabase/functions/kc-club/meldungen.js` (jede Versand-Kennung → eine Zeile; Unbekanntes → „❔ Alles andere“, aus). Prüfung an der
+  einen Stelle, durch die jeder Push und jede Mail geht (`routerSendenRoh`, vor der Sammel-E-Mail). „Nur Push“ nimmt die vorhandene Regel `club_pinnwand_push`
+  (nur Push, Vorlage kc_club_v1), „nur E-Mail“ die `_mail`-Regel der Familie; Kopien (CC/BCC) fallen ohne ✉️ weg. Nachsenden durch den Admin bleibt ausdrücklich.
+  Wahl in `kc_club_konfig` „meldungen“ (keine Migration), 60 s im Speicher; nicht lesbar → letzter Stand, sonst wie bisher (in der Tabelle „⚠️ nicht lesbar“).
+  Nicht Gesendetes wird je Zeile nur gezählt (ohne Inhalt, ohne Empfänger – Regel 19).
+- **Chat:** Versand sagt jetzt `kcGruppe` – so trennt die Tabelle persönliche Nachrichten (auch @Erwähnung) von Gruppen-Nachrichten.
+- **Termine (`kc-termine`):** gleiche Tabelle, Zeilen „📅 Treffen und Termine“ bzw. „🛠️ Admin“ (an, sobald Push oder E-Mail angehakt ist).
+- **App:** `meldungAn(id)` am Anfang jedes Start-Fensters (Gruß, Advent, Begrüßung, Notfall/Express, „Warst du das?“, Ungelesen, Tipp des Tages, Rundgang/Filme/Einweisung/
+  Unterstützung/Einrichtung/Ansicht/Feedback, Neu in Version, Pinnwand, Rückfragen, Push wieder einschalten, Spiel/Garten/Geburtstag, Info-Leiste).
+  Gilt auch für den Admin. Rückmeldungen auf eigenes Tippen bleiben.
+
+**Tests:** neu `tests/meldungen.test.mjs` – jede Versand-Kennung im Server hat eine Zeile (neue Kennung ohne Zeile → rot), keine Zeile nennt eine Kennung, die es nicht gibt,
+Entscheidung je Weg (an/aus/nur Push/nur Mail/Kopien/Sammel-E-Mail), Vorschläge = Wunsch Hansi, Vorschläge in kc-termine gleich, jede Fenster-Zeile hat ihre Sperre in der App.
+
 ## 4.16.0 – 2026-12-05 – 🗓️ Dienstplan drucken: jeder Tag passt aufs Blatt (PC, Android, iPhone) · nur einen Tag drucken · App
 
 ### 🗓️ Dienstplan-Blätter: gemessen statt gestreckt (KC-CLUB-DP-BLATT-GEMESSEN)
