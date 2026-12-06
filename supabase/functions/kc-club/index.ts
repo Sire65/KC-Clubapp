@@ -48,6 +48,7 @@ import { dkNeu, dkVorbehalt, dkErlaubt, dkSpielen, dkStichAbschliessen, dkErgebn
 import { dpRechnen, DP_REGEL, wunschZeile } from "./dp-rechnen.js";
 import { dpSollZeilen, dpSollKanonisch } from "./dp-rechnen.js"; // KC-DP-SOLL-UEBERGABE
 import { DPG, dpgHeute, dpgMorgenText, dpgAenderungen, dpgAenderungText, dpgVorabendText } from "./dp-gruss.js"; // 3.25.0 KC-CLUB-DP-GRUSS
+import { MELDUNG_SCHLUESSEL, meldungStand, meldungEntscheid, meldungWahlSaeubern, meldungAppStand, meldungKatalog } from "./meldungen.js"; // 4.17.0 KC-CLUB-MELDUNGEN
 import { anfahrt } from "./anfahrt.js"; // 2.721.0 KC-CLUB-ANFAHRT: km Wohnort → Markt aus der PLZ (ohne fremde Dienste) // 2.665.0 KC-CLUB-DP-NEU-RECHNEN: Dienstplan-Entwurf (gleiche Rechnung wie das Planungswerkzeug)
 import { KT_FRAGEN } from "./kt-fragen.js"; // KC-CLUB-KUECHENTERROR (2.14.0): Fragen = wörtliche Kopie aus lib/kuechenterror/fragen.js
 
@@ -197,7 +198,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.14.0";
+const SERVER_VERSION = "4.17.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -958,6 +959,22 @@ async function kommunikationAus(): Promise<Set<string>> {
   KA_STAND = { t: Date.now(), ids: new Set((data ?? []).map((x: any) => String(x.person_id))) };
   return KA_STAND.ids;
 }
+// ---------- 4.17.0 KC-CLUB-MELDUNGEN (Wunsch Hansi 06.12.2026: „zu viele Meldungen, zu viele Push, zu viele E-Mails“ – „Tabelle, wo ich ankreuzen kann,
+// welche Meldungen eingeschaltet werden sollen“) ----------
+// Registry meldungen.js (Zeilen + Zuordnung jeder Kennung), Wahl in kc_club_konfig „meldungen“ { an, wahl }. 60 s im Speicher wie kommunikationAus().
+// Nicht lesbar: letzter bekannter Stand; gab es noch keinen, gilt „Tabelle wirkt nicht“ (wie vor 4.17.0) und es wird protokolliert – sonst würde ein
+// kurzer Datenbank-Schluckauf vor dem ersten Einschalten Notfall/Anrufe/Links verschlucken. In der Tabelle steht dann „⚠️ nicht lesbar“ (Regel 11).
+let MD_STAND: { t: number; stand: ReturnType<typeof meldungStand>; geaendert_am: string | null; geaendert_von: string | null } | null = null;
+const MD_GEZAEHLT: Record<string, number> = {}; // je Zeile: nicht gesendete Empfänger seit dem Start dieses Servers (nur Zahlen, Regel 19)
+let MD_GEZAEHLT_SEIT = new Date().toISOString();
+async function meldungenLesen(): Promise<{ stand: ReturnType<typeof meldungStand>; geaendert_am: string | null; geaendert_von: string | null; lesbar: boolean }> {
+  if (MD_STAND && Date.now() - MD_STAND.t < 60000) return { ...MD_STAND, lesbar: true };
+  const { data, error } = await db.from("kc_club_konfig").select("wert,geaendert_am,geaendert_von").eq("schluessel", MELDUNG_SCHLUESSEL).maybeSingle();
+  if (error) { console.error("meldungen", error.message); return MD_STAND ? { ...MD_STAND, lesbar: false } : { stand: meldungStand(null), geaendert_am: null, geaendert_von: null, lesbar: false }; }
+  MD_STAND = { t: Date.now(), stand: meldungStand(data?.wert), geaendert_am: data?.geaendert_am ?? null, geaendert_von: data?.geaendert_von ?? null };
+  return { ...MD_STAND, lesbar: true };
+}
+const meldungenStand = async () => (await meldungenLesen()).stand;
 // 2.646.0 KC-CLUB-MAIL-ANHANG: welche Anlagen einer Nachricht direkt an die E-Mail dürfen (ohne verschlüsselte, in den Grenzen des Versanddienstes)
 const MAIL_ANL_DATEI = 10 * 1024 * 1024, MAIL_ANL_SUMME = 15 * 1024 * 1024;
 async function mailAnlagen(ids: string[]): Promise<{ id: string; name: string }[]> {
@@ -975,6 +992,14 @@ async function routerSendenRoh(eventKey: string, personIds: string[], vars: Reco
     personIds = personIds.filter((id) => !stumm.has(id));
     if (kopie) kopie = { cc: kopie.cc?.filter((id) => !stumm.has(id)), bcc: kopie.bcc?.filter((id) => !stumm.has(id)) };
     if (!personIds.length && !kopie?.cc?.length && !kopie?.bcc?.length) return { gesendet: 0, fehler: 0 };
+  }
+  // 4.17.0 KC-CLUB-MELDUNGEN: Tabelle des Admins – nicht angehakt → nicht senden (nur gezählt); nur Push → Regel ohne E-Mail, Kopien (E-Mail) fallen weg.
+  // Ausnahme wie bei der Stumm-Sperre: der Admin schickt ausdrücklich EINE Nachricht nach (opt.trotzStumm).
+  if (!opt.trotzStumm) {
+    const md = meldungEntscheid(await meldungenStand(), eventKey, korrelation, vars);
+    if (!md.senden) { MD_GEZAEHLT[md.zeile] = (MD_GEZAEHLT[md.zeile] || 0) + personIds.length; return { gesendet: 0, fehler: 0, ausgeschaltet: personIds.length }; }
+    eventKey = md.eventKey;
+    if (!md.mail) kopie = undefined;
   }
   // 3.30.0 KC-CLUB-SAMMELMAIL: Chat-Benachrichtigungen an Mitglieder mit „Sammel-E-Mail“ – die E-Mail wird gesammelt (kc_club_sammelmail) und zum
   // nächsten Termin als EINE Mail verschickt; Push geht wie immer sofort. Nie gesammelt: ❗ wichtig, 🚨 Notfall, Express, Nachsenden durch den Admin.
@@ -12469,6 +12494,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // 2.362.0 KC-CLUB-EXPRESS: ungelesene Express-Sendungen an mich (7 Tage) → App zeigt das Express-Fenster (Öffnen / Später / Nein)
         const pExpress = expressOffen(ich, zahlen).catch((e) => { console.error("express", String(e)); return []; });
         const pKlDarf = klDarf(ich).catch(() => false); // 4.8.0 KC-CLUB-KASSEN-LIVE: Admin immer; Clubleitung/Kassenwart nur, wenn einzeln freigeschaltet
+        const pMeld = meldungenStand().catch(() => null); // 4.17.0 KC-CLUB-MELDUNGEN: welche Fenster die App von selbst zeigen darf
         const pSnDarf = snDarf(ich).catch(() => false); // 2.482.0 KC-CLUB-STARTNACHRICHT: Admin sofort; Clubsprecher/Kassenwart nur, wenn freigeschaltet
         const { data: grNeu, error: grFehler } = neuIds.length ? await db.from("kc_club_gruppen").select("thread_id").in("thread_id", neuIds) : { data: [] as any[], error: null };
         const grSet = new Set((grNeu ?? []).map((g: any) => g.thread_id));
@@ -12521,7 +12547,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -17894,7 +17920,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           titel: notfall ? `🚨 NOTFALL${probe ? "-PROBE" : ""} – ${ich.vorname}` : express ? `🏎️ EXPRESS – ${grp ? `${grp.symbol} ${grp.name}: ` : ""}${ich.vorname}` : wMarke + (grp ? `${grp.symbol} ${grp.name}: ${ich.vorname}` : `💬 ${ich.name}${sammelTitel((tn ?? []).length)}`), kurz: notfall ? txt(text.replace(NOTFALL_RE, ""), 140) : slHinweis ? slHinweis : wichtig ? txt(ohneFarbe(text), 140) || "Wichtige Nachricht im Köcheclub" : nachrichtKurz(ich.vorname, { grp, andere: tnIds.size - 1, betreff: th?.subject, nurAnlage: !text && anlagen.length > 0, umfrage: !!umfrage, kontakt: !!kontaktPid }),
           betreff: `${wMarke}Köcheclub Werne – ${wichtig ? "wichtige" : "neue"} Nachricht von ${ich.name}${th?.subject ? ": " + th.subject : ""}`,
           text: `Hallo,\n\n${ich.name} hat dir im Köcheclub geschrieben${th?.subject ? ` („${th.subject}“)` : ""}:\n\n${slHinweis || ohneFarbe(text)}${mailAnl.length ? `\n\n📎 Im Anhang: ${mailAnl.map((x) => x.name).join(", ")}` : anlagen.length ? `\n\n📎 ${anlagen.length} Anlage(n) – in der App ansehen.` : ""}\n\nAntworten in der Köcheclub-App: ${APP_URL}#nachricht=${threadId}\n\nViele Grüße\nKöcheclub Werne`,
-          url: `${APP_URL}#nachricht=${threadId}`, ...(mailAnl.length ? { attachmentIds: mailAnl.map((x) => x.id) } : {}), ...(notfall ? { wichtigkeit: "notfall" } : wichtig || express ? { wichtigkeit: "hoch" } : {}), ...(express ? { eilig: true } : {}), // 2.384.0 KC-CLUB-EXPRESS-SOFORT
+          url: `${APP_URL}#nachricht=${threadId}`, ...(mailAnl.length ? { attachmentIds: mailAnl.map((x) => x.id) } : {}), ...(notfall ? { wichtigkeit: "notfall" } : wichtig || express ? { wichtigkeit: "hoch" } : {}), ...(express ? { eilig: true } : {}), kcGruppe: !!grp, // 2.384.0 KC-CLUB-EXPRESS-SOFORT · 4.17.0 KC-CLUB-MELDUNGEN: Gruppe oder persönlich
         };
         // 2.403.0 KC-CLUB-EXPRESS-PRIO1: Express (ohne Notfall) je Empfänger parallel mit Priorität 1 – sonst wie bisher
         const versand = express && !notfall ? await expressSenden(ziel.filter((x: string) => x !== ich.person_id), nachrichtVars, `club-nachricht:${m.id}`)
@@ -19968,6 +19994,23 @@ Köcheclub-App`,
 
       // KC-CLUB-STADT-TERMINE (2.22.6): Liste aus den Kalendern der Stadt Werne, Übernehmen, Einstellungen – nur Admin
       // ----- 2.482.0 KC-CLUB-STARTNACHRICHT -----
+      // 4.17.0 KC-CLUB-MELDUNGEN: Tabelle „Welche Meldungen sind an?“ (Admin → 🔕)
+      case "meldungen_laden": {
+        nurAdmin(ich);
+        const m = await meldungenLesen();
+        return json({ an: m.stand.an, zeilen: m.stand.zeilen, katalog: meldungKatalog(), lesbar: m.lesbar, geaendert_am: m.geaendert_am, geaendert_von: m.geaendert_von,
+          ausgeschaltet: { ...MD_GEZAEHLT }, ausgeschaltetSeit: MD_GEZAEHLT_SEIT });
+      }
+      case "meldungen_speichern": {
+        nurAdmin(ich);
+        if (typeof p.an !== "boolean") throw new Fehler("Bitte Ein oder Aus wählen.", 400);
+        const wert = { an: p.an, wahl: meldungWahlSaeubern(p.wahl) };
+        const { error } = await db.from("kc_club_konfig").upsert({ schluessel: MELDUNG_SCHLUESSEL, wert, geaendert_von: ich.person_id, geaendert_am: jetzt() }, { onConflict: "schluessel" });
+        if (error) throw new Fehler("Konnte nicht gespeichert werden – es gilt der bisherige Stand.", 500);
+        MD_STAND = null; for (const k of Object.keys(MD_GEZAEHLT)) delete MD_GEZAEHLT[k]; MD_GEZAEHLT_SEIT = jetzt();
+        await protokoll(ich.person_id, "meldungen_gespeichert", { an: wert.an, zeilen: Object.keys(wert.wahl).length });
+        return json({ ok: true, ...meldungStand(wert) });
+      }
       case "startnachricht_senden": {
         await snNurWennDarf(ich);
         const text = txt(p.text, 2000); if (!text) throw new Fehler("Bitte einen Text schreiben.");
