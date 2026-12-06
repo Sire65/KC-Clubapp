@@ -1,5 +1,16 @@
 # Änderungen
 
+## 4.18.0 – 2026-12-06 – 🧑‍🍳 Dienstgruß als eigene Zeile in „Meldungen ankreuzen“ (KC-CLUB-MELDUNGEN-DIENSTGRUSS) · Server · keine DB-Migration
+
+Hansi 06.12.2026 nach dem Einschalten der Tabelle: „Ja, Dienstgruß als eigene Zeile bauen und einspielen“ – der Dienstgruß steckte in „🗓️ Dienstplan und Dienste“
+zusammen mit Planänderung, Dienst-Tausch, Dienstwünschen, Vertretung und Stempel; die Zeile war aus, also kam auch kein Dienstgruß.
+- Neue Zeile **🧑‍🍳 Dienstgruß** (Vorabend-Hinweis `club-dienst`, Morgengruß aus dem Sollplan `club-dp-gruss`, Kochjacke + Wetter `club-dienst-gruss`).
+  Vorschlag **📱 Push an, ✉️ E-Mail aus** – gilt sofort, weil die Zeile neu ist (noch kein Haken gespeichert). Wer kein Push hat, bekommt ihn damit nicht.
+- „🗓️ Dienstplan und Dienste“ ohne diese drei, sonst unverändert (aus).
+- Die App braucht keine Änderung (Tabelle kommt vom Server); Version trotzdem gemeinsam erhöht (Versionsvertrag).
+
+**Tests:** `tests/meldungen.test.mjs` erweitert (Zuordnung der drei Kennungen, Vorschlag).
+
 ## 4.17.0 – 2026-12-06 – 🔕 Meldungen ankreuzen: eine Tabelle für alle Push, E-Mails und Start-Fenster (KC-CLUB-MELDUNGEN) · App + Server + Termine · keine DB-Migration
 
 Wunsch Hansi 06.12.2026: „Ich stehe massiv in der Kritik, weil in der Club-App zu viele Meldungen angezeigt werden, zu viele Push, zu viele E-Mails usw.
