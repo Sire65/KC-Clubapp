@@ -32,7 +32,7 @@ const ke = server.slice(server.indexOf("function klEreignis("), server.indexOf("
 assert.ok(!/items|geraet|userAgent/.test(ke), "keine Artikelliste, kein Gerät");
 
 // gleiche Zählregel in Server und App
-const zServer = server.slice(server.indexOf("function klZaehlen("), server.indexOf("async function nurWennFrei")).replace(/: Record<string, any>|: \{ art: string; kasse: string \| null; betrag: number \| null; sorte: string \| null; zeit: string \| null \}/g, "");
+const zServer = server.slice(server.indexOf("function klZaehlen("), server.indexOf("async function nurWennFrei")).replace(/: Record<string, any>|: \{ art: string; kasse: string \| null; betrag: number \| null; sorte: string \| null; typ\?: string \| null; zeit: string \| null \}/g, "");
 const zApp = teil.slice(teil.indexOf("function klZaehlen("), teil.indexOf("// Auffällig ="));
 const norm = (x) => x.replace(/\s+/g, " ").trim();
 assert.equal(norm(zServer), norm(zApp), "klZaehlen gleich in Server und App");
@@ -53,8 +53,8 @@ klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: 12.5, sorte: "verkauf", z
 klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -7, sorte: "storno", zeit: "2026-12-04T16:12:00+00:00" });
 klZaehlen(s, { art: "sale", kasse: "KASSE-01", betrag: -4, sorte: "pfand", zeit: "2026-12-04T16:11:00+00:00" });
 klZaehlen(s, { art: "connection_lost", kasse: "KASSE-02", betrag: null, sorte: null, zeit: null });
-assert.deepEqual(s, { "KASSE-01": { umsatz: 5.5, verkaeufe: 1, storno: 1, pfand: 1, pfandSumme: -4, weg: 0, wegZuletzt: null, letzte: "2026-12-04T16:12:00+00:00" },
-  "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 1, wegZuletzt: null, letzte: null } }, "Pfand getrennt, nicht im Umsatz, letzte Buchung");
+assert.deepEqual(s, { "KASSE-01": { umsatz: 5.5, verkaeufe: 1, storno: 1, pfand: 1, pfandSumme: -4, helfer: 0, helferSumme: 0, personal: 0, personalSumme: 0, weg: 0, wegZuletzt: null, letzte: "2026-12-04T16:12:00+00:00" },
+  "KASSE-02": { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, helfer: 0, helferSumme: 0, personal: 0, personalSumme: 0, weg: 1, wegZuletzt: null, letzte: null } }, "Pfand getrennt, nicht im Umsatz, letzte Buchung");
 assert.ok(!klAuffaellig({ art: "sale", sorte: "pfand" }), "Pfandrückgabe ist nicht auffällig");
 assert.ok(klAuffaellig({ art: "sale", sorte: "storno" }) && klAuffaellig({ art: "sale", sorte: "reklamation" }) && klAuffaellig({ art: "connection_lost" }) && klAuffaellig({ art: "abschluss_status", status: "noch_nicht_gemacht" })
   && klAuffaellig({ art: "etwas_neues" }) && klAuffaellig({ art: "sale", meldung: "x" }) && !klAuffaellig({ art: "sale", sorte: "verkauf" }), "Auffälligkeiten");
@@ -126,8 +126,8 @@ klZaehlen(sm, { art: "sale", kasse: "KASSE-02", betrag: 0.1, sorte: "verkauf", z
 klZaehlen(sm, { art: "connection_lost", kasse: "Kasse 1", betrag: null, sorte: null, zeit: null });
 const alle = T.klSummenSicht(sm, ""), k2 = T.klSummenSicht(sm, "KASSE-02");
 assert.deepEqual(alle.kassen, ["KASSE-01", "KASSE-02"], "alle Kassen mit Buchungen (Gerät ohne Buchung nicht)");
-assert.deepEqual(alle.ges, { u: 32.6, v: 3, s: 0, p: 1, ps: -4 }, "Gesamt über alle Kassen, Pfand getrennt");
-assert.deepEqual(k2.kassen, ["KASSE-02"]); assert.deepEqual(k2.ges, { u: 22.6, v: 2, s: 0, p: 0, ps: 0 }, "Beträge nur der gewählten Kasse");
+assert.deepEqual(alle.ges, { u: 32.6, v: 3, s: 0, p: 1, ps: -4, h: 0, hs: 0, pe: 0, pes: 0 }, "Gesamt über alle Kassen, Pfand getrennt");
+assert.deepEqual(k2.kassen, ["KASSE-02"]); assert.deepEqual(k2.ges, { u: 22.6, v: 2, s: 0, p: 0, ps: 0, h: 0, hs: 0, pe: 0, pes: 0 }, "Beträge nur der gewählten Kasse");
 assert.deepEqual(T.klSummenSicht(sm, "KASSE-09").kassen, [], "Kasse ohne Buchung im Zeitraum → keine Kachel");
 const zr7 = { von: "2026-11-29", bis: "2026-12-05" };
 assert.ok(T.klImZeitraum(zr7, { zeit: "2026-11-28T23:30:00Z" }), "Zeit nach deutscher Uhr (23:30 UTC = 00:30 Berlin am 29.)");
@@ -141,7 +141,7 @@ assert.ok(/for \(const e of r\.ereignisse \|\| \[\]\) if \(klImZeitraum\(KL\.zr,
 assert.ok(/KL\.zr = r\.zeitraum \|\| \{ schluessel: "heute"/.test(teil), "Anzeige folgt dem, was der Server geliefert hat (Regel 11)");
 assert.ok(/klAmpel\(d, nurHeute \? KL\.summe : \{\}, alter, nurHeute \? KL\.liste : \[\]\)/.test(teil), "„Verbindung weg heute“ und Standby nur aus heutigen Daten (4.14.0)");
 assert.ok(/d\.summe_voll === false/.test(teil), "unvollständige Summen sichtbar markiert");
-assert.ok(/<select data-klzeit/.test(teil) && /<select data-klkasse/.test(teil) && /class="kl-filter"/.test(teil), "eine schmale Filterzeile: Zeitraum + Kasse");
+assert.ok(/<select data-klzeit/.test(teil) && /<select data-klkasse/.test(teil) && /class="kl-filter"/.test(teil), "eine schmale Filterzeile: Zeitraum + Kasse (+ 4.19.0 Bediener, Zahlweg)");
 
 // Einbindung: Teil, Kachel im Register Admin, Register für Freigeschaltete, Takt nur sichtbar
 assert.ok(/kassenlive: \{ einstieg: \["klStart"\]/.test(app) && /kassenlive: "/.test(sw), "Teil eingetragen");
@@ -235,3 +235,68 @@ console.log("kassen-live: ok");
   assert.ok(/api\("kassen_statistik"/.test(teil) && /data-klreiter/.test(teil), "Reiter und Abruf eingebunden");
   console.log("kassen-statistik: ok");
 }
+
+// ---------- 4.19.0 KC-CLUB-KASSEN-ARTFILTER (Wunsch Hansi 06.12.2026): Art-Chips, Bediener, Zahlweg, Helfer/Personal-Summen, Auffällig mit Unterarten
+{
+  const A = new Function("esc", teil.slice(0, teil.indexOf("function klZeileHtml")) + "; return { klArtGruppe, klAuffGruende, klArtFilter, klListenSumme, klZaehlen, klSummenSicht, klAuffaellig, KL_AUFF_GRENZEN };")(esc);
+  // 1. Art jeder Meldung an einer Stelle; Unbekanntes nie Verkauf
+  const g = (e) => A.klArtGruppe(e);
+  assert.equal(g({ art: "sale", sorte: "verkauf" }), "verkauf");
+  assert.equal(g({ art: "sale", sorte: "pfand", methode: "cash-button-payout" }), "pfand");
+  assert.equal(g({ art: "sale", sorte: "verkauf", typ: "helfer" }), "helfer"); assert.equal(g({ art: "sale", sorte: "verkauf", methode: "internal-helfer" }), "helfer");
+  assert.equal(g({ art: "sale", sorte: "verkauf", typ: "personal" }), "personal"); assert.equal(g({ art: "sale", sorte: "verkauf", methode: "internal-personal" }), "personal");
+  assert.equal(g({ art: "sale", sorte: "storno" }), "storno"); assert.equal(g({ art: "sale", sorte: "reklamation" }), "storno"); assert.equal(g({ art: "sale", storno: true }), "storno");
+  assert.equal(g({ art: "staff" }), "staff");
+  for (const a of ["connection_lost", "connection_regained", "screen_off", "screen_on", "kasse_start", "abschluss_status", "sold_out_changed"]) assert.equal(g({ art: a }), "technik", a);
+  assert.equal(g({ art: "etwas_neues" }), "unbekannt", "unbekannte Art nie Verkauf (Regel 11)");
+  // 2./3. Filter: Verkauf ohne Helfer/Personal/Pfand/Storno; ODER zwischen Chips, UND mit Bediener/Zahlweg
+  const t0 = Date.parse("2026-12-06T15:00:00Z"), um = (min) => new Date(t0 + min * 60000).toISOString();
+  const L = [
+    { art: "sale", kasse: "KASSE-01", bediener: "Team", sorte: "verkauf", betrag: 13, methode: "cash-button-direct", zeit: um(0) },
+    { art: "sale", kasse: "KASSE-02", bediener: "Maus", sorte: "verkauf", typ: "helfer", betrag: 4.5, methode: "internal-helfer", zeit: um(1) },
+    { art: "sale", kasse: "KASSE-02", bediener: "Maus", sorte: "pfand", betrag: -4, methode: "cash-button-payout", zeit: um(2) },
+    { art: "sale", kasse: "KASSE-01", bediener: "Team", sorte: "verkauf", typ: "personal", betrag: 3, methode: "internal-personal", zeit: um(3) },
+    { art: "sale", kasse: "KASSE-01", bediener: "Team", sorte: "storno", betrag: -7, zeit: um(4) },
+    { art: "staff", kasse: "KASSE-01", bediener: "Team", zeit: um(5) },
+  ];
+  const leer = new Map(), F = (x) => ({ arten: new Set(), auffArt: "", bediener: "", zahlweg: "", ...x });
+  assert.equal(A.klArtFilter(L, F({}), leer).length, 6, "ohne Filter alles");
+  assert.deepEqual(A.klArtFilter(L, F({ arten: new Set(["verkauf"]) }), leer).map((e) => e.betrag), [13], "Verkauf nur echte Verkäufe");
+  assert.deepEqual(A.klArtFilter(L, F({ arten: new Set(["helfer", "personal"]) }), leer).map((e) => e.betrag), [4.5, 3], "ODER zwischen Chips");
+  assert.deepEqual(A.klArtFilter(L, F({ arten: new Set(["helfer", "personal", "pfand"]), bediener: "Maus" }), leer).map((e) => e.betrag), [4.5, -4], "UND mit Bediener");
+  assert.deepEqual(A.klArtFilter(L, F({ zahlweg: "bar ausgezahlt" }), leer).map((e) => e.betrag), [-4], "Zahlweg nach lesbarem Namen");
+  assert.deepEqual(A.klListenSumme(A.klArtFilter(L, F({ bediener: "Team" }), leer)), { n: 3, b: 9 }, "Summe der gezeigten Buchungen (ohne Kommen/Gehen)");
+  // 4. Helfer/Personal eigene Summe; Umsatz und Verkäufe wie bisher
+  const sm = {}; for (const e of L) A.klZaehlen(sm, e);
+  assert.deepEqual([sm["KASSE-01"].umsatz, sm["KASSE-01"].verkaeufe, sm["KASSE-01"].personal, sm["KASSE-01"].personalSumme, sm["KASSE-01"].helfer], [9, 2, 1, 3, 0]);
+  assert.deepEqual([sm["KASSE-02"].umsatz, sm["KASSE-02"].verkaeufe, sm["KASSE-02"].helfer, sm["KASSE-02"].helferSumme, sm["KASSE-02"].pfandSumme], [4.5, 1, 1, 4.5, -4]);
+  const ges = A.klSummenSicht(sm, "").ges; assert.deepEqual([ges.u, ges.v, ges.h, ges.hs, ges.pe, ges.pes], [13.5, 3, 1, 4.5, 1, 3], "Gesamt mit Helfer- und Personalsumme");
+  const alt = { "KASSE-01": { umsatz: 5, verkaeufe: 1, storno: 0, pfand: 0, pfandSumme: 0, weg: 0, wegZuletzt: null, letzte: null } }; // Server noch ohne Helferfelder
+  A.klZaehlen(alt, { art: "sale", kasse: "KASSE-01", sorte: "verkauf", typ: "helfer", betrag: 2, zeit: um(9) });
+  assert.deepEqual([alt["KASSE-01"].helfer, alt["KASSE-01"].helferSumme], [1, 2], "ältere Summen ohne Helferfelder rechnen weiter");
+  assert.deepEqual(A.klSummenSicht(alt, "").ges.pe, 0);
+  // 6. Auffällig: bisherige Regeln unverändert, neue Unterarten an den Schwellen
+  const gr = (liste) => A.klAuffGruende(liste);
+  for (const e of [{ art: "sale", sorte: "storno" }, { art: "connection_lost" }, { art: "abschluss_status", status: "noch_nicht_gemacht" }, { art: "sale", meldung: "x", sorte: "verkauf" }, { art: "etwas_neues" }, { art: "sale", sorte: "verkauf" }, { art: "sale", sorte: "pfand" }])
+    assert.equal(gr([e]).has(e), A.klAuffaellig(e), "bisherige Regel gleich: " + JSON.stringify(e));
+  const b1 = { art: "sale", sorte: "verkauf", betrag: 99.99, zeit: um(0) }, b2 = { art: "sale", sorte: "verkauf", betrag: 100, zeit: um(0) }, b3 = { art: "sale", sorte: "pfand", betrag: -120, zeit: um(0) };
+  const gb = gr([b1, b2, b3]); assert.ok(!gb.has(b1) && gb.get(b2).includes("betrag") && gb.get(b3).includes("betrag"), "Betrag ab 100 € (auch Auszahlung)");
+  const pf = (k, min) => ({ art: "sale", kasse: k, sorte: "pfand", betrag: -2, zeit: um(min) });
+  const vier = [0, 2, 4, 6].map((m) => pf("KASSE-02", m)); assert.equal(gr(vier).size, 0, "4 Pfand in 10 Min. nicht auffällig");
+  const fuenf = [...vier, pf("KASSE-02", 10)]; assert.equal([...gr(fuenf).values()].filter((l) => l.includes("pfandviel")).length, 5, "5 Pfand in 10 Min. auffällig");
+  const verteilt = [0, 11, 22, 33, 44].map((m) => pf("KASSE-02", m)); assert.equal(gr(verteilt).size, 0, "verteilt über den Tag nicht auffällig");
+  const zweiKassen = [0, 1, 2].map((m) => pf("KASSE-01", m)).concat([3, 4].map((m) => pf("KASSE-02", m))); assert.equal(gr(zweiKassen).size, 0, "Häufung je Kasse");
+  const it = (b, min, typ = "helfer") => ({ art: "sale", kasse: "KASSE-01", bediener: b, sorte: "verkauf", typ, betrag: 4, zeit: um(min) });
+  assert.equal(gr([it("Maus", 0), it("Maus", 10)]).size, 0); assert.equal(gr([it("Maus", 0), it("Maus", 10, "personal"), it("Maus", 30)]).size, 3, "3 Helfer/Personal in 30 Min. je Bediener");
+  assert.equal(gr([it("Maus", 0), it("Team", 10), it("Maus", 31)]).size, 0, "anderer Bediener oder später als 30 Min. nicht");
+  const auffF = A.klArtFilter(fuenf.concat([b2]), F({ arten: new Set(["auff"]), auffArt: "betrag" }), gr(fuenf.concat([b2])));
+  assert.deepEqual(auffF, [b2], "Unterart filtert nur ihren Grund");
+  // Anzeige: Chips wischbar in einer Zeile, Kasse/Bediener antippen, Zurücksetzen, Summenhinweis ehrlich
+  assert.ok(/\.kl-chips\{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap/.test(teil), "Chips in einer wischbaren Zeile");
+  assert.ok(/data-klsetkasse/.test(teil) && /data-klsetbed/.test(teil) && /data-klreset/.test(teil) && /data-klauff/.test(teil), "Antippen, Zurücksetzen, Unterarten eingebunden");
+  assert.ok(/aus den geladenen, neuesten Meldungen/.test(teil), "Summe der Liste ist als Auszug markiert, wenn nicht alles geladen ist");
+  assert.ok(/KL\.arten = new Set\(\); KL\.auffArt = ""; KL\.bediener = ""; KL\.zahlweg = "";/.test(teil), "beim Öffnen alles zurückgesetzt");
+  // Server: Summen bekommen den Typ mit (für Helfer/Personal)
+  assert.ok(/typ: z\.art === "sale" \? txt\(z\.typ, 20\) \|\| null : null, zeit: z\.zeitpunkt/.test(server), "Server zählt Helfer/Personal");
+}
+console.log("kassen-artfilter: ok");

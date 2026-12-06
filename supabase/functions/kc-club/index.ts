@@ -198,7 +198,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.18.0";
+const SERVER_VERSION = "4.19.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7300,13 +7300,15 @@ function klEreignis(e: any) {
     ...(meldung ? { meldung: txt(typeof meldung === "string" ? meldung : JSON.stringify(meldung), 200) } : {}) };
 }
 // Tagessummen je Kasse – dieselbe Regel rechnet die App für neue Ereignisse weiter (teile/kassenlive.js klZaehlen)
-function klZaehlen(summe: Record<string, any>, e: { art: string; kasse: string | null; betrag: number | null; sorte: string | null; zeit: string | null }) {
+function klZaehlen(summe: Record<string, any>, e: { art: string; kasse: string | null; betrag: number | null; sorte: string | null; typ?: string | null; zeit: string | null }) {
   const k = e.kasse || "?";
-  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 0, wegZuletzt: null, letzte: null };
+  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, helfer: 0, helferSumme: 0, personal: 0, personalSumme: 0, weg: 0, wegZuletzt: null, letzte: null };
   const s = summe[k];
   if (e.art === "sale") {
     if (e.sorte === "pfand") { s.pfand++; s.pfandSumme = Math.round((s.pfandSumme + (e.betrag ?? 0)) * 100) / 100; }
     else { s.umsatz = Math.round((s.umsatz + (e.betrag ?? 0)) * 100) / 100; if (e.sorte === "storno" || e.sorte === "reklamation") s.storno++; else s.verkaeufe++; }
+    // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Helfer und Personal zusätzlich mit eigener Summe (bleiben in Umsatz und Verkäufen wie bisher)
+    if (e.sorte === "verkauf" && (e.typ === "helfer" || e.typ === "personal")) { const w = e.typ; s[w] = (s[w] || 0) + 1; s[w + "Summe"] = Math.round(((s[w + "Summe"] || 0) + (e.betrag ?? 0)) * 100) / 100; }
     if (e.zeit && (!s.letzte || String(e.zeit) > String(s.letzte))) s.letzte = e.zeit;
   } else if (e.art === "connection_lost") { s.weg++; if (e.zeit && (!s.wegZuletzt || String(e.zeit) > String(s.wegZuletzt))) s.wegZuletzt = e.zeit; }
   return summe;
@@ -23808,7 +23810,7 @@ Köcheclub-App`,
           if (error) throw new Fehler("Tagessummen gerade nicht abrufbar.", 503);
           for (const z of data ?? []) {
             const betrag = typeof z.due === "number" && Number.isFinite(z.due) ? z.due : null;
-            klZaehlen(summe, { art: z.art, kasse: txt(z.kasse || z.reg, 40) || null, betrag, sorte: z.art === "sale" ? klSorte(z.typ, z.payout, betrag) : null, zeit: z.zeitpunkt || null });
+            klZaehlen(summe, { art: z.art, kasse: txt(z.kasse || z.reg, 40) || null, betrag, sorte: z.art === "sale" ? klSorte(z.typ, z.payout, betrag) : null, typ: z.art === "sale" ? txt(z.typ, 20) || null : null, zeit: z.zeitpunkt || null });
           }
           if ((data ?? []).length < KL.seite) { summeVoll = true; break; }
         }

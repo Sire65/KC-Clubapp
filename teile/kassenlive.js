@@ -3,8 +3,9 @@
 // Quelle: Server „kassen_live“ (Stand-Brücke des Mini-PCs, dieselben Ereignisse wie der Live-Monitor im PC-Manager – nur lesen). Erster Abruf: Tagessummen
 // je Kasse + die letzten Ereignisse; danach nur, was neu dazukam (alle 20 s, solange das Fenster offen und die App sichtbar ist). Veraltete Daten sind
 // sichtbar markiert, unbekannt ist nie grün (Regel 11). Der Admin schaltet unten einzelne Personen aus Clubleitung/Kassenwart frei.
-const KL = { daten: null, liste: [], summe: {}, letzte: 0, tag: "", fehler: "", geholt: 0, uhr: 0, filter: "alle", rechte: null, laedt: false,
-  zeitraum: "heute", zr: null, kasse: "", tagWahl: false }; // 4.13.0 KC-CLUB-KASSEN-FILTER: gewählter Zeitraum (an den Server), Kasse (nur in der App)
+const KL = { daten: null, liste: [], summe: {}, letzte: 0, tag: "", fehler: "", geholt: 0, uhr: 0, rechte: null, laedt: false,
+  zeitraum: "heute", zr: null, kasse: "", tagWahl: false, // 4.13.0 KC-CLUB-KASSEN-FILTER: gewählter Zeitraum (an den Server), Kasse (nur in der App)
+  arten: new Set(), auffArt: "", bediener: "", zahlweg: "" }; // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Art-Chips (leer = alle), Auffällig-Unterart, Bediener, Zahlweg (nur in der App)
 const KL_TAKT_MS = 20000, KL_MAX = 600;
 const KL_ART = { sale: "Verkauf", staff: "Kommen/Gehen", sold_out_changed: "Ausverkauft", connection_lost: "Verbindung verloren", connection_regained: "Verbindung wieder da",
   kasse_start: "Kasse gestartet", abschluss_status: "Abschluss", screen_off: "Bildschirm aus", screen_on: "Bildschirm wieder an" };
@@ -22,11 +23,13 @@ const klKasseName = (k) => { const m = /^KASSE-0*(\d+)$/i.exec(String(k || ""));
 // gleiche Regel wie der Server (klZaehlen in kc-club): Umsatz ohne Pfand, Verkäufe, Storno/Reklamation, Pfandrückgaben, letzte Buchung, Verbindungsabbrüche
 function klZaehlen(summe, e) {
   const k = e.kasse || "?";
-  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, weg: 0, wegZuletzt: null, letzte: null };
+  if (!summe[k]) summe[k] = { umsatz: 0, verkaeufe: 0, storno: 0, pfand: 0, pfandSumme: 0, helfer: 0, helferSumme: 0, personal: 0, personalSumme: 0, weg: 0, wegZuletzt: null, letzte: null };
   const s = summe[k];
   if (e.art === "sale") {
     if (e.sorte === "pfand") { s.pfand++; s.pfandSumme = Math.round((s.pfandSumme + (e.betrag ?? 0)) * 100) / 100; }
     else { s.umsatz = Math.round((s.umsatz + (e.betrag ?? 0)) * 100) / 100; if (e.sorte === "storno" || e.sorte === "reklamation") s.storno++; else s.verkaeufe++; }
+    // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Helfer und Personal zusätzlich mit eigener Summe (bleiben in Umsatz und Verkäufen wie bisher)
+    if (e.sorte === "verkauf" && (e.typ === "helfer" || e.typ === "personal")) { const w = e.typ; s[w] = (s[w] || 0) + 1; s[w + "Summe"] = Math.round(((s[w + "Summe"] || 0) + (e.betrag ?? 0)) * 100) / 100; }
     if (e.zeit && (!s.letzte || String(e.zeit) > String(s.letzte))) s.letzte = e.zeit;
   } else if (e.art === "connection_lost") { s.weg++; if (e.zeit && (!s.wegZuletzt || String(e.zeit) > String(s.wegZuletzt))) s.wegZuletzt = e.zeit; }
   return summe;
@@ -34,6 +37,64 @@ function klZaehlen(summe, e) {
 // Auffällig = sollte man sich ansehen (Storno/Auszahlung, Verbindung weg, Abschluss fehlt, Fehlermeldung, unbekannte Art)
 const klStorno = (e) => e.sorte === "storno" || e.sorte === "reklamation" || (!e.sorte && !!e.storno);
 const klAuffaellig = (e) => !!e.meldung || klStorno(e) || e.art === "connection_lost" || (e.art === "abschluss_status" && e.status === "noch_nicht_gemacht") || !KL_ART[e.art];
+// ---------- 4.19.0 KC-CLUB-KASSEN-ARTFILTER (Wunsch Hansi 06.12.2026 „weitere Filter … Helfer, Personal, Pseudonym, Pfand usw.“ – Helfer und Personal mit
+// eigener Summe, Auffällig mit Unterarten). Konzept: KICC docs/KONZEPT-BUCHUNGSFILTER.md. Die Art einer Meldung wird nur hier bestimmt (klArtGruppe);
+// Liste, Chips und gefilterte Summe nutzen dieselbe Funktion. Unbekanntes zählt nie als Verkauf (Regel 11). Gefiltert wird nur in der App – keine Extra-Abfrage.
+const KL_GRUPPEN = [["verkauf", "🧾 Verkauf"], ["pfand", "♻️ Pfand"], ["helfer", "🤝 Helfer"], ["personal", "🧑‍🍳 Personal"], ["storno", "↩️ Storno"],
+  ["staff", "🕒 Kommen/Gehen"], ["technik", "📡 Technik"], ["unbekannt", "❓ Unbekannt"]];
+const KL_TECHNIK = new Set(["connection_lost", "connection_regained", "screen_off", "screen_on", "kasse_start", "abschluss_status", "sold_out_changed"]);
+function klArtGruppe(e) {
+  if (e?.art === "sale") {
+    if (e.sorte === "pfand") return "pfand";
+    if (klStorno(e)) return "storno";
+    if (e.typ === "helfer" || e.methode === "internal-helfer") return "helfer";
+    if (e.typ === "personal" || e.methode === "internal-personal") return "personal";
+    return "verkauf";
+  }
+  if (e?.art === "staff") return "staff";
+  return KL_TECHNIK.has(e?.art) ? "technik" : "unbekannt";
+}
+// Schwellen für die neuen Auffällig-Unterarten an einer Stelle
+const KL_AUFF_GRENZEN = { betrag: 100, pfandAnzahl: 5, pfandMin: 10, internAnzahl: 3, internMin: 30 };
+const KL_AUFF_ARTEN = [["storno", "↩️ Storno/Reklamation"], ["weg", "🔴 Verbindung weg"], ["abschluss", "📒 Abschluss fehlt"], ["meldung", "💬 Fehlermeldung"],
+  ["unbekannt", "❓ Unbekannte Art"], ["betrag", `💶 Ab ${KL_AUFF_GRENZEN.betrag} €`], ["pfandviel", "♻️ Pfand gehäuft"], ["internviel", "🧑‍🍳 Helfer/Personal gehäuft"]];
+// Gründe je Meldung (Map Meldung → Liste der Unterarten). Häufungen: mindestens n Meldungen derselben Gruppe innerhalb von m Minuten.
+function klAuffGruende(liste) {
+  const g = new Map(), dazu = (e, w) => { const l = g.get(e) || []; if (!l.includes(w)) l.push(w); g.set(e, l); };
+  for (const e of liste) {
+    if (klStorno(e)) dazu(e, "storno");
+    if (e.art === "connection_lost") dazu(e, "weg");
+    if (e.art === "abschluss_status" && e.status === "noch_nicht_gemacht") dazu(e, "abschluss");
+    if (e.meldung) dazu(e, "meldung");
+    if (!KL_ART[e.art]) dazu(e, "unbekannt");
+    if (e.art === "sale" && Math.abs(e.betrag ?? 0) >= KL_AUFF_GRENZEN.betrag) dazu(e, "betrag");
+  }
+  const haeufung = (wahl, schluessel, n, min, grund) => {
+    const gruppen = {};
+    for (const e of liste) if (wahl(e) && Number.isFinite(Date.parse(e.zeit))) { const s = schluessel(e); if (!gruppen[s]) gruppen[s] = []; gruppen[s].push(e); }
+    for (const l of Object.values(gruppen)) {
+      l.sort((a, b) => Date.parse(a.zeit) - Date.parse(b.zeit));
+      for (let i = 0, j = 0; j < l.length; j++) {
+        while (Date.parse(l[j].zeit) - Date.parse(l[i].zeit) > min * 60000) i++;
+        if (j - i + 1 >= n) for (let x = i; x <= j; x++) dazu(l[x], grund);
+      }
+    }
+  };
+  haeufung((e) => klArtGruppe(e) === "pfand", (e) => e.kasse || "?", KL_AUFF_GRENZEN.pfandAnzahl, KL_AUFF_GRENZEN.pfandMin, "pfandviel");
+  haeufung((e) => ["helfer", "personal"].includes(klArtGruppe(e)), (e) => e.bediener || e.kasse || "?", KL_AUFF_GRENZEN.internAnzahl, KL_AUFF_GRENZEN.internMin, "internviel");
+  return g;
+}
+const klZahlweg = (e) => (e?.methode ? KL_ZAHLART[e.methode] || e.methode : "");
+// Art-Chips (ODER untereinander, „auff“ = Auffällig, optional mit Unterart) – zusammen mit Bediener und Zahlweg (UND)
+function klArtFilter(liste, f, gruende) {
+  return liste.filter((e) => (!f.bediener || e.bediener === f.bediener) && (!f.zahlweg || klZahlweg(e) === f.zahlweg)
+    && (!f.arten.size || f.arten.has(klArtGruppe(e)) || (f.arten.has("auff") && (gruende.get(e) || []).some((w) => !f.auffArt || w === f.auffArt))));
+}
+// Summe der gezeigten Buchungen (für Filter, die die Kassen-Summen nicht kennen: Art, Bediener, Zahlweg)
+function klListenSumme(liste) {
+  const r2 = (x) => Math.round(x * 100) / 100;
+  return liste.reduce((a, e) => (e.art === "sale" ? { n: a.n + 1, b: r2(a.b + (e.betrag ?? 0)) } : a), { n: 0, b: 0 });
+}
 // 4.13.0 KC-CLUB-KASSEN-FILTER (Wunsch Hansi 05.12.2026 „nach Datum filtern, nach Kasse filtern. Aber nicht zu viel Platz verschwenden. Die Beträge müssen nach
 // Filter anzeigen“): Zeitraum kommt vom Server (gleiche Regel wie dort: klZeitraum), die Kasse filtert Kacheln, Gesamt, Auffällig und Liste in der App.
 const klTagPlus = (tag, n) => new Date(Date.UTC(+tag.slice(0, 4), +tag.slice(5, 7) - 1, +tag.slice(8, 10) + n)).toISOString().slice(0, 10);
@@ -52,7 +113,8 @@ function klZeitraumText(zr, heute) {
 function klSummenSicht(summe, kasse) {
   const kassen = Object.keys(summe).filter((k) => { const x = summe[k]; return x.verkaeufe + x.storno + (x.pfand || 0) > 0; }).filter((k) => !kasse || k === kasse).sort();
   const r2 = (x) => Math.round(x * 100) / 100;
-  const ges = kassen.reduce((a, k) => ({ u: r2(a.u + summe[k].umsatz), v: a.v + summe[k].verkaeufe, s: a.s + summe[k].storno, p: a.p + (summe[k].pfand || 0), ps: r2(a.ps + (summe[k].pfandSumme || 0)) }), { u: 0, v: 0, s: 0, p: 0, ps: 0 });
+  const ges = kassen.reduce((a, k) => ({ u: r2(a.u + summe[k].umsatz), v: a.v + summe[k].verkaeufe, s: a.s + summe[k].storno, p: a.p + (summe[k].pfand || 0), ps: r2(a.ps + (summe[k].pfandSumme || 0)),
+    h: a.h + (summe[k].helfer || 0), hs: r2(a.hs + (summe[k].helferSumme || 0)), pe: a.pe + (summe[k].personal || 0), pes: r2(a.pes + (summe[k].personalSumme || 0)) }), { u: 0, v: 0, s: 0, p: 0, ps: 0, h: 0, hs: 0, pe: 0, pes: 0 });
   return { kassen, ges };
 }
 function klFilterHtml(heute) {
@@ -64,7 +126,12 @@ function klFilterHtml(heute) {
   const namen = [...new Set([...Object.keys(KL.summe), ...(KL.daten?.kassen || []).map((k) => k.kasse), ...KL.liste.map((e) => e.kasse), KL.kasse].filter(Boolean))]
     .sort((a, b) => klKasseName(a).localeCompare(klKasseName(b), "de", { numeric: true }));
   const kasse = `<select data-klkasse aria-label="Kasse"><option value="">🧾 Alle Kassen</option>${namen.map((k) => `<option value="${esc(k)}"${KL.kasse === k ? " selected" : ""}>${esc(klKasseName(k))}</option>`).join("")}</select>`;
-  return `<div class="kl-filter">${zeit}${kasse}${KL.tagWahl ? `<input type="date" data-kltag max="${esc(heute)}" aria-label="Tag wählen">` : ""}</div>`;
+  // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Bediener (Pseudonym) und Zahlweg – erkannt aus den geladenen Meldungen, keine feste Liste
+  const wahl = (werte, aktuell, attr, alle, label) => { const l = [...new Set([...werte, aktuell].filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+    return l.length ? `<select ${attr} aria-label="${label}"><option value="">${alle}</option>${l.map((v) => `<option value="${esc(v)}"${aktuell === v ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>` : ""; };
+  const bed = wahl(KL.liste.map((e) => e.bediener), KL.bediener, "data-klbed", "👤 Alle Bediener", "Bediener");
+  const zw = wahl(KL.liste.map(klZahlweg), KL.zahlweg, "data-klzw", "💳 Alle Zahlwege", "Zahlweg");
+  return `<div class="kl-filter">${zeit}${kasse}${KL.tagWahl ? `<input type="date" data-kltag max="${esc(heute)}" aria-label="Tag wählen">` : ""}${bed}${zw}</div>`;
 }
 // 4.10.0 KC-CLUB-KASSEN-AKKU (Anlass 04.12.: Kasse 1 ging um 17:43 aus, vermutlich Akku leer): Akkustand je Kasse aus dem Lebenszeichen.
 // Lädt das Tablet nicht: unter 30 % gelb, unter 15 % rot. Unbekannt ist nie grün und steht ausdrücklich da; ein Wert älter als 3 Min. ist als veraltet markiert.
@@ -121,8 +188,11 @@ function klAmpel(d, summe, alterMs = 0, liste = []) {
   if (!namen.length) z.push(["Kassen", "fehlt", "keine Kasse gemeldet"]);
   return veraltet ? z.map(([t, st, u, ...r]) => [t, st === "ok" ? "warn" : st, u + " · ⚠️ Anzeige veraltet", ...r]) : z;
 }
-function klZeileHtml(e, mitTag) { // 4.13.0: mitTag = Zeitraum über mehrere Tage → Datum über der Uhrzeit
-  const k = esc(klKasseName(e.kasse)), wer = e.bediener ? ` · ${esc(e.bediener)}` : "";
+function klZeileHtml(e, mitTag, gruende) { // 4.13.0: mitTag = Zeitraum über mehrere Tage → Datum über der Uhrzeit
+  // 4.19.0: Kasse und Bediener antippen setzt den Filter; neue Auffällig-Unterarten stehen klein darunter
+  const k = e.kasse ? `<span class="kl-tipp" role="button" tabindex="0" data-klsetkasse="${esc(e.kasse)}">${esc(klKasseName(e.kasse))}</span>` : esc(klKasseName(e.kasse));
+  const wer = e.bediener ? ` · <span class="kl-tipp" role="button" tabindex="0" data-klsetbed="${esc(e.bediener)}">${esc(e.bediener)}</span>` : "";
+  const neu = (gruende || []).filter((w) => ["betrag", "pfandviel", "internviel"].includes(w)).map((w) => KL_AUFF_ARTEN.find((x) => x[0] === w)[1]);
   let t;
   if (e.art === "sale") t = `${e.sorte === "pfand" ? "♻️ Pfandrückgabe" : e.sorte === "reklamation" ? "↩️ <b>Reklamation</b>" : klStorno(e) ? "↩️ <b>Storno (Gegenbon)</b>" : e.typ === "personal" ? "🧑‍🍳 Personal" : e.typ === "helfer" ? "🤝 Helfer" : "🧾 Verkauf"} <b>${esc(klEuro(e.betrag))}</b>${e.methode ? ` · ${esc(KL_ZAHLART[e.methode] || e.methode)}` : ""}${e.anzahl ? ` · ${e.anzahl} Pos.` : ""}${e.bon ? ` · Bon ${esc(e.bon)}` : ""}`;
   else if (e.art === "staff") t = `${e.kommen ? "🟢 Kommen" : "⚪ Gehen"}${e.grund ? ` · ${esc(e.grund)}` : ""}`;
@@ -134,7 +204,7 @@ function klZeileHtml(e, mitTag) { // 4.13.0: mitTag = Zeitraum über mehrere Tag
   else if (e.art === "kasse_start") t = `▶️ Kasse gestartet${e.freigabe ? ` (${esc(e.freigabe)})` : ""}`;
   else if (e.art === "abschluss_status") t = e.status === "noch_nicht_gemacht" ? "⚠️ <b>Abschluss noch nicht gemacht</b>" : `📒 Abschluss: ${esc(e.status || "")}`;
   else t = `ℹ️ ${esc(e.art)}`;
-  return `<div class="kl-z${klAuffaellig(e) ? " kl-auff" : ""}"><time>${mitTag ? `${esc(klDatum(klTag(e.zeit)).slice(0, 6))}<br>` : ""}${esc(klUhr(e.zeit))}</time><span><small>${k}${wer}</small><div>${t}</div>${e.meldung ? `<small class="kl-meld">⚠️ ${esc(e.meldung)}</small>` : ""}</span></div>`;
+  return `<div class="kl-z${klAuffaellig(e) || neu.length ? " kl-auff" : ""}"><time>${mitTag ? `${esc(klDatum(klTag(e.zeit)).slice(0, 6))}<br>` : ""}${esc(klUhr(e.zeit))}</time><span><small>${k}${wer}</small><div>${t}</div>${e.meldung ? `<small class="kl-meld">⚠️ ${esc(e.meldung)}</small>` : ""}${neu.length ? `<small class="kl-meld">⚠️ ${esc(neu.join(" · "))}</small>` : ""}</span></div>`;
 }
 function klHtml() {
   const d = KL.daten;
@@ -144,10 +214,18 @@ function klHtml() {
   const alter = Date.now() - KL.geholt, ampel = klAmpel(d, nurHeute ? KL.summe : {}, alter, nurHeute ? KL.liste : []), schlecht = ampel.filter((x) => x[1] === "fehlt").length, gelb = ampel.filter((x) => x[1] === "warn").length, grau = ampel.filter((x) => x[1] === "info").length;
   const { kassen, ges } = klSummenSicht(KL.summe, KL.kasse);
   const liste = KL.liste.filter((e) => klImZeitraum(zr, e) && (!KL.kasse || e.kasse === KL.kasse));
-  const auff = liste.filter(klAuffaellig);
-  const sicht = (KL.filter === "verkauf" ? liste.filter((e) => e.art === "sale") : KL.filter === "auff" ? auff : liste).slice(-150).reverse();
-  const filter = [["alle", "Alle"], ["verkauf", "🧾 Verkäufe"], ["auff", `⚠️ Auffällig (${auff.length})`]]
-    .map(([f, t]) => `<button type="button" class="knopf klein${KL.filter === f ? " haupt" : ""}" aria-pressed="${KL.filter === f}" data-klfilter="${f}">${t}</button>`).join("");
+  // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Bediener/Zahlweg UND Art-Chips (ODER); Zahlen in den Chips folgen Zeitraum, Kasse, Bediener und Zahlweg
+  const gruende = klAuffGruende(liste);
+  const basis = klArtFilter(liste, { ...KL, arten: new Set() }, gruende), auff = basis.filter((e) => gruende.has(e));
+  const gefiltert = klArtFilter(liste, KL, gruende), sicht = gefiltert.slice(-150).reverse();
+  const anz = {}; for (const e of basis) { const g = klArtGruppe(e); anz[g] = (anz[g] || 0) + 1; }
+  const chip = (f, t, an, attr = "data-klfilter") => `<button type="button" class="knopf klein${an ? " haupt" : ""}" aria-pressed="${an}" ${attr}="${f}">${t}</button>`;
+  const filter = chip("alle", "Alle", !KL.arten.size) + KL_GRUPPEN.filter(([g]) => anz[g] || KL.arten.has(g)).map(([g, t]) => chip(g, `${t} ${anz[g] || 0}`, KL.arten.has(g))).join("")
+    + chip("auff", `⚠️ Auffällig (${auff.length})`, KL.arten.has("auff"));
+  const auffZahl = {}; for (const e of auff) for (const w of gruende.get(e)) auffZahl[w] = (auffZahl[w] || 0) + 1;
+  const unter = KL.arten.has("auff") ? chip("", "Alle Gründe", !KL.auffArt, "data-klauff") + KL_AUFF_ARTEN.filter(([w]) => auffZahl[w] || KL.auffArt === w)
+    .map(([w, t]) => chip(w, `${t} ${auffZahl[w] || 0}`, KL.auffArt === w, "data-klauff")).join("") : "";
+  const aktiv = KL.arten.size || KL.bediener || KL.zahlweg, ls = klListenSumme(gefiltert);
   return `<p class="hinweis" style="margin:0 0 8px">${schlecht ? `❌ <b>${schlecht} Problem${schlecht === 1 ? "" : "e"}</b> – bitte ansehen.` : gelb ? `⚠️ <b>Läuft – ${gelb}× aufpassen.</b>` : "✅ <b>Alles läuft.</b>"}${grau ? ` <small>ℹ️ ${grau}× grau (Standby oder heute nicht im Einsatz)</small>` : ""}
       <br><small>${KL.fehler ? `⚠️ Letzter Abruf fehlgeschlagen (${esc(KL.fehler)}) – ` : ""}Stand ${esc(klUhr(new Date(KL.geholt).toISOString()))} · ${d.stand?.name ? esc(d.stand.name) + " · " : ""}neu alle 20 Sekunden</small></p>
     <div class="kl-ampel">${ampel.map(([t, st, u, k, ruht]) => `<div class="kl-a kl-${st}"><span aria-hidden="true">${{ ok: "✅", warn: "⚠️", fehlt: "❌", info: "ℹ️" }[st]}</span><span><b>${esc(t)}</b><small>${esc(u)}</small>${!k ? ""
@@ -158,14 +236,16 @@ function klHtml() {
     ${d.summe_voll === false ? '<p class="hinweis" style="margin:0 0 4px"><small>⚠️ <b>Summen unvollständig</b> – zu viele Buchungen in diesem Zeitraum. Bitte einen kürzeren Zeitraum wählen.</small></p>' : ""}
     <div class="kl-summen">${kassen.map((k) => { const s = KL.summe[k], ruhe = bisHeute ? klMin(s.letzte) : 0;
       const letzte = s.letzte ? (nurHeute ? klUhr(s.letzte).slice(0, 5) : `${klDatum(klTag(s.letzte)).slice(0, 6)} ${klUhr(s.letzte).slice(0, 5)}`) : "";
-      return `<div class="${ruhe > 30 ? "kl-ruhig" : ""}"><b>${esc(klKasseName(k))}</b><span>${esc(klEuro(s.umsatz))}</span><small>${s.verkaeufe} Verkäufe${s.storno ? ` · ${s.storno} Storno` : ""}</small>${s.pfand ? `<small>♻️ ${s.pfand}× Pfand ${esc(klEuro(s.pfandSumme))}</small>` : ""}<small>${letzte ? `letzte Buchung ${esc(letzte)}${ruhe > 30 ? ` · seit ${Math.round(ruhe)} Min. nichts` : ""}` : ""}</small></div>`; }).join("")}
-      ${KL.kasse && kassen.length ? "" : `<div class="kl-ges"><b>Gesamt</b><span>${esc(klEuro(ges.u))}</span><small>${ges.v} Verkäufe${ges.s ? ` · ${ges.s} Storno` : ""}</small>${ges.p ? `<small>♻️ ${ges.p}× Pfand ${esc(klEuro(ges.ps))}</small>` : ""}</div>`}</div>
+      return `<div class="${ruhe > 30 ? "kl-ruhig" : ""}"><b>${esc(klKasseName(k))}</b><span>${esc(klEuro(s.umsatz))}</span><small>${s.verkaeufe} Verkäufe${s.storno ? ` · ${s.storno} Storno` : ""}</small>${s.helfer ? `<small>🤝 davon ${s.helfer}× Helfer ${esc(klEuro(s.helferSumme))}</small>` : ""}${s.personal ? `<small>🧑‍🍳 davon ${s.personal}× Personal ${esc(klEuro(s.personalSumme))}</small>` : ""}${s.pfand ? `<small>♻️ ${s.pfand}× Pfand ${esc(klEuro(s.pfandSumme))}</small>` : ""}<small>${letzte ? `letzte Buchung ${esc(letzte)}${ruhe > 30 ? ` · seit ${Math.round(ruhe)} Min. nichts` : ""}` : ""}</small></div>`; }).join("")}
+      ${KL.kasse && kassen.length ? "" : `<div class="kl-ges"><b>Gesamt</b><span>${esc(klEuro(ges.u))}</span><small>${ges.v} Verkäufe${ges.s ? ` · ${ges.s} Storno` : ""}</small>${ges.h ? `<small>🤝 davon ${ges.h}× Helfer ${esc(klEuro(ges.hs))}</small>` : ""}${ges.pe ? `<small>🧑‍🍳 davon ${ges.pe}× Personal ${esc(klEuro(ges.pes))}</small>` : ""}${ges.p ? `<small>♻️ ${ges.p}× Pfand ${esc(klEuro(ges.ps))}</small>` : ""}</div>`}</div>
     ${kassen.length ? "" : `<p class="hinweis">${nurHeute ? "Heute noch keine Buchung" : "Keine Buchung in diesem Zeitraum"}${KL.kasse ? ` an ${esc(klKasseName(KL.kasse))}` : ""}.</p>`}
     <h4 class="kl-h">📜 Buchungen und Meldungen</h4>
-    <div class="knoepfe" style="margin:0 0 6px">${filter}</div>
-    <div class="kl-liste">${sicht.length ? sicht.map((e) => klZeileHtml(e, zr.von !== zr.bis)).join("") : '<p class="hinweis">Nichts für diesen Filter.</p>'}</div>
+    <div class="kl-chips">${filter}</div>${unter ? `<div class="kl-chips">${unter}</div>` : ""}
+    ${aktiv ? `<p class="hinweis" style="margin:0 0 6px"><small>Σ gezeigt: <b>${ls.n} Buchung${ls.n === 1 ? "" : "en"} · ${esc(klEuro(ls.b))}</b>${d.liste_voll === false || liste.length > KL_MAX - 1 ? " (aus den geladenen, neuesten Meldungen)" : ""}</small>
+      <button type="button" class="knopf klein" data-klreset>✕ Filter zurücksetzen</button></p>` : ""}
+    <div class="kl-liste">${sicht.length ? sicht.map((e) => klZeileHtml(e, zr.von !== zr.bis, gruende.get(e))).join("") : `<p class="hinweis">Nichts für diesen Filter.${aktiv ? ' <button type="button" class="knopf klein" data-klreset>✕ Filter zurücksetzen</button>' : ""}</p>`}</div>
     ${d.liste_voll === false || liste.length > 150 ? '<p class="hinweis"><small>Die Liste zeigt die neuesten Meldungen des Zeitraums – die Beträge oben zählen alle Buchungen.</small></p>' : ""}
-    ${auff.length && KL.filter !== "auff" ? `<p class="hinweis"><small>⚠️ ${auff.length} auffällige Meldung${auff.length === 1 ? "" : "en"} ${nurHeute ? "heute" : "im Zeitraum"} – Filter „Auffällig“.</small></p>` : ""}
+    ${auff.length && !KL.arten.has("auff") ? `<p class="hinweis"><small>⚠️ ${auff.length} auffällige Meldung${auff.length === 1 ? "" : "en"} ${nurHeute ? "heute" : "im Zeitraum"} – Filter „Auffällig“.</small></p>` : ""}
     <p class="hinweis"><small>🌙 Standby = Bildschirm des Tablets ist aus, die Verbindung ist nicht weg. Gelb wegen „Verbindung weg“ nur, wenn der letzte Abbruch höchstens ${KL_WEG_FRISCH_MIN} Min. her ist.
       Steht eine Kasse heute gar nicht am Stand: „💤 Heute nicht im Einsatz“ – gilt nur für heute und hört auf, sobald sie sich meldet.</small></p>
     <p class="hinweis"><small>Eingreifen: Kasse rot → am Stand anrufen (Tablet an? WLAN? Kassen-Symbol grün?). Mini-PC rot → Router und Mini-PC prüfen lassen
@@ -180,6 +260,8 @@ function klHtml() {
       #klBlatt .kl-z time{font-variant-numeric:tabular-nums;flex:none;opacity:.8}#klBlatt .kl-auff{outline:2px dashed var(--textOrange,#8a5200)}
       #klBlatt .kl-meld{color:var(--textNotruf,#c0392b);opacity:1}
       #klBlatt .kl-filter{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}#klBlatt .kl-filter select,#klBlatt .kl-filter input{flex:1 1 0;min-width:0;padding:6px 8px;border-radius:10px;font:inherit;font-size:.95rem}
+      #klBlatt .kl-chips{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;margin:0 0 6px;padding-bottom:2px}#klBlatt .kl-chips .knopf{flex:none;white-space:nowrap}
+      #klBlatt .kl-z span.kl-tipp{display:inline;text-decoration:underline dotted;cursor:pointer}#klBlatt .kl-filter select{flex:1 1 40%}
       #klBlatt .kl-summen{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
       #klBlatt .kl-summen>div{display:flex;flex-direction:column;padding:8px;border-radius:10px;background:var(--karte2,#efe5d6)}#klBlatt .kl-summen span{font-size:1.15rem;font-weight:700}
       #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
@@ -199,7 +281,17 @@ function klZeichnen() {
   f.innerHTML = klReiterHtml() + (KL.reiter === "statistik" ? kstHtml() : klHtml()); // 4.14.0 KC-CLUB-KASSEN-STATISTIK: Reiter Live / Statistik
   f.querySelectorAll("[data-klreiter]").forEach((b) => b.addEventListener("click", () => klReiterWechseln(b.dataset.klreiter)));
   if (KL.reiter === "statistik") kstBinden(f);
-  f.querySelectorAll("[data-klfilter]").forEach((b) => b.addEventListener("click", () => { KL.filter = b.dataset.klfilter; klZeichnen(); }));
+  // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Chips umschalten (Mehrfachauswahl), „Alle“ leert; Unterart nur mit „Auffällig“
+  f.querySelectorAll("[data-klfilter]").forEach((b) => b.addEventListener("click", () => { const g = b.dataset.klfilter;
+    if (g === "alle") KL.arten.clear(); else if (KL.arten.has(g)) KL.arten.delete(g); else KL.arten.add(g);
+    if (!KL.arten.has("auff")) KL.auffArt = ""; klZeichnen(); }));
+  f.querySelectorAll("[data-klauff]").forEach((b) => b.addEventListener("click", () => { KL.auffArt = b.dataset.klauff; klZeichnen(); }));
+  f.querySelector("[data-klbed]")?.addEventListener("change", (ev) => { KL.bediener = ev.target.value; klZeichnen(); });
+  f.querySelector("[data-klzw]")?.addEventListener("change", (ev) => { KL.zahlweg = ev.target.value; klZeichnen(); });
+  f.querySelectorAll("[data-klreset]").forEach((b) => b.addEventListener("click", () => { KL.arten.clear(); KL.auffArt = ""; KL.bediener = ""; KL.zahlweg = ""; klZeichnen(); }));
+  const tipp = (sel, fn) => f.querySelectorAll(sel).forEach((x) => { x.addEventListener("click", () => fn(x)); x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(x); } }); });
+  tipp("[data-klsetkasse]", (x) => { KL.kasse = x.dataset.klsetkasse; klZeichnen(); });
+  tipp("[data-klsetbed]", (x) => { KL.bediener = x.dataset.klsetbed; klZeichnen(); });
   f.querySelector("[data-klkasse]")?.addEventListener("change", (ev) => { KL.kasse = ev.target.value; klZeichnen(); });
   f.querySelector("[data-klzeit]")?.addEventListener("change", (ev) => { const v = ev.target.value; if (v === "wahl") { KL.tagWahl = true; klZeichnen(); f.querySelector("[data-kltag]")?.focus(); return; } klZeitraumSetzen(v); });
   f.querySelector("[data-kltag]")?.addEventListener("change", (ev) => { if (/^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)) klZeitraumSetzen(ev.target.value); });
@@ -248,7 +340,7 @@ async function klRechtSetzen(person_id, an, feld) {
 }
 async function klStart() {
   blattAuf("klBlatt", `<div class="kopf2" style="margin:0 0 6px"><h3 style="margin:0;flex:1">🧾 Kassen live</h3><button class="knopf klein" onclick="$('klBlatt').remove()" aria-label="Schließen" title="Schließen">✕</button></div><div id="klInhalt"></div>`);
-  KL.daten = null; KL.letzte = 0; KL.filter = "alle"; KL.rechte = null; KL.zeitraum = "heute"; KL.zr = null; KL.kasse = ""; KL.tagWahl = false; KL.reiter = "live"; klZeichnen();
+  KL.daten = null; KL.letzte = 0; KL.arten = new Set(); KL.auffArt = ""; KL.bediener = ""; KL.zahlweg = ""; KL.rechte = null; KL.zeitraum = "heute"; KL.zr = null; KL.kasse = ""; KL.tagWahl = false; KL.reiter = "live"; klZeichnen();
   clearInterval(KL.uhr); KL.uhr = setInterval(() => { if (!$("klInhalt")) { clearInterval(KL.uhr); KL.uhr = 0; return; }
     // 4.14.0: im Reiter Statistik keine Live-Abrufe (spart Abfragen); die Statistik selbst ändert sich nur alle 5 Min.
     if (KL.reiter === "statistik") { if (!document.hidden && !ruht() && Date.now() - KST.geholt > KST_TAKT_MS) kstLaden(); return; }

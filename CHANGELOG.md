@@ -1,5 +1,21 @@
 # Änderungen
 
+## 4.19.0 – 2026-12-06 – 🧾 Kassen live: Filter nach Art, Bediener und Zahlweg · Helfer/Personal mit eigener Summe · Auffällig mit Unterarten (KC-CLUB-KASSEN-ARTFILTER) · App + Server · keine DB-Migration
+
+Wunsch Hansi 06.12.2026 (Bildschirmfoto „Buchungen und Meldungen“): „Baue hier noch weitere Filter ein. Nach Meldungen wie Helfer, Personal, Pseudonym, Pfand usw.“ –
+„Helfer und Personal bitte mit eigener Summe“, Auffällig mit Unterarten: „ja“. Konzept: KICC `docs/KONZEPT-BUCHUNGSFILTER.md`.
+- **Art-Chips** statt „Alle · Verkäufe · Auffällig“: Alle · 🧾 Verkauf · ♻️ Pfand · 🤝 Helfer · 🧑‍🍳 Personal · ↩️ Storno · 🕒 Kommen/Gehen · 📡 Technik · ❓ Unbekannt · ⚠️ Auffällig –
+  mit Anzahl, mehrere gleichzeitig (ODER), eine wischbare Zeile; Chips ohne Treffer sind ausgeblendet. **„Verkauf“ zeigt jetzt nur echte Verkäufe** (ohne Helfer, Personal, Pfand, Storno).
+- **Bediener (Pseudonym) und Zahlweg** als Auswahl neben Zeitraum und Kasse – erkannt aus den geladenen Meldungen, keine feste Liste. Kasse oder Bediener in einer Zeile antippen setzt den Filter.
+- Bei aktivem Filter: „Σ gezeigt: n Buchungen · Betrag“ (als Auszug markiert, wenn nicht alle Meldungen geladen sind) und „✕ Filter zurücksetzen“.
+- **Helfer und Personal mit eigener Summe** in jeder Kassen-Kachel und in Gesamt („davon 9× Helfer 40,50 €“). Umsatz und Verkäufe zählen wie bisher – keine bekannte Zahl ändert sich.
+  Server und App zählen mit derselben Regel (`klZaehlen`); der Server gibt dafür den Buchungstyp mit.
+- **Auffällig mit Unterarten** (zweite Chip-Zeile): die bisherigen Gründe unverändert (Storno/Reklamation, Verbindung weg, Abschluss fehlt, Fehlermeldung, unbekannte Art) und neu
+  💶 ab 100 €, ♻️ Pfand gehäuft (≥ 5 an einer Kasse in 10 Min.), 🧑‍🍳 Helfer/Personal gehäuft (≥ 3 je Bediener in 30 Min.). Schwellen an einer Stelle (`KL_AUFF_GRENZEN`).
+- Gefiltert wird nur in der App aus den schon geladenen Daten – keine zusätzliche Abfrage.
+
+**Tests:** `tests/kassen-live.test.mjs` erweitert (Art-Zuordnung, ODER/UND, Zahlweg, Helfer-/Personal-Summen auch mit älteren Server-Summen, Schwellen der neuen Unterarten, bisherige Auffällig-Regel gleich).
+
 ## 4.18.0 – 2026-12-06 – 🧑‍🍳 Dienstgruß als eigene Zeile in „Meldungen ankreuzen“ (KC-CLUB-MELDUNGEN-DIENSTGRUSS) · Server · keine DB-Migration
 
 Hansi 06.12.2026 nach dem Einschalten der Tabelle: „Ja, Dienstgruß als eigene Zeile bauen und einspielen“ – der Dienstgruß steckte in „🗓️ Dienstplan und Dienste“
