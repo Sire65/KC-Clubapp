@@ -1,5 +1,19 @@
 # Änderungen
 
+## 4.25.0 – 2026-12-07 – 🎁 Geburtstags-Vogel nur noch für das Geburtstagskind, bis 5 Tage danach (KC-CLUB-GBV-NUR-KIND) · App + Server · keine DB-Migration
+
+Wunsch Hansi 07.12.2026: „Den Vogel mit dem Happy Birthday und Geburtstagskarte soll nur Klaus sehen bzw. das Geburtstagskind, wenn es an dem Geburtstag oder bis zu
+5 Tagen später in die Club-App geht. Die anderen sollen nur einen Hinweis bekommen, dass eine Karte für X da ist und ob sie unterschreiben möchten.“
+- **Vogel nur fürs Geburtstagskind:** Der Server liefert in `init` neu `meinGeburtstagTage` (0 = heute … 5, sonst `null`; 29.02. in Nicht-Schaltjahren ab 28.02.).
+  Die App zeigt den Vogel nur dann. Ab Tag 1 steht „Alles Gute nachträglich! 🎂“ da. Wie bisher höchstens einmal pro Stunde, abschaltbar unter ✨ Effekte.
+- **Karte beim Vogel:** nur noch die schon an das Geburtstagskind **verschickte** Karte („💌 Deine Geburtstagskarte vom Club ist da!“ → „Karte öffnen“).
+  `gkMeineKarte` gilt für die 5 Tage und darf bis zu 10 Tage alt sein (auch ein paar Tage vor dem Geburtstag verschickt). Offene Karten bleiben geheim.
+- **Alle anderen:** sehen keinen Vogel mehr. Sie bekommen nur den Hinweis „Für X gibt es eine Karte – magst du auch unterschreiben?“ (Start-Frage und Info-Leiste,
+  Zeile „💌 Gemeinsame Karte“ in Meldungen ankreuzen). „X hat heute Geburtstag“ in der Info-Leiste und bei den Mitgliedern bleibt.
+- Hilfe-Texte angepasst. Vorschau unter ✨ Effekte bleibt.
+
+**Tests:** `tests/gbv-karte.test.mjs` prüft, wer den Vogel sieht (andere nie, Geburtstagskind 0–5 Tage) und die Tage-Rechnung (Silvester, 29.02.). Rückweg: App + Server 4.24.0.
+
 ## 4.24.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe · Geburtstags-Vogel zeigt die Karte (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE, KC-CLUB-GBV-KARTE) · App + Server · keine DB-Migration
 Wunsch Hansi 07.12.2026: „Die Geburtstagskarte für Mitglieder, die gerade noch z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht unterschrieben haben.
 Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden.“

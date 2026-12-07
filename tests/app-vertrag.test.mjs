@@ -7059,7 +7059,9 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 {
   const g = html.slice(html.indexOf("function gbvPruefen() {"), html.indexOf("function wichtigZeigen() {"));
   assert.ok(/if \(!gbvAn\(\) \|\| !fxAn\(\) \|\| aktuelleAnsicht !== "start" \|\| document\.hidden \|\| kopfRolloStand\(\) === "ganz"\) return;/.test(g), "nur auf der sichtbaren Startseite, abschaltbar, Sparmodus/Animationen beachtet");
-  assert.ok(/const g = \(INIT\?\.geburtstageHeute \|\| \[\]\); if \(!g\.length\) return;/.test(g), "nur die Geburtstage, die die App ohnehin zeigt (Freigabe)");
+  // 4.25.0 KC-CLUB-GBV-NUR-KIND: nur noch das Geburtstagskind (0–5 Tage danach); meinGeburtstagTage rechnet der Server aus den freigegebenen Geburtstagen (geburtstageSichtbar)
+  assert.ok(/const tage = INIT\?\.meinGeburtstagTage; if \(!Number\.isInteger\(tage\) \|\| tage < 0 \|\| tage > 5 \|\| !ICH\?\.person_id\) return;/.test(g), "nur das Geburtstagskind");
+  assert.ok(/const meinGeburtstagTage = gbvMeineTage\(geb, ich\);/.test(lies("supabase/functions/kc-club/index.ts")) && /const meinGebMd = geb\.find\(\(g\) => g\.person_id === ich\.person_id\)\?\.md;/.test(lies("supabase/functions/kc-club/index.ts")), "nur freigegebene Geburtstage (Freigabe)");
   assert.ok(/const GBV_ABSTAND_MS = 60 \* 60000;/.test(html) && /if \(Date\.now\(\) - zuletzt < GBV_ABSTAND_MS\) return;/.test(g), "höchstens einmal je Stunde");
   assert.ok(/class="gbv-vogel"/.test(g) && /class="gbv-paket"/.test(g) && /class="gbv-strauss">💐</.test(g) && /\[\.\.\."Happy Birthday"\]/.test(g), "Vogel, Paket, Strauß, Schriftzug");
   assert.ok(/b\.querySelector\("\.gbv-name"\)\.textContent = /.test(g) && /\} finally \{ b\.remove\(\); \}/.test(g), "Namen als Text (kein HTML), räumt immer auf");

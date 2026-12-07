@@ -6,28 +6,40 @@ const lies = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8")
 const app = lies("app.js"), server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
 const stueck = (anf, ende) => app.slice(app.indexOf(anf), app.indexOf(ende, app.indexOf(anf)));
 
-// App: welche Karte zeigt der Vogel?
-let an = true;
-const gbvKarte = new Function("meldungAn", "INIT", "ICH", stueck("function gbvKarte(", "function gbvKarteOeffnen(") + "; return gbvKarte;")((id) => (id === "a_karte" ? an : true), null, null);
-const klaus = [{ person_id: "P-KLAUS", vorname: "Klaus" }];
-const offen = { gkOffen: [{ id: "k1", fuer: "P-KLAUS", fuerName: "Klaus", anlass: "geburtstag" }] };
-const r = gbvKarte(klaus, offen, "P-ANNE");
-assert.equal(r.id, "k1"); assert.equal(r.meine, false); assert.match(r.text, /Für Klaus gibt es eine Geburtstagskarte/); assert.match(r.knopf, /unterschreiben/);
-assert.equal(gbvKarte(klaus, { gkOffen: [] }, "P-ANNE"), null, "schon unterschrieben / keine Karte → nichts (Vogel wie bisher)");
-assert.equal(gbvKarte(klaus, { gkOffen: [{ id: "k2", fuer: "P-OTTO", fuerName: "Otto" }] }, "P-ANNE"), null, "Karte für jemand anderen → nicht beim Vogel");
-assert.match(gbvKarte(klaus, { gkOffen: [{ id: "k3", fuer: "P-KLAUS", fuerName: "Klaus", anlass: "genesung" }] }, "P-ANNE").text, /gemeinsame Karte/, "anderer Anlass");
-an = false; assert.equal(gbvKarte(klaus, offen, "P-ANNE"), null, "Zeile „a_karte“ abgehakt → kein Hinweis"); an = true;
-const ich = gbvKarte(klaus, { ...offen, gkMeineKarte: "k9" }, "P-KLAUS");
+// App: welche Karte zeigt der Vogel? 4.25.0 KC-CLUB-GBV-NUR-KIND: nur noch die an mich (Geburtstagskind) verschickte
+const gbvKarte = new Function("INIT", stueck("function gbvKarte(", "function gbvKarteOeffnen(") + "; return gbvKarte;")(null);
+const ich = gbvKarte({ gkOffen: [{ id: "k1", fuer: "P-KLAUS", fuerName: "Klaus" }], gkMeineKarte: "k9" });
 assert.deepEqual([ich.id, ich.meine], ["k9", true], "Geburtstagskind: die an mich verschickte Karte"); assert.match(ich.text, /Deine Geburtstagskarte/);
-assert.equal(gbvKarte(klaus, offen, "P-KLAUS"), null, "Geburtstagskind sieht offene Karten nie (bleibt geheim)");
-assert.ok(/gbvFlug\(g\.map\([^\n]*gbvKarte\(g\)\)/.test(app), "gbvPruefen gibt die Karte mit");
+assert.equal(gbvKarte({ gkOffen: [{ id: "k1", fuer: "P-KLAUS", fuerName: "Klaus" }] }), null, "offene Karten nie beim Vogel (bleiben fürs Geburtstagskind geheim)");
+
+// Wer sieht den Vogel? Nur das Geburtstagskind, 0–5 Tage nach dem Geburtstag
+const pruef = stueck("function gbvPruefen(", "// 4.24.0 KC-CLUB-GBV-KARTE");
+const flug = (init, ich = { person_id: "P-KLAUS" }) => {
+  let aufruf = null; const ls = new Map();
+  new Function("INIT", "ICH", "gbvAn", "fxAn", "aktuelleAnsicht", "document", "kopfRolloStand", "heuteIso", "localStorage", "GBV_ABSTAND_MS", "setTimeout", "gbvFlug", "gbvKarte",
+    pruef + "; gbvPruefen();")(init, ich, () => true, () => true, "start", { hidden: false }, () => "offen", () => "2026-12-07",
+    { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v) }, 3600000, (f) => f(), (...a) => { aufruf = a; }, () => null);
+  return aufruf;
+};
+const geb = [{ person_id: "P-KLAUS", vorname: "Klaus" }];
+assert.equal(flug({ geburtstageHeute: geb, meinGeburtstagTage: null }, { person_id: "P-ANNE" }), null, "andere Mitglieder: kein Vogel");
+assert.deepEqual(flug({ geburtstageHeute: geb, meinGeburtstagTage: 0 }), [["dir"], null, 0], "Geburtstagskind am Tag");
+assert.deepEqual(flug({ geburtstageHeute: [], meinGeburtstagTage: 5 }), [["dir"], null, 5], "bis 5 Tage danach");
+assert.equal(flug({ meinGeburtstagTage: 6 }), null, "danach nicht mehr");
+assert.ok(/nachTagen > 0 \? "Alles Gute nachträglich! 🎂"/.test(app), "nachträglich");
 assert.ok(/kn\.addEventListener\("click", \(\) => \{ b\.style\.display = "none"; gbvKarteOeffnen\(karte\); \}\)/.test(app), "Knopf öffnet die Karte");
 assert.ok(/\.gbv-karte \.knopf \{ pointer-events: auto;/.test(html) && /\.gbv \{[^}]*pointer-events: none/.test(html), "nur der Knopf ist antippbar");
 
 // Server: offene Karten bleiben für das Geburtstagskind geheim, „meine“ nur verschickte
 const meine = server.slice(server.indexOf("async function gkMeineGeburtstagskarte("), server.indexOf("async function sammelEmpfaenger("));
 assert.ok(/\.eq\("fuer_person_id", ich\.person_id\)\.eq\("status", "gesendet"\)\.eq\("anlass", "geburtstag"\)/.test(meine), "init: nur verschickte Geburtstagskarte an mich");
-assert.ok(/const gkMeineKarte = meinGeburtstag \?/.test(server) && /gkOffen: await pGk, gkMeineKarte,/.test(server), "init: nur am eigenen Geburtstag");
+assert.ok(/const gkMeineKarte = meinGeburtstagTage !== null \?/.test(server) && /gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage,/.test(server), "init: nur rund um den eigenen Geburtstag");
+// Server: Tage seit dem Geburtstag
+const tn = server.slice(server.indexOf("const GBV_NACH_TAGE"), server.indexOf("async function gkMeineGeburtstagskarte("));
+const gbvTageNach = new Function(tn.replace(/: (number \| null|string)/g, "").replace(/\(md, heute\)(?=\s*\{)/, "(md, heute)") + "; return gbvTageNach;")();
+assert.equal(gbvTageNach("12-07", "2026-12-07"), 0); assert.equal(gbvTageNach("12-02", "2026-12-07"), 5); assert.equal(gbvTageNach("12-01", "2026-12-07"), null);
+assert.equal(gbvTageNach("12-08", "2026-12-07"), null, "vor dem Geburtstag nichts"); assert.equal(gbvTageNach("12-30", "2027-01-03"), 4, "über Silvester");
+assert.equal(gbvTageNach("02-29", "2027-02-28"), 0, "29.02. im Nicht-Schaltjahr am 28.02."); assert.equal(gbvTageNach("02-29", "2028-03-02"), 2);
 assert.ok(/\.eq\("status", "gesendet"\)\.eq\("fuer_person_id", ich\.person_id\)/.test(server), "Liste meine: nur verschickte");
 assert.ok(/darfSenden: !meine &&/.test(server), "eigene Karte kann man nicht (noch einmal) verschicken");
 assert.ok(/fuer: k\.fuer_person_id, fuerName/.test(server), "gkOffen nennt, für wen");
