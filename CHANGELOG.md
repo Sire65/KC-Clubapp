@@ -1,3 +1,15 @@
+## 4.29.0 – 2026-12-07 – 📒 Kassen live: Tagesabschluss je Kasse (KC-CLUB-KASSEN-ABSCHLUSS) · App + Server · keine DB-Migration
+
+Wunsch Hansi 07.12.2026: „Tagesabschluss an Kasse 1 usw. durchgeführt – in der Auflistung anzeigen“ (auch im Live-Monitor am Stand-PC und zu Hause, Repo Kasse).
+- **Kassen-Kacheln:** je Kasse „📒 Tagesabschluss ✓ 20:20 (Bediener)“ oder „📒 Tagesabschluss noch nicht gemacht“; Gesamt: „📒 1 von 2 Kassen abgeschlossen“.
+  Bei mehreren Tagen „📒 n Tagesabschlüsse“. Zugeordnet nach dem **Markttag des Abschlusses** (ein Abschluss nach Mitternacht zählt zum Vortag).
+- **Buchungen und Meldungen:** jeder fertige Abschluss steht als Meldung „📒 Tagesabschluss gemacht“ in der Liste, neuer Filter-Chip „📒 Abschluss“.
+- **Regel 11:** Fehlt der Spiegel `/abschluesse/liste`, steht „Tagesabschluss: unbekannt“ – nie „nicht gemacht“.
+- Server `kassen_live`: liest den Spiegel in **derselben** Abfrage wie die Kassen-Übersicht (`in("pfad", …)`) und gibt je Abschluss nur Kasse, Markttag, Uhrzeit und
+  Bediener weiter – **keine Beträge**. Beim Folgeabruf nur, wenn die App es verlangt (höchstens jede Minute). Nur lesen.
+
+**Tests:** `tests/kassen-live.test.mjs` erweitert (Spiegel → Abschlüsse, nur fertige, keine Beträge, unbekannt ≠ nicht gemacht, Markttag-Zuordnung, Einsortieren in die Liste).
+
 ## 4.28.0 – 2026-12-07 – 🧑‍🍳 Dienst-Tafel: vergessenes Gehen zählt nicht mehr als „am Stand“ (KC-CLUB-DIENST-TAFEL-GEHEN-FEHLT) · nur App · keine DB-Migration
 
 Fund Hansi 07.12.2026: „Thomas spontan am Stand? Seit 11 Uhr??“ – Kommen am 06.12. 11:00 an der Kasse, Gehen nie gestempelt. Die Tafel zeigte das offene Kommen von gestern

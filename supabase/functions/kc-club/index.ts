@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.28.0";
+const SERVER_VERSION = "4.29.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7408,6 +7408,23 @@ async function nurWennFrei(id: string, ich: Ich, was: string) {
   if (ich.zugang === "tischgast") return; // 2.776.0: der Gast ist von einem Mitglied zu genau einem Tisch eingeladen (Aktionen prüfen die Tisch-Kennung)
   if (!ich.admin && (await freigaben())[id] !== "alle") throw new Fehler(`${was} ist noch nicht freigegeben.`, 403);
 }
+// 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS (Wunsch Hansi 07.12.2026 „Tagesabschluss an Kasse 1 usw. durchgeführt – in der Auflistung anzeigen“): fertige Tagesabschlüsse
+// aus dem Spiegel /abschluesse/liste (Stand-Brücke, derselbe Stand wie im PC-Manager). An die App geht nur Kasse, Markttag, Uhrzeit und Bediener – keine Beträge.
+// Nur lesen. Fehlt der Spiegel, ist es „unbekannt“ (null), nie „kein Abschluss“ (Regel 11).
+const KL_ABSCHLUSS = { pfad: "/abschluesse/liste", max: 200 };
+function klAbschluesse(inhalt: any) {
+  const l: any[] = Array.isArray(inhalt?.abschluesse) ? inhalt.abschluesse : [];
+  const aus: { kasse: string; tag: string; um: string; bediener: string | null }[] = [];
+  for (const a of l) {
+    if (!a || typeof a !== "object" || (a.status && a.status !== "fertig")) continue;
+    const kasse = txt(a.registerId, 40), tag = String(a.businessDate || ""), um = typeof a.createdAt === "string" && !Number.isNaN(Date.parse(a.createdAt)) ? a.createdAt : "";
+    if (!kasse || !/^\d{4}-\d{2}-\d{2}$/.test(tag) || !um) continue;
+    aus.push({ kasse, tag, um, bediener: txt(a.operator, 60) || null });
+  }
+  return aus.sort((x, y) => (x.um < y.um ? 1 : x.um > y.um ? -1 : 0)).slice(0, KL_ABSCHLUSS.max);
+}
+// Spiegelzeilen eines Abrufs (eine Abfrage für Kassen-Übersicht und – wenn verlangt – Abschlüsse)
+const klSpiegelZeile = (zeilen: any[] | null | undefined, pfad: string) => (zeilen || []).find((z: any) => z?.pfad === pfad) || null;
 // 4.13.0 KC-CLUB-KASSEN-FILTER (Wunsch Hansi 05.12.2026 „nach Datum filtern, nach Kasse filtern … die Beträge müssen nach Filter anzeigen“): Zeitraum in
 // deutschen Tagen – heute (Vorgabe), gestern, 7 oder 30 Tage, alle, oder ein Tag JJJJ-MM-TT (kein Tag in der Zukunft). Alles andere = heute.
 const klTagPlus = (tag: string, n: number) => new Date(Date.UTC(+tag.slice(0, 4), +tag.slice(5, 7) - 1, +tag.slice(8, 10) + n)).toISOString().slice(0, 10);
@@ -23930,14 +23947,17 @@ Köcheclub-App`,
         if (!stand) return json({ ...kopf, ereignisse: [], letzte: 0 });
         if (Number.isSafeInteger(nach) && nach > 0) { // Folgeabruf: nur, was seit dem letzten Mal dazukam
           // 4.10.0 KC-CLUB-KASSEN-AKKU: Kassen-Übersicht (Akku, Kopplung) auch beim Folgeabruf – eine kleine Zeile, sonst bliebe der Akkustand vom Öffnen stehen
+          // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS: Abschlüsse nur, wenn die App sie verlangt (höchstens jede Minute) – in derselben Spiegel-Abfrage
+          const mitAbschluss = p.abschluss === true || p.abschluss === 1 || p.abschluss === "1";
           const [{ data, error }, kv] = await Promise.all([
             db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id).gt("id", nach).order("id").limit(KL.max),
-            db.from("kc_stand_spiegel").select("inhalt,stand_zeit").eq("stand_id", stand.id).eq("pfad", "/kassen-verbindungen").maybeSingle(),
+            db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", mitAbschluss ? ["/kassen-verbindungen", KL_ABSCHLUSS.pfad] : ["/kassen-verbindungen"]),
           ]);
           if (error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
-          const l = (data ?? []).map(klEreignis);
+          const l = (data ?? []).map(klEreignis), kvZeile = kv.error ? null : klSpiegelZeile(kv.data, "/kassen-verbindungen"), abZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_ABSCHLUSS.pfad);
           return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : nach, mehr: l.length >= KL.max,
-            ...(kv.error || !kv.data ? {} : { kassen: klKassen(kv.data.inhalt), kassen_stand: kv.data.stand_zeit || null }) });
+            ...(!kvZeile ? {} : { kassen: klKassen(kvZeile.inhalt), kassen_stand: kvZeile.stand_zeit || null }),
+            ...(!mitAbschluss ? {} : { abschluesse: abZeile ? klAbschluesse(abZeile.inhalt) : null, abschluesse_stand: abZeile?.stand_zeit || null }) });
         }
         // Erster Abruf: Summen des Zeitraums (nur Zahlen, seitenweise), die letzten Ereignisse des Zeitraums und die Kopplung der Kassen.
         // 4.13.0 KC-CLUB-KASSEN-FILTER: Zeitraum wählbar (Vorgabe heute); die Kasse filtert die App aus denselben Daten (Summen stehen je Kasse da).
@@ -23947,7 +23967,7 @@ Köcheclub-App`,
         const imZeitraum = (q: any) => { const r = beginn ? q.gte("zeitpunkt", beginn) : q; return ende ? r.lt("zeitpunkt", ende) : r; };
         const [letzte, kv, neueste] = await Promise.all([
           imZeitraum(db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id)).order("id", { ascending: false }).limit(KL.start),
-          db.from("kc_stand_spiegel").select("inhalt,stand_zeit").eq("stand_id", stand.id).eq("pfad", "/kassen-verbindungen").maybeSingle(),
+          db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", ["/kassen-verbindungen", KL_ABSCHLUSS.pfad]), // 4.29.0 mit Abschlüssen
           // Folgeabrufe zählen ab der neuesten Meldung überhaupt – sonst holte ein vergangener Tag danach alles Spätere nach
           zr.bis === kopf.tag ? Promise.resolve(null) : db.from("kc_stand_ereignis").select("id").eq("stand_id", stand.id).order("id", { ascending: false }).limit(1),
         ]);
@@ -23964,9 +23984,11 @@ Köcheclub-App`,
           }
           if ((data ?? []).length < KL.seite) { summeVoll = true; break; }
         }
-        const kassen = klKassen(kv.data?.inhalt);
+        const kvZeile = kv.error ? null : klSpiegelZeile(kv.data, "/kassen-verbindungen"), abZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_ABSCHLUSS.pfad);
+        const kassen = klKassen(kvZeile?.inhalt);
         const l = (letzte.data ?? []).map(klEreignis).reverse(), oben = Number((neueste as any)?.data?.[0]?.id) || 0;
-        return json({ ...kopf, ereignisse: l, letzte: Math.max(l.length ? l[l.length - 1].id : 0, oben), summe, kassen, kassen_stand: kv.data?.stand_zeit || null,
+        return json({ ...kopf, ereignisse: l, letzte: Math.max(l.length ? l[l.length - 1].id : 0, oben), summe, kassen, kassen_stand: kvZeile?.stand_zeit || null,
+          abschluesse: abZeile ? klAbschluesse(abZeile.inhalt) : null, abschluesse_stand: abZeile?.stand_zeit || null, // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS
           zeitraum: zr, summe_voll: summeVoll, liste_voll: l.length < KL.start });
       }
       // ----- 4.14.0 KC-CLUB-KASSEN-STATISTIK: technische Verbindungsstatistik je Kasse (Reiter „📈 Statistik“ in Kassen live) -----

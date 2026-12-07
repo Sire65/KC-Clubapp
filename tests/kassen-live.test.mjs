@@ -81,7 +81,8 @@ assert.equal(sAkku({ stand: 180, laedt: true }).stand, null, "Server: Unsinn →
 assert.equal(sAkku({ unbekannt: true, grund: "<script>" }).grund, "unbekannt", "Server: fremder Grund wird nicht durchgereicht");
 assert.equal(sAkku({ unbekannt: true, grund: "keine_sichere_seite" }).grund, "keine_sichere_seite");
 assert.deepEqual(klKassen({ kassen: [{ kasse: "KASSE-01", gekoppelt: true, akku: { stand: 50, laedt: true, gemeldetUm: jetzt } }] })[0].akku.stand, 50, "Server: Akku je Kasse");
-assert.ok(/kassen: klKassen\(kv\.data\.inhalt\)/.test(fall("kassen_live")) && /const kassen = klKassen\(kv\.data\?\.inhalt\)/.test(fall("kassen_live")), "Akku beim ersten und bei jedem Folgeabruf");
+// 4.29.0: Kassen-Übersicht und Abschlüsse aus einer Spiegel-Abfrage (kvZeile)
+assert.ok(/kassen: klKassen\(kvZeile\.inhalt\)/.test(fall("kassen_live")) && /const kassen = klKassen\(kvZeile\?\.inhalt\)/.test(fall("kassen_live")), "Akku beim ersten und bei jedem Folgeabruf");
 const kasse1 = (akku, aktiv = jetzt) => klAmpel({ stand: { zuletzt: jetzt, aktiv: { "KASSE-01": aktiv } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true, akku }] }, {}).find(([t]) => t === "Kasse 1");
 const frisch = (stand, laedt, zeit = jetzt) => ({ stand, laedt, unbekannt: false, grund: null, zeit });
 assert.equal(kasse1(frisch(80, false))[1], "ok", "80 % → grün");
@@ -300,3 +301,60 @@ console.log("kassen-live: ok");
   assert.ok(/typ: z\.art === "sale" \? txt\(z\.typ, 20\) \|\| null : null, zeit: z\.zeitpunkt/.test(server), "Server zählt Helfer/Personal");
 }
 console.log("kassen-artfilter: ok");
+
+// 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS (Wunsch Hansi 07.12.2026 „Tagesabschluss an Kasse 1 usw. durchgeführt – in der Auflistung anzeigen“)
+{
+  // Server: aus dem Spiegel nur fertige Abschlüsse, nur Kasse/Markttag/Uhrzeit/Bediener – keine Beträge
+  const abCode = server.slice(server.indexOf("const KL_ABSCHLUSS = {"), server.indexOf("// Spiegelzeilen eines Abrufs"))
+    .replace(/\(inhalt: any\)/, "(inhalt)").replace(/const l: any\[\] =/, "const l =").replace(/const aus: \{[^}]*\}\[\] =/, "const aus =");
+  const klAbschluesse = new Function("txt", abCode + "; return klAbschluesse;")((v, m) => String(v ?? "").trim().slice(0, m));
+  const spiegel = { abschluesse: [
+    { registerId: "KASSE-01", businessDate: "2026-12-06", createdAt: "2026-12-06T19:20:06.637Z", status: "fertig", operator: "Maja", cashSales: 1802.5, expectedCash: 2360 },
+    { registerId: "KASSE-02", businessDate: "2026-12-06", createdAt: "2026-12-06T19:21:13.315Z", status: "fertig", operator: "Puhbär", cashSales: 1839 },
+    { registerId: "KASSE-03", businessDate: "2026-12-06", createdAt: "2026-12-06T19:30:00.000Z", status: "entwurf" },
+    { registerId: "KASSE-01", businessDate: "06.12.2026", createdAt: "2026-12-06T19:20:06.637Z" },
+    { registerId: "", businessDate: "2026-12-06", createdAt: "2026-12-06T19:20:06.637Z" },
+    { registerId: "KASSE-01", businessDate: "2026-12-06", createdAt: "kaputt" }, null, "x"] };
+  const ab = klAbschluesse(spiegel);
+  assert.deepEqual(ab, [
+    { kasse: "KASSE-02", tag: "2026-12-06", um: "2026-12-06T19:21:13.315Z", bediener: "Puhbär" },
+    { kasse: "KASSE-01", tag: "2026-12-06", um: "2026-12-06T19:20:06.637Z", bediener: "Maja" }], "nur fertige, gültige; neueste zuerst");
+  assert.ok(ab.every((a) => Object.keys(a).sort().join() === "bediener,kasse,tag,um"), "keine Beträge an die App");
+  assert.deepEqual(klAbschluesse(undefined), [], "leerer/fehlender Inhalt → leere Liste");
+  const klf = fall("kassen_live");
+  assert.ok(/abschluesse: abZeile \? klAbschluesse\(abZeile\.inhalt\) : null/.test(klf), "Spiegel fehlt → null (unbekannt), nie leere Liste");
+  assert.ok((klf.match(/\.in\("pfad", /g) || []).length === 2 && !/eq\("pfad", "\/abschluesse\/liste"\)/.test(klf), "eine Spiegel-Abfrage für Übersicht und Abschlüsse");
+  assert.ok(/mitAbschluss \? \["\/kassen-verbindungen", KL_ABSCHLUSS\.pfad\] : \["\/kassen-verbindungen"\]/.test(klf), "Folgeabruf: Abschlüsse nur auf Wunsch");
+  assert.ok(!/\.(insert|update|upsert|delete)\(/.test(klf), "kassen_live schreibt weiterhin nichts");
+
+  // App: Kachel-Text, Gesamt, Liste
+  const A = new Function("esc", teil.slice(0, teil.indexOf("function klHtml")) + "; return { klAbschlussText, klAbschlussGesamt, klAbschlussZeilen, klMitAbschluessen, klArtGruppe, klZeileHtml, klAuffaellig };")((x) => String(x));
+  const heute = { von: "2026-12-06", bis: "2026-12-06" }, morgen = { von: "2026-12-07", bis: "2026-12-07" }, woche = { von: "2026-12-01", bis: "2026-12-07" };
+  assert.match(A.klAbschlussText(ab, heute, "KASSE-01"), /^📒 Tagesabschluss ✓ \d\d:\d\d \(Maja\)$/, "fertig mit Uhrzeit und Bediener");
+  assert.equal(A.klAbschlussText(ab, morgen, "KASSE-01"), "📒 Tagesabschluss noch nicht gemacht", "anderer Markttag → noch nicht gemacht");
+  assert.equal(A.klAbschlussText(null, heute, "KASSE-01"), "📒 Tagesabschluss: unbekannt", "Spiegel fehlt → unbekannt, nie „nicht gemacht“ (Regel 11)");
+  assert.equal(A.klAbschlussText(undefined, heute, "KASSE-01"), "", "älterer Server → nichts behaupten");
+  assert.equal(A.klAbschlussText(ab, woche, "KASSE-02"), "📒 1 Tagesabschluss", "mehrere Tage → Anzahl");
+  const nachMitternacht = [{ kasse: "KASSE-01", tag: "2026-12-06", um: "2026-12-06T23:40:00.000Z", bediener: null }];
+  assert.match(A.klAbschlussText(nachMitternacht, heute, "KASSE-01"), /✓/, "Abschluss nach Mitternacht zählt zum Markttag");
+  assert.equal(A.klAbschlussText(nachMitternacht, morgen, "KASSE-01"), "📒 Tagesabschluss noch nicht gemacht", "… nicht zum Kalendertag der Uhrzeit");
+  assert.equal(A.klAbschlussGesamt(ab, heute, ["KASSE-01", "KASSE-02", "KASSE-03"]), "📒 2 von 3 Kassen abgeschlossen");
+  assert.equal(A.klAbschlussGesamt(null, heute, ["KASSE-01"]), "📒 Tagesabschluss: unbekannt");
+  assert.equal(A.klAbschlussGesamt(ab, woche, ["KASSE-01"]), "", "über mehrere Tage keine Gesamtzeile");
+  const zeilen = A.klAbschlussZeilen(ab, heute, "");
+  assert.equal(zeilen.length, 2); assert.ok(zeilen.every((z) => z.art === "abschluss_status" && z.status === "fertig"), "als Meldung „abschluss_status fertig“");
+  assert.equal(A.klAbschlussZeilen(ab, heute, "KASSE-02").length, 1, "Kassen-Filter gilt");
+  assert.equal(A.klAbschlussZeilen(null, heute, "").length, 0, "unbekannt → keine erfundene Meldung");
+  assert.equal(A.klArtGruppe(zeilen[0]), "abschluss", "eigener Chip „📒 Abschluss“");
+  assert.equal(A.klArtGruppe({ art: "abschluss_status", status: "noch_nicht_gemacht" }), "technik", "Meldung der Kasse bleibt wie bisher");
+  assert.ok(!A.klAuffaellig(zeilen[0]), "fertiger Abschluss ist nicht auffällig");
+  assert.match(A.klZeileHtml(zeilen[0], false, []), /Tagesabschluss gemacht/);
+  const liste = [{ id: 1, zeit: "2026-12-06T19:00:00.000Z" }, { id: 2, zeit: "2026-12-06T19:25:00.000Z" }, { id: 3, zeit: "2026-12-06T19:10:00.000Z" }];
+  const gemischt = A.klMitAbschluessen(liste, zeilen);
+  assert.deepEqual(gemischt.filter((e) => typeof e.id === "number").map((e) => e.id), [1, 2, 3], "Reihenfolge der übrigen Meldungen bleibt");
+  assert.equal(gemischt.length, 5);
+  const geordnet = A.klMitAbschluessen([{ id: 1, zeit: "2026-12-06T19:00:00.000Z" }, { id: 2, zeit: "2026-12-06T19:25:00.000Z" }], zeilen);
+  assert.deepEqual(geordnet.map((e) => (typeof e.id === "number" ? e.id : e.kasse)), [1, "KASSE-01", "KASSE-02", 2], "Abschlüsse nach Uhrzeit einsortiert");
+  assert.ok(/abschluss: 1/.test(teil) && /KL_ABSCHLUSS_TAKT_MS = 60000/.test(teil), "Folgeabruf holt Abschlüsse höchstens jede Minute");
+}
+console.log("kassen-abschluss: ok");

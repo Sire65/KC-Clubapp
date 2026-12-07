@@ -5,8 +5,10 @@
 // sichtbar markiert, unbekannt ist nie grün (Regel 11). Der Admin schaltet unten einzelne Personen aus Clubleitung/Kassenwart frei.
 const KL = { daten: null, liste: [], summe: {}, letzte: 0, tag: "", fehler: "", geholt: 0, uhr: 0, rechte: null, laedt: false,
   zeitraum: "heute", zr: null, kasse: "", tagWahl: false, // 4.13.0 KC-CLUB-KASSEN-FILTER: gewählter Zeitraum (an den Server), Kasse (nur in der App)
-  arten: new Set(), auffArt: "", bediener: "", zahlweg: "" }; // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Art-Chips (leer = alle), Auffällig-Unterart, Bediener, Zahlweg (nur in der App)
-const KL_TAKT_MS = 20000, KL_MAX = 600;
+  arten: new Set(), auffArt: "", bediener: "", zahlweg: "", // 4.19.0 KC-CLUB-KASSEN-ARTFILTER (s. u.)
+  abschl: undefined, abschlGeholt: 0 }; // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS: fertige Tagesabschlüsse vom Server (undefined = älterer Server, null = unbekannt)
+// 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Art-Chips (leer = alle), Auffällig-Unterart, Bediener, Zahlweg (nur in der App)
+const KL_TAKT_MS = 20000, KL_MAX = 600, KL_ABSCHLUSS_TAKT_MS = 60000; // 4.29.0: Abschlüsse höchstens jede Minute
 const KL_ART = { sale: "Verkauf", staff: "Kommen/Gehen", sold_out_changed: "Ausverkauft", connection_lost: "Verbindung verloren", connection_regained: "Verbindung wieder da",
   kasse_start: "Kasse gestartet", abschluss_status: "Abschluss", screen_off: "Bildschirm aus", screen_on: "Bildschirm wieder an" };
 // Zahlwege so, wie die Kasse sie meldet (4.9.0: vorher stand dort roh „cash-button-direct“)
@@ -41,7 +43,7 @@ const klAuffaellig = (e) => !!e.meldung || klStorno(e) || e.art === "connection_
 // eigener Summe, Auffällig mit Unterarten). Konzept: KICC docs/KONZEPT-BUCHUNGSFILTER.md. Die Art einer Meldung wird nur hier bestimmt (klArtGruppe);
 // Liste, Chips und gefilterte Summe nutzen dieselbe Funktion. Unbekanntes zählt nie als Verkauf (Regel 11). Gefiltert wird nur in der App – keine Extra-Abfrage.
 const KL_GRUPPEN = [["verkauf", "🧾 Verkauf"], ["pfand", "♻️ Pfand"], ["helfer", "🤝 Helfer"], ["personal", "🧑‍🍳 Personal"], ["storno", "↩️ Storno"],
-  ["staff", "🕒 Kommen/Gehen"], ["technik", "📡 Technik"], ["unbekannt", "❓ Unbekannt"]];
+  ["abschluss", "📒 Abschluss"], ["staff", "🕒 Kommen/Gehen"], ["technik", "📡 Technik"], ["unbekannt", "❓ Unbekannt"]];
 const KL_TECHNIK = new Set(["connection_lost", "connection_regained", "screen_off", "screen_on", "kasse_start", "abschluss_status", "sold_out_changed"]);
 function klArtGruppe(e) {
   if (e?.art === "sale") {
@@ -52,6 +54,7 @@ function klArtGruppe(e) {
     return "verkauf";
   }
   if (e?.art === "staff") return "staff";
+  if (e?.art === "abschluss_status" && e.status === "fertig") return "abschluss"; // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS (Meldung „noch nicht gemacht“ bleibt Technik)
   return KL_TECHNIK.has(e?.art) ? "technik" : "unbekannt";
 }
 // Schwellen für die neuen Auffällig-Unterarten an einer Stelle
@@ -202,9 +205,40 @@ function klZeileHtml(e, mitTag, gruende) { // 4.13.0: mitTag = Zeitraum über me
   else if (e.art === "screen_off") t = "🌙 Bildschirm aus (Standby)";
   else if (e.art === "screen_on") t = "☀️ Bildschirm wieder an";
   else if (e.art === "kasse_start") t = `▶️ Kasse gestartet${e.freigabe ? ` (${esc(e.freigabe)})` : ""}`;
-  else if (e.art === "abschluss_status") t = e.status === "noch_nicht_gemacht" ? "⚠️ <b>Abschluss noch nicht gemacht</b>" : `📒 Abschluss: ${esc(e.status || "")}`;
+  else if (e.art === "abschluss_status") t = e.status === "noch_nicht_gemacht" ? "⚠️ <b>Abschluss noch nicht gemacht</b>" : e.status === "fertig" ? "📒 <b>Tagesabschluss gemacht</b>" : `📒 Abschluss: ${esc(e.status || "")}`;
   else t = `ℹ️ ${esc(e.art)}`;
   return `<div class="kl-z${klAuffaellig(e) || neu.length ? " kl-auff" : ""}"><time>${mitTag ? `${esc(klDatum(klTag(e.zeit)).slice(0, 6))}<br>` : ""}${esc(klUhr(e.zeit))}</time><span><small>${k}${wer}</small><div>${t}</div>${e.meldung ? `<small class="kl-meld">⚠️ ${esc(e.meldung)}</small>` : ""}${neu.length ? `<small class="kl-meld">⚠️ ${esc(neu.join(" · "))}</small>` : ""}</span></div>`;
+}
+// ---------- 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS (Wunsch Hansi 07.12.2026 „Tagesabschluss an Kasse 1 usw. durchgeführt – in der Auflistung anzeigen“). Quelle: Server
+// „abschluesse“ (Spiegel /abschluesse/liste der Stand-Brücke) – je Abschluss nur Kasse, Markttag, Uhrzeit, Bediener. Zugeordnet wird nach dem Markttag des Abschlusses,
+// nicht nach der Uhrzeit (ein Abschluss nach Mitternacht gehört zum Vortag). Fehlt der Spiegel: „unbekannt“, nie „nicht gemacht“ (Regel 11).
+const klAbschlImZeitraum = (zr, a) => !!a?.tag && (!zr?.von || a.tag >= zr.von) && (!zr?.bis || a.tag <= zr.bis);
+function klAbschlussZeilen(abschl, zr, kasse) { // als Meldung in der Liste – gleiche Form wie die Meldung „abschluss_status“ der Kasse
+  return (Array.isArray(abschl) ? abschl : []).filter((a) => klAbschlImZeitraum(zr, a) && (!kasse || a.kasse === kasse))
+    .map((a) => ({ id: `abschluss:${a.kasse}:${a.um}`, art: "abschluss_status", status: "fertig", kasse: a.kasse, zeit: a.um, bediener: a.bediener || null, tag: a.tag }));
+}
+// Abschlüsse nach Uhrzeit einsortieren, ohne die Reihenfolge der übrigen Meldungen zu ändern
+function klMitAbschluessen(liste, extra) {
+  if (!extra.length) return liste;
+  const aus = liste.slice();
+  for (const x of extra.slice().sort((a, b) => (a.zeit < b.zeit ? -1 : a.zeit > b.zeit ? 1 : 0))) {
+    let i = aus.length; while (i > 0 && String(aus[i - 1].zeit || "") > x.zeit) i--;
+    aus.splice(i, 0, x);
+  }
+  return aus;
+}
+function klAbschlussText(abschl, zr, kasse) {
+  if (abschl === undefined) return ""; // älterer Server: nichts behaupten
+  if (!Array.isArray(abschl)) return "📒 Tagesabschluss: unbekannt";
+  const l = abschl.filter((a) => a.kasse === kasse && klAbschlImZeitraum(zr, a)); // neueste zuerst (Server)
+  if (zr?.von && zr.von === zr.bis) return l.length ? `📒 Tagesabschluss ✓ ${klUhr(l[0].um).slice(0, 5)}${l[0].bediener ? ` (${l[0].bediener})` : ""}${l.length > 1 ? ` · ${l.length}×` : ""}`
+    : "📒 Tagesabschluss noch nicht gemacht";
+  return `📒 ${l.length} Tagesabschl${l.length === 1 ? "uss" : "üsse"}`;
+}
+function klAbschlussGesamt(abschl, zr, kassen) {
+  if (!Array.isArray(abschl) || !(zr?.von && zr.von === zr.bis) || !kassen.length) return abschl === null ? "📒 Tagesabschluss: unbekannt" : "";
+  const fertig = kassen.filter((k) => abschl.some((a) => a.kasse === k && klAbschlImZeitraum(zr, a))).length;
+  return `📒 ${fertig} von ${kassen.length} Kassen abgeschlossen`;
 }
 function klHtml() {
   const d = KL.daten;
@@ -213,7 +247,7 @@ function klHtml() {
   const zr = KL.zr || { schluessel: "heute", von: KL.tag, bis: KL.tag }, nurHeute = klNurHeute(zr, KL.tag), bisHeute = zr.bis === KL.tag;
   const alter = Date.now() - KL.geholt, ampel = klAmpel(d, nurHeute ? KL.summe : {}, alter, nurHeute ? KL.liste : []), schlecht = ampel.filter((x) => x[1] === "fehlt").length, gelb = ampel.filter((x) => x[1] === "warn").length, grau = ampel.filter((x) => x[1] === "info").length;
   const { kassen, ges } = klSummenSicht(KL.summe, KL.kasse);
-  const liste = KL.liste.filter((e) => klImZeitraum(zr, e) && (!KL.kasse || e.kasse === KL.kasse));
+  const liste = klMitAbschluessen(KL.liste.filter((e) => klImZeitraum(zr, e) && (!KL.kasse || e.kasse === KL.kasse)), klAbschlussZeilen(KL.abschl, zr, KL.kasse)); // 4.29.0: mit Tagesabschlüssen
   // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Bediener/Zahlweg UND Art-Chips (ODER); Zahlen in den Chips folgen Zeitraum, Kasse, Bediener und Zahlweg
   const gruende = klAuffGruende(liste);
   const basis = klArtFilter(liste, { ...KL, arten: new Set() }, gruende), auff = basis.filter((e) => gruende.has(e));
@@ -234,10 +268,10 @@ function klHtml() {
     ${klFilterHtml(KL.tag)}
     <h4 class="kl-h">💶 ${esc(klZeitraumText(zr, KL.tag))}${KL.kasse ? ` · ${esc(klKasseName(KL.kasse))}` : ""}</h4>
     ${d.summe_voll === false ? '<p class="hinweis" style="margin:0 0 4px"><small>⚠️ <b>Summen unvollständig</b> – zu viele Buchungen in diesem Zeitraum. Bitte einen kürzeren Zeitraum wählen.</small></p>' : ""}
-    <div class="kl-summen">${kassen.map((k) => { const s = KL.summe[k], ruhe = bisHeute ? klMin(s.letzte) : 0;
+    <div class="kl-summen">${kassen.map((k) => { const s = KL.summe[k], ruhe = bisHeute ? klMin(s.letzte) : 0, ab = klAbschlussText(KL.abschl, zr, k);
       const letzte = s.letzte ? (nurHeute ? klUhr(s.letzte).slice(0, 5) : `${klDatum(klTag(s.letzte)).slice(0, 6)} ${klUhr(s.letzte).slice(0, 5)}`) : "";
-      return `<div class="${ruhe > 30 ? "kl-ruhig" : ""}"><b>${esc(klKasseName(k))}</b><span>${esc(klEuro(s.umsatz))}</span><small>${s.verkaeufe} Verkäufe${s.storno ? ` · ${s.storno} Storno` : ""}</small>${s.helfer ? `<small>🤝 davon ${s.helfer}× Helfer ${esc(klEuro(s.helferSumme))}</small>` : ""}${s.personal ? `<small>🧑‍🍳 davon ${s.personal}× Personal ${esc(klEuro(s.personalSumme))}</small>` : ""}${s.pfand ? `<small>♻️ ${s.pfand}× Pfand ${esc(klEuro(s.pfandSumme))}</small>` : ""}<small>${letzte ? `letzte Buchung ${esc(letzte)}${ruhe > 30 ? ` · seit ${Math.round(ruhe)} Min. nichts` : ""}` : ""}</small></div>`; }).join("")}
-      ${KL.kasse && kassen.length ? "" : `<div class="kl-ges"><b>Gesamt</b><span>${esc(klEuro(ges.u))}</span><small>${ges.v} Verkäufe${ges.s ? ` · ${ges.s} Storno` : ""}</small>${ges.h ? `<small>🤝 davon ${ges.h}× Helfer ${esc(klEuro(ges.hs))}</small>` : ""}${ges.pe ? `<small>🧑‍🍳 davon ${ges.pe}× Personal ${esc(klEuro(ges.pes))}</small>` : ""}${ges.p ? `<small>♻️ ${ges.p}× Pfand ${esc(klEuro(ges.ps))}</small>` : ""}</div>`}</div>
+      return `<div class="${ruhe > 30 ? "kl-ruhig" : ""}"><b>${esc(klKasseName(k))}</b><span>${esc(klEuro(s.umsatz))}</span><small>${s.verkaeufe} Verkäufe${s.storno ? ` · ${s.storno} Storno` : ""}</small>${s.helfer ? `<small>🤝 davon ${s.helfer}× Helfer ${esc(klEuro(s.helferSumme))}</small>` : ""}${s.personal ? `<small>🧑‍🍳 davon ${s.personal}× Personal ${esc(klEuro(s.personalSumme))}</small>` : ""}${s.pfand ? `<small>♻️ ${s.pfand}× Pfand ${esc(klEuro(s.pfandSumme))}</small>` : ""}<small>${letzte ? `letzte Buchung ${esc(letzte)}${ruhe > 30 ? ` · seit ${Math.round(ruhe)} Min. nichts` : ""}` : ""}</small>${ab ? `<small class="kl-abschl">${esc(ab)}</small>` : ""}</div>`; }).join("")}
+      ${KL.kasse && kassen.length ? "" : `<div class="kl-ges"><b>Gesamt</b><span>${esc(klEuro(ges.u))}</span><small>${ges.v} Verkäufe${ges.s ? ` · ${ges.s} Storno` : ""}</small>${ges.h ? `<small>🤝 davon ${ges.h}× Helfer ${esc(klEuro(ges.hs))}</small>` : ""}${ges.pe ? `<small>🧑‍🍳 davon ${ges.pe}× Personal ${esc(klEuro(ges.pes))}</small>` : ""}${ges.p ? `<small>♻️ ${ges.p}× Pfand ${esc(klEuro(ges.ps))}</small>` : ""}${klAbschlussGesamt(KL.abschl, zr, kassen) ? `<small class="kl-abschl">${esc(klAbschlussGesamt(KL.abschl, zr, kassen))}</small>` : ""}</div>`}</div>
     ${kassen.length ? "" : `<p class="hinweis">${nurHeute ? "Heute noch keine Buchung" : "Keine Buchung in diesem Zeitraum"}${KL.kasse ? ` an ${esc(klKasseName(KL.kasse))}` : ""}.</p>`}
     <h4 class="kl-h">📜 Buchungen und Meldungen</h4>
     <div class="kl-chips">${filter}</div>${unter ? `<div class="kl-chips">${unter}</div>` : ""}
@@ -264,7 +298,7 @@ function klHtml() {
       #klBlatt .kl-z span.kl-tipp{display:inline;text-decoration:underline dotted;cursor:pointer}#klBlatt .kl-filter select{flex:1 1 40%}
       #klBlatt .kl-summen{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
       #klBlatt .kl-summen>div{display:flex;flex-direction:column;padding:8px;border-radius:10px;background:var(--karte2,#efe5d6)}#klBlatt .kl-summen span{font-size:1.15rem;font-weight:700}
-      #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
+      #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-abschl{font-weight:700}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
       #klBlatt .kl-a .knopf{align-self:flex-start;margin-top:4px}#klBlatt .kl-info{outline:1px solid var(--rand,#bfb3a3)}#klBlatt .kl-recht input{width:22px;height:22px;flex:none}#klBlatt .kl-recht span{display:flex;flex-direction:column}</style>`;
 }
 function klRechteHtml() {
@@ -304,7 +338,10 @@ async function klLaden(neu) {
   if (KL.laedt) return; KL.laedt = true;
   try {
     const voll = neu || !KL.daten || !KL.letzte;
-    const r = await api("kassen_live", voll ? (KL.zeitraum === "heute" ? {} : { zeitraum: KL.zeitraum }) : { nach: KL.letzte }, { warten: voll, still: !voll });
+    // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS: Abschlüsse beim ersten Abruf immer, danach höchstens jede Minute mitholen
+    const r = await api("kassen_live", voll ? (KL.zeitraum === "heute" ? {} : { zeitraum: KL.zeitraum })
+      : { nach: KL.letzte, ...(Date.now() - KL.abschlGeholt >= KL_ABSCHLUSS_TAKT_MS ? { abschluss: 1 } : {}) }, { warten: voll, still: !voll });
+    if (r && Object.prototype.hasOwnProperty.call(r, "abschluesse")) { KL.abschl = Array.isArray(r.abschluesse) ? r.abschluesse : null; KL.abschlGeholt = Date.now(); }
     if (!voll && r.tag !== KL.tag) { KL.laedt = false; return klLaden(true); } // Mitternacht: Tagessummen neu
     if (voll) { KL.liste = r.ereignisse || []; KL.summe = r.summe || {}; }
     else {
