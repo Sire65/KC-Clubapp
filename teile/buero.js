@@ -2653,7 +2653,7 @@ const eblKm = (n) => (Math.round(n * 10) / 10).toLocaleString("de-DE", { maximum
 const eblTag = (d) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : "");
 function eblMerken() { try { localStorage.setItem("kc_club_ebl", JSON.stringify({ monat: EBL.monat, arten: EBL.arten, gruppe: EBL.gruppe, personen: EBL.personen, stand: EBL.stand, ansicht: EBL.ansicht, sort: EBL.sort, ab: EBL.ab, auf: EBL.auf })); } catch {} }
 function eblLaden() { try { const g = JSON.parse(localStorage.getItem("kc_club_ebl") || "null"); if (g) Object.assign(EBL, { monat: +g.monat || 0, arten: Array.isArray(g.arten) ? g.arten : [], gruppe: String(g.gruppe || ""),
-  personen: Array.isArray(g.personen) ? g.personen : [], stand: ["alle", "offen", "erstattet"].includes(g.stand) ? g.stand : "alle", ansicht: g.ansicht === "mitglied" ? "mitglied" : "buchung", sort: String(g.sort || "d"), ab: !!g.ab, auf: g.auf || {} }); } catch {} }
+  personen: Array.isArray(g.personen) ? g.personen : [], stand: ["alle", "offen", "erstattet"].includes(g.stand) ? g.stand : "alle", ansicht: ["mitglied", "konto"].includes(g.ansicht) ? g.ansicht : "buchung", sort: String(g.sort || "d"), ab: !!g.ab, auf: g.auf || {} }); } catch {} }
 async function ersBuchOeffnen(jahr) {
   if (!eblDarf()) return melde("Die Buchungsliste sehen Kassenwart, Clubsprecher und Admin.", true);
   if (!EBL.jahr) eblLaden();
@@ -2711,12 +2711,13 @@ function eblZeichnen() {
         + (auf ? zs.map((z) => zeile(z).replace("<tr>", '<tr class="ebl-unter">')).join("") : ""); }).join("");
     tabelle = `<table class="ebl-tab"><thead><tr><th>ID</th><th>Name</th><th>Vorname</th><th colspan="2">Buchungen</th><th class="re">km</th><th class="re">Betrag</th><th>💶 Bar</th><th>🏦 Überwiesen</th></tr></thead><tbody>${reihen}</tbody><tfoot>${sumZeile}</tfoot></table>`;
   }
+  if (D && EBL.ansicht === "konto") tabelle = eblKontoHtml(L, false); // 4.24.0 KC-CLUB-ERSTATTUNG-ABRECHNUNG-PERSON
   blattAuf("eblBlatt", `<h3 style="margin:0">📒 Buchungsliste Erstattungen ${EBL.jahr}</h3>
     ${!D ? `<div class="karte hinweis">${EBL.laedt ? "⏳ Wird geladen …" : "Konnte nicht geladen werden."}</div>` : `
     <div class="ebl-summen" aria-live="polite"><div><b>${S.n}</b><small>${S.n === 1 ? "Buchung" : "Buchungen"}</small></div><div><b>${eblKm(S.km)}</b><small>km</small></div><div class="gross"><b>${eblEur(S.b)}</b><small>gesamt eingereicht</small></div>
       <div><b>${eblEur(S.offen)}</b><small>⏳ offen</small></div><div><b>${eblEur(S.bar)}</b><small>💶 bar</small></div><div><b>${eblEur(S.ueb)}</b><small>🏦 überwiesen</small></div></div>
     <div class="ebl-filter">${filter}<div class="knoepfe" style="margin:6px 0 0"><button type="button" class="knopf klein" data-k="zurueck">↺ Filter zurücksetzen</button>
-      <span class="ebl-ansicht">${eblChip("ansicht", "buchung", EBL.ansicht === "buchung", "Je Buchung")}${eblChip("ansicht", "mitglied", EBL.ansicht === "mitglied", "Je Mitglied")}</span></div></div>
+      <span class="ebl-ansicht">${eblChip("ansicht", "buchung", EBL.ansicht === "buchung", "Je Buchung")}${eblChip("ansicht", "mitglied", EBL.ansicht === "mitglied", "Je Mitglied")}${eblChip("ansicht", "konto", EBL.ansicht === "konto", "📄 Abrechnung je Person")}</span></div></div>
     ${L.length ? `<div class="ebl-rolle">${tabelle}</div>` : '<div class="karte hinweis">📭 Zu diesem Filter gibt es keine Buchungen.</div>'}
     <div class="knoepfe"><button type="button" class="knopf haupt" data-k="druck"${L.length ? "" : " disabled"}>🖨️ Drucken / PDF</button><button type="button" class="knopf" data-k="csv"${L.length ? "" : " disabled"}>📊 Für Excel (CSV)</button><button type="button" class="knopf" data-k="neu">↻ Neu laden</button></div>`}
     <div class="knoepfe"><button type="button" class="knopf" onclick="fensterZu($('eblBlatt'))">Schließen</button></div>`);
@@ -2737,10 +2738,13 @@ function eblWahl(feld, w) {
   if (feld === "gruppe") EBL.gruppe = w || "";
   if (feld === "person") EBL.personen = !w ? [] : EBL.personen.includes(w) ? EBL.personen.filter((x) => x !== w) : [...EBL.personen, w];
   if (feld === "stand") EBL.stand = w;
+  if (feld === "person1") EBL.personen = w ? [w] : []; // 4.24.0: Abrechnung je Person – genau eine
   if (feld === "ansicht") EBL.ansicht = w;
   eblMerken(); eblZeichnen();
 }
 function eblDruck() { // DRUCKARTEN.buchungsliste – Kopf, Schrift und Fußzeile im Club-Design kommen aus der Druckvorschau
+  if (EBL.ansicht === "konto" && EBL.personen.length === 1) // 4.24.0 KC-CLUB-ERSTATTUNG-ABRECHNUNG-PERSON: Abrechnung einer Person mit Quittung
+    return { titel: `Erstattungen ${eblName(EBL.personen[0])} – ${EBL.jahr}`, unter: `Stand: ${new Date().toLocaleDateString("de-DE")}`, rechts: "", html: eblKontoHtml(eblGefiltert(), true), quer: false };
   const L = eblSortiert(eblGefiltert()), S = eblSumme(L), td = 'style="padding:4px 6px;border-bottom:1px solid #e4d7c4"', re = 'style="padding:4px 6px;border-bottom:1px solid #e4d7c4;text-align:right;font-variant-numeric:tabular-nums"';
   const zeilen = L.map((z) => { const p = eblPerson(z.p), a = EBL_ARTEN.find((x) => x[0] === z.art) || EBL_ARTEN[5];
     return `<tr><td ${td}>${esc(p.nr)}</td><td ${td}>${esc(p.nachname)}</td><td ${td}>${esc(p.vorname)}</td><td ${td}>${eblTag(z.d)}</td><td ${td}>${a[2]}</td><td ${re}>${z.km ? eblKm(z.km) : ""}</td><td ${re}>${eblEur(z.b)}</td><td ${td}>${z.bar ? "💶 " + eblTag(z.bar) : ""}</td><td ${td}>${z.ueb ? "🏦 " + eblTag(z.ueb) : z.st === "offen" ? "offen" : ""}</td></tr>`; }).join("");
@@ -2751,6 +2755,46 @@ function eblDruck() { // DRUCKARTEN.buchungsliste – Kopf, Schrift und Fußzeil
       <tbody>${zeilen}</tbody><tfoot><tr><td colspan="5" style="padding:6px;border-top:2px solid #741521"><b>Summe</b></td><td style="padding:6px;border-top:2px solid #741521;text-align:right"><b>${eblKm(S.km)}</b></td><td style="padding:6px;border-top:2px solid #741521;text-align:right"><b>${eblEur(S.b)}</b></td><td style="padding:6px;border-top:2px solid #741521">${S.bar ? eblEur(S.bar) : ""}</td><td style="padding:6px;border-top:2px solid #741521">${S.ueb ? eblEur(S.ueb) : ""}</td></tr></tfoot></table>`;
   // 16.11.2026 (Fund Hansi „das Datum erscheint doppelt“): „Stand: …“ steht unter dem Titel – rechts im Kopf kein zweites Datum mehr
   return { titel: `Buchungsliste Erstattungen ${EBL.jahr}`, unter: `Stand: ${new Date().toLocaleDateString("de-DE")}`, rechts: "", html, quer: true };
+}
+// ---------- 4.24.0 KC-CLUB-ERSTATTUNG-ABRECHNUNG-PERSON (Wunsch Hansi 07.12.2026: „Buchungsliste pro Person … nach Datum die Anträge mit Erstattung und km,
+// unten Gesamtsummen wie Gesamtkilometer, Gesamterstattung, dann noch die Berechnung wie 38 km × … und den Auszahlungswunsch wie bar oder Überweisung und Quittung
+// oder überwiesen am“). Ansicht „📄 Abrechnung je Person“ der Buchungsliste: genau EIN Mitglied (unter „Mitglieder“), alle übrigen Filter gelten weiter.
+// Je Antrag (nach Datum): Positionen mit Rechnung, Auszahlungswunsch, Stand (💶 bar am … – Quittung / 🏦 überwiesen am … / ⏳ offen). Unten Gesamt-km, km-Rechnung je Satz,
+// übrige Auslagen, Gesamterstattung, davon offen/bar/überwiesen. Im Druck zusätzlich ein Quittungsfeld für bar Ausgezahltes. Kautionen zählen wie überall nicht zur Summe.
+function eblKontoRechnung(L) {
+  const zaehlt = L.filter((z) => !z.nz), fahrt = zaehlt.filter((z) => z.art === "fahrt"), saetze = new Map();
+  for (const z of fahrt) { const k = z.satz ? Math.round(z.satz * 100) / 100 : 0; const r = saetze.get(k) || { km: 0, b: 0 }; r.km += z.km; r.b += z.b; saetze.set(k, r); }
+  const sonst = zaehlt.filter((z) => z.art !== "fahrt"), S = eblSumme(zaehlt);
+  return { km: fahrt.reduce((n, z) => n + z.km, 0), fahrtB: fahrt.reduce((n, z) => n + z.b, 0), saetze: [...saetze.entries()].sort((a, b) => a[0] - b[0]), sonstB: sonst.reduce((n, z) => n + z.b, 0), sonstN: sonst.length, S,
+    kaution: L.filter((z) => z.nz).reduce((n, z) => n + z.b, 0) };
+}
+function eblKontoHtml(L, druck) {
+  if (EBL.personen.length !== 1) {
+    const D = EBL.daten, alle = D ? [...new Set(D.zeilen.map((z) => z.p))].sort((a, b) => eblPerson(a).nachname.localeCompare(eblPerson(b).nachname, "de")) : [];
+    return `<div class="karte hinweis">📄 Die Abrechnung zeigt <b>ein</b> Mitglied. Bitte wählen:</div><div class="knoepfe">${alle.map((pid) => `<button type="button" class="knopf klein" data-ebl="person1" data-w="${esc(pid)}">${esc(eblName(pid))}</button>`).join("") || '<span class="hinweis">Keine Buchungen in diesem Jahr.</span>'}</div>`;
+  }
+  const st = druck ? { td: 'style="padding:3px 6px;border-bottom:1px solid #e4d7c4"', re: 'style="padding:3px 6px;border-bottom:1px solid #e4d7c4;text-align:right;white-space:nowrap"', h: 'style="margin:12px 0 4px;color:#741521;font-size:1em"' }
+    : { td: "", re: 'class="re"', h: 'style="margin:12px 0 4px"' };
+  const antraege = new Map(); for (const z of [...L].sort((a, b) => (a.ea + a.d).localeCompare(b.ea + b.d))) { if (!antraege.has(z.a)) antraege.set(z.a, []); antraege.get(z.a).push(z); }
+  const rechnung = (z) => z.art === "fahrt" && z.satz ? `${eblKm(z.km)} km × ${eblEur(z.satz)} = ${eblEur(z.b)}` : z.art === "fahrt" ? `${eblKm(z.km)} km` : "";
+  const stand = (z) => z.bar ? `💶 bar ausgezahlt am ${eblTag(z.bar)} (Quittung)` : z.ueb ? `🏦 überwiesen am ${eblTag(z.ueb)}` : "⏳ offen – noch nicht erstattet";
+  const bloecke = [...antraege.values()].map((zs) => { const z0 = zs[0], sum = zs.filter((z) => !z.nz).reduce((n, z) => n + z.b, 0);
+    return `<h4 ${st.h}>Antrag vom ${eblTag(z0.ea)} · Wunsch: ${z0.w === "bar" ? "💶 bar" : "🏦 Überweisung"} · ${stand(z0)}</h4>
+      <table class="ebl-tab" style="width:100%;border-collapse:collapse"><thead><tr><th ${st.td}>Datum</th><th ${st.td}>Was</th><th ${st.td}>Berechnung</th><th ${st.re}>Betrag</th></tr></thead><tbody>
+      ${zs.map((z) => `<tr><td ${st.td}>${eblTag(z.d)}</td><td ${st.td}>${esc(z.t || (EBL_ARTEN.find((a) => a[0] === z.art) || EBL_ARTEN[5])[2])}${z.nz ? " <small>(Kaution – zählt nicht)</small>" : ""}</td><td ${st.td}>${rechnung(z)}</td><td ${st.re}>${eblEur(z.b)}</td></tr>`).join("")}
+      <tr class="ebl-summe"><td ${st.td} colspan="3"><b>Summe Antrag</b></td><td ${st.re}><b>${eblEur(sum)}</b></td></tr></tbody></table>`; }).join("");
+  const R = eblKontoRechnung(L), zeile = (t, w, fett) => `<tr><td ${st.td}>${fett ? `<b>${t}</b>` : t}</td><td ${st.re}>${fett ? `<b>${w}</b>` : w}</td></tr>`;
+  const wunsch = [...new Set([...antraege.values()].map((zs) => zs[0].w))];
+  const gesamt = `<h4 ${st.h}>Gesamt ${esc(eblName(EBL.personen[0]))} · ${esc(eblFilterText())}</h4><table class="ebl-tab" style="width:100%;border-collapse:collapse"><tbody>
+    ${zeile("Anträge", String(antraege.size))}${zeile("Gesamtkilometer", eblKm(R.km) + " km", true)}
+    ${R.saetze.map(([satz, r]) => zeile(satz ? `Berechnung: ${eblKm(r.km)} km × ${eblEur(satz)}` : `Fahrten ohne km-Satz: ${eblKm(r.km)} km`, eblEur(r.b))).join("")}
+    ${R.sonstN ? zeile(`Übrige Auslagen (${R.sonstN})`, eblEur(R.sonstB)) : ""}${zeile("Gesamterstattung", eblEur(R.S.b), true)}
+    ${zeile("davon ⏳ offen", eblEur(R.S.offen))}${zeile("davon 💶 bar ausgezahlt (Quittung)", eblEur(R.S.bar))}${zeile("davon 🏦 überwiesen", eblEur(R.S.ueb))}
+    ${R.kaution ? zeile("🔐 Kautionen (zählen nicht zur Summe)", eblEur(R.kaution)) : ""}
+    ${zeile("Auszahlungswunsch", wunsch.map((w) => (w === "bar" ? "💶 bar" : "🏦 Überweisung")).join(" / ") || "–")}</tbody></table>`;
+  const quittung = druck && R.S.bar ? `<div style="margin-top:22px;padding:10px;border:1px solid #741521;border-radius:6px"><b>Quittung</b><br>Den Betrag von <b>${eblEur(R.S.bar)}</b> bar erhalten.
+    <div style="display:flex;gap:30px;margin-top:28px"><div style="flex:1;border-top:1px solid #333;padding-top:3px;font-size:.85em">Ort, Datum</div><div style="flex:2;border-top:1px solid #333;padding-top:3px;font-size:.85em">Unterschrift ${esc(eblName(EBL.personen[0]))}</div></div></div>` : "";
+  return (bloecke || '<div class="karte hinweis">📭 Keine Anträge zu diesem Filter.</div>') + gesamt + quittung;
 }
 async function eblCsv() {
   const L = eblSortiert(eblGefiltert()), z = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`, n = (x) => String(Math.round(x * 100) / 100).replace(".", ",");

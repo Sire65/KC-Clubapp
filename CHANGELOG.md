@@ -1,3 +1,17 @@
+## 4.26.0 – 2026-12-07 – 📄 Buchungsliste: Abrechnung je Person (KC-CLUB-ERSTATTUNG-ABRECHNUNG-PERSON) · App + Server · keine DB-Migration
+
+Wunsch Hansi 07.12.2026: „Buchungsliste pro Person – nach Datum die Anträge mit Erstattung und km, unten Gesamtsummen wie Gesamtkilometer, Gesamterstattung, dann noch die
+Berechnung wie 38 km × … und den Auszahlungswunsch wie bar oder Überweisung und Quittung oder überwiesen am“.
+- Büro → 📒 Buchungsliste → neue Ansicht **„📄 Abrechnung je Person“** (neben „Je Buchung“ und „Je Mitglied“). Ein Mitglied wählen, Jahr, Monat, Kostenart und Stand filtern weiter.
+- Je Antrag, nach Datum sortiert: Kopf „Antrag vom … · Wunsch: 💶 bar / 🏦 Überweisung · 💶 bar ausgezahlt am … (Quittung) / 🏦 überwiesen am … / ⏳ offen“.
+  Darunter die Positionen mit Datum, Text und Rechnung („38 km × 0,30 € = 11,40 €“) und die Summe des Antrags.
+- Unten **Gesamt:** Anzahl Anträge, Gesamtkilometer, km-Rechnung je km-Satz, übrige Auslagen, Gesamterstattung, davon offen / bar / überwiesen, Auszahlungswunsch.
+  Kautionen werden extra genannt und zählen wie überall nicht zur Summe.
+- **Drucken / PDF** druckt diese Abrechnung (Hochformat). Wurde etwas bar ausgezahlt, kommt ein **Quittungsfeld** mit Betrag, Ort/Datum und Unterschrift dazu.
+- Server `erstattung_buchungen` liefert dafür zusätzlich km-Satz, Auszahlungswunsch, Antragsdatum, Kurztext und das Kaution-Kennzeichen. Die übrigen Ansichten bleiben unverändert.
+
+**Tests:** neu `tests/erstattung-abrechnung-person.test.mjs` (mit Beispieldaten: Sortierung, Rechnung, Summen, Kaution, Quittung nur im Druck).
+
 ## 4.25.0 – KC-DP-STANDBY-PDF
 
 Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichung gelesen. Gesamt-, Einzel- und Admin-Druckansicht übernehmen Datum, Person und Zeit, ohne Dienste, Arbeitsstunden oder Besetzung zu verändern. Ältere DP2-Stände behalten den bisherigen Club-Bereitschaftsstand; eine ausdrücklich leere neue Liste entfernt veraltete Bereitschaft. Keine neue Tabelle, keine Kontaktdaten.

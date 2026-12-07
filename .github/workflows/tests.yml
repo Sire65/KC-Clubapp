@@ -201,6 +201,7 @@ jobs:
       # KICC-F-112 KC-CLUB-ERSTATTUNG-STUNDEN (3.22.0): Zeit mit der Erstattung einreichen
       - run: node tests/erstattung-stunden.test.mjs
       - run: node tests/erstattung-pflichtmail.test.mjs
+      - run: node tests/erstattung-abrechnung-person.test.mjs
       # 4.6.0 KC-CLUB-ERSTATTUNG-EINSATZ-DATUM: falscher Tag zum Einsatz schon im Formular
       - run: node tests/erstattung-einsatz-datum.test.mjs
       # KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): Mein Stundenkonto

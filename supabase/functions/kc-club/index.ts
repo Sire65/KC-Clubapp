@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.25.0";
+const SERVER_VERSION = "4.26.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -20915,7 +20915,7 @@ Köcheclub Werne`,
         if (!ich.admin && !ich.vorstand && !(ich.aemter || []).some((a: string) => /^(kassenwart|clubsprecher)/i.test(a))) throw new Fehler("Die Buchungsliste sehen Kassenwart, Clubsprecher und Admin.", 403);
         const heuteJ = +berlinTag(new Date()).slice(0, 4), jahr = Math.round(Number(p.jahr)) || heuteJ;
         if (jahr < 2020 || jahr > heuteJ + 1) throw new Fehler("Bitte ein gültiges Jahr wählen.");
-        const { data, error } = await db.from("kc_club_erstattung").select("id,person_id,positionen,status,ausgezahlt,erledigt_am,erstellt_am").neq("status", "abgelehnt")
+        const { data, error } = await db.from("kc_club_erstattung").select("id,person_id,positionen,status,ausgezahlt,erledigt_am,erstellt_am,auszahlung").neq("status", "abgelehnt")
           .gte("erstellt_am", `${jahr - 1}-07-01`).lt("erstellt_am", `${jahr + 1}-07-01`).order("erstellt_am").limit(3000);
         if (error) throw new Fehler("Erstattungen konnten nicht geladen werden – bitte noch einmal versuchen.", 500);
         const zeilen: any[] = [];
@@ -20927,7 +20927,9 @@ Köcheclub Werne`,
             const art = ["fahrt", "einkauf", "kraftstoff", "parken", "kaution"].includes(x?.art) ? x.art : "sonstiges";
             zeilen.push({ id: `${a.id}:${i}`, a: a.id, p: a.person_id, d, art, km: art === "fahrt" ? Math.round((Number(x.km) || 0) * 10) / 10 : 0,
               b: Math.round((Number(x.betrag) || 0) * 100) / 100, st: a.status === "erstattet" ? "erstattet" : "offen", bar: a.status === "erstattet" && a.ausgezahlt === "bar" ? am : null,
-              ueb: a.status === "erstattet" && a.ausgezahlt !== "bar" ? am : null });
+              ueb: a.status === "erstattet" && a.ausgezahlt !== "bar" ? am : null,
+              // 4.24.0 KC-CLUB-ERSTATTUNG-ABRECHNUNG-PERSON: für die Abrechnung je Person – km-Satz, Auszahlungswunsch, Antragsdatum, Kurztext
+              satz: art === "fahrt" && Number(x.satz) > 0 ? Number(x.satz) : null, w: a.auszahlung === "bar" ? "bar" : "ueberweisung", ea: berlinTag(new Date(a.erstellt_am)), t: txt(ersPosTextOhneZeit(x, true), 160), ...(ersZaehlt(x) ? {} : { nz: true }) });
           });
         }
         const pids = [...new Set(zeilen.map((z) => z.p))];
