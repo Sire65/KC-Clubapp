@@ -24,7 +24,7 @@ assert.ok(/leute: u\.map\(\(x: any\) => \(\{ pid: x\.person_id, name: vorname\(/
   const db = { from: (t) => kette(t === "kc_club_gk_gemeinsam" ? KARTEN : MEINE) };
   const personen = async () => new Map([["P-KARLA", { display_name: "Karla Muster" }]]), vorname = (p) => String(p?.display_name || "").split(" ")[0];
   const gk = new Function("db", "jetzt", "personen", "vorname", code + "\nreturn gkOffenFuer;")(db, () => "2026-11-18T10:00:00Z", personen, vorname);
-  assert.deepEqual(await gk({ person_id: "P-ICH", zugang: "mitglied" }), [{ id: "k1", fuerName: "Karla" }], "schon unterschriebene Karte fällt weg");
+  assert.deepEqual(await gk({ person_id: "P-ICH", zugang: "mitglied" }), [{ id: "k1", fuer: "P-KARLA", fuerName: "Karla" }], "schon unterschriebene Karte fällt weg");
   assert.deepEqual(await gk({ person_id: "P-ICH", zugang: "tischgast" }), [], "Gäste: nie");
 }
 
@@ -39,9 +39,11 @@ assert.ok(/leute: u\.map\(\(x: any\) => \(\{ pid: x\.person_id, name: vorname\(/
     document: { hidden: false, querySelector: () => null },
     blattAuf: (id, html) => { blaetter.push(html); for (const w of ["ja", "spaeter", "nein"]) knoepfe[w] = { dataset: { w } }; return blatt; },
     fensterZu: () => {}, esc: (x) => String(x), gkGemeinsamOeffnen: (id) => geoeffnet.push(id), setTimeout: () => 0, FENSTER_OFFEN: ".blatt",
+    meldungAn: (id) => !(globalThis.__gkAus && id === "a_karte"), // 4.24.0 KC-CLUB-GK-MELDUNG
   };
   const baue = (init) => new Function(...Object.keys(umgebung), "INIT", "aktuelleAnsicht", teil + "\nreturn { gkNachfragePruefen, gknStand };")(...Object.values(umgebung), init, "start");
   const INIT = { gkOffen: [{ id: "k1", fuerName: "Karla" }] };
+  globalThis.__gkAus = true; baue(INIT).gkNachfragePruefen(); assert.equal(blaetter.length, 0, "Zeile „a_karte“ abgehakt → keine Frage"); globalThis.__gkAus = false;
   let t = baue(INIT); t.gkNachfragePruefen();
   assert.equal(blaetter.length, 1, "Frage erscheint"); assert.match(blaetter[0], /Karla braucht gerade gute Wünsche\./); assert.match(blaetter[0], /Gemeinschaftskarte vom Club/);
   assert.ok(!/krank/i.test(blaetter[0]), "neutraler Text ohne Krankheit");

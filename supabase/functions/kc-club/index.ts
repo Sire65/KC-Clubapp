@@ -199,7 +199,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.23.0";
+const SERVER_VERSION = "4.24.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -753,7 +753,14 @@ async function gkOffenFuer(ich: Ich): Promise<{ id: string; fuerName: string; an
   const schon = new Set((meine ?? []).map((u: any) => u.karte_id)), offen = karten.filter((k: any) => !schon.has(k.id));
   if (!offen.length) return [];
   const leute = await personen(offen.map((k: any) => k.fuer_person_id));
-  return offen.map((k: any) => ({ id: k.id, fuerName: vorname(leute.get(k.fuer_person_id)) || "einem Mitglied", ...(k.anlass && k.anlass !== "genesung" ? { anlass: k.anlass } : {}) }));
+  return offen.map((k: any) => ({ id: k.id, fuer: k.fuer_person_id, fuerName: vorname(leute.get(k.fuer_person_id)) || "einem Mitglied", ...(k.anlass && k.anlass !== "genesung" ? { anlass: k.anlass } : {}) })); // 4.24.0: fuer für den Geburtstags-Vogel
+}
+// 4.24.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026: beim Geburtstags-Vogel dazuschreiben, dass eine Geburtstagskarte da ist, mit Knopf zum Öffnen):
+// am eigenen Geburtstag die schon an mich verschickte gemeinsame Geburtstagskarte (höchstens 3 Tage alt) – offene Karten bleiben für mich geheim.
+async function gkMeineGeburtstagskarte(ich: Ich): Promise<string | null> {
+  const { data } = await db.from("kc_club_gk_gemeinsam").select("id").eq("fuer_person_id", ich.person_id).eq("status", "gesendet").eq("anlass", "geburtstag")
+    .gt("erledigt_am", new Date(Date.now() - 3 * 86400000).toISOString()).order("erledigt_am", { ascending: false }).limit(1);
+  return data?.[0]?.id ?? null;
 }
 async function sammelEmpfaenger(): Promise<(Person & { birth_date?: string })[]> {
   const [leute, aus] = await Promise.all([aktiveMitglieder(), nurGezielt().catch((e) => { console.error("sammelEmpfaenger", String(e)); return null; })]);
@@ -12553,6 +12560,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // KC-CLUB-GEBURTSTAG-PINNWAND (2.134.0): heute mein (freigegebener) Geburtstag → Ständchen in der App + Zettel für alle
         const meinGeburtstag = geburtstageHeute.some((g) => g.person_id === ich.person_id);
         if (meinGeburtstag) await geburtstagZettel(ich, berlinTag(new Date())).catch((e) => console.error("geburtstag zettel", String(e)));
+        const gkMeineKarte = meinGeburtstag ? await gkMeineGeburtstagskarte(ich).catch((e) => { console.error("gk_meine", String(e)); return null; }) : null; // 4.24.0 KC-CLUB-GBV-KARTE
         const { meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen } = await pAufgaben; // 2.155.0: früh gestartet
         // KC-CLUB-AUFGABEN-STAND: Startmeldung – nur wenn die App danach fragt (erstes Laden je App-Sitzung) und ich offene Aufgaben habe (1 kleine Abfrage)
         const aufgabenDran = p.aufStand && ich.protokolle && meineAufgaben.length
@@ -12579,7 +12587,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, /* 4.24.0 KC-CLUB-GBV-KARTE */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -14629,14 +14637,18 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           await protokoll(ich.person_id, "gk_gemeinsam_" + status, { karte: k.id, ...(p.nachricht ? { nachricht: String(p.nachricht).slice(0, 40) } : {}) }); // KC-CLUB-GK-DIREKT-SENDEN: welche Nachricht die Karte trug (nur Kennung)
           return json({ ok: true, status });
         }
-        // Liste: offene Karten – nie die für mich selbst
-        const { data: karten } = await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis").eq("status", "offen").neq("fuer_person_id", ich.person_id).order("gestartet_am").limit(20);
+        // Liste: offene Karten – nie die für mich selbst. 4.24.0 KC-CLUB-GBV-KARTE: meine = true → die schon an MICH verschickten Karten (höchstens 30 Tage), nie offene
+        const meine = p.meine === true;
+        const { data: karten } = meine
+          ? await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis").eq("status", "gesendet").eq("fuer_person_id", ich.person_id)
+            .gt("erledigt_am", new Date(Date.now() - 30 * 86400000).toISOString()).order("erledigt_am", { ascending: false }).limit(5)
+          : await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis").eq("status", "offen").neq("fuer_person_id", ich.person_id).order("gestartet_am").limit(20);
         const ids = (karten ?? []).map((k: any) => k.id);
         const { data: us } = ids.length ? await db.from("kc_club_gk_unterschrift").select("karte_id,person_id,am").in("karte_id", ids).order("am").limit(2000) : { data: [] as any[] };
         const leute = await personen([...new Set([...(karten ?? []).flatMap((k: any) => [k.fuer_person_id, k.gestartet_von]), ...(us ?? []).map((u: any) => u.person_id)])]);
         return json({ ok: true, karten: (karten ?? []).map((k: any) => { const u = (us ?? []).filter((x: any) => x.karte_id === k.id);
           return { id: k.id, fuer: k.fuer_person_id, fuerName: vorname(leute.get(k.fuer_person_id)) || "Mitglied", anlass: k.anlass || "genesung", motiv: k.motiv, titel: k.titel, text: k.text, von: k.von, bis: k.bis,
-            starter: vorname(leute.get(k.gestartet_von)) || "", darfSenden: k.gestartet_von === ich.person_id || ich.admin, ichDabei: u.some((x: any) => x.person_id === ich.person_id),
+            starter: vorname(leute.get(k.gestartet_von)) || "", darfSenden: !meine && (k.gestartet_von === ich.person_id || ich.admin), ichDabei: u.some((x: any) => x.person_id === ich.person_id),
             namen: u.map((x: any) => vorname(leute.get(x.person_id)) || "").filter(Boolean),
             leute: u.map((x: any) => ({ pid: x.person_id, name: vorname(leute.get(x.person_id)) || "" })).filter((x: any) => x.name) }; }) }); // 2.977.0 KC-CLUB-GK-GESICHTER: Gesicht je Unterschrift
       }

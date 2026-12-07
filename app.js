@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.23.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.24.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -24,7 +24,7 @@ const TEILE_LISTE = {
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-7lKbsOhbbGxM3g8twAUb3Tpx5dhfGrHiAUojVJvzBPJNZXcFhFtWo4+ZYL++jD+x" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
-  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-+9Yauk6E+COWh2UczngE9Ygh2R6cIncWCLizrFGDv3laTvjg5TZJaDPwy5LQ7AjR" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
+  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-MUBf7s20aTwvGILkXRjoXI5Xu/6IlCpckecxgqKNTH4ygUNQ0fdb6zq2q51CNpT8" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -2876,7 +2876,7 @@ const HILFE = [
   { id: "kachel_ecken", thema: "darstellung", sym: "📐", t: "Kacheln eckig oder rund", x: "Lieber kantig oder lieber weich? Bei ⚙️ → „✨ Effekte“ → <b>„📐 Ecken der Kacheln“</b> schiebst du den Regler: ganz links sind die Kacheln <b>◼️ eckig</b>, ganz rechts <b>⚪ fast rund</b> – du siehst es sofort. <b>↺ Standard</b> holt die normalen Ecken zurück.", zeig: () => einstiegHin("effekte", "setKachelEcken"), seit: "2.659.0" },
   { id: "schatten", thema: "darstellung", sym: "🌗", t: "Schatten für Knöpfe, Kacheln und Kopf", x: "Ein bisschen Tiefe gefällig? Mit ⚙️ → „✨ Effekte“ → <b>„🌗 Schatten“</b> bekommen Knöpfe, Kacheln, Karten, Chips, Sprechblasen, Leisten und der Kopf einen Schatten. Darunter klappst du <b>„🌗 Schatten einstellen“</b> auf: <b>💪 Stärke</b> (leicht, mittel, kräftig, sehr kräftig), <b>🎨 Farbe</b> (automatisch – passt hell und dunkel –, Schwarz, Braun, Weinrot, Blau, Grün, Gold oder eine eigene) und <b>📍 Position</b> (unten, unten rechts, unten links, oben oder rundum wie ein Leuchten). Für die Felder oben im Kopf gibt es <b>🎩 Schatten im Kopf</b> mit eigener Stärke, und <b>🌙 Kontrast bei Nacht</b> macht den Schatten im dunklen Bild heller, damit man ihn sieht. Die kleine Vorschau zeigt es sofort. Aus: wie bisher.", zeig: () => einstiegHin("effekte", "setSchatten"), seit: "2.656.0" },
   { id: "kopf_effekte", thema: "darstellung", sym: "🎪", t: "Wie geht der Kopf auf und zu?", x: "Tippst du oben am Kopf auf den runden <b>⌃-Knopf mit den vier Punkten</b>, rollt er sich Stufe für Stufe ein – normal wie eine <b>🪟 Jalousie</b> (mehr dazu: „Kopf einfahren: ein Knopf, vier Stufen“). Unter ⚙️ → „✨ Effekte“ → <b>„🪟 Anderer Effekt beim Einrollen des Kopfes“</b> wählst du stattdessen: <b>🎭 Lamellenvorhang</b> (zu den Seiten), <b>🗄️ Climber</b> (krempelt sich Lamelle für Lamelle hoch), <b>🎪 Theatervorhang</b> (weinroter Samt), <b>🍽️ Servierglocke</b> („Voilà!“), <b>🏠 Marktbude</b> (die Holzklappe geht zu), <b>🔄 Automatisch</b> (jedes Mal ein anderer) oder <b>🎭 Passend zum Thema</b> – z. B. im Advent die Marktbude, zu Karneval der Theatervorhang. Mit <b>▶ Ausprobieren</b> siehst du ihn sofort.", zeig: () => einstiegHin("effekte", "setKopfEffekt"), seit: "2.505.0" },
-  { id: "geburtstag_vogel", thema: "start", sym: "🎁", t: "Ein Vogel bringt ein Geschenk?", x: "Hat heute jemand aus dem Club Geburtstag, fliegt oben im Kopf ein <b>Vogel mit einem Geschenkpaket</b> herein und lässt es fallen. Unten platzt es, ein <b>Blumenstrauß</b> springt heraus, darüber steht bunt <b>„Happy Birthday“</b> mit dem Vornamen. Er kommt höchstens einmal pro Stunde und ist nie im Weg. Abschalten oder als Vorschau ansehen: ⚙️ → „✨ Effekte“ → <b>„🎁 Geburtstags-Vogel“</b>.", zeig: () => einstiegHin("effekte", "setGbVogel"), seit: "2.508.0" },
+  { id: "geburtstag_vogel", thema: "start", sym: "🎁", t: "Ein Vogel bringt ein Geschenk?", x: "Hat heute jemand aus dem Club Geburtstag, fliegt oben im Kopf ein <b>Vogel mit einem Geschenkpaket</b> herein und lässt es fallen. Unten platzt es, ein <b>Blumenstrauß</b> springt heraus, darüber steht bunt <b>„Happy Birthday“</b> mit dem Vornamen. Gibt es eine <b>gemeinsame Geburtstagskarte</b>, steht das dabei – ein Knopf öffnet sie (zum Unterschreiben, oder am eigenen Geburtstag die Karte vom Club). Er kommt höchstens einmal pro Stunde und ist nie im Weg. Abschalten oder als Vorschau ansehen: ⚙️ → „✨ Effekte“ → <b>„🎁 Geburtstags-Vogel“</b>.", zeig: () => einstiegHin("effekte", "setGbVogel"), seit: "2.508.0" },
   { id: "tippgeraeusche", thema: "nachrichten", sym: "⌨️", t: "Tippgeräusche hören", x: "Hat jemand <b>„👁️ Andere sehen live, was ich tippe“</b> eingeschaltet und du hast die Unterhaltung mit ihm offen, kannst du seine Anschläge hören – wie eine <b>⌨️ Computertastatur</b> oder eine <b>📠 Schreibmaschine</b> (mit „Ding“ am Zeilenende). Einschalten: ⚙️ → „🔔 Benachrichtigungen“ → <b>„⌨️ Tippgeräusche beim Live-Tippen“</b> – beim Auswählen hörst du gleich eine Probe. Von Haus aus aus; in stummgeschalteten Unterhaltungen bleibt es still. Schnell an und aus: unten im Chat neben ▾ und ⌨️ der kleine Lautsprecher <b>🔊 / 🔇</b>.", zeig: () => einstiegHin("benachrichtigung", "setTippTon"), seit: "2.505.0" },
   { id: "dienst_uebersicht", thema: "termine", sym: "📊", t: "Wer kann wann beim Weihnachtsmarkt? – die Übersicht", x: "Mit dem <b>📊</b>-Knopf oben in <b>🗓️ Dienstpläne</b>, in <b>„Mein Dienst“</b> und in den <b>Dienstwünschen</b> öffnest du die <b>Dienstzeiten-Übersicht</b>: vorne die Namen, oben die Tage, farbige Balken für Kann, Wunsch, Wenn nötig und Sperre – und wie viele Stunden. Du siehst deine eigenen Zeiten und die der Mitglieder, die ihre Zeiten freigegeben haben. Deine eigenen gibst du in den Dienstplänen ganz unten frei. Auf dem Handy am besten quer halten; <b>🖨️ Drucken</b> geht auch.", zeig: () => zeige("dienste"), seit: "2.501.0" },
   { id: "dienstwunsch_hinweis", thema: "termine", sym: "📝", t: "„Dienstplan Weihnachtsmarkt: Wünsche eingeben?“", x: "Hast du für den Weihnachtsmarkt noch keine Dienstwünsche abgegeben, erinnert dich das <b>📣 Info-Laufband</b> oben daran. Mit <b>„📝 Mit Twinkey eingeben“</b> geht es direkt los: Twinkey fragt dich Tag für Tag, wann du kannst. Sobald du abgegeben hast, verschwindet der Hinweis.", seit: "2.493.0" },
@@ -12285,6 +12285,7 @@ const BW_EIN_SPAETER_MS = 2 * 3600 * 1000;
 const bwEinStand = () => { try { return { aus: false, tag: "", spaeter: 0, ...JSON.parse(esLies("einladung", "{}")) }; } catch (e) { return { aus: false, tag: "", spaeter: 0 }; } };
 const bwEinSetzen = (t) => esSchreib("einladung", JSON.stringify({ ...bwEinStand(), ...t }));
 function bwEinladungPruefen(versuch = 0) {
+  if (!meldungAn("a_bewegung")) return; // 4.24.0 KC-CLUB-MELDUNGEN-NACHTRAG: eigene Zeile in „Meldungen ankreuzen“
   const st = bwEinStand();
   if (!ICH || st.aus || !esAn() || ES.offen || BW.lauf || st.tag === heuteIso() || Date.now() < (st.spaeter || 0) || $("bwEinBlatt")) return;
   if (document.hidden || aktuelleAnsicht !== "start" || document.querySelector(FENSTER_OFFEN) || RG?.an) { if (versuch < 8) setTimeout(() => bwEinladungPruefen(versuch + 1), 12000); return; }
@@ -12326,7 +12327,8 @@ function nuFreischaltenPasst(st) {
   const ids = Object.keys(st.k); return ids.length >= 4 && ids.reduce((s, id) => s + (st.k[id].n || 0), 0) >= 20;
 }
 function nuVorschlagPruefen(versuch = 0) {
-  const st = nuTag(); nuSpeichern(st);
+  const st = nuTag(); nuSpeichern(st); // Nutzung wird weiter gezählt, auch wenn das Fenster aus ist
+  if (!meldungAn("a_vorschlag")) return; // 4.24.0 KC-CLUB-MELDUNGEN-NACHTRAG
   if (!ICH || st.aus || RG?.an) return;
   const h = heuteIso();
   if (nuTageZwischen(st.seit, h) < NU_MIN_TAGE || st.tage.length < NU_MIN_NUTZTAGE || (st.zuletzt && nuTageZwischen(st.zuletzt, h) < NU_ABSTAND_TAGE) || $("nvBlatt")) return;
@@ -18210,7 +18212,7 @@ function ilMeldungen() {
   if (PW.neu > 0) add({ id: "pw-neu:" + PW.neu, stufe: "gold", sym: "📌", t: PW.neu === 1 ? "Ein neuer Zettel an der Pinnwand" : `${PW.neu} neue Zettel an der Pinnwand`, u: "Antippen zum Lesen", auf: "zeige('pinnwand')" }); // KC-CLUB-PINNWAND-NIE-AUTO
   { const tp = tpLaufband(); if (tp) add(tp); } // 2.971.0 KC-CLUB-TIPPSPIEL
   for (const m of INIT?.mitfahrtenOffen || []) add(ilMitfahrt(m)); // KC-CLUB-MITFAHRT-LAUFBAND
-  for (const k of GK_OFFEN) add({ id: "gk:" + k.id, stufe: "gold", sym: "💐", t: `Gemeinsame Karte für ${k.fuerName}`, u: `${k.namen.length} haben unterschrieben – du auch? Antippen`, auf: `gkGemeinsamOeffnen('${k.id}')` }); // 2.979.0 KC-CLUB-GK-HINWEIS
+  if (meldungAn("a_karte")) for (const k of GK_OFFEN) add({ id: "gk:" + k.id, stufe: "gold", sym: "💐", t: `Gemeinsame Karte für ${k.fuerName}`, u: `${k.namen.length} haben unterschrieben – du auch? Antippen`, auf: `gkGemeinsamOeffnen('${k.id}')` }); // 2.979.0 KC-CLUB-GK-HINWEIS
   tippLaufband(add); // 2.835.0 KC-CLUB-HILFE-TIPPS: grün → gelb → rot, bis geantwortet
   // 2.492.0 KC-CLUB-UNTERSTUETZUNG-ANFRAGE: Admin – offene Anfragen (orange); alle anderen – Angebot „Unterstützung?“ (ausblendbar, 30 Tage Pause nach dem Senden)
   if (ICH?.admin && kz.unterstuetzung > 0) add({ id: "ua-admin", stufe: "orange", sym: "🙋", t: kz.unterstuetzung === 1 ? "Eine Unterstützungs-Anfrage wartet" : `${kz.unterstuetzung} Unterstützungs-Anfragen warten`, u: "Antippen und Kontakt aufnehmen", auf: "uaAdmin()" });
@@ -18241,7 +18243,8 @@ function ilMeldungen() {
   let folge = [...rot, ...rest];
   if (rot.length && rest.length > 2) { folge = [...rot]; rest.forEach((m, i) => { folge.push(m); if (i % 2 === 1) folge.push(rot[(i >> 1) % rot.length]); }); }
   IL.alle = [tf, ...sichtbar.filter((m) => m.id !== tf.id)]; // KC-CLUB-LAUFBAND-LISTE: die Rollliste zeigt alle (nach Wichtigkeit), nicht nur die 7 im Laufband
-  if (nurAdvent) { IL.alle = IL.alle.filter((m) => String(m.id).startsWith("advent:")); return folge.filter((m) => String(m.id).startsWith("advent:")); } // 4.17.0 KC-CLUB-MELDUNGEN
+  const bleibt = (m) => /^(advent|gk):/.test(String(m.id)); // 4.24.0 KC-CLUB-GK-MELDUNG: die offene gemeinsame Karte läuft auch bei ausgeschalteter Info-Leiste durch
+  if (nurAdvent) { IL.alle = IL.alle.filter(bleibt); return folge.filter(bleibt); } // 4.17.0 KC-CLUB-MELDUNGEN
   return tf.stufe === "rot" ? folge : [tf, ...folge]; // das Treffen steht immer vorn; ist die Antwort offen, kommt es als rote Meldung zwischendurch wieder
 }
 function ilThemaNeu(id) { zeige("vorschlaege"); VS_ZIEL = id; setTimeout(() => { if (aktuelleAnsicht === "vorschlaege") vorschlagForm("thema"); }, 500); } // 2.463.0: Formular mit der Sitzung vorgewählt
@@ -19383,19 +19386,36 @@ function gbvPruefen() {
   const k = "kc_club_gbv_" + heuteIso(); let zuletzt = 0; try { zuletzt = Number(localStorage.getItem(k)) || 0; } catch {}
   if (Date.now() - zuletzt < GBV_ABSTAND_MS) return;
   try { localStorage.setItem(k, String(Date.now())); } catch {}
-  setTimeout(() => gbvFlug(g.map((x) => x.person_id === ICH?.person_id ? "dir" : x.vorname || String(x.name || "").split(" ")[0])), 1500);
+  setTimeout(() => gbvFlug(g.map((x) => x.person_id === ICH?.person_id ? "dir" : x.vorname || String(x.name || "").split(" ")[0]), gbvKarte(g)), 1500);
 }
+// 4.24.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026: „im Text noch dabei, dass eine Geburtstagskarte verfügbar ist. Ein Button … und die Karte öffnet sich“):
+// Geburtstagskind → die schon an mich verschickte Karte (Server: gkMeineKarte, offene bleiben geheim); alle anderen → die gemeinsame Karte für das Geburtstagskind,
+// die ich noch nicht unterschrieben habe (gkOffen, Zeile „a_karte“ in Meldungen ankreuzen). Sonst null – dann bleibt der Vogel wie bisher.
+function gbvKarte(g, init = INIT, ich = ICH?.person_id) {
+  if (init?.gkMeineKarte && g.some((x) => x.person_id === ich)) return { id: init.gkMeineKarte, meine: true, text: "💌 Deine Geburtstagskarte vom Club ist da!", knopf: "Karte öffnen" };
+  if (!meldungAn("a_karte")) return null;
+  const pids = new Set(g.map((x) => x.person_id).filter((p) => p && p !== ich));
+  const k = (init?.gkOffen || []).find((x) => pids.has(x.fuer));
+  if (!k) return null;
+  const art = k.anlass === "geburtstag" ? "eine Geburtstagskarte" : "eine gemeinsame Karte";
+  return { id: k.id, meine: false, text: `💌 Für ${k.fuerName} gibt es ${art}.`, knopf: "Zur Karte – unterschreiben" };
+}
+function gbvKarteOeffnen(karte) { if (!karte) return; if (karte.meine) gkMeineOeffnen(karte.id); else gkGemeinsamOeffnen(karte.id); }
 const GBV_F = 1.55; // 2.553.0 (Wunsch Hansi „zu klein“): Vogel und Paket gut anderthalbmal so groß
 const GBV_VOGEL = `<svg viewBox="0 0 90 70" width="${90 * GBV_F}" height="${70 * GBV_F}"><path class="gbv-schnur" d="M45 40 L45 52" stroke="#5a3718" stroke-width="1.5"/>
   <g class="gbv-paket-am"><rect x="33" y="50" width="24" height="18" rx="2" fill="#741521"/><rect x="43" y="50" width="4" height="18" fill="#c9a46a"/><rect x="33" y="57" width="24" height="4" fill="#c9a46a"/></g>
   <ellipse cx="45" cy="32" rx="20" ry="11" fill="#3d6fb6"/><circle cx="64" cy="25" r="8" fill="#3d6fb6"/><circle cx="67" cy="23" r="1.8" fill="#fff"/><circle cx="67.5" cy="23" r=".9" fill="#111"/>
   <path d="M71 25 L80 27 L71 29 Z" fill="#f2a900"/><path d="M25 30 L10 24 L14 34 Z" fill="#2c5592"/><path class="gbv-fluegel" d="M40 28 Q32 6 52 10 Q50 22 48 28 Z" fill="#5b8fd8"/></svg>`;
 const GBV_PAKET = `<svg viewBox="0 0 28 26" width="${28 * GBV_F}" height="${26 * GBV_F}"><rect x="2" y="6" width="24" height="18" rx="2" fill="#741521"/><rect x="12" y="6" width="4" height="18" fill="#c9a46a"/><rect x="2" y="13" width="24" height="4" fill="#c9a46a"/><path d="M14 6 Q8 0 6 4 Q8 7 14 6 Q20 7 22 4 Q20 0 14 6" fill="#c9a46a"/></svg>`;
-async function gbvFlug(namen = ["dir"]) {
+async function gbvFlug(namen = ["dir"], karte = null) {
   const h = document.querySelector("#v-start .hero"); if (!h || !h.getClientRects().length || typeof h.animate !== "function" || h.querySelector(".gbv")) return;
   const W = h.offsetWidth, H = h.offsetHeight, warten = (a) => a.finished.catch(() => {});
   const b = document.createElement("div"); b.className = "gbv"; b.setAttribute("aria-hidden", "true");
-  b.innerHTML = `<i class="gbv-vogel">${GBV_VOGEL}</i><i class="gbv-paket">${GBV_PAKET}</i><i class="gbv-strauss">💐</i><b class="gbv-text">${[..."Happy Birthday"].map((c, i) => `<span style="--i:${i}">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("")}</b><small class="gbv-name"></small>`;
+  b.innerHTML = `<i class="gbv-vogel">${GBV_VOGEL}</i><i class="gbv-paket">${GBV_PAKET}</i><i class="gbv-strauss">💐</i><b class="gbv-text">${[..."Happy Birthday"].map((c, i) => `<span style="--i:${i}">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("")}</b><small class="gbv-name"></small>${karte ? '<span class="gbv-karte"><span></span><button type="button" class="knopf klein haupt"></button></span>' : ""}`;
+  if (karte) { // 4.24.0 KC-CLUB-GBV-KARTE: Hinweis + Knopf (der einzige antippbare Teil der Animation)
+    b.querySelector(".gbv-karte > span").textContent = karte.text; const kn = b.querySelector(".gbv-karte button"); kn.textContent = karte.knopf;
+    kn.addEventListener("click", () => { b.style.display = "none"; gbvKarteOeffnen(karte); });
+  }
   b.querySelector(".gbv-name").textContent = namen.length === 1 && namen[0] === "dir" ? "Alles Gute für dich! 🎂" : "Alles Gute, " + (namen.length > 1 ? namen.slice(0, -1).join(", ") + " und " + namen[namen.length - 1] : namen[0]) + "! 🎂";
   h.append(b);
   try {
@@ -19426,11 +19446,27 @@ async function gbvFlug(namen = ["dir"]) {
     st.animate([{ transform: `translate(${sx}px, ${sy + 30}px) scale(.1)`, opacity: 0 }, { transform: `translate(${sx}px, ${sy - 8}px) scale(1.15)`, opacity: 1, offset: .6 }, { transform: `translate(${sx}px, ${sy}px) scale(1)`, opacity: 1 }], { duration: 700, easing: "ease-out", fill: "forwards" });
     const tx = b.querySelector(".gbv-text"), nm = b.querySelector(".gbv-name"), ty = Math.max(cy - R + 20, sy - 84);
     tx.style.top = ty + "px"; nm.style.top = ty + 50 + "px"; b.classList.add("gbv-feier");
+    const kz = b.querySelector(".gbv-karte"); if (kz) kz.style.top = Math.min(ty + 82, H - 70) + "px";
     await warten(nm.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], { duration: 1200, fill: "forwards" }));
-    await new Promise((r) => setTimeout(r, 5000));
+    if (kz) kz.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 500, fill: "forwards" });
+    await new Promise((r) => setTimeout(r, kz ? 15000 : 5000)); // mit Karte länger stehen lassen, damit man tippen kann
     await warten(b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, fill: "forwards" }));
     flug.cancel();
   } finally { b.remove(); }
+}
+// 4.24.0 KC-CLUB-GBV-KARTE: das Geburtstagskind sieht seine schon verschickte gemeinsame Karte (gleiche Zeichnung wie beim Unterschreiben)
+async function gkMeineOeffnen(id) {
+  let d; try { d = await api("gk_gemeinsam_liste", { meine: true }, { warten: true }); } catch (e) { return meldeFehler(e); }
+  const k = (d?.karten || []).find((x) => x.id === id) || (d?.karten || [])[0];
+  if (!k) return melde("Die Karte ist gerade nicht abrufbar – sie liegt auch in deinem Chat. 💌");
+  const daten = { motiv: k.motiv, titel: gkTitel(k.fuerName, k.anlass)[k.titel] || gkTitel(k.fuerName, k.anlass)[0], text: k.text, von: k.von, namen: k.namen,
+    leute: k.leute ? await gkLeuteMitBild(k.leute) : null };
+  const f = blattAuf("gkMeineBlatt", `<h3 style="margin-top:0">💌 Deine Karte vom Köcheclub</h3>
+    <img id="gkMeineBild" alt="Karte vom Köcheclub" style="width:100%;max-width:420px;display:block;margin:0 auto 8px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2)">
+    <p style="margin:4px 0 8px;text-align:center"><b>${k.namen.length}</b> haben unterschrieben${k.namen.length ? ": " + esc(k.namen.join(", ")) : ""}</p>
+    <div style="display:grid;gap:8px"><button type="button" class="knopf haupt" data-w="zu">Danke! 😊</button></div>`);
+  try { $("gkMeineBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch {}
+  f.querySelector("[data-w]").onclick = () => fensterZu(f);
 }
 function gbvVorschau() { zeige("start"); setTimeout(() => { if (kopfRolloStand() !== "offen") kopfRolloSetzen("offen"); gbvFlug([ICH?.vorname || "Hansi"]); }, 500); }
 // ---------- 2.572.0 KC-CLUB-ADVENTSGESTECK (Wunsch Hansi „an den 4 Adventssonntagen die Anzahl brennender Kerzen als kleines Gesteck mit Tannengrün,
@@ -36159,13 +36195,23 @@ function gkUmbruch(g, text, breite) { // Zeilen umbrechen; zu lang → Schrift k
     if (zeilen.length <= 3 || gr === 30) return { gr, zeilen: zeilen.slice(0, 4) };
   }
 }
+// 4.24.0 KC-CLUB-GK-ZWEITE-REIHE: um so viel rückt der Kopf der Karte hoch – je weitere Reihe (6 Gesichter je Reihe) 170 px, höchstens 330
+const GK_JE_REIHE = 6, GK_REIHE_PX = 170, GK_HOCH_MAX = 330;
+const gkKarteHoch = (n) => Math.min(GK_HOCH_MAX, Math.max(0, Math.ceil(n / GK_JE_REIHE) - 1) * GK_REIHE_PX);
 async function gkZeichnen(k) { // k = { motiv, titel, text, von, namen? } – namen: gemeinsame Karte (KC-CLUB-GK-GEMEINSAM), Motiv dann kleiner
   const B = 1080, H = 1350, c = document.createElement("canvas"); c.width = B; c.height = H; const g = c.getContext("2d"), cx = B / 2;
   const namen = (k.namen || []).filter(Boolean), mit = namen.length > 0;
   g.fillStyle = GK_BEIGE; g.fillRect(0, 0, B, H);
   g.strokeStyle = GK_ROT; g.lineWidth = 14; g.strokeRect(28, 28, B - 56, H - 56); g.lineWidth = 3; g.strokeRect(50, 50, B - 100, H - 100);
-  g.save(); g.lineCap = "round"; if (mit) { g.translate(cx, 90); g.scale(0.7, 0.7); g.translate(-cx, -90); } /* 2.977.0: 0,7 statt 0,8 – der Strauß ragte in die Überschrift */ (GK_MOTIVE.find((m) => m.id === k.motiv) || GK_MOTIVE[0]).zeichnen(g, cx, 470); g.restore();
-  const yT = mit ? 680 : 935, yX = mit ? 745 : 1000;
+  // 4.24.0 KC-CLUB-GK-ZWEITE-REIHE (Wunsch Hansi 07.12.2026 „weitere Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden“):
+  // mehr als 6 Gesichter → Motiv kleiner und nach oben, Überschrift und Text rücken mit; so bekommen die Gesichter eine 2./3. Reihe in fast voller Größe.
+  // Bis 6 Unterschriften bleibt die Karte genau wie bisher.
+  const hoch = gkKarteHoch(mit && k.leute?.length ? k.leute.length : 0);
+  g.save(); g.lineCap = "round";
+  if (hoch) { const sk = Math.min(0.7, (500 - hoch) / 492); g.translate(cx, 80); g.scale(sk, sk); g.translate(-cx, -219); } // Oberkante des Motivs auf 80
+  else if (mit) { g.translate(cx, 90); g.scale(0.7, 0.7); g.translate(-cx, -90); } /* 2.977.0: 0,7 statt 0,8 – der Strauß ragte in die Überschrift */
+  (GK_MOTIVE.find((m) => m.id === k.motiv) || GK_MOTIVE[0]).zeichnen(g, cx, 470); g.restore();
+  const yT = (mit ? 680 : 935) - hoch, yX = (mit ? 745 : 1000) - hoch;
   g.textAlign = "center"; g.fillStyle = GK_ROT; let gr = mit ? 80 : 92; do { g.font = `italic 700 ${gr}px Georgia, 'Times New Roman', serif`; gr -= 4; } while (g.measureText(k.titel).width > B - 160 && gr > 44);
   g.fillText(k.titel, cx, yT);
   const u = gkUmbruch(g, k.text, B - 200); g.fillStyle = "#4a2a20"; g.font = `400 ${u.gr}px Georgia, 'Times New Roman', serif`;
@@ -36396,6 +36442,7 @@ function gknMerken(id, w) { const st = gknStand(); st[id] = w; const k = Object.
 // 30 Min. (alle 5 Sek. prüfen). „Später“ = beim nächsten Öffnen der App wieder fragen (ohne Grenze), nur „Nein, danke“ beendet die Frage für diese Karte.
 const GKN_WARTEN_MS = 5000, GKN_VERSUCHE = 360;
 function gkNachfragePruefen(versuch = 0) {
+  if (!meldungAn("a_karte")) return; // 4.24.0 KC-CLUB-GK-MELDUNG: eigene Zeile in „Meldungen ankreuzen“ (Vorschlag an)
   const st = gknStand(), k = (INIT?.gkOffen || []).find((x) => !(st[x.id] || {}).nein);
   if (!k) return;
   if (document.hidden || document.querySelector(FENSTER_OFFEN)) { if (versuch < GKN_VERSUCHE) setTimeout(() => gkNachfragePruefen(versuch + 1), GKN_WARTEN_MS); return; }
@@ -39736,7 +39783,7 @@ const FENSTER_NAMEN = {
   diktatBlatt: "✍️ Diktieren", druckBlatt: "🖨️ Drucken", dsBlatt: "🗓️ Dienstplan", dsOrteBlatt: "📍 Dienst-Orte", dsWerBlatt: "👥 Wer ist heute im Dienst", dsWerAuswahl: "🔑 Wer darf stempeln", hmBlatt: "🏠 Heimarbeit-Stunden",
   rundBlatt: "🪑 Runder Tisch", rundNeuBlatt: "🪑 Zum Runden Tisch einladen", rundTischBlatt: "🪑 Am Runden Tisch", rundTascheBlatt: "💼 Tasche für den Runden Tisch", rundArchivBlatt: "🗄️ Tasche: aus dem Archiv", // 2.762.0 KC-CLUB-RUNDER-TISCH
   dtBlatt: "🗓️ Dienst-Tausch", dvBlatt: "📊 Dienstzeiten-Übersicht", dwSperreBlatt: "💡 Sperrzeit nicht nötig", egBlatt: "📥 Mein Eingangskorb", eingangBlatt: "📥 In den Eingangskorb eines Mitglieds",
-  einlBlatt: "📥 Dokument einlesen", ekAblageBlatt: "🗄️ Eingangskorb: ablegen", ekDwBlatt: "📅 Dienstzeiten", ekErstBlatt: "💶 Erstattung", ekErstOkBlatt: "✅ Erstattung als erstattet markieren?", gkBlatt: "💐 Genesungskarte", tpBlatt: "⚽ Bundesliga-Tippspiel", gkGemBlatt: "👥 Gemeinsame Karte", gknBlatt: "💐 Frage: Gemeinsame Karte", astBlatt: "📌 Wie steht's mit deiner Aufgabe?", anlAlleBlatt: "📎 Alle Anlagen im Chat", /* KC-CLUB-CHAT-ANLAGEN-SICHTBAR */ekHinweisBlatt: "📥 Hinweis: Eingangskorb",
+  einlBlatt: "📥 Dokument einlesen", ekAblageBlatt: "🗄️ Eingangskorb: ablegen", ekDwBlatt: "📅 Dienstzeiten", ekErstBlatt: "💶 Erstattung", ekErstOkBlatt: "✅ Erstattung als erstattet markieren?", gkBlatt: "💐 Genesungskarte", tpBlatt: "⚽ Bundesliga-Tippspiel", gkGemBlatt: "👥 Gemeinsame Karte", gkMeineBlatt: "💌 Deine Karte vom Club", gknBlatt: "💐 Frage: Gemeinsame Karte", astBlatt: "📌 Wie steht's mit deiner Aufgabe?", anlAlleBlatt: "📎 Alle Anlagen im Chat", /* KC-CLUB-CHAT-ANLAGEN-SICHTBAR */ekHinweisBlatt: "📥 Hinweis: Eingangskorb",
   ekNachBlatt: "🔎 Nachverfolgen", elternBlatt: "👪 Eltern-Handy", entwicklerBlatt: "👨‍💻 Über den Entwickler", erBlatt: "✅ Alles eingerichtet", ibBlatt: "🖼️ Installieren mit Bildern", erinBlatt: "🔔 Erinnerung für dich",
   erkBlatt: "💡 Vorschlag aus der Nachricht", khBlatt: "📌 Für dich (Chat)", khErinBlatt: "⏰ An Nachricht erinnern", khAufgabeBlatt: "📋 Nachricht als Aufgabe",ersBesBlatt: "🎓 Fahrten aus Besuchen", ersCsvBlatt: "📊 Erstattungen für Excel", eblBlatt: "📒 Buchungsliste", esTafelBlatt: "📤 Tafel sichern", ewBlatt: "🧭 Einstellungen erklärt",
   expressBlatt: "🏎️ Express-Sendung", externBlatt: "🌐 Externer Inhalt", faAlbenKorb: "🗑️ Gelöschte Alben", faAlbumBlatt: "📸 Foto in welches Album?", faAlbumForm: "📸 Album anlegen/ändern",

@@ -1,5 +1,26 @@
 # Änderungen
 
+## 4.24.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe · Geburtstags-Vogel zeigt die Karte (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE, KC-CLUB-GBV-KARTE) · App + Server · keine DB-Migration
+Wunsch Hansi 07.12.2026: „Die Geburtstagskarte für Mitglieder, die gerade noch z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht unterschrieben haben.
+Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden.“
+- **🔕 Meldungen ankreuzen:** die gemeinsame Karte hat jetzt **eigene Zeilen** (vorher unter „🎂 Geburtstage, Freud und Leid, Karten“, Push/E-Mail aus):
+  - 📱 **„💌 Gemeinsame Karte zum Unterschreiben“** – Vorschlag **Push an**, E-Mail aus (einmal beim Start der Karte, nie an die beschenkte Person).
+  - 🪟 **„💌 Gemeinsame Karte: Magst du auch unterschreiben?“** – Vorschlag **an**: die Frage beim Öffnen der App (nur wer noch nicht unterschrieben hat, bis unterschrieben
+    oder „Nein, danke“) und die Zeile in der Info-Leiste – die läuft jetzt auch durch, wenn die Info-Leiste sonst aus ist (wie der Adventskalender).
+  - Neue Zeilen gelten mit ihrem Vorschlag, auch wenn die Tabelle schon gespeichert ist; Hansi kann sie wie jede Zeile abhaken.
+- **Karte mit vielen Unterschriften:** bis 6 Gesichter wie bisher. Ab 7 wird das Motiv kleiner und rückt nach oben, Überschrift und Text rücken mit – die weiteren
+  Gesichter kommen in eine 2. bzw. 3. Reihe in fast voller Größe (vorher wurden alle in eine Reihe gequetscht und winzig). Erst ab etwa 19 werden sie etwas kleiner.
+- **🎁 Geburtstags-Vogel mit Karte** (Wunsch Hansi 07.12.: „im Text noch dabei, dass eine Geburtstagskarte verfügbar ist. Ein Button … und die Karte öffnet sich“):
+  unter „Happy Birthday – Alles Gute, Klaus! 🎂“ steht jetzt **„💌 Für Klaus gibt es eine Geburtstagskarte.“** mit Knopf **„Zur Karte – unterschreiben“** (nur, wer noch
+  nicht unterschrieben hat; Zeile „💌 Gemeinsame Karte“ in Meldungen ankreuzen). Das **Geburtstagskind** sieht „💌 Deine Geburtstagskarte vom Club ist da!“ mit
+  **„Karte öffnen“** – aber erst, wenn die Karte verschickt ist (offene Karten bleiben geheim). Mit Karte bleibt die Anzeige 15 statt 5 Sekunden stehen; nur der Knopf ist antippbar.
+  Server: `init` liefert am eigenen Geburtstag `gkMeineKarte` (eine kleine Abfrage, nur an diesem Tag), `gk_gemeinsam_liste` mit `meine: true` die an mich verschickten Karten
+  (höchstens 30 Tage), `gkOffen` nennt jetzt auch, für wen die Karte ist.
+- **Nachtrag „Meldungen ankreuzen“** (Hansi 07.12.: „Ja Nachtrag“): zwei Start-Fenster kamen trotz Tabelle, weil sie keine Zeile hatten – jetzt eigene Zeilen,
+  Vorschlag **aus**: 🏃 „Einladung zur Bewegung“ und 🧩 „Kachel-Vorschlag / Ansicht erweitern“ (die Nutzung wird für später weiter gezählt).
+- Die beschenkte Person sieht eine **offene** Karte nirgends (Start-Frage, Liste, Unterschreiben, Push, Info-Leiste, Vogel) – geprüft im Test.
+- Tests `tests/meldungen.test.mjs`, `tests/gk-nachfrage.test.mjs` erweitert, neu `tests/gbv-karte.test.mjs`. Rückweg: App + Server 4.23.0.
+
 ## 4.23.0 – 2026-12-07 – 📨 Antragsmail nachschicken im Büro-Eingangskorb (KC-CLUB-ERSTATTUNG-NACHSENDEN) · App + Server · keine DB-Migration
 
 Wunsch Hansi 07.12.2026 („Check noch mal alles, damit die Anträge auch angekommen sind“): 4 Erstattungsanträge vom 06./07.12. liegen im Eingangskorb, die Antragsmail
