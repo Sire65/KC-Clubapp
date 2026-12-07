@@ -5,12 +5,17 @@
 // rechnet dieses Teil mit der Uhr: Neu zeichnen alle 30 s ohne Abfrage, neu laden höchstens alle 2 Min. und nur, solange die Tafel offen und sichtbar ist.
 // „Nur laut Plan“ (nicht gestempelt) ist nie grün (KC-Vertrag Punkt 11); Daten älter als 5 Min. sind sichtbar als veraltet markiert.
 // Nach jeder Änderung: node tools/teile-pruefsumme.mjs
-const DTF_C = { gelb: 0.5, rot: 0.2, fehltMin: 15, kommtStd: 2, abloeseMin: 30, puenktlichMin: 5, fruehMin: 120, veraltetMin: 5, ladenMs: 120000, zeichnenMs: 30000, kommtZeigen: 3 };
+// 4.28.0 KC-CLUB-DIENST-TAFEL-GEHEN-FEHLT (Fund Hansi 07.12.2026 „Thomas spontan am Stand? Seit 11 Uhr??“ – Kommen am 06.12. 11:00 an der Kasse, Gehen nie gestempelt):
+// ein offenes Kommen von einem früheren Tag oder älter als 12 Std. (wie DS.gehenMaxStd) heißt „Gehen fehlt“ – grau, nicht „am Stand“; „✋ spontan“ nur, wenn so gestempelt.
+const DTF_C = { gehenMaxStd: 12, gelb: 0.5, rot: 0.2, fehltMin: 15, kommtStd: 2, abloeseMin: 30, puenktlichMin: 5, fruehMin: 120, veraltetMin: 5, ladenMs: 120000, zeichnenMs: 30000, kommtZeigen: 3 };
 const DTF_S = { r: null, geladen: 0, uhr: null, laedt: false, sperre: null, fehler: null };
 const DTF_HER = { kasse: "⏱️ Stechuhr", app: "📱 App", planer: "✍️ nachgetragen" };
 const DTF_LED_TEXT = { gruen: "grün", gelb: "gelb", rot: "rot", grau: "grau" };
 const dtfUhrF = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const dtfUhr = (ms) => dtfUhrF.format(new Date(ms));
+const dtfTagF = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, weekday: "short", day: "2-digit", month: "2-digit" }), dtfTagS = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ });
+const dtfGleicherTag = (a, b) => dtfTagS.format(new Date(a)) === dtfTagS.format(new Date(b));
+const dtfZeitpunkt = (ms, t) => (dtfGleicherTag(ms, t) ? dtfUhr(ms) : `${dtfTagF.format(new Date(ms))} ${dtfUhr(ms)}`); // nicht heute → mit Tag
 function dtfDauer(min) { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return `${h ? `${h} Std.` : ""}${h && m ? " " : ""}${m || !h ? `${m} Min.` : ""}`; }
 const dtfDienste = (z) => (z?.dienste || []).map((d) => ({ ...d, s: Date.parse(d.start), e: Date.parse(d.ende) })).filter((d) => Number.isFinite(d.s) && Number.isFinite(d.e) && d.e > d.s).sort((a, b) => a.s - b.s);
 // Restanteil → Farbe (Grenzen 50 % / 20 %, Entscheidung Hansi 07.12.2026)
@@ -28,6 +33,7 @@ function dtfEinordnen(z, t) {
   if (st.an) {
     const seit = Date.parse(st.seit);
     const d = l.find((x) => st.dienst && x.ref === st.dienst) || l.find((x) => seit >= x.s - DTF_C.fruehMin * 60000 && seit < x.e) || l.find((x) => t >= x.s && t < x.e) || null;
+    if (!(t - seit <= DTF_C.gehenMaxStd * 3600000) || (!d && !dtfGleicherTag(seit, t))) return { art: "gehen_fehlt", d: null, rest: null, led: "grau", seit };
     if (!d) return { art: "spontan", d: null, rest: null, farbe: "gruen", led: "gruen" };
     if (t >= d.e) return { art: "ueberzeit", d, rest: 0, farbe: "rot", led: "rot", ueberMin: Math.floor((t - d.e) / 60000) };
     if (t < d.s) return { art: "frueh", d, rest: 1, farbe: "gruen", led: "gruen", bisMin: Math.ceil((d.s - t) / 60000) };
@@ -99,16 +105,17 @@ function dtfAus() {
 function dtfZu() { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); dtfAus(); fensterZu($("dtfBlatt")); }
 
 function dtfZeileHtml(z, o, abl, t, admin) {
-  const st = z.stand || {}, her = st.an ? `${st.nachgetragen ? DTF_HER.planer : DTF_HER[st.quelle] || "📱 App"}${st.quelle === "app" && st.vorOrt === true ? " 📍" : ""}${st.quelle === "app" && st.vorOrt === false ? " (nicht vor Ort)" : ""}${st.spontan || o.art === "spontan" ? " · ✋ spontan" : ""}`
+  const st = z.stand || {}, her = st.an ? `${st.nachgetragen ? DTF_HER.planer : DTF_HER[st.quelle] || "📱 App"}${st.quelle === "app" && st.vorOrt === true ? " 📍" : ""}${st.quelle === "app" && st.vorOrt === false ? " (nicht vor Ort)" : ""}${st.spontan ? " · ✋ spontan" : ""}`
     : o.art === "nur_plan" ? "🗓️ nur Plan – nicht gestempelt" : "";
   const plan = o.d ? `Plan ${dtfUhr(o.d.s)}–${dtfUhr(o.d.e)}${o.d.bereich ? ` · ${esc(o.d.bereich)}` : ""}` : "ohne Plan";
-  const seit = st.an ? `seit ${dtfUhr(Date.parse(st.seit))}${o.d ? ` (${dtfAbweichung(Date.parse(st.seit), o.d)})` : ""}` : "";
+  const seit = st.an ? `seit ${dtfZeitpunkt(Date.parse(st.seit), t)}${o.d ? ` (${dtfAbweichung(Date.parse(st.seit), o.d)})` : ""}` : "";
   let balken = "", text = "";
   if (o.art === "ueberzeit") { balken = `<div class="dtf-balken"><i style="width:100%;background:hsl(0 78% 45%)"></i></div>`; text = `<b class="dtf-rot">+${dtfDauer(o.ueberMin)} über der Zeit</b>`; }
   else if (o.art === "anwesend") { balken = `<div class="dtf-balken"><i style="width:${(o.rest * 100).toFixed(1)}%;background:hsl(${dtfFarbton(o.rest)} 78% 42%)"></i></div>`; text = `noch ${dtfDauer(o.restMin)}`; }
   else if (o.art === "frueh") { balken = `<div class="dtf-balken"><i style="width:100%;background:hsl(120 60% 38%)"></i></div>`; text = `früh da – Dienst ab ${dtfUhr(o.d.s)}`; }
   else if (o.art === "nur_plan") { balken = `<div class="dtf-balken dtf-plan"><i style="width:${(o.rest * 100).toFixed(1)}%"></i></div>`; text = o.warn ? `❗ seit ${dtfUhr(o.d.s)} erwartet (${dtfDauer(o.spaetMin)})` : `noch ${dtfDauer(o.restMin)} laut Plan`; }
   else if (o.art === "spontan") text = "ohne Plan – kein Balken";
+  else if (o.art === "gehen_fehlt") text = `<b class="dtf-rot">Gehen fehlt</b>`;
   const a = abl ? abl(z, o.d) : null;
   const ablText = a?.name ? `<div class="dtf-abl">↪ Ablöse: <b>${esc(a.name)}</b> ${a.s > t ? `in ${dtfDauer((a.s - t) / 60000)}` : `seit ${dtfUhr(a.s)}`}</div>` : "";
   const led = `<span class="dtf-led dtf-led-${o.led}${o.art === "ueberzeit" ? " dtf-blink" : ""}${o.art === "nur_plan" ? " dtf-hohl" : ""}" role="img" aria-label="Lämpchen ${DTF_LED_TEXT[o.led]}"></span>`;
@@ -141,6 +148,7 @@ function dtfZeichnen(jetzt) {
   const da = liste.filter((x) => x.o.art in RANG).sort((a, b) => RANG[a.o.art] - RANG[b.o.art] || (a.o.rest ?? 2) - (b.o.rest ?? 2) || String(a.z.name).localeCompare(b.z.name, "de"));
   const plan = liste.filter((x) => x.o.art === "nur_plan").sort((a, b) => Number(b.o.warn) - Number(a.o.warn) || a.o.d.s - b.o.d.s);
   const kommt = liste.filter((x) => x.o.art === "kommt").sort((a, b) => a.o.d.s - b.o.d.s);
+  const fehlt = liste.filter((x) => x.o.art === "gehen_fehlt").sort((a, b) => a.o.seit - b.o.seit);
   const weg = liste.filter((x) => x.o.art === "gegangen").sort((a, b) => String(a.z.name).localeCompare(b.z.name, "de"));
   // Lücken (je Bereich und Uhrzeit nur einmal)
   const luecken = new Map();
@@ -149,6 +157,7 @@ function dtfZeichnen(jetzt) {
   const z = (x) => dtfZeileHtml(x.z, x.o, abl, t, r.admin);
   el.innerHTML = `${kopf}${stand}<div class="${alt ? "dtf-alt" : ""}">
     <div class="dtf-zahl">🟢 ${da.length} am Stand${plan.length ? ` · ◌ ${plan.length} nur laut Plan` : ""}${kommt.length ? ` · ⏳ ${kommt.length} kommen noch` : ""}</div>${lueckeHtml}
+    ${fehlt.length ? `<div class="dtf-luecke">⚠️ Gehen nicht gestempelt – zählt nicht als „am Stand“${r.admin ? " (im Dienst-Fenster unter „👥 Wer ist im Dienst“ nachtragen)" : ""}:</div>${fehlt.map(z).join("")}` : ""}
     ${da.length || plan.length ? [...da, ...plan].map(z).join("") : '<p class="hinweis">Gerade ist niemand am Stand gestempelt oder eingeplant.</p>'}
     ${kommt.length ? `<h4 class="dtf-h">⏳ Als Nächstes kommt</h4>${kommt.slice(0, DTF_C.kommtZeigen).map((x) => dtfKommtHtml(x.z, x.o, abl, t, zeilen)).join("")}
       ${kommt.length > DTF_C.kommtZeigen ? `<details><summary>▸ später heute (${kommt.length - DTF_C.kommtZeigen})</summary>${kommt.slice(DTF_C.kommtZeigen).map((x) => dtfKommtHtml(x.z, x.o, abl, t, zeilen)).join("")}</details>` : ""}` : ""}
@@ -201,7 +210,7 @@ function dtfStil() {
 .dtf-stand{font-size:.85em;color:var(--grau);margin:4px 0 8px}.dtf-veraltet{color:#b45309;font-weight:600}.dtf-alt .dtf-led{opacity:.4}
 .dtf-zahl{font-weight:600;margin:4px 0 8px}.dtf-h{margin:14px 0 4px}
 .dtf-z{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:12px;background:var(--karte);border:1px solid var(--linie)}
-.dtf-ueberzeit{border-color:#d32f2f;box-shadow:inset 4px 0 0 #d32f2f}.dtf-nur_plan{border-style:dashed;opacity:.92}.dtf-gegangen{opacity:.7}
+.dtf-ueberzeit{border-color:#d32f2f;box-shadow:inset 4px 0 0 #d32f2f}.dtf-gehen_fehlt{border-style:dashed;opacity:.85}.dtf-nur_plan{border-style:dashed;opacity:.92}.dtf-gegangen{opacity:.7}
 .dtf-led{width:18px;height:18px;border-radius:50%;display:inline-block;flex:none;box-shadow:inset 0 -2px 3px rgba(0,0,0,.25)}
 .dtf-led-gruen{background:#22a845;box-shadow:0 0 8px #22a845aa,inset 0 -2px 3px rgba(0,0,0,.25)}.dtf-led-gelb{background:#f2c200;box-shadow:0 0 8px #f2c200aa,inset 0 -2px 3px rgba(0,0,0,.2)}
 .dtf-led-rot{background:#d32f2f;box-shadow:0 0 9px #d32f2fcc,inset 0 -2px 3px rgba(0,0,0,.25)}.dtf-led-grau{background:#9e9e9e}.dtf-hohl{background:transparent;border:3px solid #9e9e9e;box-shadow:none}

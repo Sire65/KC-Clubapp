@@ -52,6 +52,13 @@ assert.equal(o.art, "gegangen"); assert.equal(o.led, "grau"); assert.equal(o.fru
 o = dtfEinordnen({ id: "P7", name: "Sabine", stand: aus, dienste: [dienst(2, 6)], paare: [] }, T0 + 1.5 * H);
 assert.equal(o.art, "kommt"); assert.equal(o.led, "grau"); assert.ok(Math.abs(o.ankunft - 0.75) < 1e-9); assert.equal(o.inMin, 30);
 assert.equal(dtfEinordnen({ id: "P7", name: "Sabine", stand: aus, dienste: [dienst(5, 8)], paare: [] }, T0).ankunft, null, "weiter weg: kein Balken");
+// 4.28.0 Fund Hansi: Kommen gestern 11:00 (Kasse), nie Gehen, heute kein Plan → „Gehen fehlt“, grau – nicht „spontan“, nicht am Stand
+o = dtfEinordnen({ id: "TH", name: "Thomas", stand: an(-25, "kasse"), dienste: [], paare: [] }, T0);
+assert.equal(o.art, "gehen_fehlt"); assert.equal(o.led, "grau");
+o = dtfEinordnen({ id: "TH", name: "Thomas", stand: an(-13, "kasse"), dienste: [dienst(-14, -9)], paare: [] }, T0);
+assert.equal(o.art, "gehen_fehlt", "älter als 12 Std. → nicht mehr Überzeit, sondern Gehen fehlt");
+o = dtfEinordnen({ id: "TH", name: "Thomas", stand: an(-0.5, "kasse"), dienste: [], paare: [] }, T0);
+assert.equal(o.art, "spontan", "heute ohne Plan gestempelt bleibt grün");
 // Abweichung beim Kommen
 const d0 = { s: T0, e: T0 + 4 * H };
 assert.equal(dtfAbweichung(T0 + 4 * M, d0), "pünktlich"); assert.equal(dtfAbweichung(T0 + 10 * M, d0), "+10 Min. später"); assert.equal(dtfAbweichung(T0 - 20 * M, d0), "20 Min. früher");
@@ -73,6 +80,11 @@ DTF_S.geladen = T0; dtfZeichnen(T0 + 0.5 * H);
 assert.ok(el.innerHTML.includes("⏱️ Stechuhr") && el.innerHTML.includes("📱 App 📍") && el.innerHTML.includes("🗓️ nur Plan – nicht gestempelt"), "Herkunft sichtbar");
 assert.ok(el.innerHTML.includes("⏳ Als Nächstes kommt") || el.innerHTML.includes("am Stand"), "Abschnitte da");
 assert.ok(el.innerHTML.includes("🔑 Wer darf die Tafel sehen?"), "Admin-Knopf");
+assert.ok(!el.innerHTML.includes("✋ spontan"), "„spontan“ nur, wenn so gestempelt");
+DTF_S.r = { admin: true, zeilen: [{ id: "TH", name: "Thomas", stand: an(-25, "kasse"), dienste: [], paare: [] }] }; dtfZeichnen(T0);
+assert.ok(el.innerHTML.includes("Gehen nicht gestempelt") && el.innerHTML.includes("Gehen fehlt") && el.innerHTML.includes("🟢 0 am Stand"), "Gehen fehlt: Warnung, nicht am Stand");
+assert.ok(/seit [A-Z][a-z]\., \d\d\.\d\d\. \d\d:\d\d/.test(el.innerHTML), "Kommen von gestern mit Datum");
+DTF_S.r = { ...DTF_S.r, admin: true, zeilen: [z, ...zeilen, { id: "P4", name: "Wilfried", stand: aus, dienste: [dienst(0, 4)], paare: [] }, { id: "A", name: "App-Andi", stand: an(0, "app", { vorOrt: true }), dienste: [dienst(0, 4)], paare: [] }] };
 DTF_S.r = { ...DTF_S.r, admin: false }; dtfZeichnen(T0 + 0.5 * H); assert.ok(!el.innerHTML.includes("🔑 Wer darf die Tafel sehen?"), "nur Admin schaltet frei");
 // nur-Plan-Balken ist grau gestrichelt, nie grün
 assert.ok(/\.dtf-plan i\{background:repeating-linear-gradient\(90deg,#9e9e9e/.test(teil));

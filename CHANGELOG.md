@@ -1,3 +1,14 @@
+## 4.28.0 – 2026-12-07 – 🧑‍🍳 Dienst-Tafel: vergessenes Gehen zählt nicht mehr als „am Stand“ (KC-CLUB-DIENST-TAFEL-GEHEN-FEHLT) · nur App · keine DB-Migration
+
+Fund Hansi 07.12.2026: „Thomas spontan am Stand? Seit 11 Uhr??“ – Kommen am 06.12. 11:00 an der Kasse, Gehen nie gestempelt. Die Tafel zeigte das offene Kommen von gestern
+als „✋ spontan seit 11:00“.
+- Ein offenes Kommen **von einem früheren Tag** (ohne heutigen Dienst) oder **älter als 12 Std.** heißt jetzt **„Gehen fehlt“**: graues Lämpchen, eigener Hinweis oben
+  „⚠️ Gehen nicht gestempelt – zählt nicht als am Stand“, mit Tag und Uhrzeit des Kommens. Nachtragen wie bisher unter „👥 Wer ist im Dienst“.
+- „✋ spontan“ steht nur noch, wenn wirklich so gestempelt wurde; sonst „ohne Plan“.
+- Kommen-Zeiten von einem anderen Tag stehen mit Datum („seit So., 06.12. 11:00“).
+
+**Tests:** `tests/dienst-tafel.test.mjs` erweitert (Kommen von gestern, älter als 12 Std., heute ohne Plan bleibt grün).
+
 ## 4.27.0 – 2026-12-07 – 🧑‍🍳 Wer ist am Stand? Die Dienst-Tafel (KC-CLUB-DIENST-TAFEL) · App + Server · keine DB-Migration
 
 Wunsch Hansi 07.12.2026: „Anwesenheitstableau – wer sich am Stand eingeloggt hat … mit dem Dienstplan abgleichen, Zeitbalken von grün über gelb bis rot, LED in den
