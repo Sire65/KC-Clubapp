@@ -199,7 +199,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.20.0";
+const SERVER_VERSION = "4.22.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -945,7 +945,7 @@ async function geloescht(ich: { person_id: string }, was: string, sicherung: Rec
 // Versand über den KC Communicator (Push, sonst/zusätzlich Mail über web.de).
 // 2.0.0 (Gesamtprüfung): Communicator nicht erreichbar → KEIN Absturz (sonst meldet die App einen Fehler, obwohl die Nachricht
 // schon gespeichert ist, und das Mitglied schickt sie nochmal) – stattdessen „0 gesendet, n Fehler“ zurückgeben und protokollieren
-async function routerSenden(eventKey: string, personIds: string[], vars: Record<string, unknown>, korrelation: string, kopie?: { cc?: string[]; bcc?: string[] }, opt: { trotzStumm?: boolean } = {}) {
+async function routerSenden(eventKey: string, personIds: string[], vars: Record<string, unknown>, korrelation: string, kopie?: { cc?: string[]; bcc?: string[] }, opt: { trotzStumm?: boolean; pflicht?: boolean } = {}) {
   try { return await routerSendenRoh(eventKey, personIds, vars, korrelation, kopie, opt); }
   catch (e) { console.error("routerSenden", eventKey, String(e)); return { gesendet: 0, fehler: personIds.length }; }
 }
@@ -985,7 +985,7 @@ async function mailAnlagen(ids: string[]): Promise<{ id: string; name: string }[
   if (liste.reduce((n, x) => n + Number(x.size_bytes || 0), 0) > MAIL_ANL_SUMME) return [];
   return liste.map((x) => ({ id: String(x.id), name: String(x.file_name || "Anlage") }));
 }
-async function routerSendenRoh(eventKey: string, personIds: string[], vars: Record<string, unknown>, korrelation: string, kopie?: { cc?: string[]; bcc?: string[] }, opt: { trotzStumm?: boolean } = {}) {
+async function routerSendenRoh(eventKey: string, personIds: string[], vars: Record<string, unknown>, korrelation: string, kopie?: { cc?: string[]; bcc?: string[] }, opt: { trotzStumm?: boolean; pflicht?: boolean } = {}) {
   // KC-CLUB-PERSON-SPERRE (2.23.77): Gesperrte mit „Benachrichtigungen aus“ bekommen nichts (alle Club-Wege laufen hier durch)
   // 2.654.0 KC-CLUB-NACHSENDEN: einzige Ausnahme – der Admin schickt ausdrücklich EINE Nachricht einmalig per Mail nach (nachsenden_stumm)
   const stumm = opt.trotzStumm ? new Set<string>() : new Set([...(await sperrenAktuell()).stumm, ...await kommunikationAus()]); // 2.536.0 KC-CLUB-KOMMUNIKATION-AUS
@@ -996,7 +996,9 @@ async function routerSendenRoh(eventKey: string, personIds: string[], vars: Reco
   }
   // 4.17.0 KC-CLUB-MELDUNGEN: Tabelle des Admins – nicht angehakt → nicht senden (nur gezählt); nur Push → Regel ohne E-Mail, Kopien (E-Mail) fallen weg.
   // Ausnahme wie bei der Stumm-Sperre: der Admin schickt ausdrücklich EINE Nachricht nach (opt.trotzStumm).
-  if (!opt.trotzStumm) {
+  // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL (Hansi 07.12.2026 nach Franks Fehlermeldung): opt.pflicht = die Mail IST der Vorgang (z. B. der Erstattungsantrag an den
+  // Kassenwart), keine Meldung – die Tabelle schaltet sie nicht ab. Stumm-Sperre und „keine Benachrichtigungen“ gelten weiter.
+  if (!opt.trotzStumm && !opt.pflicht) {
     const md = meldungEntscheid(await meldungenStand(), eventKey, korrelation, vars);
     if (!md.senden) { MD_GEZAEHLT[md.zeile] = (MD_GEZAEHLT[md.zeile] || 0) + personIds.length; return { gesendet: 0, fehler: 0, ausgeschaltet: personIds.length }; }
     eventKey = md.eventKey;
@@ -20325,7 +20327,7 @@ Köcheclub-App`,
         const versand = await routerSenden("club_nachricht_mail", an, {
           titel: `💶 Erstattung von ${ich.vorname}: ${euro(summe)}`, kurz: `${pos.length} Position${pos.length === 1 ? "" : "en"} · ${euro(summe)}`,
           betreff: `Köcheclub Werne – Erstattungsantrag ${ich.name}: ${euro(summe)}`, text, url: APP_URL, attachmentIds: belege,
-        }, `club-erstattung:${a.id}`, { cc, bcc });
+        }, `club-erstattung:${a.id}`, { cc, bcc }, { pflicht: true }); // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL: der Antrag selbst, keine Meldung
         await db.from("kc_club_erstattung").update({ versand: { an, cc, bcc: bcc.length, ...versand } }).eq("id", a.id);
         await protokoll(ich.person_id, "erstattung_beantragt", { antrag: a.id, summe, positionen: pos.length, versand, ...(stundenZeilen ? { stunden: stundenZeilen } : {}) });
         if (stundenZeilen) await spurServer(ich.person_id, "tat_stunden").catch(() => null); // KC-CLUB-SPUR-DIENST
@@ -20336,9 +20338,11 @@ Köcheclub-App`,
             url: APP_URL + "#eingang" }, `club-erstattung-eingang:${a.id}`).catch(() => null); }
         // KC-CLUB-BESTAETIGUNG (1.69.0): Antragsteller bekommt zusätzlich eine App-Nachricht mit Link zur Aufstellung (Mail kommt als BCC)
         if (versand.gesendet) await routerSenden("club_nachricht_push", [ich.person_id], erstattungBestaetigung(ich.vorname, { id: a.id, positionen: pos, summe, auszahlung }), `club-bestaetigung-ers:${a.id}`).catch(() => null);
-        if (!versand.gesendet) throw new Fehler("Der Antrag ist gespeichert, aber die Mail konnte nicht verschickt werden – bitte später nochmal versuchen oder Hansi Bescheid geben.", 502);
+        // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL: Antrag ist gespeichert (Büro-Eingangskorb, Stunden gebucht) – kein Fehler mehr, sonst schickt das Mitglied
+        // ihn ein zweites Mal (07.12.2026: zweimal 11,40 €). Stattdessen mailOffen → die App leert den Entwurf und sagt, dass die Mail fehlt.
+        if (!versand.gesendet) await protokoll(ich.person_id, "erstattung_mail_offen", { antrag: a.id, versand });
         const leute = await personen([...an, ...cc]);
-        return json({ ok: true, id: a.id, summe, stunden: Math.round(pos.filter((x) => x.stunden && !x.stunden.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100,
+        return json({ ok: true, id: a.id, summe, ...(versand.gesendet ? {} : { mailOffen: true }), stunden: Math.round(pos.filter((x) => x.stunden && !x.stunden.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100,
           stundenPlaner: Math.round(pos.filter((x) => x.stunden?.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100, an: an.map((id) => leute.get(id)?.display_name || id), cc: cc.map((id) => leute.get(id)?.display_name || id) });
       }
 

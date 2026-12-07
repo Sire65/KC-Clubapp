@@ -1,5 +1,20 @@
 # Änderungen
 
+## 4.22.0 – 2026-12-07 – 💶 Erstattungsantrag geht wieder per Mail raus – trotz Meldungen-Tabelle (KC-CLUB-ERSTATTUNG-PFLICHTMAIL) · App + Server · keine DB-Migration
+
+Fund 07.12.2026 (Bildschirmfoto von Frank): „Die Mail konnte nicht verschickt werden – bitte später nochmal versuchen oder Hansi Bescheid geben.“ Ursache: Seit dem
+Einschalten der Meldungen-Tabelle (4.17.0, 06.12. abends) ist die Zeile „💶 Kasse und Abrechnung“ aus – damit wurde auch die **Antragsmail an Kassenwart/Clubsprecher**
+verschluckt (`ausgeschaltet`), und der Server meldete einen Fehler, obwohl der Antrag schon gespeichert war. Folge: 4 Anträge ohne Mail, einer davon doppelt eingereicht.
+Entscheidung Hansi: „Antrag immer mailen“.
+- **Pflicht-Mail:** `routerSenden(…, { pflicht: true })` überspringt nur die Meldungen-Tabelle. Der Erstattungsantrag selbst (`club-erstattung:…`, auch Sammel-Abrechnung)
+  ist der Vorgang, keine Meldung. Stumm-Sperre und „keine Benachrichtigungen“ gelten weiter. Eingangskorb-Push und Bestätigung bleiben an der Tabelle.
+- **Kein Fehler mehr nach dem Speichern:** Klappt die Mail trotzdem nicht, antwortet der Server `ok` mit `mailOffen` (Protokoll `erstattung_mail_offen`). Die App leert den
+  Entwurf und sagt „gespeichert, liegt im Büro-Eingangskorb – bitte NICHT noch einmal senden“. So entsteht kein Doppel-Antrag mit doppelt gebuchten Stunden mehr.
+- **Nebenbei gefunden:** `auszahlung` und `bemerkung` standen beim Senden versehentlich im Kommentar. „Bar“ und die Bemerkung kamen deshalb nie beim Server an (immer
+  „Überweisung“). Sie gehen jetzt wieder mit.
+
+**Tests:** neu `tests/erstattung-pflichtmail.test.mjs`; `tests/app-vertrag.test.mjs` (BCC-Prüfung) nimmt die neue Option an.
+
 ## 4.21.0 – 2026-12-07 – 📰 Club-Küche Heft 1: Rückblick Weihnachtsmarkt 2026 (KC-CLUB-MAGAZIN-WM-NACHLESE) · nur App · keine DB-Migration
 
 Wunsch Hansi 07.12.2026: Stichpunkte zum Weihnachtsmarkt → Text für die Nachschau, „Baue den Text schon mal in das Magazin Clubküche ein in die erste Ausgabe“, „Einspielen, aber Bündel prüfen“.

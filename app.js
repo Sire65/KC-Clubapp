@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.21.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.22.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -8442,11 +8442,12 @@ async function erstattungSenden() {
   if (!(await frage(`Erstattung über ${eur(summe)} beantragen?${std ? `\n\n⏱️ ${ersStdText(std)} Std. kommen sofort auf dein Stundenkonto.` : ""}${stdPlaner ? `\n\n⏱️ ${ersStdText(stdPlaner)} Std. ohne Einsatz gehen an den Planer – sie zählen, sobald er bestätigt.` : ""}\n\nDer Antrag geht per Mail an Kassenwart und Clubsprecher. Du bekommst eine Kopie.`))) return;
   try {
     const kopie = { pos: ERS.pos.slice(), auszahlung: ERS.auszahlung, bemerkung: $("ersBemerkung").value.trim(), vorschuss: zahlDe($("ersVorschuss")?.value) || 0 };
-    const r = await api("erstattung_senden", { positionen: ERS.pos.map(({ belegNamen, belegDateien, satz, sonder_titel, ...x }) => x), // stunden.titel nimmt der Server nicht an (ersStundenPruefen) auszahlung: ERS.auszahlung, bemerkung: kopie.bemerkung,
-      vorschuss: kopie.vorschuss });
+    const r = await api("erstattung_senden", { positionen: ERS.pos.map(({ belegNamen, belegDateien, satz, sonder_titel, ...x }) => x), // stunden.titel nimmt der Server nicht an (ersStundenPruefen)
+      auszahlung: ERS.auszahlung, bemerkung: kopie.bemerkung, vorschuss: kopie.vorschuss }); // 4.22.0: Auszahlung/Bemerkung standen versehentlich im Kommentar
     ERS.pos = []; ERS.aendern = null; ERS.gewaehlt = false; Object.assign(ERS, { vorSonder: null, vorDatum: null, vorGrund: null, vorZiel: null }); $("ersBemerkung").value = ""; if ($("ersVorschuss")) $("ersVorschuss").value = ""; erstattungZeigen();
     ersEntwurfMerken(true); // 3.61.0: gesendet → Entwurf leer
-    melde(`📨 Antrag über ${eur(r.summe)} verschickt an ${[...r.an, ...r.cc].join(" und ")} – du bekommst eine Kopie per Mail.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}${r.stundenPlaner ? ` ⏱️ ${ersStdText(r.stundenPlaner)} Std. ohne Einsatz liegen beim Planer zur Bestätigung.` : ""}`);
+    melde(r.mailOffen ? `✅ Antrag über ${eur(r.summe)} ist gespeichert und liegt bei ${[...r.an, ...r.cc].join(" und ")} im Büro-Eingangskorb – nur die Mail ging gerade nicht raus. Bitte NICHT noch einmal senden.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}`
+      : `📨 Antrag über ${eur(r.summe)} verschickt an ${[...r.an, ...r.cc].join(" und ")} – du bekommst eine Kopie per Mail.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}${r.stundenPlaner ? ` ⏱️ ${ersStdText(r.stundenPlaner)} Std. ohne Einsatz liegen beim Planer zur Bestätigung.` : ""}`);
     erstattungLaden();
     // 2.526.0 KC-CLUB-ERSTATTUNG-BRIEFBOGEN: Antrag auf dem Club-Briefbogen anbieten (PDF/Drucken), danach wie bisher die Ablage-Frage
     const blatt = erstDaten({ positionen: kopie.pos, auszahlung: kopie.auszahlung, bemerkung: kopie.bemerkung, vorschuss: kopie.vorschuss, summe: r.summe, name: ICH?.name || "", zeit: new Date().toISOString(), status: "eingereicht" });
