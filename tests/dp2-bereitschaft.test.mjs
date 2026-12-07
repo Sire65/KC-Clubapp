@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {dp2BereitschaftPlan,dp2BereitschaftTage} from '../supabase/functions/kc-club/dp2-bereitschaft.js';
+const date='2030-12-09',basis={stunden:{'Test Person':4},tage:[{d:date,ber:[{n:'Alt',s:[10,12]}],leute:[{n:'Test Person',s:[12,16]}],besetzt:[1],fehlt:[0]}]},names=new Map([['TEST','Test Person']]),row={work_date:date,status:'published',payload:{standby:{schema:'KC_DP_STANDBY_V1',rows:[{id:'B',personId:'TEST',start:18,end:23,phone:'PRIVATE'}]}}};
+const before=JSON.stringify(basis),plan=dp2BereitschaftPlan(basis,[row],names);
+assert.deepEqual(plan.tage[0].ber,[{p:'TEST',n:'Test Person',s:[18,23]}]);assert.deepEqual(plan.tage[0].leute,basis.tage[0].leute);assert.deepEqual(plan.tage[0].besetzt,[1]);assert.deepEqual(plan.stunden,basis.stunden);assert.equal(JSON.stringify(basis),before);assert.equal(JSON.stringify(plan).includes('PRIVATE'),false);
+assert.deepEqual(dp2BereitschaftPlan(basis,[{...row,payload:{standby:{schema:'KC_DP_STANDBY_V1',rows:[]}}}],names).tage[0].ber,[],'explicit deletion');
+assert.deepEqual(dp2BereitschaftPlan(basis,[{...row,status:'removed'}],names).tage[0].ber,[],'removed day');
+assert.deepEqual(dp2BereitschaftPlan(basis,[{...row,payload:{}}],names).tage[0].ber,basis.tage[0].ber,'old client retains prior Club readiness');
+assert.throws(()=>dp2BereitschaftTage([{...row,payload:{standby:{schema:'KC_DP_STANDBY_V1',rows:[{personId:'TEST',start:23,end:18}]}}}]),/Ungültige/);
+const server=fs.readFileSync('supabase/functions/kc-club/index.ts','utf8');assert.match(server,/dp2BereitschaftPlan\(dpPlanAusDp2/);assert.match(server,/\.eq\("event_id", DW\.veranstaltung\)/);const druk=server.slice(server.indexOf('case "dp_druck":'),server.indexOf('case "dp_einzelplan":'));assert.match(druk,/await dp2BereitschaftOverlay\(w\)/);console.log('PASS DP2 readiness PDFs: identity/time, no duty/hour changes, explicit deletion, old-client fallback, malformed data, publication scope, shared/personal/admin print wiring.');
