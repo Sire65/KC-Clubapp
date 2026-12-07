@@ -29,3 +29,19 @@ assert.match(senden, /r\.mailOffen \? `✅ Antrag über/);
 assert.match(senden, /Bitte NICHT noch einmal senden/);
 assert.ok(senden.indexOf("ersEntwurfMerken(true)") < senden.indexOf("r.mailOffen"), "Entwurf wird auch bei mailOffen geleert");
 console.log("erstattung-pflichtmail ok");
+
+// 4.23.0 KC-CLUB-ERSTATTUNG-NACHSENDEN: Admin schickt eine nicht verschickte Antragsmail einmal nach – gleiche Quelle wie beim Einreichen
+{
+  const buero = fs.readFileSync(new URL("../teile/buero.js", import.meta.url), "utf8");
+  assert.equal((server.match(/await erstattungAntragMail\(/g) || []).length, 2, "Einreichen und Nachsenden nutzen dieselbe Mail-Quelle");
+  const ns = server.slice(server.indexOf('case "erstattung_mail_nachsenden": {'), server.indexOf("// ----- KC-CLUB-AENDERUNG (2.22.7)"));
+  assert.match(ns, /^\s*nurAdmin\(ich\);/m, "nur Admin");
+  assert.match(ns, /if \(a\.status !== "eingereicht"\) throw/, "nur offene Anträge");
+  assert.match(ns, /if \(Number\(a\.versand\?\.gesendet\) > 0\) throw/, "schon verschickt → kein Doppel");
+  assert.match(ns, /`club-erstattung:\$\{a\.id\}:nachgesendet`, \{ cc, bcc \}, \{ pflicht: true \}\)/);
+  assert.match(ns, /protokoll\(ich\.person_id, "erstattung_mail_nachgesendet"/);
+  assert.match(server, /mailFehlt: !!x\.versand && !\(Number\(x\.versand\.gesendet\) > 0\)/, "Eingangskorb kennt fehlende Mail");
+  assert.match(buero, /x\.mailFehlt && ICH\?\.admin \? `<button class="knopf haupt" data-fn="ekErstNachsenden\('\$\{x\.id\}'\)">📨 Antragsmail nachschicken<\/button>`/, "Knopf nur für Admin");
+  assert.match(buero, /api\("erstattung_mail_nachsenden", \{ id \}/);
+  console.log("erstattung-nachsenden ok");
+}

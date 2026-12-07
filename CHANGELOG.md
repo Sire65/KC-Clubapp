@@ -1,5 +1,17 @@
 # Änderungen
 
+## 4.23.0 – 2026-12-07 – 📨 Antragsmail nachschicken im Büro-Eingangskorb (KC-CLUB-ERSTATTUNG-NACHSENDEN) · App + Server · keine DB-Migration
+
+Wunsch Hansi 07.12.2026 („Check noch mal alles, damit die Anträge auch angekommen sind“): 4 Erstattungsanträge vom 06./07.12. liegen im Eingangskorb, die Antragsmail
+an Kassenwart/Clubsprecher ging wegen der Meldungen-Tabelle aber nicht raus (behoben in 4.22.0). Bisher gab es keinen Weg, sie nachzuschicken.
+- **Büro → 📥 Eingangskorb → Erstattung:** Fehlt die Mail, steht dort „⚠️ Die Antragsmail ist nicht rausgegangen“. Der Admin sieht den Knopf **📨 Antragsmail nachschicken**.
+  Die Mail ist dieselbe wie beim Einreichen, mit Belegen und Kopie an den Antragsteller.
+- Server-Aktion `erstattung_mail_nachsenden`: nur Admin, nur offene Anträge, abgelehnt, wenn die Mail schon rausging (kein Doppel). Als Pflicht-Mail wie in 4.22.0.
+  Ergebnis in `versand` (mit `nachgesendet_von/_am`), Protokoll `erstattung_mail_nachgesendet`.
+- Empfänger und Mailtext stehen jetzt in **einer** Funktion `erstattungAntragMail()`, die Einreichen und Nachsenden gemeinsam nutzen.
+
+**Tests:** `tests/erstattung-pflichtmail.test.mjs` erweitert; `tests/app-vertrag.test.mjs` (BCC-Prüfung) zeigt auf die gemeinsame Funktion.
+
 ## 4.22.0 – 2026-12-07 – 💶 Erstattungsantrag geht wieder per Mail raus – trotz Meldungen-Tabelle (KC-CLUB-ERSTATTUNG-PFLICHTMAIL) · App + Server · keine DB-Migration
 
 Fund 07.12.2026 (Bildschirmfoto von Frank): „Die Mail konnte nicht verschickt werden – bitte später nochmal versuchen oder Hansi Bescheid geben.“ Ursache: Seit dem

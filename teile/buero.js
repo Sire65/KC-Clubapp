@@ -1772,12 +1772,18 @@ function ekErstInfo(id) {
       ${x.vorschuss ? `<div class="zeile" style="display:flex;justify-content:space-between"><span>abzüglich Vorschuss → ${x.summe - x.vorschuss >= 0 ? "Auszahlung" : "Rückzahlung an den Club"}</span><b>${euro(Math.abs(x.summe - x.vorschuss))}</b></div>` : ""}
       ${x.positionen.some((y) => y.kaution) ? '<p class="hinweis" style="margin:4px 0 0">🔐 Kautionen zählen nicht zur Summe – sie bleiben unter „Nachverfolgen“, bis sie zurück sind.</p>' : ""}${x.positionen.some((y) => y.beleg === "papier") ? '<p class="hinweis" style="margin:4px 0 0">🧾 Papierbelege werden abgegeben – „Beleg erhalten“ unter „Nachverfolgen“.</p>' : ""}</div>
     ${x.bemerkung ? `<p>💬 ${esc(x.bemerkung)}</p>` : ""}${x.kenntnis.length ? `<p class="hinweis">👁️ Gesehen: ${esc(x.kenntnis.join(", "))}</p>` : ""}
-    <p class="hinweis">Belege und Aufstellung kamen zusätzlich per Mail.</p>
-    <div style="display:grid;gap:8px">${x.kenntnisIch ? "" : `<button class="knopf" data-fn="ekKenntnis('erstattung','${x.id}')">👁️ Zur Kenntnis genommen</button>`}
+    ${x.mailFehlt ? `<p class="ers-noch">⚠️ <b>Die Antragsmail an Kassenwart/Clubsprecher ist nicht rausgegangen.</b>${ICH?.admin ? " Unten kannst du sie einmal nachschicken." : " Bitte Hansi Bescheid geben."}</p>` : '<p class="hinweis">Belege und Aufstellung kamen zusätzlich per Mail.</p>'}
+    <div style="display:grid;gap:8px">${x.mailFehlt && ICH?.admin ? `<button class="knopf haupt" data-fn="ekErstNachsenden('${x.id}')">📨 Antragsmail nachschicken</button>` : ""}${x.kenntnisIch ? "" : `<button class="knopf" data-fn="ekKenntnis('erstattung','${x.id}')">👁️ Zur Kenntnis genommen</button>`}
       <button class="knopf" data-fn="ekErstBlatt('${x.id}')">📄 Antrag als PDF / Drucken</button>
       <button class="knopf" data-fn="ekErstattet('${x.id}')">✅ Als erstattet markieren …</button><button class="knopf" data-fn="ekErstAblehnen('${x.id}')">✖ Ablehnen</button>
       <button class="knopf" data-fn="ekAblage('erstattung','${x.id}')">🗄️ Ablegen …</button><button class="knopf" data-fn="">Schließen</button></div>`);
   f.querySelectorAll("[data-fn]").forEach((b) => (b.onclick = () => { f.remove(); if (b.dataset.fn) new Function(b.dataset.fn)(); }));
+}
+// 4.23.0 KC-CLUB-ERSTATTUNG-NACHSENDEN: Antragsmail einmal nachschicken (nur Admin, nur wenn sie nicht rausging) – gleiche Mail wie beim Einreichen
+async function ekErstNachsenden(id) {
+  const x = ekErst(id); if (!x) return;
+  if (!(await frage(`📨 Antragsmail von ${x.name} (${euro(x.summe)}) jetzt an Kassenwart und Clubsprecher schicken?\n\n${x.name.split(" ")[0]} bekommt wie beim Einreichen eine Kopie.`, { ja: "📨 Nachschicken", nein: "Abbrechen" }))) return;
+  try { const r = await api("erstattung_mail_nachsenden", { id }, { warten: true }); await ekNach(`📨 Antragsmail nachgeschickt an ${(r.an || []).join(" und ")}`); } catch (e) { meldeFehler(e); }
 }
 function ekErstBlatt(id) { const x = ekErst(id); if (x) erstAnsehen(erstDaten({ ...x, status: "eingereicht – in Bearbeitung" })); } // 2.526.0
 function ekErstattet(id) {
