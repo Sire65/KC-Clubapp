@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.20.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.21.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18209,7 +18209,7 @@ function ilMeldungen() {
   if (PW.neu > 0) add({ id: "pw-neu:" + PW.neu, stufe: "gold", sym: "📌", t: PW.neu === 1 ? "Ein neuer Zettel an der Pinnwand" : `${PW.neu} neue Zettel an der Pinnwand`, u: "Antippen zum Lesen", auf: "zeige('pinnwand')" }); // KC-CLUB-PINNWAND-NIE-AUTO
   { const tp = tpLaufband(); if (tp) add(tp); } // 2.971.0 KC-CLUB-TIPPSPIEL
   for (const m of INIT?.mitfahrtenOffen || []) add(ilMitfahrt(m)); // KC-CLUB-MITFAHRT-LAUFBAND
-  for (const k of GK_OFFEN) add({ id: "gk:" + k.id, stufe: "gold", sym: "💐", t: `Gemeinsame Karte für ${k.fuerName}`, u: `${k.namen.length} haben unterschrieben – du auch? Antippen`, auf: `gkGemeinsamOeffnen('${k.id}')` }); // 2.979.0 KC-CLUB-GK-HINWEIS
+  if (meldungAn("a_karte")) for (const k of GK_OFFEN) add({ id: "gk:" + k.id, stufe: "gold", sym: "💐", t: `Gemeinsame Karte für ${k.fuerName}`, u: `${k.namen.length} haben unterschrieben – du auch? Antippen`, auf: `gkGemeinsamOeffnen('${k.id}')` }); // 2.979.0 KC-CLUB-GK-HINWEIS
   tippLaufband(add); // 2.835.0 KC-CLUB-HILFE-TIPPS: grün → gelb → rot, bis geantwortet
   // 2.492.0 KC-CLUB-UNTERSTUETZUNG-ANFRAGE: Admin – offene Anfragen (orange); alle anderen – Angebot „Unterstützung?“ (ausblendbar, 30 Tage Pause nach dem Senden)
   if (ICH?.admin && kz.unterstuetzung > 0) add({ id: "ua-admin", stufe: "orange", sym: "🙋", t: kz.unterstuetzung === 1 ? "Eine Unterstützungs-Anfrage wartet" : `${kz.unterstuetzung} Unterstützungs-Anfragen warten`, u: "Antippen und Kontakt aufnehmen", auf: "uaAdmin()" });
@@ -18240,7 +18240,8 @@ function ilMeldungen() {
   let folge = [...rot, ...rest];
   if (rot.length && rest.length > 2) { folge = [...rot]; rest.forEach((m, i) => { folge.push(m); if (i % 2 === 1) folge.push(rot[(i >> 1) % rot.length]); }); }
   IL.alle = [tf, ...sichtbar.filter((m) => m.id !== tf.id)]; // KC-CLUB-LAUFBAND-LISTE: die Rollliste zeigt alle (nach Wichtigkeit), nicht nur die 7 im Laufband
-  if (nurAdvent) { IL.alle = IL.alle.filter((m) => String(m.id).startsWith("advent:")); return folge.filter((m) => String(m.id).startsWith("advent:")); } // 4.17.0 KC-CLUB-MELDUNGEN
+  const bleibt = (m) => /^(advent|gk):/.test(String(m.id)); // 4.21.0 KC-CLUB-GK-MELDUNG: die offene gemeinsame Karte läuft auch bei ausgeschalteter Info-Leiste durch
+  if (nurAdvent) { IL.alle = IL.alle.filter(bleibt); return folge.filter(bleibt); } // 4.17.0 KC-CLUB-MELDUNGEN
   return tf.stufe === "rot" ? folge : [tf, ...folge]; // das Treffen steht immer vorn; ist die Antwort offen, kommt es als rote Meldung zwischendurch wieder
 }
 function ilThemaNeu(id) { zeige("vorschlaege"); VS_ZIEL = id; setTimeout(() => { if (aktuelleAnsicht === "vorschlaege") vorschlagForm("thema"); }, 500); } // 2.463.0: Formular mit der Sitzung vorgewählt
@@ -36158,13 +36159,23 @@ function gkUmbruch(g, text, breite) { // Zeilen umbrechen; zu lang → Schrift k
     if (zeilen.length <= 3 || gr === 30) return { gr, zeilen: zeilen.slice(0, 4) };
   }
 }
+// 4.21.0 KC-CLUB-GK-ZWEITE-REIHE: um so viel rückt der Kopf der Karte hoch – je weitere Reihe (6 Gesichter je Reihe) 170 px, höchstens 330
+const GK_JE_REIHE = 6, GK_REIHE_PX = 170, GK_HOCH_MAX = 330;
+const gkKarteHoch = (n) => Math.min(GK_HOCH_MAX, Math.max(0, Math.ceil(n / GK_JE_REIHE) - 1) * GK_REIHE_PX);
 async function gkZeichnen(k) { // k = { motiv, titel, text, von, namen? } – namen: gemeinsame Karte (KC-CLUB-GK-GEMEINSAM), Motiv dann kleiner
   const B = 1080, H = 1350, c = document.createElement("canvas"); c.width = B; c.height = H; const g = c.getContext("2d"), cx = B / 2;
   const namen = (k.namen || []).filter(Boolean), mit = namen.length > 0;
   g.fillStyle = GK_BEIGE; g.fillRect(0, 0, B, H);
   g.strokeStyle = GK_ROT; g.lineWidth = 14; g.strokeRect(28, 28, B - 56, H - 56); g.lineWidth = 3; g.strokeRect(50, 50, B - 100, H - 100);
-  g.save(); g.lineCap = "round"; if (mit) { g.translate(cx, 90); g.scale(0.7, 0.7); g.translate(-cx, -90); } /* 2.977.0: 0,7 statt 0,8 – der Strauß ragte in die Überschrift */ (GK_MOTIVE.find((m) => m.id === k.motiv) || GK_MOTIVE[0]).zeichnen(g, cx, 470); g.restore();
-  const yT = mit ? 680 : 935, yX = mit ? 745 : 1000;
+  // 4.21.0 KC-CLUB-GK-ZWEITE-REIHE (Wunsch Hansi 07.12.2026 „weitere Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden“):
+  // mehr als 6 Gesichter → Motiv kleiner und nach oben, Überschrift und Text rücken mit; so bekommen die Gesichter eine 2./3. Reihe in fast voller Größe.
+  // Bis 6 Unterschriften bleibt die Karte genau wie bisher.
+  const hoch = gkKarteHoch(mit && k.leute?.length ? k.leute.length : 0);
+  g.save(); g.lineCap = "round";
+  if (hoch) { const sk = Math.min(0.7, (500 - hoch) / 492); g.translate(cx, 80); g.scale(sk, sk); g.translate(-cx, -219); } // Oberkante des Motivs auf 80
+  else if (mit) { g.translate(cx, 90); g.scale(0.7, 0.7); g.translate(-cx, -90); } /* 2.977.0: 0,7 statt 0,8 – der Strauß ragte in die Überschrift */
+  (GK_MOTIVE.find((m) => m.id === k.motiv) || GK_MOTIVE[0]).zeichnen(g, cx, 470); g.restore();
+  const yT = (mit ? 680 : 935) - hoch, yX = (mit ? 745 : 1000) - hoch;
   g.textAlign = "center"; g.fillStyle = GK_ROT; let gr = mit ? 80 : 92; do { g.font = `italic 700 ${gr}px Georgia, 'Times New Roman', serif`; gr -= 4; } while (g.measureText(k.titel).width > B - 160 && gr > 44);
   g.fillText(k.titel, cx, yT);
   const u = gkUmbruch(g, k.text, B - 200); g.fillStyle = "#4a2a20"; g.font = `400 ${u.gr}px Georgia, 'Times New Roman', serif`;
@@ -36395,6 +36406,7 @@ function gknMerken(id, w) { const st = gknStand(); st[id] = w; const k = Object.
 // 30 Min. (alle 5 Sek. prüfen). „Später“ = beim nächsten Öffnen der App wieder fragen (ohne Grenze), nur „Nein, danke“ beendet die Frage für diese Karte.
 const GKN_WARTEN_MS = 5000, GKN_VERSUCHE = 360;
 function gkNachfragePruefen(versuch = 0) {
+  if (!meldungAn("a_karte")) return; // 4.21.0 KC-CLUB-GK-MELDUNG: eigene Zeile in „Meldungen ankreuzen“ (Vorschlag an)
   const st = gknStand(), k = (INIT?.gkOffen || []).find((x) => !(st[x.id] || {}).nein);
   if (!k) return;
   if (document.hidden || document.querySelector(FENSTER_OFFEN)) { if (versuch < GKN_VERSUCHE) setTimeout(() => gkNachfragePruefen(versuch + 1), GKN_WARTEN_MS); return; }

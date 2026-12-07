@@ -19,7 +19,14 @@ for (const z of MELDUNG_ZEILEN) {
 }
 const vorschlag = meldungStand({}).zeilen;
 for (const id of ["gruss", "advent"]) assert.deepEqual(vorschlag[id], { push: true, mail: true }, id);
-for (const id of ["a_gruss", "a_advent"]) assert.deepEqual(vorschlag[id], { an: true }, id);
+for (const id of ["a_gruss", "a_advent", "a_karte"]) assert.deepEqual(vorschlag[id], { an: true }, id);
+// 4.21.0 KC-CLUB-GK-MELDUNG: gemeinsame Karte eigene Zeile – Push an, auch wenn die Tabelle schon vorher gespeichert war (ohne diese Zeile)
+assert.deepEqual(vorschlag.karte_gemeinsam, { push: true, mail: false }, "gemeinsame Karte: Vorschlag Push");
+assert.equal(meldungZeile("club-gk:abc"), "karte_gemeinsam", "club-gk → eigene Zeile");
+const altGespeichert = meldungStand({ an: true, wahl: { geburtstag: { push: false, mail: false } } });
+assert.deepEqual(altGespeichert.zeilen.karte_gemeinsam, { push: true, mail: false }, "ältere gespeicherte Tabelle → Vorschlag der neuen Zeile");
+assert.equal(meldungEntscheid(altGespeichert, "club_nachricht_beide", "club-gk:abc").senden, true, "Push zur gemeinsamen Karte geht raus");
+assert.equal(meldungAppStand(meldungStand({ an: true, wahl: { a_infoleiste: { an: false } } })).a_karte, true, "Start-Frage zur Karte bleibt an");
 for (const id of ["chat_gruppe", "erinnerungen", "termine", "dienste", "aufgaben", "pinnwand", "sonstiges", "reaktion", "geburtstag", "spiele"]) assert.deepEqual(vorschlag[id], { push: false, mail: false }, id);
 for (const id of ["a_tipps", "a_hilfe", "a_neu", "a_pinnwand", "a_ungelesen", "a_rueckfragen", "a_push", "a_einladungen", "a_infoleiste"]) assert.deepEqual(vorschlag[id], { an: false }, id);
 assert.deepEqual(vorschlag.dienstgruss, { push: true, mail: false }, "Dienstgruß: Vorschlag nur Push");
@@ -102,7 +109,7 @@ assert.ok(/const meldungAn = \(id\) =>/.test(app), "meldungAn fehlt");
 const sperre = { a_gruss: ["snPruefen"], a_advent: ["adventGrussPruefen", "akFensterPruefen"], a_begruessung: ["begruessungPruefen"], a_notfall: ["alarmPruefen", "expressPruefen"],
   a_sicherheit: ["neuesGeraetFragen"], a_ungelesen: ["startHinweisPruefen", "wasNeuZeigen"], a_tipps: ["tippDesTages"], a_hilfe: ["rgHinweisZeigen", "filmHinweisPruefen", "ustPruefen", "einstiegPruefen", "einrichtenEinmal", "ansichtPruefen", "einwOffen"],
   a_neu: ["nachUpdatePruefen"], a_pinnwand: ["pwErinnern"], a_rueckfragen: ["irLaden", "astNachInit", "aeBittePruefen", "eingangHinweisPruefen", "dankeHinweis"], a_push: ["pushPruefen"],
-  a_einladungen: ["spEinladung", "gartenTagPruefen", "gbVorschlagPruefen", "geburtstagPruefen"], a_infoleiste: ["ilMeldungen"] };
+  a_einladungen: ["spEinladung", "gartenTagPruefen", "gbVorschlagPruefen", "geburtstagPruefen"], a_infoleiste: ["ilMeldungen"], a_karte: ["gkNachfragePruefen"] };
 assert.deepEqual(Object.keys(sperre).sort(), MELDUNG_ZEILEN.filter((z) => z.art === "app").map((z) => z.id).sort(), "jede Fenster-Zeile hat Sperren");
 for (const [id, fns] of Object.entries(sperre)) for (const f of fns) {
   const i = app.search(new RegExp(`\\n(async )?function ${f}\\(`)); assert.ok(i >= 0, f);

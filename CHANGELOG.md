@@ -1,5 +1,17 @@
 # Änderungen
 
+## 4.21.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE) · App + Server · keine DB-Migration
+Wunsch Hansi 07.12.2026: „Die Geburtstagskarte für Mitglieder, die gerade noch z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht unterschrieben haben.
+Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden.“
+- **🔕 Meldungen ankreuzen:** die gemeinsame Karte hat jetzt **eigene Zeilen** (vorher unter „🎂 Geburtstage, Freud und Leid, Karten“, Push/E-Mail aus):
+  - 📱 **„💌 Gemeinsame Karte zum Unterschreiben“** – Vorschlag **Push an**, E-Mail aus (einmal beim Start der Karte, nie an die beschenkte Person).
+  - 🪟 **„💌 Gemeinsame Karte: Magst du auch unterschreiben?“** – Vorschlag **an**: die Frage beim Öffnen der App (nur wer noch nicht unterschrieben hat, bis unterschrieben
+    oder „Nein, danke“) und die Zeile in der Info-Leiste – die läuft jetzt auch durch, wenn die Info-Leiste sonst aus ist (wie der Adventskalender).
+  - Neue Zeilen gelten mit ihrem Vorschlag, auch wenn die Tabelle schon gespeichert ist; Hansi kann sie wie jede Zeile abhaken.
+- **Karte mit vielen Unterschriften:** bis 6 Gesichter wie bisher. Ab 7 wird das Motiv kleiner und rückt nach oben, Überschrift und Text rücken mit – die weiteren
+  Gesichter kommen in eine 2. bzw. 3. Reihe in fast voller Größe (vorher wurden alle in eine Reihe gequetscht und winzig). Erst ab etwa 19 werden sie etwas kleiner.
+- Test `tests/meldungen.test.mjs` erweitert. Rückweg: App + Server 4.20.0.
+
 ## 4.20.0 – 2026-12-06 – 🚗 Anfahrt zum Markt: echte km statt Luftlinie eintragen (KC-CLUB-ANFAHRT-ECHT) · App + Server · keine DB-Migration
 
 Wunsch Hansi 06.12.2026: bei Thomas Hess „was richtig ist und nicht Luftlinie“ – 18 km Anfahrt (hin und zurück 36 km). Bisher wurde „Anfahrt zum Markt“ nur aus der
