@@ -30,7 +30,7 @@ function plan(schwer = false) {
     if (i === 0) for (let j = 0; j < 4; j++) leute.push({ n: N[j], z: "vorne", w: "a".repeat(30) });
     if (we) leute.push({ n: "Hans Zwei-Dienste", s: [9, 11], z: "vorne+hinten", w: "-".repeat(30) }, { n: "Hans Zwei-Dienste", s: [17.5, 23], z: "vorne+hinten", zusatz: true, w: "-".repeat(30) });
     const besetzt = bedarf.map((_, k) => leute.filter((p) => p.s && 8 + k / 2 >= p.s[0] && 8 + k / 2 < p.s[1]).length);
-    tage.push({ d, art: "WM", leute, ber: [], bedarf, besetzt, fehlt: bedarf.map((x, k) => Math.max(0, x - besetzt[k])) });
+    tage.push({ d, art: "WM", leute, ber: [{n:"Bereitschaft Probe",s:[18,23],quelle:"dp2"}], bedarf, besetzt, fehlt: bedarf.map((x, k) => Math.max(0, x - besetzt[k])) });
   }
   return { titel: "Weihnachtsmarkt Probe", von: 8, bis: 23, stand: "2026-12-05T14:39:00Z", tage, frei: { am: "2026-12-01T10:00:00Z", stand: "x", dp2: "2026-12-05T14:39:00Z" } };
 }

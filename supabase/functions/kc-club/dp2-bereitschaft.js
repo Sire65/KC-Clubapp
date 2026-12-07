@@ -3,7 +3,8 @@ export function dp2BereitschaftTage(rows = []) {
   const days = new Map();
   for (const day of rows) {
     const packet = day?.payload?.standby;
-    if (!packet || packet.schema !== 'KC_DP_STANDBY_V1') continue; // older DP2: retain the existing Club readiness
+    if (!packet) continue;
+    if (packet.schema !== 'KC_DP_STANDBY_V1') throw Error('Unbekannte Bereitschaftsübergabe aus DP2.'); // older DP2: retain the existing Club readiness
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day.work_date)) || !Array.isArray(packet.rows)) throw Error('Ungültige Bereitschaftsübergabe aus DP2.');
     const items = day.status === 'removed' ? [] : packet.rows;
     const clean = [], seen = new Set();
@@ -23,7 +24,7 @@ export function dp2BereitschaftPlan(plan, rows, names) {
     let day = days.find(t => t.d === date);
     if (!day && !items.length) continue;
     if (!day) { day = { d: date, art: '', bedarf: [], besetzt: [], fehlt: [], leute: [] }; days.push(day); }
-    day.ber = items.map(item => ({ ...item, n: names.get(item.p) || item.p }));
+    day.ber = items.map(item => ({ ...item, n: names.get(item.p) || item.p, quelle: 'dp2' }));
   }
   return { ...(plan || {}), tage: days.sort((a, b) => String(a.d).localeCompare(String(b.d))) };
 }

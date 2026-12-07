@@ -1,4 +1,4 @@
-## Server 4.25.0 – KC-DP-STANDBY-PDF
+## 4.25.0 – KC-DP-STANDBY-PDF
 
 Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichung gelesen. Gesamt-, Einzel- und Admin-Druckansicht übernehmen Datum, Person und Zeit, ohne Dienste, Arbeitsstunden oder Besetzung zu verändern. Ältere DP2-Stände behalten den bisherigen Club-Bereitschaftsstand; eine ausdrücklich leere neue Liste entfernt veraltete Bereitschaft. Keine neue Tabelle, keine Kontaktdaten.
 
