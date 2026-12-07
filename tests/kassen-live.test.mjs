@@ -305,7 +305,7 @@ console.log("kassen-artfilter: ok");
 // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS (Wunsch Hansi 07.12.2026 „Tagesabschluss an Kasse 1 usw. durchgeführt – in der Auflistung anzeigen“)
 {
   // Server: aus dem Spiegel nur fertige Abschlüsse, nur Kasse/Markttag/Uhrzeit/Bediener – keine Beträge
-  const abCode = server.slice(server.indexOf("const KL_ABSCHLUSS = {"), server.indexOf("// Spiegelzeilen eines Abrufs"))
+  const abCode = server.slice(server.indexOf("const KL_ABSCHLUSS = {"), server.indexOf("// 4.30.0 KC-CLUB-KASSEN-BARGELD"))
     .replace(/\(inhalt: any\)/, "(inhalt)").replace(/const l: any\[\] =/, "const l =").replace(/const aus: \{[^}]*\}\[\] =/, "const aus =");
   const klAbschluesse = new Function("txt", abCode + "; return klAbschluesse;")((v, m) => String(v ?? "").trim().slice(0, m));
   const spiegel = { abschluesse: [
@@ -324,7 +324,7 @@ console.log("kassen-artfilter: ok");
   const klf = fall("kassen_live");
   assert.ok(/abschluesse: abZeile \? klAbschluesse\(abZeile\.inhalt\) : null/.test(klf), "Spiegel fehlt → null (unbekannt), nie leere Liste");
   assert.ok((klf.match(/\.in\("pfad", /g) || []).length === 2 && !/eq\("pfad", "\/abschluesse\/liste"\)/.test(klf), "eine Spiegel-Abfrage für Übersicht und Abschlüsse");
-  assert.ok(/mitAbschluss \? \["\/kassen-verbindungen", KL_ABSCHLUSS\.pfad\] : \["\/kassen-verbindungen"\]/.test(klf), "Folgeabruf: Abschlüsse nur auf Wunsch");
+  assert.ok(/mitAbschluss \? \["\/kassen-verbindungen", KL_ABSCHLUSS\.pfad(, KL_BARGELD\.pfad)?\] : \["\/kassen-verbindungen"\]/.test(klf), "Folgeabruf: Abschlüsse nur auf Wunsch");
   assert.ok(!/\.(insert|update|upsert|delete)\(/.test(klf), "kassen_live schreibt weiterhin nichts");
 
   // App: Kachel-Text, Gesamt, Liste
@@ -358,3 +358,43 @@ console.log("kassen-artfilter: ok");
   assert.ok(/abschluss: 1/.test(teil) && /KL_ABSCHLUSS_TAKT_MS = 60000/.test(teil), "Folgeabruf holt Abschlüsse höchstens jede Minute");
 }
 console.log("kassen-abschluss: ok");
+
+// 4.30.0 KC-CLUB-KASSEN-BARGELD (Wunsch Hansi 07.12.2026 „Entnahme, Trinkgeld etc. auch anzeigen, dann brauche ich nicht auf den Tagesabschluss warten“)
+{
+  const bgCode = server.slice(server.indexOf("const KL_BARGELD = {"), server.indexOf("// Spiegelzeilen eines Abrufs"))
+    .replace(/\(inhalt: any\)/, "(inhalt)").replace(/\(v: unknown\)/g, "(v)").replace(/\(v as number\)/g, "v")
+    .replace(/const aus: Record<[^=]*> = \{\};/, "const aus = {};").replace(/as Record<string, any>/, "");
+  const klBargeld = new Function("txt", bgCode + "; return klBargeld;")((v, m) => String(v ?? "").trim().slice(0, m));
+  const tage = {};
+  for (let i = 1; i <= 20; i++) tage[`2026-11-${String(i).padStart(2, "0")}`] = { "KASSE-01": { trinkgeld: 1, trinkgeldAnzahl: 1 } };
+  tage["2026-12-07"] = { "KASSE-01": { entnahmen: 50.499999, entnahmenAnzahl: 2, trinkgeld: 28.5, trinkgeldAnzahl: 9, trinkgeldKasse: 27, registerName: "<b>x</b>", letzteUm: "2026-12-07T19:00:00Z", notiz: "GEHEIM" },
+    "KASSE-02": { entnahmen: "100", entnahmenAnzahl: -3, trinkgeld: Infinity } };
+  tage["kaputt"] = { "KASSE-01": { entnahmen: 5 } };
+  const b = klBargeld({ markttag: "2026-12-07", tage });
+  assert.deepEqual(b["2026-12-07"]["KASSE-01"], { entnahmen: 50.5, entnahmenAnzahl: 2, trinkgeld: 28.5, trinkgeldAnzahl: 9 }, "nur Summen und Anzahl, gerundet – nichts sonst");
+  assert.deepEqual(b["2026-12-07"]["KASSE-02"], { entnahmen: 0, entnahmenAnzahl: 0, trinkgeld: 0, trinkgeldAnzahl: 0 }, "Unsinn → 0, nie Text");
+  assert.ok(!JSON.stringify(b).includes("GEHEIM") && !JSON.stringify(b).includes("<b>") && !b.kaputt, "keine Notizen/Namen, ungültiger Tag fällt weg");
+  assert.equal(Object.keys(b).length, 14, "höchstens 14 Tage (die neuesten)");
+  assert.ok(b["2026-12-07"] && !b["2026-11-01"], "die neuesten Tage bleiben");
+  assert.equal(klBargeld(null), null, "Spiegel leer → null (unbekannt)");
+  assert.equal(klBargeld({ tage: [] }), null);
+  const klf = fall("kassen_live");
+  assert.ok(/bargeld: bgZeile \? klBargeld\(bgZeile\.inhalt\) : null/.test(klf), "Spiegel fehlt → null (unbekannt)");
+  assert.ok((klf.match(/KL_BARGELD\.pfad/g) || []).length >= 4, "erster Abruf und Folgeabruf (mit Abschluss) lesen den Bargeld-Spiegel in derselben Abfrage");
+  assert.ok((klf.match(/\.in\("pfad", /g) || []).length === 2, "keine zusätzliche Abfrage");
+
+  // App: Kachel- und Gesamttext
+  const kl = { tag: "2026-12-07" };
+  const T = new Function("KL", "klEuro", teil.slice(teil.indexOf("const klAbschlImZeitraum"), teil.indexOf("function klAbschlussZeilen")) + teil.slice(teil.indexOf("function klBargeldSumme"), teil.indexOf("function klHtml")) + "; return { klBargeldText };")
+    (kl, (x) => x.toLocaleString("de-DE", { style: "currency", currency: "EUR" }));
+  const heute = { von: "2026-12-07", bis: "2026-12-07" }, gestern = { von: "2026-12-06", bis: "2026-12-06" }, alle = { schluessel: "alle" };
+  assert.match(T.klBargeldText(b, heute, "KASSE-01"), /^💶 Entnahmen 50,50\s€ \(2×\) · Trinkgeld 28,50\s€$/, "Kachel je Kasse");
+  assert.match(T.klBargeldText(b, heute, "kasse-01"), /50,50/, "Kassen-Kennung ohne Groß/Klein-Unterschied");
+  assert.equal(T.klBargeldText(b, gestern, "KASSE-01"), "💶 Entnahmen keine · Trinkgeld keins", "Tag ohne Meldungen → keine/keins");
+  assert.match(T.klBargeldText(b, heute, null), /Entnahmen 50,50\s€ \(2×\)/, "Gesamt über alle Kassen");
+  assert.equal(T.klBargeldText(null, heute, "KASSE-01"), "💶 Entnahmen/Trinkgeld: unbekannt", "Spiegel fehlt → unbekannt (Regel 11)");
+  assert.equal(T.klBargeldText(undefined, heute, "KASSE-01"), "", "älterer Server → nichts behaupten");
+  assert.match(T.klBargeldText(b, alle, "KASSE-01"), /nur letzte 14 Tage$/, "langer Zeitraum: Hinweis auf 14 Tage");
+  assert.ok(/kl-bargeld/.test(teil) && /hasOwnProperty\.call\(r, "bargeld"\)/.test(teil), "App zeigt und übernimmt „bargeld“");
+}
+console.log("kassen-bargeld: ok");

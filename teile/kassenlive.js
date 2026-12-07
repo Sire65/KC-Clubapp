@@ -6,7 +6,7 @@
 const KL = { daten: null, liste: [], summe: {}, letzte: 0, tag: "", fehler: "", geholt: 0, uhr: 0, rechte: null, laedt: false,
   zeitraum: "heute", zr: null, kasse: "", tagWahl: false, // 4.13.0 KC-CLUB-KASSEN-FILTER: gewählter Zeitraum (an den Server), Kasse (nur in der App)
   arten: new Set(), auffArt: "", bediener: "", zahlweg: "", // 4.19.0 KC-CLUB-KASSEN-ARTFILTER (s. u.)
-  abschl: undefined, abschlGeholt: 0 }; // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS: fertige Tagesabschlüsse vom Server (undefined = älterer Server, null = unbekannt)
+  abschl: undefined, abschlGeholt: 0, bargeld: undefined }; // 4.30.0 KC-CLUB-KASSEN-BARGELD: Entnahmen/Trinkgeld je Tag und Kasse (undefined = älterer Server, null = unbekannt) // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS: fertige Tagesabschlüsse vom Server (undefined = älterer Server, null = unbekannt)
 // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Art-Chips (leer = alle), Auffällig-Unterart, Bediener, Zahlweg (nur in der App)
 const KL_TAKT_MS = 20000, KL_MAX = 600, KL_ABSCHLUSS_TAKT_MS = 60000; // 4.29.0: Abschlüsse höchstens jede Minute
 const KL_ART = { sale: "Verkauf", staff: "Kommen/Gehen", sold_out_changed: "Ausverkauft", connection_lost: "Verbindung verloren", connection_regained: "Verbindung wieder da",
@@ -240,6 +240,26 @@ function klAbschlussGesamt(abschl, zr, kassen) {
   const fertig = kassen.filter((k) => abschl.some((a) => a.kasse === k && klAbschlImZeitraum(zr, a))).length;
   return `📒 ${fertig} von ${kassen.length} Kassen abgeschlossen`;
 }
+// ---------- 4.30.0 KC-CLUB-KASSEN-BARGELD (Wunsch Hansi 07.12.2026 „Entnahme, Trinkgeld etc. auch anzeigen, dann brauche ich nicht auf den Tagesabschluss
+// warten“). Quelle: Server „bargeld“ (Spiegel /bargeld/tagesstand, Mini-PC) – Summen je Markttag und Kasse, höchstens 14 Tage. Fehlt der Spiegel: „unbekannt“ (Regel 11).
+function klBargeldSumme(bargeld, zr, kasse) {
+  const s = { e: 0, ne: 0, t: 0, nt: 0 };
+  for (const [tag, kassen] of Object.entries(bargeld || {})) {
+    if (!klAbschlImZeitraum(zr, { tag }) || !kassen || typeof kassen !== "object") continue;
+    for (const [k, w] of Object.entries(kassen)) {
+      if (kasse && k.toUpperCase() !== String(kasse).toUpperCase()) continue;
+      s.e += Number(w?.entnahmen) || 0; s.ne += Number(w?.entnahmenAnzahl) || 0; s.t += Number(w?.trinkgeld) || 0; s.nt += Number(w?.trinkgeldAnzahl) || 0;
+    }
+  }
+  return s;
+}
+function klBargeldText(bargeld, zr, kasse) {
+  if (bargeld === undefined) return ""; // älterer Server: nichts behaupten
+  if (!bargeld || typeof bargeld !== "object") return "💶 Entnahmen/Trinkgeld: unbekannt";
+  const s = klBargeldSumme(bargeld, zr, kasse);
+  const lang = !zr?.von || (Date.parse(KL.tag || zr?.bis || "") - Date.parse(zr.von)) / 86400000 > 13; // Spiegel reicht 14 Tage zurück
+  return `💶 Entnahmen ${s.ne ? `${klEuro(s.e)} (${s.ne}×)` : "keine"} · Trinkgeld ${s.nt ? klEuro(s.t) : "keins"}${lang ? " · nur letzte 14 Tage" : ""}`;
+}
 function klHtml() {
   const d = KL.daten;
   if (!d) return KL.fehler ? `<p class="hinweis">⚠️ ${esc(KL.fehler)}</p>` : '<p class="hinweis">⏳ Wird geladen …</p>';
@@ -270,8 +290,8 @@ function klHtml() {
     ${d.summe_voll === false ? '<p class="hinweis" style="margin:0 0 4px"><small>⚠️ <b>Summen unvollständig</b> – zu viele Buchungen in diesem Zeitraum. Bitte einen kürzeren Zeitraum wählen.</small></p>' : ""}
     <div class="kl-summen">${kassen.map((k) => { const s = KL.summe[k], ruhe = bisHeute ? klMin(s.letzte) : 0, ab = klAbschlussText(KL.abschl, zr, k);
       const letzte = s.letzte ? (nurHeute ? klUhr(s.letzte).slice(0, 5) : `${klDatum(klTag(s.letzte)).slice(0, 6)} ${klUhr(s.letzte).slice(0, 5)}`) : "";
-      return `<div class="${ruhe > 30 ? "kl-ruhig" : ""}"><b>${esc(klKasseName(k))}</b><span>${esc(klEuro(s.umsatz))}</span><small>${s.verkaeufe} Verkäufe${s.storno ? ` · ${s.storno} Storno` : ""}</small>${s.helfer ? `<small>🤝 davon ${s.helfer}× Helfer ${esc(klEuro(s.helferSumme))}</small>` : ""}${s.personal ? `<small>🧑‍🍳 davon ${s.personal}× Personal ${esc(klEuro(s.personalSumme))}</small>` : ""}${s.pfand ? `<small>♻️ ${s.pfand}× Pfand ${esc(klEuro(s.pfandSumme))}</small>` : ""}<small>${letzte ? `letzte Buchung ${esc(letzte)}${ruhe > 30 ? ` · seit ${Math.round(ruhe)} Min. nichts` : ""}` : ""}</small>${ab ? `<small class="kl-abschl">${esc(ab)}</small>` : ""}</div>`; }).join("")}
-      ${KL.kasse && kassen.length ? "" : `<div class="kl-ges"><b>Gesamt</b><span>${esc(klEuro(ges.u))}</span><small>${ges.v} Verkäufe${ges.s ? ` · ${ges.s} Storno` : ""}</small>${ges.h ? `<small>🤝 davon ${ges.h}× Helfer ${esc(klEuro(ges.hs))}</small>` : ""}${ges.pe ? `<small>🧑‍🍳 davon ${ges.pe}× Personal ${esc(klEuro(ges.pes))}</small>` : ""}${ges.p ? `<small>♻️ ${ges.p}× Pfand ${esc(klEuro(ges.ps))}</small>` : ""}${klAbschlussGesamt(KL.abschl, zr, kassen) ? `<small class="kl-abschl">${esc(klAbschlussGesamt(KL.abschl, zr, kassen))}</small>` : ""}</div>`}</div>
+      return `<div class="${ruhe > 30 ? "kl-ruhig" : ""}"><b>${esc(klKasseName(k))}</b><span>${esc(klEuro(s.umsatz))}</span><small>${s.verkaeufe} Verkäufe${s.storno ? ` · ${s.storno} Storno` : ""}</small>${s.helfer ? `<small>🤝 davon ${s.helfer}× Helfer ${esc(klEuro(s.helferSumme))}</small>` : ""}${s.personal ? `<small>🧑‍🍳 davon ${s.personal}× Personal ${esc(klEuro(s.personalSumme))}</small>` : ""}${s.pfand ? `<small>♻️ ${s.pfand}× Pfand ${esc(klEuro(s.pfandSumme))}</small>` : ""}<small>${letzte ? `letzte Buchung ${esc(letzte)}${ruhe > 30 ? ` · seit ${Math.round(ruhe)} Min. nichts` : ""}` : ""}</small>${ab ? `<small class="kl-abschl">${esc(ab)}</small>` : ""}${klBargeldText(KL.bargeld, zr, k) ? `<small class="kl-bargeld">${esc(klBargeldText(KL.bargeld, zr, k))}</small>` : ""}</div>`; }).join("")}
+      ${KL.kasse && kassen.length ? "" : `<div class="kl-ges"><b>Gesamt</b><span>${esc(klEuro(ges.u))}</span><small>${ges.v} Verkäufe${ges.s ? ` · ${ges.s} Storno` : ""}</small>${ges.h ? `<small>🤝 davon ${ges.h}× Helfer ${esc(klEuro(ges.hs))}</small>` : ""}${ges.pe ? `<small>🧑‍🍳 davon ${ges.pe}× Personal ${esc(klEuro(ges.pes))}</small>` : ""}${ges.p ? `<small>♻️ ${ges.p}× Pfand ${esc(klEuro(ges.ps))}</small>` : ""}${klAbschlussGesamt(KL.abschl, zr, kassen) ? `<small class="kl-abschl">${esc(klAbschlussGesamt(KL.abschl, zr, kassen))}</small>` : ""}${kassen.length && klBargeldText(KL.bargeld, zr, null) ? `<small class="kl-bargeld">${esc(klBargeldText(KL.bargeld, zr, null))}</small>` : ""}</div>`}</div>
     ${kassen.length ? "" : `<p class="hinweis">${nurHeute ? "Heute noch keine Buchung" : "Keine Buchung in diesem Zeitraum"}${KL.kasse ? ` an ${esc(klKasseName(KL.kasse))}` : ""}.</p>`}
     <h4 class="kl-h">📜 Buchungen und Meldungen</h4>
     <div class="kl-chips">${filter}</div>${unter ? `<div class="kl-chips">${unter}</div>` : ""}
@@ -298,7 +318,7 @@ function klHtml() {
       #klBlatt .kl-z span.kl-tipp{display:inline;text-decoration:underline dotted;cursor:pointer}#klBlatt .kl-filter select{flex:1 1 40%}
       #klBlatt .kl-summen{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
       #klBlatt .kl-summen>div{display:flex;flex-direction:column;padding:8px;border-radius:10px;background:var(--karte2,#efe5d6)}#klBlatt .kl-summen span{font-size:1.15rem;font-weight:700}
-      #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-abschl{font-weight:700}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
+      #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-abschl{font-weight:700}#klBlatt .kl-bargeld{font-weight:700;color:var(--textBlau,#1e3a8a)}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
       #klBlatt .kl-a .knopf{align-self:flex-start;margin-top:4px}#klBlatt .kl-info{outline:1px solid var(--rand,#bfb3a3)}#klBlatt .kl-recht input{width:22px;height:22px;flex:none}#klBlatt .kl-recht span{display:flex;flex-direction:column}</style>`;
 }
 function klRechteHtml() {
@@ -342,6 +362,7 @@ async function klLaden(neu) {
     const r = await api("kassen_live", voll ? (KL.zeitraum === "heute" ? {} : { zeitraum: KL.zeitraum })
       : { nach: KL.letzte, ...(Date.now() - KL.abschlGeholt >= KL_ABSCHLUSS_TAKT_MS ? { abschluss: 1 } : {}) }, { warten: voll, still: !voll });
     if (r && Object.prototype.hasOwnProperty.call(r, "abschluesse")) { KL.abschl = Array.isArray(r.abschluesse) ? r.abschluesse : null; KL.abschlGeholt = Date.now(); }
+    if (r && Object.prototype.hasOwnProperty.call(r, "bargeld")) KL.bargeld = r.bargeld && typeof r.bargeld === "object" ? r.bargeld : null; // 4.30.0 KC-CLUB-KASSEN-BARGELD
     if (!voll && r.tag !== KL.tag) { KL.laedt = false; return klLaden(true); } // Mitternacht: Tagessummen neu
     if (voll) { KL.liste = r.ereignisse || []; KL.summe = r.summe || {}; }
     else {

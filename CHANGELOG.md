@@ -1,3 +1,15 @@
+## 4.30.0 – 2026-12-07 – 💶 Kassen live: Entnahmen und Trinkgeld je Kasse schon vor dem Tagesabschluss (KC-CLUB-KASSEN-BARGELD) · App + Server · keine DB-Migration
+
+Wunsch Hansi 07.12.2026: „Kannst du die Werte wie Entnahme, Trinkgeld etc. auch mit anzeigen, dann brauche ich nicht auf den Tagesabschluss warten.“
+- **Kassen-Kacheln:** je Kasse „💶 Entnahmen 50,50 € (2×) · Trinkgeld 28,50 €“, in der Gesamt-Kachel die Summe aller Kassen. Gilt für den gewählten Tag/Zeitraum
+  (Markttag 06:00–06:00 wie am Mini-PC). Ohne Meldungen „Entnahmen keine · Trinkgeld keins“; bei Zeiträumen über 14 Tage der Hinweis „nur letzte 14 Tage“.
+- **Quelle:** Spiegel `/bargeld/tagesstand` der Stand-Brücke (Repo Kasse, KC-PCM-BARGELD-TAGESSTAND) – Summen aus den Trinkgeld-/Entnahme-Meldungen, die seit
+  26.11. sicher am Mini-PC ankommen. Der Server gibt nur Summen und Anzahl weiter (keine Notizen, Gründe, Namen), höchstens 14 Tage, in **derselben** Spiegel-Abfrage
+  wie Kassen-Übersicht und Abschlüsse. Nur lesen.
+- **Regel 11:** Fehlt der Spiegel (Mini-PC noch ohne Update – Update-Sperre bis 14.12.), steht „💶 Entnahmen/Trinkgeld: unbekannt“ – nie „keine“.
+
+**Tests:** `tests/kassen-live.test.mjs` Block „kassen-bargeld“ (nur Summen, Unsinn → 0, 14 Tage, unbekannt ≠ keine, Kachel- und Gesamttext). Rückweg: App + Server 4.29.0.
+
 ## 4.29.0 – 2026-12-07 – Bündel: 📒 Kassen live: Tagesabschluss je Kasse (KC-CLUB-KASSEN-ABSCHLUSS) + 🎁 Geburtstags-Vogel nur fürs Geburtstagskind (KC-CLUB-GBV-NUR-KIND) · App + Server · keine DB-Migration
 
 Wunsch Hansi 07.12.2026: „Tagesabschluss an Kasse 1 usw. durchgeführt – in der Auflistung anzeigen“ (auch im Live-Monitor am Stand-PC und zu Hause, Repo Kasse).
