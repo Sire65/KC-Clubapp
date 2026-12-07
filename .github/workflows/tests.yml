@@ -58,6 +58,7 @@ jobs:
       - run: node tests/sicherheit.test.mjs
       # KC-CLUB-DIENST-STEMPEL (2.590.0)
       - run: node tests/dienst-stempel.test.mjs
+      - run: node tests/dienst-tafel.test.mjs
       - run: node tests/dienst-stempel-event.test.mjs
       - run: node tests/dienst-tausch.test.mjs
       # KC-CLUB-RUNDER-TISCH (2.760.0)

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.26.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.27.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -38,6 +38,7 @@ const TEILE_LISTE = {
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-DCvsIhYCyvg67d64FXVSBDGJxNL0DykgTTMh3imL7qAkmT52YbYPR088EpdxiWM0" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
+  diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-QEsUaR0hP7DSjY4nXE43biUilXxkeI6Trqb81Mdroy7whrBtO81ds9vvcjkyduKc" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
 const TEILE_STAND = {};
@@ -10865,7 +10866,7 @@ const REGISTER_SYMBOL = {
 };
 // KC-CLUB-REGISTER-ZIEHEN (0.36.0): eigene Reihenfolge der Register (festhalten und nach links/rechts ziehen)
 const registerReihe = () => { const o = KA.register || []; const pos = (r) => { const i = o.indexOf(r[0]); return i < 0 ? 100 + REGISTER_ALLE.indexOf(r) : i; };
-  return REGISTER_ALLE.filter((r) => r[0] !== "admin" || !!ICH?.admin || !!INIT?.kassenLiveDarf).sort((a, b) => pos(a) - pos(b)); }; // 4.8.0 KC-CLUB-KASSEN-LIVE: freigeschaltete Clubleitung/Kassenwart sehen im Register Admin nur „Kassen live“
+  return REGISTER_ALLE.filter((r) => r[0] !== "admin" || !!ICH?.admin || !!INIT?.kassenLiveDarf || !!INIT?.dienstTafelDarf).sort((a, b) => pos(a) - pos(b)); }; // 4.8.0 KC-CLUB-KASSEN-LIVE: freigeschaltete Clubleitung/Kassenwart sehen im Register Admin nur „Kassen live“
 let REGISTER = registerReihe();
 function registerZeigen() {
   // Anzahl: „8/10“ = 8 sichtbar von 10 (2 ausgeblendet); ohne Ausgeblendete nur die Zahl
@@ -15444,6 +15445,7 @@ async function neuesGeraetFragen() {
 const WU = { liste: null, bearbeiten: null };
 const WU_BEREICHE = ["Club-App", "Kasse", "PC-Manager", "Money Butler", "Dienstplan DP2", "Verwaltung", "Sonstiges"];
 const WU_STATUS = { offen: "🆕 offen", in_arbeit: "🔧 Claude arbeitet daran", rueckfrage: "❓ Rückfrage", erledigt: "✅ erledigt", zurueckgestellt: "⏸ zurückgestellt" };
+KACHELN.admin.unshift({ id: "ad-diensttafel", sym: "🧑‍🍳", t: "Wer ist am Stand?", nur: () => !!(ICH?.admin || INIT?.dienstTafelDarf), aktion: "dtfStart()", u: "Anwesend · Stechuhr · Plan · wer kommt als Nächstes", klasse: () => "ad ad-app" }); // 4.27.0 KC-CLUB-DIENST-TAFEL
 KACHELN.admin.unshift({ id: "ad-kassenlive", sym: "🧾", t: "Kassen live", nur: () => !!(ICH?.admin || INIT?.kassenLiveDarf), aktion: "klStart()", u: "Buchungen, Storno, Verbindung – läuft alles?", klasse: () => "ad ad-app" }); // 4.8.0 KC-CLUB-KASSEN-LIVE
 KACHELN.admin.unshift({ id: "ad-ablagekorb", sym: "📥", t: "Ablagekorb", nur: () => !!ICH?.admin, aktion: "ablkZeigen()", u: "Geteilte Fotos und Dokumente bearbeiten", klasse: () => "ad ad-app" }); // 2.511.0 KC-CLUB-ABLAGEKORB
 KACHELN.admin.unshift({ id: "ad-startnachricht", sym: "📣", t: "Startnachricht", nur: () => !!ICH?.admin, aktion: "snStart()", u: "An alle, Gruppe oder Personen – mit Lesebestätigung", klasse: () => "ad ad-app" }); // 2.482.0 KC-CLUB-STARTNACHRICHT
@@ -23130,7 +23132,7 @@ async function dsKorrigieren(id) {
   };
 }
 // Admin: wer ist im Dienst, nachtragen, Dienst-Orte
-function dsAdminKnoepfe() { return ICH?.admin ? `<button class="knopf" onclick="dsWerHeute()">👥 Wer ist im Dienst</button><button class="knopf" onclick="dsWerOeffnen()">🔑 Wer darf stempeln</button><button class="knopf" onclick="dsOrteZeigen()">📍 Dienst-Orte</button>` : ""; }
+function dsAdminKnoepfe() { return (ICH?.admin || INIT?.dienstTafelDarf ? `<button class="knopf" onclick="dtfStart()">🧑‍🍳 Wer ist am Stand?</button>` : "") /* 4.27.0 KC-CLUB-DIENST-TAFEL */ + (ICH?.admin ? `<button class="knopf" onclick="dsWerHeute()">👥 Wer ist im Dienst</button><button class="knopf" onclick="dsWerOeffnen()">🔑 Wer darf stempeln</button><button class="knopf" onclick="dsOrteZeigen()">📍 Dienst-Orte</button>` : ""); }
 // 3.29.0 KC-CLUB-DS-WER (Wunsch Hansi 25.11.): Stempeluhr für alle, Gruppen oder einzelne freischalten – und Ausnahmen für alle, die sie nicht nutzen wollen.
 // An Tagen ohne Kasse (Aufbau, Nachbereitung) dürfen immer alle mit Dienst stempeln – das regelt der Server von selbst.
 let DSW = null;
@@ -39758,6 +39760,7 @@ const FENSTER_NAMEN = {
   doBlatt: "🗂️ Druckordner", // KC-CLUB-DRUCKORDNER
   acBlatt: "🧰 Aufbau-Check", // 3.45.0 KC-CLUB-AUFBAU-CHECK
   klBlatt: "🧾 Kassen live", // 4.8.0 KC-CLUB-KASSEN-LIVE
+  dtfBlatt: "🧑‍🍳 Wer ist am Stand?", dtfWerBlatt: "🔑 Wer darf die Tafel sehen?", // 4.27.0 KC-CLUB-DIENST-TAFEL
   aaBlatt: "🤖 Autoantwort einstellen", // KC-CLUB-AUTOANTWORT
   wlBlatt: "↪️ Weiterleitung einstellen", // KC-CLUB-WEITERLEITUNG
   sendeBerichtBlatt: "📊 Sendebericht", // KC-CLUB-SENDEBERICHT (19.11.2026)

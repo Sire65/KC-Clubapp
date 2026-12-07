@@ -147,7 +147,7 @@ assert.ok(/<select data-klzeit/.test(teil) && /<select data-klkasse/.test(teil) 
 assert.ok(/kassenlive: \{ einstieg: \["klStart"\]/.test(app) && /kassenlive: "/.test(sw), "Teil eingetragen");
 assert.ok(/id: "ad-kassenlive", sym: "🧾", t: "Kassen live", nur: \(\) => !!\(ICH\?\.admin \|\| INIT\?\.kassenLiveDarf\)/.test(app), "Kachel im Register Admin");
 assert.ok(/r\[0\] !== "admin" \|\| !!ICH\?\.admin \|\| !!INIT\?\.kassenLiveDarf/.test(app), "Register Admin auch für Freigeschaltete");
-const adK = [...app.matchAll(/KACHELN\.admin(?:\.unshift\(\{| = AD_KACHELN\.map)[^\n]*/g)].map((m) => m[0]).filter((z) => !z.includes("ad-kassenlive"));
+const adK = [...app.matchAll(/KACHELN\.admin(?:\.unshift\(\{| = AD_KACHELN\.map)[^\n]*/g)].map((m) => m[0]).filter((z) => !z.includes("ad-kassenlive") && !z.includes("ad-diensttafel")); // 4.27.0 KC-CLUB-DIENST-TAFEL hat eigene Freigabe (tests/dienst-tafel.test.mjs)
 assert.ok(adK.length >= 3 && adK.every((z) => /nur: \(\) => !!ICH\?\.admin\b/.test(z)), "alle anderen Admin-Kacheln bleiben nur für den Admin");
 assert.ok(/if \(!document\.hidden && !ruht\(\)\) klLaden\(false\)/.test(teil) && /KL_TAKT_MS = 20000/.test(teil), "Takt 20 s, ruht im Hintergrund");
 assert.ok(/id: "kassen_live"/.test(app) && /klBlatt: "🧾 Kassen live"/.test(app), "Hilfe und Fenstername");

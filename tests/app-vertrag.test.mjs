@@ -3532,7 +3532,7 @@ assert.ok(/HL\.infoNach = f\.id; melde\(r\.benachrichtigt \? "💾 Gespeichert �
 {
   // 4.8.0 KC-CLUB-KASSEN-LIVE (Wunsch Hansi 04.12.2026): einzeln freigeschaltete Clubleitung/Kassenwart sehen das Register auch – dort aber nur
   // die Kachel „Kassen live“ (alle anderen Admin-Kacheln bleiben nur: ICH.admin, geprüft in tests/kassen-live.test.mjs)
-  assert.ok(/REGISTER_ALLE\.filter\(\(r\) => r\[0\] !== "admin" \|\| !!ICH\?\.admin \|\| !!INIT\?\.kassenLiveDarf\)/.test(html), "Register Admin nur für Admins (und Kassen-live-Freigabe)");
+  assert.ok(/REGISTER_ALLE\.filter\(\(r\) => r\[0\] !== "admin" \|\| !!ICH\?\.admin \|\| !!INIT\?\.kassenLiveDarf \|\| !!INIT\?\.dienstTafelDarf\)/.test(html), "Register Admin nur für Admins (und Kassen-live- / Dienst-Tafel-Freigabe, 4.27.0)");
   assert.ok(/KACHELN\.admin = AD_KACHELN\.map\([^\n]*nur: \(\) => !!ICH\?\.admin/.test(html), "jede Admin-Kachel nur für Admins (auch in Suche/Schnellstart)");
   const ad = html.slice(html.indexOf("// ---------- KC-CLUB-ADMIN-REGISTER (2.20.0"), html.indexOf("// Feld 4 (0.43.0): Demnächst"));
   assert.ok(ad.length > 5000 && /const gemessen = \(z\) => \(!r \? \["grau"[^\n]*: alt \? \["grau", "⚠️ veraltet · "/.test(ad), "unbekannt/veraltet = grau, nie grün");
@@ -9778,7 +9778,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 }
 // 2.157.0 KC-CLUB-START-PARALLEL-3 / KC-CLUB-START-MESSUNG: Server-Teilzeiten in der Startmessung, Kachel-Zahlen-Ketten gleichzeitig
 {
-  const ini = server.slice(server.indexOf('case "init": {'), server.indexOf('case "init": {') + 35000); // KC-NOTAUS: +NOT-AUS-Stand; 2.835.0: +Hilfe-Tipps; 2.800.0: +Alter ungelesener Nachrichten; 2.729.0: +neues Gerät; 2.576.0: +Start-Paket; 2.568.0: +Anrufbeantworter; 2.223.0: +Mahnung; 2.301.0: +Schulungszahl parallel; 2.432.0: +Eingangskorb; 2.458.0: +Vorschläge-Anzahl; 2.492.0: +Unterstützungs-Zahl
+  const ini = server.slice(server.indexOf('case "init": {'), server.indexOf('case "init": {') + 35400); // 4.27.0: +Dienst-Tafel-Recht; KC-NOTAUS: +NOT-AUS-Stand; 2.835.0: +Hilfe-Tipps; 2.800.0: +Alter ungelesener Nachrichten; 2.729.0: +neues Gerät; 2.576.0: +Start-Paket; 2.568.0: +Anrufbeantworter; 2.223.0: +Mahnung; 2.301.0: +Schulungszahl parallel; 2.432.0: +Eingangskorb; 2.458.0: +Vorschläge-Anzahl; 2.492.0: +Unterstützungs-Zahl
   assert.ok(/const mess = <T,>\(n: string, x: PromiseLike<T>\)/.test(ini) && /srvT: zt,/.test(ini), "init misst Teilzeiten und liefert srvT");
   for (const n of ['mess("tr",', 'mess("teil",', 'mess("mg",', "kz: pKz", "comm: pComm", "rest: pRest", "auf: pAufgaben", "tf: pTermin"]) assert.ok(ini.includes(n), `Teilzeit ${n} gemessen`);
   assert.ok(/zt\.zl = Date\.now\(\) - t0Anfrage/.test(ini) && /zt\.ende = Date\.now\(\) - t0Anfrage/.test(ini), "Zählen und Ende gemessen");

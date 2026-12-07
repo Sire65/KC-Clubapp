@@ -1,3 +1,23 @@
+## 4.27.0 – 2026-12-07 – 🧑‍🍳 Wer ist am Stand? Die Dienst-Tafel (KC-CLUB-DIENST-TAFEL) · App + Server · keine DB-Migration
+
+Wunsch Hansi 07.12.2026: „Anwesenheitstableau – wer sich am Stand eingeloggt hat … mit dem Dienstplan abgleichen, Zeitbalken von grün über gelb bis rot, LED in den
+3 Farben, grau wenn abwesend, rot wenn über der geplanten Zeit; unterscheiden ob über Stechuhr oder nur per Dienstplan; Laufbalken, wie lange noch bis der Nächste kommt;
+nur Admin mit Freigabe für weitere Personen; Vollbild; Prozente gut.“ Konzept: KICC `docs/KONZEPT-CLUB-DIENST-TAFEL.md`.
+- Register **Admin → 🧑‍🍳 Wer ist am Stand?** (auch als Knopf im Dienst-Fenster). Je Person ein **Lämpchen** und ein **Zeitbalken**, der bis zum geplanten Dienstende
+  fließend von grün über gelb (ab 50 % Rest) nach rot (ab 20 % Rest) abläuft. **Über der geplanten Zeit:** Balken komplett rot, Lämpchen rot und blinkend, „+32 Min. über der Zeit“.
+- **Herkunft:** ⏱️ Stechuhr (Kasse) · 📱 App (📍 vor Ort geprüft) · ✍️ nachgetragen · ✋ spontan ohne Plan · **🗓️ nur Plan** = steht im Dienstplan, nicht gestempelt –
+  grau und gestrichelt, nie grün; ❗ ab 15 Min. nach Dienstbeginn. Kommen gegen Plan: „pünktlich“ / „+10 Min. später“ / „20 Min. früher“. Diensttausch zählt mit.
+- **⏳ Als Nächstes kommt:** Balken, der sich in den 2 Std. vor Dienstbeginn füllt, dazu „noch 28 Min.“ und wen die Person ablöst; bei Anwesenden „↪ Ablöse: Sabine in 28 Min.“.
+  Kommt im selben Bereich niemand nach: „⚠️ ab 17:00 im Bereich … niemand eingeplant“ (nicht am Tagesende). „Schon gegangen“ eingeklappt.
+- **⛶ Vollbild** fürs Tablet am Stand: große Schrift, dunkel, Bildschirm bleibt an (Wake-Lock, wenn das Gerät es kann).
+- **Aktualität:** „Stand 14:32 (vor 1 Min.)“; älter als 5 Min. → „⚠️ veraltet“, Lämpchen blass. Neu zeichnen alle 30 s ohne Abfrage, neu laden höchstens alle 2 Min.
+  und nur, solange die Tafel offen und sichtbar ist. Kein Realtime auf dem Stempelbuch.
+- **Wer sieht sie:** Admin immer; **🔑 Wer darf die Tafel sehen?** schaltet einzelne Mitglieder frei (kc_club_konfig „dienst_tafel“, protokolliert). Freigeschaltete sehen keine Gründe.
+- Server: neue Aktionen `dienst_tafel`, `dienst_tafel_wer`, `dienst_tafel_freigabe` (nur lesen aus kc_dp_stempel + kc_dp_plan_published + Tauschbörse), Start meldet `dienstTafelDarf`.
+  Neues Programmteil `teile/diensttafel.js` (nur beim Öffnen). Bestehende Ansicht „👥 Wer ist im Dienst“ unverändert.
+
+**Tests:** neu `tests/dienst-tafel.test.mjs` (Beispieldaten: Einordnen, Grenzen 50 %/20 %, Überzeit, nur Plan nie grün, Ankunfts-Balken, Ablöse/Lücke, veraltet, Freigabe).
+
 ## 4.26.0 – 2026-12-07 – 📄 Buchungsliste: Abrechnung je Person (KC-CLUB-ERSTATTUNG-ABRECHNUNG-PERSON) · App + Server · keine DB-Migration
 
 Wunsch Hansi 07.12.2026: „Buchungsliste pro Person – nach Datum die Anträge mit Erstattung und km, unten Gesamtsummen wie Gesamtkilometer, Gesamterstattung, dann noch die

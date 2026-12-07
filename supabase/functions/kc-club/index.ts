@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.26.0";
+const SERVER_VERSION = "4.27.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7095,6 +7095,48 @@ async function dsDarfId(pid: string, admin = false): Promise<boolean> {
   return await dsPflicht(pid).catch(() => false);
 }
 const dsDarf = async (ich: Ich) => ich.zugang !== "tischgast" && ich.zugang !== "gast" && await dsDarfId(ich.person_id, ich.admin);
+// ---------- 4.27.0 KC-CLUB-DIENST-TAFEL (Wunsch Hansi 07.12.2026 „ein Anwesenheitstableau – wer sich am Stand eingeloggt hat, mit dem Dienstplan abgleichen,
+// Zeitbalken von grün über gelb bis rot, LED in den 3 Farben, komplett rot über der geplanten Zeit, grau wenn abwesend; unterscheiden Stechuhr oder nur
+// Dienstplan; Laufbalken, wie lange noch bis der Nächste kommt; Vollbild fürs Tablet; nur Admin mit Freigabe für weitere Personen“).
+// Konzept: KICC docs/KONZEPT-CLUB-DIENST-TAFEL.md. Nur lesen: Stempelbuch kc_dp_stempel (Stechuhr der Kasse / App / nachgetragen) + veröffentlichter Plan
+// (mit Tauschbörse) – keine Migration, keine neue Tabelle. Einordnen, Balken und LED rechnet die App (teile/dienst-tafel.js) aus diesen Zeiten.
+// Sehen: Admin immer; weitere Personen einzeln freigeschaltet (kc_club_konfig „dienst_tafel“ {personen}) – sie bekommen keine Gründe.
+const DTF = { schluessel: "dienst_tafel", stempelStd: 30 };
+async function dtfPersonen(): Promise<string[]> {
+  const { data } = await konfigZeile(DTF.schluessel); const l = (data?.wert as any)?.personen;
+  return Array.isArray(l) ? l.filter((x: unknown) => typeof x === "string") : [];
+}
+async function dtfDarf(ich: Ich) {
+  if (ich.admin) return true;
+  if (ich.zugang !== "mitglied") return false;
+  return (await dtfPersonen()).includes(ich.person_id);
+}
+async function dtfLage(admin: boolean) {
+  const t = Date.now(), heute = berlinTag(new Date(t)), gestern = berlinTag(new Date(t - 86400000)), tage = [gestern, heute];
+  const tagBeginn = dsMs(heute, "0:0"), iso = (ms: number) => new Date(ms).toISOString();
+  const [{ data: planRoh }, { data: b }, ueb] = await Promise.all([
+    db.from("kc_dp_plan_published").select("person_id,source_shift_id,event_id,work_date,start_time,end_time,break_minutes,area,zone").eq("org_id", ORG).eq("status", "published").in("work_date", tage).limit(400),
+    db.from("kc_dp_stempel").select("id,person_id,art,zeit,erfasst_am,quelle,grund,dienst_ref,vor_ort,spontan,nachgetragen,storniert_am").eq("org_id", ORG)
+      .gte("zeit", new Date(t - DTF.stempelStd * 3600000).toISOString()).is("storniert_am", null).order("zeit").limit(2000),
+    dtUebergaben(tage)]);
+  // Dienste von heute – und von gestern nur, wenn sie über Mitternacht bis heute reichen
+  const dienste = dtPlanZeilen(planRoh ?? [], ueb).map((r: any) => ({ ...dsDienstAus(r), person: String(r.person_id) })).filter((d: any) => d.endeMs > tagBeginn);
+  const proPerson = new Map<string, any[]>();
+  for (const x of b ?? []) { const k = String((x as any).person_id); if (!proPerson.has(k)) proPerson.set(k, []); proPerson.get(k)!.push(x); }
+  const ids = new Set<string>(dienste.map((d: any) => d.person));
+  for (const [pid, l] of proPerson) if (dsStand(l).angemeldet || l.some((x: any) => Date.parse(x.zeit) >= tagBeginn)) ids.add(pid);
+  const leute = await personen([...ids]);
+  const zeilen = [...ids].map((pid) => {
+    const meine = proPerson.get(pid) || [], st = dsStand(meine), kommen = st.angemeldet ? meine.find((x: any) => x.id === st.id) : null;
+    return { id: pid, name: leute.get(pid)?.display_name || pid,
+      stand: { an: st.angemeldet, seit: st.seit, quelle: st.quelle, vorOrt: kommen?.vor_ort ?? null, spontan: !!kommen?.spontan, nachgetragen: !!kommen?.nachgetragen, dienst: st.dienst },
+      dienste: dienste.filter((d: any) => d.person === pid).sort((x: any, y: any) => x.startMs - y.startMs)
+        .map((d: any) => ({ ref: d.ref, start: iso(d.startMs), ende: iso(d.endeMs), bereich: d.bereich, zone: d.zone })),
+      paare: dsPaare(meine).filter((x: any) => Date.parse(x.gehen?.zeit || x.kommen?.zeit) >= tagBeginn).map((x: any) => ({ kommen: x.kommen?.zeit || null, gehen: x.gehen?.zeit || null,
+        qKommen: x.kommen?.quelle || null, qGehen: x.gehen?.quelle || null, ...(admin ? { grund: x.gehen?.grund || x.kommen?.grund || null } : {}) })) };
+  }).sort((x, y) => String(x.name).localeCompare(String(y.name), "de"));
+  return { jetzt: iso(t), admin, zeilen };
+}
 async function dienstStempelErinnern() {
   const t = Date.now(), heute = berlinTag(new Date(t));
   const q = db.from("kc_dp_plan_published").select("person_id,source_shift_id,work_date,start_time,end_time,break_minutes,area,zone,event_id").eq("org_id", ORG).eq("status", "published").in("work_date", [berlinTag(new Date(t - 86400000)), heute]);
@@ -12544,6 +12586,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         pNotfall.catch(() => {});
         // 2.362.0 KC-CLUB-EXPRESS: ungelesene Express-Sendungen an mich (7 Tage) → App zeigt das Express-Fenster (Öffnen / Später / Nein)
         const pExpress = expressOffen(ich, zahlen).catch((e) => { console.error("express", String(e)); return []; });
+        const pDtfDarf = dtfDarf(ich).catch(() => false); // 4.27.0 KC-CLUB-DIENST-TAFEL: Admin immer; andere nur, wenn einzeln freigeschaltet
         const pKlDarf = klDarf(ich).catch(() => false); // 4.8.0 KC-CLUB-KASSEN-LIVE: Admin immer; Clubleitung/Kassenwart nur, wenn einzeln freigeschaltet
         const pMeld = meldungenStand().catch(() => null); // 4.17.0 KC-CLUB-MELDUNGEN: welche Fenster die App von selbst zeigen darf
         const pSnDarf = snDarf(ich).catch(() => false); // 2.482.0 KC-CLUB-STARTNACHRICHT: Admin sofort; Clubsprecher/Kassenwart nur, wenn freigeschaltet
@@ -12599,7 +12642,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, /* 4.24.0 KC-CLUB-GBV-KARTE */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, /* 4.24.0 KC-CLUB-GBV-KARTE */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -16713,6 +16756,27 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             paare: dsPaare(meine).map((x: any) => ({ kommen: x.kommen?.zeit || null, gehen: x.gehen?.zeit || null, quelle: x.kommen?.quelle || x.gehen?.quelle, vorOrt: x.kommen?.vor_ort ?? null, grund: x.gehen?.grund || x.kommen?.grund || null })) };
         }).sort((a: any, c: any) => ["rot", "gelb", "gruen", "grau"].indexOf(a.ampel) - ["rot", "gelb", "gruen", "grau"].indexOf(c.ampel) || String(a.name).localeCompare(String(c.name)));
         return json({ zeilen, orte: (await dsOrte()).length });
+      }
+      // ----- 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete) -----
+      case "dienst_tafel": {
+        if (!(await dtfDarf(ich))) throw new Fehler("Die Tafel „Wer ist am Stand?“ ist für dich nicht freigeschaltet.", 403);
+        return json(await dtfLage(ich.admin));
+      }
+      case "dienst_tafel_wer": {
+        nurAdmin(ich);
+        const [l, leute] = await Promise.all([dtfPersonen(), aktiveMitglieder()]);
+        return json({ personen: leute.filter((m: any) => m.person_id !== ich.person_id).map((m: any) => ({ id: m.person_id, name: m.display_name, an: l.includes(m.person_id) })) });
+      }
+      case "dienst_tafel_freigabe": {
+        nurAdmin(ich);
+        const pid = txt(p.person_id, 80), an = p.an === true;
+        if (!pid) throw new Fehler("Bitte eine Person wählen.", 400);
+        if (an && !(await aktiveMitglieder()).some((m: any) => m.person_id === pid)) throw new Fehler("Nur aktive Mitglieder können freigeschaltet werden.", 400);
+        const alt = await dtfPersonen(), neu = an ? [...new Set([...alt, pid])] : alt.filter((y) => y !== pid);
+        const { error } = await db.from("kc_club_konfig").upsert({ schluessel: DTF.schluessel, wert: { personen: neu }, geaendert_von: ich.person_id, geaendert_am: jetzt() }, { onConflict: "schluessel" });
+        if (error) throw new Fehler("Freigabe konnte nicht gespeichert werden.", 500);
+        await protokoll(ich.person_id, "dienst_tafel_freigabe", { fuer: pid, an });
+        return json({ ok: true, an });
       }
       case "dienst_nachtragen": {
         nurAdmin(ich);
