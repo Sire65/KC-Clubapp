@@ -1,5 +1,15 @@
 # Änderungen
 
+## 4.21.0 – 2026-12-07 – 📰 Club-Küche Heft 1: Rückblick Weihnachtsmarkt 2026 (KC-CLUB-MAGAZIN-WM-NACHLESE) · nur App · keine DB-Migration
+
+Wunsch Hansi 07.12.2026: Stichpunkte zum Weihnachtsmarkt → Text für die Nachschau, „Baue den Text schon mal in das Magazin Clubküche ein in die erste Ausgabe“, „Einspielen, aber Bündel prüfen“.
+- Rubrik Rückblick in Heft 1 (Januar 2027): „Zwei Hütten, eine Tonne Grünkohl und ganz viel Herz“ – Dank an alle Helfenden (Namen fett), Hinweis „nur kleine Auszüge“ kursiv,
+  Bilderrechner, Bilanz, Schlusswort. Eckdaten: 02.–14.12., 1 Tonne Grünkohl, 260 Liter Sauerkraut, 1.800 Mettendchen; „Helfende“ bleibt sichtbarer Platzhalter.
+- Absätze im Rückblick erlauben jetzt **fett** und *kursiv* (`magInline`). Weitere Punkte von Hansi folgen.
+- Bündel geprüft: alle anderen Zweige sind bereits in main.
+
+**Tests:** `tests/magazin-nr1.test.mjs` prüft den neuen Text samt fett/kursiv.
+
 ## 4.20.0 – 2026-12-06 – 🚗 Anfahrt zum Markt: echte km statt Luftlinie eintragen (KC-CLUB-ANFAHRT-ECHT) · App + Server · keine DB-Migration
 
 Wunsch Hansi 06.12.2026: bei Thomas Hess „was richtig ist und nicht Luftlinie“ – 18 km Anfahrt (hin und zurück 36 km). Bisher wurde „Anfahrt zum Markt“ nur aus der

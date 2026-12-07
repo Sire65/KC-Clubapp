@@ -16,6 +16,7 @@ const rb = magHeftHtml("rueckblick", nr1.rueckblick);
 assert.ok(rb.includes("02.–14.12.") && rb.includes("Grünkohleintopf") && rb.includes("Impressionen"), "Eckdaten, Angebot, Impressionen");
 assert.ok(nr1.rueckblick.fakten.some(([, v]) => v == null) && rb.includes("✍️ __") && rb.includes('class="mag-offen"'), "offene Zahlen sichtbar als Platzhalter");
 assert.ok(rb.includes("Einverständnis"), "Fotos nur mit Einverständnis");
+assert.ok(rb.includes("eine Tonne Grünkohl") && rb.includes("<b>Reinhilde</b>") && rb.includes("<i>Vorweg gesagt") && !rb.includes("**"), "Weihnachtsmarkt-Nachlese 2026 (Hansi 07.12.) mit fett/kursiv");
 // Witz als Bonzettel, Tipps mehrspaltig und im farbigen Kasten
 const w = magHeftHtml("witz", nr1.witz), t = magHeftHtml("tipp", nr1.tipp);
 assert.ok(w.includes('class="mag-bon"') && w.includes("Niedrigtemperatur") && w.includes("Bon 0001"));

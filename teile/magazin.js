@@ -52,17 +52,27 @@ const MAG_AUSGABEN = {
         "Ein Magazin lebt von seinen Leserinnen und Lesern. Schickt uns Eure Lieblingsrezepte, Fotos vom Clubabend, den besten Küchenwitz oder erzählt im **Porträt**, wie Ihr zum Kochen gekommen seid. Das geht ganz einfach in der App über **„Beitrag einsenden“**. Und wer Lust hat, in der Redaktion mitzumachen: Sprecht mich an!",
       ] },
     schlagzeilen: [["📸", "Nachlese: unser Weihnachtsmarkt 2026"], ["😄", "Der Witz vom Pass"], ["💡", "Aus der Trickkiste: Jus und Beurre blanc"], ["📖", "Neu: „Hinter dem Pass“ – Fortsetzungsroman, Folge 1"]],
+    // KC-CLUB-MAGAZIN-WM-NACHLESE (Hansi 07.12.2026: Stichpunkte → Text „Rückblick Weihnachtsmarkt“, „Baue den Text schon mal in das Magazin … erste Ausgabe“;
+    // „Der Text ist erst der Anfang. Weitere Sachen folgen noch“). **fett** und *kursiv* erlaubt (magInline). Offene Zahlen bleiben sichtbare Platzhalter.
     rueckblick: {
-      titel: "Elf Tage Grünkohl, Glühwein und gute Laune", vorspann: "Weihnachtsmarkt Werne vom 2. bis 14. Dezember 2026: zwei Tage Aufbau, elf Markttage – Rückblick auf unseren Stand.",
-      fakten: [["Zeitraum", "02.–14.12."], ["Markttage", "11"], ["Helfende", null], ["Portionen Eintopf", null]],
+      titel: "Zwei Hütten, eine Tonne Grünkohl und ganz viel Herz", vorspann: "Weihnachtsmarkt Werne vom 2. bis 14. Dezember 2026: Rückblick auf unseren Stand – und ein großes Dankeschön.",
+      fakten: [["Zeitraum", "02.–14.12."], ["Grünkohl", "1 Tonne"], ["Sauerkraut", "260 Liter"], ["Mettendchen", "1.800"], ["Helfende", null]],
       abschnitte: [
-        ["", "Am 2. und 3. Dezember wurde aufgebaut, ab dem 4. Dezember war unser Stand geöffnet.", "Ein bis zwei Sätze zur Stimmung am Eröffnungstag."],
-        ["Was auf den Tisch kam", "Das Herzstück war wieder der Grünkohleintopf nach Köcheclub-Rezept, daneben Sauerkrauteintopf mit Kassler und Speck, Kartoffelknirpse mit Dip oder Hering und die Mettwurst, die wir für unsere Gäste aufgeschnitten haben.", "Was lief am besten? War etwas ausverkauft?"],
-        ["Hinter dem Tresen", "Ohne Dienstplan geht auf so einem Markt nichts.", "Wie viele Mitglieder haben mitgemacht, wie viele Stunden kamen zusammen? Wer ist eingesprungen, als es eng wurde?"],
-        ["Unterm Strich", "", "Ergebnis in einem Satz und wofür der Erlös verwendet wird."],
+        ["", "Er ist schon wieder vorbei, unser Weihnachtsmarkt. Und wie jedes Jahr zeigt sich erst im Rückblick, wie viele Hände nötig waren, damit an der Hütte alles lief.", null],
+        ["", "Los ging es, wie es sich für einen Köcheclub gehört: Ein paar Tage vor dem Markt saßen wir bei **Reinhilde** zusammen. Bei leckeren Plätzchen und kleinen Köstlichkeiten haben wir den Dienstplan besprochen und verabschiedet. Danke für die Gastfreundschaft! Zwei Tage vor der Eröffnung liefen dann die umfangreichen Vorbereitungen an.", null],
+        ["Danke an alle, die angepackt haben", "*Vorweg gesagt: Würden wir alles aufzählen, was jede und jeder Einzelne vor, während und nach dem Markt geleistet hat, würde der Platz in diesem Heft nicht ausreichen. Die folgenden Zeilen sind deshalb nur kleine Auszüge. Sie spiegeln längst nicht alle Aufgaben wider, die übernommen wurden.*", null],
+        ["", "Ein besonderer Dank gilt **Manfred**, der unsere beiden Hütten mit Farbe und Fleiß wieder in echte Schmuckstücke verwandelt hat, und **Ruth**, die dasselbe von innen vollbracht hat.", null],
+        ["", "**Familie Zander** hat sich um die Warenbeschaffung gekümmert und das benötigte Wechselgeld besorgt und verbucht. **Andrea** hatte diesmal viele Einkaufsfahrten zu erledigen, um die Zutaten für unsere Getränkemischung heranzuschaffen. Außerdem hat sie die neue Spülmaschine zum Stand gebracht. **Marianne** hat sich wieder um 1.800 Mettendchen gekümmert, die Allergenliste inklusive. **Thomas** hat einen neuen Wurstschneider bestellt, mit dem das Hantieren mit den Würsten wieder deutlich leichter von der Hand ging.", null],
+        ["", "**Frank und Winny** haben dafür gesorgt, dass wir überall Strom und Licht hatten. So konnte die neue Spülmaschine ihren Dienst tun, und die erstmals laufende TV-Präsentation hat bei den Marktbesuchern für Staunen gesorgt.", null],
+        ["", "**Familie Wördemann** (Anne, Peter und Leon) hat unermüdlich dafür gesorgt, dass an der Hütte Grünkohl und Sauerkraut nie ausgingen. **Christina** war immer bereit, in Lücken im Dienstplan einzuspringen, und hat im Bilderrechner einen neuen Freund gefunden. **Reinhilde** hatte während ihrer Dienste stets eine saubere Hütte im Blick. Ein wenig traurig war sie nur, dass sie keinen Dienst hatte, als Herr H. auf der Bühne auftrat, denn sie findet seine Show so gut.", null],
+        ["", "Unsere **Karla** konnte nach einem kleinen Missgeschick leider nicht mitarbeiten. Sie hat uns aber oft besucht und von zu Hause aus mitgefiebert.", null],
+        ["", "Ohne **Steven, Winny und Manfred**, die mit dem **Küchenteam des St. Johannes Hospitals in Dortmund** zusammengearbeitet haben, hätten wir unseren traditionellen Grünkohl und das Sauerkraut nicht anbieten können. Auch diesmal wurde wieder **eine Tonne Grünkohl** verkocht, und **260 Liter Sauerkraut** fanden den Weg in die Mägen der Besucher.", null],
+        ["Neu dabei: der Bilderrechner", "Zum ersten Mal war in diesem Jahr der Bilderrechner im Einsatz. Nach anfänglicher Skepsis haben sich die Mitglieder schnell mit ihm angefreundet. Manche, siehe Christina, sogar richtig gut.", null],
+        ["Zufriedene Gäste, gute Bilanz", "Bei teilweise herrlichem Wetter waren die Besucher wieder bestens mit unserem Angebot zufrieden. Nur zwei Reklamationen in der ganzen Zeit sprechen für eine gute und umsichtige Zubereitung unserer Speisen. Beim Umsatz konnten wir an die Vorjahre anknüpfen. Damit können wir wieder einen großen Teil der Einnahmen für Spendenprojekte einsetzen.", null],
+        ["Und zum Schluss", "Ein herzliches Dankeschön an alle, die ihre Dienste übernommen haben, auch an jene, deren Namen hier nicht stehen. Jede einzelne Schicht hat zum Gelingen beigetragen. Unser Dank gilt ebenso den Familien und Angehörigen. Sie übernehmen im Hintergrund oft Aufgaben, die keiner sieht, und tragen damit zum Erfolg des Weihnachtsmarktes bei.", null],
       ],
       angebot: [["Grünkohleintopf", "5,50"], ["Sauerkrauteintopf", "5,50"], ["Kartoffelknirpse mit Dip", "3,50"], ["… mit Hering", "4,50"], ["Mettwurst", "1,50"], ["Glühwein rot oder weiß", "5,50"], ["Eierlikörpunsch", "6,50"], ["Feuerzangenbowle", "9,00"], ["Roter Feger, Winterapfel", "4,50"]],
-      danke: "An alle, die Dienste übernommen, geschnippelt, ausgeschenkt und abends noch gespült haben.",
+      danke: "An alle, die Dienste übernommen, geschnippelt, ausgeschenkt und abends noch gespült haben – und an das Küchenteam des St. Johannes Hospitals in Dortmund.",
       zitat: null,
       fotos: ["Der Stand am Abend", "Grünkohl im Kessel", "Aufbau am 2. Dezember", "Team hinter dem Tresen", "Feuerzangenbowle", "Letzter Abend"],
     },
@@ -568,7 +578,7 @@ function magHeftHtml(id, x) {
     ${magPlatz(x.zeigtHer || "Zeigt her eure Masken! Fotos und eigene Bastelideen gern über „Beitrag einsenden“.", "hobby")}`;
   if (id === "rueckblick") return `<h3 class="mag-schlag">${esc(x.titel)}</h3><p class="mag-lead">${esc(x.vorspann)}</p>
     <div class="mag-fakten">${x.fakten.map(([k, v]) => `<div><small>${esc(k)}</small><b>${v == null ? "✍️ __" : esc(v)}</b></div>`).join("")}</div>
-    <div class="mag-spalten">${x.abschnitte.map(([h, t, offen]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${t ? esc(t) + " " : ""}${offen ? magOffen(offen) : ""}</p>`).join("")}</div>
+    <div class="mag-spalten">${x.abschnitte.map(([h, t, offen]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${t ? magInline(t) + " " : ""}${offen ? magOffen(offen) : ""}</p>`).join("")}</div>
     <section class="mag-kasten mag-kasten-wein"><small class="mag-marke-klein">Unser Angebot am Stand</small><ul class="mag-preise">${x.angebot.map(([n, p]) => `<li><span>${esc(n)}</span><i></i><b>${esc(p)} €</b></li>`).join("")}</ul></section>
     <blockquote class="mag-zitat">${x.zitat ? esc(x.zitat) : magOffen("Zitat eines Mitglieds oder Gastes vom Stand, mit Name und Rolle")}</blockquote>
     <div class="mag-danke"><b>Danke!</b> ${esc(x.danke)} ${magOffen("ggf. Partner, Sponsoren oder die Stadt Werne nennen")}</div>
