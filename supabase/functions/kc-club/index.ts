@@ -1,4 +1,4 @@
-import { dp2BereitschaftTage, dp2BereitschaftPlan } from "./dp2-bereitschaft.js";
+import { dp2BereitschaftTage, dp2BereitschaftPlan, dp2PlanStand } from "./dp2-bereitschaft.js";
 // KC Club-App (Köcheclub Werne) – Server (Edge Function kc-club), ab App-Version 0.1.0
 // Zugang: persönlicher Link ?k=<token> → Kopfzeile x-club-token (nur SHA-256 in kc_club_zugang gespeichert).
 // Zeitplaner (pg_cron): action "wartung" mit cronSecret aus dem Vault (kc_club_cron_secret) → Erinnerungen am Vortag.
@@ -6430,7 +6430,7 @@ function dpPlanAusDp2(basis: any, zeilen: any[], namen: Map<string, string>) {
   return { ...(basis || {}), tage };
 }
 async function dp2BereitschaftRows() {
-  const { data, error } = await db.from("kc_dp_days_published").select("work_date,status,payload").eq("org_id", ORG).eq("event_id", DW.veranstaltung).limit(400);
+  const { data, error } = await db.from("kc_dp_days_published").select("work_date,status,payload,updated_at").eq("org_id", ORG).eq("event_id", DW.veranstaltung).limit(400);
   if (error) throw new Fehler("Bereitschaft aus DP2 konnte nicht geladen werden. Bitte erneut versuchen.", 503);
   return data || [];
 }
@@ -14315,7 +14315,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const tage = plan0.tage.map((t: any) => ({ ...t, leute: (Array.isArray(t.leute) ? t.leute : []).map(({ p: _p, pm: _pm, ...rest }: any) => rest),
           ber: (Array.isArray(t.ber) ? t.ber : []).map(({ p: _p, ...rest }: any) => rest) })); // KC-DP-SOLL-BEREITSCHAFT: auch ber[].p nicht an Mitglieder
         const { pids: _pids, ...plan } = plan0;
-        return json({ ...plan, tage, stand: dst?.[0]?.updated_at || plan.stand, frei: { am: f.am, stand: f.stand, dp2: dst?.[0]?.updated_at || null } });
+        return json({ ...plan, tage, stand: dp2PlanStand(dst?.[0]?.updated_at, plan.stand), frei: { am: f.am, stand: f.stand, dp2: dp2PlanStand(dst?.[0]?.updated_at, plan.stand) } });
       }
       case "dp_druck": {
         nurAdmin(ich);
@@ -14355,7 +14355,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         });
         const { data: dst } = await db.from("kc_dp_plan_published").select("updated_at").eq("org_id", ORG).order("updated_at", { ascending: false }).limit(1);
         const stundenDp2 = tage.reduce((n: number, t: any) => n + (t.ss || (Array.isArray(t.s) ? [t.s] : [])).reduce((a: number, x: number[]) => a + x[1] - x[0], 0), 0);
-        return json({ name, titel: w.titel || "Dienstplan", stand: dst?.[0]?.updated_at || w.stand || plan.geaendert_am, von, bis: Number(w.bis) || 23, tage, stunden: stundenDp2,
+        return json({ name, titel: w.titel || "Dienstplan", stand: dp2PlanStand(dst?.[0]?.updated_at, w.stand, plan.geaendert_am), von, bis: Number(w.bis) || 23, tage, stunden: stundenDp2,
           maxDienst: Number.isFinite(Number(pk.maxDienst)) ? Number(pk.maxDienst) : null, maxGesamt: Number.isFinite(Number(pk.maxGesamt)) ? Number(pk.maxGesamt) : null,
           km: km == null ? null : Math.round(km), bereitschaft: wi?.standby_general === true && pk.keineBereitschaft !== true && pk.aus !== true,
           personen: ich.admin ? await (async () => { const n = Object.keys(w.stunden || {}); if (!n.length) return [];

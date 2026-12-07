@@ -26,5 +26,7 @@ export function dp2BereitschaftPlan(plan, rows, names) {
     if (!day) { day = { d: date, art: '', bedarf: [], besetzt: [], fehlt: [], leute: [] }; days.push(day); }
     day.ber = items.map(item => ({ ...item, n: names.get(item.p) || item.p, quelle: 'dp2' }));
   }
-  return { ...(plan || {}), tage: days.sort((a, b) => String(a.d).localeCompare(String(b.d))) };
+  return { ...(plan || {}), stand: dp2PlanStand(plan?.stand,...rows.filter(r=>r?.payload?.standby?.schema==='KC_DP_STANDBY_V1').map(r=>r.updated_at)), tage: days.sort((a, b) => String(a.d).localeCompare(String(b.d))) };
 }
+
+export function dp2PlanStand(...values) { return values.filter(v=>typeof v==='string'&&Number.isFinite(Date.parse(v))).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1)||null; }
