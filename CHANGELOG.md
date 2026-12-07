@@ -1,4 +1,4 @@
-## 4.29.0 – 2026-12-07 – 📒 Kassen live: Tagesabschluss je Kasse (KC-CLUB-KASSEN-ABSCHLUSS) · App + Server · keine DB-Migration
+## 4.29.0 – 2026-12-07 – Bündel: 📒 Kassen live: Tagesabschluss je Kasse (KC-CLUB-KASSEN-ABSCHLUSS) + 🎁 Geburtstags-Vogel nur fürs Geburtstagskind (KC-CLUB-GBV-NUR-KIND) · App + Server · keine DB-Migration
 
 Wunsch Hansi 07.12.2026: „Tagesabschluss an Kasse 1 usw. durchgeführt – in der Auflistung anzeigen“ (auch im Live-Monitor am Stand-PC und zu Hause, Repo Kasse).
 - **Kassen-Kacheln:** je Kasse „📒 Tagesabschluss ✓ 20:20 (Bediener)“ oder „📒 Tagesabschluss noch nicht gemacht“; Gesamt: „📒 1 von 2 Kassen abgeschlossen“.
@@ -9,6 +9,20 @@ Wunsch Hansi 07.12.2026: „Tagesabschluss an Kasse 1 usw. durchgeführt – in 
   Bediener weiter – **keine Beträge**. Beim Folgeabruf nur, wenn die App es verlangt (höchstens jede Minute). Nur lesen.
 
 **Tests:** `tests/kassen-live.test.mjs` erweitert (Spiegel → Abschlüsse, nur fertige, keine Beträge, unbekannt ≠ nicht gemacht, Markttag-Zuordnung, Einsortieren in die Liste).
+
+### Im Bündel 4.29.0: 🎁 Geburtstags-Vogel nur noch für das Geburtstagskind, bis 5 Tage danach (KC-CLUB-GBV-NUR-KIND) · App + Server
+
+Wunsch Hansi 07.12.2026: „Den Vogel mit dem Happy Birthday und Geburtstagskarte soll nur Klaus sehen bzw. das Geburtstagskind, wenn es an dem Geburtstag oder bis zu
+5 Tagen später in die Club-App geht. Die anderen sollen nur einen Hinweis bekommen, dass eine Karte für X da ist und ob sie unterschreiben möchten.“
+- **Vogel nur fürs Geburtstagskind:** Der Server liefert in `init` neu `meinGeburtstagTage` (0 = heute … 5, sonst `null`; 29.02. in Nicht-Schaltjahren ab 28.02.).
+  Die App zeigt den Vogel nur dann. Ab Tag 1 steht „Alles Gute nachträglich! 🎂“ da. Wie bisher höchstens einmal pro Stunde, abschaltbar unter ✨ Effekte.
+- **Karte beim Vogel:** nur noch die schon an das Geburtstagskind **verschickte** Karte („💌 Deine Geburtstagskarte vom Club ist da!“ → „Karte öffnen“).
+  `gkMeineKarte` gilt für die 5 Tage und darf bis zu 10 Tage alt sein (auch ein paar Tage vor dem Geburtstag verschickt). Offene Karten bleiben geheim.
+- **Alle anderen:** sehen keinen Vogel mehr. Sie bekommen nur den Hinweis „Für X gibt es eine Karte – magst du auch unterschreiben?“ (Start-Frage und Info-Leiste,
+  Zeile „💌 Gemeinsame Karte“ in Meldungen ankreuzen). „X hat heute Geburtstag“ in der Info-Leiste und bei den Mitgliedern bleibt.
+- Hilfe-Texte angepasst. Vorschau unter ✨ Effekte bleibt.
+
+**Tests:** `tests/gbv-karte.test.mjs` prüft, wer den Vogel sieht (andere nie, Geburtstagskind 0–5 Tage) und die Tage-Rechnung (Silvester, 29.02.). Rückweg: App + Server 4.28.0. (Fertig seit 07.12. vormittags, damals als 4.25.0 gebaut, aber nie eingespielt – 4.25.0 ging an KC-DP-STANDBY-PDF.)
 
 ## 4.28.0 – 2026-12-07 – 🧑‍🍳 Dienst-Tafel: vergessenes Gehen zählt nicht mehr als „am Stand“ (KC-CLUB-DIENST-TAFEL-GEHEN-FEHLT) · nur App · keine DB-Migration
 
