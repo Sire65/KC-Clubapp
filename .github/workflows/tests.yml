@@ -370,6 +370,7 @@ jobs:
       # 3.28.0 KC-CLUB-DP-GRUSS (25.11.2026): Dienst-Nachricht am Morgen und bei Änderungen – nur Beispieldaten
       - run: node tests/dp-gruss.test.mjs
       - run: node tests/meldungen.test.mjs  # 4.17.0 KC-CLUB-MELDUNGEN: Tabelle „Meldungen ankreuzen“
+      - run: node tests/gbv-karte.test.mjs  # 4.22.0 KC-CLUB-GBV-KARTE
       # 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN / KC-CLUB-DP-EIN-TAG (05.12.2026): Dienstplan-Druck – Bausteine (offline)
       - run: node tests/dp-blatt-gemessen.test.mjs
   # 2.725.0 KC-CLUB-RUNDGANG: Klick-Rundgang im echten Browser (Testdaten, nichts nach draußen) – Programmfehler und Schutzschild-Sperren werden rot

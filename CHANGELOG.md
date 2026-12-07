@@ -1,6 +1,6 @@
 # Änderungen
 
-## 4.21.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE) · App + Server · keine DB-Migration
+## 4.21.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe · Geburtstags-Vogel zeigt die Karte (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE, KC-CLUB-GBV-KARTE) · App + Server · keine DB-Migration
 Wunsch Hansi 07.12.2026: „Die Geburtstagskarte für Mitglieder, die gerade noch z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht unterschrieben haben.
 Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden.“
 - **🔕 Meldungen ankreuzen:** die gemeinsame Karte hat jetzt **eigene Zeilen** (vorher unter „🎂 Geburtstage, Freud und Leid, Karten“, Push/E-Mail aus):
@@ -10,7 +10,13 @@ Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit 
   - Neue Zeilen gelten mit ihrem Vorschlag, auch wenn die Tabelle schon gespeichert ist; Hansi kann sie wie jede Zeile abhaken.
 - **Karte mit vielen Unterschriften:** bis 6 Gesichter wie bisher. Ab 7 wird das Motiv kleiner und rückt nach oben, Überschrift und Text rücken mit – die weiteren
   Gesichter kommen in eine 2. bzw. 3. Reihe in fast voller Größe (vorher wurden alle in eine Reihe gequetscht und winzig). Erst ab etwa 19 werden sie etwas kleiner.
-- Test `tests/meldungen.test.mjs` erweitert. Rückweg: App + Server 4.20.0.
+- **🎁 Geburtstags-Vogel mit Karte** (Wunsch Hansi 07.12.: „im Text noch dabei, dass eine Geburtstagskarte verfügbar ist. Ein Button … und die Karte öffnet sich“):
+  unter „Happy Birthday – Alles Gute, Klaus! 🎂“ steht jetzt **„💌 Für Klaus gibt es eine Geburtstagskarte.“** mit Knopf **„Zur Karte – unterschreiben“** (nur, wer noch
+  nicht unterschrieben hat; Zeile „💌 Gemeinsame Karte“ in Meldungen ankreuzen). Das **Geburtstagskind** sieht „💌 Deine Geburtstagskarte vom Club ist da!“ mit
+  **„Karte öffnen“** – aber erst, wenn die Karte verschickt ist (offene Karten bleiben geheim). Mit Karte bleibt die Anzeige 15 statt 5 Sekunden stehen; nur der Knopf ist antippbar.
+  Server: `init` liefert am eigenen Geburtstag `gkMeineKarte` (eine kleine Abfrage, nur an diesem Tag), `gk_gemeinsam_liste` mit `meine: true` die an mich verschickten Karten
+  (höchstens 30 Tage), `gkOffen` nennt jetzt auch, für wen die Karte ist.
+- Tests `tests/meldungen.test.mjs`, `tests/gk-nachfrage.test.mjs` erweitert, neu `tests/gbv-karte.test.mjs`. Rückweg: App + Server 4.20.0.
 
 ## 4.20.0 – 2026-12-06 – 🚗 Anfahrt zum Markt: echte km statt Luftlinie eintragen (KC-CLUB-ANFAHRT-ECHT) · App + Server · keine DB-Migration
 

@@ -24,7 +24,7 @@ assert.ok(/leute: u\.map\(\(x: any\) => \(\{ pid: x\.person_id, name: vorname\(/
   const db = { from: (t) => kette(t === "kc_club_gk_gemeinsam" ? KARTEN : MEINE) };
   const personen = async () => new Map([["P-KARLA", { display_name: "Karla Muster" }]]), vorname = (p) => String(p?.display_name || "").split(" ")[0];
   const gk = new Function("db", "jetzt", "personen", "vorname", code + "\nreturn gkOffenFuer;")(db, () => "2026-11-18T10:00:00Z", personen, vorname);
-  assert.deepEqual(await gk({ person_id: "P-ICH", zugang: "mitglied" }), [{ id: "k1", fuerName: "Karla" }], "schon unterschriebene Karte fällt weg");
+  assert.deepEqual(await gk({ person_id: "P-ICH", zugang: "mitglied" }), [{ id: "k1", fuer: "P-KARLA", fuerName: "Karla" }], "schon unterschriebene Karte fällt weg");
   assert.deepEqual(await gk({ person_id: "P-ICH", zugang: "tischgast" }), [], "Gäste: nie");
 }
 
