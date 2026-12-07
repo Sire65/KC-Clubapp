@@ -1,3 +1,4 @@
+import { dp2BereitschaftTage, dp2BereitschaftPlan, dp2PlanStand } from "./dp2-bereitschaft.js";
 // KC Club-App (Köcheclub Werne) – Server (Edge Function kc-club), ab App-Version 0.1.0
 // Zugang: persönlicher Link ?k=<token> → Kopfzeile x-club-token (nur SHA-256 in kc_club_zugang gespeichert).
 // Zeitplaner (pg_cron): action "wartung" mit cronSecret aus dem Vault (kc_club_cron_secret) → Erinnerungen am Vortag.
@@ -199,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.24.0";
+const SERVER_VERSION = "4.25.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6394,7 +6395,7 @@ async function dpgAenderungenSenden(altPlan: any, neuPlan: any, stand: string) {
 }
 // ---------- 3.49.0 KC-CLUB-DP2-EIN-STAND (Hansi 27.11.2026: „Auf jeden Fall dürfen nicht zwei verschiedene Stände existieren“) ----------
 // Die Dienstzeiten kommen IMMER aus dem in DP2 veröffentlichten Plan (kc_dp_plan_published, mit bestätigten Tauschen – wie „Mein Dienst“).
-// Der freigegebene Club-Stand (dp_plaene_frei) liefert nur noch das Gerüst: Tage, Bedarf, Wünsche, Bereitschaft (DP2 veröffentlicht keine Bereitschaft).
+// Der freigegebene Club-Stand (dp_plaene_frei) liefert nur noch das Gerüst: Tage, Bedarf, Wünsche; Bereitschaft kommt seit KC-DP-STANDBY-PDF getrennt aus DP2.
 // Druckansicht (dp_plaene), Morgengruß und „Dein Dienstplan hat sich geändert“ rechnen damit – es gibt keinen zweiten Stand der Dienste mehr.
 // Veröffentlicht Thomas in DP2 etwas Neues, merkt das die Wartung (dp2AenderungLauf): Betroffene bekommen ihre neuen Zeiten, die Admins einen Hinweis.
 async function dp2Zeilen() {
@@ -6428,10 +6429,21 @@ function dpPlanAusDp2(basis: any, zeilen: any[], namen: Map<string, string>) {
   });
   return { ...(basis || {}), tage };
 }
-async function dp2Plan(basis: any) {
-  const zeilen = await dp2Zeilen(), ids = [...new Set(zeilen.map((r: any) => String(r.person_id)))];
+async function dp2BereitschaftRows() {
+  const { data, error } = await db.from("kc_dp_days_published").select("work_date,status,payload,updated_at").eq("org_id", ORG).eq("event_id", DW.veranstaltung).limit(400);
+  if (error) throw new Fehler("Bereitschaft aus DP2 konnte nicht geladen werden. Bitte erneut versuchen.", 503);
+  return data || [];
+}
+async function dp2BereitschaftOverlay(basis: any) {
+  const tage = await dp2BereitschaftRows(), ids = [...new Set([...dp2BereitschaftTage(tage).values()].flat().map((r: any) => r.p))];
   const namen = new Map([...(await personen(ids)).entries()].map(([k, v]) => [k, String(v.display_name || k)]));
-  return dpPlanAusDp2(basis, zeilen, namen);
+  return dp2BereitschaftPlan(basis, tage, namen);
+}
+async function dp2Plan(basis: any) {
+  const [zeilen, tage] = await Promise.all([dp2Zeilen(), dp2BereitschaftRows()]);
+  const ids = [...new Set([...zeilen.map((r: any) => String(r.person_id)), ...[...dp2BereitschaftTage(tage).values()].flat().map((r: any) => r.p)])];
+  const namen = new Map([...(await personen(ids)).entries()].map(([k, v]) => [k, String(v.display_name || k)]));
+  return dp2BereitschaftPlan(dpPlanAusDp2(basis, zeilen, namen), tage, namen);
 }
 const dp2Kurz = (plan: any) => ({ tage: (plan?.tage || []).map((t: any) => ({ d: t.d, leute: (t.leute || []).filter((l: any) => l.s).map((l: any) => ({ n: l.n, p: l.p, s: l.s })) })) });
 // Wartung: hat DP2 etwas Neues veröffentlicht? (erst nach 5 Min. Ruhe – DP2 schreibt in Schritten) → Betroffene + Admins benachrichtigen
@@ -14303,7 +14315,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const tage = plan0.tage.map((t: any) => ({ ...t, leute: (Array.isArray(t.leute) ? t.leute : []).map(({ p: _p, pm: _pm, ...rest }: any) => rest),
           ber: (Array.isArray(t.ber) ? t.ber : []).map(({ p: _p, ...rest }: any) => rest) })); // KC-DP-SOLL-BEREITSCHAFT: auch ber[].p nicht an Mitglieder
         const { pids: _pids, ...plan } = plan0;
-        return json({ ...plan, tage, stand: dst?.[0]?.updated_at || plan.stand, frei: { am: f.am, stand: f.stand, dp2: dst?.[0]?.updated_at || null } });
+        return json({ ...plan, tage, stand: dp2PlanStand(dst?.[0]?.updated_at, plan.stand), frei: { am: f.am, stand: f.stand, dp2: dp2PlanStand(dst?.[0]?.updated_at, plan.stand) } });
       }
       case "dp_druck": {
         nurAdmin(ich);
@@ -14311,12 +14323,12 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const w = zeile?.wert && typeof zeile.wert === "object" ? zeile.wert : null;
         if (await dpDruckVeraltet(ich.person_id, w).catch(() => false)) { // 2.676.0 KC-CLUB-DP-AUTO: veraltet → gleich neu rechnen
           try { await dpDruckNeu(ich.person_id); const { data: f } = await db.from("kc_club_person_einstellung").select("wert").eq("person_id", ich.person_id).eq("schluessel", "dp_druck").maybeSingle();
-            if (f?.wert && Array.isArray((f.wert as any).tage)) return json({ ...(f.wert as any), neu: [], auto: true }); } catch (e) { console.error("dp auto", String(e)); }
+            if (f?.wert && Array.isArray((f.wert as any).tage)) return json({ ...await dp2BereitschaftOverlay(f.wert), neu: [], auto: true }); } catch (e) { console.error("dp auto", String(e)); }
         }
         const stand = w && Array.isArray(w.tage) ? w.stand || zeile!.geaendert_am : null;
         const neu = await dpDruckNeueWuensche(stand).catch(() => [] as string[]); // 2.650.0: neue/geänderte Wunschpläne seit dem Stand (nur lesen)
         const fest = await dpIstFest(ich.person_id).catch(() => false); // 3.23.0 KC-CLUB-DP-FEST: für den Hinweis im Ordner
-        return json(w && Array.isArray(w.tage) ? { ...w, stand, neu, fest } : { tage: [], neu, fest });
+        return json(w && Array.isArray(w.tage) ? { ...await dp2BereitschaftOverlay(w), stand, neu, fest } : { tage: [], neu, fest });
       }
       // KC-CLUB-DP-EINZELPLAN (Wunsch Hansi 30.10.2026 „für jede Person eine Einzelübersicht, Querformat … erst mal nur unter Mein Dienst“): nur die eigene Zeile
       // aus dem Dienstplan-Entwurf des Admins (dp_druck) – Regelzeit je Tag (Bedarf, eine Stunde vor Öffnung), eigene Dienste, Bereitschaft, eigene Wünsche.
@@ -14343,7 +14355,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         });
         const { data: dst } = await db.from("kc_dp_plan_published").select("updated_at").eq("org_id", ORG).order("updated_at", { ascending: false }).limit(1);
         const stundenDp2 = tage.reduce((n: number, t: any) => n + (t.ss || (Array.isArray(t.s) ? [t.s] : [])).reduce((a: number, x: number[]) => a + x[1] - x[0], 0), 0);
-        return json({ name, titel: w.titel || "Dienstplan", stand: dst?.[0]?.updated_at || w.stand || plan.geaendert_am, von, bis: Number(w.bis) || 23, tage, stunden: stundenDp2,
+        return json({ name, titel: w.titel || "Dienstplan", stand: dp2PlanStand(dst?.[0]?.updated_at, w.stand, plan.geaendert_am), von, bis: Number(w.bis) || 23, tage, stunden: stundenDp2,
           maxDienst: Number.isFinite(Number(pk.maxDienst)) ? Number(pk.maxDienst) : null, maxGesamt: Number.isFinite(Number(pk.maxGesamt)) ? Number(pk.maxGesamt) : null,
           km: km == null ? null : Math.round(km), bereitschaft: wi?.standby_general === true && pk.keineBereitschaft !== true && pk.aus !== true,
           personen: ich.admin ? await (async () => { const n = Object.keys(w.stunden || {}); if (!n.length) return [];

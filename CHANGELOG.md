@@ -1,3 +1,7 @@
+## 4.25.0 – KC-DP-STANDBY-PDF
+
+Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichung gelesen. Gesamt-, Einzel- und Admin-Druckansicht übernehmen Datum, Person und Zeit, ohne Dienste, Arbeitsstunden oder Besetzung zu verändern. Ältere DP2-Stände behalten den bisherigen Club-Bereitschaftsstand; eine ausdrücklich leere neue Liste entfernt veraltete Bereitschaft. Keine neue Tabelle, keine Kontaktdaten.
+
 # Änderungen
 
 ## 4.24.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe · Geburtstags-Vogel zeigt die Karte (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE, KC-CLUB-GBV-KARTE) · App + Server · keine DB-Migration
