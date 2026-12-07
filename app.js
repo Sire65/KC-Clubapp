@@ -12284,6 +12284,7 @@ const BW_EIN_SPAETER_MS = 2 * 3600 * 1000;
 const bwEinStand = () => { try { return { aus: false, tag: "", spaeter: 0, ...JSON.parse(esLies("einladung", "{}")) }; } catch (e) { return { aus: false, tag: "", spaeter: 0 }; } };
 const bwEinSetzen = (t) => esSchreib("einladung", JSON.stringify({ ...bwEinStand(), ...t }));
 function bwEinladungPruefen(versuch = 0) {
+  if (!meldungAn("a_bewegung")) return; // 4.21.0 KC-CLUB-MELDUNGEN-NACHTRAG: eigene Zeile in „Meldungen ankreuzen“
   const st = bwEinStand();
   if (!ICH || st.aus || !esAn() || ES.offen || BW.lauf || st.tag === heuteIso() || Date.now() < (st.spaeter || 0) || $("bwEinBlatt")) return;
   if (document.hidden || aktuelleAnsicht !== "start" || document.querySelector(FENSTER_OFFEN) || RG?.an) { if (versuch < 8) setTimeout(() => bwEinladungPruefen(versuch + 1), 12000); return; }
@@ -12325,7 +12326,8 @@ function nuFreischaltenPasst(st) {
   const ids = Object.keys(st.k); return ids.length >= 4 && ids.reduce((s, id) => s + (st.k[id].n || 0), 0) >= 20;
 }
 function nuVorschlagPruefen(versuch = 0) {
-  const st = nuTag(); nuSpeichern(st);
+  const st = nuTag(); nuSpeichern(st); // Nutzung wird weiter gezählt, auch wenn das Fenster aus ist
+  if (!meldungAn("a_vorschlag")) return; // 4.21.0 KC-CLUB-MELDUNGEN-NACHTRAG
   if (!ICH || st.aus || RG?.an) return;
   const h = heuteIso();
   if (nuTageZwischen(st.seit, h) < NU_MIN_TAGE || st.tage.length < NU_MIN_NUTZTAGE || (st.zuletzt && nuTageZwischen(st.zuletzt, h) < NU_ABSTAND_TAGE) || $("nvBlatt")) return;

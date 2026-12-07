@@ -110,6 +110,9 @@ export const MELDUNG_ZEILEN = [
   { id: "a_einladungen", art: "app", sym: "🎲", t: "Spiel-Einladung, Garten, Geburtstag (Ständchen, Karten-Vorschlag)", standard: { an: false } },
   { id: "a_karte", art: "app", sym: "💌", t: "Gemeinsame Karte: „Magst du auch unterschreiben?“", u: "Nur wer noch nicht unterschrieben hat – bei jedem Öffnen, bis unterschrieben oder „Nein, danke“. Dazu die Zeile in der Info-Leiste.",
     emp: "Empfehlung: an", standard: { an: true } }, // 4.21.0 KC-CLUB-GK-MELDUNG
+  // 4.21.0 KC-CLUB-MELDUNGEN-NACHTRAG (Hansi 07.12.2026 „Ja Nachtrag“): zwei Start-Fenster, die bisher keine Zeile hatten und trotz Tabelle kamen
+  { id: "a_bewegung", art: "app", sym: "🏃", t: "Einladung zur Bewegung", u: "„Lust auf ein paar Übungen?“ auf der Startseite, höchstens einmal am Tag.", standard: { an: false } },
+  { id: "a_vorschlag", art: "app", sym: "🧩", t: "Kachel-Vorschlag / Ansicht erweitern", u: "„Diese Kachel nutzt du oft – auf die Startseite?“ und „Erweiterte Ansicht freischalten?“", standard: { an: false } },
   { id: "a_infoleiste", art: "app", sym: "📰", t: "Info-Leiste (Laufband) auf der Startseite", u: "Aus = es läuft nur noch der Adventskalender durch.", standard: { an: false } },
 ];
 

@@ -16,6 +16,9 @@ Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit 
   **„Karte öffnen“** – aber erst, wenn die Karte verschickt ist (offene Karten bleiben geheim). Mit Karte bleibt die Anzeige 15 statt 5 Sekunden stehen; nur der Knopf ist antippbar.
   Server: `init` liefert am eigenen Geburtstag `gkMeineKarte` (eine kleine Abfrage, nur an diesem Tag), `gk_gemeinsam_liste` mit `meine: true` die an mich verschickten Karten
   (höchstens 30 Tage), `gkOffen` nennt jetzt auch, für wen die Karte ist.
+- **Nachtrag „Meldungen ankreuzen“** (Hansi 07.12.: „Ja Nachtrag“): zwei Start-Fenster kamen trotz Tabelle, weil sie keine Zeile hatten – jetzt eigene Zeilen,
+  Vorschlag **aus**: 🏃 „Einladung zur Bewegung“ und 🧩 „Kachel-Vorschlag / Ansicht erweitern“ (die Nutzung wird für später weiter gezählt).
+- Die beschenkte Person sieht eine **offene** Karte nirgends (Start-Frage, Liste, Unterschreiben, Push, Info-Leiste, Vogel) – geprüft im Test.
 - Tests `tests/meldungen.test.mjs`, `tests/gk-nachfrage.test.mjs` erweitert, neu `tests/gbv-karte.test.mjs`. Rückweg: App + Server 4.20.0.
 
 ## 4.20.0 – 2026-12-06 – 🚗 Anfahrt zum Markt: echte km statt Luftlinie eintragen (KC-CLUB-ANFAHRT-ECHT) · App + Server · keine DB-Migration
