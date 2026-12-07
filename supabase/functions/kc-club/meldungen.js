@@ -73,7 +73,7 @@ export const MELDUNG_ZEILEN = [
     standard: { push: false, mail: false }, kennung: ["club-mail-rund"] },
   { id: "geburtstag", art: "versand", sym: "🎂", t: "Geburtstage, Freud und Leid", u: "Geburtstag heute, automatischer Geburtstagsgruß, Freud-und-Leid-Meldung.",
     standard: { push: false, mail: false }, kennung: ["club-geburtstag", "club-geb-gruss", "club-fl"] },
-  // 4.21.0 KC-CLUB-GK-MELDUNG (Wunsch Hansi 07.12.2026: „die Geburtstagskarte, die gerade z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht
+  // 4.24.0 KC-CLUB-GK-MELDUNG (Wunsch Hansi 07.12.2026: „die Geburtstagskarte, die gerade z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht
   // unterschrieben haben“): gemeinsame Karte als eigene Zeile, Vorschlag Push an. Neue Zeile → gilt ihr Vorschlag, auch wenn die Tabelle schon gespeichert ist.
   { id: "karte_gemeinsam", art: "versand", sym: "💌", t: "Gemeinsame Karte zum Unterschreiben", u: "Einmal beim Start der Karte: „Für Klaus gibt es eine gemeinsame Karte“. Geht nicht an die beschenkte Person.",
     emp: "Empfehlung: Push an", standard: { push: true, mail: false }, kennung: ["club-gk"] },
@@ -109,8 +109,8 @@ export const MELDUNG_ZEILEN = [
   { id: "a_push", art: "app", sym: "🔔", t: "„Push wieder einschalten“-Fenster", standard: { an: false } },
   { id: "a_einladungen", art: "app", sym: "🎲", t: "Spiel-Einladung, Garten, Geburtstag (Ständchen, Karten-Vorschlag)", standard: { an: false } },
   { id: "a_karte", art: "app", sym: "💌", t: "Gemeinsame Karte: „Magst du auch unterschreiben?“", u: "Nur wer noch nicht unterschrieben hat – bei jedem Öffnen, bis unterschrieben oder „Nein, danke“. Dazu die Zeile in der Info-Leiste.",
-    emp: "Empfehlung: an", standard: { an: true } }, // 4.21.0 KC-CLUB-GK-MELDUNG
-  // 4.21.0 KC-CLUB-MELDUNGEN-NACHTRAG (Hansi 07.12.2026 „Ja Nachtrag“): zwei Start-Fenster, die bisher keine Zeile hatten und trotz Tabelle kamen
+    emp: "Empfehlung: an", standard: { an: true } }, // 4.24.0 KC-CLUB-GK-MELDUNG
+  // 4.24.0 KC-CLUB-MELDUNGEN-NACHTRAG (Hansi 07.12.2026 „Ja Nachtrag“): zwei Start-Fenster, die bisher keine Zeile hatten und trotz Tabelle kamen
   { id: "a_bewegung", art: "app", sym: "🏃", t: "Einladung zur Bewegung", u: "„Lust auf ein paar Übungen?“ auf der Startseite, höchstens einmal am Tag.", standard: { an: false } },
   { id: "a_vorschlag", art: "app", sym: "🧩", t: "Kachel-Vorschlag / Ansicht erweitern", u: "„Diese Kachel nutzt du oft – auf die Startseite?“ und „Erweiterte Ansicht freischalten?“", standard: { an: false } },
   { id: "a_infoleiste", art: "app", sym: "📰", t: "Info-Leiste (Laufband) auf der Startseite", u: "Aus = es läuft nur noch der Adventskalender durch.", standard: { an: false } },

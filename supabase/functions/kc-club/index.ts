@@ -199,7 +199,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.21.0";
+const SERVER_VERSION = "4.24.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -753,9 +753,9 @@ async function gkOffenFuer(ich: Ich): Promise<{ id: string; fuerName: string; an
   const schon = new Set((meine ?? []).map((u: any) => u.karte_id)), offen = karten.filter((k: any) => !schon.has(k.id));
   if (!offen.length) return [];
   const leute = await personen(offen.map((k: any) => k.fuer_person_id));
-  return offen.map((k: any) => ({ id: k.id, fuer: k.fuer_person_id, fuerName: vorname(leute.get(k.fuer_person_id)) || "einem Mitglied", ...(k.anlass && k.anlass !== "genesung" ? { anlass: k.anlass } : {}) })); // 4.22.0: fuer für den Geburtstags-Vogel
+  return offen.map((k: any) => ({ id: k.id, fuer: k.fuer_person_id, fuerName: vorname(leute.get(k.fuer_person_id)) || "einem Mitglied", ...(k.anlass && k.anlass !== "genesung" ? { anlass: k.anlass } : {}) })); // 4.24.0: fuer für den Geburtstags-Vogel
 }
-// 4.22.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026: beim Geburtstags-Vogel dazuschreiben, dass eine Geburtstagskarte da ist, mit Knopf zum Öffnen):
+// 4.24.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026: beim Geburtstags-Vogel dazuschreiben, dass eine Geburtstagskarte da ist, mit Knopf zum Öffnen):
 // am eigenen Geburtstag die schon an mich verschickte gemeinsame Geburtstagskarte (höchstens 3 Tage alt) – offene Karten bleiben für mich geheim.
 async function gkMeineGeburtstagskarte(ich: Ich): Promise<string | null> {
   const { data } = await db.from("kc_club_gk_gemeinsam").select("id").eq("fuer_person_id", ich.person_id).eq("status", "gesendet").eq("anlass", "geburtstag")
@@ -952,7 +952,7 @@ async function geloescht(ich: { person_id: string }, was: string, sicherung: Rec
 // Versand über den KC Communicator (Push, sonst/zusätzlich Mail über web.de).
 // 2.0.0 (Gesamtprüfung): Communicator nicht erreichbar → KEIN Absturz (sonst meldet die App einen Fehler, obwohl die Nachricht
 // schon gespeichert ist, und das Mitglied schickt sie nochmal) – stattdessen „0 gesendet, n Fehler“ zurückgeben und protokollieren
-async function routerSenden(eventKey: string, personIds: string[], vars: Record<string, unknown>, korrelation: string, kopie?: { cc?: string[]; bcc?: string[] }, opt: { trotzStumm?: boolean } = {}) {
+async function routerSenden(eventKey: string, personIds: string[], vars: Record<string, unknown>, korrelation: string, kopie?: { cc?: string[]; bcc?: string[] }, opt: { trotzStumm?: boolean; pflicht?: boolean } = {}) {
   try { return await routerSendenRoh(eventKey, personIds, vars, korrelation, kopie, opt); }
   catch (e) { console.error("routerSenden", eventKey, String(e)); return { gesendet: 0, fehler: personIds.length }; }
 }
@@ -992,7 +992,7 @@ async function mailAnlagen(ids: string[]): Promise<{ id: string; name: string }[
   if (liste.reduce((n, x) => n + Number(x.size_bytes || 0), 0) > MAIL_ANL_SUMME) return [];
   return liste.map((x) => ({ id: String(x.id), name: String(x.file_name || "Anlage") }));
 }
-async function routerSendenRoh(eventKey: string, personIds: string[], vars: Record<string, unknown>, korrelation: string, kopie?: { cc?: string[]; bcc?: string[] }, opt: { trotzStumm?: boolean } = {}) {
+async function routerSendenRoh(eventKey: string, personIds: string[], vars: Record<string, unknown>, korrelation: string, kopie?: { cc?: string[]; bcc?: string[] }, opt: { trotzStumm?: boolean; pflicht?: boolean } = {}) {
   // KC-CLUB-PERSON-SPERRE (2.23.77): Gesperrte mit „Benachrichtigungen aus“ bekommen nichts (alle Club-Wege laufen hier durch)
   // 2.654.0 KC-CLUB-NACHSENDEN: einzige Ausnahme – der Admin schickt ausdrücklich EINE Nachricht einmalig per Mail nach (nachsenden_stumm)
   const stumm = opt.trotzStumm ? new Set<string>() : new Set([...(await sperrenAktuell()).stumm, ...await kommunikationAus()]); // 2.536.0 KC-CLUB-KOMMUNIKATION-AUS
@@ -1003,7 +1003,9 @@ async function routerSendenRoh(eventKey: string, personIds: string[], vars: Reco
   }
   // 4.17.0 KC-CLUB-MELDUNGEN: Tabelle des Admins – nicht angehakt → nicht senden (nur gezählt); nur Push → Regel ohne E-Mail, Kopien (E-Mail) fallen weg.
   // Ausnahme wie bei der Stumm-Sperre: der Admin schickt ausdrücklich EINE Nachricht nach (opt.trotzStumm).
-  if (!opt.trotzStumm) {
+  // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL (Hansi 07.12.2026 nach Franks Fehlermeldung): opt.pflicht = die Mail IST der Vorgang (z. B. der Erstattungsantrag an den
+  // Kassenwart), keine Meldung – die Tabelle schaltet sie nicht ab. Stumm-Sperre und „keine Benachrichtigungen“ gelten weiter.
+  if (!opt.trotzStumm && !opt.pflicht) {
     const md = meldungEntscheid(await meldungenStand(), eventKey, korrelation, vars);
     if (!md.senden) { MD_GEZAEHLT[md.zeile] = (MD_GEZAEHLT[md.zeile] || 0) + personIds.length; return { gesendet: 0, fehler: 0, ausgeschaltet: personIds.length }; }
     eventKey = md.eventKey;
@@ -3299,6 +3301,23 @@ function ersCsv(antraege: any[], name: (id: string) => string, form: "position" 
   return "\uFEFF" + zeilen.join("\r\n") + "\r\n";
 }
 const ersSumme = (pos: any[]) => Math.round(pos.filter(ersZaehlt).reduce((a, x) => a + Number(x.betrag || 0), 0) * 100) / 100;
+// 4.23.0 KC-CLUB-ERSTATTUNG-NACHSENDEN: Empfänger und Mailtext des Antrags – EINE Quelle für Einreichen (erstattung_senden) und Nachsenden (erstattung_mail_nachsenden)
+// Empfänger aus den Ämtern: An = Kassenwart (sonst Clubsprecher), CC = Clubsprecher, BCC = Antragsteller + Admin
+async function erstattungAntragMail(wer: { person_id: string; name: string }, pos: any[], summe: number, vorschuss: number, auszahlung: string, bemerkung: string) {
+  const [{ data: rollen }, aktiv] = await Promise.all([db.from("kc_club_rollen").select("person_id,aemter,ist_admin"), aktiveMitglieder()]);
+  const aktivIds = new Set(aktiv.map((m) => m.person_id)), mitAmt = (amt: string) => (rollen ?? []).filter((r: any) => (r.aemter || []).includes(amt) && aktivIds.has(r.person_id)).map((r: any) => r.person_id);
+  let an: string[] = mitAmt(ERSTATTUNG.empfaenger.an), cc: string[] = mitAmt(ERSTATTUNG.empfaenger.cc);
+  if (!an.length) { an = cc; cc = []; }
+  if (!an.length) throw new Fehler("Es ist noch kein Kassenwart oder Clubsprecher eingetragen – bitte bei Hansi melden.", 409);
+  cc = cc.filter((id) => !an.includes(id));
+  const admins = (rollen ?? []).filter((r: any) => r.ist_admin && aktivIds.has(r.person_id)).map((r: any) => r.person_id);
+  const bcc = [...new Set([wer.person_id, ...admins])].filter((id) => !an.includes(id) && !cc.includes(id));
+  const d = (iso: string) => iso.split("-").reverse().join(".");
+  const zeilen = pos.map((x, i) => `${i + 1}. ${d(x.datum)} – ${ersPosText(x)}`).join("\n\n")
+    + (vorschuss ? `\n\nVorschuss vom Club erhalten: ${euro(vorschuss)} → ${summe - vorschuss >= 0 ? "Auszahlung " + euro(Math.round((summe - vorschuss) * 100) / 100) : "Rückzahlung an den Club " + euro(Math.round((vorschuss - summe) * 100) / 100)}` : "");
+  const text = `Hallo,\n\n${wer.name} beantragt eine Erstattung über die Köcheclub-App:\n\n${zeilen}\n\n────────────\nSumme: ${euro(summe)}\nAuszahlung: ${auszahlung === "bar" ? "bar" : "per Überweisung"}${bemerkung ? "\nBemerkung: " + bemerkung : ""}\n\n(Kilometerpauschale je nach Fahrtdatum laut Club-Einstellung. Belege, falls vorhanden, sind angehängt.)\n\nViele Grüße\nKöcheclub Werne`;
+  return { an, cc, bcc, text };
+}
 // KC-CLUB-KMSATZ (0.39.0): Sätze mit „gilt ab“ – für eine Fahrt gilt der letzte Satz, dessen Datum nicht nach der Fahrt liegt
 type KmSatz = { id: string; satz: number; ab: string };
 // ----- KC-CLUB-WETTER (0.42.0): Wetter im Info-Feld der Startseite. Datenquelle und Wetter-App über Registry + Adapter,
@@ -12541,7 +12560,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // KC-CLUB-GEBURTSTAG-PINNWAND (2.134.0): heute mein (freigegebener) Geburtstag → Ständchen in der App + Zettel für alle
         const meinGeburtstag = geburtstageHeute.some((g) => g.person_id === ich.person_id);
         if (meinGeburtstag) await geburtstagZettel(ich, berlinTag(new Date())).catch((e) => console.error("geburtstag zettel", String(e)));
-        const gkMeineKarte = meinGeburtstag ? await gkMeineGeburtstagskarte(ich).catch((e) => { console.error("gk_meine", String(e)); return null; }) : null; // 4.22.0 KC-CLUB-GBV-KARTE
+        const gkMeineKarte = meinGeburtstag ? await gkMeineGeburtstagskarte(ich).catch((e) => { console.error("gk_meine", String(e)); return null; }) : null; // 4.24.0 KC-CLUB-GBV-KARTE
         const { meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen } = await pAufgaben; // 2.155.0: früh gestartet
         // KC-CLUB-AUFGABEN-STAND: Startmeldung – nur wenn die App danach fragt (erstes Laden je App-Sitzung) und ich offene Aufgaben habe (1 kleine Abfrage)
         const aufgabenDran = p.aufStand && ich.protokolle && meineAufgaben.length
@@ -12568,7 +12587,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, /* 4.22.0 KC-CLUB-GBV-KARTE */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, /* 4.24.0 KC-CLUB-GBV-KARTE */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -14618,7 +14637,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           await protokoll(ich.person_id, "gk_gemeinsam_" + status, { karte: k.id, ...(p.nachricht ? { nachricht: String(p.nachricht).slice(0, 40) } : {}) }); // KC-CLUB-GK-DIREKT-SENDEN: welche Nachricht die Karte trug (nur Kennung)
           return json({ ok: true, status });
         }
-        // Liste: offene Karten – nie die für mich selbst. 4.22.0 KC-CLUB-GBV-KARTE: meine = true → die schon an MICH verschickten Karten (höchstens 30 Tage), nie offene
+        // Liste: offene Karten – nie die für mich selbst. 4.24.0 KC-CLUB-GBV-KARTE: meine = true → die schon an MICH verschickten Karten (höchstens 30 Tage), nie offene
         const meine = p.meine === true;
         const { data: karten } = meine
           ? await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis").eq("status", "gesendet").eq("fuer_person_id", ich.person_id)
@@ -20318,26 +20337,14 @@ Köcheclub-App`,
         const summe = ersSumme(pos);
         const vorschuss = Math.min(5000, Math.max(0, Math.round(Number(String(p.vorschuss ?? 0).replace(",", ".")) * 100) / 100 || 0));
         const auszahlung = p.auszahlung === "bar" ? "bar" : "ueberweisung", bemerkung = txt(p.bemerkung, 1000);
-        // Empfänger aus den Ämtern: An = Kassenwart (sonst Clubsprecher), CC = Clubsprecher, BCC = Antragsteller + Admin
-        const [{ data: rollen }, aktiv] = await Promise.all([db.from("kc_club_rollen").select("person_id,aemter,ist_admin"), aktiveMitglieder()]);
-        const aktivIds = new Set(aktiv.map((m) => m.person_id)), mitAmt = (amt: string) => (rollen ?? []).filter((r: any) => (r.aemter || []).includes(amt) && aktivIds.has(r.person_id)).map((r: any) => r.person_id);
-        let an: string[] = mitAmt(ERSTATTUNG.empfaenger.an), cc: string[] = mitAmt(ERSTATTUNG.empfaenger.cc);
-        if (!an.length) { an = cc; cc = []; }
-        if (!an.length) throw new Fehler("Es ist noch kein Kassenwart oder Clubsprecher eingetragen – bitte bei Hansi melden.", 409);
-        cc = cc.filter((id) => !an.includes(id));
-        const admins = (rollen ?? []).filter((r: any) => r.ist_admin && aktivIds.has(r.person_id)).map((r: any) => r.person_id);
-        const bcc = [...new Set([ich.person_id, ...admins])].filter((id) => !an.includes(id) && !cc.includes(id));
-        const d = (iso: string) => iso.split("-").reverse().join(".");
-        const zeilen = pos.map((x, i) => `${i + 1}. ${d(x.datum)} – ${ersPosText(x)}`).join("\n\n")
-          + (vorschuss ? `\n\nVorschuss vom Club erhalten: ${euro(vorschuss)} → ${summe - vorschuss >= 0 ? "Auszahlung " + euro(Math.round((summe - vorschuss) * 100) / 100) : "Rückzahlung an den Club " + euro(Math.round((vorschuss - summe) * 100) / 100)}` : "");
-        const text = `Hallo,\n\n${ich.name} beantragt eine Erstattung über die Köcheclub-App:\n\n${zeilen}\n\n────────────\nSumme: ${euro(summe)}\nAuszahlung: ${auszahlung === "bar" ? "bar" : "per Überweisung"}${bemerkung ? "\nBemerkung: " + bemerkung : ""}\n\n(Kilometerpauschale je nach Fahrtdatum laut Club-Einstellung. Belege, falls vorhanden, sind angehängt.)\n\nViele Grüße\nKöcheclub Werne`;
+        const { an, cc, bcc, text } = await erstattungAntragMail(ich, pos, summe, vorschuss, auszahlung, bemerkung); // 4.23.0: gemeinsame Quelle mit dem Nachsenden
         const { data: a, error } = await db.from("kc_club_erstattung").insert({ person_id: ich.person_id, positionen: pos, summe, km_satz: satzFuer(saetze, berlinTag(new Date())), auszahlung, bemerkung: bemerkung || null, ...(vorschuss ? { vorschuss } : {}), ...(sammelKz ? { sammel: sammelKz.event } : {}) }).select("id").single();
         if (error || !a) throw new Fehler(sammelKz && /duplicate|unique/i.test(String(error?.message)) ? "Für diese Veranstaltung ist die Abrechnung schon eingereicht." : "Antrag konnte nicht gespeichert werden.", sammelKz ? 409 : 500);
         const stundenZeilen = await ersStundenAnlegen(ich, a.id, pos); // KICC-F-112: sofort gutgeschrieben (vor dem Versand; Fehler → Antrag zurück)
         const versand = await routerSenden("club_nachricht_mail", an, {
           titel: `💶 Erstattung von ${ich.vorname}: ${euro(summe)}`, kurz: `${pos.length} Position${pos.length === 1 ? "" : "en"} · ${euro(summe)}`,
           betreff: `Köcheclub Werne – Erstattungsantrag ${ich.name}: ${euro(summe)}`, text, url: APP_URL, attachmentIds: belege,
-        }, `club-erstattung:${a.id}`, { cc, bcc });
+        }, `club-erstattung:${a.id}`, { cc, bcc }, { pflicht: true }); // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL: der Antrag selbst, keine Meldung
         await db.from("kc_club_erstattung").update({ versand: { an, cc, bcc: bcc.length, ...versand } }).eq("id", a.id);
         await protokoll(ich.person_id, "erstattung_beantragt", { antrag: a.id, summe, positionen: pos.length, versand, ...(stundenZeilen ? { stunden: stundenZeilen } : {}) });
         if (stundenZeilen) await spurServer(ich.person_id, "tat_stunden").catch(() => null); // KC-CLUB-SPUR-DIENST
@@ -20348,10 +20355,34 @@ Köcheclub-App`,
             url: APP_URL + "#eingang" }, `club-erstattung-eingang:${a.id}`).catch(() => null); }
         // KC-CLUB-BESTAETIGUNG (1.69.0): Antragsteller bekommt zusätzlich eine App-Nachricht mit Link zur Aufstellung (Mail kommt als BCC)
         if (versand.gesendet) await routerSenden("club_nachricht_push", [ich.person_id], erstattungBestaetigung(ich.vorname, { id: a.id, positionen: pos, summe, auszahlung }), `club-bestaetigung-ers:${a.id}`).catch(() => null);
-        if (!versand.gesendet) throw new Fehler("Der Antrag ist gespeichert, aber die Mail konnte nicht verschickt werden – bitte später nochmal versuchen oder Hansi Bescheid geben.", 502);
+        // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL: Antrag ist gespeichert (Büro-Eingangskorb, Stunden gebucht) – kein Fehler mehr, sonst schickt das Mitglied
+        // ihn ein zweites Mal (07.12.2026: zweimal 11,40 €). Stattdessen mailOffen → die App leert den Entwurf und sagt, dass die Mail fehlt.
+        if (!versand.gesendet) await protokoll(ich.person_id, "erstattung_mail_offen", { antrag: a.id, versand });
         const leute = await personen([...an, ...cc]);
-        return json({ ok: true, id: a.id, summe, stunden: Math.round(pos.filter((x) => x.stunden && !x.stunden.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100,
+        return json({ ok: true, id: a.id, summe, ...(versand.gesendet ? {} : { mailOffen: true }), stunden: Math.round(pos.filter((x) => x.stunden && !x.stunden.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100,
           stundenPlaner: Math.round(pos.filter((x) => x.stunden?.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100, an: an.map((id) => leute.get(id)?.display_name || id), cc: cc.map((id) => leute.get(id)?.display_name || id) });
+      }
+
+      // 4.23.0 KC-CLUB-ERSTATTUNG-NACHSENDEN (Hansi 07.12.2026): Antrag liegt im Eingang, die Mail an Kassenwart/Clubsprecher ging aber nicht raus
+      // (06./07.12. wegen der Meldungen-Tabelle) – der Admin schickt GENAU diese Antragsmail einmal nach. Schon verschickte Anträge: abgelehnt (kein Doppel).
+      case "erstattung_mail_nachsenden": {
+        nurAdmin(ich);
+        const { data: a } = await db.from("kc_club_erstattung").select("id,person_id,positionen,summe,auszahlung,bemerkung,status,versand,vorschuss").eq("id", String(p.id || "")).maybeSingle();
+        if (!a) throw new Fehler("Antrag nicht gefunden.", 404);
+        if (a.status !== "eingereicht") throw new Fehler("Der Antrag ist schon bearbeitet – nachschicken nicht nötig.", 409);
+        if (Number(a.versand?.gesendet) > 0) throw new Fehler("Die Antragsmail ist schon verschickt worden.", 409);
+        const wer = (await personen([a.person_id])).get(a.person_id), pos = a.positionen ?? [], summe = Number(a.summe);
+        const { an, cc, bcc, text } = await erstattungAntragMail({ person_id: a.person_id, name: wer?.display_name || a.person_id }, pos, summe, Number(a.vorschuss || 0), a.auszahlung, a.bemerkung || "");
+        const belege = [...new Set(pos.flatMap((x: any) => x.belege || []))] as string[];
+        const versand = await routerSenden("club_nachricht_mail", an, {
+          titel: `💶 Erstattung von ${vorname(wer ?? null)}: ${euro(summe)}`, kurz: `${pos.length} Position${pos.length === 1 ? "" : "en"} · ${euro(summe)}`,
+          betreff: `Köcheclub Werne – Erstattungsantrag ${wer?.display_name || ""}: ${euro(summe)}`, text, url: APP_URL, attachmentIds: belege,
+        }, `club-erstattung:${a.id}:nachgesendet`, { cc, bcc }, { pflicht: true });
+        await db.from("kc_club_erstattung").update({ versand: { an, cc, bcc: bcc.length, ...versand, nachgesendet_von: ich.person_id, nachgesendet_am: jetzt() } }).eq("id", a.id);
+        await protokoll(ich.person_id, "erstattung_mail_nachgesendet", { antrag: a.id, versand });
+        if (!versand.gesendet) throw new Fehler("Die Mail konnte gerade nicht verschickt werden – bitte später noch einmal.", 502);
+        const leute = await personen([...an, ...cc]);
+        return json({ ok: true, an: [...an, ...cc].map((id) => leute.get(id)?.display_name || id) });
       }
 
       // ----- KC-CLUB-AENDERUNG (2.22.7): „Meine Daten haben sich geändert“ -----
@@ -20696,7 +20727,7 @@ Köcheclub Werne`,
       case "eingang_korb": {
         nurLeitung(ich);
         const [{ data: ers }, { data: dw }] = await Promise.all([
-          db.from("kc_club_erstattung").select("id,person_id,positionen,summe,auszahlung,bemerkung,status,erstellt_am,vorschuss").eq("status", "eingereicht").order("erstellt_am").limit(100),
+          db.from("kc_club_erstattung").select("id,person_id,positionen,summe,auszahlung,bemerkung,status,erstellt_am,vorschuss,versand").eq("status", "eingereicht").order("erstellt_am").limit(100),
           db.from("kc_dp_wish_inbox").select("id,person_id,revision,status,entries,standby,comment,updated_at,submitted_at,taken_at").eq("org_id", ORG).eq("event_id", DW.veranstaltung)
             .eq("source", "club_app").order("updated_at", { ascending: false }).limit(200),
         ]);
@@ -20714,7 +20745,7 @@ Köcheclub Werne`,
         return json({
           erstattungen: (ers ?? []).map((x: any) => ({ id: x.id, name: nm(x.person_id), summe: Number(x.summe), auszahlung: x.auszahlung, bemerkung: x.bemerkung, erstellt_am: x.erstellt_am,
             positionen: (x.positionen ?? []).map((y: any, i: number) => ({ i, datum: y.datum, betrag: Number(y.betrag), text: posKurz(y), art: y.art, beleg: y.beleg_status || null, kaution: y.kaution_status || null, zaehlt: ersZaehlt(y) })),
-            vorschuss: Number(x.vorschuss || 0),
+            vorschuss: Number(x.vorschuss || 0), mailFehlt: !!x.versand && !(Number(x.versand.gesendet) > 0), // 4.23.0 KC-CLUB-ERSTATTUNG-NACHSENDEN
             kenntnis: ekNamen(stE.get(x.id), leute), kenntnisIch: ekKenntnisVon(stE.get(x.id), ich.person_id), abgelegt: (stE.get(x.id)?.ablagen ?? []).length })),
           nachverfolgen: [...nachMap.values()].map((x: any) => ({ id: x.id, name: nm(x.person_id), status: x.status, erstellt_am: x.erstellt_am,
             offen: (x.positionen ?? []).map((y: any, i: number) => ({ i, datum: y.datum, betrag: Number(y.betrag), text: posKurz(y), kaution: y.art === "kaution" && y.kaution_status === "offen", bezahlt_aus: y.bezahlt_aus || null, beleg: y.beleg_status === "papier" }))

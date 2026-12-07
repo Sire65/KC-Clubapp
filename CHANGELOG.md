@@ -1,6 +1,6 @@
 # Änderungen
 
-## 4.21.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe · Geburtstags-Vogel zeigt die Karte (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE, KC-CLUB-GBV-KARTE) · App + Server · keine DB-Migration
+## 4.24.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe · Geburtstags-Vogel zeigt die Karte (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE, KC-CLUB-GBV-KARTE) · App + Server · keine DB-Migration
 Wunsch Hansi 07.12.2026: „Die Geburtstagskarte für Mitglieder, die gerade noch z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht unterschrieben haben.
 Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden.“
 - **🔕 Meldungen ankreuzen:** die gemeinsame Karte hat jetzt **eigene Zeilen** (vorher unter „🎂 Geburtstage, Freud und Leid, Karten“, Push/E-Mail aus):
@@ -19,7 +19,44 @@ Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit 
 - **Nachtrag „Meldungen ankreuzen“** (Hansi 07.12.: „Ja Nachtrag“): zwei Start-Fenster kamen trotz Tabelle, weil sie keine Zeile hatten – jetzt eigene Zeilen,
   Vorschlag **aus**: 🏃 „Einladung zur Bewegung“ und 🧩 „Kachel-Vorschlag / Ansicht erweitern“ (die Nutzung wird für später weiter gezählt).
 - Die beschenkte Person sieht eine **offene** Karte nirgends (Start-Frage, Liste, Unterschreiben, Push, Info-Leiste, Vogel) – geprüft im Test.
-- Tests `tests/meldungen.test.mjs`, `tests/gk-nachfrage.test.mjs` erweitert, neu `tests/gbv-karte.test.mjs`. Rückweg: App + Server 4.20.0.
+- Tests `tests/meldungen.test.mjs`, `tests/gk-nachfrage.test.mjs` erweitert, neu `tests/gbv-karte.test.mjs`. Rückweg: App + Server 4.23.0.
+
+## 4.23.0 – 2026-12-07 – 📨 Antragsmail nachschicken im Büro-Eingangskorb (KC-CLUB-ERSTATTUNG-NACHSENDEN) · App + Server · keine DB-Migration
+
+Wunsch Hansi 07.12.2026 („Check noch mal alles, damit die Anträge auch angekommen sind“): 4 Erstattungsanträge vom 06./07.12. liegen im Eingangskorb, die Antragsmail
+an Kassenwart/Clubsprecher ging wegen der Meldungen-Tabelle aber nicht raus (behoben in 4.22.0). Bisher gab es keinen Weg, sie nachzuschicken.
+- **Büro → 📥 Eingangskorb → Erstattung:** Fehlt die Mail, steht dort „⚠️ Die Antragsmail ist nicht rausgegangen“. Der Admin sieht den Knopf **📨 Antragsmail nachschicken**.
+  Die Mail ist dieselbe wie beim Einreichen, mit Belegen und Kopie an den Antragsteller.
+- Server-Aktion `erstattung_mail_nachsenden`: nur Admin, nur offene Anträge, abgelehnt, wenn die Mail schon rausging (kein Doppel). Als Pflicht-Mail wie in 4.22.0.
+  Ergebnis in `versand` (mit `nachgesendet_von/_am`), Protokoll `erstattung_mail_nachgesendet`.
+- Empfänger und Mailtext stehen jetzt in **einer** Funktion `erstattungAntragMail()`, die Einreichen und Nachsenden gemeinsam nutzen.
+
+**Tests:** `tests/erstattung-pflichtmail.test.mjs` erweitert; `tests/app-vertrag.test.mjs` (BCC-Prüfung) zeigt auf die gemeinsame Funktion.
+
+## 4.22.0 – 2026-12-07 – 💶 Erstattungsantrag geht wieder per Mail raus – trotz Meldungen-Tabelle (KC-CLUB-ERSTATTUNG-PFLICHTMAIL) · App + Server · keine DB-Migration
+
+Fund 07.12.2026 (Bildschirmfoto von Frank): „Die Mail konnte nicht verschickt werden – bitte später nochmal versuchen oder Hansi Bescheid geben.“ Ursache: Seit dem
+Einschalten der Meldungen-Tabelle (4.17.0, 06.12. abends) ist die Zeile „💶 Kasse und Abrechnung“ aus – damit wurde auch die **Antragsmail an Kassenwart/Clubsprecher**
+verschluckt (`ausgeschaltet`), und der Server meldete einen Fehler, obwohl der Antrag schon gespeichert war. Folge: 4 Anträge ohne Mail, einer davon doppelt eingereicht.
+Entscheidung Hansi: „Antrag immer mailen“.
+- **Pflicht-Mail:** `routerSenden(…, { pflicht: true })` überspringt nur die Meldungen-Tabelle. Der Erstattungsantrag selbst (`club-erstattung:…`, auch Sammel-Abrechnung)
+  ist der Vorgang, keine Meldung. Stumm-Sperre und „keine Benachrichtigungen“ gelten weiter. Eingangskorb-Push und Bestätigung bleiben an der Tabelle.
+- **Kein Fehler mehr nach dem Speichern:** Klappt die Mail trotzdem nicht, antwortet der Server `ok` mit `mailOffen` (Protokoll `erstattung_mail_offen`). Die App leert den
+  Entwurf und sagt „gespeichert, liegt im Büro-Eingangskorb – bitte NICHT noch einmal senden“. So entsteht kein Doppel-Antrag mit doppelt gebuchten Stunden mehr.
+- **Nebenbei gefunden:** `auszahlung` und `bemerkung` standen beim Senden versehentlich im Kommentar. „Bar“ und die Bemerkung kamen deshalb nie beim Server an (immer
+  „Überweisung“). Sie gehen jetzt wieder mit.
+
+**Tests:** neu `tests/erstattung-pflichtmail.test.mjs`; `tests/app-vertrag.test.mjs` (BCC-Prüfung) nimmt die neue Option an.
+
+## 4.21.0 – 2026-12-07 – 📰 Club-Küche Heft 1: Rückblick Weihnachtsmarkt 2026 (KC-CLUB-MAGAZIN-WM-NACHLESE) · nur App · keine DB-Migration
+
+Wunsch Hansi 07.12.2026: Stichpunkte zum Weihnachtsmarkt → Text für die Nachschau, „Baue den Text schon mal in das Magazin Clubküche ein in die erste Ausgabe“, „Einspielen, aber Bündel prüfen“.
+- Rubrik Rückblick in Heft 1 (Januar 2027): „Zwei Hütten, eine Tonne Grünkohl und ganz viel Herz“ – Dank an alle Helfenden (Namen fett), Hinweis „nur kleine Auszüge“ kursiv,
+  Bilderrechner, Bilanz, Schlusswort. Eckdaten: 02.–14.12., 1 Tonne Grünkohl, 260 Liter Sauerkraut, 1.800 Mettendchen; „Helfende“ bleibt sichtbarer Platzhalter.
+- Absätze im Rückblick erlauben jetzt **fett** und *kursiv* (`magInline`). Weitere Punkte von Hansi folgen.
+- Bündel geprüft: alle anderen Zweige sind bereits in main.
+
+**Tests:** `tests/magazin-nr1.test.mjs` prüft den neuen Text samt fett/kursiv.
 
 ## 4.20.0 – 2026-12-06 – 🚗 Anfahrt zum Markt: echte km statt Luftlinie eintragen (KC-CLUB-ANFAHRT-ECHT) · App + Server · keine DB-Migration
 

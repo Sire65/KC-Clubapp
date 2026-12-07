@@ -1,4 +1,4 @@
-// 4.22.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026): beim Geburtstags-Vogel steht dabei, dass eine Geburtstagskarte da ist – mit Knopf, der die Karte öffnet.
+// 4.24.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026): beim Geburtstags-Vogel steht dabei, dass eine Geburtstagskarte da ist – mit Knopf, der die Karte öffnet.
 // Aufruf: node tests/gbv-karte.test.mjs
 import fs from "node:fs";
 import assert from "node:assert/strict";

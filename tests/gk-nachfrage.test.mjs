@@ -39,7 +39,7 @@ assert.ok(/leute: u\.map\(\(x: any\) => \(\{ pid: x\.person_id, name: vorname\(/
     document: { hidden: false, querySelector: () => null },
     blattAuf: (id, html) => { blaetter.push(html); for (const w of ["ja", "spaeter", "nein"]) knoepfe[w] = { dataset: { w } }; return blatt; },
     fensterZu: () => {}, esc: (x) => String(x), gkGemeinsamOeffnen: (id) => geoeffnet.push(id), setTimeout: () => 0, FENSTER_OFFEN: ".blatt",
-    meldungAn: (id) => !(globalThis.__gkAus && id === "a_karte"), // 4.21.0 KC-CLUB-GK-MELDUNG
+    meldungAn: (id) => !(globalThis.__gkAus && id === "a_karte"), // 4.24.0 KC-CLUB-GK-MELDUNG
   };
   const baue = (init) => new Function(...Object.keys(umgebung), "INIT", "aktuelleAnsicht", teil + "\nreturn { gkNachfragePruefen, gknStand };")(...Object.values(umgebung), init, "start");
   const INIT = { gkOffen: [{ id: "k1", fuerName: "Karla" }] };

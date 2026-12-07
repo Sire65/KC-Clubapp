@@ -20,7 +20,7 @@ for (const z of MELDUNG_ZEILEN) {
 const vorschlag = meldungStand({}).zeilen;
 for (const id of ["gruss", "advent"]) assert.deepEqual(vorschlag[id], { push: true, mail: true }, id);
 for (const id of ["a_gruss", "a_advent", "a_karte"]) assert.deepEqual(vorschlag[id], { an: true }, id);
-// 4.21.0 KC-CLUB-GK-MELDUNG: gemeinsame Karte eigene Zeile – Push an, auch wenn die Tabelle schon vorher gespeichert war (ohne diese Zeile)
+// 4.24.0 KC-CLUB-GK-MELDUNG: gemeinsame Karte eigene Zeile – Push an, auch wenn die Tabelle schon vorher gespeichert war (ohne diese Zeile)
 assert.deepEqual(vorschlag.karte_gemeinsam, { push: true, mail: false }, "gemeinsame Karte: Vorschlag Push");
 assert.equal(meldungZeile("club-gk:abc"), "karte_gemeinsam", "club-gk → eigene Zeile");
 const altGespeichert = meldungStand({ an: true, wahl: { geburtstag: { push: false, mail: false } } });

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.21.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.24.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -23,13 +23,13 @@ const TEILE_LISTE = {
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
-  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-qnDzuda13dumUBTZoYtO75cTSDK+LNfYA2wWpREhy/Wa73umXbj+e4qEKcjOcqEZ" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
+  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-7lKbsOhbbGxM3g8twAUb3Tpx5dhfGrHiAUojVJvzBPJNZXcFhFtWo4+ZYL++jD+x" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-MUBf7s20aTwvGILkXRjoXI5Xu/6IlCpckecxgqKNTH4ygUNQ0fdb6zq2q51CNpT8" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
   hilfetipp: { einstieg: ["tippSenden", "tippListe"], sri: "sha384-cOxaOEtxAQP/CZRKEEryWTGLYs/TRIWVXRitip1nRotyRzYD9GRoisKEzLGKAbGF" }, // 2.835.0 KC-CLUB-HILFE-TIPPS: Clubleitung – Lösung schicken, Vorlagen, Gesendete Tipps
-  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-sKcgMy5JvD3mz4R1Ny8D+UsSV7j/Gxxj4wC42QxJwmuTHFidgrBiRPHQmz+ihwpr" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
+  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-uvMyQ7ExjtwcF6IioMn8ZUXLh5TDjSGfCckzVxRKnrvxkLfmEMci/d1XQSfK+qWh" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
   istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-fAEXcDFXJDPmX2egxjxBft73wHg0DV7O/HkByClHmtw4Y+rbWie+43S7G0Fe1E35" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
@@ -8442,11 +8442,12 @@ async function erstattungSenden() {
   if (!(await frage(`Erstattung über ${eur(summe)} beantragen?${std ? `\n\n⏱️ ${ersStdText(std)} Std. kommen sofort auf dein Stundenkonto.` : ""}${stdPlaner ? `\n\n⏱️ ${ersStdText(stdPlaner)} Std. ohne Einsatz gehen an den Planer – sie zählen, sobald er bestätigt.` : ""}\n\nDer Antrag geht per Mail an Kassenwart und Clubsprecher. Du bekommst eine Kopie.`))) return;
   try {
     const kopie = { pos: ERS.pos.slice(), auszahlung: ERS.auszahlung, bemerkung: $("ersBemerkung").value.trim(), vorschuss: zahlDe($("ersVorschuss")?.value) || 0 };
-    const r = await api("erstattung_senden", { positionen: ERS.pos.map(({ belegNamen, belegDateien, satz, sonder_titel, ...x }) => x), // stunden.titel nimmt der Server nicht an (ersStundenPruefen) auszahlung: ERS.auszahlung, bemerkung: kopie.bemerkung,
-      vorschuss: kopie.vorschuss });
+    const r = await api("erstattung_senden", { positionen: ERS.pos.map(({ belegNamen, belegDateien, satz, sonder_titel, ...x }) => x), // stunden.titel nimmt der Server nicht an (ersStundenPruefen)
+      auszahlung: ERS.auszahlung, bemerkung: kopie.bemerkung, vorschuss: kopie.vorschuss }); // 4.22.0: Auszahlung/Bemerkung standen versehentlich im Kommentar
     ERS.pos = []; ERS.aendern = null; ERS.gewaehlt = false; Object.assign(ERS, { vorSonder: null, vorDatum: null, vorGrund: null, vorZiel: null }); $("ersBemerkung").value = ""; if ($("ersVorschuss")) $("ersVorschuss").value = ""; erstattungZeigen();
     ersEntwurfMerken(true); // 3.61.0: gesendet → Entwurf leer
-    melde(`📨 Antrag über ${eur(r.summe)} verschickt an ${[...r.an, ...r.cc].join(" und ")} – du bekommst eine Kopie per Mail.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}${r.stundenPlaner ? ` ⏱️ ${ersStdText(r.stundenPlaner)} Std. ohne Einsatz liegen beim Planer zur Bestätigung.` : ""}`);
+    melde(r.mailOffen ? `✅ Antrag über ${eur(r.summe)} ist gespeichert und liegt bei ${[...r.an, ...r.cc].join(" und ")} im Büro-Eingangskorb – nur die Mail ging gerade nicht raus. Bitte NICHT noch einmal senden.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}`
+      : `📨 Antrag über ${eur(r.summe)} verschickt an ${[...r.an, ...r.cc].join(" und ")} – du bekommst eine Kopie per Mail.${r.stunden ? ` ⏱️ ${ersStdText(r.stunden)} Std. stehen schon in deinem Stundenkonto.` : ""}${r.stundenPlaner ? ` ⏱️ ${ersStdText(r.stundenPlaner)} Std. ohne Einsatz liegen beim Planer zur Bestätigung.` : ""}`);
     erstattungLaden();
     // 2.526.0 KC-CLUB-ERSTATTUNG-BRIEFBOGEN: Antrag auf dem Club-Briefbogen anbieten (PDF/Drucken), danach wie bisher die Ablage-Frage
     const blatt = erstDaten({ positionen: kopie.pos, auszahlung: kopie.auszahlung, bemerkung: kopie.bemerkung, vorschuss: kopie.vorschuss, summe: r.summe, name: ICH?.name || "", zeit: new Date().toISOString(), status: "eingereicht" });
@@ -12284,7 +12285,7 @@ const BW_EIN_SPAETER_MS = 2 * 3600 * 1000;
 const bwEinStand = () => { try { return { aus: false, tag: "", spaeter: 0, ...JSON.parse(esLies("einladung", "{}")) }; } catch (e) { return { aus: false, tag: "", spaeter: 0 }; } };
 const bwEinSetzen = (t) => esSchreib("einladung", JSON.stringify({ ...bwEinStand(), ...t }));
 function bwEinladungPruefen(versuch = 0) {
-  if (!meldungAn("a_bewegung")) return; // 4.21.0 KC-CLUB-MELDUNGEN-NACHTRAG: eigene Zeile in „Meldungen ankreuzen“
+  if (!meldungAn("a_bewegung")) return; // 4.24.0 KC-CLUB-MELDUNGEN-NACHTRAG: eigene Zeile in „Meldungen ankreuzen“
   const st = bwEinStand();
   if (!ICH || st.aus || !esAn() || ES.offen || BW.lauf || st.tag === heuteIso() || Date.now() < (st.spaeter || 0) || $("bwEinBlatt")) return;
   if (document.hidden || aktuelleAnsicht !== "start" || document.querySelector(FENSTER_OFFEN) || RG?.an) { if (versuch < 8) setTimeout(() => bwEinladungPruefen(versuch + 1), 12000); return; }
@@ -12327,7 +12328,7 @@ function nuFreischaltenPasst(st) {
 }
 function nuVorschlagPruefen(versuch = 0) {
   const st = nuTag(); nuSpeichern(st); // Nutzung wird weiter gezählt, auch wenn das Fenster aus ist
-  if (!meldungAn("a_vorschlag")) return; // 4.21.0 KC-CLUB-MELDUNGEN-NACHTRAG
+  if (!meldungAn("a_vorschlag")) return; // 4.24.0 KC-CLUB-MELDUNGEN-NACHTRAG
   if (!ICH || st.aus || RG?.an) return;
   const h = heuteIso();
   if (nuTageZwischen(st.seit, h) < NU_MIN_TAGE || st.tage.length < NU_MIN_NUTZTAGE || (st.zuletzt && nuTageZwischen(st.zuletzt, h) < NU_ABSTAND_TAGE) || $("nvBlatt")) return;
@@ -18242,7 +18243,7 @@ function ilMeldungen() {
   let folge = [...rot, ...rest];
   if (rot.length && rest.length > 2) { folge = [...rot]; rest.forEach((m, i) => { folge.push(m); if (i % 2 === 1) folge.push(rot[(i >> 1) % rot.length]); }); }
   IL.alle = [tf, ...sichtbar.filter((m) => m.id !== tf.id)]; // KC-CLUB-LAUFBAND-LISTE: die Rollliste zeigt alle (nach Wichtigkeit), nicht nur die 7 im Laufband
-  const bleibt = (m) => /^(advent|gk):/.test(String(m.id)); // 4.21.0 KC-CLUB-GK-MELDUNG: die offene gemeinsame Karte läuft auch bei ausgeschalteter Info-Leiste durch
+  const bleibt = (m) => /^(advent|gk):/.test(String(m.id)); // 4.24.0 KC-CLUB-GK-MELDUNG: die offene gemeinsame Karte läuft auch bei ausgeschalteter Info-Leiste durch
   if (nurAdvent) { IL.alle = IL.alle.filter(bleibt); return folge.filter(bleibt); } // 4.17.0 KC-CLUB-MELDUNGEN
   return tf.stufe === "rot" ? folge : [tf, ...folge]; // das Treffen steht immer vorn; ist die Antwort offen, kommt es als rote Meldung zwischendurch wieder
 }
@@ -19387,7 +19388,7 @@ function gbvPruefen() {
   try { localStorage.setItem(k, String(Date.now())); } catch {}
   setTimeout(() => gbvFlug(g.map((x) => x.person_id === ICH?.person_id ? "dir" : x.vorname || String(x.name || "").split(" ")[0]), gbvKarte(g)), 1500);
 }
-// 4.22.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026: „im Text noch dabei, dass eine Geburtstagskarte verfügbar ist. Ein Button … und die Karte öffnet sich“):
+// 4.24.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026: „im Text noch dabei, dass eine Geburtstagskarte verfügbar ist. Ein Button … und die Karte öffnet sich“):
 // Geburtstagskind → die schon an mich verschickte Karte (Server: gkMeineKarte, offene bleiben geheim); alle anderen → die gemeinsame Karte für das Geburtstagskind,
 // die ich noch nicht unterschrieben habe (gkOffen, Zeile „a_karte“ in Meldungen ankreuzen). Sonst null – dann bleibt der Vogel wie bisher.
 function gbvKarte(g, init = INIT, ich = ICH?.person_id) {
@@ -19411,7 +19412,7 @@ async function gbvFlug(namen = ["dir"], karte = null) {
   const W = h.offsetWidth, H = h.offsetHeight, warten = (a) => a.finished.catch(() => {});
   const b = document.createElement("div"); b.className = "gbv"; b.setAttribute("aria-hidden", "true");
   b.innerHTML = `<i class="gbv-vogel">${GBV_VOGEL}</i><i class="gbv-paket">${GBV_PAKET}</i><i class="gbv-strauss">💐</i><b class="gbv-text">${[..."Happy Birthday"].map((c, i) => `<span style="--i:${i}">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("")}</b><small class="gbv-name"></small>${karte ? '<span class="gbv-karte"><span></span><button type="button" class="knopf klein haupt"></button></span>' : ""}`;
-  if (karte) { // 4.22.0 KC-CLUB-GBV-KARTE: Hinweis + Knopf (der einzige antippbare Teil der Animation)
+  if (karte) { // 4.24.0 KC-CLUB-GBV-KARTE: Hinweis + Knopf (der einzige antippbare Teil der Animation)
     b.querySelector(".gbv-karte > span").textContent = karte.text; const kn = b.querySelector(".gbv-karte button"); kn.textContent = karte.knopf;
     kn.addEventListener("click", () => { b.style.display = "none"; gbvKarteOeffnen(karte); });
   }
@@ -19453,7 +19454,7 @@ async function gbvFlug(namen = ["dir"], karte = null) {
     flug.cancel();
   } finally { b.remove(); }
 }
-// 4.22.0 KC-CLUB-GBV-KARTE: das Geburtstagskind sieht seine schon verschickte gemeinsame Karte (gleiche Zeichnung wie beim Unterschreiben)
+// 4.24.0 KC-CLUB-GBV-KARTE: das Geburtstagskind sieht seine schon verschickte gemeinsame Karte (gleiche Zeichnung wie beim Unterschreiben)
 async function gkMeineOeffnen(id) {
   let d; try { d = await api("gk_gemeinsam_liste", { meine: true }, { warten: true }); } catch (e) { return meldeFehler(e); }
   const k = (d?.karten || []).find((x) => x.id === id) || (d?.karten || [])[0];
@@ -36194,7 +36195,7 @@ function gkUmbruch(g, text, breite) { // Zeilen umbrechen; zu lang → Schrift k
     if (zeilen.length <= 3 || gr === 30) return { gr, zeilen: zeilen.slice(0, 4) };
   }
 }
-// 4.21.0 KC-CLUB-GK-ZWEITE-REIHE: um so viel rückt der Kopf der Karte hoch – je weitere Reihe (6 Gesichter je Reihe) 170 px, höchstens 330
+// 4.24.0 KC-CLUB-GK-ZWEITE-REIHE: um so viel rückt der Kopf der Karte hoch – je weitere Reihe (6 Gesichter je Reihe) 170 px, höchstens 330
 const GK_JE_REIHE = 6, GK_REIHE_PX = 170, GK_HOCH_MAX = 330;
 const gkKarteHoch = (n) => Math.min(GK_HOCH_MAX, Math.max(0, Math.ceil(n / GK_JE_REIHE) - 1) * GK_REIHE_PX);
 async function gkZeichnen(k) { // k = { motiv, titel, text, von, namen? } – namen: gemeinsame Karte (KC-CLUB-GK-GEMEINSAM), Motiv dann kleiner
@@ -36202,7 +36203,7 @@ async function gkZeichnen(k) { // k = { motiv, titel, text, von, namen? } – na
   const namen = (k.namen || []).filter(Boolean), mit = namen.length > 0;
   g.fillStyle = GK_BEIGE; g.fillRect(0, 0, B, H);
   g.strokeStyle = GK_ROT; g.lineWidth = 14; g.strokeRect(28, 28, B - 56, H - 56); g.lineWidth = 3; g.strokeRect(50, 50, B - 100, H - 100);
-  // 4.21.0 KC-CLUB-GK-ZWEITE-REIHE (Wunsch Hansi 07.12.2026 „weitere Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden“):
+  // 4.24.0 KC-CLUB-GK-ZWEITE-REIHE (Wunsch Hansi 07.12.2026 „weitere Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden“):
   // mehr als 6 Gesichter → Motiv kleiner und nach oben, Überschrift und Text rücken mit; so bekommen die Gesichter eine 2./3. Reihe in fast voller Größe.
   // Bis 6 Unterschriften bleibt die Karte genau wie bisher.
   const hoch = gkKarteHoch(mit && k.leute?.length ? k.leute.length : 0);
@@ -36441,7 +36442,7 @@ function gknMerken(id, w) { const st = gknStand(); st[id] = w; const k = Object.
 // 30 Min. (alle 5 Sek. prüfen). „Später“ = beim nächsten Öffnen der App wieder fragen (ohne Grenze), nur „Nein, danke“ beendet die Frage für diese Karte.
 const GKN_WARTEN_MS = 5000, GKN_VERSUCHE = 360;
 function gkNachfragePruefen(versuch = 0) {
-  if (!meldungAn("a_karte")) return; // 4.21.0 KC-CLUB-GK-MELDUNG: eigene Zeile in „Meldungen ankreuzen“ (Vorschlag an)
+  if (!meldungAn("a_karte")) return; // 4.24.0 KC-CLUB-GK-MELDUNG: eigene Zeile in „Meldungen ankreuzen“ (Vorschlag an)
   const st = gknStand(), k = (INIT?.gkOffen || []).find((x) => !(st[x.id] || {}).nein);
   if (!k) return;
   if (document.hidden || document.querySelector(FENSTER_OFFEN)) { if (versuch < GKN_VERSUCHE) setTimeout(() => gkNachfragePruefen(versuch + 1), GKN_WARTEN_MS); return; }
