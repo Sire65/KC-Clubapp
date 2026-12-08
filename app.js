@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.30.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.31.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -13986,7 +13986,7 @@ const akPreisKnopf = (n) => !akHeute() ? '<p class="hinweis">🎁 Im Dezember ti
 async function akPreiseLaden(n) {
   if (!akHeute()) return;
   if (!AK_GEMELDET.tage || AK_GEMELDET.geladen !== akHeute()) { let r; try { r = await api("advent_preise_meine"); } catch { return; } AK_GEMELDET.tage = r.tage || []; AK_GEMELDET.belohnung = r.belohnung || null; AK_GEMELDET.geladen = akHeute(); } // je Tag neu (Belohnung ab ihrem Tag)
-  if ($("akPreis") && n) $("akPreis").innerHTML = akPreisKnopf(n);
+  if ($("akPreis") && n && Number($("akInhalt")?.dataset.n) === n) $("akPreis").innerHTML = akPreisKnopf(n);
   akBelohnungZeigen(n);
 }
 // KC-CLUB-ADVENT-BELOHNUNG (Hansi 01.12.2026): 6 Pflegeprodukte als Dankeschön für die fleißigsten App-Nutzer – nur die Person selbst sieht ihre Karte im Türchen (Server entscheidet)
@@ -14004,7 +14004,7 @@ function akZweiHinweis() {
     <div class="ak-zwei-knoepfe">${karten.map((k) => `<button type="button" class="knopf klein" onclick="document.getElementById('${k.id}')?.scrollIntoView({ behavior: 'smooth', block: 'start' })">${esc(name(k))} ⬇️</button>`).join("")}</div></div>`);
 }
 function akBelohnungZeigen(n) {
-  const B = AK_GEMELDET.belohnung; if (!B || n !== B.tag || !$("akInhalt") || $("akBelohnung")) return;
+  const B = AK_GEMELDET.belohnung; if (!B || n !== B.tag || !$("akInhalt") || $("akBelohnung") || Number($("akInhalt").dataset.n) !== n) return;
   const foto = AK_BELOHNUNG_FOTOS[B.produkt];
   $("akInhalt").insertAdjacentHTML("afterbegin", `<div class="ak-karte ak-belohnung" id="akBelohnung"><div style="width:100%;text-align:center"><span class="ak-marke">🏆 Dankeschön</span><br>
     <b>Danke, dass du so oft in der Club-App bist${ICH?.vorname ? ", " + esc(ICH.vorname) : ""}!</b><p style="margin:4px 0">Als kleine Belohnung gibt es für dich:</p>
@@ -14026,7 +14026,7 @@ async function akPreisListe() { // nur Admin: wer bekommt was (zum Austeilen im 
   const html = gruppen.map(({ P, leute }) => `<h4 style="margin:12px 0 4px">${P.sym} ${esc(P.name)} – ${leute.length} Stück</h4>${leute.length ? `<ol style="margin:0;padding-left:22px">${leute.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : '<p class="hinweis" style="margin:0">Noch niemand gemeldet.</p>'}`).join("")
     + `<h4 style="margin:12px 0 4px">🏆 Belohnungen (fleißige App-Nutzer)</h4><ul style="margin:0;padding-left:22px">${(r.belohnungen || []).map((x) => `<li>${esc(x.name)}: ${esc(x.produkt)}${x.uebergeben ? " ✅ schon übergeben" : ""}</li>`).join("")}</ul>` // KC-CLUB-ADVENT-BELOHNUNG
     + `<h4 style="margin:12px 0 4px">🎁 Gadgets (verlost)</h4><ul style="margin:0;padding-left:22px">${Object.entries(AK_GADGETS).map(([t, G]) => { const x = gezogen.get(Number(t));
-      return `<li>${t}.12. – ${esc(G.name)}: ${!x ? "Verlosung am " + t + ". Dezember um 22 Uhr" : x.name ? `<b>${esc(x.name)}</b>` : "nicht vergeben"}${x ? ` (${x.teilnehmer} ${x.teilnehmer === 1 ? "Teilnehmer" : "Teilnehmende"})` : ""}</li>`; }).join("")}</ul>`;
+      return `<li>${t}.12. – ${esc(G.name)}: ${!x ? "Verlosung am " + t + ". Dezember um 22 Uhr" : x.name ? `<b>${esc(x.name)}</b>` : x.naechster ? `noch übrig – wird am ${x.naechster}.12. mit verlost` : "noch übrig – nicht vergeben"}${x?.nachTag ? ` (nachverlost am ${x.nachTag}.12.)` : x ? ` (${x.teilnehmer} ${x.teilnehmer === 1 ? "Teilnehmer" : "Teilnehmende"})` : ""}</li>`; }).join("")}</ul>`; // KC-CLUB-ADVENT-GADGET-NACHLOS
   if (!$("akPreisListe")) return;
   $("akPreisListe").innerHTML = html + `<div class="knoepfe" style="margin-top:12px"><button type="button" class="knopf haupt" onclick="akPreisDruck()">🖨️ Drucken</button><button type="button" class="knopf" onclick="fensterZu($('akPreisBlatt'))">Schließen</button></div>`;
   AK_GEMELDET.druck = { jahr: r.jahr, html };
@@ -14041,15 +14041,21 @@ function akGadgetBlock(n) {
     <p class="hinweis" style="margin:4px 0 0">Ein Einzelstück – unter allen, die das Türchen heute öffnen und bis 22 Uhr mitmachen, wird es ausgelost. Ausgegeben wird beim Weihnachtsessen im Januar.</p>
     <div id="akGadget" class="ak-antwort">${akHeute() ? '<p class="hinweis">Einen Moment …</p>' : '<p class="hinweis">🎲 Im Dezember kannst du hier mitmachen.</p>'}</div></div></div>`;
 }
+// KC-CLUB-ADVENT-GADGET-NACHLOS (Hansi 08.12.2026): nicht vergebene Gadgets kommen am nächsten Verlosungstag zusätzlich in den Topf
+function akGadgetExtraHtml(r) {
+  const z = r.zusaetzlich || []; if (!z.length) return "";
+  if (!r.gezogen) return `<p class="ak-ok" style="margin:6px 0 0">🎁 Heute zusätzlich im Topf: ${z.map((x) => `${esc(x.gadget)} (vom ${x.tag}.12., noch nicht vergeben)`).join(", ")} – wer mitmacht, kann auch das gewinnen.</p>`;
+  return z.map((x) => x.gewinnerVorname ? `<p class="ak-ok" style="margin:6px 0 0">🎉 Nachverlost – ${esc(x.gadget)} (vom ${x.tag}.12.): ${esc(x.gewinnerVorname)}${x.ichGewonnen ? " – das bist du! Glückwunsch!" : ""}</p>` : "").join("");
+}
 function akGadgetStandHtml(r, n) {
   const dabei = `${r.teilnehmer === 1 ? "1 Person macht" : (r.teilnehmer || 0) + " machen"} mit`;
-  if (r.gezogen) return r.gewinnerVorname ? `<p class="ak-ok">🎉 Gewonnen hat: ${esc(r.gewinnerVorname)}${r.ichGewonnen ? " – das bist du! Glückwunsch!" : ""}</p><p class="hinweis" style="margin:4px 0 0">${r.teilnehmer === 1 ? "1 Person hat" : r.teilnehmer + " haben"} mitgemacht.</p>`
-    : '<p class="hinweis">Die Verlosung ist vorbei – das Gadget wurde nicht vergeben (niemand hat mitgemacht).</p>';
+  if (r.gezogen) return (r.gewinnerVorname ? `<p class="ak-ok">🎉 Gewonnen hat: ${esc(r.gewinnerVorname)}${r.ichGewonnen ? " – das bist du! Glückwunsch!" : ""}</p><p class="hinweis" style="margin:4px 0 0">${r.nachTag ? `Nachverlost am ${r.nachTag}. Dezember.` : `${r.teilnehmer === 1 ? "1 Person hat" : r.teilnehmer + " haben"} mitgemacht.`}</p>`
+    : `<p class="hinweis">Die Verlosung ist vorbei – das Gadget wurde nicht vergeben (niemand hat mitgemacht).${r.naechster ? ` Es bleibt im Topf und wird am <b>${r.naechster}. Dezember</b> noch einmal mit verlost.` : " Es bleibt übrig – Hansi entscheidet, was damit passiert."}</p>`) + akGadgetExtraHtml(r);
   if (r.phase === "vorher") return '<p class="hinweis">🎲 Am Tag kannst du hier mitmachen.</p>';
   if (r.phase !== "offen") return '<p class="hinweis">Die Verlosung ist vorbei.</p>';
-  if (r.ichDabei) return `<p class="ak-ok">✅ Du bist dabei! Ausgelost wird heute um 22 Uhr.</p><p class="hinweis" style="margin:4px 0 0">${dabei}.</p>`;
+  if (r.ichDabei) return `<p class="ak-ok">✅ Du bist dabei! Ausgelost wird heute um 22 Uhr.</p><p class="hinweis" style="margin:4px 0 0">${dabei}.</p>` + akGadgetExtraHtml(r);
   if (r.schonGewonnen) return '<p class="ak-ok">Du hast schon gewonnen 🎉 – jetzt sind die anderen dran.</p>';
-  return `<button type="button" class="knopf haupt" style="width:100%;margin-top:6px" onclick="akGadgetMitmachen(${n}, this)">🎲 Ich mache mit</button><p class="hinweis" style="margin:4px 0 0">Mitmachen bis heute 22 Uhr · ${dabei}.</p>`;
+  return `<button type="button" class="knopf haupt" style="width:100%;margin-top:6px" onclick="akGadgetMitmachen(${n}, this)">🎲 Ich mache mit</button><p class="hinweis" style="margin:4px 0 0">Mitmachen bis heute 22 Uhr · ${dabei}.</p>` + akGadgetExtraHtml(r);
 }
 async function akGadgetLaden(n) {
   if (!akHeute()) return; // Vorschau (Admin vor Dezember): nur der Hinweis
@@ -14109,9 +14115,11 @@ function akTuer(n) {
   if (h) { const l = new Set(akOffen()); l.add(n); try { localStorage.setItem(akKey(), JSON.stringify([...l].sort((a, b) => a - b))); } catch {} }
   document.querySelector(`.ak-tuer[data-n="${n}"]`)?.classList.add("auf");
   const T = AK_TUERCHEN[n - 1];
+  $("akInhalt").dataset.n = n; // KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG: späte Antwort landet nie im inzwischen geöffneten anderen Türchen
   $("akInhalt").innerHTML = T.art === "riegel" ? akRiegelKarte(T, n) : T.art === "einladung" ? akEinladungKarte() : T.art === "spruch" || T.art === "geschichte" ? akTextKarte(T, n) : akAnleitung(T, n);
   if (T.art === "einladung") akAntwortLaden();
   if (T.art === "riegel" && !AK_PREISE[T.preis].folgt) akPreiseLaden(n);
+  else if (h) akPreiseLaden(n); // KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG (Hansi 08.12.2026 „absichern“): die Dankeschön-Karte steckt in dem Türchen, dessen Tag in kc_club_konfig steht – auch an Basteln-/Spruch-/Geschichte-Tagen
   if (AK_GADGETS[n]) { $("akInhalt").insertAdjacentHTML("beforeend", akGadgetBlock(n)); akGadgetLaden(n); }
   akZweiHinweis(); // KC-CLUB-ADVENT-ZWEI // KC-CLUB-ADVENT-GADGETS: zusätzlich, nicht statt
   $("akInhalt").scrollIntoView({ block: "nearest", behavior: "smooth" });
