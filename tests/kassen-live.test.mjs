@@ -180,7 +180,13 @@ console.log("kassen-live: ok");
   // Heute nicht im Einsatz: grau statt rot, solange sie sich nicht meldet; Knopf-Daten in der Zeile
   const zr = klAmpel(d({ ruhend: ["KASSE-03"] }), {});
   assert.equal(st(zr, "Kasse 3"), "info", "markiert und still → grau");
-  assert.deepEqual(zr.find((r) => r[0] === "Kasse 3").slice(3), ["KASSE-03", true], "Zeile trägt Kasse und Markierung (Knopf „Doch im Einsatz“)");
+  assert.deepEqual(zr.find((r) => r[0] === "Kasse 3").slice(3), ["KASSE-03", true, false], "Zeile trägt Kasse und Markierung (Knopf „Doch im Einsatz“)");
+  // 4.32.0 KC-CLUB-KASSEN-RUHEND-KNOPF (Fund Hansi 08.12.2026 „Kasse 2 ist aber im Einsatz“): Knopf nur für stille Kassen, nie für eine, die sich gerade meldet
+  assert.equal(klAmpel(d(), {}).find((r) => r[0] === "Kasse 3")[5], true, "still und rot → Knopf „heute nicht im Einsatz“ angeboten");
+  const gelbFrisch = klAmpel(d(), neu).find((r) => r[0] === "Kasse 1");
+  assert.ok(gelbFrisch[1] === "warn" && gelbFrisch[5] === false, "gelb nur wegen frischem Abbruch, meldet sich aber → kein Knopf");
+  assert.equal(klAmpel({ ...d(), kassen: [{ kasse: "KASSE-01", gekoppelt: true }, { kasse: "KASSE-03", gekoppelt: false }] }, {}).find((r) => r[0] === "Kasse 3")[5], false, "nicht gekoppelt → kein Knopf (Markierung wirkt dort nicht)");
+  assert.ok(/ruhenMoeglich && \(st === "warn" \|\| st === "fehlt"\)/.test(teil) && /Als „heute nicht im Einsatz“ markieren/.test(teil), "App: Knopf nur mit ruhenMoeglich, Text sagt, dass es ein Knopf ist");
   assert.equal(st(klAmpel(d({ ruhend: ["KASSE-03"], aktiv: { "KASSE-03": frisch } }), {}), "Kasse 3"), "ok", "markiert, meldet sich aber → normal überwacht");
   assert.equal(st(klAmpel(d(), {}), "Kasse 3"), "fehlt", "ohne Markierung bleibt sie rot");
   // Server: Markierung nur mit Freigabe, nur für heute, protokolliert; kassen_live liefert sie mit
