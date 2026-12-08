@@ -1,3 +1,14 @@
+## 4.34.0 – 2026-12-08 – 🧾 Kassen live: lesbar in der dunklen Ansicht, nichts mehr seitlich abgeschnitten (KC-CLUB-KASSEN-KONTRAST) · nur App · keine DB-Migration
+
+Fund Hansi 08.12.2026 (Bildschirmfoto, dunkle Ansicht): „Kontrast hier berichtigen. Denn man kann nicht lesen.“
+- **Entnahmen/Trinkgeld:** Die Farbe `--textBlau` gab es nirgends – es galt immer das dunkle Ersatzblau `#1e3a8a`, in der dunklen Ansicht dunkelblau auf dunkel.
+  Jetzt `--blau` (hell `#1f5f99`, dunkel `#8cbbe8`).
+- **Seitlich abgeschnitten:** Bei großer Schrift zwang die Chip-Leiste („Verkauf / Pfand / Personal …“) den ganzen Inhalt auf ihre Breite (Blatt ist ein Grid,
+  `min-width:auto`) – Kacheln und Buchungen ragten links/rechts aus dem Bildschirm. Jetzt `#klInhalt{min-width:0}` wie beim Finanzblatt; nur die Chip-Leiste scrollt in sich.
+- Aufgeräumt: versehentlich mit 4.32.0 eingecheckte Testseite `seite.html` (nur Testdaten) entfernt.
+
+**Tests:** `tests/kassen-live.test.mjs` (keine undefinierte Farbe, Inhalt schrumpft). Ansicht dunkel mit 150 % Schrift im abgeschirmten Browser nachgestellt. Rückweg: App 4.33.0.
+
 ## 4.33.0 – 2026-12-08 – 🧾 Kassen live: „heute nicht im Einsatz“ endet, sobald sich die Kasse meldet (KC-CLUB-KASSEN-RUHEND-ENDET) · App + Server · keine DB-Migration
 
 Fund Hansi 08.12.2026 (Bildschirmfoto 16:23): „Kasse 1 ist im Einsatz“ – Kasse 1 grün, 38 Verkäufe, trotzdem Knopf „↩️ Doch im Einsatz“. Sie war am Morgen als
