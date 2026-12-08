@@ -1,3 +1,22 @@
+## 4.31.0 – 2026-12-08 – 🎄 Adventskalender: Dankeschön an jedem Tag sicher sichtbar (KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG) + nicht vergebene Gadgets bleiben im Topf (KC-CLUB-ADVENT-GADGET-NACHLOS) · App + Server · keine DB-Migration
+
+Hansi 08.12.2026: „ja, absichern“ und „wenn Belohnungen verlost wurden und keiner hat sie bis jetzt bekommen, weil keiner mitgemacht hat, sollen die weiter zur Verfügung stehen“.
+- **Dankeschön-Karte (🏆 Belohnung) an jedem Tag:** Bisher wurde sie nur in Süßigkeiten-Türchen mit Foto geladen. Stand in `kc_club_konfig` „advent_belohnung“ ein
+  Basteln-/Spruch-/Geschichte-Tag oder 16/18/22, hätte niemand seine Belohnung gesehen. Jetzt lädt jedes Türchen im Dezember die eigene Belohnung (eine Abfrage je Tag, wie bisher).
+  Dazu: eine späte Server-Antwort landet nie mehr im inzwischen geöffneten anderen Türchen (`akInhalt.dataset.n`). Aktuell eingetragen: Tag 6 (lief schon richtig).
+- **Gadget-Verlosung – Übriges wandert weiter:** Wird ein Gadget nicht vergeben (niemand hat mitgemacht bzw. nur schon Gewonnene), kommt es beim **nächsten Verlosungstag**
+  (3. → 10. → 13. → 17.) **zusätzlich in den Topf** und wird direkt nach dem Gadget des Tages unter dessen Teilnehmenden verlost – weiter „niemand gewinnt zweimal“.
+  Bleibt es wieder übrig, wandert es weiter. Nach dem 17.12. steht es in Hansis Liste als „noch übrig“.
+  - Türchen des Verlosungstags: „🎁 Heute zusätzlich im Topf: … (vom 3.12., noch nicht vergeben)“, nach dem Zug „🎉 Nachverlost – …: Name“.
+  - Türchen des alten Tags: „nicht vergeben – es bleibt im Topf und wird am 10. Dezember noch einmal mit verlost“, später „Gewonnen hat … · Nachverlost am 10. Dezember“.
+  - Gewinner bekommt die gewohnte Glückwunsch-Nachricht von Hansi mit dem richtigen Gadget. Hansis Liste „Wer bekommt was“ zeigt „noch übrig – wird am …12. mit verlost“ bzw. „(nachverlost am …12.)“.
+  - Technik: Zeile in `kc_club_advent_gadget_gewinn` behält ihren Tag, `person_id` wird nur nachgetragen, solange sie leer ist (`.is("person_id", null)`);
+    welcher Tag nachverlost hat, steht in `kc_club_konfig` „advent_gadget_nachlos“. Läuft nur in dem Abruf, der den Tag gezogen hat (einmal je Tag).
+  - Stand 08.12.: Das Ladekabel vom 3.12. ist vergeben (4 Teilnehmende) – derzeit liegt nichts im Topf.
+
+**Tests:** neu `tests/advent-gadget-nachlos.test.mjs` (nächster Verlosungstag, Topf, nur solange frei, ein Gewinn je Person, Texte, Belohnung an jedem Tag). Alle Tests grün.
+Rückweg: App + Server 4.30.0 (Schlüssel „advent_gadget_nachlos“ kann bleiben, er wird dann nicht mehr gelesen).
+
 ## 4.30.0 – 2026-12-07 – 💶 Kassen live: Entnahmen und Trinkgeld je Kasse schon vor dem Tagesabschluss (KC-CLUB-KASSEN-BARGELD) · App + Server · keine DB-Migration
 
 Wunsch Hansi 07.12.2026: „Kannst du die Werte wie Entnahme, Trinkgeld etc. auch mit anzeigen, dann brauche ich nicht auf den Tagesabschluss warten.“

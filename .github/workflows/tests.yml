@@ -23,6 +23,7 @@ jobs:
       - run: node tests/aufbau-check.test.mjs
       - run: node tests/kontoauszug.test.mjs  # 4.12.0 KICC-F-115 KC-CLUB-KONTOAUSZUG
       - run: node tests/kassen-live.test.mjs  # 4.8.0 KC-CLUB-KASSEN-LIVE
+      - run: node tests/advent-gadget-nachlos.test.mjs  # 4.31.0 KC-CLUB-ADVENT-GADGET-NACHLOS, KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG
       - run: node tests/anfahrt-echt.test.mjs  # 4.20.0 KC-CLUB-ANFAHRT-ECHT
       - run: node tests/fahrt-wechsel.test.mjs
       - run: node tests/nt-aus.test.mjs

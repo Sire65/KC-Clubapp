@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.30.0";
+const SERVER_VERSION = "4.31.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -618,6 +618,18 @@ const adventGadgetWahl = (teilnehmer: string[], gewonnen: Set<string>, zufall: (
   const k = [...new Set(teilnehmer)].filter((x) => !gewonnen.has(x)).sort();
   return k.length ? k[zufall(k.length)] : null;
 };
+// KC-CLUB-ADVENT-GADGET-NACHLOS (Wunsch Hansi 08.12.2026: „wenn Belohnungen verlost wurden und keiner hat sie bekommen, weil keiner mitgemacht hat,
+// sollen die weiter zur Verfügung stehen“): ein nicht vergebenes Gadget (person_id null) kommt beim NÄCHSTEN Verlosungstag zusätzlich in den Topf –
+// gezogen direkt nach dem Gadget des Tages, unter dessen Teilnehmern, die dieses Jahr noch nichts gewonnen haben. Bleibt es wieder übrig, wandert es weiter.
+// Die Zeile behält ihren Tag (Foto, Name, Liste) – person_id wird nachgetragen; welcher Tag es nachverlost hat, steht in kc_club_konfig „advent_gadget_nachlos“
+// ({ jahr: { alterTag: neuerTag } }) – keine DB-Migration. Nach dem letzten Verlosungstag bleibt es „noch übrig“ in Hansis Liste.
+const adventGadgetNaechster = (tag: number): number | null => Object.keys(ADVENT_GADGETS).map(Number).sort((x, y) => x - y).find((t) => t > tag) ?? null;
+const adventGadgetTopf = (zeilen: { tag: number; person_id: string | null }[], tag: number): number[] =>
+  zeilen.filter((x) => x.tag < tag && !x.person_id && ADVENT_GADGETS[x.tag]).map((x) => x.tag).sort((x, y) => x - y);
+async function adventGadgetNachlos(jahr: number): Promise<Record<string, number>> {
+  const { data } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "advent_gadget_nachlos").maybeSingle();
+  const w: any = data?.wert; return w && typeof w === "object" && w[jahr] && typeof w[jahr] === "object" ? w[jahr] : {};
+}
 const zufallIndex = (n: number) => { const grenze = Math.floor(0x100000000 / n) * n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= grenze); return a[0] % n; };
 const adventGadgetText = (tag: number) => `🎉 Glückwunsch! Du hast im Adventskalender ${ADVENT_GADGET_AKK[tag]} ${ADVENT_GADGETS[tag]} gewonnen. Ausgegeben wird beim Weihnachtsessen im Januar.`;
 async function adventGadgetGlueckwunsch(pid: string, tag: number) { // Startnachricht von Hansi (wie startnachricht_senden, ohne Push)
@@ -627,6 +639,38 @@ async function adventGadgetGlueckwunsch(pid: string, tag: number) { // Startnach
   const liste = [eintrag, ...snListe(z?.wert).filter((x: any) => !x.gelesen_am || Date.parse(x.gelesen_am) > alt)].slice(0, SN_MAX_JE_PERSON);
   const { error } = await db.from("kc_club_person_einstellung").upsert({ person_id: pid, schluessel: SN_SCHLUESSEL, geaendert_am: am, wert: { liste } }, { onConflict: "person_id,schluessel" });
   if (error) console.error("adventGadgetGlueckwunsch", error.message);
+}
+// KC-CLUB-ADVENT-GADGET-NACHLOS: läuft nur in dem Abruf, dessen insert für „tag“ geklappt hat (einmal je Tag). Update nur, solange person_id null ist;
+// unique (jahr, person_id) – wer gerade woanders gewonnen hat, wird übersprungen.
+async function adventGadgetsNachziehen(jahr: number, tag: number, alle: string[], gewonnen: Set<string>, da: any[], lesen: () => Promise<any[]>): Promise<any[]> {
+  const topf = adventGadgetTopf(da, tag);
+  if (!topf.length) return da;
+  const nachlos: Record<string, number> = {};
+  for (const alt of topf) {
+    for (let versuch = 0; versuch < 3; versuch++) {
+      const wahl = adventGadgetWahl(alle, gewonnen, zufallIndex);
+      if (!wahl) break;
+      const { data: up, error } = await db.from("kc_club_advent_gadget_gewinn").update({ person_id: wahl, gezogen_am: jetzt() }).eq("jahr", jahr).eq("tag", alt).is("person_id", null).select("tag");
+      if (!error) {
+        if (up?.length) {
+          gewonnen.add(wahl); nachlos[alt] = tag;
+          await adventGadgetGlueckwunsch(wahl, alt).catch((e) => console.error("adventGadgetGlueckwunsch", String(e)));
+          await protokoll(null, "advent_gadget_nachgezogen", { jahr, tag: alt, beiTag: tag, teilnehmer: alle.length });
+        }
+        break;
+      }
+      if (error.code !== "23505") { console.error("adventGadgetsNachziehen", error.message); break; }
+      (await lesen()).forEach((x: any) => { if (x.person_id) gewonnen.add(String(x.person_id)); });
+    }
+  }
+  if (Object.keys(nachlos).length) {
+    const { data } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "advent_gadget_nachlos").maybeSingle();
+    const w: any = data?.wert && typeof data.wert === "object" ? data.wert : {};
+    w[jahr] = { ...(w[jahr] && typeof w[jahr] === "object" ? w[jahr] : {}), ...nachlos };
+    const { error } = await db.from("kc_club_konfig").upsert({ schluessel: "advent_gadget_nachlos", wert: w, geaendert_von: "system", geaendert_am: jetzt() }, { onConflict: "schluessel" });
+    if (error) console.error("adventGadgetNachlos merken", error.message);
+  }
+  return await lesen();
 }
 // Zieht alle fälligen Gadget-Tage bis bisTag in der Reihenfolge der Tage (frühere Gewinner sind so sicher ausgeschlossen). Idempotent:
 // unique (jahr, tag) – ein zweiter Abruf bekommt einen Konflikt und liest nur neu; unique (jahr, person_id) – niemand gewinnt zweimal.
@@ -649,6 +693,8 @@ async function adventGadgetsZiehen(jahr: number, bisTag: number) {
       if (!error) {
         if (wahl) { gewonnen.add(wahl); await adventGadgetGlueckwunsch(wahl, tag).catch((e) => console.error("adventGadgetGlueckwunsch", String(e))); }
         await protokoll(null, "advent_gadget_gezogen", { jahr, tag, teilnehmer: alle.length, vergeben: !!wahl });
+        da = [...da.filter((x: any) => x.tag !== tag), { tag, person_id: wahl }];
+        da = await adventGadgetsNachziehen(jahr, tag, alle, gewonnen, da, lesen); // KC-CLUB-ADVENT-GADGET-NACHLOS
         break;
       }
       if (error.code !== "23505") throw new Fehler("Die Verlosung ist gerade nicht erreichbar.", 503);
@@ -15159,7 +15205,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (j === jahr) await adventGadgetsZiehen(j, 24);
           const { data: gw } = await db.from("kc_club_advent_gadget_gewinn").select("tag,gadget,person_id,teilnehmer,gezogen_am").eq("jahr", j).order("tag");
           const gl = await personen([...new Set((gw ?? []).filter((x: any) => x.person_id).map((x: any) => x.person_id))]);
-          const gadgets = (gw ?? []).map((x: any) => ({ tag: x.tag, gadget: x.gadget, teilnehmer: x.teilnehmer, am: x.gezogen_am, name: x.person_id ? gl.get(x.person_id)?.display_name || vorname(gl.get(x.person_id)) || "Mitglied" : null }));
+          const nl = await adventGadgetNachlos(j); // KC-CLUB-ADVENT-GADGET-NACHLOS
+          const gadgets = (gw ?? []).map((x: any) => ({ tag: x.tag, gadget: x.gadget, teilnehmer: x.teilnehmer, am: x.gezogen_am, name: x.person_id ? gl.get(x.person_id)?.display_name || vorname(gl.get(x.person_id)) || "Mitglied" : null,
+            ...(nl[x.tag] ? { nachTag: nl[x.tag] } : {}), ...(!x.person_id ? { naechster: adventGadgetNaechster(x.tag) } : {}) }));
           const ueb = await adventUebergeben(j); // KC-CLUB-ADVENT-MITNEHMEN: schon am Weihnachtsmarkt übergeben
           const ADVENT_BELOHNUNG = await adventBelohnung(), bl = await personen(Object.keys(ADVENT_BELOHNUNG.liste)); // KC-CLUB-ADVENT-BELOHNUNG
           const belohnungen = Object.entries(ADVENT_BELOHNUNG.liste).map(([pid, produkt]) => ({ produkt, name: bl.get(pid)?.display_name || vorname(bl.get(pid)) || "Mitglied", ...(ueb[`${pid}|0`] ? { uebergeben: ueb[`${pid}|0`] } : {}) }));
@@ -15250,10 +15298,17 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             ichDabei = true; anzahl++;
           }
         }
-        let gewinnerVorname: string | null = null;
-        if (zeile?.person_id) { const l = await personen([zeile.person_id]); gewinnerVorname = vorname(l.get(zeile.person_id)) || l.get(zeile.person_id)?.display_name || "Mitglied"; }
+        // KC-CLUB-ADVENT-GADGET-NACHLOS: was heute zusätzlich im Topf liegt bzw. hier nachverlost wurde, und ob dieses Gadget später nachverlost wurde
+        const nl = await adventGadgetNachlos(jahr);
+        const extra = zeile ? Object.entries(nl).filter(([, bei]) => Number(bei) === tag).map(([alt]) => Number(alt)).sort((x, y) => x - y) : adventGadgetTopf(gw ?? [], tag);
+        const extraZeilen = extra.map((t) => (gw ?? []).find((x: any) => x.tag === t)).filter(Boolean);
+        const vn = await personen([...new Set([zeile?.person_id, ...extraZeilen.map((x: any) => x.person_id)].filter(Boolean))]);
+        const vName = (pid: string) => vorname(vn.get(pid)) || vn.get(pid)?.display_name || "Mitglied";
+        const gewinnerVorname: string | null = zeile?.person_id ? vName(zeile.person_id) : null;
+        const zusaetzlich = extraZeilen.map((x: any) => ({ tag: x.tag, gadget: ADVENT_GADGETS[x.tag], ...(zeile ? { gewinnerVorname: x.person_id ? vName(x.person_id) : null, ichGewonnen: x.person_id === ich.person_id } : {}) }));
         return json({ ok: true, tag, gadget, phase, offenBis: `${jahr}-12-${String(tag).padStart(2, "0")}T${ADVENT_GADGET_SCHLUSS}:00:00+01:00`, ichDabei, teilnehmer: zeile ? zeile.teilnehmer : anzahl,
-          schonGewonnen, gezogen: !!zeile, gewinnerVorname, ichGewonnen: !!zeile && zeile.person_id === ich.person_id });
+          schonGewonnen, gezogen: !!zeile, gewinnerVorname, ichGewonnen: !!zeile && zeile.person_id === ich.person_id,
+          zusaetzlich, ...(nl[tag] ? { nachTag: Number(nl[tag]) } : {}), ...(zeile && !zeile.person_id ? { naechster: adventGadgetNaechster(tag) } : {}) });
       }
       case "rezept_bewerten": { // 2.730.0 KC-CLUB-REZEPT-WEIHNACHT: Sterne 1–5 (oder keine) und „nachgebacken“ – eine Zeile je Mitglied und Rezept
         await nurWennFrei("rezepte", ich, "Das Rezeptbuch");
