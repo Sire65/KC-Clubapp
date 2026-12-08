@@ -186,7 +186,10 @@ function klAmpel(d, summe, alterMs = 0, liste = []) {
     const teile = [ruht ? "💤 heute nicht im Einsatz" : "", standby ? `🌙 Bildschirm aus seit ${klUhr(standby).slice(0, 5)} (Standby)` : "",
       kv ? (kv.gekoppelt ? "gekoppelt" : "nicht gekoppelt") : "", s.aktiv?.[k] ? `Lebenszeichen ${klUhr(s.aktiv[k])}` : "kein Lebenszeichen", akku?.t || "",
       su?.weg ? `${su.weg}× Verbindung weg heute${su.wegZuletzt ? `, zuletzt ${klUhr(su.wegZuletzt).slice(0, 5)}` : ""}` : ""].filter(Boolean);
-    z.push([klKasseName(k), klSchlechter(st, akku?.st), teile.join(" · "), k, ruht || (d.ruhend || []).includes(k)]);
+    // 4.32.0 KC-CLUB-KASSEN-RUHEND-KNOPF (Fund Hansi 08.12.2026 „Kasse 2 ist aber im Einsatz“): Knopf „heute nicht im Einsatz“ nur, wenn die Markierung
+    // überhaupt wirkt – gekoppelt und seit über 2 Min. still. Eine Kasse, die sich gerade meldet (nur gelb wegen Abbruch/Akku), bekommt ihn nicht.
+    const markiert = ruht || (d.ruhend || []).includes(k), ruhenMoeglich = !markiert && !getrennt && a > 2;
+    z.push([klKasseName(k), klSchlechter(st, akku?.st), teile.join(" · "), k, markiert, ruhenMoeglich]);
   }
   if (!namen.length) z.push(["Kassen", "fehlt", "keine Kasse gemeldet"]);
   return veraltet ? z.map(([t, st, u, ...r]) => [t, st === "ok" ? "warn" : st, u + " · ⚠️ Anzeige veraltet", ...r]) : z;
@@ -282,9 +285,9 @@ function klHtml() {
   const aktiv = KL.arten.size || KL.bediener || KL.zahlweg, ls = klListenSumme(gefiltert);
   return `<p class="hinweis" style="margin:0 0 8px">${schlecht ? `❌ <b>${schlecht} Problem${schlecht === 1 ? "" : "e"}</b> – bitte ansehen.` : gelb ? `⚠️ <b>Läuft – ${gelb}× aufpassen.</b>` : "✅ <b>Alles läuft.</b>"}${grau ? ` <small>ℹ️ ${grau}× grau (Standby oder heute nicht im Einsatz)</small>` : ""}
       <br><small>${KL.fehler ? `⚠️ Letzter Abruf fehlgeschlagen (${esc(KL.fehler)}) – ` : ""}Stand ${esc(klUhr(new Date(KL.geholt).toISOString()))} · ${d.stand?.name ? esc(d.stand.name) + " · " : ""}neu alle 20 Sekunden</small></p>
-    <div class="kl-ampel">${ampel.map(([t, st, u, k, ruht]) => `<div class="kl-a kl-${st}"><span aria-hidden="true">${{ ok: "✅", warn: "⚠️", fehlt: "❌", info: "ℹ️" }[st]}</span><span><b>${esc(t)}</b><small>${esc(u)}</small>${!k ? ""
+    <div class="kl-ampel">${ampel.map(([t, st, u, k, ruht, ruhenMoeglich]) => `<div class="kl-a kl-${st}"><span aria-hidden="true">${{ ok: "✅", warn: "⚠️", fehlt: "❌", info: "ℹ️" }[st]}</span><span><b>${esc(t)}</b><small>${esc(u)}</small>${!k ? ""
       : ruht ? `<button type="button" class="knopf klein" data-klruhend="${esc(k)}" data-an="0">↩️ Doch im Einsatz</button>`
-      : st === "warn" || st === "fehlt" ? `<button type="button" class="knopf klein" data-klruhend="${esc(k)}" data-an="1">💤 Heute nicht im Einsatz</button>` : ""}</span></div>`).join("")}</div>
+      : ruhenMoeglich && (st === "warn" || st === "fehlt") ? `<button type="button" class="knopf klein" data-klruhend="${esc(k)}" data-an="1">💤 Als „heute nicht im Einsatz“ markieren</button>` : ""}</span></div>`).join("")}</div>
     ${klFilterHtml(KL.tag)}
     <h4 class="kl-h">💶 ${esc(klZeitraumText(zr, KL.tag))}${KL.kasse ? ` · ${esc(klKasseName(KL.kasse))}` : ""}</h4>
     ${d.summe_voll === false ? '<p class="hinweis" style="margin:0 0 4px"><small>⚠️ <b>Summen unvollständig</b> – zu viele Buchungen in diesem Zeitraum. Bitte einen kürzeren Zeitraum wählen.</small></p>' : ""}
@@ -301,7 +304,7 @@ function klHtml() {
     ${d.liste_voll === false || liste.length > 150 ? '<p class="hinweis"><small>Die Liste zeigt die neuesten Meldungen des Zeitraums – die Beträge oben zählen alle Buchungen.</small></p>' : ""}
     ${auff.length && !KL.arten.has("auff") ? `<p class="hinweis"><small>⚠️ ${auff.length} auffällige Meldung${auff.length === 1 ? "" : "en"} ${nurHeute ? "heute" : "im Zeitraum"} – Filter „Auffällig“.</small></p>` : ""}
     <p class="hinweis"><small>🌙 Standby = Bildschirm des Tablets ist aus, die Verbindung ist nicht weg. Gelb wegen „Verbindung weg“ nur, wenn der letzte Abbruch höchstens ${KL_WEG_FRISCH_MIN} Min. her ist.
-      Steht eine Kasse heute gar nicht am Stand: „💤 Heute nicht im Einsatz“ – gilt nur für heute und hört auf, sobald sie sich meldet.</small></p>
+      Steht eine Kasse heute gar nicht am Stand und meldet sich nicht: Knopf „💤 Als ‚heute nicht im Einsatz‘ markieren“ – gilt nur für heute und hört auf, sobald sie sich meldet.</small></p>
     <p class="hinweis"><small>Eingreifen: Kasse rot → am Stand anrufen (Tablet an? WLAN? Kassen-Symbol grün?). Mini-PC rot → Router und Mini-PC prüfen lassen
       („ALLES BEREIT“ im schwarzen Fenster). Am Stand wird auch ohne Internet normal weiter kassiert – die Buchungen kommen nach.</small></p>
     ${ICH?.admin || ICH?.vorstand ? '<div class="knoepfe"><button class="knopf" onclick="acStart()">🧰 Stand-Check ›</button></div>' : ""}
@@ -319,7 +322,7 @@ function klHtml() {
       #klBlatt .kl-summen{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
       #klBlatt .kl-summen>div{display:flex;flex-direction:column;padding:8px;border-radius:10px;background:var(--karte2,#efe5d6)}#klBlatt .kl-summen span{font-size:1.15rem;font-weight:700}
       #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-abschl{font-weight:700}#klBlatt .kl-bargeld{font-weight:700;color:var(--textBlau,#1e3a8a)}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
-      #klBlatt .kl-a .knopf{align-self:flex-start;margin-top:4px}#klBlatt .kl-info{outline:1px solid var(--rand,#bfb3a3)}#klBlatt .kl-recht input{width:22px;height:22px;flex:none}#klBlatt .kl-recht span{display:flex;flex-direction:column}</style>`;
+      #klBlatt .kl-a .knopf{align-self:flex-start;margin-top:6px;width:auto;min-height:40px;padding:6px 12px;flex-direction:row;font-size:.9rem;font-weight:600;background:var(--karte,#fff);color:var(--text,#2b1a1c);border:1.5px solid var(--rand,#bfb3a3);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.12)}#klBlatt .kl-a small{overflow-wrap:anywhere}#klBlatt .kl-info{outline:1px solid var(--rand,#bfb3a3)}#klBlatt .kl-recht input{width:22px;height:22px;flex:none}#klBlatt .kl-recht span{display:flex;flex-direction:column}</style>`;
 }
 function klRechteHtml() {
   const r = KL.rechte;

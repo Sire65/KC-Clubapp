@@ -1,3 +1,15 @@
+## 4.32.0 – 2026-12-08 – 🧾 Kassen live: Knopf „heute nicht im Einsatz“ nur bei stillen Kassen und klar als Knopf erkennbar (KC-CLUB-KASSEN-RUHEND-KNOPF) · nur App · keine DB-Migration
+
+Fund Hansi 08.12.2026 (Weihnachtsmarkt, Bildschirmfoto): „Kasse 2 ist aber im Einsatz – warum stimmt das nicht?“ Kasse 2 meldete sich (Lebenszeichen 15:36:52, 8 Verkäufe),
+unter ihr stand groß „💤 Heute nicht im Einsatz“. Das war **keine Statusanzeige, sondern der Knopf** zum Markieren – er sah aus wie ein Text und wurde jeder gelben Kasse
+angeboten, auch einer, die nur wegen eines frischen „Verbindung weg“ gelb war.
+- **Knopf nur, wenn er wirkt:** angeboten nur für gekoppelte Kassen, die seit über 2 Min. kein Lebenszeichen haben (genau dann greift die Markierung). Eine Kasse, die sich
+  gerade meldet, bekommt ihn nicht mehr; ihr Gelb (z. B. Abbruch vor wenigen Minuten) bleibt wie bisher sichtbar.
+- **Sieht aus wie ein Knopf:** weiße Fläche, Rahmen, normale Größe, Text „💤 Als „heute nicht im Einsatz“ markieren“. Lange Zeilen unter der Kasse brechen um.
+- Markierung, Server (`kassen_live_ruhend`) und „↩️ Doch im Einsatz“ unverändert.
+
+**Tests:** `tests/kassen-live.test.mjs` – still und rot → Knopf; gelb wegen frischem Abbruch, meldet sich → kein Knopf; nicht gekoppelt → kein Knopf. Rückweg: App 4.31.0.
+
 ## 4.31.0 – 2026-12-08 – 🎄 Adventskalender: Dankeschön an jedem Tag sicher sichtbar (KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG) + nicht vergebene Gadgets bleiben im Topf (KC-CLUB-ADVENT-GADGET-NACHLOS) · App + Server · keine DB-Migration
 
 Hansi 08.12.2026: „ja, absichern“ und „wenn Belohnungen verlost wurden und keiner hat sie bis jetzt bekommen, weil keiner mitgemacht hat, sollen die weiter zur Verfügung stehen“.
