@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.31.0";
+const SERVER_VERSION = "4.33.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7532,6 +7532,10 @@ async function klRuhend(): Promise<{ tag: string; kassen: { kasse: string; von: 
   const kassen = w?.tag === tag && Array.isArray(w.kassen) ? w.kassen.filter((x: any) => x && typeof x.kasse === "string").slice(0, 20) : [];
   return { tag, kassen };
 }
+// 4.33.0 KC-CLUB-KASSEN-RUHEND-ENDET (Fund Hansi 08.12.2026 „Kasse 1 ist im Einsatz“ – grün, 38 Verkäufe, trotzdem Knopf „Doch im Einsatz“): die App braucht den
+// Zeitpunkt der Markierung, damit sie – wie versprochen – endet, sobald sich die Kasse danach meldet. Nur gültige Zeiten weitergeben.
+const klRuhendSeit = (kassen: { kasse: string; um?: string }[]) =>
+  Object.fromEntries(kassen.filter((x) => typeof x.um === "string" && !Number.isNaN(Date.parse(x.um))).map((x) => [x.kasse, x.um]));
 // 4.10.0 KC-CLUB-KASSEN-AKKU (Anlass 04.12.: Kasse 1 ging um 17:43 aus, vermutlich Akku leer): Akkustand je Kasse aus dem Spiegel /kassen-verbindungen
 // (Lebenszeichen der Kasse → Mini-PC). Nur geprüft weitergeben; alles andere ist „unbekannt“ (Regel 11). zeit = Uhr des Mini-PCs beim letzten Lebenszeichen.
 const KL_AKKU_GRUENDE = new Set(["nicht_unterstuetzt", "keine_sichere_seite", "nicht_verfuegbar", "noch_nicht_gemessen", "wert_ungueltig", "kasse_meldet_nicht", "keine_meldung"]);
@@ -24033,9 +24037,10 @@ Köcheclub-App`,
           .order("zuletzt_gemeldet", { ascending: false, nullsFirst: false }).limit(1);
         if (e0) throw new Fehler("Kassen gerade nicht abrufbar.", 503);
         const stand = st?.[0] ?? null, info: any = stand?.info || {}, nach = Number(p.nach);
-        const ruhend = (await klRuhend().catch(() => ({ kassen: [] as { kasse: string }[] }))).kassen.map((x) => x.kasse); // 4.13.0 KC-CLUB-KASSEN-RUHEND (gemerkte Club-Einstellung, keine Extra-Abfrage je Abruf)
+        const rh = (await klRuhend().catch(() => ({ kassen: [] as { kasse: string; um?: string }[] }))).kassen; // 4.13.0 KC-CLUB-KASSEN-RUHEND (gemerkte Club-Einstellung, keine Extra-Abfrage je Abruf)
+        const ruhend = rh.map((x) => x.kasse), ruhend_seit = klRuhendSeit(rh); // 4.33.0 KC-CLUB-KASSEN-RUHEND-ENDET: wann markiert
         const akt = info.letzteAktivitaet && typeof info.letzteAktivitaet === "object" ? info.letzteAktivitaet : {};
-        const kopf = { jetzt: jetzt(), tag: berlinTag(new Date()), ruhend,
+        const kopf = { jetzt: jetzt(), tag: berlinTag(new Date()), ruhend, ruhend_seit,
           stand: stand ? { name: txt(stand.name, 80), zuletzt: stand.zuletzt_gemeldet, version: txt(info.version, 40) || null, rueckstand: Number(info.rueckstand) || 0,
             aktiv: Object.fromEntries(Object.entries(akt).slice(0, 20).filter(([, v]) => typeof v === "string").map(([k, v]) => [txt(k, 40), v])) } : null };
         if (!stand) return json({ ...kopf, ereignisse: [], letzte: 0 });
@@ -24126,7 +24131,7 @@ Köcheclub-App`,
         const { error } = await db.from("kc_club_konfig").upsert({ schluessel: KL_RUHEND, wert: { tag: alt.tag, kassen }, geaendert_von: ich.person_id, geaendert_am: jetzt() }, { onConflict: "schluessel" });
         if (error) throw new Fehler("Konnte nicht gespeichert werden.", 500);
         await protokoll(ich.person_id, "kassen_live_ruhend", { kasse, an, tag: alt.tag });
-        return json({ ok: true, an, ruhend: kassen.map((x) => x.kasse) });
+        return json({ ok: true, an, ruhend: kassen.map((x) => x.kasse), ruhend_seit: klRuhendSeit(kassen) }); // 4.33.0: mit Zeitpunkt
       }
       case "kassen_live_rechte": {
         nurAdmin(ich);

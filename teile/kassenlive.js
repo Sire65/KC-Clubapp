@@ -167,6 +167,14 @@ function klStandby(liste, k, aktiv) {
 }
 const KL_RANG = { ok: 0, info: 0, warn: 1, fehlt: 2 };
 const klSchlechter = (a, b) => (b && KL_RANG[b] > KL_RANG[a] ? b : a);
+// 4.33.0 KC-CLUB-KASSEN-RUHEND-ENDET (Fund Hansi 08.12.2026 „Kasse 1 ist im Einsatz“): „heute nicht im Einsatz“ endet, sobald sich die Kasse nach der
+// Markierung meldet (so steht es in der Hilfe). Ohne Zeitpunkt (älterer Server) gilt die Markierung wie bisher.
+function klRuhendGilt(d, k, aktivIso) {
+  if (!(d?.ruhend || []).includes(k)) return false;
+  const seit = d?.ruhend_seit?.[k];
+  if (!seit || !aktivIso || Number.isNaN(Date.parse(seit)) || Number.isNaN(Date.parse(aktivIso))) return true;
+  return Date.parse(aktivIso) <= Date.parse(seit);
+}
 // Ampel oben: ok (grün), warn (gelb), fehlt (rot), info (grau). Daten älter als 2 Takte → alles höchstens gelb („veraltet“)
 function klAmpel(d, summe, alterMs = 0, liste = []) {
   const z = [], s = d?.stand, veraltet = alterMs > 2 * KL_TAKT_MS + 5000;
@@ -177,7 +185,7 @@ function klAmpel(d, summe, alterMs = 0, liste = []) {
   const namen = [...new Set([...(d.kassen || []).map((k) => k.kasse), ...Object.keys(s.aktiv || {})])].filter(Boolean).sort();
   for (const k of namen) {
     const kv = (d.kassen || []).find((x) => x.kasse === k), a = klMin(s.aktiv?.[k]), su = summe[k];
-    const getrennt = !!kv && !kv.gekoppelt, standby = getrennt ? null : klStandby(liste, k, s.aktiv?.[k]), ruht = !getrennt && a > 2 && (d.ruhend || []).includes(k);
+    const getrennt = !!kv && !kv.gekoppelt, standby = getrennt ? null : klStandby(liste, k, s.aktiv?.[k]), gilt = klRuhendGilt(d, k, s.aktiv?.[k]), ruht = !getrennt && a > 2 && gilt;
     const wegFrisch = !!su?.weg && klMin(su.wegZuletzt) <= KL_WEG_FRISCH_MIN;
     let st = getrennt ? "fehlt" : a <= 2 ? "ok" : a <= 10 ? "warn" : "fehlt";
     if (st === "ok" && wegFrisch) st = "warn";
@@ -188,7 +196,8 @@ function klAmpel(d, summe, alterMs = 0, liste = []) {
       su?.weg ? `${su.weg}× Verbindung weg heute${su.wegZuletzt ? `, zuletzt ${klUhr(su.wegZuletzt).slice(0, 5)}` : ""}` : ""].filter(Boolean);
     // 4.32.0 KC-CLUB-KASSEN-RUHEND-KNOPF (Fund Hansi 08.12.2026 „Kasse 2 ist aber im Einsatz“): Knopf „heute nicht im Einsatz“ nur, wenn die Markierung
     // überhaupt wirkt – gekoppelt und seit über 2 Min. still. Eine Kasse, die sich gerade meldet (nur gelb wegen Abbruch/Akku), bekommt ihn nicht.
-    const markiert = ruht || (d.ruhend || []).includes(k), ruhenMoeglich = !markiert && !getrennt && a > 2;
+    // 4.33.0 KC-CLUB-KASSEN-RUHEND-ENDET: eine Markierung, die nicht mehr gilt (Kasse meldet sich seitdem), zeigt keinen Knopf „Doch im Einsatz“
+    const markiert = ruht || (gilt && !getrennt && a > 2), ruhenMoeglich = !markiert && !getrennt && a > 2;
     z.push([klKasseName(k), klSchlechter(st, akku?.st), teile.join(" · "), k, markiert, ruhenMoeglich]);
   }
   if (!namen.length) z.push(["Kassen", "fehlt", "keine Kasse gemeldet"]);
@@ -387,7 +396,7 @@ function klZeitraumSetzen(v) { KL.zeitraum = v; KL.tagWahl = false; if (KL.laedt
 // 4.13.0 KC-CLUB-KASSEN-RUHEND: Kasse für heute „nicht im Einsatz“ (grau statt rot) oder wieder normal überwachen
 async function klRuhendSetzen(kasse, an, knopf) {
   if (knopf) knopf.disabled = true;
-  try { const r = await api("kassen_live_ruhend", { kasse, an }); if (KL.daten) KL.daten.ruhend = r.ruhend || []; melde(an ? `💤 ${klKasseName(kasse)}: heute nicht im Einsatz` : `${klKasseName(kasse)} wird wieder überwacht`); }
+  try { const r = await api("kassen_live_ruhend", { kasse, an }); if (KL.daten) { KL.daten.ruhend = r.ruhend || []; if (r.ruhend_seit) KL.daten.ruhend_seit = r.ruhend_seit; } melde(an ? `💤 ${klKasseName(kasse)}: heute nicht im Einsatz` : `${klKasseName(kasse)} wird wieder überwacht`); }
   catch (e) { meldeFehler(e); }
   klZeichnen();
 }

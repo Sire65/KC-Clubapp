@@ -194,7 +194,18 @@ console.log("kassen-live: ok");
   assert.ok(/if \(!\(await klDarf\(ich\)\)\) throw new Fehler/.test(fr), "kassen_live_ruhend prüft die Freigabe");
   assert.ok(/await protokoll\(ich\.person_id, "kassen_live_ruhend"/.test(fr), "Markierung wird protokolliert");
   assert.ok(/w\?\.tag === tag/.test(server) && /wert: \{ tag: alt\.tag, kassen \}/.test(fr), "gilt nur für den Tag");
-  assert.ok(/tag: berlinTag\(new Date\(\)\), ruhend,/.test(fall("kassen_live")), "kassen_live liefert ruhend");
+  assert.ok(/tag: berlinTag\(new Date\(\)\), ruhend, ruhend_seit,/.test(fall("kassen_live")), "kassen_live liefert ruhend (4.33.0: mit Zeitpunkt)");
+  // 4.33.0 KC-CLUB-KASSEN-RUHEND-ENDET (Fund Hansi 08.12.2026 „Kasse 1 ist im Einsatz“): Markierung endet, sobald sich die Kasse danach meldet
+  const markUm = new Date(Date.now() - 60 * 60000).toISOString();
+  const k1 = (aktiv) => klAmpel({ ...d({ ruhend: ["KASSE-01"], aktiv: { "KASSE-01": aktiv } }), ruhend_seit: { "KASSE-01": markUm } }, {}).find((r) => r[0] === "Kasse 1");
+  const aktivJetzt = k1(frisch);
+  assert.ok(aktivJetzt[1] === "ok" && aktivJetzt[4] === false, "markiert, meldet sich seitdem → grün und KEIN Knopf „Doch im Einsatz“");
+  const spaeterStill = k1(new Date(Date.now() - 20 * 60000).toISOString());
+  assert.ok(spaeterStill[1] === "fehlt" && !/nicht im Einsatz/.test(spaeterStill[2]) && spaeterStill[4] === false, "nach der Markierung gemeldet, jetzt still → wieder normal überwacht (rot), nicht „heute nicht im Einsatz“");
+  const nieGemeldet = k1(new Date(Date.now() - 120 * 60000).toISOString());
+  assert.ok(nieGemeldet[1] === "info" && nieGemeldet[4] === true, "seit der Markierung still → grau mit Knopf „Doch im Einsatz“");
+  assert.equal(klAmpel({ ...d({ ruhend: ["KASSE-01"] }), ruhend_seit: { "KASSE-01": markUm } }, {}).find((r) => r[0] === "Kasse 1")[4], false, "ohne Zeitpunkt-Vergleich (älterer Server) aber aktiv → kein Knopf");
+  assert.ok(/ruhend_seit: klRuhendSeit\(kassen\)/.test(fr), "kassen_live_ruhend gibt den Zeitpunkt zurück");
   assert.ok(/data-klruhend/.test(teil) && /api\("kassen_live_ruhend"/.test(teil), "App: Knopf ruft kassen_live_ruhend");
 }
 

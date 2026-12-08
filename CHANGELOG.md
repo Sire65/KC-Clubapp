@@ -1,3 +1,13 @@
+## 4.33.0 – 2026-12-08 – 🧾 Kassen live: „heute nicht im Einsatz“ endet, sobald sich die Kasse meldet (KC-CLUB-KASSEN-RUHEND-ENDET) · App + Server · keine DB-Migration
+
+Fund Hansi 08.12.2026 (Bildschirmfoto 16:23): „Kasse 1 ist im Einsatz“ – Kasse 1 grün, 38 Verkäufe, trotzdem Knopf „↩️ Doch im Einsatz“. Sie war am Morgen als
+„heute nicht im Einsatz“ markiert worden; die Markierung blieb bis Mitternacht gespeichert, obwohl die Hilfe sagt „hört auf, sobald sie sich meldet“.
+- **Markierung endet von selbst:** Meldet sich eine markierte Kasse **nach** der Markierung, gilt sie wieder als normal überwacht – auch wenn sie später still wird
+  (dann rot/gelb wie jede andere, nicht mehr „heute nicht im Einsatz“). Knopf „Doch im Einsatz“ nur noch, solange die Markierung wirklich gilt.
+- Server `kassen_live` und `kassen_live_ruhend` geben neu `ruhend_seit` (Zeitpunkt der Markierung je Kasse) mit. Ohne Zeitpunkt (älterer Server) bleibt es wie bisher.
+
+**Tests:** `tests/kassen-live.test.mjs` (markiert + meldet sich → grün ohne Knopf; danach still → normal rot; seit Markierung still → grau mit Knopf). Rückweg: App 4.32.0 + Server 4.31.0.
+
 ## 4.32.0 – 2026-12-08 – 🧾 Kassen live: Knopf „heute nicht im Einsatz“ nur bei stillen Kassen und klar als Knopf erkennbar (KC-CLUB-KASSEN-RUHEND-KNOPF) · nur App · keine DB-Migration
 
 Fund Hansi 08.12.2026 (Weihnachtsmarkt, Bildschirmfoto): „Kasse 2 ist aber im Einsatz – warum stimmt das nicht?“ Kasse 2 meldete sich (Lebenszeichen 15:36:52, 8 Verkäufe),
