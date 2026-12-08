@@ -319,7 +319,7 @@ function klHtml() {
     ${ICH?.admin || ICH?.vorstand ? '<div class="knoepfe"><button class="knopf" onclick="acStart()">🧰 Stand-Check ›</button></div>' : ""}
     ${ICH?.admin ? klRechteHtml() : ""}
     <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="klLaden(true)">↻ Neu laden</button><button class="knopf" onclick="$('klBlatt').remove()">Schließen</button></div>
-    <style>#klBlatt .kl-h{margin:12px 0 4px;color:var(--textRot,#741521)}#klBlatt .kl-ampel,#klBlatt .kl-liste{display:grid;gap:4px}
+    <style>#klBlatt #klInhalt{min-width:0;max-width:100%}#klBlatt .kl-h{margin:12px 0 4px;color:var(--textRot,#741521)}#klBlatt .kl-ampel,#klBlatt .kl-liste{display:grid;gap:4px}
       #klBlatt .kl-a,#klBlatt .kl-z{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:10px;background:var(--karte2,#efe5d6);color:var(--text,#2b1a1c)}
       #klBlatt .kl-a span,#klBlatt .kl-z span{display:flex;flex-direction:column;min-width:0}#klBlatt small{opacity:.85}
       #klBlatt .kl-fehlt{outline:2px solid var(--textNotruf,#c0392b)}#klBlatt .kl-warn{outline:2px dashed var(--textOrange,#8a5200)}
@@ -330,7 +330,7 @@ function klHtml() {
       #klBlatt .kl-z span.kl-tipp{display:inline;text-decoration:underline dotted;cursor:pointer}#klBlatt .kl-filter select{flex:1 1 40%}
       #klBlatt .kl-summen{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
       #klBlatt .kl-summen>div{display:flex;flex-direction:column;padding:8px;border-radius:10px;background:var(--karte2,#efe5d6)}#klBlatt .kl-summen span{font-size:1.15rem;font-weight:700}
-      #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-abschl{font-weight:700}#klBlatt .kl-bargeld{font-weight:700;color:var(--textBlau,#1e3a8a)}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
+      #klBlatt .kl-ges{outline:2px solid var(--textRot,#741521)}#klBlatt .kl-abschl{font-weight:700}#klBlatt .kl-bargeld{font-weight:700;color:var(--blau,#1f5f99)}#klBlatt .kl-ruhig{outline:2px dashed var(--textOrange,#8a5200)}#klBlatt .kl-recht{display:flex;gap:10px;align-items:center;padding:6px 8px}
       #klBlatt .kl-a .knopf{align-self:flex-start;margin-top:6px;width:auto;min-height:40px;padding:6px 12px;flex-direction:row;font-size:.9rem;font-weight:600;background:var(--karte,#fff);color:var(--text,#2b1a1c);border:1.5px solid var(--rand,#bfb3a3);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.12)}#klBlatt .kl-a small{overflow-wrap:anywhere}#klBlatt .kl-info{outline:1px solid var(--rand,#bfb3a3)}#klBlatt .kl-recht input{width:22px;height:22px;flex:none}#klBlatt .kl-recht span{display:flex;flex-direction:column}</style>`;
 }
 function klRechteHtml() {

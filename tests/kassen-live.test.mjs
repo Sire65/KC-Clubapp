@@ -186,6 +186,9 @@ console.log("kassen-live: ok");
   const gelbFrisch = klAmpel(d(), neu).find((r) => r[0] === "Kasse 1");
   assert.ok(gelbFrisch[1] === "warn" && gelbFrisch[5] === false, "gelb nur wegen frischem Abbruch, meldet sich aber → kein Knopf");
   assert.equal(klAmpel({ ...d(), kassen: [{ kasse: "KASSE-01", gekoppelt: true }, { kasse: "KASSE-03", gekoppelt: false }] }, {}).find((r) => r[0] === "Kasse 3")[5], false, "nicht gekoppelt → kein Knopf (Markierung wirkt dort nicht)");
+  // 4.34.0 KC-CLUB-KASSEN-KONTRAST (Fund Hansi 08.12.2026, dunkle Ansicht: „man kann nicht lesen“): keine undefinierte Farbe, Inhalt nie breiter als der Bildschirm
+  assert.ok(!/--textBlau/.test(teil) && /\.kl-bargeld\{[^}]*color:var\(--blau,/.test(teil), "Entnahmen/Trinkgeld in --blau (hell und dunkel festgelegt)");
+  assert.ok(/#klBlatt #klInhalt\{min-width:0;max-width:100%\}/.test(teil), "Inhalt schrumpft im Grid des Blatts (Chip-Leiste scrollt in sich, nicht das ganze Fenster)");
   assert.ok(/ruhenMoeglich && \(st === "warn" \|\| st === "fehlt"\)/.test(teil) && /Als „heute nicht im Einsatz“ markieren/.test(teil), "App: Knopf nur mit ruhenMoeglich, Text sagt, dass es ein Knopf ist");
   assert.equal(st(klAmpel(d({ ruhend: ["KASSE-03"], aktiv: { "KASSE-03": frisch } }), {}), "Kasse 3"), "ok", "markiert, meldet sich aber → normal überwacht");
   assert.equal(st(klAmpel(d(), {}), "Kasse 3"), "fehlt", "ohne Markierung bleibt sie rot");
