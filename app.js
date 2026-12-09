@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.34.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.35.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -38,7 +38,7 @@ const TEILE_LISTE = {
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-DCvsIhYCyvg67d64FXVSBDGJxNL0DykgTTMh3imL7qAkmT52YbYPR088EpdxiWM0" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
-  diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-giLvGm8k97s9Lfng4jVGV0O3LNMxGnQecto8dsMn4wDaz9/Awi8RI6G2YvyuAtaU" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
+  diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-R9RkBbzSJxzneFMsbZJ3o9iWe648vQOzaDp+H2OG9o9MOxMHdp8Vx8spIXLD+8C2" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
 const TEILE_STAND = {};

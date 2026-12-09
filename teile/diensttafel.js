@@ -7,6 +7,9 @@
 // Nach jeder Änderung: node tools/teile-pruefsumme.mjs
 // 4.28.0 KC-CLUB-DIENST-TAFEL-GEHEN-FEHLT (Fund Hansi 07.12.2026 „Thomas spontan am Stand? Seit 11 Uhr??“ – Kommen am 06.12. 11:00 an der Kasse, Gehen nie gestempelt):
 // ein offenes Kommen von einem früheren Tag oder älter als 12 Std. (wie DS.gehenMaxStd) heißt „Gehen fehlt“ – grau, nicht „am Stand“; „✋ spontan“ nur, wenn so gestempelt.
+// 4.34.0 KC-CLUB-DIENST-TAFEL-KASSE-OFFEN (Fund Hansi 08.12.2026: Ruth an der Kasse eingestempelt, Tafel zeigte „nur Plan – nicht gestempelt“, weil die Buchung
+// noch nicht im Stempelbuch angekommen war): Der Server liefert je Person „kasseOffen“ = Kassen-Buchungen, die der Mini-PC meldet, die aber noch nicht übertragen
+// sind. Offenes Kommen → eigene Gruppe „⏳ an der Kasse gestempelt – noch nicht übertragen“ (gelb, hohl, nie grün: unbestätigt ist nicht OK, Vertrag Punkt 11).
 const DTF_C = { gehenMaxStd: 12, gelb: 0.5, rot: 0.2, fehltMin: 15, kommtStd: 2, abloeseMin: 30, puenktlichMin: 5, fruehMin: 120, veraltetMin: 5, ladenMs: 120000, zeichnenMs: 30000, kommtZeigen: 3 };
 const DTF_S = { r: null, geladen: 0, uhr: null, laedt: false, sperre: null, fehler: null };
 const DTF_HER = { kasse: "⏱️ Stechuhr", app: "📱 App", planer: "✍️ nachgetragen" };
@@ -27,8 +30,23 @@ function dtfFarbton(rest) {
 }
 
 // Eine Person einordnen (rein, ohne Netz – tests/dienst-tafel.test.mjs). z: Zeile vom Server, t: jetzt (ms).
-// art: ueberzeit | anwesend | frueh | spontan | nur_plan | kommt | gegangen · led: gruen/gelb/rot/grau · rest: Restanteil des Dienstes (1 … 0)
+// art: ueberzeit | anwesend | frueh | spontan | gehen_fehlt | kasse_offen | nur_plan | kommt | gegangen · led: gruen/gelb/rot/grau · rest: Restanteil des Dienstes (1 … 0)
+// letzte noch nicht übertragene Kassen-Buchung (Kommen oder Gehen) – null, wenn keine
+function dtfKasseLetzte(z) {
+  const l = (z?.kasseOffen || []).map((x) => ({ ...x, ms: Date.parse(x.zeit) })).filter((x) => Number.isFinite(x.ms) && (x.art === "kommen" || x.art === "gehen")).sort((a, b) => a.ms - b.ms);
+  return l[l.length - 1] || null;
+}
 function dtfEinordnen(z, t) {
+  const o = dtfEinordnenOhneKasse(z, t), k = dtfKasseLetzte(z), st = z?.stand || {};
+  if (!k) return o;
+  if (k.art === "gehen") return st.an && k.ms >= Date.parse(st.seit) ? { ...o, kasseGehen: k.ms } : o;
+  // offenes Kommen an der Kasse: zählt nur, wenn danach nichts Neueres im Stempelbuch steht
+  const spaeter = (z.paare || []).some((p) => Date.parse(p.gehen || p.kommen) >= k.ms) || (st.an && Date.parse(st.seit) >= k.ms);
+  if (spaeter || t - k.ms > DTF_C.gehenMaxStd * 3600000) return o;
+  const l = dtfDienste(z), d = l.find((x) => k.ms >= x.s - DTF_C.fruehMin * 60000 && k.ms < x.e) || l.find((x) => t >= x.s && t < x.e) || null;
+  return { art: "kasse_offen", d, rest: null, led: "gelb", seit: k.ms, kasse: k.kasse || null };
+}
+function dtfEinordnenOhneKasse(z, t) {
   const l = dtfDienste(z), st = z?.stand || {};
   if (st.an) {
     const seit = Date.parse(st.seit);
@@ -106,9 +124,9 @@ function dtfZu() { if (document.fullscreenElement) document.exitFullscreen?.().c
 
 function dtfZeileHtml(z, o, abl, t, admin) {
   const st = z.stand || {}, her = st.an ? `${st.nachgetragen ? DTF_HER.planer : DTF_HER[st.quelle] || "📱 App"}${st.quelle === "app" && st.vorOrt === true ? " 📍" : ""}${st.quelle === "app" && st.vorOrt === false ? " (nicht vor Ort)" : ""}${st.spontan ? " · ✋ spontan" : ""}`
-    : o.art === "nur_plan" ? "🗓️ nur Plan – nicht gestempelt" : "";
+    : o.art === "nur_plan" ? "🗓️ nur Plan – nicht gestempelt" : o.art === "kasse_offen" ? "⏳ an der Kasse gestempelt – noch nicht übertragen" : "";
   const plan = o.d ? `Plan ${dtfUhr(o.d.s)}–${dtfUhr(o.d.e)}${o.d.bereich ? ` · ${esc(o.d.bereich)}` : ""}` : "ohne Plan";
-  const seit = st.an ? `seit ${dtfZeitpunkt(Date.parse(st.seit), t)}${o.d ? ` (${dtfAbweichung(Date.parse(st.seit), o.d)})` : ""}` : "";
+  const seit = o.art === "kasse_offen" ? `Kasse ${dtfZeitpunkt(o.seit, t)}${o.d ? ` (${dtfAbweichung(o.seit, o.d)})` : ""}` : st.an ? `seit ${dtfZeitpunkt(Date.parse(st.seit), t)}${o.d ? ` (${dtfAbweichung(Date.parse(st.seit), o.d)})` : ""}` : "";
   let balken = "", text = "";
   if (o.art === "ueberzeit") { balken = `<div class="dtf-balken"><i style="width:100%;background:hsl(0 78% 45%)"></i></div>`; text = `<b class="dtf-rot">+${dtfDauer(o.ueberMin)} über der Zeit</b>`; }
   else if (o.art === "anwesend") { balken = `<div class="dtf-balken"><i style="width:${(o.rest * 100).toFixed(1)}%;background:hsl(${dtfFarbton(o.rest)} 78% 42%)"></i></div>`; text = `noch ${dtfDauer(o.restMin)}`; }
@@ -116,9 +134,11 @@ function dtfZeileHtml(z, o, abl, t, admin) {
   else if (o.art === "nur_plan") { balken = `<div class="dtf-balken dtf-plan"><i style="width:${(o.rest * 100).toFixed(1)}%"></i></div>`; text = o.warn ? `❗ seit ${dtfUhr(o.d.s)} erwartet (${dtfDauer(o.spaetMin)})` : `noch ${dtfDauer(o.restMin)} laut Plan`; }
   else if (o.art === "spontan") text = "ohne Plan – kein Balken";
   else if (o.art === "gehen_fehlt") text = `<b class="dtf-rot">Gehen fehlt</b>`;
+  else if (o.art === "kasse_offen") text = `noch nicht im Stempelbuch (seit ${dtfDauer((t - o.seit) / 60000)})`;
+  if (o.kasseGehen) text += `<div><small>⏳ an der Kasse gegangen ${dtfUhr(o.kasseGehen)} – noch nicht übertragen</small></div>`;
   const a = abl ? abl(z, o.d) : null;
   const ablText = a?.name ? `<div class="dtf-abl">↪ Ablöse: <b>${esc(a.name)}</b> ${a.s > t ? `in ${dtfDauer((a.s - t) / 60000)}` : `seit ${dtfUhr(a.s)}`}</div>` : "";
-  const led = `<span class="dtf-led dtf-led-${o.led}${o.art === "ueberzeit" ? " dtf-blink" : ""}${o.art === "nur_plan" ? " dtf-hohl" : ""}" role="img" aria-label="Lämpchen ${DTF_LED_TEXT[o.led]}"></span>`;
+  const led = `<span class="dtf-led dtf-led-${o.led}${o.art === "ueberzeit" ? " dtf-blink" : ""}${o.art === "nur_plan" || o.art === "kasse_offen" ? " dtf-hohl" : ""}" role="img" aria-label="Lämpchen ${DTF_LED_TEXT[o.led]}"></span>`;
   return `<div class="dtf-z dtf-${o.art}">${led}<div class="dtf-mitte"><div><b>${esc(z.name)}</b> <small>${her}</small></div>
     <small class="hinweis">${[seit, plan].filter(Boolean).join(" · ")}</small>${balken}${ablText}</div><div class="dtf-rest">${text}</div></div>`;
 }
@@ -149,6 +169,7 @@ function dtfZeichnen(jetzt) {
   const plan = liste.filter((x) => x.o.art === "nur_plan").sort((a, b) => Number(b.o.warn) - Number(a.o.warn) || a.o.d.s - b.o.d.s);
   const kommt = liste.filter((x) => x.o.art === "kommt").sort((a, b) => a.o.d.s - b.o.d.s);
   const fehlt = liste.filter((x) => x.o.art === "gehen_fehlt").sort((a, b) => a.o.seit - b.o.seit);
+  const offen = liste.filter((x) => x.o.art === "kasse_offen").sort((a, b) => a.o.seit - b.o.seit);
   const weg = liste.filter((x) => x.o.art === "gegangen").sort((a, b) => String(a.z.name).localeCompare(b.z.name, "de"));
   // Lücken (je Bereich und Uhrzeit nur einmal)
   const luecken = new Map();
@@ -156,15 +177,16 @@ function dtfZeichnen(jetzt) {
   const lueckeHtml = [...luecken.values()].sort((a, b) => a.ab - b.ab).map((a) => `<div class="dtf-luecke">⚠️ ab ${dtfUhr(a.ab)} ${a.bereich ? `im Bereich ${esc(a.bereich)} ` : ""}niemand eingeplant</div>`).join("");
   const z = (x) => dtfZeileHtml(x.z, x.o, abl, t, r.admin);
   el.innerHTML = `${kopf}${stand}<div class="${alt ? "dtf-alt" : ""}">
-    <div class="dtf-zahl">🟢 ${da.length} am Stand${plan.length ? ` · ◌ ${plan.length} nur laut Plan` : ""}${kommt.length ? ` · ⏳ ${kommt.length} kommen noch` : ""}</div>${lueckeHtml}
+    <div class="dtf-zahl">🟢 ${da.length} am Stand${offen.length ? ` · ⏳ ${offen.length} an der Kasse, noch nicht übertragen` : ""}${plan.length ? ` · ◌ ${plan.length} nur laut Plan` : ""}${kommt.length ? ` · ⏳ ${kommt.length} kommen noch` : ""}</div>${lueckeHtml}
     ${fehlt.length ? `<div class="dtf-luecke">⚠️ Gehen nicht gestempelt – zählt nicht als „am Stand“${r.admin ? " (im Dienst-Fenster unter „👥 Wer ist im Dienst“ nachtragen)" : ""}:</div>${fehlt.map(z).join("")}` : ""}
-    ${da.length || plan.length ? [...da, ...plan].map(z).join("") : '<p class="hinweis">Gerade ist niemand am Stand gestempelt oder eingeplant.</p>'}
+    ${offen.length ? `<div class="dtf-luecke">⏳ An der Kasse gestempelt, aber noch nicht ins Stempelbuch übertragen – die Kasse hat die Buchung gespeichert und überträgt sie nach:</div>${offen.map(z).join("")}` : ""}
+    ${da.length || plan.length ? [...da, ...plan].map(z).join("") : offen.length ? "" : '<p class="hinweis">Gerade ist niemand am Stand gestempelt oder eingeplant.</p>'}
     ${kommt.length ? `<h4 class="dtf-h">⏳ Als Nächstes kommt</h4>${kommt.slice(0, DTF_C.kommtZeigen).map((x) => dtfKommtHtml(x.z, x.o, abl, t, zeilen)).join("")}
       ${kommt.length > DTF_C.kommtZeigen ? `<details><summary>▸ später heute (${kommt.length - DTF_C.kommtZeigen})</summary>${kommt.slice(DTF_C.kommtZeigen).map((x) => dtfKommtHtml(x.z, x.o, abl, t, zeilen)).join("")}</details>` : ""}` : ""}
     ${weg.length ? `<details class="dtf-weg"><summary>▸ Schon gegangen (${weg.length})</summary>${weg.map((x) => dtfGegangenHtml(x.z, x.o, r.admin)).join("")}</details>` : ""}
     <details class="dtf-legende"><summary>▸ Was bedeuten die Farben?</summary><p class="hinweis">Das <b>Lämpchen</b> zeigt, wie viel vom geplanten Dienst noch übrig ist: <b>grün</b> mehr als die Hälfte, <b>gelb</b> bis ein Fünftel,
       <b>rot</b> weniger. <b>Komplett rot und blinkend:</b> die geplante Zeit ist um, die Person ist noch da. <b>Grau:</b> nicht gestempelt bzw. nicht da.
-      ⏱️ Stechuhr = an der Kasse gestempelt · 📱 App = „Dienst beginnen“ in der App (📍 vor Ort geprüft) · ✍️ nachgetragen · 🗓️ nur Plan = steht im Dienstplan, hat sich aber nicht gestempelt (zählt nie als „da“).
+      ⏱️ Stechuhr = an der Kasse gestempelt · ⏳ an der Kasse gestempelt, noch nicht übertragen = die Kasse hat die Buchung, sie ist aber noch nicht in der Cloud (gelb, zählt noch nicht als „da“) · 📱 App = „Dienst beginnen“ in der App (📍 vor Ort geprüft) · ✍️ nachgetragen · 🗓️ nur Plan = steht im Dienstplan, hat sich aber nicht gestempelt (zählt nie als „da“).
       Der Balken unter „Als Nächstes kommt“ füllt sich in den 2 Stunden vor Dienstbeginn.</p></details></div>
     <div class="knoepfe">${r.admin ? '<button class="knopf" onclick="dtfWer()">🔑 Wer darf die Tafel sehen?</button>' : ""}<button class="knopf" onclick="dtfZu()">Schließen</button></div>`;
 }
