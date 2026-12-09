@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.36.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.37.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -32,7 +32,7 @@ const TEILE_LISTE = {
   magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-uvMyQ7ExjtwcF6IioMn8ZUXLh5TDjSGfCckzVxRKnrvxkLfmEMci/d1XQSfK+qWh" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
-  istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-fAEXcDFXJDPmX2egxjxBft73wHg0DV7O/HkByClHmtw4Y+rbWie+43S7G0Fe1E35" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
+  istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-Pv546KWh5bfdrqHrhnT5ia/8saS6JRw+ynjBTVGzShGVfhjN6/5sDCupxCdhC1Hw" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-DCvsIhYCyvg67d64FXVSBDGJxNL0DykgTTMh3imL7qAkmT52YbYPR088EpdxiWM0" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
@@ -22990,9 +22990,18 @@ async function irLaden() {
 }
 function irKarteZeichnen() {
   const el = $("irKarte"); if (!el) return;
-  const offen = (IRL?.dienste || []).filter((d) => d.zustand === "offen" || d.zustand === "halb");
+  // 4.37.0 KC-CLUB-GEHEN-FEHLT: auch „eingebucht“ (vor dem Dienstende) – außer ein Gehen wartet in der Kasse oder „Bin noch da“ gilt noch
+  const offen = (IRL?.dienste || []).filter((d) => (d.zustand === "offen" || d.zustand === "halb" || d.zustand === "eingebucht") && !d.kasseGehen && !(typeof irNochDaAktiv === "function" && irNochDaAktiv(d)));
   if (!offen.length) { const k = irKmOffen(); el.innerHTML = k ? irKmKarte(k) : ""; return; } // 3.98.0 KC-CLUB-IST-KM-KARTE
-  const d = offen[0], f = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), u = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const d = offen.find((x) => x.zustand === "eingebucht") || offen[0];
+  if (d.zustand === "eingebucht" && d.erfasst?.kommen) {
+    const u0 = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const test0 = nurTest("ist_rueckfrage") ? ' <span class="ds-test" title="Nur für dich sichtbar – noch nicht freigegeben">🔒 Test</span>' : "";
+    el.innerHTML = `<button type="button" class="ds-karte ds-aus" onclick="irOeffnen('${esc(d.ref)}')"><span class="ds-sym">🕓</span><span class="ds-text"><b>Du bist seit ${esc(u0.format(new Date(d.erfasst.kommen)))} eingebucht${test0}</b>
+    <small>Schon Feierabend? Deine Gehen-Buchung fehlt noch – hier eintragen</small></span></button>`;
+    return;
+  }
+  const f = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }), u = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const test = nurTest("ist_rueckfrage") ? ' <span class="ds-test" title="Nur für dich sichtbar – noch nicht freigegeben">🔒 Test</span>' : "";
   el.innerHTML = `<button type="button" class="ds-karte ds-aus" onclick="irOeffnen('${esc(d.ref)}')"><span class="ds-sym">🗓️</span><span class="ds-text"><b>Wie lief dein Dienst?${test}</b>
     <small>${esc(f.format(new Date(d.start)))}–${esc(u.format(new Date(d.ende)))} · ${d.zustand === "halb" ? "Wann bist du gegangen?" : "Ist-Zeit bestätigen"}${offen.length > 1 ? ` · ${offen.length} offen` : ""}</small></span></button>`;

@@ -212,6 +212,7 @@ jobs:
       - run: node tests/fahrten.test.mjs
       - run: node tests/nutzung-person.test.mjs
       - run: node tests/ist-rueckfrage.test.mjs
+      - run: node tests/gehen-fehlt.test.mjs
       - run: node tests/start-balken.test.mjs
       - run: node tests/spar-egress.test.mjs
       # KC-CLUB-FILM-HINWEIS (2.738.0)

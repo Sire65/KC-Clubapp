@@ -1,3 +1,24 @@
+## 4.37.0 – 2026-12-09 – 🕓 „Du bist seit … eingebucht – schon Feierabend?“ (KC-CLUB-GEHEN-FEHLT) · App + Server · keine DB-Migration
+
+Wunsch Hansi 09.12.2026: Frank, Ruth und Manfred hatten Feierabend, aber kein Gehen gebucht. Die Rückfrage zur Ist-Zeit kam erst 30 Min. vor bzw. 15 Min.
+nach dem geplanten Dienstende – geplant ist bis höchstens 23 Uhr, der Markt schließt aber je nach Abend früher. Wer früher ging, sah bis dahin nichts.
+- **Neuer Zustand „eingebucht“:** Wer seit mindestens 1 Std. eingebucht ist (Kasse oder Planer) und kein Gehen hat, sieht schon vor dem Dienstende auf der
+  Startseite „🕓 Du bist seit 16:25 eingebucht – Schon Feierabend?“. Im Blatt: **✅ Jetzt gegangen (21:45)** (abgerundet, nie in der Zukunft),
+  **✏️ Andere Uhrzeit** (Auswahl im 5-Minuten-Raster, Kommen fest) oder **🙋 Bin noch da** (Karte bis 30 Min. vor dem Dienstende aus, nur dieses Gerät).
+  „Wie geplant“ geht vor dem Ende nicht (das Ende läge in der Zukunft).
+- **Gespeichert wie bisher** in der Rückmeldung je Dienst (DP2 liest sie dort); mehr als 15 Min. Abweichung vom Plan bestätigt der Planer, Bescheid an
+  Clubsprecher, Kassenwart und Admin wie bisher. Kassenstempel bleiben unangetastet (Rangfolge Planer > Kasse > App > Selbstangabe).
+- **Gehen an der Kasse gebucht, aber noch nicht übertragen** (Abgleich mit dem Spiegel wie auf der Diensttafel): kein „Gehen fehlt“, sondern
+  „⏳ Dein Gehen um … ist gebucht, aber noch nicht übertragen – du musst nichts tun“.
+- **Zweimal Kommen** (z. B. an zwei Kassen, wie am 09.12. bei Anne): Hinweis „Du hast 2× Kommen gebucht … den Rest bereinigt der Planer“.
+- **Push „🕓 Schon Feierabend?“** einmal je Dienst – nicht zu einer festen Uhrzeit, sondern wenn am Stand Feierabend ist: ab 19 Uhr seit 45 Min. kein Verkauf
+  mehr (letzter Verkauf aus `kc_stand_ereignis`; der Tagesabschluss taugt nicht, er wird oft erst am nächsten Morgen gemacht). Nicht, wenn das Gehen in der
+  Kasse wartet oder der Kassen-Abgleich nicht lesbar ist (im Zweifel nicht fragen). Danach greift die bisherige Erinnerung (9–20 Uhr).
+- Kleinigkeit an der Quelle: ein Kassen-Kommen mit krummer Minute (z. B. 17:03) wird im Blatt aufs 5-Minuten-Raster gesetzt – der Server nimmt nur das an.
+
+**Tests:** neu `tests/gehen-fehlt.test.mjs` (Zustand vor dem Ende, erst nach 1 Std., erledigt/abgeschlossen, zweimal Kommen, Feierabend nach letztem Verkauf,
+nur einmal, Gehen in der Kasse, Knöpfe, Raster). Rückweg: App + Server 4.36.0.
+
 ## 4.36.0 – 2026-12-09 – 💰 Kassen live: bestätigtes Wechselgeld je Kasse (KC-CLUB-KASSEN-WECHSELGELD) · App + Server · keine DB-Migration
 
 Wunsch Hansi 09.12.2026 (Bildschirmfoto Kassen live): „In der Auflistung in Club App steht noch nix von Wechselgeld.“ Das Wechselgeld (2 × 535,50 €) war an

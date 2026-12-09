@@ -9,8 +9,26 @@ const irUhr = (ms) => irUhrF.format(new Date(ms)), irTag = (ms) => irTagF.format
 const irMinuten = (a, b, p) => Math.max(0, Math.round((b - a) / 60000) - (p || 0));
 function irDauer(min) { min = Math.round(min); const h = Math.floor(Math.abs(min) / 60), m = Math.abs(min) % 60; return `${h ? `${h} Std.` : ""}${h && m ? " " : ""}${m || !h ? `${m} Min.` : ""}`; }
 const IR_STATUS = { automatisch: "zählt so", zu_bestaetigen: "⏳ wartet auf den Planer", bestaetigt: "✔️ vom Planer bestätigt", abgelehnt: "❌ vom Planer abgelehnt", offen: "" };
-const IR_ZUSTAND = { offen: "⏳ offen", halb: "⏳ Gehen fehlt", beantwortet: "✔️ erledigt", erfasst: "🧾 erfasst", zu: "🔒 abgeschlossen" };
+const IR_ZUSTAND = { offen: "⏳ offen", halb: "⏳ Gehen fehlt", eingebucht: "🕓 Gehen fehlt", beantwortet: "✔️ erledigt", erfasst: "🧾 erfasst", zu: "🔒 abgeschlossen" };
 const IR_QUELLE = { kasse: "Kasse", app: "App (Dienst anmelden)", planer: "Planer" };
+// 4.37.0 KC-CLUB-GEHEN-FEHLT: offen = noch etwas einzutragen (ein Gehen, das in der Kasse wartet, zählt nicht als fehlend)
+const irFehlt = (x) => (x.zustand === "offen" || x.zustand === "halb" || x.zustand === "eingebucht") && !x.kasseGehen;
+// Zeit auf das 5-Minuten-Raster (der Server nimmt nur das an); „jetzt“ wird abgerundet, damit nie eine Zeit in der Zukunft entsteht
+const irRaster = (ms, ab) => { const s = (IRL?.regeln?.schrittMin || 5) * 60000; return (ab ? Math.floor(ms / s) : Math.round(ms / s)) * s; };
+const IR_NOCH_DA = "kc_ir_noch_da";
+function irNochDa(ref) { // „Bin noch da“: Karte bis 30 Min. vor dem geplanten Ende ausblenden (nur dieses Gerät)
+  const d = (IRL?.dienste || []).find((x) => x.ref === ref); if (!d) return;
+  try { const m = JSON.parse(localStorage.getItem(IR_NOCH_DA) || "{}"); m[ref] = Date.parse(d.ende) - 30 * 60000; localStorage.setItem(IR_NOCH_DA, JSON.stringify(m)); } catch {}
+  fensterZu($("irBlatt")); irKarteZeichnen(); melde("👍 Alles klar – ich frage später noch einmal.");
+}
+function irNochDaAktiv(d) { try { const m = JSON.parse(localStorage.getItem(IR_NOCH_DA) || "{}"); return d.zustand === "eingebucht" && Date.now() < (m[d.ref] || 0); } catch { return false; } }
+async function irJetztGegangen() {
+  const d = irDienst(); if (!d?.erfasst?.kommen) return;
+  IRB.start = irRaster(Date.parse(d.erfasst.kommen)); IRB.ende = irRaster(Date.now(), true);
+  IRB.pause = (d.pause || 0) < Math.round((IRB.ende - IRB.start) / 60000) ? (d.pause || 0) : 0; IRB.grund = "";
+  if (IRB.ende <= IRB.start) return melde("Du bist gerade erst eingebucht – bitte „Andere Uhrzeit“ wählen.");
+  await irAntworten("geaendert");
+}
 const irDienst = () => (IRL?.dienste || []).find((x) => x.ref === IRB.ref) || null;
 async function irOeffnen(ref) {
   if (!frei("ist_rueckfrage")) return melde("Diese Funktion ist noch nicht freigegeben.");
@@ -18,7 +36,7 @@ async function irOeffnen(ref) {
   try { const r = await api("ist_offen", {}, { warten: true }); IRL = r?.aktiv ? r : null; irKarteZeichnen(); }
   catch (e) { if ($("irInhalt")) $("irInhalt").innerHTML = `<div class="karte ta-st-nein">⚠️ ${esc(fehlerText(e, "Nicht geladen"))}</div>`; return; }
   const l = IRL?.dienste || [];
-  const wahl = l.find((x) => x.ref === ref) || l.find((x) => x.zustand === "offen" || x.zustand === "halb") || l[0];
+  const wahl = l.find((x) => x.ref === ref) || l.find((x) => irFehlt(x)) || l[0];
   IRB.ref = wahl?.ref || null; IRB.modus = null; irZeichnen();
 }
 // Antwort in Worten
@@ -44,10 +62,17 @@ function irZeichnen() {
   const zuWarum = z === "zu" ? (d.abgeschlossen ? "Der Tag ist im Dienstplan abgeschlossen – Änderungen bitte über den Planer." : "Die 7 Tage sind vorbei – Änderungen bitte über den Planer.") : "";
   const erfWarum = "Deine Zeiten sind schon erfasst (" + (IR_QUELLE[er?.quelle] || "Kasse") + ") – bei einem Fehler bitte „Korrektur melden“.";
   const status = z === "erfasst" ? `🧾 Erfasst (${esc(IR_QUELLE[er.quelle] || er.quelle)}): <b>${esc(irUhr(Date.parse(er.kommen)))}–${esc(irUhr(Date.parse(er.gehen)))}</b>`
+    : d.kasseGehen ? `⏳ Dein Gehen um <b>${esc(irUhr(Date.parse(d.kasseGehen.zeit)))}</b> an ${esc(d.kasseGehen.kasse || "der Kasse")} ist gebucht, aber noch nicht übertragen – du musst nichts tun.`
+    : z === "eingebucht" ? `🕓 Du bist seit <b>${esc(irUhr(Date.parse(er.kommen)))}</b> eingebucht (${esc(IR_QUELLE[er.quelle] || er.quelle)}). <b>Schon Feierabend?</b> Deine Gehen-Buchung fehlt noch.`
     : z === "halb" ? `Gekommen <b>${esc(irUhr(Date.parse(er.kommen)))}</b> (${esc(IR_QUELLE[er.quelle] || er.quelle)}) – <b>wann bist du gegangen?</b>`
     : d.antwort ? irAntwortText(d) : z === "zu" ? "🔒 Keine Angabe – " + esc(zuWarum) : "Soll ich die geplante Zeit als Ist-Zeit übernehmen?";
   const jaText = z === "halb" ? `✅ Bis ${esc(irUhr(e))} (wie geplant)` : "✅ Ja, stimmt";
-  const knoepfe = `<div class="ir-knoepfe">
+  const doppelt = er?.mehrfachKommen > 1 ? `<p class="hinweis" style="margin:0 0 8px">⚠️ Du hast ${er.mehrfachKommen}× Kommen gebucht (z. B. an zwei Kassen). Gezählt wird das erste – den Rest bereinigt der Planer.</p>` : "";
+  const knoepfe = d.kasseGehen ? "" : z === "eingebucht" ? `<div class="ir-knoepfe">
+    ${irKnopf(`✅ Jetzt gegangen (${esc(irUhr(irRaster(Date.now(), true)))})`, true, "irJetztGegangen()", "", true)}
+    ${irKnopf("✏️ Andere Uhrzeit", true, "irModus('zeiten')", "")}
+    ${irKnopf("🙋 Bin noch da", true, `irNochDa('${esc(d.ref)}')`, "")}
+  </div>` : `<div class="ir-knoepfe">
     ${irKnopf(jaText, offenOderNeu && !(d.antwort?.ergebnis === "passt"), "irAntworten('passt')", z === "zu" ? zuWarum : z === "erfasst" ? erfWarum : "Schon so übernommen.", true)}
     ${irKnopf("✏️ Andere Zeiten", offenOderNeu, "irModus('zeiten')", z === "zu" ? zuWarum : erfWarum)}
     ${irKnopf("❌ War nicht da", nichtDaGeht, "irModus('nicht')", z === "zu" ? zuWarum : er?.kommen ? "Für diesen Dienst ist schon ein Kommen erfasst." : "Geht hier nicht.")}
@@ -55,12 +80,12 @@ function irZeichnen() {
   </div>`;
   box.innerHTML = reiter + `<div class="karte ir-karte-blatt">
     <b>${esc(irTag(s))} · geplant ${esc(irUhr(s))}–${esc(irUhr(e))}</b> <span class="hinweis">(${esc(irDauer(soll))}${d.pause ? `, ${d.pause} Min. Pause` : ""}${d.bereich ? ` · ${esc(d.bereich)}` : ""})</span>
-    <p style="margin:8px 0">${status}</p>${knoepfe}
+    <p style="margin:8px 0">${status}</p>${doppelt}${knoepfe}
     ${IRB.modus === "zeiten" || IRB.modus === "korrektur" ? irZeitenHtml(d) : IRB.modus === "nicht" ? irNichtHtml() : ""}
     ${!IRB.modus && (d.antwort || z === "erfasst") && d.antwort?.ergebnis !== "nicht_da" && Date.now() <= Date.parse(d.frist) ? irFeedbackHtml(d) : ""}
     ${z !== "zu" ? `<p class="hinweis" style="margin:8px 0 0">Eintragen bis ${esc(irTag(Date.parse(d.frist)))} (7 Tage) oder bis der Planer den Tag abschließt.</p>` : ""}
   </div>
-  <div class="knoepfe" style="margin-top:10px">${(() => { const n = l.find((x) => x.ref !== d.ref && (x.zustand === "offen" || x.zustand === "halb")); return n ? `<button class="knopf haupt" onclick="IRB.ref='${esc(n.ref)}';IRB.modus=null;irZeichnen()">➡️ Nächster offener Dienst</button>` : ""; })()}${ICH?.admin || (ICH?.aemter || []).some((a) => a === "Clubsprecher" || a === "Kassenwart") ? '<button class="knopf" onclick="irAenderungen()">📋 Alle Zeitänderungen</button>' : ""}<button class="knopf" onclick="fensterZu($('irBlatt'))">Schließen</button></div>`;
+  <div class="knoepfe" style="margin-top:10px">${(() => { const n = l.find((x) => x.ref !== d.ref && irFehlt(x)); return n ? `<button class="knopf haupt" onclick="IRB.ref='${esc(n.ref)}';IRB.modus=null;irZeichnen()">➡️ Nächster offener Dienst</button>` : ""; })()}${ICH?.admin || (ICH?.aemter || []).some((a) => a === "Clubsprecher" || a === "Kassenwart") ? '<button class="knopf" onclick="irAenderungen()">📋 Alle Zeitänderungen</button>' : ""}<button class="knopf" onclick="fensterZu($('irBlatt'))">Schließen</button></div>`;
   if (IRB.modus) irVorschau();
 }
 function irModus(m) {
@@ -68,7 +93,8 @@ function irModus(m) {
   IRB.modus = IRB.modus === m ? null : m; IRB.grund = ""; IRB.bemerkung = "";
   const a = d.antwort, er = d.erfasst;
   const basis = m === "korrektur" && er?.komplett ? [Date.parse(er.kommen), Date.parse(er.gehen), er.pause ?? d.pause]
-    : a?.start && a?.ende ? [Date.parse(a.start), Date.parse(a.ende), a.pause ?? d.pause] : [er?.kommen ? Date.parse(er.kommen) : Date.parse(d.start), Date.parse(d.ende), d.pause || 0];
+    : a?.start && a?.ende ? [Date.parse(a.start), Date.parse(a.ende), a.pause ?? d.pause]
+    : [er?.kommen ? irRaster(Date.parse(er.kommen)) : Date.parse(d.start), Math.min(Date.parse(d.ende), irRaster(Date.now(), true)), d.pause || 0]; // 4.37.0: Kommen ins Raster, Ende nie in der Zukunft
   [IRB.start, IRB.ende, IRB.pause] = basis;
   irZeichnen();
 }
@@ -81,7 +107,7 @@ function irZeitOptionen(d, gewaehlt, istEnde) {
   return out.join("");
 }
 function irZeitenHtml(d) {
-  const halb = d.zustand === "halb", korr = IRB.modus === "korrektur";
+  const halb = d.zustand === "halb" || d.zustand === "eingebucht", korr = IRB.modus === "korrektur";
   const pausen = Array.from({ length: 25 }, (_, i) => i * 5).map((p) => `<option value="${p}"${p === IRB.pause ? " selected" : ""}>${p} Min.</option>`).join("");
   return `<div class="ir-zeiten">
     <div class="ir-zeile"><label>Beginn <select id="irVon" onchange="IRB.start=+this.value;irVorschau()"${halb ? ' disabled title="Kommen ist schon erfasst"' : ""}>${irZeitOptionen(d, IRB.start, false)}</select></label>

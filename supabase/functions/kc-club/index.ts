@@ -7278,7 +7278,12 @@ async function dienstStempelErinnern() {
 // (nur 9–20 Uhr), danach nur noch in der App – bis IR.fristTage nach dem Dienst oder bis DP2 den Tag abschließt (kc_dp_days_published.status = 'closed').
 // „laut Plan“ und kleine Abweichungen zählen sofort (automatisch); ab IR.abweichMin Abweichung, „nicht da“ und Korrektur bestätigt der Planer.
 // Bei jeder Zeitänderung Bescheid an Clubsprecher, Kassenwart und Admin (wie DP2-F-IST-OHNE-UHR), Push je Empfänger höchstens alle 15 Min.
-const IR = { nachMin: 15, erinnerStd: 3, fristTage: 7, abweichMin: 15, vorEndeMin: 30, maxStd: 16, fensterStd: 3, vonStd: 9, bisStd: 20, schrittMin: 5, spannStd: 6, bescheidMin: 15 };
+// 4.37.0 KC-CLUB-GEHEN-FEHLT (Wunsch Hansi 09.12.2026: Frank, Ruth und Manfred hatten Feierabend, aber kein Gehen gebucht): Wer eingebucht ist und noch
+// kein Gehen hat, sieht das schon VOR dem geplanten Dienstende (ab IR.eingebuchtMin nach dem Kommen) – Zustand „eingebucht“: „Jetzt gegangen“, andere
+// Uhrzeit oder „Bin noch da“. Geplant ist bis höchstens 23 Uhr, der Markt schließt aber je nach Abend früher – deshalb kein fester Zeitpunkt für die
+// Push-Nachricht, sondern der letzte Verkauf an der Kasse: ab IR.feierabendAbStd ist seit IR.feierabendMin kein Verkauf mehr → einmal fragen.
+// Ein Gehen, das an der Kasse schon gebucht, aber noch nicht übertragen ist (dtfKasseOffen), zählt nicht als fehlend.
+const IR = { nachMin: 15, erinnerStd: 3, fristTage: 7, abweichMin: 15, vorEndeMin: 30, maxStd: 16, fensterStd: 3, vonStd: 9, bisStd: 20, schrittMin: 5, spannStd: 6, bescheidMin: 15, eingebuchtMin: 60, feierabendMin: 45, feierabendAbStd: 19 };
 const IR_GRUENDE = ["Länger geblieben", "Früher Schluss", "Später gekommen", "Früher gekommen", "Krank geworden", "Pause länger", "Abbau", "Sonstiges"];
 const IR_NICHT_DA = ["Krank", "Verhindert", "Getauscht", "Sonstiges"];
 const irDarf = async (ich: Ich) => ich.admin || (await freigaben()).ist_rueckfrage === "alle";
@@ -7296,7 +7301,8 @@ function irErfasst(d: any, buch: any[]) {
   const kommen = z.find((x) => x.art === "in"), gehen = [...z].reverse().find((x) => x.art === "out" && (!kommen || Date.parse(x.zeit) > Date.parse(kommen.zeit)));
   if (!kommen && !gehen) return null;
   const rang = ["planer", "kasse", "app"], quelle = rang.find((q) => z.some((x) => x.quelle === q)) || "app";
-  return { kommen: kommen?.zeit ?? null, gehen: gehen?.zeit ?? null, quelle, pause: gehen?.pause_min ?? null, komplett: !!(kommen && gehen) };
+  const mehrfachKommen = gehen ? 0 : z.filter((x) => x.art === "in").length; // 4.37.0: zweimal Kommen ohne Gehen (z. B. an zwei Kassen) – nur der Planer kann das bereinigen
+  return { kommen: kommen?.zeit ?? null, gehen: gehen?.zeit ?? null, quelle, pause: gehen?.pause_min ?? null, komplett: !!(kommen && gehen), ...(mehrfachKommen > 1 ? { mehrfachKommen } : {}) };
 }
 // Die Stechuhr der Kasse liefert heute an DP2 über kc_dp_timeclock_actuals (Tag + Uhrzeiten) – als Kommen/Gehen der Quelle „kasse“ mitprüfen
 function irKasseBuchungen(rows: any[]) {
@@ -7310,7 +7316,11 @@ const irKasseLesen = (pids: string[], tage: string[]) => db.from("kc_dp_timecloc
   .then((r: any) => irKasseBuchungen(r.data ?? []), () => [] as any[]);
 // Zustand eines Dienstes für das Mitglied
 function irZustand(d: any, r: any, e: any, t: number, zu: boolean) {
-  if (t < d.endeMs - IR.vorEndeMin * 60000) return "spaeter";
+  if (t < d.endeMs - IR.vorEndeMin * 60000) { // 4.37.0 KC-CLUB-GEHEN-FEHLT: vor dem Dienstende nur, wer eingebucht ist (oder schon geantwortet hat)
+    if (zu || !e?.kommen || e?.gehen) return "spaeter";
+    if (r?.ergebnis) return "beantwortet";
+    return t >= Date.parse(e.kommen) + IR.eingebuchtMin * 60000 ? "eingebucht" : "spaeter";
+  }
   if (zu || t > d.endeMs + IR.fristTage * 86400000) return "zu";
   if (e?.komplett) return r?.ergebnis === "korrektur" ? "beantwortet" : "erfasst";
   if (r?.ergebnis) return "beantwortet";
@@ -7336,7 +7346,14 @@ async function irLage(ich: Ich) {
       feedback: r && (r.zufrieden || r.besetzung || r.feedback_notiz) ? { zufrieden: r.zufrieden, besetzung: r.besetzung, notiz: r.feedback_notiz || "" } : null, // 3.96.0 KC-CLUB-IST-NOTIZ
       erfasst: e, antwort: r?.ergebnis ? { ergebnis: r.ergebnis, start: r.ist_start, ende: r.ist_ende, pause: r.pause_min, grund: r.grund, status: r.planer_status, planerGrund: r.planer_grund, am: r.beantwortet_am } : null };
   }).filter((x) => x.zustand !== "spaeter").sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
-  return { aktiv: true, dienste: liste, offen: liste.filter((x) => x.zustand === "offen" || x.zustand === "halb").length, gruende: IR_GRUENDE, nichtDa: IR_NICHT_DA,
+  // 4.37.0: ein an der Kasse gebuchtes, noch nicht übertragenes Gehen – dann nicht nach dem Gehen fragen (nur lesen, nur wenn etwas fehlt)
+  const halbe = liste.filter((x: any) => (x.zustand === "halb" || x.zustand === "eingebucht") && x.erfasst?.kommen);
+  if (halbe.length) {
+    const kasse = (await dtfKasseOffen(Math.min(...halbe.map((x: any) => Date.parse(x.erfasst.kommen)))).catch(() => new Map())).get(ich.person_id) ?? [];
+    for (const x of halbe as any[]) { const g = kasse.find((k: any) => k.art === "gehen" && Date.parse(k.zeit) > Date.parse(x.erfasst.kommen)); if (g) x.kasseGehen = { zeit: g.zeit, kasse: g.kasse }; }
+  }
+  const fehlt = (x: any) => (x.zustand === "offen" || x.zustand === "halb" || x.zustand === "eingebucht") && !x.kasseGehen;
+  return { aktiv: true, dienste: liste, offen: liste.filter(fehlt).length, gruende: IR_GRUENDE, nichtDa: IR_NICHT_DA,
     regeln: { abweichMin: IR.abweichMin, schrittMin: IR.schrittMin, spannStd: IR.spannStd } };
 }
 // Bescheid an Clubsprecher, Kassenwart, Admin (nicht an den Ändernden) – Nachricht immer im Protokoll, Push je Empfänger höchstens alle IR.bescheidMin Minuten
@@ -7351,11 +7368,22 @@ async function irBescheid(ich: Ich, text: string) {
     `club-ist-bescheid:${ich.person_id}:${Date.now()}`).catch((e) => console.error("ist bescheid", String(e)));
 }
 // Zeitplaner (alle 15 Min.): Rückfrage 15 Min. nach Dienstende, Erinnerung nach IR.erinnerStd (9–20 Uhr). Ohne veröffentlichten Plan nur eine kleine Abfrage.
+// 4.37.0 KC-CLUB-GEHEN-FEHLT: letzter Verkauf heute an einem aktiven Stand – liegt er IR.feierabendMin zurück, ist am Stand Feierabend (sonst null = unbekannt)
+async function irFeierabend(heute: string, t: number): Promise<number | null> {
+  const { data: st } = await db.from("kc_stand").select("id").eq("org_id", ORG).eq("aktiv", true);
+  if (!st?.length) return null;
+  const { data, error } = await db.from("kc_stand_ereignis").select("zeitpunkt").in("stand_id", (st as any[]).map((x) => x.id)).eq("art", "sale")
+    .gte("zeitpunkt", new Date(dsMs(heute, "0:0")).toISOString()).order("id", { ascending: false }).limit(1); // Index (stand_id, id)
+  const letzter = !error && data?.length ? Date.parse((data[0] as any).zeitpunkt) : NaN;
+  return Number.isFinite(letzter) && t - letzter >= IR.feierabendMin * 60000 ? letzter : null;
+}
 async function irErinnern() {
   const t = Date.now(), heute = berlinTag(new Date(t)), alle = (await freigaben()).ist_rueckfrage === "alle", ziel = alle ? null : await adminIds();
   if (ziel && !ziel.length) return 0;
+  // 4.37.0 KC-CLUB-GEHEN-FEHLT: Feierabend am Stand = ab IR.feierabendAbStd seit IR.feierabendMin kein Verkauf mehr – dann auch laufende Dienste von heute
+  const feierabend = berlinStunde(new Date(t)) >= IR.feierabendAbStd ? await irFeierabend(heute, t) : null;
   const dienste = (await irDienste([tagDazu(heute, -1), heute])).filter((d) => (!ziel || ziel.includes(d.person)) && !d.person.startsWith("KC-P-TEST")
-    && t >= d.endeMs + IR.nachMin * 60000 && t < d.endeMs + 24 * 3600000);
+    && t < d.endeMs + 24 * 3600000 && (t >= d.endeMs + IR.nachMin * 60000 || (feierabend != null && d.datum === heute && d.startMs < feierabend)));
   if (!dienste.length) return 0;
   const pids = [...new Set(dienste.map((d) => d.person))];
   const [{ data: rm }, { data: buch0 }, kasse] = await Promise.all([
@@ -7363,11 +7391,17 @@ async function irErinnern() {
     db.from("kc_dp_stempel").select("person_id,art,zeit,quelle,pause_min,dienst_ref,storniert_am").in("person_id", pids).gte("zeit", new Date(t - 40 * 3600000).toISOString()).is("storniert_am", null).limit(1000),
     irKasseLesen(pids, [tagDazu(heute, -1), heute])]);
   const buch = [...(buch0 ?? []), ...kasse];
+  const frueh = (d: any) => t < d.endeMs + IR.nachMin * 60000;
+  const kasseOffen = dienste.some(frueh) ? await dtfKasseOffen(t - 24 * 3600000).catch(() => null) : new Map();
   const std = berlinStunde(new Date(t)), uhr = (ms: number) => new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
   let n = 0;
   for (const d of dienste) {
     const r: any = (rm ?? []).find((x: any) => x.dienst_ref === d.ref && x.person_id === d.person), e = irErfasst(d, buch ?? []);
     if (r?.ergebnis || e?.komplett || (e?.kommen && !e?.gehen && e.quelle === "app")) continue; // beantwortet, erfasst oder live angemeldet (dort erinnert „Abmelden vergessen?“)
+    if (frueh(d)) { // 4.37.0: vor dem Dienstende nur, wer eingebucht ist, noch nicht gefragt wurde und kein Gehen in der Kasse wartet (im Zweifel nicht fragen)
+      if (!e?.kommen || r?.gefragt_am || !kasseOffen || Date.parse(e.kommen) > t - IR.eingebuchtMin * 60000) continue;
+      if ((kasseOffen.get(d.person) ?? []).some((k: any) => k.art === "gehen" && Date.parse(k.zeit) > Date.parse(e.kommen))) continue;
+    }
     const wann = d.datum === heute ? "heute" : "gestern", soll = `${uhr(d.startMs)}–${uhr(d.endeMs)} Uhr`;
     let art: "frage" | "erinnerung" | null = null;
     if (!r?.gefragt_am) art = "frage";
@@ -7378,7 +7412,8 @@ async function irErinnern() {
     else { const { error } = await db.from("kc_dp_dienst_rueckmeldung").insert({ org_id: ORG, event_id: d.event, dienst_ref: d.ref, person_id: d.person, work_date: d.datum, bereich: d.bereich,
       soll_start: new Date(d.startMs).toISOString(), soll_ende: new Date(d.endeMs).toISOString(), soll_pause: d.pause || 0, gefragt_am: jetztIso });
       if (error) { console.error("ist rueckfrage", error.message); continue; } } // erst merken, dann senden – nie doppelt
-    const v = art === "frage"
+    const v = art === "frage" && frueh(d) ? { titel: "🕓 Schon Feierabend?", kurz: `Du bist seit ${uhr(Date.parse(e!.kommen))} Uhr eingebucht, dein Gehen fehlt noch. Hier antippen und eintragen.` }
+      : art === "frage"
       ? { titel: "🗓️ Wie lief dein Dienst?", kurz: `Geplant war ${wann} ${soll}${e?.kommen ? ` (gekommen ${uhr(Date.parse(e.kommen))})` : ""} – als Ist-Zeit übernehmen? Hier antippen.` }
       : { titel: "🙂 Kurze Erinnerung", kurz: `Magst du noch deine Zeit für den Dienst ${wann} ${soll} bestätigen? Ein Tipp genügt.` };
     await sendenGewaehlt("club_dienst", [d.person], ["push"], { ...v, betreff: v.titel.replace(/^\S+ /, ""), text: `${v.kurz}\n\n${APP_URL}#istzeit`, url: `${APP_URL}#istzeit` }, `club-ist-${art}:${d.person}:${d.ref}`)
@@ -16537,6 +16572,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const buch = [...(buch0 ?? []), ...kasse];
         const e = irErfasst(d, buch), zustand = irZustand(d, alt, e, t, tg?.status === "closed" || (tg as any)?.ist === "closed");
         if (zustand === "spaeter") throw new Fehler("Der Dienst ist noch nicht vorbei.", 409);
+        if (zustand === "eingebucht" && ergebnis === "passt") throw new Fehler("Dein Dienst läuft laut Plan noch – bitte „Jetzt gegangen“ oder eine andere Uhrzeit wählen.", 409); // 4.37.0
         if (zustand === "zu") throw new Fehler("Dieser Dienst ist abgeschlossen – Änderungen bitte über den Planer.", 409);
         if (e?.komplett && ergebnis !== "korrektur") throw new Fehler("Deine Zeiten sind schon erfasst (Kasse bzw. App) – bei einem Fehler bitte „Korrektur melden“.", 409);
         if (ergebnis === "korrektur" && !e?.komplett) throw new Fehler("Hier gibt es keine Buchung zu korrigieren.", 409);
