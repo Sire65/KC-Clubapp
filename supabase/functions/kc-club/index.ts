@@ -7174,6 +7174,40 @@ async function dtfDarf(ich: Ich) {
   if (ich.zugang !== "mitglied") return false;
   return (await dtfPersonen()).includes(ich.person_id);
 }
+// 4.34.0 KC-CLUB-DIENST-TAFEL-KASSE-OFFEN (Hansi 08.12.2026: Ruth stand am Stand, war an der Kasse eingestempelt, die Tafel zeigte „nicht gestempelt“):
+// Kassen-Buchungen, die der Mini-PC schon im Spiegel meldet (kc_stand_spiegel „/zeiterfassung/liste“), die aber noch nicht im Stempelbuch kc_dp_stempel
+// angekommen sind (kasse_event_id = ORG + ":" + Kassen-ID, auch stornierte Zeilen zählen als angekommen). Nur lesen – nichts wird hier gebucht.
+async function dtfKasseOffen(seitMs: number): Promise<Map<string, any[]>> {
+  const aus = new Map<string, any[]>();
+  const { data: st } = await db.from("kc_stand").select("id,name").eq("org_id", ORG).eq("aktiv", true);
+  if (!st?.length) return aus;
+  const name = new Map((st as any[]).map((s) => [String(s.id), String(s.name || "Kasse")]));
+  const { data: sp } = await db.from("kc_stand_spiegel").select("stand_id,inhalt,stand_zeit").in("stand_id", [...name.keys()]).eq("pfad", "/zeiterfassung/liste");
+  const roh: any[] = [];
+  for (const s of (sp ?? []) as any[]) for (const z of Array.isArray(s.inhalt?.zeiten) ? s.inhalt.zeiten : []) {
+    const zeit = Date.parse(z?.effectiveAt || z?.recordedAt), cred = String(z?.credential || z?.personId || "").trim().toUpperCase();
+    if (!z?.id || z.voidedAt || !cred || !(zeit >= seitMs) || (z.kind !== "in" && z.kind !== "out")) continue;
+    roh.push({ eid: `${ORG}:${z.id}`, cred, art: z.kind === "in" ? "kommen" : "gehen", zeit: new Date(zeit).toISOString(), kasse: name.get(String(s.stand_id)), gemeldet: s.stand_zeit || null });
+  }
+  if (!roh.length) return aus;
+  const da = new Set<string>();
+  for (let i = 0; i < roh.length; i += 200) {
+    const { data, error } = await db.from("kc_dp_stempel").select("kasse_event_id").in("kasse_event_id", roh.slice(i, i + 200).map((x) => x.eid));
+    if (error) return aus; // im Zweifel keine Warnung statt falscher Warnung
+    for (const x of data ?? []) da.add(String((x as any).kasse_event_id));
+  }
+  const offen = roh.filter((x) => !da.has(x.eid));
+  if (!offen.length) return aus;
+  const { data: pe } = await db.from("kc_core_personen").select("person_id,mitgliedsnummer").eq("org_id", ORG).in("mitgliedsnummer", [...new Set(offen.map((x) => x.cred))]);
+  const wer = new Map(((pe ?? []) as any[]).map((p) => [String(p.mitgliedsnummer).toUpperCase(), String(p.person_id)]));
+  for (const x of offen) {
+    const pid = wer.get(x.cred); if (!pid) continue;
+    if (!aus.has(pid)) aus.set(pid, []);
+    aus.get(pid)!.push({ art: x.art, zeit: x.zeit, kasse: x.kasse, gemeldet: x.gemeldet });
+  }
+  for (const l of aus.values()) l.sort((a, b) => Date.parse(a.zeit) - Date.parse(b.zeit));
+  return aus;
+}
 async function dtfLage(admin: boolean) {
   const t = Date.now(), heute = berlinTag(new Date(t)), gestern = berlinTag(new Date(t - 86400000)), tage = [gestern, heute];
   const tagBeginn = dsMs(heute, "0:0"), iso = (ms: number) => new Date(ms).toISOString();
@@ -7182,12 +7216,14 @@ async function dtfLage(admin: boolean) {
     db.from("kc_dp_stempel").select("id,person_id,art,zeit,erfasst_am,quelle,grund,dienst_ref,vor_ort,spontan,nachgetragen,storniert_am").eq("org_id", ORG)
       .gte("zeit", new Date(t - DTF.stempelStd * 3600000).toISOString()).is("storniert_am", null).order("zeit").limit(2000),
     dtUebergaben(tage)]);
+  const kasseOffen = await dtfKasseOffen(tagBeginn).catch(() => new Map<string, any[]>());
   // Dienste von heute – und von gestern nur, wenn sie über Mitternacht bis heute reichen
   const dienste = dtPlanZeilen(planRoh ?? [], ueb).map((r: any) => ({ ...dsDienstAus(r), person: String(r.person_id) })).filter((d: any) => d.endeMs > tagBeginn);
   const proPerson = new Map<string, any[]>();
   for (const x of b ?? []) { const k = String((x as any).person_id); if (!proPerson.has(k)) proPerson.set(k, []); proPerson.get(k)!.push(x); }
   const ids = new Set<string>(dienste.map((d: any) => d.person));
   for (const [pid, l] of proPerson) if (dsStand(l).angemeldet || l.some((x: any) => Date.parse(x.zeit) >= tagBeginn)) ids.add(pid);
+  for (const pid of kasseOffen.keys()) ids.add(pid);
   const leute = await personen([...ids]);
   const zeilen = [...ids].map((pid) => {
     const meine = proPerson.get(pid) || [], st = dsStand(meine), kommen = st.angemeldet ? meine.find((x: any) => x.id === st.id) : null;
@@ -7196,7 +7232,8 @@ async function dtfLage(admin: boolean) {
       dienste: dienste.filter((d: any) => d.person === pid).sort((x: any, y: any) => x.startMs - y.startMs)
         .map((d: any) => ({ ref: d.ref, start: iso(d.startMs), ende: iso(d.endeMs), bereich: d.bereich, zone: d.zone })),
       paare: dsPaare(meine).filter((x: any) => Date.parse(x.gehen?.zeit || x.kommen?.zeit) >= tagBeginn).map((x: any) => ({ kommen: x.kommen?.zeit || null, gehen: x.gehen?.zeit || null,
-        qKommen: x.kommen?.quelle || null, qGehen: x.gehen?.quelle || null, ...(admin ? { grund: x.gehen?.grund || x.kommen?.grund || null } : {}) })) };
+        qKommen: x.kommen?.quelle || null, qGehen: x.gehen?.quelle || null, ...(admin ? { grund: x.gehen?.grund || x.kommen?.grund || null } : {}) })),
+      kasseOffen: kasseOffen.get(pid) || [] };
   }).sort((x, y) => String(x.name).localeCompare(String(y.name), "de"));
   return { jetzt: iso(t), admin, zeilen };
 }

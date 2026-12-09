@@ -86,6 +86,22 @@ assert.ok(el.innerHTML.includes("Gehen nicht gestempelt") && el.innerHTML.includ
 assert.ok(/seit [A-Z][a-z]\., \d\d\.\d\d\. \d\d:\d\d/.test(el.innerHTML), "Kommen von gestern mit Datum");
 DTF_S.r = { ...DTF_S.r, admin: true, zeilen: [z, ...zeilen, { id: "P4", name: "Wilfried", stand: aus, dienste: [dienst(0, 4)], paare: [] }, { id: "A", name: "App-Andi", stand: an(0, "app", { vorOrt: true }), dienste: [dienst(0, 4)], paare: [] }] };
 DTF_S.r = { ...DTF_S.r, admin: false }; dtfZeichnen(T0 + 0.5 * H); assert.ok(!el.innerHTML.includes("🔑 Wer darf die Tafel sehen?"), "nur Admin schaltet frei");
+// 4.34.0 KC-CLUB-DIENST-TAFEL-KASSE-OFFEN (Fund Hansi 08.12.: Ruth an der Kasse eingestempelt, Tafel „nicht gestempelt“)
+const ko = (std, art = "kommen") => ({ art, zeit: iso(T0 + std * H), kasse: "Weihnachtsmarkt", gemeldet: iso(T0 + std * H) });
+o = dtfEinordnen({ id: "R", name: "Ruth", stand: aus, dienste: [dienst(0, 4)], paare: [], kasseOffen: [ko(0.1)] }, T0 + 0.5 * H);
+assert.equal(o.art, "kasse_offen"); assert.equal(o.led, "gelb", "unbestätigt: gelb, nie grün"); assert.equal(o.seit, T0 + 0.1 * H); assert.ok(o.d, "Plan zugeordnet");
+o = dtfEinordnen({ id: "R", name: "Ruth", stand: aus, dienste: [dienst(0, 4)], paare: [], kasseOffen: [ko(0.1), ko(0.3, "gehen")] }, T0 + 0.5 * H);
+assert.equal(o.art, "nur_plan", "Kommen und Gehen beide noch offen → nicht da");
+o = dtfEinordnen({ id: "R", name: "Ruth", stand: an(0.2), dienste: [dienst(0, 4)], paare: [], kasseOffen: [ko(0.1)] }, T0 + 0.5 * H);
+assert.equal(o.art, "anwesend", "neueres Kommen im Stempelbuch gewinnt");
+o = dtfEinordnen({ id: "R", name: "Ruth", stand: an(0), dienste: [dienst(0, 4)], paare: [], kasseOffen: [ko(1, "gehen")] }, T0 + 1.5 * H);
+assert.equal(o.art, "anwesend"); assert.equal(o.kasseGehen, T0 + H, "Gehen an der Kasse noch offen → Hinweis");
+o = dtfEinordnen({ id: "R", name: "Ruth", stand: aus, dienste: [], paare: [], kasseOffen: [ko(-13)] }, T0);
+assert.equal(o.art, "gegangen", "uralt offenes Kommen zählt nicht");
+DTF_S.r = { admin: true, zeilen: [{ id: "R", name: "Ruth", stand: aus, dienste: [dienst(0, 4)], paare: [], kasseOffen: [ko(0.1)] }] }; dtfZeichnen(T0 + 0.5 * H);
+assert.ok(el.innerHTML.includes("⏳ an der Kasse gestempelt – noch nicht übertragen") && el.innerHTML.includes("🟢 0 am Stand") && el.innerHTML.includes("⏳ 1 an der Kasse, noch nicht übertragen"), "eigene Gruppe, nicht am Stand");
+assert.ok(!el.innerHTML.includes("🗓️ nur Plan – nicht gestempelt") && !el.innerHTML.includes("Gerade ist niemand"), "nicht mehr „nicht gestempelt“");
+assert.ok(el.innerHTML.includes("dtf-led-gelb dtf-hohl"), "hohles gelbes Lämpchen");
 // nur-Plan-Balken ist grau gestrichelt, nie grün
 assert.ok(/\.dtf-plan i\{background:repeating-linear-gradient\(90deg,#9e9e9e/.test(teil));
 
@@ -97,6 +113,11 @@ assert.ok(fg.includes("nurAdmin(ich);") && fg.includes('protokoll(ich.person_id,
 assert.ok(server.includes('case "dienst_tafel_wer": {\n        nurAdmin(ich);'));
 assert.ok(server.includes('...(admin ? { grund: x.gehen?.grund || x.kommen?.grund || null } : {})'), "Gründe nur für den Admin");
 assert.ok(server.includes('.from("kc_dp_stempel").select("id,person_id,art,zeit,erfasst_am,quelle,grund,dienst_ref,vor_ort,spontan,nachgetragen,storniert_am").eq("org_id", ORG)') && server.includes('.is("storniert_am", null)'), "stornierte zählen nicht");
+const kof = server.slice(server.indexOf("async function dtfKasseOffen"), server.indexOf("async function dtfLage"));
+assert.ok(kof.includes('.eq("pfad", "/zeiterfassung/liste")') && kof.includes("`${ORG}:${z.id}`") && kof.includes('.from("kc_dp_stempel").select("kasse_event_id").in("kasse_event_id"'), "Abgleich Kassen-Spiegel ↔ Stempelbuch über die Kassen-ID");
+assert.ok(!kof.includes('"storniert_am"') && kof.includes("z.voidedAt") && kof.includes("if (error) return aus;"), "stornierte Zeilen gelten als angekommen, an der Kasse stornierte zählen nicht, Fehler → keine Warnung");
+assert.ok(!/\.(insert|upsert|update|delete|rpc)\(/.test(kof), "nur lesen");
+assert.ok(server.includes("kasseOffen: kasseOffen.get(pid) || [] };") && server.includes("for (const pid of kasseOffen.keys()) ids.add(pid);"));
 assert.ok(server.includes("dienstTafelDarf: await pDtfDarf"), "App erfährt das Recht beim Start");
 assert.ok(!/vor_ort.*lat|lat.*vor_ort/.test(server.slice(server.indexOf("async function dtfLage"), server.indexOf("async function dtfLage") + 4000)), "kein Standort");
 

@@ -1,3 +1,16 @@
+## 4.35.0 – 2026-12-09 – 🧑‍🍳 Diensttafel: „an der Kasse gestempelt – noch nicht übertragen“ statt „nicht gestempelt“ (KC-CLUB-DIENST-TAFEL-KASSE-OFFEN) · App + Server · keine DB-Migration
+
+Fund Hansi 08.12.2026: Ruth (an der Kasse „Maus“) war am Stand und an der Kasse eingestempelt, die Tafel zeigte „🗓️ nur Plan – nicht gestempelt“.
+Die Buchung lag sicher in der Kasse, war aber noch nicht ins Stempelbuch übertragen (Übertragung lief nur bei angemeldetem PC-Manager-Fenster).
+- **Neue Gruppe „⏳ an der Kasse gestempelt, noch nicht übertragen“:** Der Server gleicht die Zeiterfassungs-Liste, die der Mini-PC ohnehin in die Cloud
+  spiegelt, mit dem Stempelbuch ab (über die Kassen-ID). Was die Kasse hat, das Stempelbuch aber noch nicht, steht jetzt mit Uhrzeit da –
+  **gelb und hohl, nie grün** (unbestätigt ist nicht OK, Vertrag Punkt 11), zählt noch nicht als „am Stand“. Ein offenes Gehen zeigt einen Hinweis bei der Person.
+- Nur lesen: der Server bucht hier nichts. Bei einem Lesefehler gibt es keine Warnung statt einer falschen. An der Kasse stornierte Buchungen zählen nicht.
+- Die eigentliche Ursache behebt die Kasse (Manager-Dienst überträgt selbst mit dem Stand-Zugang, KC-STAND-STEMPEL, Kassen-Repo); diese Anzeige bleibt als Sicherung.
+
+**Tests:** `tests/dienst-tafel.test.mjs` (offenes Kommen → eigene Gruppe gelb; Kommen + Gehen offen → nicht da; neueres Kommen im Stempelbuch gewinnt;
+offenes Gehen → Hinweis; Server nur lesend, Abgleich über Kassen-ID). Rückweg: App + Server 4.34.0 (App) bzw. 4.33.0 (Server).
+
 ## 4.34.0 – 2026-12-08 – 🧾 Kassen live: lesbar in der dunklen Ansicht, nichts mehr seitlich abgeschnitten (KC-CLUB-KASSEN-KONTRAST) · nur App · keine DB-Migration
 
 Fund Hansi 08.12.2026 (Bildschirmfoto, dunkle Ansicht): „Kontrast hier berichtigen. Denn man kann nicht lesen.“
