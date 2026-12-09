@@ -1,3 +1,16 @@
+## 4.36.0 – 2026-12-09 – 💰 Kassen live: bestätigtes Wechselgeld je Kasse (KC-CLUB-KASSEN-WECHSELGELD) · App + Server · keine DB-Migration
+
+Wunsch Hansi 09.12.2026 (Bildschirmfoto Kassen live): „In der Auflistung in Club App steht noch nix von Wechselgeld.“ Das Wechselgeld (2 × 535,50 €) war an
+beiden Kassen bestätigt, die Club App kannte die Bestätigungen aber nicht – die Anzeige gab es bisher nur im PC-Manager-Live-Monitor (KC-PCM-WECHSELGELD-LIVE).
+- **Neue Zeile in jeder Kassen-Kachel:** „💰 Wechselgeld ✓ 535,50 € (21:42)“, bei mehreren Übergaben „(2×, zuletzt …)“; die Gesamt-Kachel zeigt die Summe.
+  Noch nichts bestätigt → „Wechselgeld noch nicht bestätigt“. Spiegel nicht da → „Wechselgeld: unbekannt“, nie „nicht bestätigt“ (Vertrag Punkt 11).
+- **Quelle:** der Spiegel `/cash-transfer-confirmations`, den der Mini-PC ohnehin in die Cloud schreibt – in **derselben** Spiegel-Abfrage wie Abschlüsse und
+  Entnahmen (keine zusätzliche Abfrage). Der Server gibt nur Summe, Anzahl und Uhrzeit je Markttag und Kasse weiter (höchstens 14 Tage), gleiche Übergabe-ID zählt einmal.
+- Nur lesen: es wird nichts gebucht oder bestätigt.
+
+**Tests:** `tests/kassen-live.test.mjs` (Summe je Kasse und Markttag, doppelte Meldung zählt einmal, Tag ohne Markttag nach deutscher Zeit, nur Zahlen weiter,
+14 Tage; Text je Kasse/Gesamt/leer/unbekannt/älterer Server). Alle 317 Tests grün. Rückweg: App + Server 4.35.0.
+
 ## 4.35.0 – 2026-12-09 – 🧑‍🍳 Diensttafel: „an der Kasse gestempelt – noch nicht übertragen“ statt „nicht gestempelt“ (KC-CLUB-DIENST-TAFEL-KASSE-OFFEN) · App + Server · keine DB-Migration
 
 Fund Hansi 08.12.2026: Ruth (an der Kasse „Maus“) war am Stand und an der Kasse eingestempelt, die Tafel zeigte „🗓️ nur Plan – nicht gestempelt“.

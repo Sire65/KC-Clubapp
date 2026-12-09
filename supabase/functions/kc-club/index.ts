@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.33.0";
+const SERVER_VERSION = "4.36.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7546,6 +7546,29 @@ function klBargeld(inhalt: any) {
 }
 // Spiegelzeilen eines Abrufs (eine Abfrage für Kassen-Übersicht und – wenn verlangt – Abschlüsse)
 const klSpiegelZeile = (zeilen: any[] | null | undefined, pfad: string) => (zeilen || []).find((z: any) => z?.pfad === pfad) || null;
+// 4.36.0 KC-CLUB-KASSEN-WECHSELGELD (Wunsch Hansi 09.12.2026 „In der Auflistung in Club App steht noch nix von Wechselgeld“): an der Kasse bestätigte
+// Wechselgeld-Übergaben aus dem Spiegel /cash-transfer-confirmations (Manager-Dienst, derselbe Pfad wie im PC-Manager-Live-Monitor KC-PCM-WECHSELGELD-LIVE).
+// Summe, Anzahl und letzte Bestätigung je Markttag und Kasse; Markttag = businessDate der Übergabe, sonst Tag der Bestätigung. Gleiche Übergabe-ID zählt einmal.
+// Nur lesen, nur Zahlen. Fehlt der Spiegel, ist es „unbekannt“ (null), nie „nicht bestätigt“ (Regel 11).
+const KL_WECHSELGELD = { pfad: "/cash-transfer-confirmations", tage: 14 };
+function klWechselgeld(inhalt: any) {
+  const l: any[] | null = Array.isArray(inhalt?.bestaetigungen) ? inhalt.bestaetigungen : null;
+  if (!l) return null;
+  const aus: Record<string, Record<string, { summe: number; anzahl: number; zuletzt: string | null }>> = {}, gesehen = new Set<string>();
+  for (const b of l.slice(0, 2000)) {
+    if (!b || typeof b !== "object") continue;
+    const kasse = txt(b.registerId, 40).toUpperCase(), betrag = typeof b.amount === "number" ? b.amount : Number(b.amount);
+    const zeit = [b.confirmedAt, b.receivedAt].find((z) => typeof z === "string" && !Number.isNaN(Date.parse(z))) || null;
+    const tag = /^\d{4}-\d{2}-\d{2}$/.test(String(b.businessDate || "")) ? String(b.businessDate) : zeit ? berlinTag(new Date(zeit)) : "";
+    if (!kasse || !tag || !Number.isFinite(betrag)) continue;
+    const id = txt(b.transferId || b.eventId, 200);
+    if (id) { if (gesehen.has(id)) continue; gesehen.add(id); }
+    const k = ((aus[tag] = aus[tag] || {})[kasse] = aus[tag][kasse] || { summe: 0, anzahl: 0, zuletzt: null });
+    k.summe = Math.round((k.summe + betrag) * 100) / 100; k.anzahl += 1;
+    if (zeit && (!k.zuletzt || zeit > k.zuletzt)) k.zuletzt = zeit;
+  }
+  return Object.fromEntries(Object.keys(aus).sort().reverse().slice(0, KL_WECHSELGELD.tage).map((t) => [t, aus[t]]));
+}
 // 4.13.0 KC-CLUB-KASSEN-FILTER (Wunsch Hansi 05.12.2026 „nach Datum filtern, nach Kasse filtern … die Beträge müssen nach Filter anzeigen“): Zeitraum in
 // deutschen Tagen – heute (Vorgabe), gestern, 7 oder 30 Tage, alle, oder ein Tag JJJJ-MM-TT (kein Tag in der Zukunft). Alles andere = heute.
 const klTagPlus = (tag: string, n: number) => new Date(Date.UTC(+tag.slice(0, 4), +tag.slice(5, 7) - 1, +tag.slice(8, 10) + n)).toISOString().slice(0, 10);
@@ -24087,14 +24110,15 @@ Köcheclub-App`,
           const mitAbschluss = p.abschluss === true || p.abschluss === 1 || p.abschluss === "1";
           const [{ data, error }, kv] = await Promise.all([
             db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id).gt("id", nach).order("id").limit(KL.max),
-            db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", mitAbschluss ? ["/kassen-verbindungen", KL_ABSCHLUSS.pfad, KL_BARGELD.pfad] : ["/kassen-verbindungen"]), // 4.30.0 + Bargeld
+            db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", mitAbschluss ? ["/kassen-verbindungen", KL_ABSCHLUSS.pfad, KL_BARGELD.pfad, KL_WECHSELGELD.pfad] : ["/kassen-verbindungen"]), // 4.30.0 + Bargeld
           ]);
           if (error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
-          const l = (data ?? []).map(klEreignis), kvZeile = kv.error ? null : klSpiegelZeile(kv.data, "/kassen-verbindungen"), abZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_ABSCHLUSS.pfad), bgZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_BARGELD.pfad);
+          const l = (data ?? []).map(klEreignis), kvZeile = kv.error ? null : klSpiegelZeile(kv.data, "/kassen-verbindungen"), abZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_ABSCHLUSS.pfad), bgZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_BARGELD.pfad), wgZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_WECHSELGELD.pfad);
           return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : nach, mehr: l.length >= KL.max,
             ...(!kvZeile ? {} : { kassen: klKassen(kvZeile.inhalt), kassen_stand: kvZeile.stand_zeit || null }),
             ...(!mitAbschluss ? {} : { abschluesse: abZeile ? klAbschluesse(abZeile.inhalt) : null, abschluesse_stand: abZeile?.stand_zeit || null,
-              bargeld: bgZeile ? klBargeld(bgZeile.inhalt) : null, bargeld_stand: bgZeile?.stand_zeit || null }) }); // 4.30.0 KC-CLUB-KASSEN-BARGELD
+              bargeld: bgZeile ? klBargeld(bgZeile.inhalt) : null, bargeld_stand: bgZeile?.stand_zeit || null, // 4.30.0 KC-CLUB-KASSEN-BARGELD
+              wechselgeld: wgZeile ? klWechselgeld(wgZeile.inhalt) : null, wechselgeld_stand: wgZeile?.stand_zeit || null }) }); // 4.36.0 KC-CLUB-KASSEN-WECHSELGELD
         }
         // Erster Abruf: Summen des Zeitraums (nur Zahlen, seitenweise), die letzten Ereignisse des Zeitraums und die Kopplung der Kassen.
         // 4.13.0 KC-CLUB-KASSEN-FILTER: Zeitraum wählbar (Vorgabe heute); die Kasse filtert die App aus denselben Daten (Summen stehen je Kasse da).
@@ -24104,7 +24128,7 @@ Köcheclub-App`,
         const imZeitraum = (q: any) => { const r = beginn ? q.gte("zeitpunkt", beginn) : q; return ende ? r.lt("zeitpunkt", ende) : r; };
         const [letzte, kv, neueste] = await Promise.all([
           imZeitraum(db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id)).order("id", { ascending: false }).limit(KL.start),
-          db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", ["/kassen-verbindungen", KL_ABSCHLUSS.pfad, KL_BARGELD.pfad]), // 4.29.0 mit Abschlüssen, 4.30.0 mit Bargeld
+          db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", ["/kassen-verbindungen", KL_ABSCHLUSS.pfad, KL_BARGELD.pfad, KL_WECHSELGELD.pfad]), // 4.29.0 mit Abschlüssen, 4.30.0 mit Bargeld, 4.36.0 mit Wechselgeld
           // Folgeabrufe zählen ab der neuesten Meldung überhaupt – sonst holte ein vergangener Tag danach alles Spätere nach
           zr.bis === kopf.tag ? Promise.resolve(null) : db.from("kc_stand_ereignis").select("id").eq("stand_id", stand.id).order("id", { ascending: false }).limit(1),
         ]);
@@ -24121,12 +24145,13 @@ Köcheclub-App`,
           }
           if ((data ?? []).length < KL.seite) { summeVoll = true; break; }
         }
-        const kvZeile = kv.error ? null : klSpiegelZeile(kv.data, "/kassen-verbindungen"), abZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_ABSCHLUSS.pfad), bgZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_BARGELD.pfad);
+        const kvZeile = kv.error ? null : klSpiegelZeile(kv.data, "/kassen-verbindungen"), abZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_ABSCHLUSS.pfad), bgZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_BARGELD.pfad), wgZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_WECHSELGELD.pfad);
         const kassen = klKassen(kvZeile?.inhalt);
         const l = (letzte.data ?? []).map(klEreignis).reverse(), oben = Number((neueste as any)?.data?.[0]?.id) || 0;
         return json({ ...kopf, ereignisse: l, letzte: Math.max(l.length ? l[l.length - 1].id : 0, oben), summe, kassen, kassen_stand: kvZeile?.stand_zeit || null,
           abschluesse: abZeile ? klAbschluesse(abZeile.inhalt) : null, abschluesse_stand: abZeile?.stand_zeit || null, // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS
           bargeld: bgZeile ? klBargeld(bgZeile.inhalt) : null, bargeld_stand: bgZeile?.stand_zeit || null, // 4.30.0 KC-CLUB-KASSEN-BARGELD
+          wechselgeld: wgZeile ? klWechselgeld(wgZeile.inhalt) : null, wechselgeld_stand: wgZeile?.stand_zeit || null, // 4.36.0 KC-CLUB-KASSEN-WECHSELGELD
           zeitraum: zr, summe_voll: summeVoll, liste_voll: l.length < KL.start });
       }
       // ----- 4.14.0 KC-CLUB-KASSEN-STATISTIK: technische Verbindungsstatistik je Kasse (Reiter „📈 Statistik“ in Kassen live) -----

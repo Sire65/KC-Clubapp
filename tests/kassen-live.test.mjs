@@ -344,7 +344,7 @@ console.log("kassen-artfilter: ok");
   const klf = fall("kassen_live");
   assert.ok(/abschluesse: abZeile \? klAbschluesse\(abZeile\.inhalt\) : null/.test(klf), "Spiegel fehlt → null (unbekannt), nie leere Liste");
   assert.ok((klf.match(/\.in\("pfad", /g) || []).length === 2 && !/eq\("pfad", "\/abschluesse\/liste"\)/.test(klf), "eine Spiegel-Abfrage für Übersicht und Abschlüsse");
-  assert.ok(/mitAbschluss \? \["\/kassen-verbindungen", KL_ABSCHLUSS\.pfad(, KL_BARGELD\.pfad)?\] : \["\/kassen-verbindungen"\]/.test(klf), "Folgeabruf: Abschlüsse nur auf Wunsch");
+  assert.ok(/mitAbschluss \? \["\/kassen-verbindungen", KL_ABSCHLUSS\.pfad(, KL_BARGELD\.pfad)?(, KL_WECHSELGELD\.pfad)?\] : \["\/kassen-verbindungen"\]/.test(klf), "Folgeabruf: Abschlüsse nur auf Wunsch");
   assert.ok(!/\.(insert|update|upsert|delete)\(/.test(klf), "kassen_live schreibt weiterhin nichts");
 
   // App: Kachel-Text, Gesamt, Liste
@@ -418,3 +418,48 @@ console.log("kassen-abschluss: ok");
   assert.ok(/kl-bargeld/.test(teil) && /hasOwnProperty\.call\(r, "bargeld"\)/.test(teil), "App zeigt und übernimmt „bargeld“");
 }
 console.log("kassen-bargeld: ok");
+
+// 4.36.0 KC-CLUB-KASSEN-WECHSELGELD (Wunsch Hansi 09.12.2026 „In der Auflistung in Club App steht noch nix von Wechselgeld“)
+{
+  const wgCode = server.slice(server.indexOf("const KL_WECHSELGELD = {"), server.indexOf("// 4.13.0 KC-CLUB-KASSEN-FILTER"))
+    .replace(/\(inhalt: any\)/, "(inhalt)").replace(/const l: any\[\] \| null =/, "const l =")
+    .replace(/const aus: Record<[^=]*> = \{\}, gesehen = new Set<string>\(\);/, "const aus = {}, gesehen = new Set();");
+  const klWechselgeld = new Function("txt", "berlinTag", wgCode + "; return klWechselgeld;")((v, m) => String(v ?? "").trim().slice(0, m),
+    (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(d));
+  const bst = [
+    { amount: 535.5, registerId: "KASSE-01", transferId: "mb-1#KASSE-01", confirmedAt: "2026-12-09T20:37:09.967Z", businessDate: "2026-12-09", deviceInstanceId: "GEHEIM" },
+    { amount: 535.5, registerId: "KASSE-02", transferId: "mb-1#KASSE-02", confirmedAt: "2026-12-09T20:42:06.830Z", businessDate: "2026-12-09" },
+    { amount: 535.5, registerId: "KASSE-02", transferId: "mb-1#KASSE-02", confirmedAt: "2026-12-09T20:43:00.000Z", businessDate: "2026-12-09" }, // doppelt gemeldet
+    { amount: "100", registerId: "kasse-01", eventId: "e-2", receivedAt: "2026-12-09T10:00:00Z", businessDate: "2026-12-09" },
+    { amount: 520, registerId: "KASSE-01", transferId: "mb-0#KASSE-01", confirmedAt: "2026-12-08T23:30:00Z" }, // ohne Markttag: deutscher Tag der Bestätigung (09.12.)
+    { amount: "x", registerId: "KASSE-01", transferId: "kaputt" }, { amount: 5, transferId: "ohne-kasse", businessDate: "2026-12-09" }, null,
+  ];
+  const w = klWechselgeld({ anzahl: 8, bestaetigungen: bst });
+  assert.deepEqual(w["2026-12-09"]["KASSE-01"], { summe: 1155.5, anzahl: 3, zuletzt: "2026-12-09T20:37:09.967Z" }, "Summe je Kasse und Markttag, Groß/Klein egal, Tag ohne businessDate nach deutscher Zeit");
+  assert.deepEqual(w["2026-12-09"]["KASSE-02"], { summe: 535.5, anzahl: 1, zuletzt: "2026-12-09T20:42:06.830Z" }, "gleiche Übergabe-ID zählt einmal");
+  assert.ok(!JSON.stringify(w).includes("GEHEIM") && Object.keys(w).length === 1, "nur Zahlen; Unsinn fällt weg");
+  assert.equal(klWechselgeld(null), null, "Spiegel leer → null (unbekannt)");
+  assert.equal(klWechselgeld({ anzahl: 0 }), null);
+  const viele = []; for (let i = 1; i <= 20; i++) viele.push({ amount: 1, registerId: "KASSE-01", transferId: "t" + i, businessDate: `2026-11-${String(i).padStart(2, "0")}` });
+  assert.equal(Object.keys(klWechselgeld({ bestaetigungen: viele })).length, 14, "höchstens 14 Tage");
+  const klf = fall("kassen_live");
+  assert.ok((klf.match(/wechselgeld: wgZeile \? klWechselgeld\(wgZeile\.inhalt\) : null/g) || []).length === 2, "erster Abruf und Folgeabruf liefern „wechselgeld“, Spiegel fehlt → null");
+  assert.ok((klf.match(/KL_WECHSELGELD\.pfad/g) || []).length >= 4, "in derselben Spiegel-Abfrage");
+  assert.ok((klf.match(/\.in\("pfad", /g) || []).length === 2, "keine zusätzliche Abfrage");
+  assert.ok(!/\.(insert|update|upsert|delete)\(/.test(klf), "nur lesen");
+
+  // App: Kachel- und Gesamttext
+  const kl = { tag: "2026-12-09" };
+  const T = new Function("KL", "klEuro", "klUhr", teil.slice(teil.indexOf("const klAbschlImZeitraum"), teil.indexOf("function klAbschlussZeilen")) + teil.slice(teil.indexOf("function klWechselgeldSumme"), teil.indexOf("function klHtml")) + "; return { klWechselgeldText };")
+    (kl, (x) => x.toLocaleString("de-DE", { style: "currency", currency: "EUR" }), (iso) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+  const heute = { von: "2026-12-09", bis: "2026-12-09" }, gestern = { von: "2026-12-08", bis: "2026-12-08" }, alle = { schluessel: "alle" };
+  assert.match(T.klWechselgeldText(w, heute, "KASSE-02"), /^💰 Wechselgeld ✓ 535,50\s€ \(21:42\)$/, "Kachel je Kasse mit Uhrzeit");
+  assert.match(T.klWechselgeldText(w, heute, "KASSE-01"), /^💰 Wechselgeld ✓ 1\.155,50\s€ \(3×, zuletzt 21:37\)$/, "mehrere Übergaben");
+  assert.match(T.klWechselgeldText(w, heute, null), /^💰 Wechselgeld ✓ 1\.691,00\s€ \(4×, zuletzt 21:42\)$/, "Gesamt über alle Kassen");
+  assert.equal(T.klWechselgeldText(w, gestern, "KASSE-01"), "💰 Wechselgeld noch nicht bestätigt", "Tag ohne Bestätigung");
+  assert.equal(T.klWechselgeldText(null, heute, "KASSE-01"), "💰 Wechselgeld: unbekannt", "Spiegel fehlt → unbekannt (Regel 11), nie „nicht bestätigt“");
+  assert.equal(T.klWechselgeldText(undefined, heute, "KASSE-01"), "", "älterer Server → nichts behaupten");
+  assert.match(T.klWechselgeldText(w, alle, "KASSE-01"), /^💰 Wechselgeld ✓ 1\.155,50\s€ \(3×\) · nur letzte 14 Tage$/, "langer Zeitraum: ohne Uhrzeit, Hinweis 14 Tage");
+  assert.ok(/klWechselgeldText\(KL\.wechselgeld, zr, k\)/.test(teil) && /klWechselgeldText\(KL\.wechselgeld, zr, null\)/.test(teil) && /hasOwnProperty\.call\(r, "wechselgeld"\)/.test(teil), "App zeigt (je Kasse und gesamt) und übernimmt „wechselgeld“");
+}
+console.log("kassen-wechselgeld: ok");
