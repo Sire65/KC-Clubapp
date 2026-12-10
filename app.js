@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.39.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.40.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -39,7 +39,7 @@ const TEILE_LISTE = {
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-R9RkBbzSJxzneFMsbZJ3o9iWe648vQOzaDp+H2OG9o9MOxMHdp8Vx8spIXLD+8C2" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
-  wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-ju3Zuz9RJvl6SGin5RmFloO8a6YHc+xhIc8DMzvLAzDCAShbRErHAShdcaO2Gq7j" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
+  wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
 const TEILE_STAND = {};

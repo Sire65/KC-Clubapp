@@ -117,4 +117,33 @@ assert.deepEqual(mach(true).wmfRegister({ kennung: "vertraege" }, reg), reg, "nu
 assert.equal(mach(true).wmfJahrVon(o, "2026 › Finanzen"), 2026);
 assert.equal(mach(true).wmfJahrVon(o, "2026 › Checklisten"), 0);
 assert.equal(mach(false).wmfJahrVon(o, "2026 › Finanzen"), 0);
-console.log("✅ wm-finanzen: Server-Freigabe, Rechnung, Register und Anzeige");
+
+// 4.40.0 KC-CLUB-WM-FINANZEN-DRUCK: Einzeltage wählbar, Ausdruck über das zentrale Druck-System im Club-CD
+{
+  const KC_CD = { weinrot: "#741521", beige: "#f3e9dc", beigeRand: "#e0cfb9", text: "#1d1a17", grau: "#5b544d", gold: "#c9a227", schrift: "Georgia,serif" };
+  const DRUCKARTEN = {}; let gestartet = "";
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const T = new Function("window", "esc", "$", "KC_CD", "DRUCKARTEN", "druckStarten", "melde", "api", "ruht", "document",
+    teil + "\nreturn { WMF, wmfSicht, wmfTageListe, wmfDruckSeite, wmfDrucken, wmfDruckFarbe };")({}, esc, () => null, KC_CD, DRUCKARTEN, (a) => { gestartet = a; }, () => {}, async () => r, () => false, {});
+  const bericht = { ...r, jahr: 2026, heute: "2026-12-10", jetzt: "2026-12-10T08:00:00Z" };
+  assert.deepEqual(T.wmfTageListe(bericht), ["2026-12-08", "2026-12-09"], "Markttage zur Auswahl");
+  assert.equal(T.wmfSicht(bericht, ""), bericht, "Alle Tage = ganzer Bericht");
+  const e8 = T.wmfSicht(bericht, "2026-12-08");
+  assert.equal(e8.einTag, "2026-12-08"); assert.equal(e8.tage.length, 1);
+  assert.equal(e8.gesamt.umsatz, 1788, "Kennzahlen nur dieses Tages"); assert.equal(e8.gesamt.wechselgeld, 1040); assert.equal(e8.gesamt.ohneBon.schaetzung, 704.9);
+  assert.equal(T.wmfSicht(bericht, "2026-12-09").gesamt.ohneBon, null, "vorläufiger Tag ohne Schätzung");
+  assert.equal(T.wmfSicht(bericht, "2026-12-01"), bericht, "unbekannter Tag → ganzer Bericht");
+  T.WMF.daten = bericht; T.WMF.tag = "2026-12-08"; T.wmfDrucken();
+  assert.equal(gestartet, "wm_finanzen", "zentrales Druck-System");
+  const da = DRUCKARTEN.wm_finanzen;
+  assert.ok(typeof da.optionen === "function" && da.ablegen && da.ablegen.register.includes("Finanzen"), "Tag wählbar, ablegen im Ordner");
+  const s8 = da.bauen();
+  assert.equal(s8.titel, "Kassenbericht Di., 08.12."); assert.ok(s8.quer && !s8.ohneRahmen, "A4 quer im CD-Rahmen (cdKopf/cdFuss)");
+  assert.ok(/1\.788,00/.test(s8.html) && !/2026-12-09|Mi\., 09\.12\./.test(s8.html), "nur der gewählte Tag im Ausdruck");
+  assert.ok(!/kc-kochmuetze|wmf-band/.test(s8.html), "kein eigener Kopf/Logo im Ausdruck");
+  assert.ok(/#741521/.test(s8.html) && !/#2f6fd6|#e8692e|#7b1f2b/.test(s8.html), "Diagrammfarben aus KC_CD");
+  T.WMF.tag = ""; const sa = da.bauen();
+  assert.equal(sa.titel, "Kassenbericht Weihnachtsmarkt 2026"); assert.ok(/Mi\., 09\.12\./.test(sa.html) && /vorläufig/.test(sa.fuss), "alle Tage, vorläufig markiert");
+  assert.ok(/data-wmftag/.test(teil) && /Vortag/.test(teil) && /Folgetag/.test(teil) && /data-wmfdruck/.test(teil), "Tagesauswahl und Druckknopf im Register");
+}
+console.log("✅ wm-finanzen: Server-Freigabe, Rechnung, Register, Anzeige, Einzeltage und Ausdruck");
