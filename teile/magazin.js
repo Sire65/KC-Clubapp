@@ -44,8 +44,8 @@ const MAG_AUSGABEN = {
     // KC-CLUB-MAGAZIN-VORWORT (Wunsch Hansi 07.11.2026 „ein Vorwort wie Chefredakteure in jeder Ausgabe“, fester Platz nach dem Titelblatt). **fett** erlaubt.
     vorwort: { anrede: "Liebe Köchinnen und Köche, liebe Mitglieder,", gruss: "Viel Freude beim Blättern, Lesen und Nachkochen – und ein gutes, genussvolles Jahr 2027!", name: "Euer Hansi", rolle: "für die Redaktion der Club-Küche",
       absaetze: [
-        "was Ihr gerade in der Hand haltet – oder besser: auf dem Handy –, ist eine Premiere: die erste Ausgabe der **Club-Küche**, unseres eigenen Magazins. Ab jetzt erscheint sie jeden Monat, nur für uns, direkt in der Club-App.",
-        "Den Anfang macht ein Blick zurück. Elf Tage Weihnachtsmarkt mitten in Werne: Grünkohl aus dem Kessel, Glühwein, Feuerzangenbowle – und vor allem viele Hände, die geschnippelt, ausgeschenkt und abends noch gespült haben. Die **Nachlese** ist unser Dankeschön an alle, die dabei waren.",
+        "was Ihr gerade in der Hand haltet bzw. auch in der Club-App findet, ist eine Premiere: die erste Ausgabe der **Club-Küche**, unseres eigenen Magazins. Ab jetzt erscheint sie jeden Monat.",
+        "Den Anfang macht ein Blick zurück. Zehn Tage Weihnachtsmarkt mitten in Werne: Grünkohl aus dem Kessel, Glühwein, Feuerzangenbowle – und vor allem viele Hände, die vorbereitet, gekocht, gereinigt und den Standdienst gemacht haben. Und die Nachbereitung nicht zu vergessen! Die **Nachlese** ist unser Dankeschön an alle, die dabei waren, auch hinter den Kulissen.",
         "Dann wird es praktisch. Das **Rezept des Monats** – Hähnchen mit Spitzkohl in Schmandsoße – steht in 25 Minuten auf dem Tisch und wärmt an kalten Januartagen. In der **Backstube** warten Feenküsse, die man nicht nur zu Weihnachten backen darf. Der **Küchentipp** kommt diesmal direkt vom Pass: was hilft, wenn die Jus flach schmeckt oder die Beurre blanc bricht. Wer jetzt nickt, weiß: Das ist uns allen schon passiert.",
         "Zum ersten Mal gibt es auch einen **Fortsetzungsroman**. „Hinter dem Pass“ erzählt in zwölf Folgen vom Leben in einer Profiküche. Folge 1 begleitet Lena an ihrem ersten Tag in der „Alten Mühle“. Ich verrate nur so viel: Es bleibt nicht beim Gemüseschneiden.",
         "Und weil Rosenmontag schon am 8. Februar ist, zeigt die **Bastelecke**, wie aus einem Pappteller eine Maske wird.",
@@ -55,8 +55,8 @@ const MAG_AUSGABEN = {
     // KC-CLUB-MAGAZIN-WM-NACHLESE (Hansi 07.12.2026: Stichpunkte → Text „Rückblick Weihnachtsmarkt“, „Baue den Text schon mal in das Magazin … erste Ausgabe“;
     // „Der Text ist erst der Anfang. Weitere Sachen folgen noch“). **fett** und *kursiv* erlaubt (magInline). Offene Zahlen bleiben sichtbare Platzhalter.
     rueckblick: {
-      titel: "Zwei Hütten, eine Tonne Grünkohl und ganz viel Herz", vorspann: "Weihnachtsmarkt Werne vom 2. bis 14. Dezember 2026: Rückblick auf unseren Stand – und ein großes Dankeschön.",
-      fakten: [["Zeitraum", "02.–14.12."], ["Grünkohl", "1 Tonne"], ["Sauerkraut", "260 Liter"], ["Mettendchen", "1.800"], ["Helfende", null]],
+      titel: "Zwei Hütten, eine Tonne Grünkohl und ganz viel Herz", vorspann: "Weihnachtsmarkt Werne vom 4. bis 13. Dezember 2026: Rückblick auf unseren Stand – und ein großes Dankeschön.",
+      fakten: [["Zeitraum", "04.–13.12."], ["Grünkohl", "1 Tonne"], ["Sauerkraut", "260 Liter"], ["Mettendchen", "1.800"], ["Helfende", null]],
       abschnitte: [
         ["", "Er ist schon wieder vorbei, unser Weihnachtsmarkt. Und wie jedes Jahr zeigt sich erst im Rückblick, wie viele Hände nötig waren, damit an der Hütte alles lief.", null],
         ["", "Los ging es, wie es sich für einen Köcheclub gehört: Ein paar Tage vor dem Markt saßen wir bei **Reinhilde** zusammen. Bei leckeren Plätzchen und kleinen Köstlichkeiten haben wir den Dienstplan besprochen und verabschiedet. Danke für die Gastfreundschaft! Zwei Tage vor der Eröffnung liefen dann die umfangreichen Vorbereitungen an.", null],

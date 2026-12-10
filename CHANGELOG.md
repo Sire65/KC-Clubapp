@@ -240,6 +240,16 @@ Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichu
 
 # Änderungen
 
+## 4.41.0 – 2026-12-10 – 📰 Club-Küche Heft 1: Vorwort angepasst, Weihnachtsmarkt 04.–13.12. (KC-CLUB-MAGAZIN-WM-NACHLESE) · nur App · keine DB-Migration
+
+Wunsch Hansi 10.12.2026 („Änderungen für die erste Ausgabe“, „der richtige Zeitraum ist 04. bis 13.12.26“, „spiele direkt ein“).
+- Vorwort: „was Ihr gerade in der Hand haltet bzw. auch in der Club-App findet, ist eine Premiere“; „Zehn Tage Weihnachtsmarkt“ statt elf; viele Hände, die vorbereitet,
+  gekocht, gereinigt und den Standdienst gemacht haben – „Und die Nachbereitung nicht zu vergessen!“; Dank „an alle, die dabei waren, auch hinter den Kulissen“.
+- Rückblick: Zeitraum 4. bis 13. Dezember 2026 (Vorspann und Zahlenleiste „04.–13.12.“).
+- Bündel geprüft: alle anderen Zweige sind bereits in main.
+
+**Tests:** `tests/magazin-nr1.test.mjs` prüft Vorwort und Zeitraum.
+
 ## 4.24.0 – 2026-12-07 – 💌 Gemeinsame Karte: Mitglieder sehen sie wieder · Unterschriften rutschen in die nächste Reihe · Geburtstags-Vogel zeigt die Karte (KC-CLUB-GK-MELDUNG, KC-CLUB-GK-ZWEITE-REIHE, KC-CLUB-GBV-KARTE) · App + Server · keine DB-Migration
 Wunsch Hansi 07.12.2026: „Die Geburtstagskarte für Mitglieder, die gerade noch z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht unterschrieben haben.
 Und schau, dass die weiteren Unterschriften in die zweite Zeile rutschen, damit sie nicht zu klein werden.“

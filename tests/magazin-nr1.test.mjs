@@ -13,10 +13,11 @@ const nr1 = MAG_AUSGABEN[1];
 assert.ok(nr1 && nr1.rueckblick && nr1.witz && Array.isArray(nr1.tipp) && nr1.tipp.length === 2, "Nr. 1: Rückblick, Witz, zwei Tipps");
 // Rückblick Weihnachtsmarkt: echte Eckdaten, offene Ergebnisse als sichtbarer Platzhalter (nie erfunden)
 const rb = magHeftHtml("rueckblick", nr1.rueckblick);
-assert.ok(rb.includes("02.–14.12.") && rb.includes("Grünkohleintopf") && rb.includes("Impressionen"), "Eckdaten, Angebot, Impressionen");
+assert.ok(rb.includes("04.–13.12.") && rb.includes("Grünkohleintopf") && rb.includes("Impressionen"), "Eckdaten, Angebot, Impressionen");
 assert.ok(nr1.rueckblick.fakten.some(([, v]) => v == null) && rb.includes("✍️ __") && rb.includes('class="mag-offen"'), "offene Zahlen sichtbar als Platzhalter");
 assert.ok(rb.includes("Einverständnis"), "Fotos nur mit Einverständnis");
 assert.ok(rb.includes("eine Tonne Grünkohl") && rb.includes("<b>Reinhilde</b>") && rb.includes("<i>Vorweg gesagt") && !rb.includes("**"), "Weihnachtsmarkt-Nachlese 2026 (Hansi 07.12.) mit fett/kursiv");
+assert.ok(nr1.vorwort.absaetze[0].includes("auch in der Club-App findet") && nr1.vorwort.absaetze[1].includes("Zehn Tage") && nr1.vorwort.absaetze[1].includes("Nachbereitung"), "Vorwort Heft 1 (Hansi 10.12.)");
 // Witz als Bonzettel, Tipps mehrspaltig und im farbigen Kasten
 const w = magHeftHtml("witz", nr1.witz), t = magHeftHtml("tipp", nr1.tipp);
 assert.ok(w.includes('class="mag-bon"') && w.includes("Niedrigtemperatur") && w.includes("Bon 0001"));
