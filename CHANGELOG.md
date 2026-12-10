@@ -1,3 +1,19 @@
+## 4.46.0 – 2026-12-10 – ↩️ Zurück-Taste schließt die Druck-/Kontoauszug-Vorschau statt die App zu verlassen (KC-CLUB-VOLLFENSTER-ZURUECK) · nur App · keine DB-Migration
+
+Fund Hansi 10.12.2026: „Kontoauszug angesehen … dann raus aus Club-App. Da muss eine Sperre, dass man die App nicht verlassen kann, auch nicht mit Rücktaste.“
+Ursache: Die Druckvorschau (Kontoauszug, Stundenkonto-Liste, Protokolle, Dienstplan …) ist ein ganzseitiges Fenster ohne `.blatt` – sie war nicht im
+Zurück-System (KC-CLUB-FENSTER-VERLAUF, 3.94.0) angemeldet. „Zurück“ blätterte darum unsichtbar unter der offenen Vorschau durch die Ansichten bis zum
+Anfang, das nächste „Zurück“ schloss die App.
+- **Neu:** Ganzseitige Fenster mit `data-vollfenster="<Schließen-Funktion>"` zählen für Handy-Zurück, Wischen, ‹, Escape und den Fenster-Verlauf wie jedes
+  andere Fenster – über dieselbe eine Zurück-Steuerung (kein zweiter Mechanismus). Die Druckvorschau ist so markiert: „Zurück“ schließt nur die Vorschau,
+  man bleibt in der Ansicht (z. B. Mein Stundenkonto).
+- Automatische Hinweise warten jetzt auch, solange die Vorschau offen ist (`FENSTER_OFFEN`).
+- Unverändert: Auf der Startseite fragt die App weiter „Zum Beenden nochmal auf ‚Zurück‘ tippen“. Ganz sperren lässt sich das Verlassen technisch nicht –
+  Android/Chrome erlaubt keiner Web-App, das Schließen dauerhaft zu verhindern.
+
+**Tests:** `tests/fenster-verlauf.test.mjs` (Vertrag), `tests/fenster-verlauf.browser.mjs` Schritt 7 (Auswahl → Vorschau → Zurück schließt nur die Vorschau,
+✕ räumt den Eintrag weg; ohne die Korrektur rot). Rückweg: App 4.45.0.
+
 ## 4.45.0 – 2026-12-10 – 💬 Nachricht an die Kassen – senden und „gelesen“ sehen (KC-KASSE-NACHRICHT) · App + Server · keine DB-Migration
 
 Wunsch Hansi 10.12.2026: „Dass ich eine Meldung an die Kassen senden kann, z. B. ‚bitte an Abmelden denken‘ mit Bestätigungsbutton. Oder ‚PC runterfahren

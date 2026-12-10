@@ -29,6 +29,17 @@ assert.ok(pop.indexOf("if (s.fenster) { history.back(); return; }") > pop.indexO
 assert.ok(/melde\("Zum Beenden nochmal auf „Zurück“ tippen"\)/.test(pop), "Startseite: Hinweis vor dem Verlassen bleibt");
 
 const zu = app.slice(app.indexOf("function zurueck(ziel) {"), app.indexOf("function zurueck(ziel) {") + 600);
-assert.ok(/if \(history\.state\?\.fenster && !FV\.zurueck\) \{ document\.querySelectorAll\("\.blatt:not\(\.versteckt\)"\)\.forEach\(fensterZu\); FV\.zurueck = true; FV\.danach = \(\) => zurueck\(ziel\); history\.back\(\); return; \}/.test(zu), "‹ mit Fenster-Eintrag: erst still weg, dann eine Ansicht zurück");
+assert.ok(/if \(history\.state\?\.fenster && !FV\.zurueck\) \{ document\.querySelectorAll\(FENSTER_ZURUECK\)\.forEach\(fensterZu\); FV\.zurueck = true; FV\.danach = \(\) => zurueck\(ziel\); history\.back\(\); return; \}/.test(zu), "‹ mit Fenster-Eintrag: erst still weg, dann eine Ansicht zurück");
 assert.ok(/if \(\(history\.state\?\.tiefe \|\| 0\) > 1\) history\.back\(\); else zeige\(ziel \|\| "start"\);/.test(zu), "‹ wie bisher (KC-CLUB-ZURUECK-KNOPF)");
+// KC-CLUB-VOLLFENSTER-ZURUECK (4.46.0, Fund Hansi 10.12.2026: Kontoauszug-Vorschau → „Zurück“ → raus aus der App): ganzseitige Fenster ohne .blatt
+// (data-vollfenster) zählen für Zurück, Escape und Fenster-Verlauf mit – über dieselbe eine Steuerung, kein zweiter Mechanismus
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+assert.ok(/id="druckVorschau" data-vollfenster="druckVorschauZu"/.test(html), "Druckvorschau ist als Vollfenster mit Schließen-Funktion markiert");
+assert.ok(app.includes('const FENSTER_ZURUECK = ".blatt:not(.versteckt), [data-vollfenster]:not(.versteckt)";'), "eine Auswahl für Zurück/Escape/Verlauf");
+assert.ok(/document\.querySelectorAll\("\[data-vollfenster\]"\)\.forEach\(\(b\) => \{ b\.dataset\.fest = "1"; b\._zu = /.test(app), "Vollfenster schließen über ihre eigene Funktion (fensterZu → _zu)");
+assert.ok(/document\.querySelectorAll\("\[data-vollfenster\]"\)\.forEach\(\(b\) => new MutationObserver\(fvPlanen\)/.test(fv), "Vollfenster öffnen/schließen wird beobachtet");
+assert.ok(/const offen = !!document\.querySelector\(FENSTER_ZURUECK\);/.test(fv), "Verlauf: Vollfenster bekommt eigenen Eintrag");
+assert.ok(/const offen = \[\.\.\.document\.querySelectorAll\(FENSTER_ZURUECK\)\];\n  if \(offen\.length && VERLAUF\.state\)/.test(pop), "Zurück-Taste schließt auch Vollfenster");
+assert.ok(/document\.querySelectorAll\(FENSTER_ZURUECK\)\.forEach\(fensterZu\); FV\.zurueck = true;/.test(zu), "‹ schließt auch Vollfenster");
+assert.ok(/const FENSTER_OFFEN = "[^"]*\[data-vollfenster\]:not\(\.versteckt\)/.test(app), "automatische Hinweise warten auch bei offener Vorschau");
 console.log("fenster-verlauf: ok");

@@ -5,7 +5,8 @@
 //   3. ✕/fensterZu nimmt den Fenster-Eintrag still mit weg (keine Ansicht wechselt),
 //   4. Startseite: Zurück mit offenem Fenster schließt das Fenster, das nächste Zurück landet auf dem Basis-Eintrag (Hinweis), nicht außerhalb der App,
 //   5. ‹ (zurueck()) mit offenem Fenster geht eine Ansicht zurück, ohne Fenster-Eintrag übrig zu lassen,
-//   6. aus einem Fenster heraus in eine andere Ansicht gewechselt → Zurück überspringt den alten Fenster-Eintrag (kein Leer-Schritt).
+//   6. aus einem Fenster heraus in eine andere Ansicht gewechselt → Zurück überspringt den alten Fenster-Eintrag (kein Leer-Schritt),
+//   7. Druck-/Kontoauszug-Vorschau (ganzseitig, ohne .blatt): Zurück schließt nur die Vorschau (KC-CLUB-VOLLFENSTER-ZURUECK, 4.46.0).
 // Braucht Playwright mit Chromium. Läuft eigenständig: node tests/fenster-verlauf.browser.mjs
 import http from "node:http";
 import fs from "node:fs";
@@ -108,7 +109,28 @@ try {
   await zurueckTaste(); await seite.waitForTimeout(300);
   let g = await stand();
   if (g.s.fenster || g.ansicht !== "einstellungen") melde("6: Zurück aus der Folgeansicht nicht direkt in den Einstellungen (" + JSON.stringify(g.s) + ", " + g.ansicht + ")");
+
+  // 7. KC-CLUB-VOLLFENSTER-ZURUECK (4.46.0, Fund Hansi 10.12.2026 beim Kontoauszug): Druckvorschau (ganzseitig, ohne .blatt) – wie beim Kontoauszug erst die
+  // Auswahl (druckBlatt), dann die Vorschau. „Zurück“ schließt NUR die Vorschau, die Ansicht bleibt; vorher blätterte Zurück darunter bis aus der App.
+  const vs = () => seite.evaluate(() => ({ s: history.state || {}, n: history.length, vorschau: !$("druckVorschau").classList.contains("versteckt"), ansicht: aktuelleAnsicht }));
+  await seite.evaluate(() => zeige("einstellungen")); await seite.waitForTimeout(400);
+  await seite.evaluate(() => { DRUCKARTEN.fvTest = { titel: "Test", optionen: () => "<p>Auswahl</p>", bauen: () => ({ titel: "Test", html: "<p>Testblatt</p>" }) }; druckStarten("fvTest"); });
+  await seite.waitForTimeout(300);
+  await seite.evaluate(() => druckVorschau()); await seite.waitForTimeout(600);
+  const h1 = await vs();
+  if (!h1.vorschau || h1.s.fenster !== 1) melde("7: Vorschau offen ohne eigenen Fenster-Eintrag (" + JSON.stringify(h1.s) + ")");
+  await zurueckTaste();
+  const h2 = await vs();
+  if (h2.vorschau) melde("7: Zurück hat die Vorschau nicht geschlossen");
+  if (h2.ansicht !== "einstellungen" || h2.s.v !== "einstellungen" || h2.s.fenster) melde("7: Zurück hat die Ansicht verlassen (" + JSON.stringify(h2.s) + ", " + h2.ansicht + ")");
+  // ✕ Schließen nimmt den Eintrag still mit weg
+  await seite.evaluate(() => { druckStarten("fvTest"); }); await seite.waitForTimeout(200);
+  await seite.evaluate(() => druckVorschau()); await seite.waitForTimeout(600);
+  await seite.evaluate(() => druckVorschauZu()); await seite.waitForTimeout(500);
+  const h3 = await vs();
+  if (h3.vorschau || h3.s.fenster || h3.ansicht !== "einstellungen") melde("7: ✕ Schließen ließ einen Fenster-Eintrag stehen (" + JSON.stringify(h3.s) + ", " + h3.ansicht + ")");
+  if (!/127\.0\.0\.1/.test(seite.url())) melde("7: App verlassen");
   await ctx.close();
 } finally { await browser.close(); server.close(); }
 if (fehler.length) { console.error("❌ Fenster-Verlauf (Browser): " + fehler.length + " Fund(e)\n" + fehler.join("\n")); process.exit(1); }
-console.log("OK – Fenster-Verlauf (Browser): eigener Eintrag je Fenster, Zurück legt nichts neu an, ✕ räumt auf, Startseite bleibt geschützt.");
+console.log("OK – Fenster-Verlauf (Browser): eigener Eintrag je Fenster, Zurück legt nichts neu an, ✕ räumt auf, Startseite bleibt geschützt, Druckvorschau schließt mit Zurück.");
