@@ -198,6 +198,7 @@ jobs:
       - run: node tests/ta-protokoll.test.mjs
       - run: node tests/sprache.test.mjs
       - run: node tests/see.test.mjs
+      - run: node tests/graffiti.test.mjs
       - run: node tests/rt-clubabend-mitfahrt.test.mjs
       - run: node tests/erstattung-buchungen.test.mjs
       # KICC-F-112 KC-CLUB-ERSTATTUNG-STUNDEN (3.22.0): Zeit mit der Erstattung einreichen

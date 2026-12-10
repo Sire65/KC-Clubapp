@@ -1,3 +1,23 @@
+## 4.38.0 – 2026-12-10 – 🎨 Neues Thema „Graffiti“ im Kopf der Startseite (KC-CLUB-GRAFFITI) · nur App · keine DB-Migration
+
+Wunsch Hansi 10.12.2026: „Es kommen ein paar Graffiti-Sprayer und sprühen alles farbig an. Einer sprüht den Namen des Users, teilweise auch mit Leitern,
+einer seilt sich von oben ab. Dann kommt die Polizei mit Blaulicht, die Täter hauen ab und lassen die Sprühdosen fallen. Dann kommt ein Stadt-Pritschenwagen
+in Orange mit gelbem Blinklicht, die Männer haben Hochdruckreiniger und machen das Graffiti weg. Dann beginnt alles von vorne.“
+Entscheidungen Hansi: Aufschrift **„Stadt Werne“**, der **Name wird mit weggewaschen**, nur als Thema wählbar – **nicht automatisch**.
+- **Ablauf (100 s, dann von vorn):** graue Mauer am Abend mit Laterne → 4 Sprayer mit Kapuze (von hinten, gesichtslos) schütteln die Dosen → Kringel und Pfeil
+  unten links, Regenbogen von der **Stehleiter**, Krone vom **Seil** (abgeseilt von der Mauerkrone), **Vorname** in bunten Blasenbuchstaben (ohne Vornamen „Köcheclub“)
+  → 40 s **Blaulicht**, Polizeiwagen: alle flüchten, die **Dosen fallen** und rollen, die Leiter kippt; die Polizisten laufen hinterher, zucken die Schultern,
+  einer nimmt eine Dose mit, der andere schreibt etwas auf → 63 s **Pritschenwagen „Stadt Werne“** mit **gelber Rundumleuchte**: Leitkegel, Dosen und Leiter
+  einsammeln, **Hochdruckreiniger** wäscht Bahn für Bahn, bunte Tropfen und Pfützen – zuletzt der Name („Schön … aber weg!“, Daumen hoch) → die Wand blitzt.
+- **Wählen:** ⚙️ → 🎨 Darstellung → 🎭 Themen → 🎨 Graffiti · Vorschau: ⚙️ → ✨ Effekte → 🎨 Graffiti. Hilfe-Eintrag und Frage in der Hilfe-Suche.
+- Keine Gewalt, keine echten Schriftzüge oder Zeichen (nur „Stadt Werne“ als Schrift, kein Wappen). Sparsam wie die anderen Szenen: nur Formen, keine Zusatz-Leinwand,
+  höchstens 90 Sprüh-/Wasserpunkte und 60 Tropfen; schwache Handys weniger Sprühnebel. Ton (Dose klackern, Zischen, kurzes Martinshorn, Hochdruckreiniger) leise und nur
+  bei ⚙️ Ton an, außerhalb der Ruhezeit. Nichts wird gespeichert oder gesendet.
+
+**Tests:** neu `tests/graffiti.test.mjs` (Verdrahtung, nie automatisch, ganzer Ablauf mit 5 Namen/Größen durchgerechnet: Sprayer kommen und gehen, Leiter steht/liegt/auf
+der Pritsche, Dosen fallen und werden eingesammelt, Name zuletzt gewaschen, Ende nach 100 s, Obergrenzen). `tests/app-vertrag.test.mjs`, `disco` und `see` lassen „graffiti“ am
+Listenende zu. Browser: `tools/hilfe/graffiti-browser.mjs` (abgeschirmt, Bilder zu 10 Zeitpunkten, Vorschau im Kopf ohne Fehler). Rückweg: App 4.37.0.
+
 ## 4.37.0 – 2026-12-09 – 🕓 „Du bist seit … eingebucht – schon Feierabend?“ (KC-CLUB-GEHEN-FEHLT) · App + Server · keine DB-Migration
 
 Wunsch Hansi 09.12.2026: Frank, Ruth und Manfred hatten Feierabend, aber kein Gehen gebucht. Die Rückfrage zur Ist-Zeit kam erst 30 Min. vor bzw. 15 Min.

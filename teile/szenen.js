@@ -1,6 +1,6 @@
 // KC-CLUB-TEILE Stufe 3b (Prüfbericht C, Wunsch Hansi 28.10.2026 „lass die Szenen ruhig etwas später starten“): Kopf-Szenen –
 // Jahreszeiten-Bühne (Herbst, Advent, Winter, Frühling, Sommer) und Themen-Szenen (Sim-Jü mit Karussell, Viehmarkt und Stier, Oktoberfest, Karibik,
-// Karneval, Halloween, Unterwasser, Weltraum, Bauernhof, Kegeln, Wildwest, Wüste, Seifenblasen, Baustelle), Winter- und Herbst-Extras, Twinkey mit Besen.
+// Karneval, Halloween, Unterwasser, Weltraum, Bauernhof, Kegeln, Wildwest, Wüste, Seifenblasen, Baustelle, Graffiti), Winter- und Herbst-Extras, Twinkey mit Besen.
 // Wird kurz nach dem Start geladen (szenenSpaeter in app.js) – die Startseite ist sofort da, die Szene erscheint einen Augenblick später.
 // Im Hauptprogramm bleiben: jahreszeitKopf (Deko, Eiszapfen), Zustand JZB, Liste JZB_ARTEN. Nach jeder Änderung hier: node tools/teile-pruefsumme.mjs
 const JZB_BLUEHT = 150; // 2.250.0 (Fund Hansi „Sonnenblume nur kurz“): Blumen/Sonnenblume blühen 2½ Min., bevor der Wind kommt
@@ -601,7 +601,7 @@ function jzbGastMalen(c, g) {
 // 🥨 Oktoberfest: blau-weiße Wimpel, Brezn, Fass wird angezapft („O'zapft is!“), zwei Maßkrüge stoßen an („Prost!“), Lebkuchenherz mit Namen.
 // 🌴 Karibik: Meer mit Wellen, Strand und Palme (ab und zu fällt eine Kokosnuss), Segelboot, Papagei oder springender Fisch, der Vorname
 // wird in den Sand geschrieben – eine Welle holt ihn; zum Schluss Sonnenuntergang. Alles nur Bild, nichts wird gespeichert oder gesendet.
-const JZB_FESTE = ["kirmes", "wiesn", "karibik", "karneval", "halloween", "unterwasser", "weltraum", "bauernhof", "kegeln", "wildwest", "wueste", "baustelle", "seifenblasen", "disco", "see"]; // 10.11.2026: + See (KC-CLUB-SEE) · 2.633.0: + Seifenblasen · 2.617.0: + Baustelle · 2.548.0: + Wüste · 2.529.0: + Wilder Westen · 2.446.0: + Kegeln · 2.332.0: + Karneval, Halloween · 2.434.0: + Unterwasserwelt · 2.444.0: + Weltraum · 2.445.0: + Bauernhof
+const JZB_FESTE = ["kirmes", "wiesn", "karibik", "karneval", "halloween", "unterwasser", "weltraum", "bauernhof", "kegeln", "wildwest", "wueste", "baustelle", "seifenblasen", "disco", "see", "graffiti"]; // 10.12.2026: + Graffiti (KC-CLUB-GRAFFITI) · 10.11.2026: + See (KC-CLUB-SEE) · 2.633.0: + Seifenblasen · 2.617.0: + Baustelle · 2.548.0: + Wüste · 2.529.0: + Wilder Westen · 2.446.0: + Kegeln · 2.332.0: + Karneval, Halloween · 2.434.0: + Unterwasserwelt · 2.444.0: + Weltraum · 2.445.0: + Bauernhof
 const JZB_FEST_DAUER = 120; // Sekunden je Lauf
 // 2.617.0 KC-CLUB-SIMJUE-FEUERWERK (Wunsch Hansi „am Montag 21 Uhr Feuerwerk gleichzeitig mit dem echten Feuerwerk“): am Sim-Jü-Montag von 21:00 bis 21:20
 // steigen in der Sim-Jü-Szene ununterbrochen Raketen (mehr, größer, auch Goldregen), der Himmel wird dunkel – und das Bild bleibt in der Zeit nicht stehen.
@@ -620,6 +620,7 @@ function jzbFest(dt) {
   const F = J.fest; F.t += dt;
   if (J.saison === "kirmes" && F.vm) return jzbVmSchritt(F, dt); // 2.682.0 KC-CLUB-VIEHMARKT
   if (J.saison === "disco") return jzbDsSchritt(F, dt); // 2.811.0 KC-CLUB-DISCO
+  if (J.saison === "graffiti") return jzbGfSchritt(F, dt); // KC-CLUB-GRAFFITI: Sprayer, Polizei mit Blaulicht, Stadt Werne wäscht alles weg
   if (J.saison === "see") return jzbSeeSchritt(F, dt); // KC-CLUB-SEE: Wasserfall, See, Boote, Polizeiboot – Sturm, Regen, Blitze, alles wird weggepustet
   if (J.saison === "seifenblasen") return jzbSbSchritt(F, dt); // 2.633.0: Kinder pusten Seifenblasen, die Scheibe verschmiert, der Fensterputzer putzt
   if (J.saison === "baustelle") return jzbBsSchritt(F, dt); // 2.617.0: Radlader, Kipplaster, Abgas-Name, Arbeiter – zum Schluss wird der Kopf gesprengt
@@ -717,7 +718,7 @@ function jzbSpritzerMalen(c, F) {
 function jzbFestMalen(c) {
   const J = JZB, F = J.fest; if (!F) return;
   c.save(); c.globalAlpha = F.a;
-  if (J.saison === "see") jzbSeeMalen(c, F); else if (J.saison === "disco") jzbDsMalen(c, F); else if (J.saison === "kirmes") jzbKirmesMalen(c, F); else if (J.saison === "wiesn") jzbWiesnMalen(c, F); else if (J.saison === "karneval") jzbKarnevalMalen(c, F); else if (J.saison === "halloween") jzbHalloweenMalen(c, F); else if (J.saison === "unterwasser") jzbUnterwasserMalen(c, F); else if (J.saison === "weltraum") jzbWeltraumMalen(c, F); else if (J.saison === "wildwest") jzbWildwestMalen(c, F); else if (J.saison === "wueste") jzbWuesteMalen(c, F); else if (J.saison === "baustelle") jzbBaustelleMalen(c, F); else if (J.saison === "seifenblasen") jzbSeifenblasenMalen(c, F); else if (J.saison === "bauernhof") jzbBauernhofMalen(c, F); else if (J.saison === "kegeln") jzbKegelnMalen(c, F); else jzbKaribikMalen(c, F);
+  if (J.saison === "graffiti") jzbGfMalen(c, F); else if (J.saison === "see") jzbSeeMalen(c, F); else if (J.saison === "disco") jzbDsMalen(c, F); else if (J.saison === "kirmes") jzbKirmesMalen(c, F); else if (J.saison === "wiesn") jzbWiesnMalen(c, F); else if (J.saison === "karneval") jzbKarnevalMalen(c, F); else if (J.saison === "halloween") jzbHalloweenMalen(c, F); else if (J.saison === "unterwasser") jzbUnterwasserMalen(c, F); else if (J.saison === "weltraum") jzbWeltraumMalen(c, F); else if (J.saison === "wildwest") jzbWildwestMalen(c, F); else if (J.saison === "wueste") jzbWuesteMalen(c, F); else if (J.saison === "baustelle") jzbBaustelleMalen(c, F); else if (J.saison === "seifenblasen") jzbSeifenblasenMalen(c, F); else if (J.saison === "bauernhof") jzbBauernhofMalen(c, F); else if (J.saison === "kegeln") jzbKegelnMalen(c, F); else jzbKaribikMalen(c, F);
   c.restore();
 }
 // ---------- KC-CLUB-ROSE (24.10.2026, Wunsch Hansi): einmalig eine rote Baccara-Rose aus der Sim-Jü-Schießbude – „Nur für dich“ ----------
@@ -5128,6 +5129,488 @@ function seeMalen(c, S, w, h, k, T, a = 1) { // ganze Szene; T: laufende Zeit; a
 }
 function jzbSeeSchritt(F, dt) { const J = JZB; F.see = F.see || seeNeu(); F.a = 1; if (seeSchritt(F.see, dt, J.w, J.h, J.k)) { J.fest = null; return jzbLaufEnde(); } }
 function jzbSeeMalen(c, F) { if (F.see) seeMalen(c, F.see, JZB.w, JZB.h, JZB.k, JZB.T); }
+// ---------- KC-CLUB-GRAFFITI (10.12.2026, Wunsch Hansi „neue Szene: ein paar Graffiti-Sprayer sprühen alles bunt an, einer sprüht den Namen,
+// teils mit Leitern, einer seilt sich von oben ab. Dann kommt die Polizei mit Blaulicht, die Täter hauen ab und lassen die Sprühdosen fallen. Dann kommt
+// ein orangefarbener Pritschenwagen der Stadt mit gelbem Blinklicht, die Männer machen das Graffiti mit Hochdruckreinigern weg – dann von vorne“;
+// Entscheidungen Hansi 10.12.: Aufschrift „Stadt Werne“, der Name wird mit weggewaschen, nur als Thema wählbar – nie automatisch) ----------
+// Ein Lauf = 100 s: graue Mauer am Abend mit Laterne → 4 Sprayer (Kapuze, von hinten – gesichtslos) kommen und schütteln die Dosen →
+// 9–38 s Kringel (unten links), Regenbogen von der Stehleiter, Krone vom Seil (abgeseilt von der Mauerkrone), Vorname in Blasenbuchstaben →
+// 40 s Blaulicht, 42 s Polizeiwagen: alle flüchten, die Dosen fallen, die Leiter kippt; die Polizisten laufen ein Stück hinterher, zucken die Schultern,
+// einer hebt eine Dose auf, der andere schreibt etwas auf, dann fahren sie weg → 63 s Pritschenwagen „Stadt Werne“ mit gelber Rundumleuchte, Leitkegel,
+// Dosen und Leiter werden eingesammelt, der Hochdruckreiniger wäscht Bahn für Bahn – zuletzt den Namen (vorher Daumen hoch) → die Wand blitzt,
+// der Wagen fährt ab → von vorn. Keine Gewalt, keine echten Schriftzüge oder Zeichen. Sparsam: nur Formen (keine Zusatz-Leinwand, kein shadowBlur),
+// höchstens 90 Sprüh-/Wasserpunkte und 60 Tropfen. Nur Bild – nichts wird gespeichert oder gesendet. Ton (nur bei ⚙️ Ton an, nicht in der Ruhezeit) über gfTon.
+const GF_DAUER = 100, GF_BLAU = 40, GF_POLIZEI = 42, GF_FLUCHT = 42.5, GF_POL_AB = 57, GF_STADT = 63, GF_STADT_AB = 95, GF_MAX_PUNKTE = 90, GF_MAX_TROPFEN = 60;
+const GF_STUECKE = [ // Sprühen und Waschen in Sekunden; dir: Waschrichtung (1 = von links, -1 = von rechts)
+  { typ: "kringel", spr: [9.5, 32], wasch: [70, 74], dir: 1, f: ["#ff4d6d", "#ffd23f", "#3ec1ff"] },
+  { typ: "welle", spr: [12, 36], wasch: [74.8, 78.8], dir: 1, f: ["#ff4d6d", "#ff9f1c", "#ffd23f", "#7bed6f", "#3ec1ff", "#c77dff"] },
+  { typ: "krone", spr: [12.5, 33], wasch: [79.8, 84], dir: 1, f: ["#ffd23f", "#ff9f1c", "#ffffff"] },
+  { typ: "name", spr: [10, 38], wasch: [86, 91.5], dir: -1, f: ["#ff4d6d", "#c77dff", "#3ec1ff", "#7bed6f"] },
+];
+const GF_LEUTE = [ // Sprayer: Jacke, Kapuze, Hose, Rucksack
+  { jacke: "#2b2d42", kapuze: "#3a3d5c", hose: "#1b1b1b", rucksack: "#c1121f" },
+  { jacke: "#264653", kapuze: "#2a9d8f", hose: "#222222", rucksack: "#f4a261" },
+  { jacke: "#3d2c3e", kapuze: "#5e3d63", hose: "#141414", rucksack: "#06d6a0" },
+  { jacke: "#1d3557", kapuze: "#457b9d", hose: "#1b1b1b", rucksack: "#ffd166" },
+];
+const gfKlemm = (x, a, b) => Math.max(a, Math.min(b, x));
+const gfAnteil = (t, [a, b]) => gfKlemm((t - a) / (b - a), 0, 1);
+const gfZw = (a, b, p) => a + (b - a) * p;
+function gfOrt(w, h, k) {
+  const s = k * 1.2, fuss = h - 7 * k, mh = Math.min(150 * k, h * .62), oben = fuss - mh;
+  const band = (fx, fb, fy, fh) => ({ x: w * fx, b: w * fb, y: fuss - mh * fy, hh: mh * fh });
+  return { w, h, k, s, fuss, mh, oben, strasse: h - 1.5 * k,
+    teile: [band(.05, .24, .48, .24), band(.2, .3, .72, .25), { x: w * .58, b: w * .32, y: oben + mh * .05, hh: mh * .27 }, band(.33, .62, .31, .25)],
+    leiterX: w * .35, leiterH: mh * .42, stufe: mh * .3, seilX: w * .74, haengen: oben + mh * .32 + 30 * k,
+    laterne: w - JZB_RAND - 4 * k, gully: w * .52, polizeiStop: w * .76, wagenStop: w * .3, pad: 4 * k };
+}
+function gfNeu(name = "") {
+  const z = [...(String(name || "").trim() || "Köcheclub")].slice(0, 12);
+  return { t: 0, name: z, O: null, nl: null, punkte: [], tropfen: [], pfuetzen: [], dosen: [], funkel: [], ton: [], gemacht: {}, b: null, pol2: null, leiter: "frei" };
+}
+function gfNameLage(G) { // Buchstaben in festen Fächern (Blasenbuchstaben dürfen sich überlappen) – ohne measureText, darum auch ohne Leinwand berechenbar
+  const O = G.O; if (G.nl && G.nl.w === O.w && G.nl.h === O.h) return G.nl;
+  const P = O.teile[3], n = G.name.length, fs = Math.min(P.hh * 1.05, P.b / (n * .66 + .3)), slot = fs * .66, x0 = P.x + (P.b - n * slot) / 2;
+  return (G.nl = { w: O.w, h: O.h, fs, slot, x: G.name.map((_, i) => x0 + slot * (i + .5)), base: P.y + P.hh * .5 + fs * .36 });
+}
+function gfSprueZiel(G, i, t) { // wohin die Dose von Sprayer i gerade sprüht
+  const O = G.O, P = O.teile[i], p = gfAnteil(t, GF_STUECKE[i].spr);
+  if (i === 3) { const L = gfNameLage(G), n = G.name.length, li = Math.min(n - 1, Math.floor(p * n)), q = p * n - li;
+    return { x: L.x[li] + (q - .5) * L.slot * .7, y: L.base - L.fs * .35 + Math.sin(t * 9) * L.fs * .3 }; }
+  return { x: P.x + p * P.b, y: P.y + P.hh * (.5 + .42 * Math.sin(t * 7 + i * 1.7)) };
+}
+const gfSprueht = (i, t) => t >= GF_STUECKE[i].spr[0] && t <= GF_STUECKE[i].spr[1];
+function gfWaschFront(O, i, p) { const P = O.teile[i], d = GF_STUECKE[i].dir, l = P.b + 2 * O.pad; return d > 0 ? P.x - O.pad + p * l : P.x + P.b + O.pad - p * l; }
+function gfWaschZiel(G, i, t) { const O = G.O, P = O.teile[i]; return { x: gfWaschFront(O, i, gfAnteil(t, GF_STUECKE[i].wasch)), y: P.y + P.hh * (.5 + .5 * Math.sin(t * 5)) }; }
+const gfWaschtGerade = (t) => GF_STUECKE.findIndex((d) => t >= d.wasch[0] && t <= d.wasch[1]);
+function gfArm(x, fuss, s, ziel) { // Schulter und Hand (für Figur, Sprühstrahl und fallende Dose gleich gerechnet)
+  const sx = x + 3 * s, sy = fuss - 22.5 * s;
+  if (!ziel) return { sx, sy, hx: sx + 1 * s, hy: sy + 9 * s };
+  const a = Math.atan2(ziel.y - sy, ziel.x - sx); return { sx, sy, hx: sx + Math.cos(a) * 10 * s, hy: sy + Math.sin(a) * 10 * s };
+}
+function gfLauf(x0, x1, t0, t1, t) { const p = gfKlemm((t - t0) / (t1 - t0), 0, 1); return { x: gfZw(x0, x1, p), geht: p > 0 && p < 1, dir: x1 >= x0 ? 1 : -1 }; }
+function gfRennen(x0, t0, t, k) { const d = Math.max(0, t - t0); return x0 - (110 * d + 40 * d * d) * k; }
+function gfSprayer(G, i, t) { // Stellung von Sprayer i zur Zeit t: x, fuss, dir, geht, rennt, ziel, schuettelt, klettert, haengt, traegt, weg
+  const O = G.O, k = O.k, P = O.teile[i], def = GF_STUECKE[i], ph = t * 9, alarm = t >= GF_BLAU && t < GF_FLUCHT;
+  const basis = { fuss: O.fuss, dir: 1, ph, alarm };
+  if (t >= GF_FLUCHT && i !== 2) { // abhauen – alle nach links, weg von der Polizei
+    const v = gfSprayer(G, i, GF_FLUCHT - 1e-3);
+    if (i === 1 && t < GF_FLUCHT + .7) { const q = (t - GF_FLUCHT) / .7; return { ...basis, x: v.x - 18 * k * q, fuss: O.fuss - O.stufe * (1 - q) - Math.sin(q * Math.PI) * 8 * k, dir: -1, springt: true }; }
+    const t0 = i === 1 ? GF_FLUCHT + .7 : GF_FLUCHT, x0 = i === 1 ? v.x - 18 * k : v.x, x = gfRennen(x0, t0, t, k);
+    return { ...basis, x, dir: -1, geht: true, rennt: true, ph: t * 16, weg: x < -40 * k };
+  }
+  if (i === 0) {
+    const stand = P.x + 6 * k;
+    if (t < 7) { const l = gfLauf(-20 * k, stand, 3, 7, t); return { ...basis, ...l, weg: t < 3 }; }
+    if (t < def.spr[0]) return { ...basis, x: stand, schuettelt: true };
+    if (t <= def.spr[1]) { const z = gfSprueZiel(G, 0, t); return { ...basis, x: gfKlemm(z.x - 2 * k, P.x, P.x + P.b), ziel: z }; }
+    return { ...basis, x: P.x + P.b };
+  }
+  if (i === 1) {
+    const L = O.leiterX;
+    const unten = L - 16 * O.s, auf = L - 7 * O.s; // Leiter: rechter Fuß bei L, Spitze bei L - 7 s
+    if (t < 8) { const l = gfLauf(-40 * k, unten, 3.5, 8, t); return { ...basis, ...l, traegt: "leiter", weg: t < 3.5 }; }
+    if (t < 9.5) return { ...basis, x: unten };
+    if (t < 11.5) { const p = (t - 9.5) / 2; return { ...basis, x: gfZw(unten, auf, p), fuss: O.fuss - O.stufe * p, klettert: true }; }
+    const oben = { ...basis, x: auf, fuss: O.fuss - O.stufe };
+    if (t < def.spr[0]) return { ...oben, schuettelt: true };
+    return gfSprueht(1, t) ? { ...oben, ziel: gfSprueZiel(G, 1, t) } : oben;
+  }
+  if (i === 2) { // auf der Mauerkrone heran, am Seil herunter, sprühen – bei Blaulicht am Seil hoch und über die Mauer davon
+    const X = O.seilX;
+    if (t >= GF_FLUCHT) {
+      if (t < GF_FLUCHT + 2) { const p = (t - GF_FLUCHT) / 2; return { ...basis, x: X, fuss: gfZw(O.haengen, O.oben, p), klettert: true, haengt: true }; }
+      const x = gfRennen(X, GF_FLUCHT + 2, t, k); return { ...basis, x, fuss: O.oben, dir: -1, geht: true, rennt: true, ph: t * 16, weg: x < -40 * k };
+    }
+    if (t < 8) { const l = gfLauf(O.w + 20 * k, X, 5, 8, t); return { ...basis, ...l, fuss: O.oben, weg: t < 5 }; }
+    if (t < 8.5) return { ...basis, x: X, fuss: O.oben };
+    if (t < 11.5) return { ...basis, x: X, fuss: gfZw(O.oben, O.haengen, jzbEase((t - 8.5) / 3)), haengt: true };
+    const h = { ...basis, x: X + Math.sin(t * 1.3) * 2 * k, fuss: O.haengen, haengt: true };
+    if (t < def.spr[0]) return { ...h, schuettelt: true };
+    if (gfSprueht(2, t)) { const z = gfSprueZiel(G, 2, t); return { ...h, x: X + (z.x - X) * .35, ziel: z }; }
+    return h;
+  }
+  const L = gfNameLage(G), start = L.x[0] - 4 * k;
+  if (t < 8) { const l = gfLauf(O.w + 20 * k, start, 3, 8, t); return { ...basis, ...l, weg: t < 3 }; }
+  if (t < def.spr[0]) return { ...basis, x: start, schuettelt: true };
+  if (t <= def.spr[1]) { const z = gfSprueZiel(G, 3, t); return { ...basis, x: z.x - 3 * k, ziel: z }; }
+  const ende = L.x[L.x.length - 1]; return { ...basis, ...gfLauf(ende - 3 * k, Math.min(O.w - JZB_RAND - 6 * k, ende + L.slot * 1.2), def.spr[1], def.spr[1] + 1.5, t) };
+}
+function gfLeiterLage(G, t) { // art: getragen, steht (winkel), liegt, B (trägt Arbeiter B), wagen (auf der Pritsche)
+  if (G.leiter === "B" || G.leiter === "wagen") return { art: G.leiter };
+  if (t < 3.5) return { art: "weg" };
+  if (t < 8) return { art: "getragen" };
+  if (t < 9.5) return { art: "steht", winkel: -(1 - jzbEase((t - 8) / 1.5)) * Math.PI / 2 };
+  if (t < GF_FLUCHT + .5) return { art: "steht", winkel: 0 };
+  if (t < GF_FLUCHT + 1.2) return { art: "steht", winkel: jzbHopp((t - GF_FLUCHT - .5) / .7) * Math.PI / 2 };
+  return { art: "liegt", winkel: Math.PI / 2 };
+}
+function gfPolizeiX(O, t) {
+  const s = O.s; if (t < GF_POLIZEI) return null;
+  if (t < GF_POLIZEI + 3) return gfZw(O.w + 50 * s, O.polizeiStop, jzbEase((t - GF_POLIZEI) / 3));
+  if (t < GF_POL_AB) return O.polizeiStop;
+  const d = t - GF_POL_AB, x = O.polizeiStop - (10 * d + 34 * d * d) * O.k; return x < -60 * s ? null : x;
+}
+function gfPolizist(G, j, t) { // zwei Polizisten: x, dir, geht, rennt, zucken, notiz, buecken, dose
+  const O = G.O, k = O.k, s = O.s, P = O.polizeiStop, tuer = P - 6 * s, b = { fuss: O.fuss, ph: t * 9, polizist: true };
+  if (t < 46 || t > 56.6 || gfPolizeiX(O, t) === null) return null;
+  if (j === 0) {
+    if (t < 48.3) return { ...b, ...gfLauf(tuer, O.w * .36, 46, 48.3, t), rennt: true, ph: t * 15, ruft: t > 46.3 };
+    if (t < 49.4) return { ...b, x: O.w * .36, dir: -1, ruft: t < 48.6 };
+    if (t < 51.4) return { ...b, ...gfLauf(O.w * .36, P - 26 * s, 49.4, 51.4, t) };
+    if (t < 53) return { ...b, x: P - 26 * s, dir: -1, zucken: true };
+    if (t < 55.5) return { ...b, x: P - 26 * s, dir: -1, notiz: true };
+    return { ...b, ...gfLauf(P - 26 * s, tuer, 55.5, 56.4, t), weg: t > 56.4 };
+  }
+  const zx = G.pol2?.x ?? P - 40 * s, hat = t >= 49.1;
+  if (t < 48.6) return { ...b, ...gfLauf(tuer, zx, 46, 48.6, t) };
+  if (t < 49.6) return { ...b, x: zx, dir: -1, buecken: Math.sin((t - 48.6) * Math.PI), dose: hat };
+  if (t < 51.4) return { ...b, ...gfLauf(zx, P - 44 * s, 49.6, 51.4, t), dose: true };
+  if (t < 53) return { ...b, x: P - 44 * s, dir: 1, zucken: true };
+  if (t < 55.6) return { ...b, x: P - 44 * s, dir: 1, dose: true };
+  return { ...b, ...gfLauf(P - 44 * s, tuer, 55.6, 56.5, t), dose: true, weg: t > 56.5 };
+}
+function gfWagenX(O, t) { // Vorderkante des Pritschenwagens (fährt nach rechts)
+  if (t < GF_STADT) return null;
+  if (t < GF_STADT + 4) return gfZw(-10 * O.k, O.wagenStop, jzbEase((t - GF_STADT) / 4));
+  if (t < GF_STADT_AB) return O.wagenStop;
+  const d = t - GF_STADT_AB, x = O.wagenStop + (12 * d + 30 * d * d) * O.k; return x - 96 * O.s > O.w ? null : x;
+}
+function gfStand(O, i, p) { // wo Arbeiter A beim Waschen steht: hinter der Front, nie hinter dem Wagen, nie über den Rand
+  const f = gfWaschFront(O, i, p), x = GF_STUECKE[i].dir > 0 ? f - 14 * O.k : f + 14 * O.k;
+  return gfKlemm(x, O.wagenStop + 8 * O.k, O.w - JZB_RAND - 4 * O.k);
+}
+function gfArbeiterA(G, t) { // Hochdruckreiniger
+  const O = G.O, s = O.s, tuer = O.wagenStop - 12 * s, b = { fuss: O.fuss, ph: t * 9, arbeiter: true, dir: 1 };
+  if (t < GF_STADT + 4.5 || t > 94.6) return null;
+  const S = GF_STUECKE, w = gfWaschtGerade(t);
+  if (w >= 0) { const z = gfWaschZiel(G, w, t); return { ...b, x: gfStand(O, w, gfAnteil(t, S[w].wasch)), lanze: z, dir: z.x >= gfStand(O, w, gfAnteil(t, S[w].wasch)) ? 1 : -1 }; }
+  if (t < S[0].wasch[0]) return { ...b, ...gfLauf(tuer, gfStand(O, 0, 0), GF_STADT + 4.5, S[0].wasch[0] - .3, t), lanzeHaelt: true };
+  if (t > S[3].wasch[1]) return { ...b, ...gfLauf(gfStand(O, 3, 1), tuer, S[3].wasch[1] + .3, 94, t), lanzeHaelt: true, weg: t > 94.5 };
+  if (t > S[2].wasch[1] && t < S[3].wasch[0]) { // vor dem Namen: hinüber, kurz stutzen – Daumen hoch – und dann doch weg damit
+    if (t < 85) return { ...b, ...gfLauf(gfStand(O, 2, 1), gfStand(O, 3, 0), S[2].wasch[1], 85, t), lanzeHaelt: true };
+    return { ...b, x: gfStand(O, 3, 0), dir: -1, daumen: t < 85.9 };
+  }
+  const v = S.findIndex((d) => d.wasch[0] > t) - 1; // zwischen zwei Bahnen: hinübergehen
+  return { ...b, ...gfLauf(gfStand(O, v, 1), gfStand(O, v + 1, 0), S[v].wasch[1], S[v + 1].wasch[0], t), lanzeHaelt: true };
+}
+function gfLeiterMitte(O) { return O.leiterX + O.leiterH / 2; } // liegt vom rechten Fuß nach rechts
+function gfArbeiterB(G, t, dt) { // sammelt Dosen und Leiter ein, stellt Leitkegel auf und holt sie wieder – Zustand in G.b
+  const O = G.O, k = O.k, s = O.s, tuer = O.wagenStop - 12 * s;
+  if (t < GF_STADT + 4.5 || t > 94.6) { G.b = null; return; }
+  if (!G.b) G.b = { x: tuer, dir: 1, ziele: null, warte: 0, geht: false, traegt: null };
+  const B = G.b, v = 62 * k, kegel = O.wagenStop + 14 * k;
+  const hin = (x) => { const d = x - B.x; B.geht = Math.abs(d) > 1; if (B.geht) { B.dir = d > 0 ? 1 : -1; B.x += Math.sign(d) * Math.min(Math.abs(d), v * dt); } return !B.geht; };
+  B.buecken = 0;
+  if (t >= 93) { if (t < 93.8) hin(kegel + 30 * k); else hin(tuer); return; }
+  if (t < 69) { hin(kegel); return; }
+  if (!B.ziele) { // Reihenfolge von links nach rechts, die Leiter dazwischen, zum Schluss alles auf die Pritsche
+    B.ziele = G.dosen.map((d, j) => ({ x: d.x, dose: j })).filter((z) => !G.dosen[z.dose].weg);
+    if (G.leiter === "frei") B.ziele.push({ x: gfLeiterMitte(O), leiter: true });
+    B.ziele.sort((a, b) => a.x - b.x); B.ziele.push({ x: O.wagenStop - 50 * s, ablegen: true });
+  }
+  const Z = B.ziele[0];
+  if (!Z) { hin(kegel + 30 * k); return; }
+  if (!hin(gfKlemm(Z.x, JZB_RAND, O.w - JZB_RAND))) return;
+  B.warte += dt; B.buecken = Z.ablegen ? 0 : Math.sin(Math.min(1, B.warte / .7) * Math.PI);
+  if (B.warte < .7) return;
+  B.warte = 0; B.ziele.shift();
+  if (Z.dose != null) G.dosen[Z.dose].weg = true;
+  if (Z.leiter) { G.leiter = "B"; B.traegt = "leiter"; }
+  if (Z.ablegen) { if (G.leiter === "B") G.leiter = "wagen"; B.traegt = null; }
+}
+function gfSchritt(G, dt, w, h, k) { // gibt true zurück, wenn der Lauf zu Ende ist
+  G.t += dt; const t = G.t;
+  if (!G.O || G.O.w !== w || G.O.h !== h) { G.O = gfOrt(w, h, k); G.nl = null; }
+  const O = G.O, schwach = typeof jzbSchwach !== "undefined" && jzbSchwach;
+  const einmal = (key, zeit, f) => { if (t >= zeit && !G.gemacht[key]) { G.gemacht[key] = 1; f(); } };
+  einmal("klack", 7, () => G.ton.push("klack"));
+  GF_STUECKE.forEach((d, i) => { einmal("s" + i, d.spr[0], () => G.ton.push("zisch")); einmal("w" + i, d.wasch[0], () => G.ton.push("druck")); });
+  einmal("horn", GF_BLAU, () => G.ton.push("horn"));
+  einmal("flucht", GF_FLUCHT, () => { // alle lassen ihre Dosen fallen (zwei haben noch eine zweite in der Tasche)
+    G.ton.push("klirr");
+    for (let i = 0; i < 4; i++) { const v = gfSprayer(G, i, GF_FLUCHT - 1e-3), a = gfArm(v.x, v.fuss, O.s, v.ziel);
+      const n = i === 0 || i === 3 ? 2 : 1;
+      for (let m = 0; m < n; m++) G.dosen.push({ x: a.hx + m * 3 * k, y: a.hy, vx: jzbZ(-40, 40) * k, vy: -jzbZ(10, 50) * k, rot: 0, vr: jzbZ(-9, 9), farbe: GF_STUECKE[i].f[m], liegt: false, weg: false }); }
+  });
+  einmal("pol2", 46, () => { let j = -1; G.dosen.forEach((d, n) => { if (!d.weg && (j < 0 || d.x > G.dosen[j].x)) j = n; }); G.pol2 = j < 0 ? null : { dose: j, x: G.dosen[j].x }; });
+  einmal("pol2hat", 49.1, () => { if (G.pol2) G.dosen[G.pol2.dose].weg = true; });
+  // Dosen fallen, springen und rollen aus
+  const boden = O.fuss - 1.6 * k;
+  for (const d of G.dosen) {
+    if (!d.liegt) { d.vy += 520 * k * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.rot += d.vr * dt;
+      if (d.y >= boden) { d.y = boden; if (d.vy > 60 * k) { d.vy *= -.32; d.vx *= .7; } else { d.liegt = true; d.vy = 0; d.rot = Math.PI / 2; } } }
+    else { d.x += d.vx * dt; d.vx *= Math.max(0, 1 - 2.5 * dt); }
+    d.x = gfKlemm(d.x, JZB_RAND, w - JZB_RAND);
+  }
+  // Sprühnebel an den Dosen
+  const rate = schwach ? 14 : 36;
+  for (let i = 0; i < 4; i++) if (gfSprueht(i, t) && G.punkte.length < GF_MAX_PUNKTE && Math.random() < rate * dt) {
+    const z = gfSprueZiel(G, i, t), f = GF_STUECKE[i].f;
+    G.punkte.push({ x: z.x + jzbZ(-3, 3) * k, y: z.y + jzbZ(-3, 3) * k, r: jzbZ(1, 2.4) * k, a: .8, farbe: jzbW(f), vx: jzbZ(-6, 6) * k, vy: jzbZ(-6, 6) * k }); }
+  // Waschen: Wassernebel, bunte Tropfen laufen die Mauer herunter, Pfützen
+  const wi = gfWaschtGerade(t);
+  if (wi >= 0) { const z = gfWaschZiel(G, wi, t);
+    if (G.punkte.length < GF_MAX_PUNKTE && Math.random() < (schwach ? 18 : 40) * dt) G.punkte.push({ x: z.x + jzbZ(-4, 4) * k, y: z.y + jzbZ(-4, 4) * k, r: jzbZ(1.2, 3) * k, a: .7, farbe: "#ffffff", vx: jzbZ(-14, 14) * k, vy: jzbZ(-10, 6) * k });
+    if (G.tropfen.length < GF_MAX_TROPFEN && Math.random() < 9 * dt) G.tropfen.push({ x: z.x + jzbZ(-3, 3) * k, y: z.y, v: jzbZ(30, 55) * k, farbe: jzbW(GF_STUECKE[wi].f) });
+    const px = gfKlemm(z.x, JZB_RAND, w - JZB_RAND); let p = G.pfuetzen.find((q) => Math.abs(q.x - px) < 18 * k);
+    if (!p && G.pfuetzen.length < 8) G.pfuetzen.push(p = { x: px, r: 3 * k, farbe: jzbW(GF_STUECKE[wi].f) });
+    if (p) p.r = Math.min(24 * k, p.r + 6 * k * dt);
+  }
+  if (t > GF_STADT_AB - 3) for (const p of G.pfuetzen) p.r -= 4 * k * dt;
+  G.pfuetzen = G.pfuetzen.filter((p) => p.r > 0);
+  for (const d of G.tropfen) d.y += d.v * dt;
+  G.tropfen = G.tropfen.filter((d) => d.y < O.fuss);
+  for (const p of G.punkte) { p.x += p.vx * dt; p.y += p.vy * dt; p.a -= dt * 2.2; }
+  G.punkte = G.punkte.filter((p) => p.a > 0);
+  gfArbeiterB(G, t, dt);
+  if (t > GF_STUECKE[3].wasch[1] + .5 && G.leiter !== "wagen") { G.leiter = "wagen"; if (G.b) G.b.traegt = null; } // Sicherheitsnetz: nie mit liegender Leiter von vorn anfangen
+  if (t > GF_STUECKE[3].wasch[1] + .5) for (const d of G.dosen) d.weg = true;
+  // ✨ die Wand blitzt
+  if (t > 91.8 && t < 94.2 && Math.random() < 7 * dt) G.funkel.push({ x: jzbZ(JZB_RAND, w - JZB_RAND), y: jzbZ(O.oben + 6 * k, O.fuss - 8 * k), a: 0, l: 0 });
+  for (const f of G.funkel) { f.l += dt; f.a = Math.sin(Math.min(1, f.l / .9) * Math.PI); }
+  G.funkel = G.funkel.filter((f) => f.l < .9);
+  return t >= GF_DAUER;
+}
+// ---- Malen ----
+function gfStern(c, x, y, r, zacken = 5, innen = .45) {
+  c.beginPath(); for (let i = 0; i < zacken * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / zacken, rr = i % 2 ? r * innen : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath();
+}
+function gfZacke(y, k, n) { return Math.sin(y / (5 * k) + n) * 3 * k + Math.sin(y / (2.3 * k) + n * 2) * 1.5 * k; }
+function gfStueckMalen(c, G, i, t) {
+  const O = G.O, k = O.k, P = O.teile[i], def = GF_STUECKE[i], ps = gfAnteil(t, def.spr), pw = gfAnteil(t, def.wasch), pad = O.pad;
+  if (ps <= 0 || pw >= 1) return;
+  const name = i === 3, y0 = P.y - pad * 2, y1 = P.y + P.hh + pad * 2, front = gfWaschFront(O, i, pw), schritt = 3 * k;
+  const links = (y) => def.dir > 0 && pw > 0 ? front + gfZacke(y, k, i) : -1e4;
+  const rechts = (y) => Math.min(!name && ps < 1 ? P.x - pad + ps * (P.b + 2 * pad) + gfZacke(y, k, i + 3) : 1e4, def.dir < 0 && pw > 0 ? front + gfZacke(y, k, i) : 1e4);
+  c.save(); c.beginPath();
+  for (let y = y0; y <= y1; y += schritt) c.lineTo(rechts(y), y);
+  for (let y = y1; y >= y0; y -= schritt) c.lineTo(links(y), y);
+  c.closePath(); c.clip();
+  const f = def.f, rand = "#1b1b2f";
+  c.lineJoin = c.lineCap = "round";
+  if (def.typ === "kringel") {
+    const cx = P.x + P.b * .38, cy = P.y + P.hh * .5, r = P.hh * .36, kreise = [[-1.1, .1, .8], [-.3, -.25, 1], [.55, .05, .85], [1.25, -.15, .6], [.2, .45, .7]];
+    for (const [rand2, fill] of [[true, false], [false, true]]) for (const [dx, dy, f2] of kreise) { c.beginPath(); c.arc(cx + dx * r, cy + dy * r, r * f2, 0, 7);
+      if (rand2) { c.lineWidth = 4 * k; c.strokeStyle = rand; c.stroke(); } else { c.fillStyle = f[0]; c.fill(); } }
+    c.fillStyle = "rgba(255,255,255,.8)"; c.beginPath(); c.ellipse(cx - .5 * r, cy - .45 * r, r * .32, r * .14, -.4, 0, 7); c.fill();
+    const pfeil = [[P.x + P.b * .62, P.y + P.hh * .9], [P.x + P.b * .74, P.y + P.hh * .55], [P.x + P.b * .84, P.y + P.hh * .78], [P.x + P.b * .97, P.y + P.hh * .2]];
+    for (const [farbe, br] of [[rand, 6 * k], [f[1], 3 * k]]) { c.strokeStyle = farbe; c.lineWidth = br; c.beginPath(); pfeil.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+      const [ax, ay] = pfeil[3]; c.beginPath(); c.moveTo(ax - 7 * k, ay + 1 * k); c.lineTo(ax, ay); c.lineTo(ax - 2 * k, ay + 7 * k); c.stroke(); }
+    for (const [fx, fy, rr] of [[.08, .15, 4], [.55, .12, 3], [.9, .85, 3.5]]) { gfStern(c, P.x + P.b * fx, P.y + P.hh * fy, rr * k); c.fillStyle = f[2]; c.fill(); c.lineWidth = 1 * k; c.strokeStyle = rand; c.stroke(); }
+    c.strokeStyle = f[0]; c.lineWidth = 1.6 * k; for (const dx of [-.8, .1, .9]) { c.beginPath(); c.moveTo(cx + dx * r, cy + r * .7); c.lineTo(cx + dx * r, cy + r * (1.05 + (dx + 1) * .2)); c.stroke(); } // Farbnasen
+  } else if (def.typ === "welle") {
+    const cx = P.x + P.b * .5, cy = P.y + P.hh * 1.02, R = Math.min(P.hh * .98, P.b * .42), br = R / 7.5;
+    c.lineCap = "butt"; c.lineWidth = R * .8 + 3 * k; c.strokeStyle = rand; c.beginPath(); c.arc(cx, cy, R * .6, Math.PI, 2 * Math.PI); c.stroke();
+    f.forEach((farbe, n) => { c.lineWidth = br + .6; c.strokeStyle = farbe; c.beginPath(); c.arc(cx, cy, R - br * (n + .5), Math.PI, 2 * Math.PI); c.stroke(); });
+    for (const sx of [-1, 1]) { const wx = cx + sx * (R * .62), wy = cy - 2 * k; for (const [farbe, plus] of [[rand, 1.6 * k], ["#ffffff", 0]]) { c.fillStyle = farbe;
+      for (const [dx, dy, rr] of [[-.5, 0, .32], [0, -.2, .42], [.5, 0, .32]]) { c.beginPath(); c.arc(wx + dx * R * .5, wy + dy * R * .5, rr * R * .5 + plus, 0, 7); c.fill(); } } }
+    for (const [fx, fy] of [[.06, .2], [.94, .3], [.5, .05]]) { gfStern(c, P.x + P.b * fx, P.y + P.hh * fy, 3.2 * k, 4, .35); c.fillStyle = "#ffffff"; c.fill(); }
+  } else if (def.typ === "krone") {
+    const cx = P.x + P.b * .5, unten = P.y + P.hh * .92, breit = Math.min(P.b * .62, P.hh * 1.5), hoch = P.hh * .72, l = cx - breit / 2, r = cx + breit / 2;
+    const spitzen = [[l, unten - hoch * .55], [l + breit * .25, unten - hoch * .7], [cx, unten - hoch], [r - breit * .25, unten - hoch * .7], [r, unten - hoch * .55]];
+    c.beginPath(); c.moveTo(l, unten); c.lineTo(...spitzen[0]); c.lineTo(l + breit * .17, unten - hoch * .35); c.lineTo(...spitzen[1]); c.lineTo(cx - breit * .1, unten - hoch * .38); c.lineTo(...spitzen[2]);
+    c.lineTo(cx + breit * .1, unten - hoch * .38); c.lineTo(...spitzen[3]); c.lineTo(r - breit * .17, unten - hoch * .35); c.lineTo(...spitzen[4]); c.lineTo(r, unten); c.closePath();
+    c.lineWidth = 4 * k; c.strokeStyle = rand; c.stroke(); const g = c.createLinearGradient(0, unten - hoch, 0, unten); g.addColorStop(0, f[0]); g.addColorStop(1, f[1]); c.fillStyle = g; c.fill();
+    c.fillStyle = "rgba(255,255,255,.55)"; c.fillRect(l + 2 * k, unten - hoch * .2, breit - 4 * k, 2 * k);
+    for (const [n, [x, y]] of spitzen.entries()) { c.beginPath(); c.arc(x, y, 2.6 * k, 0, 7); c.fillStyle = f[2]; c.fill(); c.lineWidth = 1.2 * k; c.strokeStyle = rand; c.stroke();
+      if (n % 2 === 0) { c.beginPath(); c.arc(x, unten - hoch * .16, 2.4 * k, 0, 7); c.fillStyle = ["#e63946", "#3ec1ff", "#7bed6f"][n / 2]; c.fill(); } }
+    for (const [fx, fy, rr] of [[.08, .3, 3.5], [.92, .25, 4], [.15, .85, 2.6], [.86, .8, 3]]) { gfStern(c, P.x + P.b * fx, P.y + P.hh * fy, rr * k); c.fillStyle = fx < .5 ? "#ffffff" : f[1]; c.fill(); }
+  } else {
+    const L = gfNameLage(G), n = G.name.length, font = `900 ${L.fs}px "Arial Black", "Trebuchet MS", Verdana, sans-serif`;
+    c.font = font; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    for (let b = 0; b < n; b++) {
+      const q = gfKlemm(ps * n - b, 0, 1); if (q <= 0) continue;
+      const x = L.x[b], y = L.base + (b % 2 ? -1 : 1) * L.fs * .04, ch = G.name[b];
+      c.save(); c.translate(x, y); c.rotate((b % 2 ? -1 : 1) * .06);
+      if (q < .45) { c.beginPath(); c.rect(-L.slot * 1.5, -L.fs * 1.05, L.slot * 3, L.fs * 1.4 * (q / .45)); c.clip(); }
+      if (q >= .45) { c.lineWidth = L.fs * .24; c.strokeStyle = "rgba(20,20,40,.45)"; c.strokeText(ch, L.fs * .07, L.fs * .07); } // Schatten (3D)
+      c.lineWidth = L.fs * .22; c.strokeStyle = rand; c.strokeText(ch, 0, 0);
+      if (q >= .45) { const g = c.createLinearGradient(0, -L.fs * .8, 0, 0); g.addColorStop(0, def.f[b % def.f.length]); g.addColorStop(1, def.f[(b + 1) % def.f.length]);
+        c.globalAlpha *= Math.min(1, (q - .45) / .35); c.fillStyle = g; c.fillText(ch, 0, 0);
+        if (q > .8) { c.lineWidth = L.fs * .05; c.strokeStyle = "rgba(255,255,255,.85)"; c.strokeText(ch, 0, 0); } }
+      c.restore();
+    }
+    if (ps >= 1) { gfStern(c, L.x[n - 1] + L.slot * .65, L.base - L.fs * .95, 5 * k); c.fillStyle = "#ffd23f"; c.fill(); c.lineWidth = 1.4 * k; c.strokeStyle = rand; c.stroke(); }
+  }
+  c.restore();
+}
+function gfFigur(c, v, s, T, o = {}) { // Person (Füße bei v.x/v.fuss); Sprayer von hinten (Kapuze – kein Gesicht), Polizei und Arbeiter mit Gesicht
+  const x = v.x, fuss = v.fuss, hipY = -13 * s, swing = v.geht ? Math.sin(v.ph) * (v.rennt ? 5 : 3.2) * s : 0;
+  c.save(); c.translate(x, fuss); c.lineCap = "round"; c.lineJoin = "round";
+  c.strokeStyle = o.hose; c.lineWidth = 3.2 * s;
+  if (v.haengt && !v.klettert) { c.beginPath(); c.moveTo(-1.6 * s, hipY); c.lineTo(-3 * s, hipY + 7 * s); c.moveTo(1.6 * s, hipY); c.lineTo(3 * s, hipY + 7 * s); c.stroke(); } // sitzt im Gurt, Beine zur Wand
+  else if (v.klettert) { const a = Math.sin(T * 9) * 4 * s; c.beginPath(); c.moveTo(-1.6 * s, hipY); c.lineTo(-1.8 * s, -Math.max(0, a)); c.moveTo(1.6 * s, hipY); c.lineTo(1.8 * s, -Math.max(0, -a)); c.stroke(); }
+  else { c.beginPath(); c.moveTo(-1.6 * s, hipY); c.lineTo(-1.6 * s + swing, 0); c.moveTo(1.6 * s, hipY); c.lineTo(1.6 * s - swing, 0); c.stroke();
+    c.fillStyle = "#111"; c.fillRect(-3.2 * s + swing, -1 * s, 3.4 * s, 1.6 * s); c.fillRect(-.2 * s - swing, -1 * s, 3.4 * s, 1.6 * s); }
+  c.translate(0, hipY); if (v.buecken) c.rotate(v.buecken * .9 * (v.dir || 1));
+  c.fillStyle = o.jacke; c.beginPath(); if (c.roundRect) c.roundRect(-4.5 * s, -11 * s, 9 * s, 12 * s, 2.5 * s); else c.rect(-4.5 * s, -11 * s, 9 * s, 12 * s); c.fill();
+  if (o.weste) { c.fillStyle = "#fff36b"; c.fillRect(-4.5 * s, -7 * s, 9 * s, 1.3 * s); c.fillRect(-4.5 * s, -3.5 * s, 9 * s, 1.3 * s); }
+  if (v.haengt) { c.strokeStyle = "#222"; c.lineWidth = 1.2 * s; c.beginPath(); c.moveTo(-4.5 * s, -1 * s); c.lineTo(4.5 * s, -1 * s); c.moveTo(0, -1 * s); c.lineTo(0, -11 * s); c.stroke(); } // Klettergurt
+  if (o.rucksack) { c.fillStyle = o.rucksack; c.fillRect(-3 * s, -9.5 * s, 6 * s, 7 * s); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(-3 * s, -5 * s, 6 * s, 1 * s); }
+  // Kopf
+  const ky = -15 * s;
+  if (o.kopf === "kapuze") { c.fillStyle = o.kapuze; c.beginPath(); c.arc(0, ky, 4.3 * s, 0, 7); c.fill(); c.beginPath(); c.moveTo(-2 * s, ky - 3.8 * s); c.lineTo(0, ky - 5.6 * s); c.lineTo(2 * s, ky - 3.8 * s); c.fill(); }
+  else { c.fillStyle = "#f1c19a"; c.beginPath(); c.arc(0, ky, 3.6 * s, 0, 7); c.fill();
+    if (o.kopf === "polizei") { c.fillStyle = "#16294a"; c.fillRect(-4 * s, ky - 4.8 * s, 8 * s, 2.6 * s); c.fillStyle = "#0d0d0d"; c.fillRect(-4.2 * s + (v.dir || 1) * 1.6 * s, ky - 2.4 * s, 5 * s, 1 * s); c.fillStyle = "#ffd166"; c.beginPath(); c.arc(0, ky - 3.6 * s, .8 * s, 0, 7); c.fill(); }
+    else { c.fillStyle = "#e63946"; c.beginPath(); c.arc(-3.6 * s, ky, 1.6 * s, 0, 7); c.arc(3.6 * s, ky, 1.6 * s, 0, 7); c.fill(); // Gehörschutz
+      c.strokeStyle = "#e63946"; c.lineWidth = .9 * s; c.beginPath(); c.arc(0, ky, 3.9 * s, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+      c.fillStyle = "rgba(140,210,255,.85)"; c.fillRect(-3 * s, ky - .9 * s, 6 * s, 1.5 * s); } } // Schutzbrille
+  // Arme (im eigenen Rahmen: Schulter bei y = -9,5 s)
+  c.strokeStyle = o.jacke; c.lineWidth = 2.6 * s; const sy = -9.5 * s;
+  const arm = (sx, hx, hy) => { c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke(); };
+  const dose = (hx, hy, farbe, rot = 0) => { c.save(); c.translate(hx, hy); c.rotate(rot); c.fillStyle = farbe; c.fillRect(-1.1 * s, -2.2 * s, 2.2 * s, 4.4 * s); c.fillStyle = "#eee"; c.fillRect(-.8 * s, -3 * s, 1.6 * s, .9 * s); c.restore(); };
+  if (v.zucken) { arm(-3 * s, -8 * s, -13 * s); arm(3 * s, 8 * s, -13 * s); }
+  else if (v.daumen) { arm(-3 * s, -3.5 * s, sy + 9 * s); arm(3 * s, 6 * s, -18 * s); c.fillStyle = "#f1c19a"; c.beginPath(); c.arc(6 * s, -18 * s, 1.4 * s, 0, 7); c.fill(); c.fillRect(5.4 * s, -21.5 * s, 1.2 * s, 3 * s); }
+  else if (v.notiz) { arm(-3 * s, -1 * s, -5 * s); arm(3 * s, 1.5 * s, -5.5 * s); c.fillStyle = "#ffffff"; c.fillRect(-2.6 * s, -8 * s, 4 * s, 5 * s); c.strokeStyle = "#333"; c.lineWidth = .6 * s; c.beginPath(); c.moveTo(-1.8 * s, -6.5 * s); c.lineTo(.6 * s, -6.5 * s); c.moveTo(-1.8 * s, -5 * s); c.lineTo(.6 * s, -5 * s); c.stroke(); }
+  else if (o.traegtLeiter) { arm(-3 * s, -2 * s, -14 * s); arm(3 * s, 2 * s, -14 * s); }
+  else if (v.ziel || v.lanze) { const z = v.ziel || v.lanze, a = Math.atan2(z.y - (fuss + hipY + sy), z.x - (x + 3 * s)); arm(-3 * s, -3.5 * s + swing * .3, sy + 9 * s);
+    const hx = 3 * s + Math.cos(a) * 10 * s, hy = sy + Math.sin(a) * 10 * s; arm(3 * s, hx, hy); if (v.ziel) dose(hx, hy, o.dose || "#ff4d6d", a + Math.PI / 2); }
+  else if (v.schuettelt) { const hx = 4 * s, hy = -14 * s + Math.sin(T * 40) * 2 * s; arm(-3 * s, -3.5 * s, sy + 9 * s); arm(3 * s, hx, hy); dose(hx, hy, o.dose || "#ff4d6d"); }
+  else if (v.klettert) { const a = Math.sin(T * 9) * 3 * s; arm(-3 * s, -4 * s, -18 * s + a); arm(3 * s, 4 * s, -18 * s - a); }
+  else { arm(-3 * s, -3.5 * s - swing * .5, sy + 9 * s); arm(3 * s, 3.5 * s + swing * .5, sy + 9 * s);
+    if (v.dose) dose(3.5 * s + swing * .5, sy + 10 * s, "#3ec1ff"); if (o.eimer) { c.fillStyle = "#9aa0a6"; c.beginPath(); c.moveTo(-6 * s, sy + 8 * s); c.lineTo(-1.5 * s, sy + 8 * s); c.lineTo(-2.2 * s, sy + 13 * s); c.lineTo(-5.3 * s, sy + 13 * s); c.closePath(); c.fill(); } }
+  if (v.lanzeHaelt) { c.strokeStyle = "#3a3d42"; c.lineWidth = 1.2 * s; c.beginPath(); c.moveTo(3.5 * s, sy + 9 * s); c.lineTo(3.5 * s + 7 * s * (v.dir || 1), sy + 1 * s); c.stroke(); }
+  c.restore();
+}
+function gfLeiterMalen(c, O, x, y, winkel, s, k) { // Stehleiter von der Seite (A-Form), Drehpunkt am rechten Fuß
+  const H = O.leiterH, sp = 7 * s;
+  c.save(); c.translate(x + sp, y); c.rotate(winkel); c.strokeStyle = "#c9ced6"; c.lineWidth = 1.8 * k; c.lineCap = "round";
+  c.beginPath(); c.moveTo(-2 * sp, 0); c.lineTo(-sp, -H); c.lineTo(0, 0); c.stroke();
+  c.lineWidth = 1.2 * k; c.beginPath(); for (let n = 1; n < 7; n++) { const q = n / 7; c.moveTo(-2 * sp + sp * q, -H * q); c.lineTo(-sp * q, -H * q); } c.stroke();
+  c.fillStyle = "#e63946"; c.fillRect(-sp - 2.5 * k, -H - 1.5 * k, 5 * k, 3 * k); c.restore();
+}
+function gfLeiterTragen(c, O, x, y, s, k) { c.save(); c.strokeStyle = "#c9ced6"; c.lineWidth = 1.6 * k; const l = O.leiterH * .8;
+  c.beginPath(); c.moveTo(x - l / 2, y); c.lineTo(x + l / 2, y); c.moveTo(x - l / 2, y - 3 * k); c.lineTo(x + l / 2, y - 3 * k); for (let n = 0; n <= 6; n++) { const xx = x - l / 2 + l * n / 6; c.moveTo(xx, y); c.lineTo(xx, y - 3 * k); } c.stroke(); c.restore(); }
+function gfPolizeiwagen(c, x, y, s, T, k) { // silber-blau, Blaulicht im Wechsel, fährt nach links
+  const an = Math.floor(T * 6) % 2 === 0;
+  c.save(); c.translate(x, y);
+  c.fillStyle = "#eef1f4"; c.beginPath(); c.moveTo(-30 * s, -5 * s); c.lineTo(-30 * s, -14 * s); c.lineTo(-20 * s, -15 * s); c.lineTo(-13 * s, -23 * s); c.lineTo(14 * s, -23 * s); c.lineTo(22 * s, -15 * s); c.lineTo(30 * s, -14 * s); c.lineTo(30 * s, -5 * s); c.closePath(); c.fill();
+  c.fillStyle = "#1d4e89"; c.fillRect(-30 * s, -12 * s, 60 * s, 4.5 * s);
+  c.fillStyle = "#7fa7c9"; c.beginPath(); c.moveTo(-12 * s, -16 * s); c.lineTo(-8 * s, -21.5 * s); c.lineTo(0, -21.5 * s); c.lineTo(0, -16 * s); c.closePath(); c.fill(); c.beginPath(); c.moveTo(2 * s, -16 * s); c.lineTo(2 * s, -21.5 * s); c.lineTo(13 * s, -21.5 * s); c.lineTo(17 * s, -16 * s); c.closePath(); c.fill();
+  c.fillStyle = "#ffffff"; c.font = `bold ${4.4 * s}px system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("POLIZEI", 0, -9.7 * s);
+  c.fillStyle = "#3a4a5a"; c.fillRect(-7 * s, -25.5 * s, 14 * s, 2.5 * s);
+  c.fillStyle = an ? "#2f7bff" : "#123a7a"; c.fillRect(-7 * s, -27 * s, 6 * s, 2 * s); c.fillStyle = an ? "#123a7a" : "#2f7bff"; c.fillRect(1 * s, -27 * s, 6 * s, 2 * s);
+  c.fillStyle = "#ffe9a8"; c.fillRect(-30 * s, -12.5 * s, 2 * s, 2.5 * s); c.fillStyle = "#e63946"; c.fillRect(28 * s, -12.5 * s, 2 * s, 2.5 * s);
+  for (const rx of [-18, 18]) { c.fillStyle = "#1b1b1b"; c.beginPath(); c.arc(rx * s, -5 * s, 5 * s, 0, 7); c.fill(); c.fillStyle = "#9aa0a6"; c.beginPath(); c.arc(rx * s, -5 * s, 2.2 * s, 0, 7); c.fill(); }
+  c.restore();
+}
+const gfBlaulicht = (O, x, s) => ({ x: x ?? O.w + 10 * O.k, y: x == null ? O.fuss - 30 * O.k : O.strasse - 26 * s });
+function gfPritsche(c, xv, y, s, T, k, leiterDrauf) { // Pritschenwagen der Stadt: Führerhaus vorn rechts, Pritsche mit Wassertank, Schlauchtrommel, Reiniger
+  c.save(); c.translate(xv, y);
+  c.fillStyle = "#e86a00"; c.beginPath(); c.moveTo(-24 * s, -5 * s); c.lineTo(-24 * s, -28 * s); c.lineTo(-6 * s, -28 * s); c.lineTo(0, -16 * s); c.lineTo(0, -5 * s); c.closePath(); c.fill(); // Führerhaus
+  c.fillStyle = "#9fd0ef"; c.beginPath(); c.moveTo(-10 * s, -26 * s); c.lineTo(-6.5 * s, -26 * s); c.lineTo(-2 * s, -17 * s); c.lineTo(-10 * s, -17 * s); c.closePath(); c.fill();
+  c.fillStyle = "#c95a00"; c.fillRect(-82 * s, -14 * s, 57 * s, 9 * s); c.fillStyle = "#ff8a1c"; c.fillRect(-82 * s, -17 * s, 57 * s, 3.5 * s); // Pritsche
+  c.fillStyle = "#ffffff"; c.font = `bold ${6 * s}px system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Stadt Werne", -53.5 * s, -9.3 * s); // Aufschrift (nur Schrift, kein Wappen)
+  c.fillStyle = "#f1f3f5"; c.fillRect(-78 * s, -30 * s, 24 * s, 13 * s); c.strokeStyle = "#9aa0a6"; c.lineWidth = 1 * k; c.strokeRect(-78 * s, -30 * s, 24 * s, 13 * s); // Wassertank
+  c.beginPath(); for (let n = 1; n < 4; n++) { c.moveTo(-78 * s + n * 6 * s, -30 * s); c.lineTo(-78 * s + n * 6 * s, -17 * s); } c.stroke();
+  c.fillStyle = "#4a4d52"; c.fillRect(-52 * s, -24 * s, 10 * s, 7 * s); c.fillStyle = "#e63946"; c.fillRect(-51 * s, -23 * s, 3 * s, 2 * s); // Hochdruckgerät
+  c.fillStyle = "#2b2b2b"; c.beginPath(); c.arc(-34 * s, -23 * s, 5.5 * s, 0, 7); c.fill(); c.strokeStyle = "#b02a1f"; c.lineWidth = 1.2 * s; for (let r = 2; r <= 4.5; r += 1.2) { c.beginPath(); c.arc(-34 * s, -23 * s, r * s, 0, 7); c.stroke(); } // Schlauchtrommel
+  if (leiterDrauf) { c.strokeStyle = "#c9ced6"; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(-80 * s, -32 * s); c.lineTo(-30 * s, -32 * s); c.moveTo(-80 * s, -34.5 * s); c.lineTo(-30 * s, -34.5 * s); c.stroke(); }
+  const an = Math.sin(T * 8) > 0; c.fillStyle = an ? "#ffc400" : "#b38600"; c.beginPath(); c.arc(-14 * s, -29 * s, 2.4 * s, Math.PI, 0); c.fill(); // Rundumleuchte
+  c.fillStyle = "#fff3c4"; c.fillRect(-1.5 * s, -14 * s, 1.5 * s, 3 * s);
+  for (const rx of [-12, -66]) { c.fillStyle = "#1b1b1b"; c.beginPath(); c.arc(rx * s, -5 * s, 5 * s, 0, 7); c.fill(); c.fillStyle = "#9aa0a6"; c.beginPath(); c.arc(rx * s, -5 * s, 2.2 * s, 0, 7); c.fill(); }
+  c.restore();
+}
+function gfKegel(c, x, y, k) { c.fillStyle = "#ff6a00"; c.beginPath(); c.moveTo(x - 4 * k, y); c.lineTo(x, y - 11 * k); c.lineTo(x + 4 * k, y); c.closePath(); c.fill();
+  c.fillStyle = "#ffffff"; c.fillRect(x - 2.2 * k, y - 6 * k, 4.4 * k, 1.8 * k); c.fillStyle = "#222"; c.fillRect(x - 5 * k, y - 1 * k, 10 * k, 1.6 * k); }
+function gfBlase(c, x0, y, text, k, w) { c.save(); c.font = `bold ${8 * k}px system-ui, sans-serif`; const b = c.measureText(text).width + 8 * k, x = gfKlemm(x0, b / 2 + 4, w - b / 2 - 4); // nie über den Rand
+  c.fillStyle = "rgba(255,255,255,.95)"; c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 1; c.beginPath(); if (c.roundRect) c.roundRect(x - b / 2, y - 13 * k, b, 12 * k, 4 * k); else c.rect(x - b / 2, y - 13 * k, b, 12 * k); c.fill(); c.stroke();
+  c.fillStyle = "#1b1b2f"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, x, y - 7 * k); c.restore(); }
+function gfMalen(c, G, w, h, k, T, a = 1) { // ganze Szene; T: laufende Zeit; a: Gesamt-Deckkraft
+  if (!G.O) return; const O = G.O, t = G.t, s = O.s;
+  const ein = Math.min(1, t / 1.5), aus = t > GF_DAUER - 1.5 ? Math.max(0, (GF_DAUER - t) / 1.5) : 1;
+  c.save(); c.globalAlpha = a * ein * aus;
+  // Abendhimmel und Häuser hinter der Mauer
+  const g = c.createLinearGradient(0, 0, 0, O.oben); g.addColorStop(0, "rgba(46,40,90,.45)"); g.addColorStop(1, "rgba(255,150,110,.35)"); c.fillStyle = g; c.fillRect(0, 0, w, O.oben);
+  for (let i = 0; i < 7; i++) { const bx = i * w / 7, bw = w / 7 * .9, bh = (28 + 24 * Math.abs(Math.sin(i * 2.3))) * k; c.fillStyle = "rgba(40,38,70,.55)"; c.fillRect(bx, O.oben - bh, bw, bh);
+    c.fillStyle = "rgba(255,220,130,.65)"; for (let j = 0; j < 4; j++) if ((i * 3 + j) % 4 === 0) c.fillRect(bx + bw * (.2 + .2 * j), O.oben - bh + 6 * k, 3 * k, 4 * k); }
+  // Mauer
+  c.fillStyle = "rgba(143,146,151,.94)"; c.fillRect(0, O.oben, w, O.mh);
+  c.strokeStyle = "rgba(60,62,66,.35)"; c.lineWidth = 1; c.beginPath(); for (let x = 64 * k; x < w; x += 64 * k) { c.moveTo(x, O.oben); c.lineTo(x, O.fuss); } c.moveTo(0, O.oben + O.mh * .5); c.lineTo(w, O.oben + O.mh * .5); c.stroke();
+  c.fillStyle = "rgba(70,72,76,.12)"; for (const [fx, fy, r] of [[.15, .3, 14], [.62, .7, 18], [.85, .45, 10]]) { c.beginPath(); c.ellipse(w * fx, O.oben + O.mh * fy, r * k, r * .6 * k, 0, 0, 7); c.fill(); }
+  c.fillStyle = "#6f7277"; c.fillRect(0, O.oben - 3 * k, w, 5 * k); // Mauerkrone
+  for (let i = 0; i < 4; i++) gfStueckMalen(c, G, i, t);
+  for (const d of G.tropfen) { c.strokeStyle = d.farbe; c.globalAlpha = a * ein * aus * .8; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(d.x, d.y - 6 * k); c.lineTo(d.x, d.y); c.stroke(); }
+  c.globalAlpha = a * ein * aus;
+  // Gehweg, Bordstein, Straße, Gully
+  c.fillStyle = "#a9acb1"; c.fillRect(0, O.fuss, w, h - O.fuss); c.fillStyle = "#d0d3d8"; c.fillRect(0, h - 3.5 * k, w, 1 * k); c.fillStyle = "#4a4d52"; c.fillRect(0, h - 2.5 * k, w, 2.5 * k);
+  c.fillStyle = "#2b2d31"; c.fillRect(O.gully - 6 * k, O.fuss + 1 * k, 12 * k, 2.4 * k);
+  // Pfützen (bunt schimmernd)
+  for (const p of G.pfuetzen) { c.fillStyle = "rgba(150,200,240,.6)"; c.beginPath(); c.ellipse(p.x, O.fuss + 2 * k, p.r, p.r * .2, 0, 0, 7); c.fill();
+    c.fillStyle = p.farbe; c.globalAlpha = a * ein * aus * .35; c.beginPath(); c.ellipse(p.x + p.r * .2, O.fuss + 2 * k, p.r * .45, p.r * .1, 0, 0, 7); c.fill(); c.globalAlpha = a * ein * aus; }
+  // Laterne mit Lichtkegel
+  const lx = O.laterne, ly = O.oben - 16 * k; c.strokeStyle = "#2b2d31"; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(lx, O.fuss); c.lineTo(lx, ly); c.lineTo(lx - 8 * k, ly); c.stroke();
+  c.fillStyle = "#ffe08a"; c.beginPath(); c.arc(lx - 8 * k, ly + 2.5 * k, 2.6 * k, 0, 7); c.fill();
+  c.fillStyle = "rgba(255,224,138,.13)"; c.beginPath(); c.moveTo(lx - 10 * k, ly + 3 * k); c.lineTo(lx - 6 * k, ly + 3 * k); c.lineTo(lx + 14 * k, O.fuss); c.lineTo(lx - 34 * k, O.fuss); c.closePath(); c.fill();
+  // Seil
+  const S3 = gfSprayer(G, 2, t), seilAb = t >= 7.5 && t < GF_FLUCHT + 3.2;
+  if (seilAb) { const ende = t < 8.5 ? gfZw(O.oben, O.haengen - 14 * s, t - 7.5) : t < GF_FLUCHT + 2 ? (S3.haengt ? S3.fuss - 14 * s : O.haengen - 14 * s) : gfZw(O.haengen - 14 * s, O.oben, Math.min(1, (t - GF_FLUCHT - 2) / 1.2));
+    const sx = S3.haengt ? S3.x : O.seilX; c.strokeStyle = "#e9c46a"; c.lineWidth = 1.2 * k; c.beginPath(); c.moveTo(O.seilX, O.oben - 2 * k); c.lineTo(sx, ende); c.stroke();
+    c.fillStyle = "#555"; c.fillRect(O.seilX - 2 * k, O.oben - 4 * k, 4 * k, 3 * k); }
+  // Leiter
+  const L = gfLeiterLage(G, t);
+  if (L.art === "steht" || L.art === "liegt") gfLeiterMalen(c, O, O.leiterX - 7 * s, O.fuss, L.winkel, s, k);
+  // Dosen
+  for (const d of G.dosen) { if (d.weg) continue; c.save(); c.translate(d.x, d.y); c.rotate(d.rot); c.fillStyle = d.farbe; c.fillRect(-1.3 * k, -2.6 * k, 2.6 * k, 5.2 * k); c.fillStyle = "#eee"; c.fillRect(-.9 * k, -3.5 * k, 1.8 * k, 1 * k); c.restore(); }
+  // Sprayer
+  for (let i = 0; i < 4; i++) { const v = i === 2 ? S3 : gfSprayer(G, i, t); if (v.weg) continue; const P = GF_LEUTE[i];
+    if (v.ziel) { const A = gfArm(v.x, v.fuss, s, v.ziel), f = GF_STUECKE[i].f[Math.floor(T * 2) % GF_STUECKE[i].f.length];
+      c.fillStyle = f; c.globalAlpha = a * ein * aus * .28; c.beginPath(); const an = Math.atan2(v.ziel.y - A.hy, v.ziel.x - A.hx), d = Math.hypot(v.ziel.x - A.hx, v.ziel.y - A.hy), br = 2.5 * k + d * .12;
+      c.moveTo(A.hx, A.hy); c.lineTo(v.ziel.x + Math.cos(an + Math.PI / 2) * br, v.ziel.y + Math.sin(an + Math.PI / 2) * br); c.lineTo(v.ziel.x - Math.cos(an + Math.PI / 2) * br, v.ziel.y - Math.sin(an + Math.PI / 2) * br); c.closePath(); c.fill(); c.globalAlpha = a * ein * aus; }
+    gfFigur(c, v, s, T, { ...P, kopf: "kapuze", dose: GF_STUECKE[i].f[0], traegtLeiter: v.traegt === "leiter" });
+    if (v.traegt === "leiter") gfLeiterTragen(c, O, v.x, v.fuss - 28 * s, s, k);
+    if (v.alarm && Math.floor(T * 4) % 2 === 0) { c.fillStyle = "#e63946"; c.font = `900 ${12 * k}px system-ui, sans-serif`; c.textAlign = "center"; c.fillText("!", v.x, v.fuss - 36 * s); } }
+  // Polizisten, Arbeiter
+  for (const j of [0, 1]) { const v = gfPolizist(G, j, t); if (v && !v.weg) gfFigur(c, v, s, T, { jacke: "#1f3b66", hose: "#16294a", kopf: "polizei" }); }
+  const A = gfArbeiterA(G, t), B = G.b;
+  if (A && !A.weg) gfFigur(c, A, s, T, { jacke: "#ff7b00", hose: "#2b2b2b", kopf: "arbeiter", weste: true });
+  if (B && t <= 94.5) { gfFigur(c, { x: B.x, fuss: O.fuss, dir: B.dir, geht: B.geht, ph: t * 9, buecken: B.buecken }, s, T, { jacke: "#ff7b00", hose: "#2b2b2b", kopf: "arbeiter", weste: true, eimer: !B.traegt, traegtLeiter: B.traegt === "leiter" });
+    if (B.traegt === "leiter") gfLeiterTragen(c, O, B.x, O.fuss - 28 * s, s, k); }
+  // Fahrzeuge
+  const px = gfPolizeiX(O, t); if (px !== null) gfPolizeiwagen(c, px, O.strasse, s, T, k);
+  const wx = gfWagenX(O, t); if (wx !== null) gfPritsche(c, wx, O.strasse, s, T, k, G.leiter === "wagen");
+  if (t >= 68.5 && t < 93.5) { gfKegel(c, O.wagenStop + 14 * k, h - 2 * k, k); gfKegel(c, O.wagenStop + 44 * k, h - 2 * k, k); }
+  // Schlauch und Wasserstrahl
+  if (A && !A.weg && wx !== null) { const hx = A.x + 3 * s, hy = A.fuss - 13 * s; c.strokeStyle = "#b02a1f"; c.lineWidth = 1.3 * k; c.beginPath(); c.moveTo(wx - 34 * s, O.strasse - 23 * s); c.quadraticCurveTo((wx - 34 * s + hx) / 2, O.fuss + 3 * k, hx, hy); c.stroke();
+    if (A.lanze) { const A2 = gfArm(A.x, A.fuss, s, A.lanze), an = Math.atan2(A.lanze.y - A2.hy, A.lanze.x - A2.hx), nx = A2.hx + Math.cos(an) * 8 * s, ny = A2.hy + Math.sin(an) * 8 * s;
+      c.strokeStyle = "#3a3d42"; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(A2.hx, A2.hy); c.lineTo(nx, ny); c.stroke();
+      const mx = (nx + A.lanze.x) / 2 + Math.sin(T * 30) * 1.5 * k, my = (ny + A.lanze.y) / 2 - 4 * k;
+      for (const [farbe, br] of [["rgba(200,230,255,.38)", 4.5 * k], ["rgba(255,255,255,.92)", 1.4 * k]]) { c.strokeStyle = farbe; c.lineWidth = br; c.beginPath(); c.moveTo(nx, ny); c.quadraticCurveTo(mx, my, A.lanze.x, A.lanze.y); c.stroke(); } } }
+  for (const p of G.punkte) { c.fillStyle = p.farbe; c.globalAlpha = a * ein * aus * Math.max(0, p.a); c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
+  c.globalAlpha = a * ein * aus;
+  // Lichter: Blaulicht (vor dem Wagen schon von rechts zu sehen), gelbe Rundumleuchte
+  if (t >= GF_BLAU && (px !== null || t < GF_POLIZEI)) { const B2 = gfBlaulicht(O, px === null ? null : px, s), q = Math.floor(T * 6) % 2 ? 1 : .35, r = 120 * k;
+    const gr = c.createRadialGradient(B2.x, B2.y, 0, B2.x, B2.y, r); gr.addColorStop(0, `rgba(47,123,255,${.6 * q})`); gr.addColorStop(1, "rgba(47,123,255,0)"); c.fillStyle = gr; c.fillRect(B2.x - r, B2.y - r, 2 * r, 2 * r);
+    c.fillStyle = `rgba(47,123,255,${.12 * q})`; c.fillRect(0, O.oben, w, O.mh); }
+  if (wx !== null) { const bx = wx - 14 * s, by = O.strasse - 29 * s, q = .5 + .5 * Math.sin(T * 8), r = 55 * k;
+    const gr = c.createRadialGradient(bx, by, 0, bx, by, r); gr.addColorStop(0, `rgba(255,196,0,${.5 * q})`); gr.addColorStop(1, "rgba(255,196,0,0)"); c.fillStyle = gr; c.fillRect(bx - r, by - r, 2 * r, 2 * r); }
+  // Sprechblasen, Funkeln
+  const p0 = gfPolizist(G, 0, t); if (p0?.ruft) gfBlase(c, p0.x, p0.fuss - 34 * s, "Stehen bleiben!", k, w);
+  if (A?.daumen) gfBlase(c, A.x, A.fuss - 34 * s, "Schön … aber weg!", k, w);
+  for (const f of G.funkel) { c.fillStyle = `rgba(255,255,255,${f.a})`; gfStern(c, f.x, f.y, 5 * k * f.a + 1, 4, .25); c.fill(); }
+  c.restore();
+}
+function gfTon(art) { // nur bei ⚙️ Ton an, sichtbarer Seite und außerhalb der Ruhezeit – leise
+  if (!einst("ton", true) || document.hidden) return;
+  try { if (inRuheJetzt(INIT?.einstellungen?.ruhezeit)) return; } catch {}
+  let A; try { A = audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch { return; }
+  const t0 = A.currentTime + .02, sr = A.sampleRate, aus = A.createGain(); aus.gain.value = .6; aus.connect(A.destination);
+  const rausch = (sek) => { const b = A.createBuffer(1, Math.max(1, Math.floor(sr * sek)), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+  const huelle = (g, t, spitze, dauer, an = .008) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(spitze, t + an); g.gain.exponentialRampToValueAtTime(.0001, t + dauer); };
+  const geraeusch = (t, dauer, typ, f, q, spitze, an) => { const s = A.createBufferSource(), fl = A.createBiquadFilter(), g = A.createGain(); s.buffer = rausch(dauer); fl.type = typ; fl.frequency.value = f; fl.Q.value = q;
+    huelle(g, t, spitze, dauer, an); s.connect(fl); fl.connect(g); g.connect(aus); s.start(t); s.stop(t + dauer); };
+  if (art === "klack") { for (let i = 0; i < 8; i++) geraeusch(t0 + i * .12, .05, "bandpass", 2600, 4, .12); return; } // Kugel in der Dose
+  if (art === "zisch") return geraeusch(t0, .7, "highpass", 3500, .7, .05, .05);
+  if (art === "druck") return geraeusch(t0, 3.8, "bandpass", 1300, .6, .06, .4); // Hochdruckreiniger
+  if (art === "klirr") { for (let i = 0; i < 7; i++) { const ts = t0 + Math.random() * .6, o = A.createOscillator(), g = A.createGain(); o.type = "triangle"; o.frequency.value = 1700 + Math.random() * 1600; huelle(g, ts, .05, .18); o.connect(g); g.connect(aus); o.start(ts); o.stop(ts + .2); } return; }
+  if (art === "horn") { const o = A.createOscillator(), lp = A.createBiquadFilter(), g = A.createGain(); o.type = "sawtooth"; lp.type = "lowpass"; lp.frequency.value = 1600; // Tatü-tata, zweimal
+    for (let n = 0; n < 4; n++) o.frequency.setValueAtTime(n % 2 ? 587 : 440, t0 + n * .6); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.035, t0 + .1); g.gain.setValueAtTime(.035, t0 + 2.2); g.gain.exponentialRampToValueAtTime(.0001, t0 + 2.4);
+    o.connect(lp); lp.connect(g); g.connect(aus); o.start(t0); o.stop(t0 + 2.45); }
+}
+function jzbGfSchritt(F, dt) { const J = JZB; F.gf = F.gf || gfNeu(jzbEisNameText()); F.a = 1; const fertig = gfSchritt(F.gf, dt, J.w, J.h, J.k);
+  for (const art of F.gf.ton.splice(0)) gfTon(art); if (fertig) { J.fest = null; return jzbLaufEnde(); } }
+function jzbGfMalen(c, F) { if (F.gf) gfMalen(c, F.gf, JZB.w, JZB.h, JZB.k, JZB.T); }
 // Bühne „Nur Musik hören → Disco“: dieselbe Szene als Hintergrund hinter Twinkey (ohne Twinkey-Solo – er tanzt dort schon vorne).
 // Eigene Leinwand, höchstens 20 Bilder/s, hält an, sobald die Bühne weg ist, die Musik pausiert oder die App im Hintergrund ist.
 const DISCO_B = { cv: null, D: null, laeuft: false, uhr: 0, letzt: 0, T: 0 };
