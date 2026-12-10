@@ -12,6 +12,11 @@ In der Club App und auch im Live Monitor.“ (Auswahl: alle drei Schritte, im n�
 - 💬 Nachricht an die Kassen (KC-KASSE-NACHRICHT, Wunsch Hansi „Meldung an die Kassen senden, z. B. ‚bitte an Abmelden denken‘ mit Bestätigungsbutton“):
   gesendet wird im PC-Manager (Admin-Center), hier erscheinen 💬 gesendet · 👀 an der Kasse angezeigt · ✅ gelesen mit dem Text; Filter-Chip „💬 Nachricht“.
   Server gibt nur den kurzen Betriebstext (höchstens 200 Zeichen) und die Nachricht-Kennung weiter.
+- 💬 **Senden auch aus der Club App** (Wunsch Hansi „Kann ich auch aus der Club App senden an die Kasse?“, Antwort: nur Admin + Kassenwart, nächstes Bündel):
+  Kassen live → „💬 Nachricht an die Kassen“ (Vorlagen, eigener Text bis 200 Zeichen, eine oder alle gekoppelten Kassen). Neue Aktion `kassen_nachricht`:
+  Rechte zuerst (Admin oder Amt Kassenwart, nie Tischgast), der Server baut ausschließlich den Befehl `nachricht:{id,text,um}` und legt ihn als Auftrag
+  `/remote-command/queue` für den Stand ab – nie einen anderen Fernbefehl aus Eingaben; höchstens 30 Nachrichten je 10 Minuten; protokolliert.
+  Wirkt an der Kasse erst mit dem Kasse-Update (kc-kassen-nachricht.js, Fernbefehl 1.3.0); vorher kommt die Nachricht an der Kasse nicht an.
 
 ## 4.40.0 – 2026-12-10 – 🖨️ Finanzbericht drucken, als PDF speichern, senden, ablegen – und jeden Markttag einzeln ansehen (KC-CLUB-WM-FINANZEN-DRUCK) · nur App · keine DB-Migration
 

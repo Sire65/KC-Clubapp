@@ -344,6 +344,7 @@ function klHtml() {
     <div class="kl-ampel">${ampel.map(([t, st, u, k, ruht, ruhenMoeglich]) => `<div class="kl-a kl-${st}"><span aria-hidden="true">${{ ok: "✅", warn: "⚠️", fehlt: "❌", info: "ℹ️" }[st]}</span><span><b>${esc(t)}</b><small>${esc(u)}</small>${!k ? ""
       : ruht ? `<button type="button" class="knopf klein" data-klruhend="${esc(k)}" data-an="0">↩️ Doch im Einsatz</button>`
       : ruhenMoeglich && (st === "warn" || st === "fehlt") ? `<button type="button" class="knopf klein" data-klruhend="${esc(k)}" data-an="1">💤 Als „heute nicht im Einsatz“ markieren</button>` : ""}</span></div>`).join("")}</div>
+    ${klNachrichtHtml(d)}
     ${klFilterHtml(KL.tag)}
     <h4 class="kl-h">💶 ${esc(klZeitraumText(zr, KL.tag))}${KL.kasse ? ` · ${esc(klKasseName(KL.kasse))}` : ""}</h4>
     ${d.summe_voll === false ? '<p class="hinweis" style="margin:0 0 4px"><small>⚠️ <b>Summen unvollständig</b> – zu viele Buchungen in diesem Zeitraum. Bitte einen kürzeren Zeitraum wählen.</small></p>' : ""}
@@ -391,6 +392,7 @@ function klRechteHtml() {
 function klZeichnen() {
   const f = $("klInhalt"); if (!f) { clearInterval(KL.uhr); KL.uhr = 0; return; }
   const oben = f.closest(".blatt-innen")?.scrollTop || 0;
+  const schreibt = document.activeElement?.matches?.("[data-klntext]") ? document.activeElement.selectionStart : null; // 4.43.0: Neuzeichnen alle 20 s unterbricht das Tippen nicht
   f.innerHTML = klReiterHtml() + (KL.reiter === "statistik" ? kstHtml() : klHtml()); // 4.14.0 KC-CLUB-KASSEN-STATISTIK: Reiter Live / Statistik
   f.querySelectorAll("[data-klreiter]").forEach((b) => b.addEventListener("click", () => klReiterWechseln(b.dataset.klreiter)));
   if (KL.reiter === "statistik") kstBinden(f);
@@ -409,8 +411,35 @@ function klZeichnen() {
   f.querySelector("[data-klzeit]")?.addEventListener("change", (ev) => { const v = ev.target.value; if (v === "wahl") { KL.tagWahl = true; klZeichnen(); f.querySelector("[data-kltag]")?.focus(); return; } klZeitraumSetzen(v); });
   f.querySelector("[data-kltag]")?.addEventListener("change", (ev) => { if (/^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)) klZeitraumSetzen(ev.target.value); });
   f.querySelectorAll("[data-klruhend]").forEach((b) => b.addEventListener("click", () => klRuhendSetzen(b.dataset.klruhend, b.dataset.an === "1", b)));
+  f.querySelector(".kl-nachr")?.addEventListener("toggle", (ev) => { KL.nachrOffen = ev.target.open; });
+  f.querySelectorAll("[data-klnvorlage]").forEach((b) => b.addEventListener("click", () => { KL.nachrText = b.dataset.klnvorlage; const t = f.querySelector("[data-klntext]"); if (t) t.value = KL.nachrText; }));
+  f.querySelector("[data-klntext]")?.addEventListener("input", (ev) => { KL.nachrText = ev.target.value; });
+  f.querySelector("[data-klnkasse]")?.addEventListener("change", (ev) => { KL.nachrKasse = ev.target.value; });
+  f.querySelector("[data-klnsenden]")?.addEventListener("click", (ev) => klNachrichtSenden(ev.currentTarget));
   f.querySelectorAll("[data-klrecht]").forEach((c) => c.addEventListener("change", () => klRechtSetzen(c.dataset.klrecht, c.checked, c)));
+  if (schreibt !== null) { const t = f.querySelector("[data-klntext]"); if (t) { t.focus(); try { t.setSelectionRange(schreibt, schreibt); } catch (e) { /* egal */ } } }
   const innen = f.closest(".blatt-innen"); if (innen) innen.scrollTop = oben;
+}
+// ---------- 4.43.0 KC-KASSE-NACHRICHT: Nachricht an die Kassen (nur Admin + Kassenwart; der Server prüft und baut den Befehl selbst)
+const KL_NACHR_VORLAGEN = ["Bitte ans Abmelden denken (Zeiterfassung)", "Bitte heute Abend den PC herunterfahren", "Bitte Tagesabschluss machen",
+  "Bitte das Wechselgeld übernehmen", "Bitte kurz beim Kassenwart melden"];
+function klNachrichtHtml(d) {
+  if (!d?.nachricht_darf) return "";
+  const kassen = [...new Set((d.kassen || []).filter((k) => k?.gekoppelt && k.kasse).map((k) => k.kasse))];
+  return `<details class="kl-nachr"${KL.nachrOffen ? " open" : ""}><summary>💬 <b>Nachricht an die Kassen</b></summary>
+    <p class="hinweis" style="margin:4px 0">Erscheint an der Kasse, sobald dort gerade nicht kassiert wird – mit „✓ Gelesen“. Wer gelesen hat, steht unten in der Liste.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:4px">${KL_NACHR_VORLAGEN.map((t) => `<button type="button" class="knopf klein" data-klnvorlage="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <textarea data-klntext maxlength="200" rows="2" style="width:100%;margin-top:6px" placeholder="Eigener Text (höchstens 200 Zeichen)">${esc(KL.nachrText || "")}</textarea>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><select data-klnkasse><option value="">an alle Kassen</option>${kassen.map((k) => `<option value="${esc(k)}"${KL.nachrKasse === k ? " selected" : ""}>${esc(klKasseName(k))}</option>`).join("")}</select>
+    <button type="button" class="knopf klein haupt" data-klnsenden>💬 Senden</button></div></details>`;
+}
+async function klNachrichtSenden(knopf) {
+  const text = String(KL.nachrText || "").replace(/\s+/g, " ").trim();
+  if (!text) return melde("Bitte einen Text eingeben oder eine Vorlage antippen.");
+  if (knopf) knopf.disabled = true;
+  try { const r = await api("kassen_nachricht", { text, kasse: KL.nachrKasse || "" }); KL.nachrText = ""; melde(`💬 Gesendet an ${(r.kassen || []).map(klKasseName).join(", ")}`); }
+  catch (e) { meldeFehler(e); }
+  klZeichnen();
 }
 // Abruf: ohne Stand (oder neuer Tag / „Neu laden“) alles, sonst nur Neues seit KL.letzte
 async function klLaden(neu) {

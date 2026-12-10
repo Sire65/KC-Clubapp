@@ -502,4 +502,25 @@ console.log("kassen-wechselgeld-weg: ok");
   assert.ok(A.klAuffaellig({ art: "nachricht_status" }), "„nicht möglich“ bleibt auffällig (unbekannt, Regel 11)");
   assert.ok(/KL_NACHR_TEXT\[e\.art\]\}\$\{e\.text \? `: „\$\{esc\(e\.text\)\}“`/.test(teil), "Text immer maskiert");
 }
+// Senden aus der Club App: nur Admin + Kassenwart, Server baut nur „nachricht:“, Menge begrenzt
+{
+  const darfCode = server.slice(server.indexOf("const klNachrichtDarf ="), server.indexOf("function klEreignis(")).replace(/\(ich: Ich\)/, "(ich)").replace(/\(a: string\)/, "(a)");
+  const darf = new Function(darfCode + "; return klNachrichtDarf;")();
+  assert.equal(darf(ich({ admin: true })), true, "Admin");
+  assert.equal(darf(ich({ aemter: ["kassenwart"] })), true, "Kassenwart");
+  assert.equal(darf(ich({ aemter: ["clubsprecher"] })), false, "Clubsprecher nicht (Antwort Hansi: nur Admin + Kassenwart)");
+  assert.equal(darf(ich({ vorstand: true })), false, "Vorstand allein nicht");
+  assert.equal(darf(ich({ admin: true, zugang: "tischgast" })), false, "Tischgast nie");
+  const f = fall("kassen_nachricht");
+  assert.ok(/if \(!klNachrichtDarf\(ich\)\) throw new Fehler\([^)]*403\)/.test(f), "Rechte zuerst");
+  assert.ok(/befehl = "nachricht:" \+ JSON\.stringify\(\{ id: .+?, text, um \}\)/.test(f) && /command: befehl/.test(f) && !/command: p\.|p\.command|p\.befehl/.test(f), "nur der selbst gebaute Nachricht-Befehl, nie ein Befehl aus der Eingabe");
+  assert.ok(/pfad: "\/remote-command\/queue"/.test(f) && /\^KASSE-\\d\{1,3\}\$/.test(f), "nur Fernbefehl-Weg, nur echte Kassen");
+  assert.ok(/KL_NACHRICHT\.proZehnMin/.test(f) && /429/.test(f), "Menge begrenzt");
+  assert.ok(/protokoll\(ich\.person_id, "kassen_nachricht"/.test(f), "protokolliert");
+  assert.ok(/nachricht_darf: klNachrichtDarf\(ich\)/.test(fall("kassen_live")), "App erfährt, ob sie senden darf");
+  const N = new Function("esc", "klKasseName", "KL", teil.slice(teil.indexOf("const KL_NACHR_VORLAGEN"), teil.indexOf("async function klNachrichtSenden")) + "; return klNachrichtHtml;")(esc, (k) => k, {});
+  assert.equal(N({ nachricht_darf: false, kassen: [] }), "", "ohne Recht kein Knopf");
+  const h = N({ nachricht_darf: true, kassen: [{ kasse: "KASSE-01", gekoppelt: true }, { kasse: "KASSE-03", gekoppelt: false }] });
+  assert.ok(h.includes("Bitte ans Abmelden denken") && h.includes('value="KASSE-01"') && !h.includes('value="KASSE-03"') && h.includes("data-klnsenden"), "Vorlagen, nur gekoppelte Kassen");
+}
 console.log("kassen-nachricht: ok");
