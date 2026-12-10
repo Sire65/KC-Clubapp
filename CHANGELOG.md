@@ -1,3 +1,15 @@
+## 4.43.0 – 2026-12-10 – 💰 Kassen live: Weg des Wechselgelds in der Auflistung (KC-CLUB-KASSEN-WECHSELGELD-WEG) · App + Server · keine DB-Migration
+
+Wunsch Hansi 10.12.2026: „Eigentlich sollte man in der Auflistung auch das Bestätigen von Wechselgeld sehen können bzw. auch den Empfang von Wechselgeld.
+In der Club App und auch im Live Monitor.“ (Auswahl: alle drei Schritte, im nächsten Bündel)
+- Neue Meldungen in der Kassen-Auflistung (kommen vom Mini-PC über die Stand-Brücke, Kasse-Stand ab Live-Monitor 0.7.4 / Kassen-Modul 1.3.0):
+  📤 Wechselgeld an die Kasse geschickt · 📥 Wechselgeld-Fenster an der Kasse erschienen · ⏸ auf „Später“ gesetzt · ✅ Wechselgeld bestätigt – je mit dem
+  Anteil dieser Kasse (bei geteilter Geldkassette) und „Nachschub“, wenn es kein Anfangsbestand ist.
+- Neuer Filter-Chip „💰 Wechselgeld“. Wechselgeld zählt nie als Umsatz oder Verkauf.
+- Auffällig (neue Unterart): Wechselgeld wurde vor mehr als 30 Minuten an eine Kasse geschickt und diese Kasse hat (für dieselbe Übergabe) noch nicht bestätigt.
+  Fehlt die Meldung „bestätigt“, zählt auch die Bestätigungsliste des Mini-PCs (4.36.0).
+- Server: klEreignis gibt bei Wechselgeld-Meldungen Betrag, Art und Übergabe-Kennung (ohne Kassen-Endung) weiter; sonst unverändert.
+
 ## 4.40.0 – 2026-12-10 – 🖨️ Finanzbericht drucken, als PDF speichern, senden, ablegen – und jeden Markttag einzeln ansehen (KC-CLUB-WM-FINANZEN-DRUCK) · nur App · keine DB-Migration
 
 Wunsch Hansi 10.12.2026: „Baue den Bericht noch zum Ausdruck, PDF, speichern, versenden, teilen etc., wie in den anderen Berichten, und nach Einzeltagen

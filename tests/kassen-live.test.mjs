@@ -463,3 +463,31 @@ console.log("kassen-bargeld: ok");
   assert.ok(/klWechselgeldText\(KL\.wechselgeld, zr, k\)/.test(teil) && /klWechselgeldText\(KL\.wechselgeld, zr, null\)/.test(teil) && /hasOwnProperty\.call\(r, "wechselgeld"\)/.test(teil), "App zeigt (je Kasse und gesamt) und übernimmt „wechselgeld“");
 }
 console.log("kassen-wechselgeld: ok");
+// ---------- 4.43.0 KC-CLUB-KASSEN-WECHSELGELD-WEG (Wunsch Hansi 10.12.2026 „in der Auflistung auch das Bestätigen bzw. den Empfang von Wechselgeld sehen“)
+{
+  // Server: Wechselgeld-Meldungen bekommen Betrag (Anteil der Kasse), Art und Übergabe ohne Kassen-Endung
+  const kE = new Function("txt", "klSorte", ke.replace(/\(e: any\)/, "(e)").replace(/\(v: unknown\)/, "(v)") + "; return klEreignis;")((v, m) => String(v ?? "").slice(0, m), klSorte);
+  const w = kE({ id: 7, art: "wechselgeld_geschickt", kasse: "KASSE-01", zeitpunkt: "2026-12-10T07:15:00Z", payload: { registerId: "KASSE-01", betrag: 560, art: "opening", transferId: "corr-1#KASSE-01", quelle: "mini-pc" } });
+  assert.equal(w.betrag, 560); assert.equal(w.wgArt, "opening"); assert.equal(w.uebergabe, "corr-1"); assert.equal(w.kasse, "KASSE-01");
+  assert.equal(kE({ id: 8, art: "wechselgeld_bestaetigt", kasse: "KASSE-01", payload: { betrag: "x" } }).betrag, null, "kein geratener Betrag");
+  assert.equal(kE({ id: 9, art: "sale", payload: { due: 3, betrag: 99 } }).betrag, 3, "Verkauf unverändert");
+  // App: eigene Gruppe „Wechselgeld“, bekannte Arten, nie Verkauf; Zeilentexte
+  const A = new Function("esc", teil.slice(0, teil.indexOf("function klZeileHtml")) + "; return { klArtGruppe, klAuffGruende, klAuffaellig, klZaehlen, KL_ART };")(esc);
+  for (const a of ["wechselgeld_geschickt", "wechselgeld_angezeigt", "wechselgeld_spaeter", "wechselgeld_bestaetigt"]) {
+    assert.equal(A.klArtGruppe({ art: a }), "wechselgeld", a); assert.ok(A.KL_ART[a], a); assert.ok(!A.klAuffaellig({ art: a }), a + " allein nicht auffällig");
+    assert.ok(teil.includes(`${a}: "`), "Zeilentext " + a);
+  }
+  assert.equal(A.klArtGruppe({ art: "wechselgeld_irgendwas" }), "unbekannt", "unbekannte Wechselgeld-Art bleibt unbekannt (Regel 11)");
+  const s0 = A.klZaehlen({}, { art: "wechselgeld_bestaetigt", kasse: "KASSE-01", betrag: 560, sorte: null, zeit: new Date().toISOString() });
+  assert.equal(s0["KASSE-01"].umsatz, 0, "Wechselgeld zählt nie als Umsatz");
+  // Auffällig: geschickt und nach 30 min nicht bestätigt (dieselbe Kasse, dieselbe Übergabe)
+  const vor = (min) => new Date(Date.now() - min * 60000).toISOString();
+  const g1 = { art: "wechselgeld_geschickt", kasse: "KASSE-01", uebergabe: "u1", zeit: vor(45) }, g2 = { art: "wechselgeld_geschickt", kasse: "KASSE-02", uebergabe: "u1", zeit: vor(45) };
+  const b2 = { art: "wechselgeld_bestaetigt", kasse: "KASSE-02", uebergabe: "u1", zeit: vor(40) }, gFrisch = { art: "wechselgeld_geschickt", kasse: "KASSE-03", uebergabe: "u1", zeit: vor(10) };
+  const gr = A.klAuffGruende([gFrisch, b2, g2, g1]);
+  assert.deepEqual(gr.get(g1), ["wechselgeld"], "Kasse 1 nach 45 min unbestätigt → auffällig");
+  assert.ok(!gr.get(g2), "Kasse 2 bestätigt → nicht auffällig"); assert.ok(!gr.get(gFrisch), "erst 10 min → noch nicht auffällig");
+  assert.ok(/\["wechselgeld", `💰 Wechselgeld nach \$\{KL_WG_OFFEN_MIN\} min nicht bestätigt`\]/.test(teil) && /"internviel", "wechselgeld"\]\.includes\(w\)/.test(teil), "Auffällig-Unterart und Hinweis unter der Zeile");
+  assert.ok(/\["wechselgeld", "💰 Wechselgeld"\]/.test(teil), "Filter-Chip Wechselgeld");
+}
+console.log("kassen-wechselgeld-weg: ok");

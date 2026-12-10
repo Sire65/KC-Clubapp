@@ -10,7 +10,10 @@ const KL = { daten: null, liste: [], summe: {}, letzte: 0, tag: "", fehler: "", 
 // 4.19.0 KC-CLUB-KASSEN-ARTFILTER: Art-Chips (leer = alle), Auffällig-Unterart, Bediener, Zahlweg (nur in der App)
 const KL_TAKT_MS = 20000, KL_MAX = 600, KL_ABSCHLUSS_TAKT_MS = 60000; // 4.29.0: Abschlüsse höchstens jede Minute
 const KL_ART = { sale: "Verkauf", staff: "Kommen/Gehen", sold_out_changed: "Ausverkauft", connection_lost: "Verbindung verloren", connection_regained: "Verbindung wieder da",
-  kasse_start: "Kasse gestartet", abschluss_status: "Abschluss", screen_off: "Bildschirm aus", screen_on: "Bildschirm wieder an" };
+  kasse_start: "Kasse gestartet", abschluss_status: "Abschluss", screen_off: "Bildschirm aus", screen_on: "Bildschirm wieder an",
+  // 4.43.0 KC-CLUB-KASSEN-WECHSELGELD-WEG: Weg des Wechselgelds (Mini-PC schickt → Fenster an der Kasse → ggf. „Später“ → bestätigt)
+  wechselgeld_geschickt: "Wechselgeld geschickt", wechselgeld_angezeigt: "Wechselgeld-Fenster erschienen", wechselgeld_spaeter: "Wechselgeld auf „Später“",
+  wechselgeld_bestaetigt: "Wechselgeld bestätigt" };
 // Zahlwege so, wie die Kasse sie meldet (4.9.0: vorher stand dort roh „cash-button-direct“)
 const KL_ZAHLART = { bar: "bar", card: "Karte", account: "Konto", personal: "Personal", "cash-button-direct": "bar", "cash-button-change": "bar mit Rückgeld",
   "cash-button-payout": "bar ausgezahlt", "card-head": "Karte", "account-charge": "auf Konto", "internal-personal": "Personal", "internal-helfer": "Helfer",
@@ -43,7 +46,7 @@ const klAuffaellig = (e) => !!e.meldung || klStorno(e) || e.art === "connection_
 // eigener Summe, Auffällig mit Unterarten). Konzept: KICC docs/KONZEPT-BUCHUNGSFILTER.md. Die Art einer Meldung wird nur hier bestimmt (klArtGruppe);
 // Liste, Chips und gefilterte Summe nutzen dieselbe Funktion. Unbekanntes zählt nie als Verkauf (Regel 11). Gefiltert wird nur in der App – keine Extra-Abfrage.
 const KL_GRUPPEN = [["verkauf", "🧾 Verkauf"], ["pfand", "♻️ Pfand"], ["helfer", "🤝 Helfer"], ["personal", "🧑‍🍳 Personal"], ["storno", "↩️ Storno"],
-  ["abschluss", "📒 Abschluss"], ["staff", "🕒 Kommen/Gehen"], ["technik", "📡 Technik"], ["unbekannt", "❓ Unbekannt"]];
+  ["abschluss", "📒 Abschluss"], ["wechselgeld", "💰 Wechselgeld"], ["staff", "🕒 Kommen/Gehen"], ["technik", "📡 Technik"], ["unbekannt", "❓ Unbekannt"]];
 const KL_TECHNIK = new Set(["connection_lost", "connection_regained", "screen_off", "screen_on", "kasse_start", "abschluss_status", "sold_out_changed"]);
 function klArtGruppe(e) {
   if (e?.art === "sale") {
@@ -54,13 +57,16 @@ function klArtGruppe(e) {
     return "verkauf";
   }
   if (e?.art === "staff") return "staff";
+  if (String(e?.art || "").startsWith("wechselgeld_") && KL_ART[e.art]) return "wechselgeld"; // 4.43.0
   if (e?.art === "abschluss_status" && e.status === "fertig") return "abschluss"; // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS (Meldung „noch nicht gemacht“ bleibt Technik)
   return KL_TECHNIK.has(e?.art) ? "technik" : "unbekannt";
 }
 // Schwellen für die neuen Auffällig-Unterarten an einer Stelle
+const KL_WG_OFFEN_MIN = 30; // 4.43.0: so lange darf Wechselgeld „geschickt“ sein, ohne dass die Kasse es bestätigt hat
 const KL_AUFF_GRENZEN = { betrag: 100, pfandAnzahl: 5, pfandMin: 10, internAnzahl: 3, internMin: 30 };
 const KL_AUFF_ARTEN = [["storno", "↩️ Storno/Reklamation"], ["weg", "🔴 Verbindung weg"], ["abschluss", "📒 Abschluss fehlt"], ["meldung", "💬 Fehlermeldung"],
-  ["unbekannt", "❓ Unbekannte Art"], ["betrag", `💶 Ab ${KL_AUFF_GRENZEN.betrag} €`], ["pfandviel", "♻️ Pfand gehäuft"], ["internviel", "🧑‍🍳 Helfer/Personal gehäuft"]];
+  ["unbekannt", "❓ Unbekannte Art"], ["betrag", `💶 Ab ${KL_AUFF_GRENZEN.betrag} €`], ["pfandviel", "♻️ Pfand gehäuft"], ["internviel", "🧑‍🍳 Helfer/Personal gehäuft"],
+  ["wechselgeld", `💰 Wechselgeld nach ${KL_WG_OFFEN_MIN} min nicht bestätigt`]];
 // Gründe je Meldung (Map Meldung → Liste der Unterarten). Häufungen: mindestens n Meldungen derselben Gruppe innerhalb von m Minuten.
 function klAuffGruende(liste) {
   const g = new Map(), dazu = (e, w) => { const l = g.get(e) || []; if (!l.includes(w)) l.push(w); g.set(e, l); };
@@ -83,9 +89,18 @@ function klAuffGruende(liste) {
       }
     }
   };
+  // 4.43.0: Wechselgeld an eine Kasse geschickt, nach 30 min noch keine Bestätigung dieser Kasse (für dieselbe Übergabe) → auffällig
+  for (const e of liste) if (e.art === "wechselgeld_geschickt" && klMin(e.zeit) > KL_WG_OFFEN_MIN && !klWgBestaetigt(liste, e)) dazu(e, "wechselgeld");
   haeufung((e) => klArtGruppe(e) === "pfand", (e) => e.kasse || "?", KL_AUFF_GRENZEN.pfandAnzahl, KL_AUFF_GRENZEN.pfandMin, "pfandviel");
   haeufung((e) => ["helfer", "personal"].includes(klArtGruppe(e)), (e) => e.bediener || e.kasse || "?", KL_AUFF_GRENZEN.internAnzahl, KL_AUFF_GRENZEN.internMin, "internviel");
   return g;
+}
+// Bestätigt = Meldung „bestätigt“ derselben Kasse zur selben Übergabe – oder (falls die Meldung fehlt) die Bestätigungsliste des Mini-PCs
+// (KL.wechselgeld, 4.36.0) zeigt für diese Kasse und diesen Tag eine Bestätigung nach dem Schicken.
+function klWgBestaetigt(liste, e) {
+  if (liste.some((x) => x.art === "wechselgeld_bestaetigt" && x.kasse === e.kasse && (!e.uebergabe || !x.uebergabe || x.uebergabe === e.uebergabe))) return true;
+  const wg = typeof KL !== "undefined" && KL.wechselgeld ? KL.wechselgeld[klTag(e.zeit)]?.[String(e.kasse || "").toUpperCase()] : null;
+  return !!(wg && wg.anzahl > 0 && wg.zuletzt && String(wg.zuletzt) >= String(e.zeit));
 }
 const klZahlweg = (e) => (e?.methode ? KL_ZAHLART[e.methode] || e.methode : "");
 // Art-Chips (ODER untereinander, „auff“ = Auffällig, optional mit Unterart) – zusammen mit Bediener und Zahlweg (UND)
@@ -203,11 +218,13 @@ function klAmpel(d, summe, alterMs = 0, liste = []) {
   if (!namen.length) z.push(["Kassen", "fehlt", "keine Kasse gemeldet"]);
   return veraltet ? z.map(([t, st, u, ...r]) => [t, st === "ok" ? "warn" : st, u + " · ⚠️ Anzeige veraltet", ...r]) : z;
 }
+const KL_WG_TEXT = { wechselgeld_geschickt: "📤 Wechselgeld an die Kasse geschickt", wechselgeld_angezeigt: "📥 Wechselgeld-Fenster an der Kasse erschienen",
+  wechselgeld_spaeter: "⏸ Wechselgeld auf „Später“ gesetzt", wechselgeld_bestaetigt: "✅ <b>Wechselgeld bestätigt</b>" };
 function klZeileHtml(e, mitTag, gruende) { // 4.13.0: mitTag = Zeitraum über mehrere Tage → Datum über der Uhrzeit
   // 4.19.0: Kasse und Bediener antippen setzt den Filter; neue Auffällig-Unterarten stehen klein darunter
   const k = e.kasse ? `<span class="kl-tipp" role="button" tabindex="0" data-klsetkasse="${esc(e.kasse)}">${esc(klKasseName(e.kasse))}</span>` : esc(klKasseName(e.kasse));
   const wer = e.bediener ? ` · <span class="kl-tipp" role="button" tabindex="0" data-klsetbed="${esc(e.bediener)}">${esc(e.bediener)}</span>` : "";
-  const neu = (gruende || []).filter((w) => ["betrag", "pfandviel", "internviel"].includes(w)).map((w) => KL_AUFF_ARTEN.find((x) => x[0] === w)[1]);
+  const neu = (gruende || []).filter((w) => ["betrag", "pfandviel", "internviel", "wechselgeld"].includes(w)).map((w) => KL_AUFF_ARTEN.find((x) => x[0] === w)[1]);
   let t;
   if (e.art === "sale") t = `${e.sorte === "pfand" ? "♻️ Pfandrückgabe" : e.sorte === "reklamation" ? "↩️ <b>Reklamation</b>" : klStorno(e) ? "↩️ <b>Storno (Gegenbon)</b>" : e.typ === "personal" ? "🧑‍🍳 Personal" : e.typ === "helfer" ? "🤝 Helfer" : "🧾 Verkauf"} <b>${esc(klEuro(e.betrag))}</b>${e.methode ? ` · ${esc(KL_ZAHLART[e.methode] || e.methode)}` : ""}${e.anzahl ? ` · ${e.anzahl} Pos.` : ""}${e.bon ? ` · Bon ${esc(e.bon)}` : ""}`;
   else if (e.art === "staff") t = `${e.kommen ? "🟢 Kommen" : "⚪ Gehen"}${e.grund ? ` · ${esc(e.grund)}` : ""}`;
@@ -218,6 +235,7 @@ function klZeileHtml(e, mitTag, gruende) { // 4.13.0: mitTag = Zeitraum über me
   else if (e.art === "screen_on") t = "☀️ Bildschirm wieder an";
   else if (e.art === "kasse_start") t = `▶️ Kasse gestartet${e.freigabe ? ` (${esc(e.freigabe)})` : ""}`;
   else if (e.art === "abschluss_status") t = e.status === "noch_nicht_gemacht" ? "⚠️ <b>Abschluss noch nicht gemacht</b>" : e.status === "fertig" ? "📒 <b>Tagesabschluss gemacht</b>" : `📒 Abschluss: ${esc(e.status || "")}`;
+  else if (KL_WG_TEXT[e.art]) t = `${KL_WG_TEXT[e.art]}${typeof e.betrag === "number" ? ` <b>${esc(klEuro(e.betrag))}</b>` : ""}${e.wgArt === "topup" ? " · Nachschub" : ""}`;
   else t = `ℹ️ ${esc(e.art)}`;
   return `<div class="kl-z${klAuffaellig(e) || neu.length ? " kl-auff" : ""}"><time>${mitTag ? `${esc(klDatum(klTag(e.zeit)).slice(0, 6))}<br>` : ""}${esc(klUhr(e.zeit))}</time><span><small>${k}${wer}</small><div>${t}</div>${e.meldung ? `<small class="kl-meld">⚠️ ${esc(e.meldung)}</small>` : ""}${neu.length ? `<small class="kl-meld">⚠️ ${esc(neu.join(" · "))}</small>` : ""}</span></div>`;
 }
