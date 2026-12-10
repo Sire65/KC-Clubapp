@@ -7524,6 +7524,8 @@ function klEreignis(e: any) {
     ...(art === "abschluss_status" ? { status: txt(p.status, 40) || null } : {}),
     ...(art === "kasse_start" ? { freigabe: txt(p.freigabe, 20) || null } : {}),
     // 4.43.0 KC-CLUB-KASSEN-WECHSELGELD-WEG: Betrag (Anteil dieser Kasse), Art (opening/topup) und Übergabe-Kennung ohne Kassen-Endung
+    // 4.43.0 KC-KASSE-NACHRICHT: Nachricht vom Kassenwart an die Kasse (gesendet/angezeigt/gelesen) – nur der kurze Betriebstext
+    ...(art.startsWith("nachricht_") ? { text: txt(p.text, 200) || null, nachricht: txt(p.nachrichtId, 60) || null, status: txt(p.status, 40) || null } : {}),
     ...(art.startsWith("wechselgeld_") ? { betrag: n(p.betrag), wgArt: txt(p.art, 10) || null, uebergabe: txt(String(p.transferId || "").split("#")[0], 100) || null } : {}),
     ...(meldung ? { meldung: txt(typeof meldung === "string" ? meldung : JSON.stringify(meldung), 200) } : {}) };
 }

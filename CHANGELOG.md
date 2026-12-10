@@ -1,4 +1,4 @@
-## 4.43.0 – 2026-12-10 – 💰 Kassen live: Weg des Wechselgelds in der Auflistung (KC-CLUB-KASSEN-WECHSELGELD-WEG) · App + Server · keine DB-Migration
+## 4.43.0 – 2026-12-10 – 💰 Kassen live: Weg des Wechselgelds und Nachrichten an die Kassen in der Auflistung (KC-CLUB-KASSEN-WECHSELGELD-WEG, KC-KASSE-NACHRICHT) · App + Server · keine DB-Migration
 
 Wunsch Hansi 10.12.2026: „Eigentlich sollte man in der Auflistung auch das Bestätigen von Wechselgeld sehen können bzw. auch den Empfang von Wechselgeld.
 In der Club App und auch im Live Monitor.“ (Auswahl: alle drei Schritte, im nächsten Bündel)
@@ -9,6 +9,9 @@ In der Club App und auch im Live Monitor.“ (Auswahl: alle drei Schritte, im n�
 - Auffällig (neue Unterart): Wechselgeld wurde vor mehr als 30 Minuten an eine Kasse geschickt und diese Kasse hat (für dieselbe Übergabe) noch nicht bestätigt.
   Fehlt die Meldung „bestätigt“, zählt auch die Bestätigungsliste des Mini-PCs (4.36.0).
 - Server: klEreignis gibt bei Wechselgeld-Meldungen Betrag, Art und Übergabe-Kennung (ohne Kassen-Endung) weiter; sonst unverändert.
+- 💬 Nachricht an die Kassen (KC-KASSE-NACHRICHT, Wunsch Hansi „Meldung an die Kassen senden, z. B. ‚bitte an Abmelden denken‘ mit Bestätigungsbutton“):
+  gesendet wird im PC-Manager (Admin-Center), hier erscheinen 💬 gesendet · 👀 an der Kasse angezeigt · ✅ gelesen mit dem Text; Filter-Chip „💬 Nachricht“.
+  Server gibt nur den kurzen Betriebstext (höchstens 200 Zeichen) und die Nachricht-Kennung weiter.
 
 ## 4.40.0 – 2026-12-10 – 🖨️ Finanzbericht drucken, als PDF speichern, senden, ablegen – und jeden Markttag einzeln ansehen (KC-CLUB-WM-FINANZEN-DRUCK) · nur App · keine DB-Migration
 

@@ -491,3 +491,15 @@ console.log("kassen-wechselgeld: ok");
   assert.ok(/\["wechselgeld", "💰 Wechselgeld"\]/.test(teil), "Filter-Chip Wechselgeld");
 }
 console.log("kassen-wechselgeld-weg: ok");
+// ---------- 4.43.0 KC-KASSE-NACHRICHT (Wunsch Hansi 10.12.2026 „Meldung an die Kassen senden … mit Bestätigungsbutton“)
+{
+  const kE = new Function("txt", "klSorte", ke.replace(/\(e: any\)/, "(e)").replace(/\(v: unknown\)/, "(v)") + "; return klEreignis;")((v, m) => String(v ?? "").slice(0, m), klSorte);
+  const x = kE({ id: 9, art: "nachricht_bestaetigt", kasse: "KASSE-01", payload: { registerId: "KASSE-01", nachrichtId: "n-1", text: "Bitte ans Abmelden denken" } });
+  assert.equal(x.text, "Bitte ans Abmelden denken"); assert.equal(x.nachricht, "n-1"); assert.equal(x.betrag, null);
+  assert.equal(kE({ id: 10, art: "sale", payload: { due: 2, text: "x" } }).text, undefined, "Verkauf ohne Text");
+  const A = new Function("esc", teil.slice(0, teil.indexOf("function klZeileHtml")) + "; return { klArtGruppe, klAuffaellig, KL_ART };")(esc);
+  for (const a of ["nachricht_gesendet", "nachricht_angezeigt", "nachricht_bestaetigt"]) { assert.equal(A.klArtGruppe({ art: a }), "nachricht", a); assert.ok(!A.klAuffaellig({ art: a }), a); }
+  assert.ok(A.klAuffaellig({ art: "nachricht_status" }), "„nicht möglich“ bleibt auffällig (unbekannt, Regel 11)");
+  assert.ok(/KL_NACHR_TEXT\[e\.art\]\}\$\{e\.text \? `: „\$\{esc\(e\.text\)\}“`/.test(teil), "Text immer maskiert");
+}
+console.log("kassen-nachricht: ok");
