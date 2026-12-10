@@ -1,3 +1,17 @@
+## 4.40.0 – 2026-12-10 – 🖨️ Finanzbericht drucken, als PDF speichern, senden, ablegen – und jeden Markttag einzeln ansehen (KC-CLUB-WM-FINANZEN-DRUCK) · nur App · keine DB-Migration
+
+Wunsch Hansi 10.12.2026: „Baue den Bericht noch zum Ausdruck, PDF, speichern, versenden, teilen etc., wie in den anderen Berichten, und nach Einzeltagen
+wählbar, damit man sich jeden Tag ansehen kann.“
+- **Einzeltage:** über dem Bericht „📅 Alle Tage“ und je Markttag ein Knopf; mit ◀ Vortag / Folgetag ▶ blättern. Ein Tag zeigt dieselben Abschnitte nur mit
+  seinen Zahlen (Kennzahlen inkl. Kassette gezählt, Umsatz je Kasse, Gezählt gegen Soll, Wechselgeld-Sendungen, Einnahmen je Kasse, ohne Bon). Die Auswahl
+  bleibt beim automatischen Neuladen (alle 2 Min.) erhalten.
+- **Ausdruck:** Knopf „🖨️ Drucken · PDF · Senden“ → Auswahl „Welcher Tag?“ (vorbelegt mit dem angezeigten Tag), Diagramme und Erklärung an/aus → zentrale
+  Druckvorschau wie bei den anderen Berichten: 🖨️ Drucken · 📄 PDF speichern/teilen · 💬 In der Club-App senden · 🗄️ In meinem Ordner ablegen
+  (Register Finanzen/Weihnachtsmarkt/Einkauf & Kasse, sonst das erste). A4 quer, Kopf/Fuß über cdKopf/cdFuss (KC-CLUB-CD), Diagrammfarben aus KC_CD
+  (Weinrot, Gold, Grau), kein eigenes Logo. Vorläufige Zahlen und Schätzungen bleiben auch im Ausdruck markiert (Fuß „vorläufig“, „≈“).
+- Server unverändert (nutzt „wm_finanzen“ aus 4.39.0, nur lesend).
+- Test: tests/wm-finanzen.test.mjs erweitert (Tagessicht, Druckart, CD-Farben, nur gewählter Tag im Ausdruck).
+
 ## 4.39.0 – 2026-12-10 – 💶 Finanzbericht Weihnachtsmarkt im Büro, live mit Diagrammen (KC-CLUB-WM-FINANZEN) · App + Server · keine DB-Migration
 
 Wunsch Hansi 10.12.2026: „Bau den Bericht mit den neuesten Zahlen auf. Wechselgeld von gestern, Einnahmen von gestern, und was du an Zahlen zur Verfügung hast.
