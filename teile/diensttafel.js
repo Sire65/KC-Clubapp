@@ -60,8 +60,10 @@ function dtfEinordnenOhneKasse(z, t) {
   }
   const lauf = l.find((x) => t >= x.s && t < x.e);
   if (lauf) {
-    const weg = (z.paare || []).some((p) => p.kommen && p.gehen && Date.parse(p.gehen) > lauf.s - DTF_C.fruehMin * 60000 && Date.parse(p.gehen) <= t);
-    if (weg) return { art: "gegangen", d: lauf, rest: null, led: "grau", frueher: true };
+    // 4.38.0 KC-CLUB-DIENST-TAFEL-GEHEN-VORGESTELLT (Fund Hansi 10.12.2026): an der Kasse um 20:54 ausgestempelt, die Uhr dabei auf 21:30 gestellt –
+    // bis 21:30 stand die Person als „nur Plan – nicht gestempelt“ da. Ein gebuchtes Gehen zählt jetzt sofort, ein vorgestelltes wird genannt.
+    const p = (z.paare || []).filter((x) => x.kommen && x.gehen && Date.parse(x.gehen) > lauf.s - DTF_C.fruehMin * 60000).sort((a, b) => Date.parse(b.gehen) - Date.parse(a.gehen))[0];
+    if (p) return { art: "gegangen", d: lauf, rest: null, led: "grau", frueher: true, ...(Date.parse(p.gehen) > t ? { vorgestellt: Date.parse(p.gehen) } : {}) };
     const spaetMin = Math.floor((t - lauf.s) / 60000);
     return { art: "nur_plan", d: lauf, rest: (lauf.e - t) / (lauf.e - lauf.s), farbe: "grau", led: "grau", warn: spaetMin >= DTF_C.fehltMin, spaetMin, restMin: Math.ceil((lauf.e - t) / 60000) };
   }
@@ -151,7 +153,7 @@ function dtfKommtHtml(z, o, abl, t, zeilen) {
 }
 function dtfGegangenHtml(z, o, admin) {
   const p = (z.paare || []).map((x) => `${x.kommen ? dtfUhr(Date.parse(x.kommen)) : "?"}–${x.gehen ? dtfUhr(Date.parse(x.gehen)) : "…"} (${esc(DTF_HER[x.qKommen || x.qGehen] || "")})${admin && x.grund ? ` · ${esc(x.grund)}` : ""}`).join(", ");
-  return `<div class="dtf-z dtf-gegangen"><span class="dtf-led dtf-led-grau" role="img" aria-label="Lämpchen grau"></span><div class="dtf-mitte"><div><b>${esc(z.name)}</b>${o.frueher ? " <small>vor Dienstende gegangen</small>" : ""}</div>
+  return `<div class="dtf-z dtf-gegangen"><span class="dtf-led dtf-led-grau" role="img" aria-label="Lämpchen grau"></span><div class="dtf-mitte"><div><b>${esc(z.name)}</b>${o.vorgestellt ? ` <small>gegangen – Gehen auf ${dtfUhr(o.vorgestellt)} vorgestellt</small>` : o.frueher ? " <small>vor Dienstende gegangen</small>" : ""}</div>
     <small class="hinweis">${p || (o.d ? `Plan ${dtfUhr(o.d.s)}–${dtfUhr(o.d.e)} · nicht gestempelt` : "")}</small></div></div>`;
 }
 function dtfZeichnen(jetzt) {

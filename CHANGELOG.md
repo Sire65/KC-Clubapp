@@ -1,3 +1,13 @@
+## 4.44.0 – 2026-12-10 – 🧑‍🍳 Diensttafel: vorgestelltes Gehen zählt sofort (KC-CLUB-DIENST-TAFEL-GEHEN-VORGESTELLT) · nur App · keine DB-Migration
+
+Fund Hansi 10.12.2026 (Bildschirmfoto 21:03): Alle hatten sich um 20:53–20:56 an Kasse 1 ausgestempelt, die Uhr dabei aber auf 21:30 gestellt. Die Tafel
+wertete ein Gehen erst ab seiner Uhrzeit – bis 21:30 standen Anne, Leon, Christina usw. als „nur Plan – nicht gestempelt“ da, obwohl Kommen und Gehen gebucht waren.
+- **Ein gebuchtes Gehen zählt sofort:** die Person steht unter „Schon gegangen“; liegt das Gehen in der Zukunft, steht dabei
+  „gegangen – Gehen auf 21:30 vorgestellt“ (sichtbar statt still, Vertrag Punkt 11). Ein vorhandenes Kommen erscheint nie mehr als „nicht gestempelt“.
+- Die Kasse bleibt unverändert (Uhr vorstellen ist weiter möglich, der Vermerk „Von Hand auf … gestellt“ steht an der Buchung).
+
+**Tests:** `tests/dienst-tafel.test.mjs` (vorgestelltes Gehen → gegangen mit Hinweis; normales Gehen ohne Hinweis). Rückweg: App 4.43.0.
+
 ## 4.43.0 – 2026-12-10 – 💰 Kassen live: Weg des Wechselgelds in der Auflistung (KC-CLUB-KASSEN-WECHSELGELD-WEG) + 🎭 Club-Küche Heft 1: Bastelecke „jecke Berliner“ · App + Server · keine DB-Migration
 
 **Bündel** (Hansi 10.12.2026 „spiele direkt ein“): Wechselgeld-Weg (Zweig claude/wechselgeld-meldungen) + Bastelecke Heft 1 (Zweig magazin-bastel-berliner).

@@ -14,8 +14,8 @@ const ctx = { TZ: "Europe/Berlin", Intl, Date, Math, Number, String, JSON, Map, 
   navigator: {}, esc: (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
   jsArg: (v) => JSON.stringify(String(v)), $: (id) => (id === "dtfInhalt" ? el : null), melde() {}, meldeFehler() {}, ruht: () => false, fehlerText: (e, t) => t, ICH: { admin: true }, INIT: {} };
 vm.createContext(ctx);
-vm.runInContext(teil + "\n;globalThis.__t = { dtfEinordnen, dtfAbloeser, dtfFarbe, dtfFarbton, dtfAbweichung, dtfVeraltet, dtfZeichnen, DTF_S, DTF_C };", ctx);
-const { dtfEinordnen, dtfAbloeser, dtfFarbe, dtfFarbton, dtfAbweichung, dtfVeraltet, dtfZeichnen, DTF_S } = ctx.__t;
+vm.runInContext(teil + "\n;globalThis.__t = { dtfEinordnen, dtfAbloeser, dtfFarbe, dtfFarbton, dtfAbweichung, dtfVeraltet, dtfZeichnen, dtfGegangenHtml, DTF_S, DTF_C };", ctx);
+const { dtfEinordnen, dtfAbloeser, dtfFarbe, dtfFarbton, dtfAbweichung, dtfVeraltet, dtfZeichnen, dtfGegangenHtml, DTF_S } = ctx.__t;
 
 const T0 = Date.parse("2026-12-12T12:00:00Z"); // 13:00 Berlin
 const H = 3600000, M = 60000, iso = (ms) => new Date(ms).toISOString();
@@ -48,6 +48,11 @@ assert.equal(o.warn, true); assert.equal(o.spaetMin, 32);
 // schon gegangen während des Dienstes → grau „gegangen“
 o = dtfEinordnen({ id: "P6", name: "Peter", stand: aus, dienste: [dienst(0, 4)], paare: [{ kommen: iso(T0), gehen: iso(T0 + 1 * H), qKommen: "kasse", qGehen: "kasse" }] }, T0 + 2 * H);
 assert.equal(o.art, "gegangen"); assert.equal(o.led, "grau"); assert.equal(o.frueher, true);
+// 4.38.0 Fund Hansi 10.12.: um 20:54 ausgestempelt, Uhr auf 21:30 gestellt → sofort „gegangen“ mit Hinweis, nie „nur Plan – nicht gestempelt“
+o = dtfEinordnen({ id: "P6", name: "Anne", stand: aus, dienste: [dienst(0, 7)], paare: [{ kommen: iso(T0), gehen: iso(T0 + 5.5 * H), qKommen: "kasse", qGehen: "kasse" }] }, T0 + 5 * H);
+assert.equal(o.art, "gegangen", "vorgestelltes Gehen zählt sofort"); assert.equal(o.vorgestellt, T0 + 5.5 * H); assert.equal(o.led, "grau");
+assert.ok(dtfGegangenHtml({ name: "Anne", paare: [] }, o, false).includes("Gehen auf"), "Hinweis „Gehen auf … vorgestellt“");
+assert.equal(dtfEinordnen({ id: "P6", name: "Peter", stand: aus, dienste: [dienst(0, 4)], paare: [{ kommen: iso(T0), gehen: iso(T0 + 1 * H) }] }, T0 + 2 * H).vorgestellt, undefined, "normales Gehen: kein Hinweis");
 // kommt: Ankunfts-Balken füllt sich in den 2 Std. vor Beginn
 o = dtfEinordnen({ id: "P7", name: "Sabine", stand: aus, dienste: [dienst(2, 6)], paare: [] }, T0 + 1.5 * H);
 assert.equal(o.art, "kommt"); assert.equal(o.led, "grau"); assert.ok(Math.abs(o.ankunft - 0.75) < 1e-9); assert.equal(o.inMin, 30);
