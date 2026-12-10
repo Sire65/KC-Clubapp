@@ -18,6 +18,9 @@ assert.ok(nr1.rueckblick.fakten.some(([, v]) => v == null) && rb.includes("✍�
 assert.ok(rb.includes("Einverständnis"), "Fotos nur mit Einverständnis");
 assert.ok(rb.includes("eine Tonne Grünkohl") && rb.includes("<b>Reinhilde</b>") && rb.includes("<i>Vorweg gesagt") && !rb.includes("**"), "Weihnachtsmarkt-Nachlese 2026 (Hansi 07.12.) mit fett/kursiv");
 assert.ok(nr1.vorwort.absaetze[0].includes("auch in der Club-App findet") && nr1.vorwort.absaetze[1].includes("Zehn Tage") && nr1.vorwort.absaetze[1].includes("Nachbereitung"), "Vorwort Heft 1 (Hansi 10.12.)");
+const pt = magHeftHtml("portraet", nr1.portraet);
+assert.ok(pt.includes("Frikadellen") && pt.includes("Haus Pröbsting") && pt.includes("Foto folgt") && pt.includes("<b>Marienhospital Lünen</b>") && !pt.includes("**"), "Porträt Hansi in Heft 1 (10.12.), Foto folgt");
+assert.ok(nr1.auflage === "Erstausgabe – 30 Stück" && teil.includes(`const MAG_VERANTWORTLICH = "Hans-Joachim Koch"`) && teil.includes("<dt>Verantwortlich für den Inhalt</dt><dd>${esc(MAG_VERANTWORTLICH)}</dd>") && teil.includes("<dt>Auflage</dt>"), "Impressum Heft 1: verantwortlich Hansi, Auflage 30 (10.12.)");
 // Witz als Bonzettel, Tipps mehrspaltig und im farbigen Kasten
 const w = magHeftHtml("witz", nr1.witz), t = magHeftHtml("tipp", nr1.tipp);
 assert.ok(w.includes('class="mag-bon"') && w.includes("Niedrigtemperatur") && w.includes("Bon 0001"));

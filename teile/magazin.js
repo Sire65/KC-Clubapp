@@ -42,6 +42,7 @@ const MAG_AUSGABEN = {
     ],
     erscheint: "2027-01-01", // KC-CLUB-MAGAZIN-ARCHIV: ab diesem Tag für Mitglieder (sobald „magazin“ für alle freigegeben ist); vorher Entwurf, nur Admin
     // KC-CLUB-MAGAZIN-VORWORT (Wunsch Hansi 07.11.2026 „ein Vorwort wie Chefredakteure in jeder Ausgabe“, fester Platz nach dem Titelblatt). **fett** erlaubt.
+    auflage: "Erstausgabe – 30 Stück", // Hansi 10.12.2026
     vorwort: { anrede: "Liebe Köchinnen und Köche, liebe Mitglieder,", gruss: "Viel Freude beim Blättern, Lesen und Nachkochen – und ein gutes, genussvolles Jahr 2027!", name: "Euer Hansi", rolle: "für die Redaktion der Club-Küche",
       absaetze: [
         "was Ihr gerade in der Hand haltet bzw. auch in der Club-App findet, ist eine Premiere: die erste Ausgabe der **Club-Küche**, unseres eigenen Magazins. Ab jetzt erscheint sie jeden Monat.",
@@ -52,6 +53,23 @@ const MAG_AUSGABEN = {
         "Ein Magazin lebt von seinen Leserinnen und Lesern. Schickt uns Eure Lieblingsrezepte, Fotos vom Clubabend, den besten Küchenwitz oder erzählt im **Porträt**, wie Ihr zum Kochen gekommen seid. Das geht ganz einfach in der App über **„Beitrag einsenden“**. Und wer Lust hat, in der Redaktion mitzumachen: Sprecht mich an!",
       ] },
     schlagzeilen: [["📸", "Nachlese: unser Weihnachtsmarkt 2026"], ["😄", "Der Witz vom Pass"], ["💡", "Aus der Trickkiste: Jus und Beurre blanc"], ["📖", "Neu: „Hinter dem Pass“ – Fortsetzungsroman, Folge 1"]],
+    // KC-CLUB-MAGAZIN-PORTRAET (Hansi 10.12.2026: „Bau ein mein Portrait. Wie ich zum Kochen kam … Die soll in die Clubausgabe 1 Magazin. Ein Foto folgt noch“)
+    portraet: {
+      marke: "Mitglied im Porträt", titel: "Frikadellen, Rahmwirsing und ein Anruf von Fred", name: "Hansi",
+      vorspann: "Wie ich zum Kochen kam: von Mutters Sonntagsküche über die Lehre im Wildpark bis in den Köcheclub Werne.",
+      fakten: [["Lehrbeginn", "1978"], ["1. Lehrjahr", "115 DM"], ["Im Köcheclub seit", "1991"]],
+      leibgericht: "Frikadellen mit Rahmwirsing und Salzkartoffeln – wie bei Mutter am Sonntag",
+      foto: null, bild: null,
+      abschnitte: [
+        ["Sonntags bei uns zu Hause", "Ich bin mit fünf Geschwistern aufgewachsen. Da musste unsere Mutter immer eine Menge kochen, um die ganze Familie satt zu bekommen. Besonders gern erinnere ich mich an die Sonntage, wenn es **Frikadellen mit Rahmwirsing und Salzkartoffeln** gab."],
+        ["", "Meine Mutter rollte die ganzen Frikadellen, schnitt den großen Wirsingkopf klein und schälte einen ganzen Beutel Kartoffeln. Für den Rahmwirsing briet sie Zwiebel- und Bauchspeckwürfel an. Das roch so gut! Der Duft zog durch die ganze Wohnung, und die große Pfanne war randvoll mit Frikadellen. Ich habe dabei gern zugeschaut – und noch heute weiß ich, wie lecker das geschmeckt hat."],
+        ["Von der Koch-AG in die Krankenhausküche", "In den letzten Schuljahren musste man sich so langsam mit dem Gedanken anfreunden, welchen Beruf man erlernen möchte. Die letzten zwei Jahre nahm ich in der Schule an der Koch-AG teil, und so reifte in mir der Wunsch, Koch zu werden. Das erzählte ich meiner Mutter. Sie meinte, sie wolle mal den Küchenchef aus dem Krankenhaus fragen, in dem sie als OP-Schwester arbeitete."],
+        ["", "So empfing mich **Fridbert „Fred“ Köhling** – später mein Kollege im Köcheclub – in der Krankenhausküche und erzählte mir eine Menge über die Küche, das Kochen und das ganze Drumherum. Er empfahl mir das **Wildpark-Restaurant Haus Pröbsting in Münster-Handorf**, wo er selbst seine Ausbildung gemacht hatte."],
+        ["Lehrjahre im Wildpark", "Dort bewarb ich mich 1978 und wurde als Azubi eingestellt. Oben über dem Restaurant hatte ich ein Zimmer. Verdient habe ich im ersten Lehrjahr 115 DM, denn Kost und Logis wurden mir noch abgezogen. In diesem Betrieb habe ich sehr viel gelernt. Zu meinem damaligen Küchenchef habe ich bis heute Kontakt: Einmal im Jahr treffen wir uns und erzählen von alten Zeiten."],
+        ["Meine Stationen", "Nach der Ausbildung zog es mich erst einmal zurück in heimische Gefilde. Bis zur Bundeswehrzeit arbeitete ich in Werne im **Hotel-Restaurant Baumhove** am Marktplatz. Nach der Bundeswehr ging es in die Großküche: Sechs Jahre war ich im **Marienhospital Lünen** und habe in dieser Zeit nebenbei meine **Meisterausbildung** gemacht. Weitere Stationen waren Alteneinrichtungen, Einrichtungen der Behindertenhilfe, Restaurants und die Schulverpflegung."],
+        ["Und dann kam der Köcheclub", "Seit 1991 gehöre ich dem Köcheclub Werne an. Und wieder war es Fred Köhling: Er rief mich an und fragte, ob ich nicht zum ersten Treffen kommen wolle. Seitdem bin ich dabei."],
+      ],
+    },
     // KC-CLUB-MAGAZIN-WM-NACHLESE (Hansi 07.12.2026: Stichpunkte → Text „Rückblick Weihnachtsmarkt“, „Baue den Text schon mal in das Magazin … erste Ausgabe“;
     // „Der Text ist erst der Anfang. Weitere Sachen folgen noch“). **fett** und *kursiv* erlaubt (magInline). Offene Zahlen bleiben sichtbare Platzhalter.
     rueckblick: {
@@ -576,6 +594,13 @@ function magHeftHtml(id, x) {
     <h4>Schritt für Schritt</h4><ol>${x.schritte.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
     <section class="mag-kasten"><small class="mag-marke-klein">${esc(x.schnell.titel)}</small><dl class="mag-merke">${x.schnell.ideen.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></section>
     ${magPlatz(x.zeigtHer || "Zeigt her eure Masken! Fotos und eigene Bastelideen gern über „Beitrag einsenden“.", "hobby")}`;
+  // KC-CLUB-MAGAZIN-PORTRAET: Mitglied im Porträt – Foto (Anlage oder Bild) oder sichtbarer Platz „Foto folgt“; leer ohne Titel
+  if (id === "portraet") return !x.titel ? "" : `<small class="mag-marke-klein">${esc(x.marke || "Mitglied im Porträt")}</small><h3 class="mag-schlag">${esc(x.titel)}</h3><p class="mag-lead">${esc(x.vorspann)}</p>
+    ${x.foto ? `<img class="oa-bild mag-foto" data-anlage="${esc(x.foto)}" alt="${esc(x.name)}">` : x.bild ? `<img class="mag-foto" src="${esc(x.bild)}" alt="${esc(x.name)}">` : `<div class="mag-fotos"><figure><div class="mag-foto-platz">📷</div><figcaption>${esc(x.name)} – Foto folgt</figcaption></figure></div>`}
+    ${x.fakten ? `<div class="mag-fakten">${x.fakten.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
+    <div class="mag-spalten">${x.abschnitte.map(([h, t]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${magInline(t)}</p>`).join("")}</div>
+    ${x.leibgericht ? `<section class="mag-kasten"><small class="mag-marke-klein">Leibgericht</small><p>${esc(x.leibgericht)}</p></section>` : ""}
+    ${magPlatz("Wer stellt sich als Nächstes vor? Euer Porträt gern über „Beitrag einsenden“ – erscheint nur mit Eurer Zustimmung.", "portraet")}`;
   if (id === "rueckblick") return `<h3 class="mag-schlag">${esc(x.titel)}</h3><p class="mag-lead">${esc(x.vorspann)}</p>
     <div class="mag-fakten">${x.fakten.map(([k, v]) => `<div><small>${esc(k)}</small><b>${v == null ? "✍️ __" : esc(v)}</b></div>`).join("")}</div>
     <div class="mag-spalten">${x.abschnitte.map(([h, t, offen]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${t ? magInline(t) + " " : ""}${offen ? magOffen(offen) : ""}</p>`).join("")}</div>
@@ -592,6 +617,8 @@ function magRomanBild(b) {
   return b.da ? `<figure class="mag-roman-bild${b.gross ? " gross" : ""}"><img src="${esc(b.datei)}" alt="${esc(b.alt)}" loading="lazy" decoding="async"></figure>`
     : `<figure class="mag-roman-bild${b.gross ? " gross" : ""} fehlt" role="img" aria-label="${esc(b.alt)}"><span>✏️ Bleistiftskizze folgt</span><small>${esc(b.alt.replace(/^Bleistiftskizze: /, ""))}</small></figure>`;
 }
+// KC-CLUB-MAGAZIN-IMPRESSUM (Hansi 10.12.2026: „nimm hinten verantwortlich für den Inhalt Klaus raus. Schreibe meinen Namen rein“) – nur im Magazin, Impressum der App bleibt
+const MAG_VERANTWORTLICH = "Hans-Joachim Koch";
 // KC-CLUB-MAGAZIN-ROMAN-NACHWEIS (Wunsch Hansi 09.11.2026 „Story by Hans-Joachim Koch, Skizzen by KI“): Urheberangabe je Romanreihe – im Romankopf und im Impressum
 const MAG_ROMAN_NACHWEIS = { "HINTER DEM PASS": "Story by Hans-Joachim Koch · Skizzen by KI" };
 const magRomanNachweis = (x) => x.nachweis || MAG_ROMAN_NACHWEIS[x.reihe] || ""; // KC-CLUB-MAGAZIN-STAFFEL-2: eigene Angabe je Folge (Staffel 2 noch ohne Skizzen)
@@ -1056,7 +1083,8 @@ function magSeiten({ termine, rezept }) {
       <dt>Herausgeber</dt><dd>${esc(I?.anbieter || "Köcheclub Werne")}${I?.rechtsform ? `<br><small>${esc(I.rechtsform)}</small>` : ""}</dd>
       ${I?.anschrift ? `<dt>Anschrift</dt><dd>${esc(I.anschrift).replace(/\n/g, "<br>")}</dd>` : ""}
       <dt>Redaktion</dt><dd>${magPlatz("Wird in der nächsten Clubsitzung gefragt: Wer hat Lust, redaktionell mitzuarbeiten?")}</dd>
-      <dt>Verantwortlich für den Inhalt</dt><dd>${I?.vertreten ? esc(I.vertreten) : "wird festgelegt"}</dd>
+      <dt>Verantwortlich für den Inhalt</dt><dd>${esc(MAG_VERANTWORTLICH)}</dd>
+      ${heft.auflage ? `<dt>Auflage</dt><dd>${esc(heft.auflage)}</dd>` : ""}
       <dt>Erscheinungsweise</dt><dd>monatlich, nur für Mitglieder in der Club-App</dd>
       <dt>Fotos und Rezepte</dt><dd>von Mitgliedern, mit ihrer Zustimmung</dd>
       ${heft.roman && magRomanNachweis(heft.roman) ? `<dt>Fortsetzungsroman</dt><dd>„${esc(heft.roman.reihe.charAt(0) + heft.roman.reihe.slice(1).toLowerCase().replace(/ pass$/, " Pass"))}“${heft.roman.staffel ? " (" + esc(heft.roman.staffel) + ")" : ""} – ${esc(magRomanNachweis(heft.roman))}</dd>` : ""}</dl>`, start + MAG_RUBRIKEN.length + 2) });

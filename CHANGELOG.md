@@ -240,6 +240,18 @@ Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichu
 
 # Änderungen
 
+## 4.42.0 – 2026-12-10 – 🧑‍🍳 Club-Küche Heft 1: Porträt Hansi, Impressum mit Verantwortlichem und Auflage (KC-CLUB-MAGAZIN-PORTRAET / KC-CLUB-MAGAZIN-IMPRESSUM) · nur App · keine DB-Migration
+
+Wunsch Hansi 10.12.2026: „Bau ein mein Portrait. Wie ich zum Kochen kam … Ein Foto folgt noch“; „nimm hinten verantwortlich für den Inhalt Klaus raus. Schreibe meinen Namen rein“;
+„schreibe bei Erstausgabe Auflage 30 Stück hin“; „spiele direkt ein“.
+- Rubrik „Mitglied im Porträt“ hat jetzt Heftinhalt: „Frikadellen, Rahmwirsing und ein Anruf von Fred“ – Mutters Sonntagsküche, Koch-AG, Fridbert „Fred“ Köhling,
+  Lehre ab 1978 im Haus Pröbsting (Münster-Handorf), Baumhove, Marienhospital Lünen mit Meisterausbildung, seit 1991 im Köcheclub. Zahlenleiste, Kasten „Leibgericht“,
+  Foto als sichtbarer Platz „Foto folgt“ (Feld `foto`/`bild` für später).
+- Impressum im Magazin: „Verantwortlich für den Inhalt“ = Hans-Joachim Koch (statt Klaus Zander; Impressum der App unverändert). Heft 1: „Auflage – Erstausgabe – 30 Stück“.
+- Bündel geprüft: alle anderen Zweige sind bereits in main.
+
+**Tests:** `tests/magazin-nr1.test.mjs` prüft Porträt, Verantwortlichen und Auflage.
+
 ## 4.41.0 – 2026-12-10 – 📰 Club-Küche Heft 1: Vorwort angepasst, Weihnachtsmarkt 04.–13.12. (KC-CLUB-MAGAZIN-WM-NACHLESE) · nur App · keine DB-Migration
 
 Wunsch Hansi 10.12.2026 („Änderungen für die erste Ausgabe“, „der richtige Zeitraum ist 04. bis 13.12.26“, „spiele direkt ein“).
