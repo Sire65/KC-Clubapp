@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.39.0";
+const SERVER_VERSION = "4.43.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7523,6 +7523,8 @@ function klEreignis(e: any) {
     ...(art === "sold_out_changed" ? { artikel: txt(p.articleName || p.articleId, 60) || null, aus: !!p.soldOut } : {}),
     ...(art === "abschluss_status" ? { status: txt(p.status, 40) || null } : {}),
     ...(art === "kasse_start" ? { freigabe: txt(p.freigabe, 20) || null } : {}),
+    // 4.43.0 KC-CLUB-KASSEN-WECHSELGELD-WEG: Betrag (Anteil dieser Kasse), Art (opening/topup) und Übergabe-Kennung ohne Kassen-Endung
+    ...(art.startsWith("wechselgeld_") ? { betrag: n(p.betrag), wgArt: txt(p.art, 10) || null, uebergabe: txt(String(p.transferId || "").split("#")[0], 100) || null } : {}),
     ...(meldung ? { meldung: txt(typeof meldung === "string" ? meldung : JSON.stringify(meldung), 200) } : {}) };
 }
 // Tagessummen je Kasse – dieselbe Regel rechnet die App für neue Ereignisse weiter (teile/kassenlive.js klZaehlen)

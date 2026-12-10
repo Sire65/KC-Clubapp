@@ -21,6 +21,7 @@ assert.ok(nr1.vorwort.absaetze[0].includes("auch in der Club-App findet") && nr1
 const pt = magHeftHtml("portraet", nr1.portraet);
 assert.ok(pt.includes("Frikadellen") && pt.includes("Haus Pröbsting") && pt.includes("Foto folgt") && pt.includes("<b>Marienhospital Lünen</b>") && !pt.includes("**"), "Porträt Hansi in Heft 1 (10.12.), Foto folgt");
 assert.ok(nr1.auflage === "Erstausgabe – 30 Stück" && teil.includes(`const MAG_VERANTWORTLICH = "Hans-Joachim Koch"`) && teil.includes("<dt>Verantwortlich für den Inhalt</dt><dd>${esc(MAG_VERANTWORTLICH)}</dd>") && teil.includes("<dt>Auflage</dt>"), "Impressum Heft 1: verantwortlich Hansi, Auflage 30 (10.12.)");
+assert.ok(nr1.hobby.bild === "magazin/hobby/nr01-jecke-berliner.webp" && fs.statSync(new URL("../magazin/hobby/nr01-jecke-berliner.webp", import.meta.url)).size < 200000 && magHeftHtml("hobby", nr1.hobby).includes("jecke-berliner.webp") && magHeftHtml("hobby", nr1.hobby).includes("nicht essbar"), "Bastelecke Heft 1: jecke Berliner mit Bild (Hansi 10.12.)");
 // Witz als Bonzettel, Tipps mehrspaltig und im farbigen Kasten
 const w = magHeftHtml("witz", nr1.witz), t = magHeftHtml("tipp", nr1.tipp);
 assert.ok(w.includes('class="mag-bon"') && w.includes("Niedrigtemperatur") && w.includes("Bon 0001"));
