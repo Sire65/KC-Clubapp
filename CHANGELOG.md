@@ -1,19 +1,22 @@
-## 4.39.0 – 2026-12-10 – 💶 Finanzbericht Weihnachtsmarkt im Büro, live (KC-CLUB-WM-FINANZEN) · App + Server · keine DB-Migration
+## 4.39.0 – 2026-12-10 – 💶 Finanzbericht Weihnachtsmarkt im Büro, live mit Diagrammen (KC-CLUB-WM-FINANZEN) · App + Server · keine DB-Migration
 
 Wunsch Hansi 10.12.2026: „Bau den Bericht mit den neuesten Zahlen auf. Wechselgeld von gestern, Einnahmen von gestern, und was du an Zahlen zur Verfügung hast.
-Baue in das Büro in den Ordner Weihnachtsmarkt 2026 ein Register Finanzen den Finanzbericht ein, der sich automatisch an die neuesten Zahlen anpasst.“
+Baue in das Büro in den Ordner Weihnachtsmarkt 2026 ein Register Finanzen den Finanzbericht ein, der sich automatisch an die neuesten Zahlen anpasst.“ –
+„umbauen“ nach dem PDF „Kassenbericht Weihnachtsmarkt 2026“ vom 08.12. (Club-Design, Diagramme), „sofort einspielen, aber auf Bündel achten“.
 - **Wo:** Büro → 🎄 Weihnachtsmarkt → 2026 → **Finanzen** (ab 2026 je Jahr). Das Register ist nur angezeigt, nicht im Ordner gespeichert – Ordner bearbeiten
   oder Register löschen ändern daran nichts; „Register löschen“ wird dort nicht angeboten.
 - **Wer:** nur Admin und Personen mit Kassen-live-Freigabe (Clubleitung/Clubsprecher/Kassenwart, einzeln freigeschaltet) – der Server prüft dieselbe Freigabe.
-- **Inhalt:** Gestern (bzw. letzter Markttag): Einnahmen bar/unbar, Wechselgeld vom Money Butler, Kassettenzählung, Trinkgeld/Entnahmen. Gesamt des Jahres.
-  Tabelle je Markttag mit Kassen einzeln: Bons, Umsatz, bar, unbar, Trinkgeld, Entnahme, Wechselgeld, Soll, Kassette gezählt, Kassette − Soll.
-- **Live:** beim Öffnen und alle 2 Min. neu, solange das Register offen und die App sichtbar ist (nicht im Schlafmodus), plus „↻ Neu laden“.
-- **Quellen (nur lesen):** Tagesabschlüsse der Kassen (Spiegel /abschluesse/liste, neuester fertiger je Kasse und Tag), Wechselgeld-Sendungen
-  (kc_finance_cash_transfers), an der Kasse bestätigtes Wechselgeld (Spiegel /cash-transfer-confirmations), Kassettenzählung (kc_finance_cash_counts),
-  Abgleich des Money Butlers (kc_finance_closing_reports). Tage/Kassen ohne Tagesabschluss: **vorläufig** aus den Live-Buchungen der letzten 7 Tage
-  (ohne Personal/Helfer, wie im Abschluss) und dem Bargeld-Tagesstand – gelb markiert.
-- **Regel 11:** Fehlendes ist „–“/„unbekannt“, nie 0; nicht für alle Kassen bekannte Summen tragen „*“; Quellenstände älter als 30 Min. sind markiert.
-- Server: neue Aktion `wm_finanzen` (schreibt nichts). App: Teil `teile/wmfinanzen.js` (nachgeladen). Test `tests/wm-finanzen.test.mjs`.
+- **Inhalt (wie das PDF, aber live):** weinrotes Kopfband mit Kochmütze, Kennzahlen (Wechselgeld, Umsatz, Trinkgeld, Personalverkauf, auf Konto, Einnahmen
+  ohne Bon geschätzt), „Gestern“ (Einnahmen, Wechselgeld, Kassette, Trinkgeld/Entnahmen; heute gesendetes Wechselgeld), **Säulendiagramm Umsatz je Markttag
+  und Kasse**, Gezählt gegen Soll, 1 · Wechselgeld je Sendung mit Uhrzeit, Art, Aufteilung und Empfangsbestätigung je Kasse, 2 · Einnahmen je Tag und Kasse
+  (Bons, Umsatz, bar, Konto, Personal mit Anzahl, Helfer, Trinkgeld, Entnahmen), 3 · **Einnahmen ohne Bon (geschätzt) mit Balkendiagramm** und Rechnung je Tag.
+- **Rechnung:** alle fertigen Abschlüsse eines Tages zusammen (Zwischenabschlüsse eingeschlossen, Leerabschlüsse ohne Bons weg, gleiche closingId einmal).
+  Buchungen ohne Abschluss bzw. nach dem letzten Abschluss vorläufig aus den Live-Buchungen der letzten 7 Tage; „vorläufig“ nur heute und gestern, danach
+  „ohne Abschluss“. Zählung gegen Soll: Abgleich des Money Butlers, sonst selbst gerechnet (markiert). Ohne Bon = Überschuss − Wechselgeld, das in keinem
+  Abschluss steht, − Bargeld gebuchter Verkäufe ohne Abschluss; unsichere Werte mit „≈“.
+- **Live:** beim Öffnen und alle 2 Min. neu, solange das Register offen ist und die App nicht ruht, plus „↻ Neu laden“.
+- **Regel 11:** Fehlendes ist „–“/„unbekannt“, nie 0; „*“ = nicht für alle Kassen bekannt; Quellenstände älter als 30 Min. sind markiert. Keine Bediener-Namen.
+- Server: neue Aktion `wm_finanzen` (nur lesen). App: Teil `teile/wmfinanzen.js` (nachgeladen). Test `tests/wm-finanzen.test.mjs`.
 
 ## 4.38.0 – 2026-12-10 – 🎨 Neues Thema „Graffiti“ im Kopf der Startseite (KC-CLUB-GRAFFITI) · nur App · keine DB-Migration
 

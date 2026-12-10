@@ -7617,94 +7617,126 @@ function klZeitraum(wert: unknown, heute: string): { schluessel: string; von: st
 }
 const VF_EV_MAX = 40; // KC-CLUB-VORFUEHREN: so viele Ereignisse merkt sich der Server je Vorführung
 // ---------- 4.39.0 KC-CLUB-WM-FINANZEN (Wunsch Hansi 10.12.2026 „Baue in das Büro in den Ordner Weihnachtsmarkt 2026 ein Register Finanzen den
-// Finanzbericht ein, der sich automatisch an die neuesten Zahlen anpasst“): Finanzbericht je Markttag und gesamt, live beim Öffnen und jede 2 Min.
-// Quellen (nur lesen): Tagesabschlüsse der Kassen (Spiegel /abschluesse/liste), Wechselgeld des Money Butlers (kc_finance_cash_transfers), an der Kasse
-// bestätigtes Wechselgeld (Spiegel /cash-transfer-confirmations), Kassettenzählung (kc_finance_cash_counts) und Abgleich (kc_finance_closing_reports).
-// Tage/Kassen ohne Abschluss: VORLÄUFIG aus den Live-Buchungen der letzten 7 Tage (dieselbe Summe wie der Abschluss: ohne Personal/Helfer) + Bargeld-
-// Tagesstand – sichtbar als vorläufig markiert. Fehlt eine Quelle, ist sie „unbekannt“ (null), nie 0 (Regel 11). Gleiche Freigabe wie Kassen live.
+// Finanzbericht ein, der sich automatisch an die neuesten Zahlen anpasst“; Vorbild: PDF „Kassenbericht Weihnachtsmarkt 2026“ vom 08.12. mit Diagrammen).
+// Quellen (nur lesen): Kassenabschlüsse (Spiegel /abschluesse/liste – ALLE fertigen Abschlüsse eines Tages zählen, Zwischenabschlüsse eingeschlossen,
+// Leerabschlüsse ohne Bons nicht), Wechselgeld-Sendungen des Money Butlers (kc_finance_cash_transfers) mit den Empfangsbestätigungen der Kassen (Spiegel
+// /cash-transfer-confirmations), Kassettenzählung (kc_finance_cash_counts), Abgleich (kc_finance_closing_reports). Buchungen nach dem letzten Abschluss
+// eines Tages (oder ganz ohne Abschluss) kommen VORLÄUFIG aus den Live-Buchungen der letzten 7 Tage dazu (+ Bargeld-Tagesstand) – sichtbar markiert.
+// Einnahmen ohne Bon (geschätzt) = Überschuss der Zählung − Wechselgeld des Money Butlers, das in keinem Abschluss steht (Nachschub nach dem Abschluss o. ä.).
+// Fehlt eine Quelle, ist sie „unbekannt“ (null), nie 0 (Regel 11). Keine Namen von Bedienern. Gleiche Freigabe wie Kassen live.
 const WMF = { tageVorlaeufig: 7, seite: 1000, seitenMax: 5 };
 const wmfZahl = (v: any) => { const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN; return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; };
-const wmfPlus = (a: any, b: any) => (a == null && b == null ? null : Math.round(((a ?? 0) + (b ?? 0)) * 100) / 100);
+const wmfR = (x: number) => Math.round(x * 100) / 100;
+const wmfTagPlus = (tag: string, n: number) => new Date(Date.UTC(+tag.slice(0, 4), +tag.slice(5, 7) - 1, +tag.slice(8, 10) + n)).toISOString().slice(0, 10);
+const wmfPlus = (a: any, b: any) => (a == null && b == null ? null : wmfR((a ?? 0) + (b ?? 0)));
+const WMF_FELDER = ["bons", "umsatz", "bar", "unbar", "wechselgeld", "trinkgeld", "entnahme", "soll", "personal", "personalAnzahl", "helfer", "helferAnzahl"];
 function wmfRechnen(e: any) {
   const jahr = String(e.jahr), imJahr = (t: any) => /^\d{4}-\d{2}-\d{2}$/.test(String(t || "")) && String(t).startsWith(jahr + "-");
+  const zeit = (v: any) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v : null);
   const tage: Record<string, any> = {};
-  const tag = (t: string) => (tage[t] ||= { tag: t, kassen: {}, wechselgeld: null, wechselgeldAnzahl: 0, wechselgeldZuletzt: null, kassette: null, abgleich: null });
-  // 1) Tagesabschlüsse: je Kasse und Markttag der neueste fertige
-  const neuester: Record<string, any> = {};
+  const tag = (t: string) => (tage[t] ||= { tag: t, kassen: {}, uebergaben: [], wechselgeld: null, kassette: null, abgleich: null });
+  const kasse = (t: string, k: string) => (tag(t).kassen[k] ||= { quelle: "abschluss", abschluesse: [], letzter: null, ...Object.fromEntries(WMF_FELDER.map((f) => [f, null])) });
+  // 1) alle fertigen Abschlüsse je Kasse und Markttag (gleiche closingId nur einmal; Leerabschlüsse ohne Bons und Umsatz weglassen)
+  const gesehen = new Set<string>();
   for (const a of Array.isArray(e.abschluesse) ? e.abschluesse : []) {
     if (!a || typeof a !== "object" || (a.status && a.status !== "fertig")) continue;
-    const k = txt(a.registerId, 40).toUpperCase(), t = String(a.businessDate || ""), um = String(a.createdAt || "");
-    if (!k || !imJahr(t)) continue;
-    const s = t + "|" + k; if (!neuester[s] || um > String(neuester[s].createdAt || "")) neuester[s] = a;
+    const k = txt(a.registerId, 40).toUpperCase(), t = String(a.businessDate || ""), um = zeit(a.createdAt);
+    if (!k || !imJahr(t) || !um) continue;
+    const id = txt(a.closingId, 80) || `${k}|${um}`; if (gesehen.has(id)) continue; gesehen.add(id);
+    const bons = Number.isSafeInteger(a.transactionCount) ? a.transactionCount : null, umsatz = wmfZahl(a.totalSales);
+    if (!bons && !umsatz) continue;
+    const z = kasse(t, k), w: Record<string, any> = { bons, umsatz, bar: wmfZahl(a.cashSales), unbar: wmfZahl(a.accountSales), wechselgeld: wmfZahl(a.cashIn),
+      trinkgeld: wmfZahl(a.cashTips), entnahme: wmfZahl(a.cashOut), soll: wmfZahl(a.expectedCash), personal: wmfZahl(a.staffTotal),
+      personalAnzahl: Number.isSafeInteger(a.staffCount) ? a.staffCount : null, helfer: wmfZahl(a.helperTotal), helferAnzahl: Number.isSafeInteger(a.helperCount) ? a.helperCount : null };
+    for (const f of WMF_FELDER) z[f] = wmfPlus(z[f], w[f]);
+    z.abschluesse.push({ um, bons, umsatz });
+    if (!z.letzter || um > z.letzter) z.letzter = um;
   }
-  for (const a of Object.values(neuester) as any[]) {
-    tag(String(a.businessDate)).kassen[txt(a.registerId, 40).toUpperCase()] = { quelle: "abschluss", um: String(a.createdAt || "") || null,
-      bons: Number.isSafeInteger(a.transactionCount) ? a.transactionCount : null, umsatz: wmfZahl(a.totalSales), bar: wmfZahl(a.cashSales), unbar: wmfZahl(a.accountSales),
-      wechselgeld: wmfZahl(a.cashIn), trinkgeld: wmfZahl(a.cashTips), entnahme: wmfZahl(a.cashOut), soll: wmfZahl(a.expectedCash) };
-  }
-  // 2) vorläufig aus Live-Buchungen (nur Tage/Kassen ohne Abschluss); Personal/Helfer zählen wie im Abschluss nicht zum Umsatz
+  for (const d of Object.values(tage) as any[]) for (const z of Object.values(d.kassen) as any[]) z.abschluesse.sort((x: any, y: any) => (x.um < y.um ? -1 : 1));
+  // 2) vorläufig: Live-Buchungen ohne Abschluss bzw. nach dem letzten Abschluss des Tages (Personal/Helfer wie im Abschluss nicht im Umsatz)
   const vl: Record<string, any> = {};
   for (const b of Array.isArray(e.buchungen) ? e.buchungen : []) {
-    if (!b?.zeitpunkt) continue;
-    const t = berlinTag(new Date(b.zeitpunkt)), k = txt(b.kasse || b.reg, 40).toUpperCase(), due = wmfZahl(b.due), m = String(b.method || "");
-    if (!k || !imJahr(t) || tage[t]?.kassen[k]) continue;
-    const z = (vl[t + "|" + k] ||= { t, k, bons: 0, umsatz: 0, unbar: 0 });
-    z.bons++;
-    if (due == null || m.startsWith("internal-")) continue;
-    z.umsatz = Math.round((z.umsatz + due) * 100) / 100;
-    if (m.startsWith("account")) z.unbar = Math.round((z.unbar + due) * 100) / 100;
+    const um = zeit(b?.zeitpunkt); if (!um) continue;
+    const t = berlinTag(new Date(um)), k = txt(b.kasse || b.reg, 40).toUpperCase(), due = wmfZahl(b.due), m = String(b.method || "");
+    if (!k || !imJahr(t)) continue;
+    const letzter = tage[t]?.kassen[k]?.letzter; if (letzter && Date.parse(um) <= Date.parse(letzter)) continue;
+    const z = (vl[t + "|" + k] ||= { t, k, bons: 0, umsatz: 0, unbar: 0, personal: 0, personalAnzahl: 0, helfer: 0, helferAnzahl: 0 });
+    z.bons++; if (due == null) continue;
+    if (m === "internal-personal") { z.personal = wmfR(z.personal + due); z.personalAnzahl++; }
+    else if (m === "internal-helfer") { z.helfer = wmfR(z.helfer + due); z.helferAnzahl++; }
+    else if (!m.startsWith("internal-")) { z.umsatz = wmfR(z.umsatz + due); if (m.startsWith("account")) z.unbar = wmfR(z.unbar + due); }
   }
   const bg = e.bargeld && typeof e.bargeld === "object" ? e.bargeld : null;
-  for (const z of Object.values(vl) as any[]) {
-    const b = bg?.[z.t]?.[z.k] ?? null;
-    tag(z.t).kassen[z.k] = { quelle: "vorlaeufig", um: null, bons: z.bons, umsatz: z.umsatz, bar: Math.round((z.umsatz - z.unbar) * 100) / 100, unbar: z.unbar,
-      wechselgeld: null, trinkgeld: b ? b.trinkgeld : null, entnahme: b ? b.entnahmen : null, soll: null };
+  for (const v of Object.values(vl) as any[]) {
+    const neu = !tage[v.t]?.kassen[v.k], z = kasse(v.t, v.k), b = bg?.[v.t]?.[v.k] ?? null;
+    z.quelle = neu ? "vorlaeufig" : "teilweise"; z.offen = { bons: v.bons, umsatz: v.umsatz, bar: wmfR(v.umsatz - v.unbar) };
+    const w: Record<string, any> = { bons: v.bons, umsatz: v.umsatz, bar: wmfR(v.umsatz - v.unbar), unbar: v.unbar, personal: v.personal, personalAnzahl: v.personalAnzahl, helfer: v.helfer, helferAnzahl: v.helferAnzahl };
+    if (neu) { w.trinkgeld = b ? b.trinkgeld : null; w.entnahme = b ? b.entnahmen : null; } // Bargeld-Tagesstand gilt für den ganzen Tag – nur ohne Abschluss
+    for (const f of Object.keys(w)) z[f] = wmfPlus(z[f], w[f]);
   }
-  // 3) an der Kasse bestätigtes Wechselgeld (je Kasse) – für vorläufige Tage auch Wechselgeld/Soll
-  const wb = e.wechselgeldKasse && typeof e.wechselgeldKasse === "object" ? e.wechselgeldKasse : null;
-  for (const [t, kassen] of Object.entries(wb || {}) as [string, any][]) {
-    if (!imJahr(t)) continue;
-    for (const [k, w] of Object.entries(kassen || {}) as [string, any][]) {
-      const z = tag(t).kassen[k]; if (!z) continue;
-      z.bestaetigt = wmfZahl(w?.summe);
-      if (z.quelle === "vorlaeufig") { z.wechselgeld = wmfZahl(w?.summe); if (z.entnahme != null && z.trinkgeld != null) z.soll = Math.round(((z.wechselgeld ?? 0) + z.bar + z.trinkgeld - z.entnahme) * 100) / 100; }
-    }
+  // 3) Wechselgeld-Sendungen des Money Butlers, je Kasse mit Empfangsbestätigung (transferId „money-butler-cash-<id>#KASSE-0x“)
+  const best: Record<string, Record<string, { betrag: number | null; um: string | null }>> = {};
+  for (const b of Array.isArray(e.bestaetigungen) ? e.bestaetigungen.slice(0, 2000) : []) {
+    const m = /^money-butler-cash-([^#]+)#(.+)$/.exec(String(b?.transferId || "")); if (!m) continue;
+    (best[m[1]] ||= {})[txt(m[2], 40).toUpperCase()] = { betrag: wmfZahl(b.amount), um: zeit(b.confirmedAt) || zeit(b.receivedAt) };
   }
-  // 4) Wechselgeld vom Money Butler (ausgegeben aus der Kassette)
   for (const w of Array.isArray(e.uebergaben) ? e.uebergaben : []) {
-    const t = String(w?.business_date || ""), b = wmfZahl(w?.amount); if (!imJahr(t) || b == null) continue;
-    const d = tag(t); d.wechselgeld = wmfPlus(d.wechselgeld, b); d.wechselgeldAnzahl++;
-    const z = w.handed_to_register_at || w.created_at || null; if (z && (!d.wechselgeldZuletzt || z > d.wechselgeldZuletzt)) d.wechselgeldZuletzt = z;
+    const t = String(w?.business_date || ""), betrag = wmfZahl(w?.amount); if (!imJahr(t) || betrag == null) continue;
+    const cp = w.cp || w.payload?.cashPayload || {}, id = txt(cp.transferId, 80), typ = String(cp.type || "");
+    const d = tag(t);
+    d.uebergaben.push({ um: zeit(cp.time) || zeit(w.created_at), art: typ === "opening" ? "Startgeld" : typ === "topup" ? "Nachschub" : "Wechselgeld", betrag,
+      kassen: id && best[id] ? best[id] : {} });
+    d.wechselgeld = wmfPlus(d.wechselgeld, betrag);
   }
-  // 5) Kassettenzählung (neueste je Tag) und Abgleich des Money Butlers
+  for (const d of Object.values(tage) as any[]) d.uebergaben.sort((x: any, y: any) => String(x.um || "").localeCompare(String(y.um || "")));
+  // 4) Kassettenzählung (neueste je Tag) und Abgleich des Money Butlers
   for (const c of Array.isArray(e.zaehlungen) ? e.zaehlungen : []) {
     const t = String(c?.business_date || ""), b = wmfZahl(c?.actual_cash); if (!imJahr(t) || b == null) continue;
-    const d = tag(t), um = c.counted_at || c.created_at || null;
-    if (!d.kassette || (um && um > (d.kassette.um || ""))) d.kassette = { betrag: b, um, art: txt(c.count_kind, 20) || null };
+    const d = tag(t), um = zeit(c.counted_at) || zeit(c.created_at);
+    if (!d.kassette || (um && um > (d.kassette.um || ""))) d.kassette = { betrag: b, um, art: c.count_kind === "late" ? "Nachzählung" : c.count_kind === "same-day" ? "Abendzählung" : "Zählung" };
   }
   for (const r of Array.isArray(e.abgleiche) ? e.abgleiche : []) {
     const t = String(r?.business_date || ""); if (!imJahr(t)) continue;
-    const d = tag(t), um = r.created_at || null;
-    if (!d.abgleich || (um && um > (d.abgleich.um || ""))) d.abgleich = { soll: wmfZahl(r.expected_cash), ist: wmfZahl(r.actual_cash), differenz: wmfZahl(r.difference), um };
+    const d = tag(t), um = zeit(r.created_at);
+    if (!d.abgleich || (um && um > (d.abgleich.um || ""))) d.abgleich = { soll: wmfZahl(r.expected_cash), ist: wmfZahl(r.actual_cash), differenz: wmfZahl(r.difference), um, quelle: "money_butler" };
   }
-  // Summen je Tag und gesamt: bekannte Werte addiert; fehlt ein Wert, steht das Feld in „luecken“ (die App zeigt es an, nie stillschweigend 0).
-  // „vorlaeufig“, sobald eine Kasse des Tages noch keinen Abschluss hat
-  const felder = ["bons", "umsatz", "bar", "unbar", "trinkgeld", "entnahme", "soll"];
+  // Summen je Tag: bekannte Werte addiert, fehlende Felder in „luecken“ (nie stillschweigend 0); vorläufig, sobald eine Kasse nicht ganz abgeschlossen ist
   const summe = (zeilen: any[]) => {
     const s: Record<string, any> = {}, luecken: string[] = [];
-    for (const f of felder) {
+    for (const f of WMF_FELDER) {
       const da = zeilen.filter((z) => z[f] != null);
-      s[f] = da.length ? Math.round(da.reduce((a, z) => a + z[f], 0) * 100) / 100 : null;
-      if (da.length < zeilen.length || (zeilen.some((z) => (z.luecken || []).includes(f)))) luecken.push(f);
+      s[f] = da.length ? wmfR(da.reduce((a, z) => a + z[f], 0)) : null;
+      if (da.length < zeilen.length || zeilen.some((z) => (z.luecken || []).includes(f))) luecken.push(f);
     }
     return { ...s, luecken };
   };
   const liste = Object.values(tage).sort((a: any, b: any) => (a.tag < b.tag ? -1 : 1)).map((d: any) => {
     const z = Object.values(d.kassen) as any[];
-    return { ...d, summe: z.length ? summe(z) : null, vorlaeufig: !z.length || z.some((x) => x.quelle !== "abschluss") };
+    // vorläufig nur, solange der Abschluss noch kommen kann (heute und gestern); danach ist eine Kasse ohne Abschluss „ohne Abschluss“ (z. B. Kasse 3 am 05.12.)
+    const offen = z.filter((x) => x.quelle !== "abschluss"), frisch = !e.heute || d.tag >= wmfTagPlus(String(e.heute), -1);
+    const s = z.length ? summe(z) : null, vorlaeufig = !z.length ? frisch : offen.length > 0 && frisch;
+    const ohneAbschluss = !vorlaeufig ? offen.map((x) => Object.keys(d.kassen).find((k) => d.kassen[k] === x)) : [];
+    // Zählung gegen Soll: Abgleich des Money Butlers, sonst selbst gerechnet (nur abgeschlossene Tage mit Zählung)
+    if (!d.abgleich && !vorlaeufig && !offen.length && d.kassette && s?.soll != null && !s.luecken.includes("soll"))
+      d.abgleich = { soll: s.soll, ist: d.kassette.betrag, differenz: wmfR(d.kassette.betrag - s.soll), um: null, quelle: "gerechnet" };
+    // Einnahmen ohne Bon (geschätzt): Überschuss − was sich anders erklärt: Wechselgeld des Money Butlers, das in keinem Abschluss steht, und Bargeld
+    // gebuchter Verkäufe ohne Abschluss (Kasse ohne Abschluss: bar + Trinkgeld − Entnahmen; nach dem letzten Abschluss: bar)
+    let ohneBon = null;
+    if (!vorlaeufig && d.abgleich?.differenz != null && s?.umsatz != null) {
+      const wgAbschluss = z.filter((x) => x.quelle !== "vorlaeufig").reduce((a, x) => a + (x.wechselgeld ?? 0), 0);
+      const barOffen = offen.reduce((a, x) => a + (x.quelle === "vorlaeufig" ? (x.bar ?? 0) + (x.trinkgeld ?? 0) - (x.entnahme ?? 0) : (x.offen?.bar ?? 0)), 0);
+      const erklaerbar = wmfR((d.wechselgeld != null ? Math.max(0, d.wechselgeld - wgAbschluss) : 0) + Math.max(0, barOffen));
+      const schaetzung = Math.max(0, wmfR(d.abgleich.differenz - erklaerbar)), gesamt = wmfR(s.umsatz + schaetzung);
+      ohneBon = { ueberschuss: d.abgleich.differenz, erklaerbar, schaetzung, gesamt, anteil: gesamt > 0 ? Math.round((schaetzung / gesamt) * 100) : null, unsicher: d.abgleich.quelle !== "money_butler" || offen.length > 0 };
+    }
+    return { ...d, kassen: Object.fromEntries(Object.entries(d.kassen).map(([k, x]: [string, any]) => { const { letzter, ...rest } = x; return [k, rest]; })), summe: s, vorlaeufig, ohneAbschluss, ohneBon };
   });
-  const mitKasse = liste.filter((d) => d.summe);
-  const gesamt: Record<string, any> = { ...summe(mitKasse.map((d) => d.summe)), wechselgeld: null, markttage: mitKasse.length, vorlaeufig: mitKasse.some((d) => d.vorlaeufig) };
+  const mitKasse = liste.filter((d) => d.summe), mitSchaetzung = liste.filter((d) => d.ohneBon);
+  const gesamt: Record<string, any> = { ...summe(mitKasse.map((d) => d.summe)), wechselgeld: null, markttage: mitKasse.length, vorlaeufig: mitKasse.some((d) => d.vorlaeufig),
+    ohneBon: mitSchaetzung.length ? { schaetzung: wmfR(mitSchaetzung.reduce((a, d) => a + d.ohneBon.schaetzung, 0)), umsatz: wmfR(mitSchaetzung.reduce((a, d) => a + d.summe.umsatz, 0)),
+      von: mitSchaetzung[0].tag, bis: mitSchaetzung[mitSchaetzung.length - 1].tag, tage: mitSchaetzung.length } : null,
+    uebergaben: liste.reduce((a, d) => a + d.uebergaben.length, 0) };
+  if (gesamt.ohneBon) { const g = gesamt.ohneBon; g.gesamt = wmfR(g.umsatz + g.schaetzung); g.anteil = g.gesamt > 0 ? Math.round((g.schaetzung / g.gesamt) * 100) : null; }
   for (const d of liste) gesamt.wechselgeld = wmfPlus(gesamt.wechselgeld, d.wechselgeld);
   return { tage: liste, gesamt };
 }
@@ -24305,13 +24337,13 @@ Köcheclub-App`,
         };
         const [sp, ue, za, ag, bu] = await Promise.all([
           stand ? db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", [KL_ABSCHLUSS.pfad, KL_BARGELD.pfad, KL_WECHSELGELD.pfad]) : Promise.resolve({ data: [], error: null } as any),
-          db.from("kc_finance_cash_transfers").select("business_date,amount,created_at,handed_to_register_at").gte("business_date", von).lte("business_date", bis).limit(500),
+          db.from("kc_finance_cash_transfers").select("business_date,amount,created_at,cp:payload->cashPayload").gte("business_date", von).lte("business_date", bis).limit(500),
           db.from("kc_finance_cash_counts").select("business_date,actual_cash,count_kind,counted_at,created_at").gte("business_date", von).lte("business_date", bis).limit(500),
           db.from("kc_finance_closing_reports").select("business_date,expected_cash,actual_cash,difference,created_at").gte("business_date", von).lte("business_date", bis).limit(500),
           buchungen(),
         ]);
         const abZ = sp.error ? null : klSpiegelZeile(sp.data, KL_ABSCHLUSS.pfad), bgZ = sp.error ? null : klSpiegelZeile(sp.data, KL_BARGELD.pfad), wgZ = sp.error ? null : klSpiegelZeile(sp.data, KL_WECHSELGELD.pfad);
-        const bericht = wmfRechnen({ jahr, abschluesse: abZ?.inhalt?.abschluesse, bargeld: bgZ ? klBargeld(bgZ.inhalt) : null, wechselgeldKasse: wgZ ? klWechselgeld(wgZ.inhalt) : null,
+        const bericht = wmfRechnen({ jahr, abschluesse: abZ?.inhalt?.abschluesse, bargeld: bgZ ? klBargeld(bgZ.inhalt) : null, bestaetigungen: wgZ?.inhalt?.bestaetigungen, heute,
           uebergaben: ue.error ? [] : ue.data, zaehlungen: za.error ? [] : za.data, abgleiche: ag.error ? [] : ag.data, buchungen: bu.daten });
         // Quellen: Stand-Zeitpunkt oder „unbekannt“ (null) – die App markiert Fehlendes und Veraltetes sichtbar (Regel 11)
         const quellen = { abschluesse: abZ ? abZ.stand_zeit || null : null, bargeld: bgZ ? bgZ.stand_zeit || null : null, wechselgeld_kasse: wgZ ? wgZ.stand_zeit || null : null,

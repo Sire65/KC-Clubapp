@@ -39,7 +39,7 @@ const TEILE_LISTE = {
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-R9RkBbzSJxzneFMsbZJ3o9iWe648vQOzaDp+H2OG9o9MOxMHdp8Vx8spIXLD+8C2" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
-  wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-gsHwXs96567zElgGntTuPuNP5RFyyg1kZQxJVBks0X5IAaJPpvy9ZZe5oZI7IhnB" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
+  wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-ju3Zuz9RJvl6SGin5RmFloO8a6YHc+xhIc8DMzvLAzDCAShbRErHAShdcaO2Gq7j" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
 const TEILE_STAND = {};
