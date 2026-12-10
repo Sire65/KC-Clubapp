@@ -6,7 +6,8 @@
 //   4. Startseite: Zurück mit offenem Fenster schließt das Fenster, das nächste Zurück landet auf dem Basis-Eintrag (Hinweis), nicht außerhalb der App,
 //   5. ‹ (zurueck()) mit offenem Fenster geht eine Ansicht zurück, ohne Fenster-Eintrag übrig zu lassen,
 //   6. aus einem Fenster heraus in eine andere Ansicht gewechselt → Zurück überspringt den alten Fenster-Eintrag (kein Leer-Schritt),
-//   7. Druck-/Kontoauszug-Vorschau (ganzseitig, ohne .blatt): Zurück schließt nur die Vorschau (KC-CLUB-VOLLFENSTER-ZURUECK, 4.46.0).
+//   7. Druck-/Kontoauszug-Vorschau (ganzseitig, ohne .blatt): Zurück schließt nur die Vorschau (KC-CLUB-VOLLFENSTER-ZURUECK, 4.46.0),
+//   8. alle übrigen Vollfenster (App-Kamera, Anruf, Einmal-Foto, Live-Bild, Rose, Büro-Pause, Heft-PDF) genauso.
 // Braucht Playwright mit Chromium. Läuft eigenständig: node tests/fenster-verlauf.browser.mjs
 import http from "node:http";
 import fs from "node:fs";
@@ -130,7 +131,33 @@ try {
   const h3 = await vs();
   if (h3.vorschau || h3.s.fenster || h3.ansicht !== "einstellungen") melde("7: ✕ Schließen ließ einen Fenster-Eintrag stehen (" + JSON.stringify(h3.s) + ", " + h3.ansicht + ")");
   if (!/127\.0\.0\.1/.test(seite.url())) melde("7: App verlassen");
+
+  // 8. Alle übrigen Vollfenster (data-vollfenster): je öffnen → Zurück → nur das Fenster ist zu, die Ansicht bleibt, App nicht verlassen
+  const FAELLE = [
+    { n: "App-Kamera", auf: () => { $("appKamera").classList.remove("versteckt"); }, offen: () => !$("appKamera").classList.contains("versteckt") },
+    { n: "Anruf (verkleinert, Gespräch läuft weiter)", auf: () => { RUF = { art: "audio", gegen: { name: "Test Person" }, start: Date.now(), testlauf: true }; anrufSchirm({ name: "Test Person" }); }, offen: () => !$("anrufSchirm").classList.contains("versteckt"), danach: () => { RUF = null; } },
+    { n: "Einmal-Foto", auf: () => { const f = document.createElement("div"); f.id = "einmalSchirm"; f.className = "einmal-schirm"; f.dataset.vollfenster = "einmalSchliessen"; f.innerHTML = "<p>Foto</p>"; document.body.appendChild(f); }, offen: () => !!$("einmalSchirm") },
+    { n: "Live-Bild (Zuschauen)", auf: () => { vfSchirm(); }, offen: () => !!$("spgSchirm") },
+    { n: "Rose", auf: async () => { await teilLaden("szenen"); roseZeigen("Anna", null); }, offen: () => !!$("roseSchicht") },
+    { n: "Büro-Pause", auf: async () => { await teilLaden("buero"); buPause(); }, offen: () => !!$("buSchoner") },
+    { n: "Heft-PDF", auf: async () => { await teilLaden("magazin"); MAGHP.url = "about:blank"; magHeftDrucken(); }, offen: () => !!$("magHeftAnsicht") },
+  ];
+  for (const [i, f] of FAELLE.entries()) {
+    await seite.evaluate(() => zeige("einstellungen")); await seite.waitForTimeout(400);
+    try { await seite.evaluate(`(${f.auf})()`); } catch (e) { melde(`8 ${f.n}: ließ sich im Test nicht öffnen – ${String(e.message).slice(0, 120)}`); continue; }
+    await seite.waitForTimeout(500);
+    const o = await seite.evaluate(`({ offen: (${f.offen})(), s: history.state || {} })`);
+    if (!o.offen) { melde(`8 ${f.n}: nicht geöffnet`); continue; }
+    if (o.s.fenster !== 1) melde(`8 ${f.n}: kein eigener Fenster-Eintrag (${JSON.stringify(o.s)})`);
+    await zurueckTaste(); await seite.waitForTimeout(700);
+    const z = await seite.evaluate(`({ offen: (${f.offen})(), s: history.state || {}, ansicht: aktuelleAnsicht })`);
+    if (z.offen) melde(`8 ${f.n}: Zurück hat das Fenster nicht geschlossen`);
+    if (z.ansicht !== "einstellungen" || z.s.v !== "einstellungen" || z.s.fenster) melde(`8 ${f.n}: Zurück hat die Ansicht verlassen (${JSON.stringify(z.s)}, ${z.ansicht})`);
+    if (!/127\.0\.0\.1/.test(seite.url())) { melde(`8 ${f.n}: App verlassen`); break; }
+    if (f.danach) await seite.evaluate(`(${f.danach})()`);
+    await seite.evaluate(() => document.querySelectorAll(".blatt:not(.versteckt)").forEach(fensterZu)); await seite.waitForTimeout(300);
+  }
   await ctx.close();
 } finally { await browser.close(); server.close(); }
 if (fehler.length) { console.error("❌ Fenster-Verlauf (Browser): " + fehler.length + " Fund(e)\n" + fehler.join("\n")); process.exit(1); }
-console.log("OK – Fenster-Verlauf (Browser): eigener Eintrag je Fenster, Zurück legt nichts neu an, ✕ räumt auf, Startseite bleibt geschützt, Druckvorschau schließt mit Zurück.");
+console.log("OK – Fenster-Verlauf (Browser): eigener Eintrag je Fenster, Zurück legt nichts neu an, ✕ räumt auf, Startseite bleibt geschützt, Druckvorschau und alle Vollfenster schließen mit Zurück.");

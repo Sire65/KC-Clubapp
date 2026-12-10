@@ -7312,7 +7312,7 @@
   </section>
 </div>
 
-<div class="appkamera versteckt" id="appKamera"><div class="ak-info" id="akInfo">📷 Kamera</div><video id="akVideo" playsinline muted autoplay></video>
+<div class="appkamera versteckt" id="appKamera" data-vollfenster="appKameraZu"><div class="ak-info" id="akInfo">📷 Kamera</div><video id="akVideo" playsinline muted autoplay></video>
   <div class="ak-leiste"><button title="Schließen" onclick="appKameraZu()">✕</button><button class="ausloeser" title="Foto aufnehmen" aria-label="Foto aufnehmen" onclick="appKameraAusloesen()"></button><button title="Kamera wechseln" onclick="appKameraWechseln()">🔄</button></div></div>
 <div class="fotobetrachter versteckt" id="fotoBetrachter">
   <div class="fb-kopf"><button onclick="fotoSchliessen()" title="Schließen">✕</button><span id="fbZaehler"></span><span style="width:44px"></span></div>
@@ -7392,7 +7392,7 @@
 <!-- KC-CLUB-WARTEN: drehende Kochmütze -->
 <div class="warten versteckt" id="warten" aria-live="polite"><div class="muetze"><img src="kc-kochmuetze-weiss.webp" alt=""></div><b id="wartenText">Einen Moment …</b></div>
 <!-- KC-CLUB-ANRUF (Test): Anruf-Bildschirm -->
-<div class="anruf versteckt" id="anrufSchirm">
+<div class="anruf versteckt" id="anrufSchirm" data-vollfenster="anrufKlein">
   <button class="anruf-klein" title="Verkleinern – das Gespräch läuft weiter" aria-label="Verkleinern" onclick="anrufKlein()">⌄</button><!-- KC-CLUB-ANRUF-ANZEIGE (2.237.0) -->
   <div class="gross" id="anrufBild">?</div>
   <h2 id="anrufName"></h2>

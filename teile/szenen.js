@@ -851,7 +851,8 @@ function roseSvg() { // Baccara-Rose, halb geöffnet, leicht von der Seite; Stie
 function roseZeigen(name, quelle) { // quelle = Punkt der Schießbude; null = Gruß-Variante (Sim-Jü nicht sichtbar)
   $("roseSchicht")?.remove(); themaSchriftLaden("zart");
   const still = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } })() || !!SPAR?.an || !document.body.animate;
-  const s = document.createElement("div"); s.id = "roseSchicht"; s.className = "rose-schicht"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", "Eine Rose – nur für dich");
+  const s = document.createElement("div"); s.id = "roseSchicht"; s.className = "rose-schicht"; s.dataset.vollfenster = ""; // 4.46.0 KC-CLUB-VOLLFENSTER-ZURUECK: Zurück schließt die Rose
+  s.setAttribute("role", "dialog"); s.setAttribute("aria-label", "Eine Rose – nur für dich");
   const funken = still ? "" : Array.from({ length: 14 }, (_, i) => `<i class="rose-funke" style="--x:${(i * 37 + 11) % 100}%;--y:${(i * 53 + 7) % 70}%;--d:${1.6 + (i % 5) * .5}s;--v:${(i * .37) % 2.4}s"></i>`).join("")
     + Array.from({ length: 7 }, (_, i) => `<i class="rose-blatt" style="--x:${(i * 29 + 17) % 90 + 5}%;--d:${6 + (i % 3) * 2}s;--v:${2.2 + i * .9}s;--r:${(i % 2 ? 1 : -1) * (120 + i * 30)}deg"></i>`).join("");
   s.innerHTML = `<div class="rose-glanz"></div>${funken}<div class="rose-buehne"><div class="rose-flug">${roseSvg()}

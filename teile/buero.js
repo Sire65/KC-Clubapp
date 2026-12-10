@@ -930,6 +930,7 @@ function buPause() {
   const zu = () => { s.remove(); document.removeEventListener("keydown", taste); melde("☕ Pause beendet – weiter geht's"); };
   const taste = (e) => { if (e.key !== "Tab") zu(); };
   s.addEventListener("click", zu); document.addEventListener("keydown", taste);
+  s.dataset.vollfenster = ""; s._zu = zu; // 4.46.0 KC-CLUB-VOLLFENSTER-ZURUECK: Handy-Zurück beendet die Pause (wie Antippen), die App bleibt offen
   document.body.appendChild(s); s.querySelector(".bu-schoner-weiter").focus();
 }
 // 💡 Lampe: schaltet von Hand zwischen Tag und Nacht (wie „T“/„N“ am Mond-Knopf; Automatik wieder über den Mond-Knopf oder ⚙️ → Darstellung)

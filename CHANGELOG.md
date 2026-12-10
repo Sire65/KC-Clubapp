@@ -1,4 +1,4 @@
-## 4.46.0 – 2026-12-10 – ↩️ Zurück-Taste schließt die Druck-/Kontoauszug-Vorschau statt die App zu verlassen (KC-CLUB-VOLLFENSTER-ZURUECK) · nur App · keine DB-Migration
+## 4.46.0 – 2026-12-10 – ↩️ Zurück-Taste schließt Vorschau, Anruf-Schirm, Kamera & Co. statt die App zu verlassen (KC-CLUB-VOLLFENSTER-ZURUECK) · nur App · keine DB-Migration
 
 Fund Hansi 10.12.2026: „Kontoauszug angesehen … dann raus aus Club-App. Da muss eine Sperre, dass man die App nicht verlassen kann, auch nicht mit Rücktaste.“
 Ursache: Die Druckvorschau (Kontoauszug, Stundenkonto-Liste, Protokolle, Dienstplan …) ist ein ganzseitiges Fenster ohne `.blatt` – sie war nicht im
@@ -7,12 +7,19 @@ Anfang, das nächste „Zurück“ schloss die App.
 - **Neu:** Ganzseitige Fenster mit `data-vollfenster="<Schließen-Funktion>"` zählen für Handy-Zurück, Wischen, ‹, Escape und den Fenster-Verlauf wie jedes
   andere Fenster – über dieselbe eine Zurück-Steuerung (kein zweiter Mechanismus). Die Druckvorschau ist so markiert: „Zurück“ schließt nur die Vorschau,
   man bleibt in der Ansicht (z. B. Mein Stundenkonto).
-- Automatische Hinweise warten jetzt auch, solange die Vorschau offen ist (`FENSTER_OFFEN`).
+- **Alle Stellen geprüft (Wunsch Hansi „Prüfe alle Stellen in der App auf diesen Fehler“):** 20 ganzseitige Ebenen ohne `.blatt` im Browser durchgespielt.
+  Denselben Fehler hatten 8 – alle jetzt markiert, „Zurück“ macht dasselbe wie ihr eigener Schließen-Knopf:
+  🖨️ Druck-/Kontoauszug-Vorschau · 📞 Anruf-Schirm (wird verkleinert, das Gespräch läuft weiter – vorher konnte Zurück aus der App und damit aus dem Gespräch führen) ·
+  📷 App-Kamera · 👁️ Einmal-Foto (Zurück = ✕, das Foto ist danach weg) · 📺 Live-Bild beim Zuschauen (Zurück = Zuschauen beenden) · 🌹 Rose · ☕ Büro-Pause · 📰 Heft-PDF.
+- Schon vorher richtig (nachgemessen): Film, Dienstwünsche, Suche, Fotobetrachter, Blättern, Rundgang, alle normalen Fenster (`.blatt`) und Rückfragen.
+- Bewusst **ohne** Schließen per Zurück: App-PIN/Sichtschutz (Zurück darf nicht entsperren), Schlafmodus, Wartungs-/Störungsschirm beim Start,
+  kurze Animationen (Konfetti, Garten-Film, Kopf-Szenen).
+- Automatische Hinweise und das Selbst-Update warten jetzt auch, solange eines dieser Vollfenster offen ist (`FENSTER_OFFEN`) – z. B. kein Update mitten im Anruf.
 - Unverändert: Auf der Startseite fragt die App weiter „Zum Beenden nochmal auf ‚Zurück‘ tippen“. Ganz sperren lässt sich das Verlassen technisch nicht –
   Android/Chrome erlaubt keiner Web-App, das Schließen dauerhaft zu verhindern.
 
 **Tests:** `tests/fenster-verlauf.test.mjs` (Vertrag), `tests/fenster-verlauf.browser.mjs` Schritt 7 (Auswahl → Vorschau → Zurück schließt nur die Vorschau,
-✕ räumt den Eintrag weg; ohne die Korrektur rot). Rückweg: App 4.45.0.
+✕ räumt den Eintrag weg) und Schritt 8 (alle 7 übrigen Vollfenster) – gegen 4.45.0 23 Funde, jetzt grün. Rückweg: App 4.45.0.
 
 ## 4.45.0 – 2026-12-10 – 💬 Nachricht an die Kassen – senden und „gelesen“ sehen (KC-KASSE-NACHRICHT) · App + Server · keine DB-Migration
 

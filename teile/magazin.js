@@ -1361,7 +1361,7 @@ function magHeftDrucken() { // KC-CLUB-HEFT-PC-DRUCK-3 (Fund Hansi 12.11.2026: �
   // nicht drucken. Jetzt zeigt die App die PDF groß im eigenen Fenster – mit der Werkzeugleiste des Browsers (🖨️ Drucken oben rechts, Seitenzahl „1 / 20“).
   if (!MAGHP.url) return;
   document.getElementById("magHeftAnsicht")?.remove();
-  const d = document.createElement("div"); d.id = "magHeftAnsicht";
+  const d = document.createElement("div"); d.id = "magHeftAnsicht"; d.dataset.vollfenster = ""; // 4.46.0 KC-CLUB-VOLLFENSTER-ZURUECK
   d.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(20,10,12,.88);display:flex;flex-direction:column;padding:10px;gap:8px";
   d.innerHTML = `<div style="display:flex;gap:8px;align-items:center;color:#fff;font:15px system-ui,sans-serif;flex-wrap:wrap">
       <b style="flex:1;min-width:220px">🖨️ Oben rechts in der PDF auf das Drucker-Symbol – oder Strg+P. Seiten: Alle${/Druckboegen/.test(MAGHP.datei?.name || "") ? ", beidseitig, Wenden an der kurzen Kante, A4 quer, 100 %" : ""}.</b>
