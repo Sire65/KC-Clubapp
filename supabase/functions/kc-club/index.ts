@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.36.0";
+const SERVER_VERSION = "4.39.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7616,6 +7616,99 @@ function klZeitraum(wert: unknown, heute: string): { schluessel: string; von: st
   return { schluessel: "heute", von: heute, bis: heute };
 }
 const VF_EV_MAX = 40; // KC-CLUB-VORFUEHREN: so viele Ereignisse merkt sich der Server je Vorführung
+// ---------- 4.39.0 KC-CLUB-WM-FINANZEN (Wunsch Hansi 10.12.2026 „Baue in das Büro in den Ordner Weihnachtsmarkt 2026 ein Register Finanzen den
+// Finanzbericht ein, der sich automatisch an die neuesten Zahlen anpasst“): Finanzbericht je Markttag und gesamt, live beim Öffnen und jede 2 Min.
+// Quellen (nur lesen): Tagesabschlüsse der Kassen (Spiegel /abschluesse/liste), Wechselgeld des Money Butlers (kc_finance_cash_transfers), an der Kasse
+// bestätigtes Wechselgeld (Spiegel /cash-transfer-confirmations), Kassettenzählung (kc_finance_cash_counts) und Abgleich (kc_finance_closing_reports).
+// Tage/Kassen ohne Abschluss: VORLÄUFIG aus den Live-Buchungen der letzten 7 Tage (dieselbe Summe wie der Abschluss: ohne Personal/Helfer) + Bargeld-
+// Tagesstand – sichtbar als vorläufig markiert. Fehlt eine Quelle, ist sie „unbekannt“ (null), nie 0 (Regel 11). Gleiche Freigabe wie Kassen live.
+const WMF = { tageVorlaeufig: 7, seite: 1000, seitenMax: 5 };
+const wmfZahl = (v: any) => { const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN; return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; };
+const wmfPlus = (a: any, b: any) => (a == null && b == null ? null : Math.round(((a ?? 0) + (b ?? 0)) * 100) / 100);
+function wmfRechnen(e: any) {
+  const jahr = String(e.jahr), imJahr = (t: any) => /^\d{4}-\d{2}-\d{2}$/.test(String(t || "")) && String(t).startsWith(jahr + "-");
+  const tage: Record<string, any> = {};
+  const tag = (t: string) => (tage[t] ||= { tag: t, kassen: {}, wechselgeld: null, wechselgeldAnzahl: 0, wechselgeldZuletzt: null, kassette: null, abgleich: null });
+  // 1) Tagesabschlüsse: je Kasse und Markttag der neueste fertige
+  const neuester: Record<string, any> = {};
+  for (const a of Array.isArray(e.abschluesse) ? e.abschluesse : []) {
+    if (!a || typeof a !== "object" || (a.status && a.status !== "fertig")) continue;
+    const k = txt(a.registerId, 40).toUpperCase(), t = String(a.businessDate || ""), um = String(a.createdAt || "");
+    if (!k || !imJahr(t)) continue;
+    const s = t + "|" + k; if (!neuester[s] || um > String(neuester[s].createdAt || "")) neuester[s] = a;
+  }
+  for (const a of Object.values(neuester) as any[]) {
+    tag(String(a.businessDate)).kassen[txt(a.registerId, 40).toUpperCase()] = { quelle: "abschluss", um: String(a.createdAt || "") || null,
+      bons: Number.isSafeInteger(a.transactionCount) ? a.transactionCount : null, umsatz: wmfZahl(a.totalSales), bar: wmfZahl(a.cashSales), unbar: wmfZahl(a.accountSales),
+      wechselgeld: wmfZahl(a.cashIn), trinkgeld: wmfZahl(a.cashTips), entnahme: wmfZahl(a.cashOut), soll: wmfZahl(a.expectedCash) };
+  }
+  // 2) vorläufig aus Live-Buchungen (nur Tage/Kassen ohne Abschluss); Personal/Helfer zählen wie im Abschluss nicht zum Umsatz
+  const vl: Record<string, any> = {};
+  for (const b of Array.isArray(e.buchungen) ? e.buchungen : []) {
+    if (!b?.zeitpunkt) continue;
+    const t = berlinTag(new Date(b.zeitpunkt)), k = txt(b.kasse || b.reg, 40).toUpperCase(), due = wmfZahl(b.due), m = String(b.method || "");
+    if (!k || !imJahr(t) || tage[t]?.kassen[k]) continue;
+    const z = (vl[t + "|" + k] ||= { t, k, bons: 0, umsatz: 0, unbar: 0 });
+    z.bons++;
+    if (due == null || m.startsWith("internal-")) continue;
+    z.umsatz = Math.round((z.umsatz + due) * 100) / 100;
+    if (m.startsWith("account")) z.unbar = Math.round((z.unbar + due) * 100) / 100;
+  }
+  const bg = e.bargeld && typeof e.bargeld === "object" ? e.bargeld : null;
+  for (const z of Object.values(vl) as any[]) {
+    const b = bg?.[z.t]?.[z.k] ?? null;
+    tag(z.t).kassen[z.k] = { quelle: "vorlaeufig", um: null, bons: z.bons, umsatz: z.umsatz, bar: Math.round((z.umsatz - z.unbar) * 100) / 100, unbar: z.unbar,
+      wechselgeld: null, trinkgeld: b ? b.trinkgeld : null, entnahme: b ? b.entnahmen : null, soll: null };
+  }
+  // 3) an der Kasse bestätigtes Wechselgeld (je Kasse) – für vorläufige Tage auch Wechselgeld/Soll
+  const wb = e.wechselgeldKasse && typeof e.wechselgeldKasse === "object" ? e.wechselgeldKasse : null;
+  for (const [t, kassen] of Object.entries(wb || {}) as [string, any][]) {
+    if (!imJahr(t)) continue;
+    for (const [k, w] of Object.entries(kassen || {}) as [string, any][]) {
+      const z = tag(t).kassen[k]; if (!z) continue;
+      z.bestaetigt = wmfZahl(w?.summe);
+      if (z.quelle === "vorlaeufig") { z.wechselgeld = wmfZahl(w?.summe); if (z.entnahme != null && z.trinkgeld != null) z.soll = Math.round(((z.wechselgeld ?? 0) + z.bar + z.trinkgeld - z.entnahme) * 100) / 100; }
+    }
+  }
+  // 4) Wechselgeld vom Money Butler (ausgegeben aus der Kassette)
+  for (const w of Array.isArray(e.uebergaben) ? e.uebergaben : []) {
+    const t = String(w?.business_date || ""), b = wmfZahl(w?.amount); if (!imJahr(t) || b == null) continue;
+    const d = tag(t); d.wechselgeld = wmfPlus(d.wechselgeld, b); d.wechselgeldAnzahl++;
+    const z = w.handed_to_register_at || w.created_at || null; if (z && (!d.wechselgeldZuletzt || z > d.wechselgeldZuletzt)) d.wechselgeldZuletzt = z;
+  }
+  // 5) Kassettenzählung (neueste je Tag) und Abgleich des Money Butlers
+  for (const c of Array.isArray(e.zaehlungen) ? e.zaehlungen : []) {
+    const t = String(c?.business_date || ""), b = wmfZahl(c?.actual_cash); if (!imJahr(t) || b == null) continue;
+    const d = tag(t), um = c.counted_at || c.created_at || null;
+    if (!d.kassette || (um && um > (d.kassette.um || ""))) d.kassette = { betrag: b, um, art: txt(c.count_kind, 20) || null };
+  }
+  for (const r of Array.isArray(e.abgleiche) ? e.abgleiche : []) {
+    const t = String(r?.business_date || ""); if (!imJahr(t)) continue;
+    const d = tag(t), um = r.created_at || null;
+    if (!d.abgleich || (um && um > (d.abgleich.um || ""))) d.abgleich = { soll: wmfZahl(r.expected_cash), ist: wmfZahl(r.actual_cash), differenz: wmfZahl(r.difference), um };
+  }
+  // Summen je Tag und gesamt: bekannte Werte addiert; fehlt ein Wert, steht das Feld in „luecken“ (die App zeigt es an, nie stillschweigend 0).
+  // „vorlaeufig“, sobald eine Kasse des Tages noch keinen Abschluss hat
+  const felder = ["bons", "umsatz", "bar", "unbar", "trinkgeld", "entnahme", "soll"];
+  const summe = (zeilen: any[]) => {
+    const s: Record<string, any> = {}, luecken: string[] = [];
+    for (const f of felder) {
+      const da = zeilen.filter((z) => z[f] != null);
+      s[f] = da.length ? Math.round(da.reduce((a, z) => a + z[f], 0) * 100) / 100 : null;
+      if (da.length < zeilen.length || (zeilen.some((z) => (z.luecken || []).includes(f)))) luecken.push(f);
+    }
+    return { ...s, luecken };
+  };
+  const liste = Object.values(tage).sort((a: any, b: any) => (a.tag < b.tag ? -1 : 1)).map((d: any) => {
+    const z = Object.values(d.kassen) as any[];
+    return { ...d, summe: z.length ? summe(z) : null, vorlaeufig: !z.length || z.some((x) => x.quelle !== "abschluss") };
+  });
+  const mitKasse = liste.filter((d) => d.summe);
+  const gesamt: Record<string, any> = { ...summe(mitKasse.map((d) => d.summe)), wechselgeld: null, markttage: mitKasse.length, vorlaeufig: mitKasse.some((d) => d.vorlaeufig) };
+  for (const d of liste) gesamt.wechselgeld = wmfPlus(gesamt.wechselgeld, d.wechselgeld);
+  return { tage: liste, gesamt };
+}
+// ==== Ende KC-CLUB-WM-FINANZEN ====
 const FIT_MAX = 1500; // KC-CLUB-FITNESS: so viele Einheiten je Mitglied (gut 4 Jahre täglich)
 const REZEPT_KATEGORIEN = ["vorspeise", "suppe", "hauptgericht", "beilage", "dessert", "gebaeck", "getraenk", "sonstiges"]; // KC-CLUB-REZEPTBUCH (2.23.83)
 // 4.13.0 KC-CLUB-KASSEN-RUHEND (Fund Hansi 05.12.2026 Weihnachtsmarkt: Kasse 3 gekoppelt, aber heute nicht aufgestellt → dauerhaft rot „1 Problem“):
@@ -24189,6 +24282,41 @@ Köcheclub-App`,
           bargeld: bgZeile ? klBargeld(bgZeile.inhalt) : null, bargeld_stand: bgZeile?.stand_zeit || null, // 4.30.0 KC-CLUB-KASSEN-BARGELD
           wechselgeld: wgZeile ? klWechselgeld(wgZeile.inhalt) : null, wechselgeld_stand: wgZeile?.stand_zeit || null, // 4.36.0 KC-CLUB-KASSEN-WECHSELGELD
           zeitraum: zr, summe_voll: summeVoll, liste_voll: l.length < KL.start });
+      }
+      // ----- 4.39.0 KC-CLUB-WM-FINANZEN: Finanzbericht im Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live). Nur lesen, gleiche Freigabe wie Kassen live. -----
+      case "wm_finanzen": {
+        if (!(await klDarf(ich))) throw new Fehler("Den Finanzbericht sehen nur der Admin und freigeschaltete Personen aus Clubleitung und Kassenwart.", 403);
+        const heute = berlinTag(new Date()), jahr = Number.isSafeInteger(Number(p.jahr)) && Number(p.jahr) >= 2020 && Number(p.jahr) <= 2100 ? Number(p.jahr) : Number(heute.slice(0, 4));
+        const von = `${jahr}-01-01`, bis = `${jahr}-12-31`;
+        const { data: st, error: e0 } = await db.from("kc_stand").select("id").eq("aktiv", true).order("zuletzt_gemeldet", { ascending: false, nullsFirst: false }).limit(1);
+        if (e0) throw new Fehler("Finanzbericht gerade nicht abrufbar.", 503);
+        const stand = st?.[0] ?? null;
+        const ab = klTagPlus(heute, -(WMF.tageVorlaeufig - 1)), [ay, am, ad] = ab.split("-").map(Number);
+        const buchungen = async () => { // Live-Buchungen nur der letzten 7 Tage und nur im Berichtsjahr (für vorläufige Zahlen)
+          if (!stand || !heute.startsWith(String(jahr))) return { daten: [] as any[], ok: true };
+          const aus: any[] = [];
+          for (let s = 0; s < WMF.seitenMax; s++) {
+            const { data, error } = await db.from("kc_stand_ereignis").select("kasse,zeitpunkt,reg:payload->>registerId,due:payload->>due,method:payload->>method")
+              .eq("stand_id", stand.id).eq("art", "sale").gte("zeitpunkt", berlinZuUtc(ay, am, ad, 0, 0).toISOString()).order("id").range(s * WMF.seite, (s + 1) * WMF.seite - 1);
+            if (error) return { daten: aus, ok: false };
+            aus.push(...(data ?? [])); if ((data ?? []).length < WMF.seite) return { daten: aus, ok: true };
+          }
+          return { daten: aus, ok: false };
+        };
+        const [sp, ue, za, ag, bu] = await Promise.all([
+          stand ? db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", [KL_ABSCHLUSS.pfad, KL_BARGELD.pfad, KL_WECHSELGELD.pfad]) : Promise.resolve({ data: [], error: null } as any),
+          db.from("kc_finance_cash_transfers").select("business_date,amount,created_at,handed_to_register_at").gte("business_date", von).lte("business_date", bis).limit(500),
+          db.from("kc_finance_cash_counts").select("business_date,actual_cash,count_kind,counted_at,created_at").gte("business_date", von).lte("business_date", bis).limit(500),
+          db.from("kc_finance_closing_reports").select("business_date,expected_cash,actual_cash,difference,created_at").gte("business_date", von).lte("business_date", bis).limit(500),
+          buchungen(),
+        ]);
+        const abZ = sp.error ? null : klSpiegelZeile(sp.data, KL_ABSCHLUSS.pfad), bgZ = sp.error ? null : klSpiegelZeile(sp.data, KL_BARGELD.pfad), wgZ = sp.error ? null : klSpiegelZeile(sp.data, KL_WECHSELGELD.pfad);
+        const bericht = wmfRechnen({ jahr, abschluesse: abZ?.inhalt?.abschluesse, bargeld: bgZ ? klBargeld(bgZ.inhalt) : null, wechselgeldKasse: wgZ ? klWechselgeld(wgZ.inhalt) : null,
+          uebergaben: ue.error ? [] : ue.data, zaehlungen: za.error ? [] : za.data, abgleiche: ag.error ? [] : ag.data, buchungen: bu.daten });
+        // Quellen: Stand-Zeitpunkt oder „unbekannt“ (null) – die App markiert Fehlendes und Veraltetes sichtbar (Regel 11)
+        const quellen = { abschluesse: abZ ? abZ.stand_zeit || null : null, bargeld: bgZ ? bgZ.stand_zeit || null : null, wechselgeld_kasse: wgZ ? wgZ.stand_zeit || null : null,
+          money_butler: !ue.error, kassette: !za.error, abgleich: !ag.error, buchungen: bu.ok, stand: !!stand };
+        return json({ jetzt: jetzt(), heute, jahr, ...bericht, quellen });
       }
       // ----- 4.14.0 KC-CLUB-KASSEN-STATISTIK: technische Verbindungsstatistik je Kasse (Reiter „📈 Statistik“ in Kassen live) -----
       // Quelle: 5-Minuten-Fenster des Mini-PCs (Repo Kasse KASSE-STATISTIK, Stand-Brücke → kc_kassen_statistik_fenster/_tag). Nur technische Werte;

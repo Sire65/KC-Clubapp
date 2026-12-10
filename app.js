@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.38.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.39.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -39,6 +39,7 @@ const TEILE_LISTE = {
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-R9RkBbzSJxzneFMsbZJ3o9iWe648vQOzaDp+H2OG9o9MOxMHdp8Vx8spIXLD+8C2" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
+  wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-gsHwXs96567zElgGntTuPuNP5RFyyg1kZQxJVBks0X5IAaJPpvy9ZZe5oZI7IhnB" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
 const TEILE_STAND = {};
@@ -38615,8 +38616,8 @@ function arOrdnerZeigen() {
   const o = arOrdnerAktuell(), d = AR.daten;
   if (!o) { AR.ordner = null; return arZeigen(); }
   const eintraege = arEintraege(o);
-  const reg = o.auto ? o.register.filter((r) => eintraege.some((x) => x.register === r))
-    : o.besitzer && !o.eigen ? o.register.filter((r) => arFreiRegister(o).includes(r) || eintraege.some((x) => x.register === r)) : o.register;
+  const reg = wmfRegister(o, o.auto ? o.register.filter((r) => eintraege.some((x) => x.register === r))
+    : o.besitzer && !o.eigen ? o.register.filter((r) => arFreiRegister(o).includes(r) || eintraege.some((x) => x.register === r)) : o.register);
   if (AR.register && !reg.some((r) => r === AR.register || r.startsWith(AR.register + AR_TRENN))) AR.register = "";
   if (o.art === "chronik") eintraege.sort((a, b) => String(a.datum || "9999").localeCompare(String(b.datum || "9999"))); // KC-CLUB-CHRONIK: Zeitleiste alt → neu
   const sichtbar = eintraege.filter((x) => arImRegister(x, AR.register));
@@ -38635,7 +38636,7 @@ function arOrdnerZeigen() {
     ${eintraege.length > 3 ? `<input id="arOrdnerSuche" class="ar-ordnersuche" type="search" autocomplete="off" enterkeyhint="search" placeholder="🔍 In diesem Ordner suchen …" value="${esc(AR.ordnerSuche || "")}" oninput="AR.ordnerSuche=this.value;arOrdnerListe()" onkeydown="if(event.key==='Escape'){this.value='';AR.ordnerSuche='';arOrdnerListe()}">` : ""}
     ${arRegisterTabs(reg, eintraege)}
     ${!o.besitzer && !o.auto && d.darf && arMehrjahr(o) ? `<div class="knoepfe" style="margin:6px 0 0;justify-content:flex-end"><button class="knopf klein" onclick="arJahrDazu('${o.id}')">＋ Jahr ${esc(String(arNaechstesJahr(o)))} anlegen</button></div>` : ""}
-    ${AR.register && reg.includes(AR.register) && (o.eigen || (!o.besitzer && !o.auto && d.darf)) ? `<div class="knoepfe" style="margin:6px 0 0;justify-content:flex-end"><button class="knopf klein" onclick="arRegisterLoeschen()">🗑️ Register „${esc(AR.register)}“ löschen</button></div>` : ""}
+    ${AR.register && reg.includes(AR.register) && !wmfJahrVon(o, AR.register) /* 4.39.0: Finanzen ist nur angezeigt */ && (o.eigen || (!o.besitzer && !o.auto && d.darf)) ? `<div class="knoepfe" style="margin:6px 0 0;justify-content:flex-end"><button class="knopf klein" onclick="arRegisterLoeschen()">🗑️ Register „${esc(AR.register)}“ löschen</button></div>` : ""}
     <div class="ar-blatt" id="arOrdnerListe"></div>`;
   arOrdnerListe();
 }
@@ -38694,12 +38695,37 @@ async function arJahrDazu(oid) {
 }
 function arOrdnerListe() {
   const o = arOrdnerAktuell(), d = AR.daten; if (!o || !$("arOrdnerListe")) return;
+  const wmfJahr = wmfJahrVon(o, AR.register); // 4.39.0 KC-CLUB-WM-FINANZEN: Register „<Jahr> › Finanzen“ zeigt den Live-Finanzbericht über den Dokumenten
   const q = AR.ordnerSuche || "", suchen = arSuchLang(q), m = suchen ? suMusterFuer(arWoerter(q)) : null;
   const liste = arEintraege(o).filter((x) => arImRegister(x, AR.register)
     && (!suchen || (o.auto ? arPasstAlle(q, x.titel, x.text, x.voll) : arPasstAlle(q, x.titel, x.name, x.register, x.stichworte || [], x.beschreibung || ""))));
   if (o.art === "chronik") liste.sort((a, b) => String(a.datum || "9999").localeCompare(String(b.datum || "9999"))); // KC-CLUB-CHRONIK: Zeitleiste
   $("arOrdnerListe").innerHTML = arEinfuegenLeiste(o) + (suchen ? `<p class="hinweis ar-zahl" style="margin:4px 6px">${liste.length} Treffer${AR.register ? ` im Register „${esc(AR.register)}“ <button class="knopf klein" onclick="AR.register='';arZeigen()">in allen suchen</button>` : ""}</p>` : "")
-    + (liste.sort((a, b) => (b.status === "pruefung") - (a.status === "pruefung")).map((x) => arZeile(x, o.auto, false, m)).join("") || `<p class="hinweis" style="margin:6px">${suchen ? "Nichts gefunden." : o.auto ? "Hier ist nichts." : o.eigen || (!o.besitzer && d.darf) ? "Noch leer – tippe auf „＋ Dokument“." : "Noch leer."}</p>`);
+    + (liste.sort((a, b) => (b.status === "pruefung") - (a.status === "pruefung")).map((x) => arZeile(x, o.auto, false, m)).join("") || (wmfJahr && !suchen ? "" : `<p class="hinweis" style="margin:6px">${suchen ? "Nichts gefunden." : o.auto ? "Hier ist nichts." : o.eigen || (!o.besitzer && d.darf) ? "Noch leer – tippe auf „＋ Dokument“." : "Noch leer."}</p>`));
+  if (wmfJahr) { $("arOrdnerListe").insertAdjacentHTML("afterbegin", '<div id="wmFin"></div>'); wmFinStart(wmfJahr); }
+}
+// ---------- 4.39.0 KC-CLUB-WM-FINANZEN (Wunsch Hansi 10.12.2026 „Baue in das Büro in den Ordner Weihnachtsmarkt 2026 ein Register Finanzen den Finanzbericht
+// ein, der sich automatisch an die neuesten Zahlen anpasst“): im festen Ordner „Weihnachtsmarkt“ je Jahr ab 2026 ein Register „<Jahr> › Finanzen“, nur für
+// Admin und Personen mit Kassen-live-Freigabe (der Server prüft dieselbe Freigabe). Das Register wird nur angezeigt, nicht im Ordner gespeichert –
+// Ordner bearbeiten oder Register löschen ändern daran nichts. Inhalt: teile/wmfinanzen.js (Live-Bericht), darunter wie gewohnt Dokumente, falls jemand
+// ein echtes Register gleichen Namens anlegt.
+const WMF_REGISTER = "Finanzen", WMF_AB_JAHR = 2026;
+const wmfDarf = () => !!(ICH?.admin || INIT?.kassenLiveDarf);
+function wmfRegister(o, reg) {
+  if (!wmfDarf() || !arIstFest(o, "weihnachtsmarkt")) return reg;
+  const jahre = [...new Set(reg.map((r) => String(r).split(AR_TRENN)[0]).filter((j) => /^\d{4}$/.test(j) && Number(j) >= WMF_AB_JAHR))];
+  const aus = [...reg];
+  for (const j of jahre) {
+    const name = j + AR_TRENN + WMF_REGISTER; if (aus.includes(name)) continue;
+    const letzte = aus.map((r) => String(r).startsWith(j + AR_TRENN)).lastIndexOf(true);
+    aus.splice(letzte + 1, 0, name);
+  }
+  return aus;
+}
+function wmfJahrVon(o, register) {
+  if (!register || !wmfDarf() || !arIstFest(o, "weihnachtsmarkt")) return 0;
+  const [j, u] = String(register).split(AR_TRENN);
+  return u === WMF_REGISTER && /^\d{4}$/.test(j) && Number(j) >= WMF_AB_JAHR ? Number(j) : 0;
 }
 function arDateiSym(mime) { return /pdf/.test(mime || "") ? "📕" : /^image\//.test(mime || "") ? "🖼️" : /word/.test(mime || "") ? "📝" : /excel|sheet/.test(mime || "") ? "📊" : "📄"; }
 const arGroesse = (b) => !b ? "" : b > 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
