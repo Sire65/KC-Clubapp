@@ -1,3 +1,14 @@
+## 4.45.0 – 2026-12-10 – 💬 Nachricht an die Kassen – senden und „gelesen“ sehen (KC-KASSE-NACHRICHT) · App + Server · keine DB-Migration
+
+Wunsch Hansi 10.12.2026: „Dass ich eine Meldung an die Kassen senden kann, z. B. ‚bitte an Abmelden denken‘ mit Bestätigungsbutton. Oder ‚PC runterfahren
+heute Abend‘ usw.“ und „Kann ich auch aus der Club App senden an die Kasse?“ (Antwort: nur Admin + Kassenwart).
+- **Senden:** Kassen live → „💬 Nachricht an die Kassen“ (Vorlagen, eigener Text bis 200 Zeichen, eine oder alle gekoppelten Kassen). Neue Aktion
+  `kassen_nachricht`: Rechte zuerst (Admin oder Amt Kassenwart, nie Tischgast); der Server baut ausschließlich den Befehl `nachricht:{id,text,um}` und legt
+  ihn als Auftrag `/remote-command/queue` für den Stand ab – nie einen anderen Fernbefehl aus Eingaben; höchstens 30 Nachrichten je 10 Minuten; protokolliert.
+  Tippen wird vom Neuzeichnen alle 20 s nicht unterbrochen.
+- **Auflistung:** 💬 gesendet · 👀 an der Kasse angezeigt · ✅ gelesen (mit Text, maskiert), Filter-Chip „💬 Nachricht“. „Nicht möglich“ bleibt auffällig.
+- Wirkt an der Kasse erst mit dem Kasse-Update (kc-kassen-nachricht.js, Fernbefehl 1.3.0, PR Kasse #178); vorher kommt die Nachricht an der Kasse nicht an.
+
 ## 4.44.0 – 2026-12-10 – 🧑‍🍳 Diensttafel: vorgestelltes Gehen zählt sofort (KC-CLUB-DIENST-TAFEL-GEHEN-VORGESTELLT) · nur App · keine DB-Migration
 
 Fund Hansi 10.12.2026 (Bildschirmfoto 21:03): Alle hatten sich um 20:53–20:56 an Kasse 1 ausgestempelt, die Uhr dabei aber auf 21:30 gestellt. Die Tafel

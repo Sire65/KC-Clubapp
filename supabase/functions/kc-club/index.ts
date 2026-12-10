@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.43.0";
+const SERVER_VERSION = "4.45.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7512,6 +7512,9 @@ function klSorte(typ: unknown, auszahlung: unknown, betrag: number | null) {
   return t === "reversal" ? "storno" : t === "refund" ? "reklamation" : auszahlung === true || auszahlung === "true" || (betrag ?? 0) < 0 ? "pfand" : "verkauf";
 }
 // Ereignis für die App kürzen: nur, was der Live-Monitor zeigt (Betrag, Zahlart, Anzahl, Bediener, Bon) – keine Artikelliste, kein Gerät
+// 4.43.0 KC-KASSE-NACHRICHT: Senden aus der Club App – nur Admin und Kassenwart (Antwort Hansi 10.12.2026)
+const KL_NACHRICHT = { max: 200, proZehnMin: 30 };
+const klNachrichtDarf = (ich: Ich) => ich.zugang !== "tischgast" && (!!ich.admin || (ich.aemter || []).some((a: string) => /^kassenwart/i.test(a)));
 function klEreignis(e: any) {
   const p = e?.payload || {}, n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null), art = txt(e?.art, 40);
   const meldung = p.fehler || p.error || p.message;
@@ -7524,6 +7527,8 @@ function klEreignis(e: any) {
     ...(art === "abschluss_status" ? { status: txt(p.status, 40) || null } : {}),
     ...(art === "kasse_start" ? { freigabe: txt(p.freigabe, 20) || null } : {}),
     // 4.43.0 KC-CLUB-KASSEN-WECHSELGELD-WEG: Betrag (Anteil dieser Kasse), Art (opening/topup) und Übergabe-Kennung ohne Kassen-Endung
+    // 4.45.0 KC-KASSE-NACHRICHT: Nachricht vom Kassenwart an die Kasse (gesendet/angezeigt/gelesen) – nur der kurze Betriebstext
+    ...(art.startsWith("nachricht_") ? { text: txt(p.text, 200) || null, nachricht: txt(p.nachrichtId, 60) || null, status: txt(p.status, 40) || null } : {}),
     ...(art.startsWith("wechselgeld_") ? { betrag: n(p.betrag), wgArt: txt(p.art, 10) || null, uebergabe: txt(String(p.transferId || "").split("#")[0], 100) || null } : {}),
     ...(meldung ? { meldung: txt(typeof meldung === "string" ? meldung : JSON.stringify(meldung), 200) } : {}) };
 }
@@ -24263,7 +24268,7 @@ Köcheclub-App`,
         const rh = (await klRuhend().catch(() => ({ kassen: [] as { kasse: string; um?: string }[] }))).kassen; // 4.13.0 KC-CLUB-KASSEN-RUHEND (gemerkte Club-Einstellung, keine Extra-Abfrage je Abruf)
         const ruhend = rh.map((x) => x.kasse), ruhend_seit = klRuhendSeit(rh); // 4.33.0 KC-CLUB-KASSEN-RUHEND-ENDET: wann markiert
         const akt = info.letzteAktivitaet && typeof info.letzteAktivitaet === "object" ? info.letzteAktivitaet : {};
-        const kopf = { jetzt: jetzt(), tag: berlinTag(new Date()), ruhend, ruhend_seit,
+        const kopf = { jetzt: jetzt(), tag: berlinTag(new Date()), ruhend, ruhend_seit, nachricht_darf: klNachrichtDarf(ich), // 4.45.0
           stand: stand ? { name: txt(stand.name, 80), zuletzt: stand.zuletzt_gemeldet, version: txt(info.version, 40) || null, rueckstand: Number(info.rueckstand) || 0,
             aktiv: Object.fromEntries(Object.entries(akt).slice(0, 20).filter(([, v]) => typeof v === "string").map(([k, v]) => [txt(k, 40), v])) } : null };
         if (!stand) return json({ ...kopf, ereignisse: [], letzte: 0 });
@@ -24381,6 +24386,30 @@ Köcheclub-App`,
         const stand_zeit = [...fenster, ...tage].reduce((a: string | null, z: any) => (z.geaendert_am && (!a || z.geaendert_am > a) ? z.geaendert_am : a), null);
         return json({ ...kopf, stand: { name: txt(stand.name, 80) }, fenster, tage, buchungen, stand_zeit,
           voll: { fenster: fenster.length >= KST_MAX_FENSTER, buchungen: (b.data ?? []).length >= KST_MAX_BUCHUNGEN } });
+      }
+      case "kassen_nachricht": { // 4.45.0 KC-KASSE-NACHRICHT (Wunsch Hansi 10.12.2026 „kann ich auch aus der Club App an die Kasse senden?“ – nur Admin + Kassenwart)
+        // Baut AUSSCHLIESSLICH den Befehl „nachricht:{id,text,um}“ – nie einen anderen Fernbefehl (sperren, Daten leeren …) aus Eingaben.
+        if (!klNachrichtDarf(ich)) throw new Fehler("Nachrichten an die Kassen senden nur der Admin und der Kassenwart.", 403);
+        const text = txt(String(p.text ?? "").replace(/\s+/g, " ").trim(), KL_NACHRICHT.max), kasse = txt(p.kasse, 20).toUpperCase();
+        if (!text) throw new Fehler("Bitte einen Text eingeben.", 400);
+        if (kasse && !/^KASSE-\d{1,3}$/.test(kasse)) throw new Fehler("Unbekannte Kasse.", 400);
+        const { data: st, error: e0 } = await db.from("kc_stand").select("id").eq("aktiv", true).order("zuletzt_gemeldet", { ascending: false, nullsFirst: false }).limit(1);
+        if (e0 || !st?.[0]) throw new Fehler("Kein Stand erreichbar.", 503);
+        const standId = st[0].id;
+        let ziele = kasse ? [kasse] : [];
+        if (!kasse) {
+          const { data: kv } = await db.from("kc_stand_spiegel").select("inhalt").eq("stand_id", standId).eq("pfad", "/kassen-verbindungen").maybeSingle();
+          ziele = [...new Set(((kv as any)?.inhalt?.kassen || []).filter((k: any) => k?.gekoppelt).map((k: any) => txt(k.kasse, 20).toUpperCase()).filter((k: string) => /^KASSE-\d{1,3}$/.test(k)))] as string[];
+          if (!ziele.length) throw new Fehler("Keine gekoppelte Kasse bekannt – bitte eine Kasse auswählen.", 409);
+        }
+        const seit = new Date(Date.now() - 10 * 60000).toISOString();
+        const { count } = await db.from("kc_stand_auftrag").select("id", { count: "exact", head: true }).eq("stand_id", standId).eq("pfad", "/remote-command/queue").gte("erstellt_am", seit).like("koerper->>command", "nachricht:%");
+        if ((count ?? 0) + ziele.length > KL_NACHRICHT.proZehnMin) throw new Fehler("Gerade sehr viele Nachrichten – bitte in ein paar Minuten noch einmal.", 429);
+        const um = jetzt(), befehl = "nachricht:" + JSON.stringify({ id: "n-" + crypto.randomUUID().slice(0, 13), text, um });
+        const { error } = await db.from("kc_stand_auftrag").insert(ziele.map((registerId) => ({ stand_id: standId, pfad: "/remote-command/queue", koerper: { registerId, command: befehl } })));
+        if (error) throw new Fehler("Nachricht konnte nicht abgelegt werden.", 500);
+        await protokoll(ich.person_id, "kassen_nachricht", { kassen: ziele, text });
+        return json({ ok: true, kassen: ziele });
       }
       case "kassen_live_ruhend": { // 4.13.0 KC-CLUB-KASSEN-RUHEND: Kasse „heute nicht im Einsatz“ (an) oder wieder überwachen (aus)
         if (!(await klDarf(ich))) throw new Fehler("Kassen live sehen nur der Admin und freigeschaltete Personen aus Clubleitung und Kassenwart.", 403);
