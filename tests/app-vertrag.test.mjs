@@ -3185,7 +3185,7 @@ assert.ok(/HL\.infoNach = f\.id; melde\(r\.benachrichtigt \? "💾 Gespeichert �
   assert.ok(/if \(!navigator\.onLine && chatId && !anlagen\.length && text\) \{/.test(html) && /async function owSenden\(\)/.test(html) && /window\.addEventListener\("online", \(\) => \{[^\n]*owSenden\(\)/.test(html), "Nachrichten ohne Netz vormerken + senden");
   assert.ok(/function offlineStandLaden\(e\)/.test(html) && /g\.schluessel !== KEY\.slice\(-8\)/.test(html) && /📴 <b>Kein Netz – das ist dein Stand von/.test(html) && /if \(!INIT \|\| INIT\._offline\) return;/.test(html), "Offline-Stand markiert, nur eigener, nie zurückgespeichert");
   assert.ok(/body:not\(\.ist-admin\) #ledComm, body:not\(\.ist-admin\) #ledDaten, body:not\(\.ist-admin\) #herzKnopf \{ display: none; \}/.test(html) && /if \(!ICH\?\.admin\) \{ vbEinfachZeigen\(\);/.test(html) && /function vbEinfachZeigen\(\) \{/.test(html), "einfacher Kopf für Mitglieder"); // 2.1.1: eigene Funktion
-  assert.ok(/function fensterZu\(b\) \{ (if \(!b\) return; )?if \(b\._zu\) b\._zu\(\); else if \(b\.dataset\.fest\) b\.classList\.add\("versteckt"\); else b\.remove\(\); \}/.test(html) && /offen\.forEach\(fensterZu\);/.test(html) && /e\.key !== "Escape"/.test(html), "ein Fenster-Kern");
+  assert.ok(/function fensterZu\(b\) \{ (if \(!b\) return; )?if \(b\._zu\) b\._zu\(\); (else if \(b\.dataset\.vollfenster && typeof window\[b\.dataset\.vollfenster\] === "function"\) window\[b\.dataset\.vollfenster\]\(\); )?else if \(b\.dataset\.fest\) b\.classList\.add\("versteckt"\); else b\.remove\(\); \}/.test(html) && /offen\.forEach\(fensterZu\);/.test(html) && /e\.key !== "Escape"/.test(html), "ein Fenster-Kern");
 }
 // 283. 2.1.1: Funde der Nachprüfung
 {

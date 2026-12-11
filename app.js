@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.45.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.46.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18,18 +18,18 @@ const TEILE_LISTE = {
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-DmV0OmLTEZVKfp4uw7N4JOQiUPdTz7iX4jWgoO06oZyE/PknYjdPdRiO7x/QM9CD" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
   etiketten: { einstieg: ["peStart"], sri: "sha384-hZPVTBtZRkjm/gH7EiiPwId/cpV/5bFoQ/Zasy+rHzKYdMbfrZ1Muv762mCmZd7d" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
   videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-DhhPLfviQW38HTQA7o4V/gTPs5/gsK5O66pGToDcGH/4WI6UywGndRvXbRtSLmcE" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
-  szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-Lxx5Q6pCFTamRldGP05H7hk4BiVRBJ7J0B4jzuFMc/ic3aivY84tpOJVEJAcVMRn" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
+  szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-6gnZs1LE3Cuy1CyisIUIuaCRf3Gw94Gv1wUjIGAIDnKhs1K1oIeIElLfT+RcoUBY" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
   sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-Jsenl5yzR5mhrZFDE/uIYAowEU1CYCZut/IEp/nWsrgC+eODSHyFXtA6GLypsJx8" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
-  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-3cgwbuIBjTfqWlATUUXFHBOTQ2WlwAY73wVrhX1bdZVIpeKtrxpxAx1TSkTPDJvW" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
+  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-ZxgtzH9UC8soTPAb3mvBmnW+qiRuBrkZld3I6e1nE7IHrUyVT2k2r84izHlZfbKO" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-/+vp9OSHtoZ94cKeIBfA+dIDenkHaBsvaVM8iqaAXhm3uPr8MlaqILL6jq0OHFpR" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
   hilfetipp: { einstieg: ["tippSenden", "tippListe"], sri: "sha384-cOxaOEtxAQP/CZRKEEryWTGLYs/TRIWVXRitip1nRotyRzYD9GRoisKEzLGKAbGF" }, // 2.835.0 KC-CLUB-HILFE-TIPPS: Clubleitung – Lösung schicken, Vorlagen, Gesendete Tipps
-  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-iwTfwLOtaBhsfLJsFrFDmiaEMjBEtk8goZld+sz8n8AggpVX6ZV71pYnrKjOtU1J" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
+  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-eQIPH0Sz5sQZYM5MZnjZfBA6dGuatjuE/twFPT2pj/kkdhSVbVvOEdicSPat/9nq" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
   istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-Pv546KWh5bfdrqHrhnT5ia/8saS6JRw+ynjBTVGzShGVfhjN6/5sDCupxCdhC1Hw" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
@@ -1401,7 +1401,7 @@ const pwHilfeNeu = () => (PW.hilfe?.aufrufe || []).filter((a) => pwAufrufAnPinnw
 // 2.789.0 KC-CLUB-EINGABE-RUHE (Wunsch Hansi 31.10.: „wenn jemand gerade z. B. Dienstzeiten eingibt, nicht gestört werden durch Nachrichten und Updates“):
 // Was von selbst aufgeht (Hinweise, Einladungen, Tipps, Rückfragen), wartet, solange ein Fenster offen ist – dazu zählen jetzt auch die Dienstwünsche
 // (eigenes Vollbild-Fenster ohne .blatt). Eine Stelle für alle automatischen Hinweise; Anrufe dürfen weiter klingeln.
-const FENSTER_OFFEN = ".blatt:not(.versteckt), #dwFenster";
+const FENSTER_OFFEN = ".blatt:not(.versteckt), #dwFenster, [data-vollfenster]:not(.versteckt)"; // 4.46.0 KC-CLUB-VOLLFENSTER-ZURUECK: auch die Druckvorschau
 const eingabeRuhe = () => !!document.getElementById("dwFenster"); // Sprach-Ansagen schweigen, solange die Dienstwünsche offen sind
 // 2.835.0 KC-CLUB-WAS-NEU-AUS (Wunsch Hansi 03.11.2026 „Schalte bei allen ab: Neuigkeiten beim Start“): neuer Schlüssel „wasNeu2“, vorgegeben aus –
 // gilt für alle Geräte, auch wo es bisher an war. Wer es möchte: ⚙️ Einstellungen → „👋 Beim Öffnen zeigen, was neu ist“.
@@ -16597,7 +16597,7 @@ async function vfAnfrage(einl) {
 }
 function vfSchirm() {
   if ($("spgSchirm")) return;
-  document.body.insertAdjacentHTML("beforeend", `<div id="spgSchirm" class="spg-schirm" role="dialog" aria-modal="true" aria-label="Live-Bild"><div class="st-buehne spg-voll" id="spgSchirmBuehne"><div class="st-leer"><span class="st-gross">📺</span>Gleich kommt das Bild …</div></div></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div id="spgSchirm" class="spg-schirm" data-vollfenster="vfBeenden" role="dialog" aria-modal="true" aria-label="Live-Bild"><div class="st-buehne spg-voll" id="spgSchirmBuehne"><div class="st-leer"><span class="st-gross">📺</span>Gleich kommt das Bild …</div></div></div>`);
 }
 async function vfFhDaten(d) { // KC-CLUB-FERNHILFE F1: Bild und Zeiger kommen direkt
   if (VF.rolle !== "schaut" || !d) return;
@@ -20042,9 +20042,17 @@ function zeige(v, ausHistorie) {
 // KC-CLUB-FENSTER-KERN (2.1.0, Gesamtprüfung: „18 Fenster-Arten“): EINE Regel zum Schließen für alle Fenster – fest im HTML
 // stehende werden versteckt, alle zur Laufzeit gebauten entfernt (Rückfragen über ihr „Abbrechen“). Gilt für Handy-Zurück und Escape.
 document.querySelectorAll(".blatt").forEach((b) => { b.dataset.fest = "1"; });
+// KC-CLUB-VOLLFENSTER-ZURUECK (4.46.0, Fund Hansi 10.12.2026: „Kontoauszug angesehen … dann raus aus Club-App – auch nicht mit Rücktaste“): ganzseitige
+// Fenster ohne .blatt (Druck-/Kontoauszug-Vorschau) zählen für Zurück, Escape und den Fenster-Verlauf wie ein Fenster. Vorher blätterte „Zurück“ unter der
+// offenen Vorschau unsichtbar durch die Ansichten bis zur Basis – das nächste Zurück schloss die App. data-vollfenster = Name der Schließen-Funktion
+// (leer = Fenster entfernen; fensterZu ruft sie auf). Gilt für feste (index.html) und zur Laufzeit gebaute Vollfenster: Druckvorschau, Anruf (verkleinern,
+// das Gespräch läuft weiter), App-Kamera, Einmal-Foto, Live-Bild (Zuschauen), Rose, Büro-Pause, Heft-PDF. Bewusst NICHT: App-PIN/Sichtschutz (Zurück darf
+// nicht entsperren), Wartungs-/Störungsschirm beim Start, Schlafmodus, kurze Animationen.
+const FENSTER_ZURUECK = ".blatt:not(.versteckt), [data-vollfenster]:not(.versteckt)";
+document.querySelectorAll("[data-vollfenster]").forEach((b) => { b.dataset.fest = "1"; });
 // 2.24.6 (Fehlerprotokoll Hansi: avSetzen → fensterZu(null), wenn „Mein Bild“ schon zu war): ein nicht (mehr) offenes Fenster ist schon zu
 function einstFuellen() { leitungStartZeigen(); setTimeout(abhKlappen, 900); /* 2.469.0 KC-CLUB-EINST-ABHAENGIG (Häkchen kommen teils erst vom Server) */ notProbeZeigen(); infoStartZeigen(); cdEinstellungenZeigen(); try { schalterZeilen($("v-einstellungen")); } catch {} tippSchalterZeigen(); einwSchalterZeigen(); stimmeWahlZeigen(); ansageSchalterZeigen(); ansStandZeigen(); ruheZeigen(); sammelZeigen(); /* 3.30.0 KC-CLUB-SAMMELMAIL */ schlafEinstZeigen(); /* KC-CLUB-SCHLAFMODUS */ if (ICH?.admin) { $("adminBereich").classList.remove("versteckt"); pwFristenZeigen(); anrufAntwortenZeigen(); einstiegFristenZeigen(); $("adminErstattung").classList.remove("versteckt"); kmSatzAdminLaden(); $("adminWetter").classList.remove("versteckt"); wetterAdminLaden(); } appInfoZeigen(); installStandZeigen(); pushStatusZeigen(); wahlZeigen(); fristZeigen(); /* 2.883.0 KC-CLUB-FRIST-ERINNERUNG */ neuWahlZeigen(); meinWetterortZeigen(); geburtstagSchalterZeigen(); kontaktSchalterZeigen(); notfallZeigen(); kalenderAboZeigen(); anklopfenZeigen(); zuletztSchalterZeigen(); inkognitoZeigen(); elternMeineZeigen(); spEinstZeigen(); schnellWahlZeigen(); mgAnsichtWahlZeigen(); }
-function fensterZu(b) { if (!b) return; if (b._zu) b._zu(); else if (b.dataset.fest) b.classList.add("versteckt"); else b.remove(); }
+function fensterZu(b) { if (!b) return; if (b._zu) b._zu(); else if (b.dataset.vollfenster && typeof window[b.dataset.vollfenster] === "function") window[b.dataset.vollfenster](); else if (b.dataset.fest) b.classList.add("versteckt"); else b.remove(); }
 // 2.425.0 KC-CLUB-GENERALCHECK (Eingaben schützen): wer in einem Fenster etwas getippt hat und es aus Versehen schließt (daneben tippen,
 // ✕, Escape, Handy-„Zurück“), wird gefragt – vorher war der Text (z. B. SOS-Text, Termin-Vorschlag, Schild) ohne Rückfrage weg.
 // Zählt nur echtes Tippen (input-Ereignis), nicht Suchfelder und nicht kleine Rückfragen; Schließen nach Speichern/Senden fragt nie.
@@ -20181,7 +20189,7 @@ new MutationObserver(() => { if (blattXPlan || !document.querySelector(".blatt:n
 addEventListener("resize", () => { try { blattXPruefen(); } catch {} try { blattHakenPruefen(); } catch {} });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.defaultPrevented) return;
-  const offen = [...document.querySelectorAll(".blatt:not(.versteckt)")]; if (!offen.length) return;
+  const offen = [...document.querySelectorAll(FENSTER_ZURUECK)]; if (!offen.length) return;
   e.preventDefault(); fensterZuFragen(offen[offen.length - 1]); // nur das oberste (2.425.0: bei Eingaben erst fragen)
 });
 // KC-CLUB-FENSTER-VERLAUF (3.94.0, Hansi 02.12.2026: „An vielen Stellen kann man die App einfach verlassen“ – Zurück-Knopf/Wischen, überall):
@@ -20199,19 +20207,20 @@ function fvPruefen() {
   if (!s || s.sz !== SITZUNG || !(s.v || s.basis)) return; // vor dem Start-Verlauf (Anmelden, Gast, früherer Start) nichts anlegen
   if ($("app")?.classList.contains("versteckt")) return;
   try { if (RG.an) return; } catch {} // der Rundgang führt Fenster nur vor
-  const offen = !!document.querySelector(".blatt:not(.versteckt)");
+  const offen = !!document.querySelector(FENSTER_ZURUECK);
   if (offen && !s.fenster) history.pushState({ ...s, fenster: 1 }, "", location.href);
   else if (!offen && s.fenster) { FV.zurueck = true; history.back(); }
 }
 const fvPlanen = () => { if (FV.plan) return; FV.plan = true; queueMicrotask(fvPruefen); }; // im selben Antipp-Moment (Mikrotask), nicht später
 new MutationObserver(fvPlanen).observe(document.body, { childList: true, subtree: true });
 document.querySelectorAll(".blatt[data-fest]").forEach((b) => new MutationObserver(fvPlanen).observe(b, { attributes: true, attributeFilter: ["class"] }));
+document.querySelectorAll("[data-vollfenster]").forEach((b) => new MutationObserver(fvPlanen).observe(b, { attributes: true, attributeFilter: ["class"] })); // KC-CLUB-VOLLFENSTER-ZURUECK
 let letztesZurueck = 0;
 // KC-CLUB-ZURUECK-KNOPF (1.98.0, Gesamtprüfung: „‹ legte einen neuen Verlaufseintrag an – Handy-Zurück öffnete die verlassene
 // Ansicht wieder“): ‹ geht im Verlauf zurück, wenn es eine vorige App-Ansicht gibt (Tiefe im Verlaufseintrag), sonst zur Zielansicht
 function zurueck(ziel) {
   // KC-CLUB-FENSTER-VERLAUF: liegt oben noch ein Fenster-Eintrag, ihn erst still wegnehmen, dann wie gewohnt eine Ansicht zurück
-  if (history.state?.fenster && !FV.zurueck) { document.querySelectorAll(".blatt:not(.versteckt)").forEach(fensterZu); FV.zurueck = true; FV.danach = () => zurueck(ziel); history.back(); return; }
+  if (history.state?.fenster && !FV.zurueck) { document.querySelectorAll(FENSTER_ZURUECK).forEach(fensterZu); FV.zurueck = true; FV.danach = () => zurueck(ziel); history.back(); return; }
   if ((history.state?.tiefe || 0) > 1) history.back(); else zeige(ziel || "start");
 }
 window.addEventListener("popstate", (e) => {
@@ -20228,7 +20237,7 @@ window.addEventListener("popstate", (e) => {
   if (!$("fotoBetrachter").classList.contains("versteckt")) { fotoSchliessen(true); if (e.state?.v === "fotos") return; }
   // KC-CLUB-ZURUECK-FENSTER (1.98.0, Gesamtprüfung): ist ein Fenster/eine Rückfrage offen, schließt „Zurück“ NUR das Fenster
   // (Rückfrage = „Abbrechen“) und die Ansicht bleibt stehen – vorher verschwand die Ansicht samt angefangener Eingabe
-  const offen = [...document.querySelectorAll(".blatt:not(.versteckt)")];
+  const offen = [...document.querySelectorAll(FENSTER_ZURUECK)];
   if (offen.length && VERLAUF.state) {
     const getippt = offen.filter(blattGeaendert); // 2.425.0: Fenster mit Eingaben nicht wortlos schließen
     if (getippt.length) { offen.filter((x) => !getippt.includes(x)).forEach(fensterZu); fensterZuFragen(getippt[getippt.length - 1]); } // eine Frage, oberstes zuerst
@@ -28772,7 +28781,7 @@ async function einmalOeffnen(id) {
   catch (e) { if (/nur einmal/.test(String(e?.message || ""))) { einmalNochmal(); chatLaden(true).catch(() => {}); return; } return meldeFehler(e); }
   const bytes = Uint8Array.from(atob(r.daten), (c) => c.charCodeAt(0)), url = URL.createObjectURL(new Blob([bytes], { type: r.mime || "image/jpeg" }));
   const zeile = `${esc(r.betrachter || ICH?.name || "")} · ${esc(fKurz.format(new Date(r.am)))} ${esc(fZeit.format(new Date(r.am)))}`;
-  const f = document.createElement("div"); f.id = "einmalSchirm"; f.className = "einmal-schirm"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", "Einmal-Foto");
+  const f = document.createElement("div"); f.id = "einmalSchirm"; f.className = "einmal-schirm"; f.dataset.vollfenster = "einmalSchliessen"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", "Einmal-Foto");
   f.innerHTML = `<div class="einmal-bild"><img src="${url}" alt="Einmal-Foto" draggable="false"><div class="einmal-wz" aria-hidden="true">${Array(18).fill(`<span>${zeile}</span>`).join("")}</div></div>
     <div class="einmal-leiste"><span>👁️ Nur jetzt sichtbar – beim Schließen ist es weg</span><button type="button" class="knopf haupt" onclick="einmalSchliessen()">✕ Schließen</button></div>`;
   ["contextmenu", "dragstart", "copy"].forEach((ev) => f.addEventListener(ev, (x) => x.preventDefault()));
