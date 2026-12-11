@@ -16655,8 +16655,11 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (fK) throw new Fehler(fK, 409);
           const fG = dsPruefen({ art: "out", zeitMs, t, dienst, stand: { angemeldet: true, seit: new Date(nachtragMs).toISOString() }, grund: grund || "Kommen nachgetragen" });
           if (fG) throw new Fehler(fG, 409);
-          zeilen.push({ ...basis, art: "in", zeit: new Date(nachtragMs).toISOString(), nachgetragen: true, grund: "Kommen nachgetragen", spontan: !dienst },
-            { ...basis, art: "out", zeit: new Date(zeitMs).toISOString(), grund: grund || null, pause_min: Math.max(0, Math.min(240, Math.round(Number(p.pause) || 0))) });
+          // 4.47.0 KC-CLUB-DS-NACHTRAG-SPALTEN (Fund Hansi 11.12.2026 „Die Buchung konnte nicht gespeichert werden“): bei mehreren Zeilen setzt die
+          // Datenbank-Bibliothek jede Spalte, die einer Zeile fehlt, auf NULL – dem Gehen fehlte „nachgetragen“ (NOT NULL), der Nachtrag scheiterte immer.
+          // Beide Zeilen tragen jetzt dieselben Spalten.
+          zeilen.push({ ...basis, art: "in", zeit: new Date(nachtragMs).toISOString(), nachgetragen: true, grund: "Kommen nachgetragen", spontan: !dienst, pause_min: null },
+            { ...basis, art: "out", zeit: new Date(zeitMs).toISOString(), nachgetragen: false, grund: grund || null, pause_min: Math.max(0, Math.min(240, Math.round(Number(p.pause) || 0))) });
         } else zeilen.push({ ...basis, art, zeit: new Date(zeitMs).toISOString(), grund: grund || null, ...(art === "out" ? { pause_min: Math.max(0, Math.min(240, Math.round(Number(p.pause) || 0))) } : {}) });
         const { error } = await db.from("kc_dp_stempel").insert(zeilen);
         if (error) throw new Fehler("Die Buchung konnte nicht gespeichert werden – bitte gleich noch einmal.", 503);

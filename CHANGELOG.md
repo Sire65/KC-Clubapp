@@ -1,3 +1,13 @@
+## 4.47.0 – 2026-12-11 – 🧑‍🍳 Dienst anmelden: „Kommen vergessen“ speichert wieder (KC-CLUB-DS-NACHTRAG-SPALTEN) · Server · keine DB-Migration
+
+Fund Hansi 11.12.2026 (Bildschirmfoto 19:52): beim Gehen ohne Anmeldung („Kommen vergessen“ – Kommen und Gehen in einem Zug) kam immer
+„Die Buchung konnte nicht gespeichert werden – bitte gleich noch einmal.“ Im Stempelbuch gab es keine einzige so nachgetragene Buchung.
+- **Ursache:** Beide Zeilen gehen in einem `insert`. Fehlt einer Zeile eine Spalte, setzt die Datenbank-Bibliothek sie für diese Zeile auf NULL –
+  dem Gehen fehlte `nachgetragen` (NOT NULL, Vorgabe false), die Datenbank lehnte ab.
+- **Behoben an der Quelle:** Kommen und Gehen tragen dieselben Spalten (`nachgetragen` true/false, `pause_min` null/Wert). Sonst unverändert.
+
+**Tests:** neu `tests/ds-nachtrag-spalten.test.mjs` (beide Zeilen gleiche Spalten; schlägt auf 4.46.0 fehl). Rückweg: Server 4.46.0.
+
 ## 4.46.0 – 2026-12-11 – ↩️ Zurück-Taste schließt Vorschau, Anruf-Schirm, Kamera & Co. statt die App zu verlassen (KC-CLUB-VOLLFENSTER-ZURUECK) · nur App · keine DB-Migration
 
 Fund Hansi 10.12.2026: „Kontoauszug angesehen … dann raus aus Club-App. Da muss eine Sperre, dass man die App nicht verlassen kann, auch nicht mit Rücktaste.“
