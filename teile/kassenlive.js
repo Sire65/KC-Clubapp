@@ -239,7 +239,7 @@ function klZeileHtml(e, mitTag, gruende) { // 4.13.0: mitTag = Zeitraum über me
   else if (e.art === "screen_on") t = "☀️ Bildschirm wieder an";
   else if (e.art === "kasse_start") t = `▶️ Kasse gestartet${e.freigabe ? ` (${esc(e.freigabe)})` : ""}`;
   else if (e.art === "abschluss_status") t = e.status === "noch_nicht_gemacht" ? "⚠️ <b>Abschluss noch nicht gemacht</b>" : e.status === "fertig" ? "📒 <b>Tagesabschluss gemacht</b>" : `📒 Abschluss: ${esc(e.status || "")}`;
-  else if (KL_NACHR_TEXT[e.art]) t = `${KL_NACHR_TEXT[e.art]}${e.text ? `: „${esc(e.text)}“` : ""}`;
+  else if (KL_NACHR_TEXT[e.art]) t = `${KL_NACHR_TEXT[e.art]}${e.text ? `: „${esc(e.text)}“` : ""}${e.persoenlich ? (e.fuer ? ` · für ${esc(e.fuer)}` : e.empfaenger ? ` · persönlich an ${e.empfaenger === "alle" ? "alle, die sich anmelden" : esc(e.empfaenger) + " Mitglied(er)"}` : " · persönlich") : ""}`; // 4.49.0
   else if (KL_WG_TEXT[e.art]) t = `${KL_WG_TEXT[e.art]}${typeof e.betrag === "number" ? ` <b>${esc(klEuro(e.betrag))}</b>` : ""}${e.wgArt === "topup" ? " · Nachschub" : ""}`;
   else t = `ℹ️ ${esc(e.art)}`;
   return `<div class="kl-z${klAuffaellig(e) || neu.length ? " kl-auff" : ""}"><time>${mitTag ? `${esc(klDatum(klTag(e.zeit)).slice(0, 6))}<br>` : ""}${esc(klUhr(e.zeit))}</time><span><small>${k}${wer}</small><div>${t}</div>${e.meldung ? `<small class="kl-meld">⚠️ ${esc(e.meldung)}</small>` : ""}${neu.length ? `<small class="kl-meld">⚠️ ${esc(neu.join(" · "))}</small>` : ""}</span></div>`;
@@ -416,6 +416,7 @@ function klZeichnen() {
   f.querySelector("[data-klntext]")?.addEventListener("input", (ev) => { KL.nachrText = ev.target.value; });
   f.querySelector("[data-klnkasse]")?.addEventListener("change", (ev) => { KL.nachrKasse = ev.target.value; });
   f.querySelector("[data-klnsenden]")?.addEventListener("click", (ev) => klNachrichtSenden(ev.currentTarget));
+  klNachrBinden(f); // 4.49.0 KC-KASSE-MITGLIEDER-NACHRICHT
   f.querySelectorAll("[data-klrecht]").forEach((c) => c.addEventListener("change", () => klRechtSetzen(c.dataset.klrecht, c.checked, c)));
   if (schreibt !== null) { const t = f.querySelector("[data-klntext]"); if (t) { t.focus(); try { t.setSelectionRange(schreibt, schreibt); } catch (e) { /* egal */ } } }
   const innen = f.closest(".blatt-innen"); if (innen) innen.scrollTop = oben;
@@ -423,21 +424,73 @@ function klZeichnen() {
 // ---------- 4.45.0 KC-KASSE-NACHRICHT: Nachricht an die Kassen (nur Admin + Kassenwart; der Server prüft und baut den Befehl selbst)
 const KL_NACHR_VORLAGEN = ["Bitte ans Abmelden denken (Zeiterfassung)", "Bitte heute Abend den PC herunterfahren", "Bitte Tagesabschluss machen",
   "Bitte das Wechselgeld übernehmen", "Bitte kurz beim Kassenwart melden"];
+// 4.49.0 KC-KASSE-MITGLIEDER-NACHRICHT (Wunsch Hansi 11.12.2026 „Mitgliedern eine Nachricht senden, wenn sie sich an der Kasse anmelden – einzeln, alle,
+// Gruppen“): Wahl „An die Kasse – sofort“ (wie bisher) oder „An Mitglieder – beim Anmelden an der Kasse“. Empfänger wie beim Chat: Alle, Ämter, Clubleitung,
+// eigene Gruppe, heute im Dienst (ganz/Bereich), einzelne Personen. Der Server löst sie in Mitgliedsnummern auf – nur die gehen zur Kasse, nie Namen.
+const KL_NACHR_TAGE = [[0, "nur heute"], [1, "1 Tag"], [3, "3 Tage"], [7, "7 Tage"], [14, "14 Tage"]];
+function klNachrAn() { if (!KL.nachrAn) KL.nachrAn = { alle: false, personen: [], aemter: [], vorstand: false, gruppe: "", dienst: "" }; return KL.nachrAn; }
+function klNachrAnLeer(an) { return !(an.alle || an.vorstand || an.gruppe || an.dienst || an.aemter.length || an.personen.length); }
+function klNachrMitgliederHtml() {
+  const an = klNachrAn(), leute = (typeof MITGLIEDER !== "undefined" && MITGLIEDER) || [], aemter = (typeof AEMTER !== "undefined" && AEMTER) || [];
+  const gruppen = (typeof INFO_DATEN !== "undefined" && INFO_DATEN?.zentrale?.r?.unterhaltungen || []).filter((u) => u && u.gruppe);
+  const chip = (aktiv, attr, inhalt) => `<button type="button" class="chip${aktiv ? " an" : ""}" ${attr}>${inhalt}</button>`;
+  const q = String(KL.nachrSuche || "").toLowerCase();
+  const name = (m) => String(m.display_name || m.name || m.person_id || "");
+  const liste = leute.filter((m) => !q || name(m).toLowerCase().includes(q)).sort((x, y) => name(x).localeCompare(name(y), "de"));
+  return `<div class="kl-nachr-an" style="margin-top:6px">
+    <div style="display:flex;flex-wrap:wrap;gap:4px">${chip(an.alle, 'data-klnan="alle"', "👥 Alle, die sich anmelden")}${chip(an.vorstand, 'data-klnan="vorstand"', "🏛️ Clubleitung")}
+      ${aemter.map((a) => chip(an.aemter.includes(a), `data-klnamt="${esc(a)}"`, `🎖️ ${esc(a)}`)).join("")}
+      ${chip(an.dienst === "heute", 'data-klnan="dienst"', "📅 Heute im Dienst")}
+      ${gruppen.map((g) => chip(an.gruppe === g.id, `data-klngruppe="${esc(g.id)}"`, `${esc(g.gruppe.symbol || "👥")} ${esc(g.gruppe.name || "")}`)).join("")}</div>
+    ${an.alle ? `<p class="hinweis" style="margin:4px 0">Jeder, der sich an einer Kasse anmeldet, sieht sie einmal.</p>` : `
+    <input type="search" data-klnsuche placeholder="Name suchen" value="${esc(KL.nachrSuche || "")}" style="width:100%;margin-top:6px">
+    <div style="max-height:180px;overflow-y:auto;margin-top:4px">${liste.map((m) => `<label style="display:flex;gap:6px;align-items:center;padding:2px 0">
+      <input type="checkbox" data-klnperson="${esc(m.person_id)}"${an.personen.includes(m.person_id) ? " checked" : ""}> ${esc(name(m))}</label>`).join("") || '<p class="hinweis">Mitgliederliste wird geladen …</p>'}</div>`}
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><label>Wartet <select data-klntage>${KL_NACHR_TAGE.map(([v, t]) => `<option value="${v}"${(KL.nachrTage ?? 7) === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <span class="hinweis">danach verschwindet sie still.</span></div>
+    <p class="hinweis" style="margin:4px 0;color:#b45309">Erscheint groß am Kassenbildschirm – bitte nichts Vertrauliches. An der Kasse steht nur das Pseudonym.</p></div>`;
+}
 function klNachrichtHtml(d) {
   if (!d?.nachricht_darf) return "";
   const kassen = [...new Set((d.kassen || []).filter((k) => k?.gekoppelt && k.kasse).map((k) => k.kasse))];
-  return `<details class="kl-nachr"${KL.nachrOffen ? " open" : ""}><summary>💬 <b>Nachricht an die Kassen</b></summary>
+  const mitgl = KL.nachrArt === "mitglieder";
+  return `<details class="kl-nachr"${KL.nachrOffen ? " open" : ""}><summary>💬 <b>Nachricht an die Kassen und an Mitglieder</b></summary>
     <p class="hinweis" style="margin:4px 0">Erscheint an der Kasse, sobald dort gerade nicht kassiert wird – mit „✓ Gelesen“. Wer gelesen hat, steht unten in der Liste.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:4px 0"><label><input type="radio" name="klnart" data-klnart="kasse"${mitgl ? "" : " checked"}> 🖥️ An die Kasse – sofort</label>
+      <label><input type="radio" name="klnart" data-klnart="mitglieder"${mitgl ? " checked" : ""}> 👤 An Mitglieder – beim Anmelden an der Kasse</label></div>
     <div style="display:flex;flex-wrap:wrap;gap:4px">${KL_NACHR_VORLAGEN.map((t) => `<button type="button" class="knopf klein" data-klnvorlage="${esc(t)}">${esc(t)}</button>`).join("")}</div>
     <textarea data-klntext maxlength="200" rows="2" style="width:100%;margin-top:6px" placeholder="Eigener Text (höchstens 200 Zeichen)">${esc(KL.nachrText || "")}</textarea>
-    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><select data-klnkasse><option value="">an alle Kassen</option>${kassen.map((k) => `<option value="${esc(k)}"${KL.nachrKasse === k ? " selected" : ""}>${esc(klKasseName(k))}</option>`).join("")}</select>
+    ${mitgl ? klNachrMitgliederHtml() : ""}
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">${mitgl ? "" : `<select data-klnkasse><option value="">an alle Kassen</option>${kassen.map((k) => `<option value="${esc(k)}"${KL.nachrKasse === k ? " selected" : ""}>${esc(klKasseName(k))}</option>`).join("")}</select>`}
     <button type="button" class="knopf klein haupt" data-klnsenden>💬 Senden</button></div></details>`;
+}
+// Bedienelemente der Mitglieder-Wahl (aus klZeichnen aufgerufen)
+function klNachrBinden(f) {
+  const an = klNachrAn();
+  const neu = () => klZeichnen();
+  f.querySelectorAll("[data-klnart]").forEach((r) => r.addEventListener("change", () => { KL.nachrArt = r.dataset.klnart;
+    if (KL.nachrArt === "mitglieder" && typeof MITGLIEDER !== "undefined" && !MITGLIEDER && typeof mitgliederHolen === "function") mitgliederHolen().then(neu, () => {});
+    neu(); }));
+  f.querySelectorAll("[data-klnan]").forEach((b) => b.addEventListener("click", () => { const w = b.dataset.klnan;
+    if (w === "alle") an.alle = !an.alle; else if (w === "vorstand") an.vorstand = !an.vorstand; else if (w === "dienst") an.dienst = an.dienst ? "" : "heute"; neu(); }));
+  f.querySelectorAll("[data-klnamt]").forEach((b) => b.addEventListener("click", () => { const a = b.dataset.klnamt; an.aemter = an.aemter.includes(a) ? an.aemter.filter((x) => x !== a) : [...an.aemter, a]; neu(); }));
+  f.querySelectorAll("[data-klngruppe]").forEach((b) => b.addEventListener("click", () => { an.gruppe = an.gruppe === b.dataset.klngruppe ? "" : b.dataset.klngruppe; neu(); }));
+  f.querySelectorAll("[data-klnperson]").forEach((c) => c.addEventListener("change", () => { const id = c.dataset.klnperson; an.personen = c.checked ? [...new Set([...an.personen, id])] : an.personen.filter((x) => x !== id); }));
+  f.querySelector("[data-klnsuche]")?.addEventListener("input", (ev) => { KL.nachrSuche = ev.target.value; neu(); const s = f.querySelector("[data-klnsuche]"); if (s) { s.focus(); try { s.setSelectionRange(s.value.length, s.value.length); } catch (e) { /* egal */ } } });
+  f.querySelector("[data-klntage]")?.addEventListener("change", (ev) => { KL.nachrTage = Number(ev.target.value); });
 }
 async function klNachrichtSenden(knopf) {
   const text = String(KL.nachrText || "").replace(/\s+/g, " ").trim();
   if (!text) return melde("Bitte einen Text eingeben oder eine Vorlage antippen.");
+  const mitgl = KL.nachrArt === "mitglieder", an = klNachrAn();
+  if (mitgl && klNachrAnLeer(an)) return melde("Bitte „Alle“, eine Gruppe oder einzelne Mitglieder auswählen.");
   if (knopf) knopf.disabled = true;
-  try { const r = await api("kassen_nachricht", { text, kasse: KL.nachrKasse || "" }); KL.nachrText = ""; melde(`💬 Gesendet an ${(r.kassen || []).map(klKasseName).join(", ")}`); }
+  try {
+    const r = await api("kassen_nachricht", mitgl ? { text, an: { ...an, tage: KL.nachrTage ?? 7 } } : { text, kasse: KL.nachrKasse || "" });
+    KL.nachrText = "";
+    if (mitgl) { melde(`💬 Gesendet – ${r.alle ? "alle, die sich anmelden" : `${r.anzahl} Mitglied${r.anzahl === 1 ? "" : "er"}`} sehen sie beim Anmelden an der Kasse${r.ohne_nummer ? ` (${r.ohne_nummer} ohne Mitgliedsnummer nicht erreichbar)` : ""}`); KL.nachrAn = null; }
+    else melde(`💬 Gesendet an ${(r.kassen || []).map(klKasseName).join(", ")}`);
+  }
   catch (e) { meldeFehler(e); }
   klZeichnen();
 }

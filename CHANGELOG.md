@@ -1,3 +1,18 @@
+## 4.49.0 – 2026-12-11 – 👤 Nachricht an Mitglieder – erscheint, wenn sie sich an der Kasse anmelden (KC-KASSE-MITGLIEDER-NACHRICHT) · App + Server · keine DB-Migration
+
+Wunsch Hansi 11.12.2026: „Baue ein in die Kasse, dass ich Mitgliedern eine Nachricht senden kann, wenn sie sich an der Kasse anmelden. Nachricht auf Kasse
+geht schon, aber jetzt noch speziell an Mitglieder einzeln, alle, Gruppen usw. … Nachricht aus PC-Manager und Club App.“ Konzept: Kasse `KONZEPT_MITGLIEDER_NACHRICHT.md`.
+- **Kassen live → „💬 Nachricht an die Kassen und an Mitglieder“** (nur Admin + Kassenwart wie bisher): Wahl „🖥️ An die Kasse – sofort“ (unverändert) oder
+  „👤 An Mitglieder – beim Anmelden an der Kasse“ mit 👥 Alle, die sich anmelden · 🏛️ Clubleitung (Vorstand-Kennzeichen) · 🎖️ Ämter · 📅 Heute im Dienst (DP2-Plan) · eigene Gruppe
+  (nur als Teilnehmer, nur die Mitgliederliste) · einzelne Personen (Suche). „Wartet“: nur heute / 1 / 3 / 7 / 14 Tage, danach verschwindet sie still.
+- **Server `kassen_nachricht`** nimmt optional `an` an, löst die Empfänger wie der Chat-Versand auf (`empfaengerAufloesen`, `zielPersonen`) und schickt der Kasse
+  **nur Mitgliedsnummern** (`an:{nr:[KC-…]}` bzw. `an:{alle:true}`), Absender als Rolle („Kassenwart“/„Clubleitung“), nie Namen. Persönliche Nachrichten gehen an
+  alle gekoppelten Kassen (der Empfänger kann sich an jeder anmelden). Wer keine Mitgliedsnummer hat, wird gezählt und gemeldet; keiner → 409 statt still nichts.
+- **Datenschutz:** persönliche Nachrichten stehen **ohne Text** im Protokoll (`kc_club_audit`) und in „Kassen live“ – dort nur „persönlich an N Mitglieder“ bzw. „gelesen · für <Pseudonym>“.
+- Braucht die Kasse ab `kc-kassen-nachricht.js` 1.1.0 (Repo Kasse). **Reihenfolge: Kasse zuerst einspielen** – eine ältere Kasse (1.0.0) kennt das Feld `an`
+  nicht und würde die persönliche Nachricht sofort wie eine Nachricht an die Kasse zeigen, egal wer angemeldet ist.
+
+**Tests:** `tests/kassen-live.test.mjs` (Empfänger, nur Nummern, Protokoll ohne Text, Ablauf, Oberfläche). Rückweg: App/Server 4.48.0.
 ## 4.48.0 – 2026-12-11 – 🐿️ Streifenhörnchen füttern (KC-CLUB-HOERNCHEN) · App + Server · DB-Migration `20261211_kc_club_hoernchen.sql` · erst nur für Hansi (Test) · gebündelt mit „IT eingerichtet“ (KC-CLUB-GRUND-IT)
 
 Wunsch Hansi 11.12.2026: „Bei 30 Besuchen oder als Belohnung bekommt man 3 Walnüsse geschenkt. Dann die Frage, ob man damit ein Streifenhörnchen füttern

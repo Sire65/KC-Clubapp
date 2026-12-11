@@ -513,14 +513,55 @@ console.log("kassen-wechselgeld-weg: ok");
   assert.equal(darf(ich({ admin: true, zugang: "tischgast" })), false, "Tischgast nie");
   const f = fall("kassen_nachricht");
   assert.ok(/if \(!klNachrichtDarf\(ich\)\) throw new Fehler\([^)]*403\)/.test(f), "Rechte zuerst");
-  assert.ok(/befehl = "nachricht:" \+ JSON\.stringify\(\{ id: .+?, text, um \}\)/.test(f) && /command: befehl/.test(f) && !/command: p\.|p\.command|p\.befehl/.test(f), "nur der selbst gebaute Nachricht-Befehl, nie ein Befehl aus der Eingabe");
+  assert.ok(/befehl = "nachricht:" \+ JSON\.stringify\(zielAn \? \{ id, text, um, an: zielAn, von, bis: klNachrichtBis\(an\?\.tage\) \} : \{ id, text, um \}\)/.test(f) && /command: befehl/.test(f) && !/command: p\.|p\.command|p\.befehl/.test(f), "nur der selbst gebaute Nachricht-Befehl, nie ein Befehl aus der Eingabe");
   assert.ok(/pfad: "\/remote-command\/queue"/.test(f) && /\^KASSE-\\d\{1,3\}\$/.test(f), "nur Fernbefehl-Weg, nur echte Kassen");
   assert.ok(/KL_NACHRICHT\.proZehnMin/.test(f) && /429/.test(f), "Menge begrenzt");
   assert.ok(/protokoll\(ich\.person_id, "kassen_nachricht"/.test(f), "protokolliert");
   assert.ok(/nachricht_darf: klNachrichtDarf\(ich\)/.test(fall("kassen_live")), "App erfährt, ob sie senden darf");
-  const N = new Function("esc", "klKasseName", "KL", teil.slice(teil.indexOf("const KL_NACHR_VORLAGEN"), teil.indexOf("async function klNachrichtSenden")) + "; return klNachrichtHtml;")(esc, (k) => k, {});
+  const N = new Function("esc", "klKasseName", "KL", teil.slice(teil.indexOf("const KL_NACHR_VORLAGEN"), teil.indexOf("function klNachrBinden")) + "; return klNachrichtHtml;")(esc, (k) => k, {});
   assert.equal(N({ nachricht_darf: false, kassen: [] }), "", "ohne Recht kein Knopf");
   const h = N({ nachricht_darf: true, kassen: [{ kasse: "KASSE-01", gekoppelt: true }, { kasse: "KASSE-03", gekoppelt: false }] });
   assert.ok(h.includes("Bitte ans Abmelden denken") && h.includes('value="KASSE-01"') && !h.includes('value="KASSE-03"') && h.includes("data-klnsenden"), "Vorlagen, nur gekoppelte Kassen");
 }
 console.log("kassen-nachricht: ok");
+// 4.47.0 KC-KASSE-MITGLIEDER-NACHRICHT: an Mitglieder beim Anmelden an der Kasse – Empfänger wie beim Chat, zur Kasse nur Mitgliedsnummern, Protokoll ohne Text
+{
+  const f = fall("kassen_nachricht");
+  assert.ok(f.indexOf("klNachrichtDarf(ich)") < f.indexOf("klNachrichtEmpfaenger("), "Rechte vor dem Auflösen der Empfänger");
+  assert.ok(/const kasse = an \? "" :/.test(f), "persönlich: immer an alle gekoppelten Kassen");
+  assert.ok(/select\("person_id,mitgliedsnummer"\)/.test(f) && /\^KC-\\d\{3,5\}\$/.test(f) && /zielAn = \{ nr \}/.test(f), "zur Kasse nur geprüfte Mitgliedsnummern");
+  assert.ok(/zielAn = \{ alle: true \}/.test(f) && /an\.alle === true/.test(f), "alle nur bei ausdrücklichem true");
+  assert.ok(/409/.test(f) && /ohneNummer/.test(f), "ohne Mitgliedsnummer: gezählt, keiner erreichbar → 409");
+  assert.ok(/zielAn \? \{ kassen: ziele, persoenlich: true, empfaenger: [^}]*\} : \{ kassen: ziele, text \}/.test(f), "Protokoll: persönlich ohne Text");
+  assert.ok(/von = \([^;]*"Kassenwart" : "Clubleitung"/.test(f), "Absender an der Kasse nur als Rolle, nie Klarname");
+  const emp = server.slice(server.indexOf("async function klNachrichtEmpfaenger("), server.indexOf("function klNachrichtBis("));
+  assert.ok(emp.includes("empfaengerAufloesen(ich,") && emp.includes("zielPersonen(ich,") && emp.includes('from("kc_dp_plan_published")') && emp.includes('.eq("work_date", berlinTag(new Date()))'), "Empfänger: Chat-Regeln, Gruppe nur als Teilnehmer, Dienst heute");
+  assert.ok(!/kc_communication_messages/.test(emp), "nie Nachrichteninhalte (AGENTS Regel 19)");
+  // Ablauf
+  const bisCode = server.slice(server.indexOf("function klNachrichtBis("), server.indexOf("const klNachrichtDarf ="));
+  const TZ = "Europe/Berlin", berlinTag = (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const bis = new Function("TZ", "berlinTag", bisCode.replace(/\(tage: unknown, jetztD = new Date\(\)\): string/, "(tage, jetztD = new Date())") + "; return klNachrichtBis;")(TZ, berlinTag);
+  assert.equal(bis(0, new Date("2026-12-11T15:00:00Z")), "2026-12-11T22:59:00.000Z", "nur heute = 23:59 Uhr deutscher Zeit (Winter)");
+  assert.equal(bis(0, new Date("2026-07-01T10:00:00Z")), "2026-07-01T21:59:00.000Z", "Sommerzeit");
+  assert.equal(bis(3, new Date("2026-12-11T15:00:00Z")), "2026-12-14T15:00:00.000Z");
+  assert.equal(bis(99, new Date("2026-12-11T15:00:00Z")), "2026-12-25T15:00:00.000Z", "höchstens 14 Tage");
+  assert.equal(bis(undefined, new Date("2026-12-11T15:00:00Z")), "2026-12-18T15:00:00.000Z", "Standard 7 Tage");
+  // Ereignis: persönlich ohne Text, für wen
+  const ke = server.slice(server.indexOf("function klEreignis("), server.indexOf("\n}\n", server.indexOf("function klEreignis(")) + 3);
+  const klSorte = () => null;
+  const kE = new Function("txt", "klSorte", ke.replace(/\(e: any\)/, "(e)").replace(/\(v: unknown\)/, "(v)") + "; return klEreignis;")((v, m) => String(v ?? "").slice(0, m), klSorte);
+  const x = kE({ id: 11, art: "nachricht_bestaetigt", kasse: "KASSE-01", payload: { registerId: "KASSE-01", nachrichtId: "n-2", persoenlich: true, fuer: "Einhorn", nr: "KC-0007" } });
+  assert.equal(x.persoenlich, true); assert.equal(x.fuer, "Einhorn"); assert.equal(x.text, null);
+  assert.ok(teil.includes('${e.persoenlich ? (e.fuer ? ` · für ${esc(e.fuer)}`'), "Zeile „· für <Pseudonym>“ maskiert");
+  // Oberfläche
+  const MITGLIEDER = [{ person_id: "p1", display_name: "Anna <b>A</b>" }, { person_id: "p2", display_name: "Bert" }], AEMTER = ["Kassenwart"];
+  const KL = { nachrArt: "mitglieder", nachrAn: { alle: false, personen: ["p2"], aemter: [], vorstand: false, gruppe: "", dienst: "" } };
+  const escEcht = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const H = new Function("esc", "klKasseName", "KL", "MITGLIEDER", "AEMTER", "INFO_DATEN", teil.slice(teil.indexOf("const KL_NACHR_VORLAGEN"), teil.indexOf("function klNachrBinden")) + "; return klNachrichtHtml;")(escEcht, (k) => k, KL, MITGLIEDER, AEMTER, { zentrale: { r: { unterhaltungen: [{ id: "g1", gruppe: { name: "Küche", symbol: "🍳" } }] } } });
+  const h = H({ nachricht_darf: true, kassen: [{ kasse: "KASSE-01", gekoppelt: true }] });
+  assert.ok(h.includes('data-klnart="mitglieder" checked') && h.includes("Alle, die sich anmelden") && h.includes('data-klnamt="Kassenwart"') && h.includes("Heute im Dienst") && h.includes('data-klngruppe="g1"'), "Wahl, Alle, Ämter, Dienst, Gruppen");
+  assert.ok(h.includes('data-klnperson="p2" checked') && h.includes("Anna &lt;b&gt;A&lt;/b&gt;") && !h.includes("<b>A</b>"), "Personen maskiert, Auswahl gemerkt");
+  assert.ok(!h.includes("data-klnkasse"), "an Mitglieder: keine Kassen-Auswahl");
+  assert.ok(/mitgl && klNachrAnLeer\(an\)/.test(teil), "ohne Empfänger wird nicht gesendet");
+}
+console.log("kassen-mitglieder-nachricht: ok");
