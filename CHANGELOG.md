@@ -1,3 +1,20 @@
+## 4.48.0 – 2026-12-11 – 🐿️ Streifenhörnchen füttern (KC-CLUB-HOERNCHEN) · App + Server · DB-Migration `20261211_kc_club_hoernchen.sql` · erst nur für Hansi (Test)
+
+Wunsch Hansi 11.12.2026: „Bei 30 Besuchen oder als Belohnung bekommt man 3 Walnüsse geschenkt. Dann die Frage, ob man damit ein Streifenhörnchen füttern
+möchte … ein ganz süßes Hörnchen … dreht sich nach vorne und sagt: Hast du was zu essen für mich?“ Konzept `docs/KONZEPT_STREIFENHOERNCHEN.md`, Bild nach Hansis Vorlage.
+- **Nüsse:** je 30 „Tage dabei“ (Antwort 1), je besondere Tat (dieselben wie im Garten) und als Geschenk der Clubleitung (Antwort 3) je 3 Walnüsse.
+  Wer schon lange dabei ist, bekommt zum Start einmal 3 – nicht alle verpassten.
+- **Ablauf:** Karte „Für dich gibt es 3 Walnüsse … Möchtest du damit ein Streifenhörnchen füttern?“ → nach 5–20 s (Antwort 4) läuft das Hörnchen durchs Kopfbild,
+  bleibt stehen, dreht sich um: „Hast du was zu essen für mich?“ → antippen öffnet die Bühne (Antwort 2: beides) → die Nüsse fliegen in seine Hand, es knabbert
+  (Knabber-Geräusch im Browser erzeugt, nur mit Ton an – Antwort 5), Herzchen, „Mmmh, danke! Bis bald!“. Bei „Später“ bleiben die Nüsse im Vorrat:
+  neue Kachel **🐿️ Streifenhörnchen** (Meins). Clubleitung: „🎁 Nüsse verschenken“. Geht ein anderes Fenster auf, verschwindet das Hörnchen und kommt danach wieder.
+- **Sparsam:** keine neue Tabelle und keine eigene Start-Abfrage – die Tage zählt „Mein Garten“ (`garten_tag`, einmal am Tag), die Antwort bringt die Nüsse mit.
+  Drei Zähler an `kc_club_garten` (nur additive Spalten, RLS/Rechte/Spiegel unverändert). Neues Teil `teile/hoernchen.js` wird nur bei neuen Nüssen oder beim Öffnen geladen.
+- **Freigabe** `hoernchen` (Standard nur Admin). Ohne eingespielte Migration gibt es einfach kein Hörnchen – sonst ändert sich nichts.
+
+**Tests:** neu `tests/hoernchen.test.mjs` (Nuss-Rechnung, eine Tageszählung, füttern nur mit 3, verschenken nur Clubleitung, Freigabe, sparsam, Entscheidungen 1–5);
+alle Tests und Klick-Rundgang grün; Browser-Lauf abgeschirmt (Karte → Kopfbild → Bühne → Füttern → Vorrat leer → Verschenken). Rückweg: App/Server 4.47.0 (Spalten können bleiben).
+
 ## 4.47.0 – 2026-12-11 – 🧑‍🍳 Dienst anmelden: „Kommen vergessen“ speichert wieder (KC-CLUB-DS-NACHTRAG-SPALTEN) · Server · keine DB-Migration
 
 Fund Hansi 11.12.2026 (Bildschirmfoto 19:52): beim Gehen ohne Anmeldung („Kommen vergessen“ – Kommen und Gehen in einem Zug) kam immer

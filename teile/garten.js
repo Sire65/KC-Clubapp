@@ -146,6 +146,7 @@ function gtSvg(art, stufe, haengt = false, klein = false) {
 // ---------- Daten (sparsam: Zwischenspeicher auf dem Gerät, ein Abruf je Tag) ----------
 function gtMerken(r) {
   GT.g = r.garten; GT.versatz = r.jetzt ? Date.parse(r.jetzt) - Date.now() : 0;
+  if ("hoernchen" in r && typeof hoernchenMerken === "function") hoernchenMerken(r.hoernchen); // KC-CLUB-HOERNCHEN: Nüsse kommen mit garten_tag
   try { localStorage.setItem(GT_CACHE, JSON.stringify({ tag: heuteIso(), g: GT.g, v: GT.versatz })); } catch {}
   if (typeof kachelnZeigen === "function" && aktuelleAnsicht === "start") kachelnZeigen();
 }

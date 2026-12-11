@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.47.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.48.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -35,7 +35,8 @@ const TEILE_LISTE = {
   istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-Pv546KWh5bfdrqHrhnT5ia/8saS6JRw+ynjBTVGzShGVfhjN6/5sDCupxCdhC1Hw" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
-  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-DCvsIhYCyvg67d64FXVSBDGJxNL0DykgTTMh3imL7qAkmT52YbYPR088EpdxiWM0" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
+  hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken"], sri: "sha384-JAymFjakkVpRJvulSUvsP2sJx50iMSheoHVFIGNvj/wU+yM1f/z9/HTLu4oPQTGr" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
+  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-C7yAvgS4qiDsS+F+HNAhpXwsEdviHhKy9godsSIbDUNKddZNW9U2dQjt0YhCoT1X" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-1llIoIh6Y7QtAD+hEfYPBG0LvHr/jWdcDllecXqaMCbEXYj0aiLRlQrWVTWqwb2T" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
@@ -2921,6 +2922,7 @@ const HILFE = [
   { id: "pinnwand_alt", thema: "club", sym: "📌", t: "Wenn ein Zettel schon länger hängt", x: "Die App fragt nach einiger Zeit freundlich nach, ob dein Zettel noch hängen soll. Ein Tipp auf <b>„Hängen lassen“</b> genügt – oder du nimmst ihn ab, und die Wand bleibt übersichtlich.", zeig: () => zeige("pinnwand"), seit: "2.23.1" },
   { id: "pinnwand_nadeln", thema: "club", sym: "📍", t: "Wo sind die Zettel, die ich schon gelesen habe?", x: "Damit die Pinnwand nicht zu voll wird, hängt ein Zettel nur noch <b>bis zum Tag nach dem ersten Ansehen</b> groß an der Wand. Danach findest du ihn unten über <b>„🗂️ Ältere Zettel ansehen“</b>. Deine eigenen Zettel – und für die Clubleitung alle gelesenen – stecken als <b>farbige Nadel oben im Rahmen</b>: antippen macht den Zettel wieder groß, <b>„📌 wieder als Nadel“</b> steckt ihn zurück. <b>Wichtige</b> Zettel bleiben groß, bis du „✓ Erledigt“ tippst. Gelöscht wird nichts.", seit: "2.813.0" }, // 2.813.0 KC-CLUB-PINNWAND-NADELN
   { id: "mein_garten", thema: "privat", sym: "🌱", nur: () => frei("garten"), t: "Mein Garten: Samen säen und Pflanze großziehen", x: "Kachel <b>„🌱 Mein Garten“</b> (Meins): Für Tage in der App (7, 25, 50, 100, 200, 365) und für besondere Taten – z. B. dein erstes eigenes Rezept oder ein Beitrag für die Club-Küche – gibt es ein <b>🎁 Samentütchen</b>. Öffnen, eine von 20 Pflanzen aussuchen (Blumen wie Mohn, Kornblume oder Dahlie, Kräuter, Sträucher und Bäume), aussäen. Die Pflanze wächst über echte Tage. <b>💧 Gießen</b> etwa alle 3 Tage, <b>🧪 Düngen</b> etwa alle 3 Wochen – oder <b>🤖 Gärtner kümmert sich</b> einschalten. Sie geht nie ein, ohne Wasser wächst sie nur langsamer. Im <b>🏡 Club-Garten</b> siehst du die Pflanzen der anderen, wenn sie sie freigegeben haben (mehr dazu: „Club-Garten: Beete, wer hat was, was ist reif“). <b>Ernte:</b> Ist ein Kraut (Basilikum, Rosmarin, Schnittlauch, Petersilie, Dill, Gartenkresse …) erntereif, blüht der 💜 Lavendel oder trägt die 🍒 Johannisbeere Beeren, meldet sich die App einmal mit <b>„📖 Rezept ansehen“</b> oder „Später“ – das passende Rezept steht danach immer an der Pflanze (z. B. Lavendel-Zitronen-Limonade, Johannisbeer-Quarkspeise). Ab <b>3 verschiedenen erntereifen Kräutern</b> gibt es dazu die <b>„Grüne Kräutersoße aus deinem Garten“</b>. Hast du ein Samentütchen noch nicht geöffnet, erinnert dich die App nach 3 Tagen einmal freundlich daran, danach höchstens alle 7 Tage. Mitmachen können Mitglieder und Aushilfen.", seit: "3.68.0" }, // 3.68.0 KC-CLUB-HILFE-3680: Garten 3.54.0/3.56.0/3.60.0
+  { id: "hoernchen", thema: "privat", sym: "🐿️", nur: () => frei("hoernchen"), t: "Streifenhörnchen füttern", x: "Für je <b>30 Tage in der Club-App</b> (auch mit Pausen), für besondere Taten und als Dankeschön der Clubleitung gibt es <b>3 Walnüsse</b>. Beim Öffnen fragt die App: „Möchtest du damit ein Streifenhörnchen füttern?“ Bei <b>Ja</b> läuft kurz darauf ein Streifenhörnchen durchs Bild oben, bleibt stehen und fragt: „Hast du was zu essen für mich?“ – antippen, dann bekommt es die Nüsse und knabbert sie (mit Ton nur, wenn der Ton an ist). Bei <b>Später</b> bleiben die Nüsse im Vorrat: Kachel <b>„🐿️ Streifenhörnchen“</b> unter Meins. Die Clubleitung kann dort Nüsse verschenken." },
   { id: "kachel_drehzeichen", thema: "start", sym: "🔄", t: "Kacheln umdrehen: das kleine 🔄", x: "Kacheln mit einem kleinen <b>🔄</b> oben rechts haben eine <b>Rückseite mit Schnellaktionen</b> – z. B. Termine (＋ Neu), Nachrichten (Neue Nachricht), Dienstpläne (Mein Dienst, Dienstwünsche), Hilfe (Frag Twinkey, Erklär-Videos), Büro (Eingang). <b>🔄 antippen</b> dreht die Kachel um, hinten dreht dasselbe Zeichen sie zurück (nach 8 Sekunden auch von selbst). Doppelt auf die Kachel tippen geht weiterhin. Abschalten: ⚙️ Einstellungen → Darstellung → „🔄 Kacheln umdrehen“." }, // 2.849.0 KC-CLUB-KACHEL-DREHZEICHEN
   { id: "ist_zeiten", thema: "termine", sym: "🗓️", t: "Ist-Zeiten nach dem Dienst bestätigen", nur: () => frei("ist_rueckfrage"), x: "Nach jedem Dienst fragt die App: <b>„Wie lief dein Dienst?“</b> – 15 Minuten nach Dienstende kommt eine Nachricht, auf der Startseite steht eine Karte. <b>✅ Ja, stimmt</b> übernimmt die geplante Zeit. <b>✏️ Andere Zeiten</b>: Beginn, Ende und Pause wählen, Grund freiwillig (z. B. länger geblieben). <b>❌ War nicht da</b>: mit Grund, wenn du magst. Hat die Kasse (QR-Ausweis) oder „Dienst anmelden“ deine Zeiten schon erfasst, musst du nichts tun – stimmt dort etwas nicht, tippst du <b>🧾 Korrektur melden</b>. Knöpfe, die gerade nicht passen, sind grau – antippen sagt dir, warum. Eintragen geht 7 Tage lang oder bis der Planer den Tag abschließt; größere Änderungen schaut der Planer kurz an. Auch unter <b>🗓️ Mein Dienst</b>." },
   { id: "meine_nutzung", thema: "privat", sym: "📊", t: "Meine Nutzung – wie viel bin ich in der App?", x: "Unter <b>Meins → „📊 Meine Nutzung“</b> siehst du deine eigenen Zahlen: wie lange die App offen war (<b>Bildschirmzeit</b>) und wie lange sie im <b>Hintergrund</b> lief, wie viele <b>Nachrichten</b> du geschrieben hast, deine <b>Antworten auf Termine</b>, Abstimmungen, Anrufe, die meistgenutzten Bereiche und wann du am meisten in der App bist. Oben wählst du den <b>Zeitraum</b> (heute, 7 oder 30 Tage, dieses Jahr oder eigene Tage) und was du sehen möchtest. Für die Statistik werden dafür bestimmte Sachen aufgezeichnet – nur Zeiten und Anzahlen, nie, was du schreibst." },
@@ -10604,6 +10606,7 @@ const KACHELN = {
     { id: "unterstuetzung", sym: "🙋", t: "Unterstützung anfragen", u: "Hilfe bei der Club-App", aktion: "uaStart()", nur: () => !ICH?.admin }, // 2.492.0 KC-CLUB-UNTERSTUETZUNG-ANFRAGE
     { id: "schulungen", sym: "🎓", t: "Meine Schulung", u: "Termin aussuchen · Zusammenfassungen", aktion: "smStart()", zahl: () => smOffen().length }, // 2.23.62 KC-CLUB-SCHULUNG-MITGLIED
     { id: "garten", sym: "🌱", t: "Mein Garten", u: () => (nurTest("garten") ? "🔒 nur für dich (Test) · " : "") + gartenKurz(), zahl: () => gartenSpeicher()?.g?.offen || 0, aktion: "gartenStart()", nur: () => frei("garten") }, // KC-CLUB-SAMEN (#84)
+    { id: "hoernchen", sym: "🐿️", t: "Streifenhörnchen", u: () => (nurTest("hoernchen") ? "🔒 nur für dich (Test) · " : "") + hoernchenKurz(), zahl: () => (hoernchenSpeicher()?.h?.nuesse >= 3 ? 1 : 0), aktion: "hoernchenBuehne()", nur: () => frei("hoernchen") }, // KC-CLUB-HOERNCHEN (11.12.2026)
     { id: "fitness", sym: "🏋️", t: "Fit bleiben", u: () => (nurTest("fitness") ? "🔒 nur für dich (Test) · " : "") + "Übungen mit Twinkey", aktion: "fiStart()", nur: () => frei("fitness") }, // KC-CLUB-FITNESS (2.55.0)
     // 2.143.0 KC-CLUB-STUDIO (Wunsch Hansi): Kachel nur unter „Meins“ und nur, solange ein Mitglied freigeschaltet ist – der Admin nutzt die Studio-Karte im Kopf
     { id: "studio", sym: "🎬", t: "Studio", u: () => studioStufe() === "alles" ? "Foto · Mitschauen · Live zeigen" : "Live zeigen", aktion: "stOeffnen()", nur: () => !ICH?.admin && !!studioStufe() },
@@ -10657,6 +10660,7 @@ const ZUGANG_AKTIONEN = {
     "push_pruefen", "geraete_liste", "geraet_entfernen", "andere_geraete_abmelden", "push_abmelden", "push_test", "rw_test", "neues_geraet_antwort"],
   aushilfe: ["mein_dienst", "dp_plaene", "dienstwunsch_laden", "dienstwunsch_speichern", "dienst_gruss", "dienste", "dienst_freigabe", "meine_eingaben",
     "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", // 3.56.0 KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
+    "hoernchen_fuettern", // KC-CLUB-HOERNCHEN (11.12.2026): Aushilfen füttern mit (verschenken nur die Clubleitung)
     "eingaben_bestaetigen", "wunschbogen_mailen", "eingaben_ablegen", "fotos_neueste", "fotos_liste", "foto_oeffnen",
     "schulung_meine", "schulung_antwort", "gericht_zutat_setzen", "gericht_antwort", "tipp_stand", "tipp_mitmachen", "tipp_abgeben", "advent_gadget_stand", "advent_gadget_mitmachen", // KC-CLUB-ADVENT-GADGETS
     "advent_preis_melden", "advent_preise_meine", // KC-CLUB-ADVENT-AUSHILFEN (Hansi 22.11.2026)
@@ -10664,7 +10668,7 @@ const ZUGANG_AKTIONEN = {
     "sondereinsatz_zusage", "stunden_melden", "mein_ausweis", "dienst_stand", "dienst_buchen", "dienst_korrigieren", "dienst_tausch_liste", "dienst_tausch_anbieten", "dienst_tausch_aktion", "dp_einzelplan", "ist_offen", "ist_antworten", "ist_feedback"], // 2.590.0 KC-CLUB-DIENST-STEMPEL; 2.606.0 KC-CLUB-DIENST-TAUSCH
 };
 const ZUGANG_KACHELN = { basis: ["termine", "kommunikation", "sos", "spiele", "status", "einstellungen", "hilfezentrum", "twinkey", "erklaer", "update", "sicherheit", "feedback", "test"],
-  aushilfe: ["mein_dienst", "meindienst", "dienstwunsch", "fotos", "schulungen", "garten", "ausweis", "gericht"] }; // gericht: KC-CLUB-GEMEINSCHAFTSGERICHT (Hansi: „alle bekommen die Frage“)
+  aushilfe: ["mein_dienst", "meindienst", "dienstwunsch", "fotos", "schulungen", "garten", "hoernchen", "ausweis", "gericht"] }; // gericht: KC-CLUB-GEMEINSCHAFTSGERICHT (Hansi: „alle bekommen die Frage“)
 const zugang = () => (ICH?.zugang === "gast" || ICH?.zugang === "aushilfe" ? ICH.zugang : "mitglied");
 // 3.49.0 KC-CLUB-ZUGANG-EINZELN (Wunsch Hansi 27.11.2026 „für Aushilfen einige bestimmte Funktionen freischalten bzw. sperren“): je Person
 // zusätzlich erlauben (plus) oder aus dem Paket wegnehmen (minus) – eingestellt in 🎖️ Ämter und Rechte, gilt nur für Aushilfe/Gast.
@@ -13086,10 +13090,27 @@ function gartenKurz() {
 }
 function gartenTagPruefen() {
   if (!meldungAn("a_einladungen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
+  if (ICH && (zugang() === "mitglied" || zugang() === "aushilfe") && zugangKachel("hoernchen") && frei("hoernchen")) setTimeout(hoernchenPruefen, frei("garten") ? 20000 : 1000); // KC-CLUB-HOERNCHEN: nach dem Garten
   if (!ICH || (zugang() !== "mitglied" && zugang() !== "aushilfe") || !zugangKachel("garten") || !frei("garten")) return; // 3.56.0: auch Aushilfen
   // KC-CLUB-GARTEN-ERNTE: heute schon gezählt → ohne Abfrage nur prüfen, ob ein Kraut reif geworden ist (nur wenn Pflanzen da sind)
   if (gartenSpeicher()?.tag === heuteIso()) { if (gartenSpeicher()?.g?.pflanzen?.length) gartenReif().catch(() => {}); return; }
   gartenTag().catch(() => {}); // still – im schlechtesten Fall morgen wieder
+}
+// KC-CLUB-HOERNCHEN (Konzept docs/KONZEPT_STREIFENHOERNCHEN.md, Hansi 11.12.2026): Nüsse kommen mit garten_tag (eine Zählung der Tage für Garten und Hörnchen).
+// Zwischenspeicher je Gerät { tag, h, gemeldet }: Kachel-Text ohne Abruf; teile/hoernchen.js wird nur geladen, wenn heute noch nicht geholt oder neue Nüsse da sind.
+const hoernchenSpeicher = () => { try { return JSON.parse(localStorage.getItem("kc_club_hoernchen") || "null"); } catch { return null; } };
+function hoernchenMerken(h) {
+  try { localStorage.setItem("kc_club_hoernchen", JSON.stringify({ ...(hoernchenSpeicher() || {}), tag: heuteIso(), h: h || null })); } catch {}
+  if (aktuelleAnsicht === "start" && typeof kachelnZeigen === "function") kachelnZeigen();
+}
+function hoernchenKurz() {
+  const h = hoernchenSpeicher()?.h; if (!h) return "3 Walnüsse für je 30 Tage dabei";
+  return h.nuesse >= 3 ? `🌰 ${h.nuesse} Walnüsse im Vorrat – füttern?` : `Noch ${h.naechste - h.tage} Tage bis zu 3 Walnüssen`;
+}
+function hoernchenPruefen() {
+  const c = hoernchenSpeicher();
+  if (c?.tag === heuteIso() && !(c.h?.nuesse >= 3 && c.h.nuesse > (Number(c.gemeldet) || 0))) return; // heute schon geholt, nichts Neues → keine Abfrage, kein Laden
+  hoernchenTag().catch(() => {});
 }
 function kachelnZeigen() {
   if (ZIEHEN) return; // nicht neu zeichnen, während eine Kachel am Finger hängt
@@ -39852,6 +39873,7 @@ const FENSTER_NAMEN = {
   onlineBlatt: "🟢 Gerade online", personenBlatt: "👉 Wer?", prBlatt: "🧪 Probephase", pwTeilBlatt: "📌 Zettel abnehmen", rcAngebotBlatt: "🧳 Reise-Checkliste angeboten",
   rcBlatt: "🧳 Meine Reise-Checkliste", rgAuswBlatt: "📊 Auswertung der Erklär-Videos", rgListeBlatt: "🎬 Erklär-Videos (Liste)", rgsBlatt: "🗣️ Stimme für Videos wählen", rolleBlatt: "🎖️ Rolle/Amt",
   anbBlatt: "📰 Anbieter – Neues & Wartungen", // 2.842.0 KC-CLUB-ANBIETER-NEUES
+  hoeBlatt: "🐿️ Streifenhörnchen", hoeSchenkBlatt: "🎁 Walnüsse verschenken", // KC-CLUB-HOERNCHEN
   gtBlatt: "🌱 Mein Garten", gtTuete: "🎁 Samentütchen", gtClub: "🏡 Club-Garten", gtRezept: "📖 Kräuter-Rezept", // KC-CLUB-SAMEN (#84) · KC-CLUB-GARTEN-ERNTE
   bueKatalogBlatt: "🛒 Büro-Katalog", // 2.840.0 KC-CLUB-BUERO-EINRICHTEN
   rundeBlatt: "🔗 Feste Gruppe bilden", rzBlatt: "📖 Club-Rezeptbuch", sbBlatt: "🤔 Das kenne ich noch nicht", sbListeBlatt: "📋 Das kannst du sagen", sbPersonBlatt: "🎙️ Sprache: mit wem?",

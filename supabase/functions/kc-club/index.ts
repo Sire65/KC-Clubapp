@@ -5096,6 +5096,7 @@ const ZUGANG_AKTIONEN: Record<"basis" | "aushilfe", readonly string[]> = {
     "push_pruefen", "geraete_liste", "geraet_entfernen", "andere_geraete_abmelden", "push_abmelden", "push_test", "rw_test", "neues_geraet_antwort"],
   aushilfe: ["mein_dienst", "dp_plaene", "dienstwunsch_laden", "dienstwunsch_speichern", "dienst_gruss", "dienste", "dienst_freigabe", "meine_eingaben",
     "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", // 3.56.0 KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
+    "hoernchen_fuettern", // KC-CLUB-HOERNCHEN (11.12.2026): Aushilfen füttern mit (verschenken nur die Clubleitung)
     "eingaben_bestaetigen", "wunschbogen_mailen", "eingaben_ablegen", "fotos_neueste", "fotos_liste", "foto_oeffnen",
     "schulung_meine", "schulung_antwort", "gericht_zutat_setzen", "gericht_antwort", "tipp_stand", "tipp_mitmachen", "tipp_abgeben", "advent_gadget_stand", "advent_gadget_mitmachen", // KC-CLUB-ADVENT-GADGETS
     "advent_preis_melden", "advent_preise_meine", // KC-CLUB-ADVENT-AUSHILFEN (Hansi 22.11.2026)
@@ -6638,6 +6639,7 @@ const FUNKTIONEN: Record<string, { t: string; u: string; standard: "alle" | "adm
   runder_tisch: { t: "🪑 Runder Tisch", u: "Zu einem Thema einladen, Platz nehmen, gemeinsam schreiben und zeigen (höchstens 18)", standard: "admin" }, // 2.762.0 KC-CLUB-RUNDER-TISCH (erst Hansi testet)
   adventskalender: { t: "🎄 Adventskalender", u: "24 Türchen ab 1.12. – Süßigkeiten, Basteln, Gedichte, Geschichten, Verlosungen. Solange „nur Admin“: nur Hansi sieht ihn (zum Prüfen)", standard: "admin" }, // KC-CLUB-ADVENT-FREIGABE (Hansi 29.11.: „erst mal nur für mich öffnen … wenn OK, freischalten“)
   garten: { t: "🌱 Mein Garten", u: "Samentütchen für Tage dabei, eigene Pflanze gießen und wachsen sehen, Club-Garten", standard: "admin" }, // KC-CLUB-SAMEN (#84) – erst Hansi testet
+  hoernchen: { t: "🐿️ Streifenhörnchen", u: "Für je 30 Tage dabei 3 Walnüsse – damit ein Streifenhörnchen füttern", standard: "admin" }, // KC-CLUB-HOERNCHEN (11.12.2026) – erst Hansi testet
 };
 const FREIGABE = { bis: 0, werte: new Map<string, string>() };
 async function freigaben(): Promise<Record<string, "alle" | "admin">> {
@@ -6674,7 +6676,7 @@ function gartenAus(g: any) {
   return { tage: g.tage, offen: Math.max(0, verdient - g.geoeffnet), naechste: GARTEN_SCHWELLEN.find((s) => s > g.tage) ?? (Math.floor(g.tage / 365) + 1) * 365,
     taten: g.taten || [], pflanzen: g.pflanzen || [], automatik: !!g.automatik, club: !!g.club, clubGefragt: !!g.club_gefragt };
 }
-async function gartenLesen(pid: string, anlegen: boolean) {
+async function gartenLesen(pid: string, anlegen: boolean, mitNuss = false) {
   const { data, error } = await db.from("kc_club_garten").select("*").eq("person_id", pid).maybeSingle();
   if (error) throw new Fehler("Der Garten ist gerade nicht erreichbar.", 503);
   if (data || !anlegen) return data;
@@ -6682,6 +6684,7 @@ async function gartenLesen(pid: string, anlegen: boolean) {
   const { data: starts } = await db.from("kc_club_protokoll").select("zeit").eq("person_id", pid).eq("aktion", "app_start").order("zeit", { ascending: false }).limit(3000);
   const tage = new Set((starts ?? []).map((s: any) => berlinTag(new Date(s.zeit)))).size;
   const zeile = { person_id: pid, tage, letzter_tag: berlinTag(new Date()), geoeffnet: Math.max(0, gartenSchwellenBis(tage) - GARTEN_NACHTRAG_MAX), taten: [], pflanzen: [] };
+  if (mitNuss) (zeile as any).nuss_basis = Math.max(0, Math.floor(tage / HOERNCHEN_TAGE) - 1); // KC-CLUB-HOERNCHEN: neu angelegt → einmal 3 Nüsse, nicht alle verpassten (Spalte ab Migration 20261211)
   const { data: neu, error: e2 } = await db.from("kc_club_garten").upsert(zeile, { onConflict: "person_id", ignoreDuplicates: true }).select("*").maybeSingle();
   if (e2) throw new Fehler("Der Garten konnte nicht angelegt werden.", 503);
   return neu ?? (await db.from("kc_club_garten").select("*").eq("person_id", pid).single()).data;
@@ -6698,6 +6701,18 @@ async function gartenTat(pid: string, tat: string) {
     const { data: g } = await db.from("kc_club_garten").select("taten").eq("person_id", pid).maybeSingle();
     if (g && !(g.taten || []).includes(tat)) await db.from("kc_club_garten").update({ taten: [...(g.taten || []), tat], geaendert_am: jetzt() }).eq("person_id", pid);
   } catch { /* nie die Rezept-/Magazin-Aktion stören */ }
+}
+// ---------- KC-CLUB-HOERNCHEN „🐿️ Streifenhörnchen“ (Konzept docs/KONZEPT_STREIFENHOERNCHEN.md, Entscheidungen Hansi 11.12.2026) ----------
+// Für je 30 Tage dabei, für jede besondere Tat (GARTEN_TATEN) und für jedes Geschenk der Clubleitung gibt es 3 Walnüsse; gefüttert wird immer zu dritt.
+// Kein eigener Speicher, keine eigene Start-Abfrage: die Tage zählt „Mein Garten“ (garten_tag), hier nur drei Zähler an derselben Zeile.
+// Fehlen die Spalten noch (Migration 20261211 nicht eingespielt), gibt es einfach kein Hörnchen (null) – nichts anderes ändert sich.
+const HOERNCHEN_TAGE = 30, HOERNCHEN_NUESSE = 3;
+const hoernchenDarf = async (ich: Ich) => (ich.zugang === "mitglied" || ich.zugang === "aushilfe") && (ich.admin || (await freigaben()).hoernchen === "alle");
+function hoernchenAus(g: any) {
+  if (!g || !("nuss_gefuettert" in g)) return null;
+  const runden = Math.floor((Number(g.tage) || 0) / HOERNCHEN_TAGE) + (g.taten || []).length + (Number(g.nuss_geschenkt) || 0) - (Number(g.nuss_basis) || 0);
+  return { nuesse: Math.max(0, runden * HOERNCHEN_NUESSE - (Number(g.nuss_gefuettert) || 0)), gefuettert: Number(g.nuss_gefuettert) || 0, tage: Number(g.tage) || 0,
+    naechste: (Math.floor((Number(g.tage) || 0) / HOERNCHEN_TAGE) + 1) * HOERNCHEN_TAGE, geschenkt: Number(g.nuss_geschenkt) || 0 };
 }
 // ---------- 2.590.0 KC-CLUB-DIENST-STEMPEL (Konzept „Dienst-Anmeldung in der Club-App“, Stufe 1) ----------
 // Lage für die App: geplante Dienste heute (und gestern, über Mitternacht), Stand (angemeldet seit …), Buchungen der letzten 36 Std.
@@ -15335,8 +15350,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       }
       // KC-CLUB-SAMEN (#84): „Mein Garten“ – je Aufruf höchstens eine Lese- und eine Schreib-Abfrage (eine Zeile je Person)
       case "garten_tag": case "garten_saeen": case "garten_pflege": case "garten_auto": case "garten_club": {
-        if (!(await gartenDarf(ich))) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
-        let g = await gartenLesen(ich.person_id, true);
+        const hz = await hoernchenDarf(ich); // KC-CLUB-HOERNCHEN: garten_tag zählt die Tage auch fürs Streifenhörnchen (eine Zählung für beide)
+        if (!(await gartenDarf(ich)) && !(a === "garten_tag" && hz)) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
+        let g = await gartenLesen(ich.person_id, true, hz);
         const heute = berlinTag(new Date()), jetztIso = jetzt(), jMs = Date.parse(jetztIso);
         if (a === "garten_tag") {
           if (!g.letzter_tag || g.letzter_tag < heute) g = await gartenSchreiben(ich.person_id, { tage: g.tage + 1, letzter_tag: heute });
@@ -15363,7 +15379,29 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         } else { // garten_club: Pflanzen im Club-Garten zeigen ja/nein (auch „gefragt“ merken)
           g = await gartenSchreiben(ich.person_id, { club: p.an === true, club_gefragt: true });
         }
-        return json({ ok: true, garten: gartenAus(g), jetzt: jetztIso });
+        return json({ ok: true, garten: gartenAus(g), jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
+      }
+      // KC-CLUB-HOERNCHEN: füttern (immer 3 Nüsse) · Clubleitung verschenkt 3 Nüsse an ein Mitglied – je eine Lese- und eine Schreib-Abfrage
+      case "hoernchen_fuettern": case "hoernchen_schenken": {
+        if (!(await hoernchenDarf(ich))) throw new Fehler("Das Streifenhörnchen ist noch nicht freigegeben.", 403);
+        if (a === "hoernchen_fuettern") {
+          const g = await gartenLesen(ich.person_id, true, true), h = hoernchenAus(g);
+          if (!h) throw new Fehler("Das Streifenhörnchen ist gleich da – bitte später noch einmal.", 503);
+          if (h.nuesse < HOERNCHEN_NUESSE) throw new Fehler("Du hast gerade keine 3 Walnüsse im Vorrat.", 409);
+          const neu = await gartenSchreiben(ich.person_id, { nuss_gefuettert: h.gefuettert + HOERNCHEN_NUESSE });
+          await protokoll(ich.person_id, "hoernchen_gefuettert", { nuesse: HOERNCHEN_NUESSE });
+          return json({ ok: true, hoernchen: hoernchenAus(neu) });
+        }
+        if (!ich.vorstand) throw new Fehler("Nüsse verschenken kann nur die Clubleitung.", 403);
+        const pid = String(p.person_id || "");
+        if (!pid || pid === ich.person_id) throw new Fehler("Bitte ein anderes Mitglied auswählen.");
+        const { data: wer } = await db.from("kc_core_people").select("person_id").eq("person_id", pid).eq("org_id", ORG).eq("active", true).maybeSingle();
+        if (!wer) throw new Fehler("Mitglied nicht gefunden.", 404);
+        const g = await gartenLesen(pid, true, true);
+        if (!g || !("nuss_geschenkt" in g)) throw new Fehler("Das Streifenhörnchen ist gleich da – bitte später noch einmal.", 503);
+        await gartenSchreiben(pid, { nuss_geschenkt: (Number(g.nuss_geschenkt) || 0) + 1 });
+        await protokoll(ich.person_id, "hoernchen_geschenkt", { an: pid, nuesse: HOERNCHEN_NUESSE });
+        return json({ ok: true });
       }
       case "garten_clubgarten": { // nur beim Öffnen des Club-Gartens: freigegebene Pflanzen mit Vornamen
         if (!(await gartenDarf(ich))) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
