@@ -104,6 +104,7 @@ jobs:
       - run: node tests/update-hinweis.test.mjs
       - run: node tests/sicherung-packen.test.mjs
       - run: node tests/backup-pruefung-spaeter.test.mjs  # 22.11.2026 KC-BACKUP-PRUEFUNG-SPAETER: Restore-Test nur noch 06:30 UTC
+      - run: node tests/backup-kopf-nachpruefung.test.mjs  # 11.12.2026 KC-BACKUP-KOPF-NACHPRUEFUNG: Neon-Sperre erlaubt error → ok nur mit bestandener Prüfung
       - run: node tests/online-frage.test.mjs
       - run: node tests/aenderung-erbitten.test.mjs
       - run: node tests/spiegel-schonend.test.mjs
