@@ -6,7 +6,7 @@
 
 export const DS = { vorMin: 120, nachMin: 120, gehenMaxStd: 12, grundMin: 15, korrekturStd: 24, radiusM: 300, karteVorMin: 60, planNaheMin: 30, /* 3.29.0: Karte ab 60 Min. vorher (Aufbau: viele kommen früher) */
   zukunftMin: 5, erinnerVorMin: 15, vergessenMin: 60, schrittMin: 5 };
-export const DS_GRUENDE = ["Länger geblieben", "Früher entlassen", "Später gekommen", "Früher gekommen", "Krank geworden", "Eigener Wunsch", "Abbau", "Notfall", "Spontan mitgeholfen"]; // wie die Kasse + Kommen
+export const DS_GRUENDE = ["Länger geblieben", "Früher entlassen", "Später gekommen", "Früher gekommen", "Krank geworden", "Eigener Wunsch", "Abbau", "Notfall", "Spontan mitgeholfen", "IT eingerichtet"]; // wie die Kasse + Kommen; 4.48.0 KC-CLUB-GRUND-IT (Wunsch Hansi 11.12.2026)
 const MIN = 60000;
 
 // letzte gültige Buchung → angemeldet? (Buchungen beliebiger Reihenfolge; stornierte zählen nicht)

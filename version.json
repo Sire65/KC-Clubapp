@@ -15,6 +15,13 @@
       ]
     },
     {
+      "version": "4.48.0",
+      "datum": "2026-12-11",
+      "neu": [
+        "Kleine Systemanpassung"
+      ]
+    },
+    {
       "version": "4.47.0",
       "datum": "2026-12-11",
       "neu": [
@@ -275,13 +282,6 @@
     },
     {
       "version": "4.10.0",
-      "datum": "2026-12-04",
-      "neu": [
-        "Kleine Systemanpassung"
-      ]
-    },
-    {
-      "version": "4.9.0",
       "datum": "2026-12-04",
       "neu": [
         "Kleine Systemanpassung"
