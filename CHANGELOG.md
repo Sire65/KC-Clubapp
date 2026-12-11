@@ -1,3 +1,12 @@
+## 4.48.0 – 2026-12-11 – 🧑‍🍳 Neuer Grund „IT eingerichtet“ für Zeitbuchungen (KC-CLUB-GRUND-IT) · Server · keine DB-Migration
+
+Wunsch Hansi 11.12.2026: „Bau als Grund noch IT eingerichtet ein bei Gründen für Zeitbuchungen. Weil ich das oft zusätzlich mache.“
+- **Dienst anmelden/abmelden** (Gründe beim Kommen/Gehen und beim Nachtragen) und **Ist-Zeit bestätigen** („Andere Zeiten“) bieten jetzt
+  „IT eingerichtet“ als Grund zum Antippen. Die Listen kommen vom Server, die App zeigt sie ohne eigene Änderung an.
+- Nur ein weiterer Text in der Auswahl; Datenbank (Grund höchstens 120 Zeichen) und DP2 brauchen keine Änderung.
+
+**Tests:** `tests/dienst-stempel.test.mjs` (Grund vorhanden, passt in die Datenbank). Rückweg: Server 4.47.0.
+
 ## 4.47.0 – 2026-12-11 – 🧑‍🍳 Dienst anmelden: „Kommen vergessen“ speichert wieder (KC-CLUB-DS-NACHTRAG-SPALTEN) · Server · keine DB-Migration
 
 Fund Hansi 11.12.2026 (Bildschirmfoto 19:52): beim Gehen ohne Anmeldung („Kommen vergessen“ – Kommen und Gehen in einem Zug) kam immer
