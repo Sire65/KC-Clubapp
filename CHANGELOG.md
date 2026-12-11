@@ -1,4 +1,4 @@
-## 4.48.0 – 2026-12-11 – 🐿️ Streifenhörnchen füttern (KC-CLUB-HOERNCHEN) · App + Server · DB-Migration `20261211_kc_club_hoernchen.sql` · erst nur für Hansi (Test)
+## 4.48.0 – 2026-12-11 – 🐿️ Streifenhörnchen füttern (KC-CLUB-HOERNCHEN) · App + Server · DB-Migration `20261211_kc_club_hoernchen.sql` · erst nur für Hansi (Test) · gebündelt mit „IT eingerichtet“ (KC-CLUB-GRUND-IT)
 
 Wunsch Hansi 11.12.2026: „Bei 30 Besuchen oder als Belohnung bekommt man 3 Walnüsse geschenkt. Dann die Frage, ob man damit ein Streifenhörnchen füttern
 möchte … ein ganz süßes Hörnchen … dreht sich nach vorne und sagt: Hast du was zu essen für mich?“ Konzept `docs/KONZEPT_STREIFENHOERNCHEN.md`, Bild nach Hansis Vorlage.
@@ -16,6 +16,15 @@ möchte … ein ganz süßes Hörnchen … dreht sich nach vorne und sagt: Hast 
 
 **Tests:** neu `tests/hoernchen.test.mjs` (Nuss-Rechnung, eine Tageszählung, füttern nur mit 3, verschenken nur Clubleitung, Freigabe, sparsam, Entscheidungen 1–5);
 alle Tests und Klick-Rundgang grün; Browser-Lauf abgeschirmt (Karte → Kopfbild → Bühne → Füttern → Vorrat leer → Verschenken). Rückweg: App/Server 4.47.0 (Spalten können bleiben).
+
+### Außerdem in 4.48.0 (gebündelt): 🧑‍🍳 Neuer Grund „IT eingerichtet“ für Zeitbuchungen (KC-CLUB-GRUND-IT) · Server · keine DB-Migration
+
+Wunsch Hansi 11.12.2026: „Bau als Grund noch IT eingerichtet ein bei Gründen für Zeitbuchungen. Weil ich das oft zusätzlich mache.“
+- **Dienst anmelden/abmelden** (Gründe beim Kommen/Gehen und beim Nachtragen) und **Ist-Zeit bestätigen** („Andere Zeiten“) bieten jetzt
+  „IT eingerichtet“ als Grund zum Antippen. Die Listen kommen vom Server, die App zeigt sie ohne eigene Änderung an.
+- Nur ein weiterer Text in der Auswahl; Datenbank (Grund höchstens 120 Zeichen) und DP2 brauchen keine Änderung.
+
+**Tests:** `tests/dienst-stempel.test.mjs` (Grund vorhanden, passt in die Datenbank). Rückweg: Server 4.47.0.
 
 ## 4.47.0 – 2026-12-11 – 🧑‍🍳 Dienst anmelden: „Kommen vergessen“ speichert wieder (KC-CLUB-DS-NACHTRAG-SPALTEN) · Server · keine DB-Migration
 

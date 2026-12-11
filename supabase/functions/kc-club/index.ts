@@ -7299,7 +7299,7 @@ async function dienstStempelErinnern() {
 // Push-Nachricht, sondern der letzte Verkauf an der Kasse: ab IR.feierabendAbStd ist seit IR.feierabendMin kein Verkauf mehr → einmal fragen.
 // Ein Gehen, das an der Kasse schon gebucht, aber noch nicht übertragen ist (dtfKasseOffen), zählt nicht als fehlend.
 const IR = { nachMin: 15, erinnerStd: 3, fristTage: 7, abweichMin: 15, vorEndeMin: 30, maxStd: 16, fensterStd: 3, vonStd: 9, bisStd: 20, schrittMin: 5, spannStd: 6, bescheidMin: 15, eingebuchtMin: 60, feierabendMin: 45, feierabendAbStd: 19 };
-const IR_GRUENDE = ["Länger geblieben", "Früher Schluss", "Später gekommen", "Früher gekommen", "Krank geworden", "Pause länger", "Abbau", "Sonstiges"];
+const IR_GRUENDE = ["Länger geblieben", "Früher Schluss", "Später gekommen", "Früher gekommen", "Krank geworden", "Pause länger", "Abbau", "IT eingerichtet", "Sonstiges"]; // 4.48.0 KC-CLUB-GRUND-IT
 const IR_NICHT_DA = ["Krank", "Verhindert", "Getauscht", "Sonstiges"];
 const irDarf = async (ich: Ich) => ich.admin || (await freigaben()).ist_rueckfrage === "alle";
 // Dienste (mit Tauschbörse) an diesen Tagen – optional nur einer Person

@@ -11,6 +11,7 @@ const dienst = { ref: "s1", startMs: T0, endeMs: T0 + 8 * H, pause: 30 };
 // Entscheidungen Hansi 22.10.
 assert.equal(DS.grundMin, 15); assert.equal(DS.vorMin, 120); assert.equal(DS.nachMin, 120); assert.equal(DS.korrekturStd, 24); assert.equal(DS.radiusM, 300);
 assert.ok(DS_GRUENDE.includes("Länger geblieben") && DS_GRUENDE.includes("Spontan mitgeholfen"), "Gründe wie an der Kasse + spontan");
+assert.ok(DS_GRUENDE.includes("IT eingerichtet") && DS_GRUENDE.every((g) => g.length <= 120), "4.48.0: Grund „IT eingerichtet“ (passt in die Datenbank, höchstens 120 Zeichen)");
 
 // Stand aus Buchungen (stornierte zählen nicht, Reihenfolge egal)
 assert.deepEqual(dsStand([]).angemeldet, false);
