@@ -1,4 +1,4 @@
-## 4.47.0 – 2026-12-11 – 👤 Nachricht an Mitglieder – erscheint, wenn sie sich an der Kasse anmelden (KC-KASSE-MITGLIEDER-NACHRICHT) · App + Server · keine DB-Migration
+## 4.49.0 – 2026-12-11 – 👤 Nachricht an Mitglieder – erscheint, wenn sie sich an der Kasse anmelden (KC-KASSE-MITGLIEDER-NACHRICHT) · App + Server · keine DB-Migration
 
 Wunsch Hansi 11.12.2026: „Baue ein in die Kasse, dass ich Mitgliedern eine Nachricht senden kann, wenn sie sich an der Kasse anmelden. Nachricht auf Kasse
 geht schon, aber jetzt noch speziell an Mitglieder einzeln, alle, Gruppen usw. … Nachricht aus PC-Manager und Club App.“ Konzept: Kasse `KONZEPT_MITGLIEDER_NACHRICHT.md`.
@@ -12,7 +12,16 @@ geht schon, aber jetzt noch speziell an Mitglieder einzeln, alle, Gruppen usw. �
 - Braucht die Kasse ab `kc-kassen-nachricht.js` 1.1.0 (Repo Kasse). **Reihenfolge: Kasse zuerst einspielen** – eine ältere Kasse (1.0.0) kennt das Feld `an`
   nicht und würde die persönliche Nachricht sofort wie eine Nachricht an die Kasse zeigen, egal wer angemeldet ist.
 
-**Tests:** `tests/kassen-live.test.mjs` (Empfänger, nur Nummern, Protokoll ohne Text, Ablauf, Oberfläche). Rückweg: App/Server 4.46.0.
+**Tests:** `tests/kassen-live.test.mjs` (Empfänger, nur Nummern, Protokoll ohne Text, Ablauf, Oberfläche). Rückweg: App/Server 4.47.0.
+## 4.47.0 – 2026-12-11 – 🧑‍🍳 Dienst anmelden: „Kommen vergessen“ speichert wieder (KC-CLUB-DS-NACHTRAG-SPALTEN) · Server · keine DB-Migration
+
+Fund Hansi 11.12.2026 (Bildschirmfoto 19:52): beim Gehen ohne Anmeldung („Kommen vergessen“ – Kommen und Gehen in einem Zug) kam immer
+„Die Buchung konnte nicht gespeichert werden – bitte gleich noch einmal.“ Im Stempelbuch gab es keine einzige so nachgetragene Buchung.
+- **Ursache:** Beide Zeilen gehen in einem `insert`. Fehlt einer Zeile eine Spalte, setzt die Datenbank-Bibliothek sie für diese Zeile auf NULL –
+  dem Gehen fehlte `nachgetragen` (NOT NULL, Vorgabe false), die Datenbank lehnte ab.
+- **Behoben an der Quelle:** Kommen und Gehen tragen dieselben Spalten (`nachgetragen` true/false, `pause_min` null/Wert). Sonst unverändert.
+
+**Tests:** neu `tests/ds-nachtrag-spalten.test.mjs` (beide Zeilen gleiche Spalten; schlägt auf 4.46.0 fehl). Rückweg: Server 4.46.0.
 
 ## 4.46.0 – 2026-12-11 – ↩️ Zurück-Taste schließt Vorschau, Anruf-Schirm, Kamera & Co. statt die App zu verlassen (KC-CLUB-VOLLFENSTER-ZURUECK) · nur App · keine DB-Migration
 

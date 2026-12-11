@@ -239,7 +239,7 @@ function klZeileHtml(e, mitTag, gruende) { // 4.13.0: mitTag = Zeitraum über me
   else if (e.art === "screen_on") t = "☀️ Bildschirm wieder an";
   else if (e.art === "kasse_start") t = `▶️ Kasse gestartet${e.freigabe ? ` (${esc(e.freigabe)})` : ""}`;
   else if (e.art === "abschluss_status") t = e.status === "noch_nicht_gemacht" ? "⚠️ <b>Abschluss noch nicht gemacht</b>" : e.status === "fertig" ? "📒 <b>Tagesabschluss gemacht</b>" : `📒 Abschluss: ${esc(e.status || "")}`;
-  else if (KL_NACHR_TEXT[e.art]) t = `${KL_NACHR_TEXT[e.art]}${e.text ? `: „${esc(e.text)}“` : ""}${e.persoenlich ? (e.fuer ? ` · für ${esc(e.fuer)}` : e.empfaenger ? ` · persönlich an ${e.empfaenger === "alle" ? "alle, die sich anmelden" : esc(e.empfaenger) + " Mitglied(er)"}` : " · persönlich") : ""}`; // 4.47.0
+  else if (KL_NACHR_TEXT[e.art]) t = `${KL_NACHR_TEXT[e.art]}${e.text ? `: „${esc(e.text)}“` : ""}${e.persoenlich ? (e.fuer ? ` · für ${esc(e.fuer)}` : e.empfaenger ? ` · persönlich an ${e.empfaenger === "alle" ? "alle, die sich anmelden" : esc(e.empfaenger) + " Mitglied(er)"}` : " · persönlich") : ""}`; // 4.49.0
   else if (KL_WG_TEXT[e.art]) t = `${KL_WG_TEXT[e.art]}${typeof e.betrag === "number" ? ` <b>${esc(klEuro(e.betrag))}</b>` : ""}${e.wgArt === "topup" ? " · Nachschub" : ""}`;
   else t = `ℹ️ ${esc(e.art)}`;
   return `<div class="kl-z${klAuffaellig(e) || neu.length ? " kl-auff" : ""}"><time>${mitTag ? `${esc(klDatum(klTag(e.zeit)).slice(0, 6))}<br>` : ""}${esc(klUhr(e.zeit))}</time><span><small>${k}${wer}</small><div>${t}</div>${e.meldung ? `<small class="kl-meld">⚠️ ${esc(e.meldung)}</small>` : ""}${neu.length ? `<small class="kl-meld">⚠️ ${esc(neu.join(" · "))}</small>` : ""}</span></div>`;
@@ -416,7 +416,7 @@ function klZeichnen() {
   f.querySelector("[data-klntext]")?.addEventListener("input", (ev) => { KL.nachrText = ev.target.value; });
   f.querySelector("[data-klnkasse]")?.addEventListener("change", (ev) => { KL.nachrKasse = ev.target.value; });
   f.querySelector("[data-klnsenden]")?.addEventListener("click", (ev) => klNachrichtSenden(ev.currentTarget));
-  klNachrBinden(f); // 4.47.0 KC-KASSE-MITGLIEDER-NACHRICHT
+  klNachrBinden(f); // 4.49.0 KC-KASSE-MITGLIEDER-NACHRICHT
   f.querySelectorAll("[data-klrecht]").forEach((c) => c.addEventListener("change", () => klRechtSetzen(c.dataset.klrecht, c.checked, c)));
   if (schreibt !== null) { const t = f.querySelector("[data-klntext]"); if (t) { t.focus(); try { t.setSelectionRange(schreibt, schreibt); } catch (e) { /* egal */ } } }
   const innen = f.closest(".blatt-innen"); if (innen) innen.scrollTop = oben;
@@ -424,7 +424,7 @@ function klZeichnen() {
 // ---------- 4.45.0 KC-KASSE-NACHRICHT: Nachricht an die Kassen (nur Admin + Kassenwart; der Server prüft und baut den Befehl selbst)
 const KL_NACHR_VORLAGEN = ["Bitte ans Abmelden denken (Zeiterfassung)", "Bitte heute Abend den PC herunterfahren", "Bitte Tagesabschluss machen",
   "Bitte das Wechselgeld übernehmen", "Bitte kurz beim Kassenwart melden"];
-// 4.47.0 KC-KASSE-MITGLIEDER-NACHRICHT (Wunsch Hansi 11.12.2026 „Mitgliedern eine Nachricht senden, wenn sie sich an der Kasse anmelden – einzeln, alle,
+// 4.49.0 KC-KASSE-MITGLIEDER-NACHRICHT (Wunsch Hansi 11.12.2026 „Mitgliedern eine Nachricht senden, wenn sie sich an der Kasse anmelden – einzeln, alle,
 // Gruppen“): Wahl „An die Kasse – sofort“ (wie bisher) oder „An Mitglieder – beim Anmelden an der Kasse“. Empfänger wie beim Chat: Alle, Ämter, Clubleitung,
 // eigene Gruppe, heute im Dienst (ganz/Bereich), einzelne Personen. Der Server löst sie in Mitgliedsnummern auf – nur die gehen zur Kasse, nie Namen.
 const KL_NACHR_TAGE = [[0, "nur heute"], [1, "1 Tag"], [3, "3 Tage"], [7, "7 Tage"], [14, "14 Tage"]];

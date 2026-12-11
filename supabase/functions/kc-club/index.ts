@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.47.0";
+const SERVER_VERSION = "4.49.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7514,7 +7514,7 @@ function klSorte(typ: unknown, auszahlung: unknown, betrag: number | null) {
 // Ereignis für die App kürzen: nur, was der Live-Monitor zeigt (Betrag, Zahlart, Anzahl, Bediener, Bon) – keine Artikelliste, kein Gerät
 // 4.43.0 KC-KASSE-NACHRICHT: Senden aus der Club App – nur Admin und Kassenwart (Antwort Hansi 10.12.2026)
 const KL_NACHRICHT = { max: 200, proZehnMin: 30, maxEmpfaenger: 250 };
-// 4.47.0 KC-KASSE-MITGLIEDER-NACHRICHT (Wunsch Hansi 11.12.2026 „Mitgliedern eine Nachricht senden, wenn sie sich an der Kasse anmelden – einzeln, alle,
+// 4.49.0 KC-KASSE-MITGLIEDER-NACHRICHT (Wunsch Hansi 11.12.2026 „Mitgliedern eine Nachricht senden, wenn sie sich an der Kasse anmelden – einzeln, alle,
 // Gruppen … aus PC-Manager und Club App“; Konzept Kasse KONZEPT_MITGLIEDER_NACHRICHT.md). Empfänger wie beim Chat-Versand: Personen, Ämter, Vorstand,
 // eigene Gruppe (nur als Teilnehmer, nur die Mitgliederliste – nie Inhalte), dazu „heute im Dienst“ (ganz oder ein Bereich) aus dem DP2-Plan.
 // Zur Kasse gehen nur Mitgliedsnummern (KC-0007) – nie Namen.
@@ -7554,7 +7554,7 @@ function klEreignis(e: any) {
     // 4.43.0 KC-CLUB-KASSEN-WECHSELGELD-WEG: Betrag (Anteil dieser Kasse), Art (opening/topup) und Übergabe-Kennung ohne Kassen-Endung
     // 4.45.0 KC-KASSE-NACHRICHT: Nachricht vom Kassenwart an die Kasse (gesendet/angezeigt/gelesen) – nur der kurze Betriebstext
     ...(art.startsWith("nachricht_") ? { text: txt(p.text, 200) || null, nachricht: txt(p.nachrichtId, 60) || null, status: txt(p.status, 40) || null,
-      // 4.47.0 KC-KASSE-MITGLIEDER-NACHRICHT: persönlich – ohne Text, nur für wen (Pseudonym) bzw. an wie viele
+      // 4.49.0 KC-KASSE-MITGLIEDER-NACHRICHT: persönlich – ohne Text, nur für wen (Pseudonym) bzw. an wie viele
       ...(p.persoenlich ? { persoenlich: true, fuer: txt(p.fuer, 60) || null, empfaenger: txt(p.empfaenger, 10) || null } : {}) } : {}),
     ...(art.startsWith("wechselgeld_") ? { betrag: n(p.betrag), wgArt: txt(p.art, 10) || null, uebergabe: txt(String(p.transferId || "").split("#")[0], 100) || null } : {}),
     ...(meldung ? { meldung: txt(typeof meldung === "string" ? meldung : JSON.stringify(meldung), 200) } : {}) };
@@ -16682,8 +16682,11 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (fK) throw new Fehler(fK, 409);
           const fG = dsPruefen({ art: "out", zeitMs, t, dienst, stand: { angemeldet: true, seit: new Date(nachtragMs).toISOString() }, grund: grund || "Kommen nachgetragen" });
           if (fG) throw new Fehler(fG, 409);
-          zeilen.push({ ...basis, art: "in", zeit: new Date(nachtragMs).toISOString(), nachgetragen: true, grund: "Kommen nachgetragen", spontan: !dienst },
-            { ...basis, art: "out", zeit: new Date(zeitMs).toISOString(), grund: grund || null, pause_min: Math.max(0, Math.min(240, Math.round(Number(p.pause) || 0))) });
+          // 4.49.0 KC-CLUB-DS-NACHTRAG-SPALTEN (Fund Hansi 11.12.2026 „Die Buchung konnte nicht gespeichert werden“): bei mehreren Zeilen setzt die
+          // Datenbank-Bibliothek jede Spalte, die einer Zeile fehlt, auf NULL – dem Gehen fehlte „nachgetragen“ (NOT NULL), der Nachtrag scheiterte immer.
+          // Beide Zeilen tragen jetzt dieselben Spalten.
+          zeilen.push({ ...basis, art: "in", zeit: new Date(nachtragMs).toISOString(), nachgetragen: true, grund: "Kommen nachgetragen", spontan: !dienst, pause_min: null },
+            { ...basis, art: "out", zeit: new Date(zeitMs).toISOString(), nachgetragen: false, grund: grund || null, pause_min: Math.max(0, Math.min(240, Math.round(Number(p.pause) || 0))) });
         } else zeilen.push({ ...basis, art, zeit: new Date(zeitMs).toISOString(), grund: grund || null, ...(art === "out" ? { pause_min: Math.max(0, Math.min(240, Math.round(Number(p.pause) || 0))) } : {}) });
         const { error } = await db.from("kc_dp_stempel").insert(zeilen);
         if (error) throw new Fehler("Die Buchung konnte nicht gespeichert werden – bitte gleich noch einmal.", 503);
@@ -24417,11 +24420,11 @@ Köcheclub-App`,
       case "kassen_nachricht": { // 4.45.0 KC-KASSE-NACHRICHT (Wunsch Hansi 10.12.2026 „kann ich auch aus der Club App an die Kasse senden?“ – nur Admin + Kassenwart)
         // Baut AUSSCHLIESSLICH den Befehl „nachricht:{id,text,um}“ – nie einen anderen Fernbefehl (sperren, Daten leeren …) aus Eingaben.
         if (!klNachrichtDarf(ich)) throw new Fehler("Nachrichten an die Kassen senden nur der Admin und der Kassenwart.", 403);
-        const text = txt(String(p.text ?? "").replace(/\s+/g, " ").trim(), KL_NACHRICHT.max), an = p.an && typeof p.an === "object" ? p.an : null; // 4.47.0
+        const text = txt(String(p.text ?? "").replace(/\s+/g, " ").trim(), KL_NACHRICHT.max), an = p.an && typeof p.an === "object" ? p.an : null; // 4.49.0
         const kasse = an ? "" : txt(p.kasse, 20).toUpperCase(); // persönlich: immer an alle gekoppelten Kassen – der Empfänger kann sich an jeder anmelden
         if (!text) throw new Fehler("Bitte einen Text eingeben.", 400);
         if (kasse && !/^KASSE-\d{1,3}$/.test(kasse)) throw new Fehler("Unbekannte Kasse.", 400);
-        // 4.47.0 KC-KASSE-MITGLIEDER-NACHRICHT: Empfänger auflösen → Mitgliedsnummern (nur die gehen zur Kasse)
+        // 4.49.0 KC-KASSE-MITGLIEDER-NACHRICHT: Empfänger auflösen → Mitgliedsnummern (nur die gehen zur Kasse)
         let zielAn: Record<string, unknown> | null = null, anzahl = 0, ohneNummer = 0;
         if (an) {
           if (an.alle === true) zielAn = { alle: true };
