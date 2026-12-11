@@ -5,7 +5,9 @@
 // Bild: Hansis Vorlage bilder/streifenhoernchen.webp (418 × 440, 41 KB); Busch, Baumstumpf, Nüsse als SVG. Nichts aus dem Netz.
 // Sparsam: kein eigener Start-Aufruf – die Zahlen kommen mit garten_tag (einmal am Tag, Zwischenspeicher kc_club_hoernchen, siehe app.js).
 // Nach jeder Änderung: node tools/teile-pruefsumme.mjs
-const HOE = { lauf: 0, kopf: null, essen: false };
+const HOE = { lauf: 0, kopf: null, essen: false, vorschau: false };
+// Vorschau aus ⚙️ → ✨ Effekte: Spiel-Zahlen, kein Server-Aufruf, keine Nüsse verbraucht
+const HOE_PROBE = { nuesse: 3, gefuettert: 0, tage: 30, naechste: 60, geschenkt: 0 };
 const HOE_BILD = "bilder/streifenhoernchen.webp";
 const hoeRuhig = () => !fxAn() || matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const hoeWarte = (ms) => new Promise((ok) => setTimeout(ok, hoeRuhig() ? Math.min(ms, 150) : ms));
@@ -68,14 +70,18 @@ function hoeRuft() {
   const warten = 5000 + Math.random() * 15000;
   setTimeout(() => hoeImKopf(0), hoeRuhig() ? 1500 : warten);
 }
-function hoeImKopf(versuch) {
-  const held = document.querySelector("#v-start .hero");
-  if (hoeRuhig() || !held) return hoernchenBuehne(true); // ohne Bewegung: gleich die Bühne
-  if (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start" || document.hidden || held.getBoundingClientRect().bottom < 60) {
+function hoernchenVorschau() {
+  if (!fxAn()) return fxAusHinweis(() => hoernchenVorschau());
+  hoeImKopf(0, true);
+}
+function hoeImKopf(versuch, vorschau = false) {
+  const held = vorschau ? null : document.querySelector("#v-start .hero");
+  if (hoeRuhig() || (!held && !vorschau)) return hoernchenBuehne(true, vorschau); // ohne Bewegung: gleich die Bühne
+  if (!vorschau && (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start" || document.hidden || held.getBoundingClientRect().bottom < 60)) {
     if (versuch < 20) setTimeout(() => hoeImKopf(versuch + 1), 3000); else hoeVorratHinweis(); return;
   }
   hoeStil(); HOE.kopf?.weg?.();
-  const r = held.getBoundingClientRect(), W = 96, H = 101;
+  const r = held ? held.getBoundingClientRect() : { left: 0, width: innerWidth, bottom: Math.min(240, innerHeight * 0.35) }, W = 96, H = 101;
   const el = document.createElement("div"); el.className = "hoe-kopf"; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Streifenhörnchen – antippen zum Füttern");
   el.innerHTML = `<img src="${HOE_BILD}" alt="">`; document.body.appendChild(el);
   const img = el.querySelector("img"), y = Math.max(4, r.bottom - H - 6), mitte = r.left + r.width / 2 - W / 2;
@@ -84,10 +90,10 @@ function hoeImKopf(versuch) {
   const setze = (px, hop) => { el.style.transform = `translate(${px.toFixed(1)}px,${(y + hop).toFixed(1)}px)`; };
   const weg = () => { ende = true; el.remove(); blase?.remove(); HOE.kopf = null; };
   HOE.kopf = { weg };
-  el.onclick = (e) => { e.stopPropagation(); weg(); hoernchenBuehne(true); };
+  el.onclick = (e) => { e.stopPropagation(); weg(); hoernchenBuehne(true, vorschau); };
   const lauf = (jetzt) => {
     if (ende) return; if (!t0) t0 = jetzt; const t = jetzt - t0;
-    if (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start" || document.hidden) { // ein Fenster geht auf (z. B. Einladung) → verschwinden und danach wiederkommen
+    if (!vorschau && (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start" || document.hidden)) { // ein Fenster geht auf (z. B. Einladung) → verschwinden und danach wiederkommen
       weg(); if (versuch < 20) setTimeout(() => hoeImKopf(versuch + 1), 3000); else hoeVorratHinweis(); return; }
     if (phase === "hin") {
       const p = Math.min(1, t / 2600); x = innerWidth + 10 + (mitte - innerWidth - 10) * (1 - (1 - p) * (1 - p));
@@ -101,7 +107,7 @@ function hoeImKopf(versuch) {
       if (t - ruh > 45000) { phase = "fort"; ruh = t; blase?.remove(); img.style.transform = "scaleX(-1)"; } // niemand hat getippt → läuft weiter
     } else {
       const p = Math.min(1, (t - ruh) / 2200); setze(mitte + (-W - 20 - mitte) * p, -Math.abs(Math.sin(p * Math.PI * 4)) * 12);
-      if (p >= 1) { weg(); hoeVorratHinweis(); return; }
+      if (p >= 1) { weg(); if (!vorschau) hoeVorratHinweis(); return; }
     }
     requestAnimationFrame(lauf);
   };
@@ -146,12 +152,12 @@ const hoeDreh = (w) => { const d = hoeEl("hoeDreh"); if (d) d.style.transform = 
 const hoeBlase = (text) => { const b = hoeEl("hoeBlase"); if (!b) return; b.classList.toggle("an", !!text); if (text) b.textContent = text; };
 function hoeInfo(html) { const i = hoeEl("hoeInfo"); if (i) i.innerHTML = html; }
 
-async function hoernchenBuehne(schonDa = false) {
-  hoeStil(); HOE.kopf?.weg?.(); const nr = ++HOE.lauf; HOE.essen = false;
-  let h = null; try { h = await hoeDaten(); } catch (e) { return meldeFehler(e); }
+async function hoernchenBuehne(schonDa = false, vorschau = false) {
+  hoeStil(); HOE.kopf?.weg?.(); const nr = ++HOE.lauf; HOE.essen = false; HOE.vorschau = vorschau === true;
+  let h = null; if (HOE.vorschau) h = { ...HOE_PROBE }; else try { h = await hoeDaten(); } catch (e) { return meldeFehler(e); }
   if (!h) return melde("🐿️ Das Streifenhörnchen ist gleich da – bitte später noch einmal.", true);
-  const leitung = !!ICH?.vorstand || !!ICH?.admin, voll = h.nuesse >= 3;
-  const b = blattAuf("hoeBlatt", `<h3 style="margin:0">🐿️ Streifenhörnchen</h3>
+  const leitung = !HOE.vorschau && (!!ICH?.vorstand || !!ICH?.admin), voll = h.nuesse >= 3;
+  const b = blattAuf("hoeBlatt", `<h3 style="margin:0">🐿️ Streifenhörnchen${HOE.vorschau ? " · Vorschau" : ""}</h3>
     <div class="hoe-stage">${hoeBuehneSvg(voll ? 3 : 0)}<div class="hoe-blase" id="hoeBlase"></div></div>
     <div class="hoe-info" id="hoeInfo"></div>
     <div class="knoepfe" style="flex-wrap:wrap">${voll ? `<button type="button" class="knopf haupt" id="hoeGeben" disabled>🌰 Nüsse geben</button>` : ""}
@@ -161,7 +167,7 @@ async function hoernchenBuehne(schonDa = false) {
   const tier = hoeEl("hoeTier"), geben = hoeEl("hoeGeben");
   tier.onclick = () => hoeFuettern(nr); tier.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hoeFuettern(nr); } };
   if (geben) geben.onclick = () => hoeFuettern(nr);
-  const stand = `<p class="hinweis" style="margin:6px 0 0">Bisher hast du dem Hörnchen <b>${h.gefuettert}</b> Walnüsse geschenkt. Die nächsten 3 gibt es nach ${h.naechste} Tagen dabei (jetzt ${h.tage}).</p>`;
+  const stand = HOE.vorschau ? `<p class="hinweis" style="margin:6px 0 0">👀 Nur eine Vorschau – es werden keine Nüsse verbraucht.</p>` : `<p class="hinweis" style="margin:6px 0 0">Bisher hast du dem Hörnchen <b>${h.gefuettert}</b> Walnüsse geschenkt. Die nächsten 3 gibt es nach ${h.naechste} Tagen dabei (jetzt ${h.tage}).</p>`;
   if (!voll) { // nichts im Vorrat: es sitzt da und freut sich auf das nächste Mal
     tier.style.display = ""; hoePos(200);
     hoeInfo(`<p style="margin:0">Gerade sind keine Walnüsse im Vorrat. ${h.naechste - h.tage === 1 ? "Morgen" : `In ${h.naechste - h.tage} Tagen`} gibt es wieder 3 – dann kommt das Hörnchen und holt sie sich.</p>${stand}`);
@@ -184,8 +190,10 @@ async function hoeFuettern(nr) {
   if (HOE.essen || nr !== HOE.lauf || !hoeEl("hoeN0")) return;
   const geben = hoeEl("hoeGeben"); if (!geben || geben.disabled) return;
   HOE.essen = true; geben.disabled = true; hoeBlase("");
-  let r; try { r = await api("hoernchen_fuettern"); } catch (e) { HOE.essen = false; geben.disabled = false; hoeBlase("Hast du was zu essen für mich?"); return meldeFehler(e); }
-  hoernchenMerken(r.hoernchen); hoeGemeldet(r.hoernchen?.nuesse || 0);
+  let r;
+  if (HOE.vorschau) r = { hoernchen: { ...HOE_PROBE, nuesse: 0, gefuettert: 3 } }; // Vorschau: nichts an den Server, nichts gemerkt
+  else { try { r = await api("hoernchen_fuettern"); } catch (e) { HOE.essen = false; geben.disabled = false; hoeBlase("Hast du was zu essen für mich?"); return meldeFehler(e); }
+    hoernchenMerken(r.hoernchen); hoeGemeldet(r.hoernchen?.nuesse || 0); }
   const hand = hoeEl("hoeHand"), tier = hoeEl("hoeTier");
   for (let i = 0; i < 3; i++) {
     const n = hoeEl("hoeN" + i); if (!n || nr !== HOE.lauf) return;
@@ -197,7 +205,8 @@ async function hoeFuettern(nr) {
   if (nr !== HOE.lauf) return;
   hoeHerzen(); hoeBlase("Mmmh, danke! Bis bald!");
   const h = r.hoernchen || {};
-  hoeInfo(`<p style="margin:0"><b>Satt und glücklich!</b> Du hast dem Hörnchen 3 Walnüsse geschenkt.${h.nuesse >= 3 ? ` Im Vorrat sind noch ${h.nuesse} – es kommt gern wieder.` : ` Die nächsten 3 gibt es nach ${h.naechste} Tagen dabei.`}</p>
+  if (HOE.vorschau) hoeInfo(`<p style="margin:0"><b>Satt und glücklich!</b> So sieht es aus, wenn du echte Walnüsse hast.</p><p class="hinweis" style="margin:6px 0 0">👀 Vorschau – dein Vorrat bleibt, wie er ist.</p>`);
+  else hoeInfo(`<p style="margin:0"><b>Satt und glücklich!</b> Du hast dem Hörnchen 3 Walnüsse geschenkt.${h.nuesse >= 3 ? ` Im Vorrat sind noch ${h.nuesse} – es kommt gern wieder.` : ` Die nächsten 3 gibt es nach ${h.naechste} Tagen dabei.`}</p>
     <p class="hinweis" style="margin:6px 0 0">Insgesamt hat es schon <b>${h.gefuettert}</b> Walnüsse von dir bekommen.</p>`);
   hoeEl("hoeGeben")?.remove();
   await hoeWarte(2600); if (nr !== HOE.lauf) return;

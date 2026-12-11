@@ -49,16 +49,28 @@ assert.ok(/hoeGemeldet\(r\.hoernchen\?\.nuesse \|\| 0\)/.test(hz), "nach dem Fü
 
 // 6) Entscheidungen: Kopfbild + Bühne (2), 5–20 s (4), Ton nur mit Ton an (5), ruhig ohne Bewegung
 assert.ok(/const warten = 5000 \+ Math\.random\(\) \* 15000;/.test(hz), "5 bis 20 Sekunden");
-assert.ok(/#v-start \.hero/.test(hz) && /el\.onclick = \(e\) => \{ e\.stopPropagation\(\); weg\(\); hoernchenBuehne\(true\); \}/.test(hz), "läuft im Kopfbild, antippen öffnet die Bühne");
+assert.ok(/#v-start \.hero/.test(hz) && /el\.onclick = \(e\) => \{ e\.stopPropagation\(\); weg\(\); hoernchenBuehne\(true, vorschau\); \}/.test(hz), "läuft im Kopfbild, antippen öffnet die Bühne");
 assert.ok(/function hoeKnabbern\(\) \{\n  if \(!einst\("ton", true\)\) return;/.test(hz), "Knabbern nur mit Ton an");
-assert.ok(/if \(hoeRuhig\(\) \|\| !held\) return hoernchenBuehne\(true\)/.test(hz), "ohne Bewegung gleich die Bühne");
+assert.ok(/if \(hoeRuhig\(\) \|\| \(!held && !vorschau\)\) return hoernchenBuehne\(true, vorschau\)/.test(hz), "ohne Bewegung gleich die Bühne");
 assert.ok(/Hast du was zu essen für mich\?/.test(hz), "die Frage des Hörnchens");
 assert.ok(!/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(hz), "nichts aus dem Netz");
 
 // 7) Bild, Teil-Liste, Service Worker, Migration nur additiv
 const bild = fs.readFileSync("bilder/streifenhoernchen.webp");
 assert.equal(bild.subarray(0, 4).toString(), "RIFF"); assert.equal(bild.subarray(8, 12).toString(), "WEBP"); assert.ok(bild.length < 60000, "Bild klein");
-assert.ok(/hoernchen: \{ einstieg: \["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken"\], sri: "sha384-/.test(app) && /hoernchen: "[\w-]{16}"/.test(fs.readFileSync("sw.js", "utf8")));
+assert.ok(/hoernchen: \{ einstieg: \["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"\], sri: "sha384-/.test(app) && /hoernchen: "[\w-]{16}"/.test(fs.readFileSync("sw.js", "utf8")));
 assert.ok(!/create table|drop |disable row level security|grant /i.test(mig.replace(/^--.*$/gm, "")), "Migration: nur Spalten, nichts an Rechten/RLS");
 assert.equal((mig.match(/add column if not exists nuss_\w+ integer not null default 0 check/g) || []).length, 3, "drei Zähler, wiederholbar");
 console.log("hoernchen: ok");
+
+// Vorschau + Schalter unter ⚙️ → ✨ Effekte (Wunsch Hansi 11.12.2026: „als Vorschau auch unter Effekte zu sehen und einschaltbar“)
+const html = fs.readFileSync("index.html", "utf8");
+assert.match(html, /id="hoeZeile" hidden[\s\S]*?onclick="hoernchenVorschau\(\)"[\s\S]*?id="setHoernchen"[^>]*einstellung\('hoernchen', this\.checked\)/, "Effekte-Zeile mit Vorschau-Knopf und Häkchen");
+assert.match(app, /\$\("setHoernchen"\)\.checked = einst\("hoernchen", true\); \$\("hoeZeile"\)\.hidden = !frei\("hoernchen"\)/, "Zeile nur sichtbar, wenn freigegeben");
+assert.match(app, /"hoernchenVorschau"\]/, "Einstieg im Teile-Lader");
+assert.match(app, /frei\("hoernchen"\) && einst\("hoernchen", true\)\) setTimeout\(hoernchenPruefen/, "abgeschaltet: kommt nicht mehr von selbst");
+assert.match(hz, /function hoernchenVorschau\(\)/);
+assert.match(hz, /if \(HOE\.vorschau\) h = \{ \.\.\.HOE_PROBE \}/, "Vorschau mit Spiel-Zahlen");
+assert.match(hz, /if \(HOE\.vorschau\) r = \{ hoernchen:[^\n]*\n\s*else \{ try \{ r = await api\("hoernchen_fuettern"\)/, "Vorschau füttert ohne Server");
+assert.match(hz, /const leitung = !HOE\.vorschau &&/, "Vorschau ohne Verschenken");
+console.log("✓ hoernchen: Vorschau + Schalter unter Effekte");

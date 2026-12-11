@@ -10,6 +10,8 @@ möchte … ein ganz süßes Hörnchen … dreht sich nach vorne und sagt: Hast 
   neue Kachel **🐿️ Streifenhörnchen** (Meins). Clubleitung: „🎁 Nüsse verschenken“. Geht ein anderes Fenster auf, verschwindet das Hörnchen und kommt danach wieder.
 - **Sparsam:** keine neue Tabelle und keine eigene Start-Abfrage – die Tage zählt „Mein Garten“ (`garten_tag`, einmal am Tag), die Antwort bringt die Nüsse mit.
   Drei Zähler an `kc_club_garten` (nur additive Spalten, RLS/Rechte/Spiegel unverändert). Neues Teil `teile/hoernchen.js` wird nur bei neuen Nüssen oder beim Öffnen geladen.
+- **⚙️ → ✨ Effekte → 🐿️ Das Streifenhörnchen** (Wunsch Hansi 11.12.: „als Vorschau auch unter Effekte zu sehen und einschaltbar“): „🐿️ Hörnchen ansehen“
+  zeigt Lauf und Bühne mit Spiel-Nüssen (kein Server-Aufruf, Vorrat bleibt); Häkchen aus → es kommt nicht mehr von selbst, die Nüsse bleiben in der Kachel. Zeile nur sichtbar, wenn freigegeben.
 - **Freigabe** `hoernchen` (Standard nur Admin). Ohne eingespielte Migration gibt es einfach kein Hörnchen – sonst ändert sich nichts.
 
 **Tests:** neu `tests/hoernchen.test.mjs` (Nuss-Rechnung, eine Tageszählung, füttern nur mit 3, verschenken nur Clubleitung, Freigabe, sparsam, Entscheidungen 1–5);

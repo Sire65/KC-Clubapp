@@ -21,6 +21,8 @@ Wer die Club-App regelmäßig nutzt, bekommt ab und zu 3 Walnüsse und kann dami
 | 4. Wie lange bis „irgendwann“? | **5 bis 20 Sekunden** nach dem Ja. |
 | 5. Knabber-Geräusch? | **Ja, nur wenn der Ton in der App an ist.** Das Geräusch wird im Browser erzeugt, ohne Tondatei. |
 
+- **Effekte (Nachtrag 11.12.):** Unter ⚙️ → ✨ Effekte → „🐿️ Das Streifenhörnchen“ gibt es eine Vorschau (Spiel-Nüsse, nichts wird verbraucht) und ein Häkchen zum Abschalten. Aus = es kommt nicht mehr von selbst; die Nüsse bleiben im Vorrat (Kachel).
+
 ## 3. Wann gibt es Nüsse?
 
 | Anlass | Nüsse |
