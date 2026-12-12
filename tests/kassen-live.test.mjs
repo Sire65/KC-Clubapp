@@ -591,6 +591,21 @@ console.log("kassen-nachricht: ok");
   const emp = server.slice(server.indexOf("async function klNachrichtEmpfaenger("), server.indexOf("function klNachrichtBis("));
   assert.ok(emp.includes("empfaengerAufloesen(ich,") && emp.includes("zielPersonen(ich,") && emp.includes('from("kc_dp_plan_published")') && emp.includes('.eq("work_date", berlinTag(new Date()))'), "Empfänger: Chat-Regeln, Gruppe nur als Teilnehmer, Dienst heute");
   assert.ok(!/kc_communication_messages/.test(emp), "nie Nachrichteninhalte (AGENTS Regel 19)");
+  // 4.52.0 KC-KASSE-MITGLIEDER-NACHRICHT-SELBST: der Absender bekommt sie, wenn er gewählt ist (Chat-Regeln nehmen ihn heraus)
+  {
+    const leer = { from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ eq: () => ({ limit: async () => ({ data: [] }) }) }) }) }) }) };
+    const E = new Function("empfaengerAufloesen", "zielPersonen", "db", "ORG", "berlinTag", "txt",
+      emp.replace(/\(ich: Ich, an: any\): Promise<string\[\]>/, "(ich, an)").replace(/\(a: unknown\)/g, "(a)").replace(/ as any\[\]/g, "").replace(/new Set<string>/g, "new Set") + "; return klNachrichtEmpfaenger;")(
+      async () => [], async () => [], leer, "org", () => "2026-12-12", (v, m) => String(v ?? "").slice(0, m));
+    const ich = { person_id: "ich", aemter: ["Kassenwart"], vorstand: false };
+    assert.deepEqual(await E(ich, { personen: ["ich"] }), ["ich"], "nur sich selbst angekreuzt");
+    assert.deepEqual(await E(ich, { aemter: ["Kassenwart"] }), ["ich"], "über das eigene Amt");
+    assert.deepEqual(await E(ich, { vorstand: true }), [], "Clubleitung nur, wenn er dazugehört");
+    assert.deepEqual(await E({ ...ich, vorstand: true }, { vorstand: true }), ["ich"]);
+    assert.deepEqual(await E(ich, { gruppe: "g1" }), ["ich"], "Gruppe: Teilnahme prüft zielPersonen");
+    assert.deepEqual(await E(ich, { aemter: ["Aushilfe"] }), [], "nicht gewählt → nicht dabei");
+    assert.ok(/ids\.delete\(ich\.person_id\)/.test(server.slice(server.indexOf("async function empfaengerAufloesen("), server.indexOf("async function empfaengerAufloesen(") + 1200)), "Chat-Regel unverändert");
+  }
   // Ablauf
   const bisCode = server.slice(server.indexOf("function klNachrichtBis("), server.indexOf("const klNachrichtDarf ="));
   const TZ = "Europe/Berlin", berlinTag = (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
