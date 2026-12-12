@@ -17,6 +17,7 @@ assert.ok(rb.includes("04.–13.12.") && rb.includes("Grünkohleintopf") && rb.i
 assert.ok(nr1.rueckblick.fakten.some(([, v]) => v == null) && rb.includes("✍️ __") && rb.includes('class="mag-offen"'), "offene Zahlen sichtbar als Platzhalter");
 assert.ok(rb.includes("Einverständnis"), "Fotos nur mit Einverständnis");
 assert.ok(rb.includes("eine Tonne Grünkohl") && rb.includes("<b>Reinhilde</b>") && rb.includes("<i>Vorweg gesagt") && !rb.includes("**"), "Weihnachtsmarkt-Nachlese 2026 (Hansi 07.12.) mit fett/kursiv");
+assert.ok(rb.includes("<b>Fred</b> drückte uns aus der Eifel") && rb.includes("Einige Tage vor der Eröffnung"), "Nachlese: Fred aus der Eifel, einige Tage Vorbereitung (Hansi 11.12.)");
 assert.ok(nr1.vorwort.absaetze[0].includes("auch in der Club-App findet") && nr1.vorwort.absaetze[1].includes("Zehn Tage") && nr1.vorwort.absaetze[1].includes("Nachbereitung"), "Vorwort Heft 1 (Hansi 10.12.)");
 const pt = magHeftHtml("portraet", nr1.portraet);
 assert.ok(pt.includes("Frikadellen") && pt.includes("Haus Pröbsting") && pt.includes("Foto folgt") && pt.includes("<b>Marienhospital Lünen</b>") && !pt.includes("**"), "Porträt Hansi in Heft 1 (10.12.), Foto folgt");

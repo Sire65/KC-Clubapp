@@ -359,6 +359,15 @@ Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichu
 
 # Änderungen
 
+## 4.50.0 – 2026-12-12 – 📰 Club-Küche Heft 1: Nachlese ergänzt – Fred aus der Eifel, einige Tage Vorbereitung (KC-CLUB-MAGAZIN-WM-NACHLESE) · nur App · keine DB-Migration
+
+Wunsch Hansi 11.12.2026: „Unser langjähriges Mitglied Fred drückt uns aus der Eifel die Daumen für einen erfolgreichen Weihnachtsmarkt. Und einige Tage vor der Eröffnung liefen die umfangreichen Vorbereitungen“;
+12.12. „Einspielen“ (11.12. um 12 Uhr durch Neustart der Sitzung verpasst, 23:50 schon von 4.48.0 belegt).
+- Rückblick Weihnachtsmarkt: „Einige Tage vor der Eröffnung …“ statt „Zwei Tage …“; im Absatz zu Karla neu: „Unser langjähriges Mitglied **Fred** drückte uns aus der Eifel die Daumen …“.
+- Bündel geprüft: alle anderen Zweige sind bereits in main.
+
+**Tests:** `tests/magazin-nr1.test.mjs` prüft beide Sätze.
+
 ## 4.42.0 – 2026-12-10 – 🧑‍🍳 Club-Küche Heft 1: Porträt Hansi, Impressum mit Verantwortlichem und Auflage (KC-CLUB-MAGAZIN-PORTRAET / KC-CLUB-MAGAZIN-IMPRESSUM) · nur App · keine DB-Migration
 
 Wunsch Hansi 10.12.2026: „Bau ein mein Portrait. Wie ich zum Kochen kam … Ein Foto folgt noch“; „nimm hinten verantwortlich für den Inhalt Klaus raus. Schreibe meinen Namen rein“;
