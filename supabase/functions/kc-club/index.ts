@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.49.0";
+const SERVER_VERSION = "4.51.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7821,6 +7821,9 @@ const klKassen = (inhalt: any) => (Array.isArray(inhalt?.kassen) ? inhalt.kassen
 const KST_SCHWELLEN = { gutMs: 200, gelbMs: 1000, rotMs: 3000 };
 const KST_MAX_FENSTER = 2000, KST_MAX_TAGE = 400, KST_MAX_BUCHUNGEN = 6000;
 const KST_FENSTER_SPALTEN = "kasse,fenster_start,lebenszeichen,antwort_ms_typisch,antwort_ms_max,antwort_anzahl,sek_verbunden,sek_standby,sek_weg,abbrueche,standby_wechsel,akku_min,abgeschlossen,geaendert_am";
+// KICC-F-118 KC-CLUB-KASSEN-AUSLASTUNG (12.12.2026): Buchungen je 5-Min.-Fenster (nur die Anzahl, vom Mini-PC gezählt; Migration Kasse 20261212_kc_kassen_statistik_buchungen.sql).
+// Fehlt die Spalte noch, wird ohne sie gelesen – dann ist die Buchungszahl unbekannt (null), nie 0.
+const KST_FENSTER_BUCHUNGEN = ",buchungen";
 const KST_TAG_SPALTEN = "kasse,tag,fenster,lebenszeichen,antwort_ms_typisch,antwort_ms_max,antwort_anzahl,sek_verbunden,sek_standby,sek_weg,abbrueche,standby_wechsel,akku_min,erstes_fenster,letztes_fenster,geaendert_am";
 // ---------- 2.730.0 KC-CLUB-REZEPT-WEIHNACHT (Wunschliste #45): Themen im Rezeptbuch, Sterne, „nachgebacken“, Hinweis im Info-Laufband ----------
 // Thema setzt nur der Admin (Mitglieder tragen weiter frei ein, Hansi wählt aus, was ins Thema kommt). Regeln rein in rezepte.js.
@@ -24437,12 +24440,14 @@ Köcheclub-App`,
         const stand = st?.[0] ?? null;
         if (!stand) return json({ ...kopf, stand: null, fenster: [], tage: [], buchungen: {} });
         const [y, m, d] = tag.split("-").map(Number), von = berlinZuUtc(y, m, d, 0, 0), bis = new Date(von.getTime() + 36 * 3600000); // Folgetag sicher erfassen, gefiltert unten
-        const [f, t, b] = await Promise.all([
-          db.from("kc_kassen_statistik_fenster").select(KST_FENSTER_SPALTEN).eq("stand_id", stand.id).eq("tag", tag).order("fenster_start").limit(KST_MAX_FENSTER),
+        const fensterLesen = (spalten: string) => db.from("kc_kassen_statistik_fenster").select(spalten).eq("stand_id", stand.id).eq("tag", tag).order("fenster_start").limit(KST_MAX_FENSTER);
+        let [f, t, b] = await Promise.all([
+          fensterLesen(KST_FENSTER_SPALTEN + KST_FENSTER_BUCHUNGEN),
           db.from("kc_kassen_statistik_tag").select(KST_TAG_SPALTEN).eq("stand_id", stand.id).order("tag", { ascending: false }).limit(KST_MAX_TAGE),
           db.from("kc_stand_ereignis").select("kasse,zeitpunkt,reg:payload->>registerId").eq("stand_id", stand.id).eq("art", "sale")
             .gte("zeitpunkt", von.toISOString()).lt("zeitpunkt", bis.toISOString()).order("id").limit(KST_MAX_BUCHUNGEN),
         ]);
+        if (f.error) f = await fensterLesen(KST_FENSTER_SPALTEN); // KICC-F-118: Spalte buchungen noch nicht da → ohne (Buchungszahl unbekannt)
         // Migration noch nicht eingespielt → ehrlich „noch keine Statistik“, kein Fehler für die ganze Ansicht (Regel 11: nichts erfinden)
         if (f.error || t.error) return json({ ...kopf, stand: { name: txt(stand.name, 80) }, fenster: [], tage: [], buchungen: {}, fehlt: "statistik_noch_nicht_eingerichtet" });
         const buchungen: Record<string, string[]> = {};

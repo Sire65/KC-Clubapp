@@ -257,6 +257,60 @@ console.log("kassen-live: ok");
   console.log("kassen-statistik: ok");
 }
 
+// KICC-F-118 KC-CLUB-KASSEN-AUSLASTUNG (12.12.2026): Buchungen je 5 Min. im Antwortzeit-Diagramm, langsame Momente, Tages-Fazit als Ampel
+{
+  const fs_ = fall("kassen_statistik");
+  assert.ok(/const KST_FENSTER_BUCHUNGEN = ",buchungen";/.test(server) && /fensterLesen\(KST_FENSTER_SPALTEN \+ KST_FENSTER_BUCHUNGEN\)/.test(fs_), "Server liest die Buchungszahl je Fenster mit");
+  assert.ok(/if \(f\.error\) f = await fensterLesen\(KST_FENSTER_SPALTEN\);/.test(fs_), "Spalte fehlt noch → ohne sie lesen (Buchungen unbekannt), Statistik bleibt sichtbar");
+  assert.ok(!/due|isPayout|operator|bon/.test(fs_), "weiterhin keine Beträge, Bons oder Namen");
+  const block = teil.slice(teil.indexOf("// ==== 4.14.0 KC-CLUB-KASSEN-STATISTIK"), teil.indexOf("async function kstLaden"));
+  const S = new Function("esc", "api", teil.slice(0, teil.indexOf("function klZeileHtml")) + block
+    + "; return { kstFazit, kstFazitHtml, kstLangsamHtml, kstAntwortSvg, kstAchse, kstVielGrenze, kstBuchMax, kstHtml, KST };")(esc, async () => ({}));
+  const sw = { gutMs: 200, gelbMs: 1000, rotMs: 3000 };
+  // Beispiel 11.12.2026 (Berlin = UTC+1): Spitzen 90 s um 12 Uhr und 105 s um 17 Uhr bei wenig Betrieb; 18–19 Uhr unter 2,2 s bei bis zu 67 Buchungen/Std.
+  const w = (kasse, utc, x = {}) => ({ kasse, fenster_start: `2026-12-11T${utc}:00.000Z`, lebenszeichen: 20, antwort_ms_typisch: 180, antwort_ms_max: 600, antwort_anzahl: 19,
+    sek_verbunden: 300, sek_standby: 0, sek_weg: 0, abbrueche: 0, standby_wechsel: 0, akku_min: 70, buchungen: 1, ...x });
+  const haupt = ["17:00", "17:05", "17:10", "17:15", "17:20", "17:25", "17:30", "17:35", "17:40", "17:45", "17:50", "17:55"].map((u, i) => w("KASSE-01", u, { antwort_ms_max: 1400 + i * 60, buchungen: i % 2 ? 6 : 5 }));
+  const tag11 = [w("KASSE-01", "11:00", { antwort_ms_max: 90000, buchungen: 1 }), w("KASSE-02", "16:00", { antwort_ms_max: 105000, buchungen: 2 }), ...haupt];
+  assert.equal(haupt.reduce((n, f) => n + f.buchungen, 0), 66, "Hauptbetrieb wie am 11.12. (rund 67 Buchungen je Stunde und Kasse)");
+  assert.equal(S.kstVielGrenze(tag11), 3, "viel Betrieb = mind. halb so viel wie das stärkste Fenster (6 → 3)");
+  const fz = S.kstFazit(tag11, sw);
+  assert.equal(fz.stufe, "technik", "langsam ohne viel Betrieb → rot");
+  assert.ok(/langsam ohne viel Betrieb → WLAN oder Mini-PC prüfen/.test(fz.text) && /2 langsame Momente bei wenig Betrieb/.test(fz.detail), fz.detail);
+  const liste = S.kstLangsamHtml(tag11, sw);
+  assert.ok(/data-kslangsam="2"/.test(liste), "genau die zwei Spitzen ab 3 s stehen in der Liste – der Hauptbetrieb unter 2,2 s nicht");
+  assert.ok(/12:00–12:05<\/td><td>Kasse 1<\/td><td>❌ 90 s/.test(liste) && /17:00–17:05<\/td><td>Kasse 2<\/td><td>❌ 105 s/.test(liste), "Uhrzeit (Berlin), Kasse, Spitze");
+  assert.ok(/<td>1<\/td>\s*<td>wenig<\/td>/.test(liste) && /<td>2<\/td>\s*<td>wenig<\/td>/.test(liste), "Zahl der Buchungen und Betrieb je Fenster");
+  const nurHaupt = S.kstFazit(haupt.map((f, i) => (i === 3 ? { ...f, antwort_ms_max: 4200 } : f)), sw);
+  assert.equal(nurHaupt.stufe, "last", "langsam nur bei viel Betrieb → gelb „Auslastung“"); assert.ok(/langsam bei viel Betrieb → Auslastung/.test(nurHaupt.text));
+  const wegRuhig = S.kstFazit([...haupt, w("KASSE-02", "15:00", { antwort_ms_max: null, antwort_ms_typisch: null, sek_verbunden: 120, sek_weg: 180, abbrueche: 1, buchungen: 0 })], sw);
+  assert.equal(wegRuhig.stufe, "technik", "Zeit „weg“ ohne Betrieb zählt als langsamer Moment");
+  const gut = S.kstFazit(haupt, sw);
+  assert.ok(gut.stufe === "gut" && gut.text === "schnell auch bei Stoßbetrieb" && /bis zu 6 Buchungen/.test(gut.detail), JSON.stringify(gut));
+  assert.ok(/schnell – an diesem Tag ohne Stoßbetrieb/.test(S.kstFazit([w("KASSE-01", "10:00", { buchungen: 0 })], sw).text), "ruhiger Tag: schnell, aber ehrlich ohne Stoßbetrieb");
+  // Regel 11: unbekannt ist nie grün
+  const ohneZahl = haupt.map((f) => ({ ...f, buchungen: null }));
+  assert.equal(S.kstFazit(ohneZahl, sw).stufe, "unbekannt", "ohne Buchungszahl (alter Mini-PC) → grau, nie grün");
+  assert.equal(S.kstFazit(haupt.map(({ buchungen, ...f }) => f), sw).stufe, "unbekannt", "Feld fehlt ganz → grau");
+  assert.equal(S.kstFazit(haupt.map((f) => ({ ...f, antwort_ms_max: null })), sw).stufe, "unbekannt", "ohne Antwortzeit → grau");
+  assert.equal(S.kstFazit([], sw).stufe, "unbekannt", "ohne Werte → grau");
+  assert.ok(/❔ unbekannt/.test(S.kstLangsamHtml(ohneZahl.map((f, i) => (i ? f : { ...f, antwort_ms_max: 5000 })), sw)), "Liste: unbekannte Buchungszahl steht als „unbekannt“ da, nicht als 0");
+  assert.ok(/⚪/.test(S.kstFazitHtml(S.kstFazit(ohneZahl, sw))) && !/🟢/.test(S.kstFazitHtml(S.kstFazit(ohneZahl, sw))), "Ampel grau mit Symbol, nicht nur Farbe");
+  assert.ok(/Keine langsamen Momente gemessen/.test(S.kstLangsamHtml(haupt, sw)));
+  // Balken im selben Zeitdiagramm wie die Antwortzeit, alle Kassen gleich skaliert
+  const ax = S.kstAchse(tag11, {});
+  const svg = S.kstAntwortSvg(haupt, ax, sw, S.kstBuchMax(tag11));
+  assert.equal((svg.match(/fill-opacity="\.16"/g) || []).length, 12, "je Fenster mit Buchungen ein Balken");
+  assert.ok(/<title>18:00–18:05 · 5 Buchungen<\/title>/.test(svg) && /höchstens 6\)/.test(svg) && !/NaN|undefined|Infinity/.test(svg), "Balken mit Anzahl (nur Zahl) und Maßstab");
+  assert.ok(/Buchungszahl unbekannt/.test(S.kstAntwortSvg(ohneZahl, ax, sw, null)) && !/fill-opacity="\.16"/.test(S.kstAntwortSvg(ohneZahl, ax, sw, null)), "unbekannt: kein Balken, Hinweis");
+  S.KST.daten = { heute: "2026-12-12", tag: "2026-12-11", schwellen: sw, fenster: tag11, tage: [], buchungen: {}, stand_zeit: new Date().toISOString() };
+  const h = S.kstHtml();
+  assert.ok(h.indexOf('data-ksfazit="technik"') > 0 && h.indexOf('data-ksfazit') < h.indexOf("Überblick"), "Tages-Fazit oben über dem Überblick");
+  assert.ok(/Langsame Momente/.test(h) && /Buchungen \(Balken je 5 Min\.\)/.test(h), "Liste und Balken eingebunden");
+  assert.ok(!/€|EUR/.test(h), "keine Beträge");
+  console.log("kassen-auslastung: ok");
+}
+
 // ---------- 4.19.0 KC-CLUB-KASSEN-ARTFILTER (Wunsch Hansi 06.12.2026): Art-Chips, Bediener, Zahlweg, Helfer/Personal-Summen, Auffällig mit Unterarten
 {
   const A = new Function("esc", teil.slice(0, teil.indexOf("function klZeileHtml")) + "; return { klArtGruppe, klAuffGruende, klArtFilter, klListenSumme, klZaehlen, klSummenSicht, klAuffaellig, KL_AUFF_GRENZEN };")(esc);
