@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.51.0";
+const SERVER_VERSION = "4.52.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -7542,6 +7542,12 @@ async function klNachrichtEmpfaenger(ich: Ich, an: any): Promise<string[]> {
     const { data } = await db.from("kc_dp_plan_published").select("person_id,area").eq("org_id", ORG).eq("status", "published").eq("work_date", berlinTag(new Date())).limit(500);
     ((data ?? []) as any[]).filter((z) => !bereich || String(z.area || "").trim() === bereich).forEach((z) => ids.add(String(z.person_id)));
   }
+  // 4.52.0 KC-KASSE-MITGLIEDER-NACHRICHT-SELBST (Fund Hansi 12.12.2026: nur sich selbst angekreuzt → „Bitte Empfänger auswählen.“):
+  // die Chat-Regeln oben nehmen den Absender immer heraus – an der Kasse meldet er sich aber selbst an. Er bekommt sie, wenn er
+  // sich selbst angekreuzt hat oder zu einem gewählten Amt, der Clubleitung oder der gewählten Gruppe gehört (Teilnahme prüft zielPersonen).
+  const wahl = (Array.isArray(an?.personen) ? an.personen : []).map(String), meineAemter = Array.isArray(ich.aemter) ? ich.aemter : [];
+  if (wahl.includes(ich.person_id) || (Array.isArray(an?.aemter) && an.aemter.some((a: unknown) => meineAemter.includes(String(a))))
+    || (an?.vorstand === true && ich.vorstand) || an?.gruppe) ids.add(ich.person_id);
   return [...ids];
 }
 // Ablauf: 0 = heute bis 23:59 Uhr deutscher Zeit, sonst 1–14 Tage (Standard 7). Danach verschwindet sie an der Kasse still.

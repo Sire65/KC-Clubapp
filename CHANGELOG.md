@@ -1,3 +1,12 @@
+## 4.52.0 – 2026-12-12 – 👤 Nachricht an Mitglieder: auch an sich selbst (KC-KASSE-MITGLIEDER-NACHRICHT-SELBST) · nur Server · keine DB-Migration
+
+Fund Hansi 12.12.2026 (Bildschirmfoto 17:20): „Kassen live → An Mitglieder“, nur sich selbst angekreuzt → „Bitte Empfänger auswählen.“
+Ursache: die Empfänger werden mit den Chat-Regeln aufgelöst, und die nehmen den Absender immer heraus. An der Kasse meldet er sich aber selbst an.
+- Der Absender bekommt die Nachricht jetzt, wenn er sich selbst angekreuzt hat oder zu einem gewählten Amt, der Clubleitung oder der
+  gewählten Gruppe gehört. „Heute im Dienst“ schloss ihn schon vorher nicht aus. Chat und Terminanfragen bleiben unverändert.
+
+**Tests:** `tests/kassen-live.test.mjs` (Absender selbst gewählt, über Amt/Clubleitung/Gruppe; Chat-Regel unverändert). Rückweg: Server 4.51.0.
+
 ## 4.51.0 – 2026-12-12 – 📈 Kassen-Statistik: Auslastung neben der Antwortzeit (KICC-F-118, KC-CLUB-KASSEN-AUSLASTUNG) · App + Server · DB-Migration im Repo Kasse
 
 Wunsch Hansi 12.12.2026 nach dem Markttag 11.12.: Spitzen von 90 s um 12 Uhr und 105 s um 17 Uhr – im Hauptbetrieb 18–19 Uhr dagegen unter 2,2 s bei bis zu
