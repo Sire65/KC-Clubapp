@@ -1,3 +1,19 @@
+## 4.51.0 – 2026-12-12 – 📈 Kassen-Statistik: Auslastung neben der Antwortzeit (KICC-F-118, KC-CLUB-KASSEN-AUSLASTUNG) · App + Server · DB-Migration im Repo Kasse
+
+Wunsch Hansi 12.12.2026 nach dem Markttag 11.12.: Spitzen von 90 s um 12 Uhr und 105 s um 17 Uhr – im Hauptbetrieb 18–19 Uhr dagegen unter 2,2 s bei bis zu
+67 Buchungen je Stunde und Kasse. War es die Auslastung oder die Technik? Reiter **„📈 Statistik“** in Kassen live zeigt jetzt zusätzlich:
+- **Buchungen je 5 Minuten** als Balken im selben Zeitdiagramm wie die Antwortzeit (je Kasse, alle Kassen gleich skaliert). Nur die Anzahl – keine Beträge, Artikel oder Namen.
+- **🐢 Langsame Momente:** Liste aller Fenster mit Spitzen-Antwortzeit ab 3 s oder mit Zeit „weg“ – Uhrzeit, Kasse, Spitze, weg, Zahl der Buchungen, Betrieb viel/wenig.
+- **Tages-Fazit als Ampel** oben: 🟢 „schnell auch bei Stoßbetrieb“ · 🟡 „langsam bei viel Betrieb → Auslastung“ · 🔴 „langsam ohne viel Betrieb → WLAN oder Mini-PC prüfen“ ·
+  ⚪ unbekannt. „Viel Betrieb“ misst sich am eigenen Tag: ab halb so vielen Buchungen wie im stärksten Fenster (alle Kassen), mindestens 3 je 5 Min.
+  Unbekannt ist nie grün (Regel 11): ohne Buchungszahl (Mini-PC noch nicht aktualisiert, ältere Tage) oder ohne Antwortzeit steht ⚪ „keine Aussage“ da.
+- **Quelle:** Die Buchungszahl zählt der Mini-PC (Repo Kasse, `kassen-statistik.js`) nach Bon-Zeit; die Stand-Brücke lädt sie mit hoch (Spalte `buchungen` in
+  `kc_kassen_statistik_fenster`, Migration `20261212_kc_kassen_statistik_buchungen.sql` im Repo Kasse). Fehlt die Spalte noch, liest der Server ohne sie –
+  die Statistik bleibt sichtbar, die Buchungszahl ist dann „unbekannt“.
+- Der geteilte Zeichenblock (`kstBuchZahl` … `kstFazitHtml`) steht direkt hinter `kstTageHtml` und wird in den PC-Manager kopiert (Gleichheitstest im Repo Kasse).
+
+**Tests:** `tests/kassen-live.test.mjs` (Beispiel 11.12. nachgestellt: zwei langsame Momente bei wenig Betrieb → 🔴; nur bei viel Betrieb → 🟡; schnell → 🟢;
+ohne Buchungszahl/Antwortzeit → ⚪, nie grün; Balken je Fenster; Server liest `buchungen` mit Rückfall). Rückweg: App/Server 4.50.0 (Spalte kann bleiben).
 ## 4.49.0 – 2026-12-11 – 👤 Nachricht an Mitglieder – erscheint, wenn sie sich an der Kasse anmelden (KC-KASSE-MITGLIEDER-NACHRICHT) · App + Server · keine DB-Migration
 
 Wunsch Hansi 11.12.2026: „Baue ein in die Kasse, dass ich Mitgliedern eine Nachricht senden kann, wenn sie sich an der Kasse anmelden. Nachricht auf Kasse
