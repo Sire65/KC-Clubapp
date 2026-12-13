@@ -70,6 +70,13 @@ const schlecht = Object.fromEntries(klAmpel({ stand: { zuletzt: alt, aktiv: { "K
 assert.equal(schlecht["Mini-PC meldet sich"], "fehlt"); assert.equal(schlecht["Kasse 1"], "fehlt"); assert.equal(schlecht["Kasse 2"], "fehlt");
 assert.equal(klAmpel(null, {})[0][1], "fehlt", "ohne Stand nie grün");
 assert.ok(klAmpel({ stand: { zuletzt: jetzt, aktiv: { "KASSE-01": jetzt } }, kassen: [] }, {}, 10 * 60000).every(([, st]) => st !== "ok"), "veraltete Anzeige nie grün (Regel 11)");
+// 4.54.0 KC-CLUB-KASSEN-RUECKSTAND-VERALTET (Fund Hansi 12.12.2026): Rückstand aus einer alten Meldung des Mini-PCs nie grün, mit Uhrzeit als veraltet markiert
+const rueck = (zuletzt, rueckstand) => klAmpel({ stand: { zuletzt, rueckstand, aktiv: { "KASSE-01": zuletzt } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true }] }, {}).find(([t]) => t === "Meldungen warten auf dem Mini-PC");
+assert.equal(rueck(jetzt, 1)[1], "ok", "Mini-PC frisch, kleiner Rückstand → grün");
+assert.ok(!/veraltet/.test(rueck(jetzt, 1)[2]), "frisch: kein Hinweis „veraltet“");
+assert.equal(rueck(jetzt, 51)[1], "warn", "großer Rückstand → gelb");
+assert.equal(rueck(alt, 1)[1], "warn", "Mini-PC still → Rückstand veraltet, nie grün (Regel 11)");
+assert.ok(/⚠️ Stand \d\d:\d\d, veraltet/.test(rueck(alt, 1)[2]), "veralteter Rückstand nennt die Uhrzeit");
 
 // 4.10.0 KC-CLUB-KASSEN-AKKU (Anlass 04.12.: Kasse 1 ging um 17:43 aus, vermutlich Akku leer)
 const klAkkuCode = server.slice(server.indexOf("// 4.10.0 KC-CLUB-KASSEN-AKKU"), server.indexOf("// ---------- 2.730.0 KC-CLUB-REZEPT-WEIHNACHT")).replace(/\((a|inhalt|k): any\)/g, "($1)");

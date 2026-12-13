@@ -199,7 +199,10 @@ function klAmpel(d, summe, alterMs = 0, liste = []) {
   if (!s) return [["Mini-PC am Stand", "fehlt", "hat sich noch nie gemeldet – Stand-Brücke eingerichtet?"]];
   const m = klMin(s.zuletzt);
   z.push(["Mini-PC meldet sich", m <= 1.5 ? "ok" : m <= 5 ? "warn" : "fehlt", s.zuletzt ? `zuletzt ${klUhr(s.zuletzt)}${m > 1.5 ? ` (vor ${Math.round(m)} Min.)` : ""}` : "noch keine Meldung"]);
-  if (s.rueckstand) z.push(["Meldungen warten auf dem Mini-PC", s.rueckstand > 50 ? "warn" : "ok", `${s.rueckstand} noch nicht hochgeladen`]);
+  // 4.54.0 KC-CLUB-KASSEN-RUECKSTAND-VERALTET (Fund Hansi 12.12.2026: Mini-PC seit 17:51 still, „Meldungen warten“ stand trotzdem ✅ grün):
+  // die Zahl stammt aus der letzten Meldung des Mini-PCs – meldet er sich nicht mehr (> 5 Min.), ist sie veraltet und nie grün (Regel 11).
+  if (s.rueckstand) { const rAlt = m > 5;
+    z.push(["Meldungen warten auf dem Mini-PC", s.rueckstand > 50 || rAlt ? "warn" : "ok", `${s.rueckstand} noch nicht hochgeladen${rAlt ? ` · ⚠️ Stand ${s.zuletzt ? klUhr(s.zuletzt).slice(0, 5) : "unbekannt"}, veraltet` : ""}`]); }
   const namen = [...new Set([...(d.kassen || []).map((k) => k.kasse), ...Object.keys(s.aktiv || {})])].filter(Boolean).sort();
   for (const k of namen) {
     const kv = (d.kassen || []).find((x) => x.kasse === k), a = klMin(s.aktiv?.[k]), su = summe[k];

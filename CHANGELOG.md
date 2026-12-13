@@ -1,3 +1,14 @@
+## 4.54.0 – 2026-12-13 – 🧾 Kassen live: „Meldungen warten auf dem Mini-PC“ als veraltet markiert, wenn der Mini-PC still ist (KC-CLUB-KASSEN-RUECKSTAND-VERALTET) · nur App · keine DB-Migration
+
+Fund Hansi 12.12.2026, 21:28: Der Mini-PC am Weihnachtsmarkt meldete sich seit 17:51:53 nicht mehr (❌ richtig angezeigt), die Zeile
+„Meldungen warten auf dem Mini-PC – 1 noch nicht hochgeladen“ stand trotzdem ✅ grün. Die Zahl stammt aus der letzten Meldung des Mini-PCs und war 3½ Std. alt.
+13.12. „einbauen und Bündel mitnehmen“ (zusammen mit dem Stempel-Wächter im Kassen-Programm, Kasse #193).
+- Meldet sich der Mini-PC länger als 5 Min. nicht, ist die Zeile gelb und zeigt „⚠️ Stand 17:51, veraltet“ (Regel 11: veraltete Messdaten sichtbar markieren, unbekannt nie grün).
+- Sonst unverändert: bis 50 wartende Meldungen grün, darüber gelb.
+- Bündel geprüft: keine offenen Pull Requests anderer Sitzungen.
+
+**Tests:** `tests/kassen-live.test.mjs` prüft frisch/grün, großer Rückstand/gelb, Mini-PC still/gelb mit Uhrzeit.
+
 ## 4.53.0 – 2026-12-13 – 🎂 Büro: eigener Geburtstag bleibt verborgen (KC-CLUB-BUERO-FESTE-OHNE-SELBST) · nur Server · keine DB-Migration
 
 Wunsch Hansi 13.12.2026 (Bildschirmfoto Büro, „1 Glückwunsch“): „Diesen Geburtstagsgruß darf Klaus nicht sehen.“ Ursache: `buero_feste` zeigte jedem
