@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.52.0";
+const SERVER_VERSION = "4.53.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -14849,11 +14849,13 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const geburtstage: any[] = [];
         let ohneFreigabe = 0;
         for (const m of leute as any[]) {
-          if (!m.birth_date) continue;
+          // 4.53.0 KC-CLUB-BUERO-FESTE-OHNE-SELBST (Wunsch Hansi 13.12.2026 „diesen Geburtstagsgruß darf Klaus nicht sehen“): den eigenen Geburtstag
+          // zeigt das Büro nie – sonst sieht das Geburtstagskind die Erinnerung „1 Glückwunsch“ und die Überraschung ist dahin.
+          if (!m.birth_date || m.person_id === ich.person_id) continue;
           const d = naechster(String(m.birth_date).slice(5, 10)); if (!d) continue;
           const alter = Number(d.slice(0, 4)) - Number(String(m.birth_date).slice(0, 4));
           const rund = ich.vorstand && rundFrei.has(m.person_id) && rundesAlter(alter); // 1.37.0: Alter nur für die Clubleitung (auch bei Büro-Freigabe)
-          if (!frei.has(m.person_id) && m.person_id !== ich.person_id && !rund) { ohneFreigabe++; continue; }
+          if (!frei.has(m.person_id) && !rund) { ohneFreigabe++; continue; }
           const t = tageBis(d); if (t > tage) continue;
           geburtstage.push({ person_id: m.person_id, name: m.display_name, vorname: vorname(m), datum: d, tage: t, ...(rund ? { rund: true, alter } : {}) });
         }
@@ -14862,7 +14864,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         for (const m of Array.isArray(mg?.payload?.data) ? mg.payload.data : []) {
           const ein = String(m?.joinedAt || "").slice(0, 10);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(ein) || m?.exitDate) continue;
-          const pp: any = kern.get(namensSchluessel(m.firstName, m.lastName)); if (!pp) continue;
+          const pp: any = kern.get(namensSchluessel(m.firstName, m.lastName)); if (!pp || pp.person_id === ich.person_id) continue; // 4.53.0: eigenes Jubiläum auch nicht
           const d = naechster(ein.slice(5, 10)); if (!d) continue;
           const t = tageBis(d), jahre = Number(d.slice(0, 4)) - Number(ein.slice(0, 4));
           if (t > tage || jahre < 1) continue;
