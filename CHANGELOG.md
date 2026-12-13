@@ -1,3 +1,13 @@
+## 4.53.0 – 2026-12-13 – 🎂 Büro: eigener Geburtstag bleibt verborgen (KC-CLUB-BUERO-FESTE-OHNE-SELBST) · nur Server · keine DB-Migration
+
+Wunsch Hansi 13.12.2026 (Bildschirmfoto Büro, „1 Glückwunsch“): „Diesen Geburtstagsgruß darf Klaus nicht sehen.“ Ursache: `buero_feste` zeigte jedem
+im Büro auch den **eigenen** Geburtstag (sogar ohne Freigabe) – das Geburtstagskind sah die Erinnerung und die Überraschung war dahin.
+- Das Büro zeigt den eigenen Geburtstag und das eigene Club-Jubiläum nie mehr: Schreibtisch „Glückwunsch“, Bildschirm, „🎉 Heute“, Geburtstage & Jubiläen,
+  Freud & Leid. Alle anderen Geburtstage/Jubiläen und die Freigabe-Regeln bleiben unverändert.
+- Außerhalb des Büros (Startseite, eigener Geburtstagsgruß/-vogel) ändert sich nichts.
+
+**Tests:** `tests/buero-feste-ohne-selbst.test.mjs`, `tests/app-vertrag.test.mjs` (Test 178 angepasst). Rückweg: Server 4.52.0.
+
 ## 4.52.0 – 2026-12-12 – 👤 Nachricht an Mitglieder: auch an sich selbst (KC-KASSE-MITGLIEDER-NACHRICHT-SELBST) · nur Server · keine DB-Migration
 
 Fund Hansi 12.12.2026 (Bildschirmfoto 17:20): „Kassen live → An Mitglieder“, nur sich selbst angekreuzt → „Bitte Empfänger auswählen.“
