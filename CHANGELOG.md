@@ -405,6 +405,18 @@ Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichu
 
 # Änderungen
 
+## 4.55.0 – 2026-12-13 – 🔗 Club-Küche Heft 1: sechs Linktipps mit QR-Codes (KC-CLUB-MAGAZIN-LINKTIPPS) · nur App · keine DB-Migration
+
+Wunsch Hansi 13.12.2026: „bau die fünf Linktipps mit QR-Codes ein und kurze Begründung, warum der Link interessant sein könnte“, „einen Link zu Too Good To Go … um Lebensmittelretter zu werden“,
+„Betriebe in Werne machen mit“, „spiele direkt ein und schaue ob noch andere Bündel auf Einspielen warten“.
+- Rubrik Linktipps hat in Heft 1 jetzt Inhalt: Saisonkalender (BZfE), Reste-Rezepte („Zu gut für die Tonne!“), Too Good To Go, Verband der Köche Deutschlands,
+  Veranstaltungskalender der Stadt Werne, „Gut essen und trinken“ (DGE, Gesundheit nur als Link). Je Tipp Bereich, Quelle, Begründung, antippbare Adresse und QR-Code.
+- QR-Codes fest als SVG in `magazin/links/` (lib/qrcode, Fehlerkorrektur M, Rand 4) – auch für das gedruckte Heft und ohne Netz. Links am 13.12. geprüft
+  (Too Good To Go blockt automatische Abrufe, offizielle Adresse). Hinweis: Für die Inhalte der verlinkten Seiten sind deren Betreiber verantwortlich.
+- Untertitel der Rubrik ohne „(später)“. Bündel geprüft: keine offenen PRs, alle anderen Zweige bereits in main.
+
+**Tests:** `tests/magazin-nr1.test.mjs` prüft sechs Links mit QR-Datei und Begründung.
+
 ## 4.50.0 – 2026-12-12 – 📰 Club-Küche Heft 1: Nachlese ergänzt – Fred aus der Eifel, einige Tage Vorbereitung (KC-CLUB-MAGAZIN-WM-NACHLESE) · nur App · keine DB-Migration
 
 Wunsch Hansi 11.12.2026: „Unser langjähriges Mitglied Fred drückt uns aus der Eifel die Daumen für einen erfolgreichen Weihnachtsmarkt. Und einige Tage vor der Eröffnung liefen die umfangreichen Vorbereitungen“;
