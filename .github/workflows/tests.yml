@@ -27,6 +27,7 @@ jobs:
       - run: node tests/advent-gadget-nachlos.test.mjs  # 4.31.0 KC-CLUB-ADVENT-GADGET-NACHLOS, KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG
       - run: node tests/anfahrt-echt.test.mjs  # 4.20.0 KC-CLUB-ANFAHRT-ECHT
       - run: node tests/fahrt-wechsel.test.mjs
+      - run: node tests/ein-weg.test.mjs  # KC-CLUB-EIN-WEG
       - run: node tests/nt-aus.test.mjs
       - run: node tests/zugang-einzeln.test.mjs
       - run: node tests/dp2-ein-stand.test.mjs

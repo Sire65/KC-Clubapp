@@ -39,6 +39,7 @@ const TEILE_LISTE = {
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-C7yAvgS4qiDsS+F+HNAhpXwsEdviHhKy9godsSIbDUNKddZNW9U2dQjt0YhCoT1X" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
+  einweg: { einstieg: ["awStart"], sri: "sha384-mX6eLlc1755N4Lq4wOnQosCleXogy3Dgqm1/UgsykkNgIv0z9QNr2WhOzTtpfmtK" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-1llIoIh6Y7QtAD+hEfYPBG0LvHr/jWdcDllecXqaMCbEXYj0aiLRlQrWVTWqwb2T" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
@@ -924,6 +925,7 @@ function avatarSvg(code, gr = 40, ini = "") { // 2.27.2: ini = Initialen (klein 
 // KC-CLUB-FREIGABE (2.23.86, Wunsch Hansi): neue Funktionen nur sichtbar, wenn freigegeben – der Admin sieht sie immer (zum Testen, mit 🔒)
 const frei = (id) => !!ICH?.admin || INIT?.freigaben?.[id] === "alle";
 const nurTest = (id) => !!ICH?.admin && INIT?.freigaben?.[id] !== "alle";
+const einWegFuerAlle = () => INIT?.freigaben?.abrechnung === "alle"; // KC-CLUB-EIN-WEG: dann nur noch die neue Kachel (auch beim Admin)
 // ---------- KC-CLUB-KREISE (0.60.0): Namenskreis ganz farbig nach Zustand – eine Registry für alle Listen ----------
 // Reihenfolge = Vorrang. „fehler“ nur für den Admin (Server liefert fehler nur ihm). Unbekannt wird nie als OK gezeigt.
 const KREIS_ARTEN = [
@@ -10594,9 +10596,12 @@ const KACHELN = {
     { id: "meindienst", sym: "🗓️", t: "Mein Dienstplan", u: "Wunsch · Plan · Zeiten", nur: () => einfach(), aktion: "mdStart()" },
     { id: "dienstwunsch", sym: "📝", t: "Dienstwünsche", u: "Mit Twinkey · Weihnachtsmarkt", nur: () => einfach(), aktion: "dwOeffnen()" },
     { id: "dokumente", sym: "📚", t: "Meine Dokumente", u: "Anleitungen zum Ansehen & Drucken", v: "dokumente" },
-    { id: "erstattung", sym: "💶", t: "Erstattung", u: "Fahrtkosten & Auslagen", v: "erstattung" },
-    { id: "stundenkonto", sym: "⏱️", t: "Mein Stundenkonto", u: "Stunden · km · Diagramme · PDF", aktion: "skStart()" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0)
-    { id: "fahrten", sym: "🚗", t: "Fahrten & Abrechnung", u: "Fahrtprofil · km nach der Veranstaltung abrechnen", aktion: "fsStart()" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL
+    // KC-CLUB-EIN-WEG (Hansi 14.12.2026 „alte Kachel weg und neue Kachel, nur noch ein Weg“): EINE Kachel für Stunden, km und Auslagen. Solange die Freigabe
+    // „abrechnung“ auf „nur Admin (Test)“ steht, sieht nur der Admin sie (zum Vergleichen neben den alten); sobald sie „für alle“ gilt, verschwinden die drei alten.
+    { id: "abrechnung", sym: "🧾", t: "Stunden, km & Auslagen", u: () => (nurTest("abrechnung") ? "🔒 Test · " : "") + "Schritt für Schritt · eine Auszahlung am Ende", aktion: "awStart()", nur: () => frei("abrechnung") },
+    { id: "erstattung", sym: "💶", t: "Erstattung", u: "Fahrtkosten & Auslagen", v: "erstattung", nur: () => !einWegFuerAlle() },
+    { id: "stundenkonto", sym: "⏱️", t: "Mein Stundenkonto", u: "Stunden · km · Diagramme · PDF", aktion: "skStart()", nur: () => !einWegFuerAlle() }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0)
+    { id: "fahrten", sym: "🚗", t: "Fahrten & Abrechnung", u: "Fahrtprofil · km nach der Veranstaltung abrechnen", aktion: "fsStart()", nur: () => !einWegFuerAlle() }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL
     // KC-CLUB-AENDERUNG (2.22.7, Wunsch Hansi): Anschrift, Name, Telefon, Bank, Größe … melden; Clubleitung sieht offene Meldungen als Zahl
     // KC-CLUB-MEINE-DATEN (2.23.82, Wunsch Hansi „in Meins“): ansehen, was über mich gespeichert ist – drucken, als Datei sichern
     // KC-CLUB-AUSWEIS-QR (2.443.0, Wunschliste #9): Mitgliedsausweis als QR – an Kasse und Stechuhr vor den Scanner halten
@@ -39822,6 +39827,7 @@ const SPUR_WAS = { schlaf_ein: "💤 App eingeschlafen (Schlafmodus)", glueckske
 // Registry FENSTER_NAMEN: Fenster-ID → Name in den Wegen. Fehlt ein Name, steht dort „🪟 Fenster: „ID““ – tests/spur-voll.test.mjs meldet fehlende Namen.
 const FENSTER_NAMEN = {
   geraetBlatt: "📲 Weiteres Gerät freischalten", geraetCodeBlatt: "🔢 Code für ein weiteres Gerät", // KC-CLUB-ZUGANG-GERAET (3.77.0)
+  awBlatt: "🧾 Stunden, km & Auslagen", // KC-CLUB-EIN-WEG
   fsBlatt: "🚗 Fahrten & Abrechnung", fsLeitBlatt: "🚗 Fahrtkosten – Clubleitung", // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL
   skBlatt: "⏱️ Mein Stundenkonto", // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0)
   aqBlatt: "🔳 QR-Codes (Admin)", aqGrossBlatt: "🔳 QR-Code groß", // 3.13.0 KC-CLUB-ADMIN-QR

@@ -104,7 +104,7 @@ assert.equal(ctx.skAnlassText({ anlass: "Grünkohl kochen", taetigkeit: "kochen"
 assert.equal(ctx.skAnlassText({ anlass: "Kochen", taetigkeit: "kochen" }), "Kochen", "nicht doppelt");
 
 // ---------- 4. Einbindung ----------
-assert.match(app, /\{ id: "stundenkonto", sym: "⏱️", t: "Mein Stundenkonto", u: "Stunden · km · Diagramme · PDF", aktion: "skStart\(\)" \}/, "Kachel unter Meins");
+assert.match(app, /\{ id: "stundenkonto", sym: "⏱️", t: "Mein Stundenkonto", u: "Stunden · km · Diagramme · PDF", aktion: "skStart\(\)"(, nur: \(\) => !einWegFuerAlle\(\))? \}/, "Kachel unter Meins");
 assert.ok(app.indexOf('{ id: "stundenkonto", sym: "⏱️"') > app.indexOf("  mein: ["), "Kachel steht unter Meins");
 assert.match(app, /\n  stundenkonto: \{ einstieg: \["skStart"\], sri: "sha384-/, "Programmteil wird nachgeladen");
 assert.match(teil, /DRUCKARTEN\.stundenkonto = \{/); assert.match(teil, /druckStarten\("stundenkonto"\)/, "Druck über das Druck-System (Kopfbogen KC-CLUB-CD)");

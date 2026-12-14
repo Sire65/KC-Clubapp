@@ -6626,6 +6626,7 @@ const FUNKTIONEN: Record<string, { t: string; u: string; standard: "alle" | "adm
   tippspiel: { t: "⚽ Bundesliga-Tippspiel", u: "Ergebnisse tippen bis zum Anpfiff, Punkte und Tabelle – für Mitglieder und Aushilfen", standard: "admin" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Hansi 17.11.: „noch nicht freigegeben“)
   gemeinschaftsgericht: { t: "🍲 Gemeinschaftsgericht", u: "Zutat beim App-Start einreichen, Rezept als PDF an alle – solange „nur für mich“: nur der Admin wird gefragt, Versand nur an ihn", standard: "admin" }, // KC-CLUB-GEMEINSCHAFTSGERICHT (Hansi 15.11.: „noch nicht freigegeben“)
   fitness: { t: "🏋️ Fit bleiben", u: "Übungen mit Twinkey, eigene Auswertung", standard: "admin" }, // KC-CLUB-FITNESS (2.55.0)
+  abrechnung: { t: "🧾 Stunden, km & Auslagen (ein Weg)", u: "Eine Kachel statt Erstattung, Stundenkonto, Fahrten: Schritt für Schritt bestätigen oder berichtigen, eine Auszahlung am Ende – sobald „für alle“, verschwinden die drei alten Kacheln", standard: "admin" }, // KC-CLUB-EIN-WEG
   ist_rueckfrage: { t: "✅ Ist-Zeiten nach dem Dienst bestätigen", u: "Rückfrage nach jedem Dienst: übernehmen, ändern, nicht da – Abgleich mit Kasse und DP2", standard: "admin" }, // KC-CLUB-IST-RUECKFRAGE
   avatar: { t: "🧑‍🍳 Mein Bild (40 Koch-Figuren)", u: "Figur statt Buchstaben", standard: "alle" },
   avatar_baukasten: { t: "🧩 Figur selbst zusammenstellen", u: "Haut, Frisur, Bart, Brille, Mütze, Farben", standard: "admin" },
@@ -17298,6 +17299,17 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         await protokoll(ich.person_id, "parkausweis_konfig", { vorher: alt, nachher: neu });
         return json({ konfig: neu });
       }
+      // KC-CLUB-EIN-WEG (Hansi 14.12.2026 „nur noch ein Weg, viel automatisieren bzw. schon vorbelegen“): alles für die Seite „🧾 Stunden, km & Auslagen“
+      // in EINER Abfrage – Fahrtprofil, Vorschlag (Dienste + km), Sondereinsätze/Stundenmeldungen, offene Ist-Rückfragen, gesammelte Auslagen (Entwurf).
+      // Nur lesen; geschrieben wird über die vorhandenen Aktionen (fahrtprofil, ist_antworten, stunden_melden, fahrt_sammel_einreichen).
+      case "abrechnung_laden": {
+        await nurWennFrei("abrechnung", ich, "Stunden, km & Auslagen");
+        const [vorschlag, sonder, ist, ew] = await Promise.all([fsVorschlag(ich.person_id, txt(p.veranstaltung, 80)), sonderstundenLaden(ich.person_id),
+          irDarf(ich).then((ja) => (ja ? irLage(ich) : null)).catch(() => null),
+          db.from("kc_club_person_einstellung").select("wert").eq("person_id", ich.person_id).eq("schluessel", "erstattung_entwurf").maybeSingle()]);
+        return json({ vorschlag, kmMax: FS.kmMax, sonder, ist, entwurf: ew.data?.wert ?? null, arten: ERSTATTUNG.arten.filter((a) => a.id !== "fahrt"), fahrzeuge: ERSTATTUNG.fahrzeuge,
+          taetigkeiten: SH.taetigkeiten, ohneEinsatz: [...SH_OHNE_EINSATZ].map(([id, titel]) => ({ id, titel })), regeln: { maxSpanne: SH.maxSpanne, maxPause: SH.maxPause, fristTage: SH.fristTage } });
+      }
       case "fahrt_sammel_vorschlag": {
         return json(await fsVorschlag(ich.person_id, txt(p.veranstaltung, 80)));
       }
@@ -26178,7 +26190,7 @@ async function fsVorschlag(pid: string, wunsch: string) {
     if (!z.grund) { z.zaehlt = true; z.km = Number(profil.km) || 0; gezaehlt.add(z.datum); }
   }
   const zaehlt = zeilen.filter((z) => z.zaehlt), vorbei = !!ev.ende && heute > ev.ende;
-  return { veranstaltungen: evs, veranstaltung: ev, profil, zeilen, heute,
+  return { veranstaltungen: evs, veranstaltung: ev, profil, zeilen, heute, vorbei, // vorbei: KC-CLUB-EIN-WEG (Auslagen gehen mit der Abrechnung am Ende)
     sammel: sammel ? { id: sammel.id, status: sammel.status, summe: Number(sammel.summe), am: sammel.erstellt_am } : null,
     abWann: ev.ende ? fsTagPlus(ev.ende, 1) : null,
     abrechenbar: vorbei && !sammel && profil.art === "auto" && zaehlt.length > 0,
@@ -26190,7 +26202,10 @@ async function fsVorschlag(pid: string, wunsch: string) {
 async function fsSammelVorbereiten(ich: Ich, p: any) {
   const v = await fsVorschlag(ich.person_id, txt(p?.veranstaltung, 80));
   if (v.sammel) throw new Fehler("Für diese Veranstaltung ist die Abrechnung schon eingereicht.", 409);
-  if (!v.abrechenbar) throw new Fehler(v.hinweis || "Die Abrechnung ist noch nicht möglich.", 409);
+  // KC-CLUB-EIN-WEG (Hansi 14.12.2026 „komplette Auszahlung erst am Ende … Auslagen auch am Ende“): die gesammelten Auslagen (Einkauf, Parken, Kraftstoff,
+  // Kaution, Sonstiges – mit Bon) gehen in DERSELBEN Abrechnung mit. Dann geht es auch ohne Fahrt (Fahrtprofil „keine“). Fahrten baut weiter nur der Server.
+  const auslagen = (Array.isArray(p?.auslagen) ? p.auslagen : []).filter((x: any) => x && typeof x === "object" && x.art !== "fahrt").map(({ stunden: _s, ...x }: any) => x);
+  if (!v.abrechenbar && !(auslagen.length && v.vorbei)) throw new Fehler((v.vorbei ? "" : v.hinweis) || (auslagen.length ? "Die Abrechnung ist noch nicht möglich." : v.hinweis) || "Die Abrechnung ist noch nicht möglich.", 409);
   const aend = p?.zeilen && typeof p.zeilen === "object" ? p.zeilen : {};
   const pos: any[] = []; let minuten = 0;
   for (const z of v.zeilen.filter((x: any) => x.zaehlt)) {
@@ -26201,10 +26216,10 @@ async function fsSammelVorbereiten(ich: Ich, p: any) {
     minuten += z.min;
     pos.push({ art: "fahrt", datum: z.datum, km, grund: txt(z.art === "sonder" ? `Sondereinsatz: ${z.anlass}` : `Budendienst ${v.veranstaltung.name}`, 120), ziel: "", ...(z.special_event_id ? { special_event_id: z.special_event_id } : {}) });
   }
-  if (!pos.length) throw new Fehler("Es ist keine Fahrt ausgewählt.");
-  if (pos.length > FS.maxPos) throw new Fehler(`Höchstens ${FS.maxPos} Fahrten je Abrechnung.`);
-  Object.assign(p, { positionen: pos, vorschuss: 0, auszahlung: p.auszahlung === "bar" ? "bar" : "ueberweisung",
-    bemerkung: txt(`Sammel-Abrechnung ${v.veranstaltung.name}: ${pos.length} Fahrt${pos.length === 1 ? "" : "en"}${minuten ? `, dabei ${String(Math.round(minuten / 60 * 100) / 100).replace(".", ",")} Std. (stehen im Stundenkonto)` : ""}.`, 1000) });
+  if (!pos.length && !auslagen.length) throw new Fehler("Es ist keine Fahrt ausgewählt.");
+  if (pos.length + auslagen.length > FS.maxPos) throw new Fehler(`Höchstens ${FS.maxPos} ${auslagen.length ? "Positionen" : "Fahrten"} je Abrechnung.`);
+  Object.assign(p, { positionen: [...pos, ...auslagen], vorschuss: auslagen.length ? p.vorschuss : 0, auszahlung: p.auszahlung === "bar" ? "bar" : "ueberweisung",
+    bemerkung: txt(`Sammel-Abrechnung ${v.veranstaltung.name}: ${pos.length} Fahrt${pos.length === 1 ? "" : "en"}${auslagen.length ? `, ${auslagen.length} Auslage${auslagen.length === 1 ? "" : "n"}` : ""}${minuten ? `, dabei ${String(Math.round(minuten / 60 * 100) / 100).replace(".", ",")} Std. (stehen im Stundenkonto)` : ""}.`, 1000) });
   FS_SAMMEL.set(p, { event: v.veranstaltung.id, name: v.veranstaltung.name });
 }
 // ---------- KC-CLUB-PARKAUSWEIS (Hansi 26.11.2026): Parkausweis für die Veranstaltung (Kennzeichen, von–bis); Kassenwart druckt die Liste für die Stadt ----------

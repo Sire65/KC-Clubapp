@@ -108,7 +108,7 @@ ctx.FSS.aend = { "A-3": { km: 40 } }; assert.match(ctx.fsZeileStand(v.zeilen.fin
 ctx.FSS.aend = { "A-1": { aus: true } }; s = ctx.fsSummen(); assert.equal(s.fahrten, 2); assert.equal(s.km, 48);
 
 // ---------- 4. Einbindung App ----------
-assert.match(app, /\{ id: "fahrten", sym: "🚗", t: "Fahrten & Abrechnung", u: "Fahrtprofil · km nach der Veranstaltung abrechnen", aktion: "fsStart\(\)" \}/, "Kachel unter Meins");
+assert.match(app, /\{ id: "fahrten", sym: "🚗", t: "Fahrten & Abrechnung", u: "Fahrtprofil · km nach der Veranstaltung abrechnen", aktion: "fsStart\(\)"(, nur: \(\) => !einWegFuerAlle\(\))? \}/, "Kachel unter Meins");
 assert.ok(app.indexOf('{ id: "fahrten", sym: "🚗"') > app.indexOf("  mein: ["));
 assert.match(app, /\n  fahrten: \{ einstieg: \["fsStart", "fsLeitung"\], sri: "sha384-/);
 assert.match(app, /onclick="fsLeitung\(\\'freigabe\\'\)">🚗 Sammel-Freigabe<\/button>/, "Clubleitung: Knopf auf der Erstattungsseite");

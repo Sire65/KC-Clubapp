@@ -6360,6 +6360,29 @@
   .fs-haken { width: 34px; display: flex; justify-content: center; } .fs-haken input { width: 22px; height: 22px; }
   .fs-euro { white-space: nowrap; font-variant-numeric: tabular-nums; } .fs-summe .fs-rechts { grid-template-columns: auto auto; } .fs-summe { border-bottom: 0; }
   .fs-kopfzeile { font-size: .8rem; color: var(--grau); font-weight: 700; padding: 4px 0; }
+  /* KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – Schritte untereinander, Zeilen in festen Spalten (Tag · Inhalt · Zahl · Stand), gesperrte Schritte ausgegraut */
+  .aw-kopf { display: grid; gap: 8px; margin: 8px 0 10px; } .aw-ev select { max-width: 100%; }
+  .aw-summen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .aw-summen > div { background: var(--karte, #fff); border: 1px solid var(--linie); border-radius: 10px; padding: 6px 4px; text-align: center; min-width: 0; }
+  .aw-summen b { display: block; font-size: 1.05rem; white-space: nowrap; } .aw-summen small { display: block; color: var(--grau); font-size: .72rem; }
+  .aw-schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .aw-schritt { border: 1px solid var(--linie); border-radius: 12px; background: var(--karte, #fff); overflow: hidden; } .aw-schritt.aw-auf { border-color: var(--akzent, #7b1e3a); }
+  .aw-titel { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) 1.2rem; gap: 10px; align-items: center; width: 100%; padding: 10px 12px; background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .aw-nr { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--akzent, #7b1e3a); color: #fff; }
+  .aw-fertig .aw-nr { background: #2e7d32; } .aw-t b { display: block; } .aw-t small { display: block; color: var(--grau); font-size: .82rem; }
+  .aw-zu { opacity: .55; } .aw-zu .aw-nr { background: var(--grau, #888); } .aw-zu .aw-titel { cursor: not-allowed; }
+  .aw-inhalt { padding: 0 12px 12px; border-top: 1px solid var(--linie); } .aw-erkl { margin: 8px 0; } .aw-gut { margin: 8px 0; color: #2e7d32; font-weight: 600; }
+  .aw-block { margin: 8px 0; } .aw-ueber { font-weight: 700; font-size: .9rem; margin: 0 0 2px; } .aw-form { background: var(--hell, rgba(0,0,0,.03)); border-radius: 10px; padding: 8px 10px; }
+  .aw-raster { display: grid; gap: 8px; align-items: end; } .aw-r2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .aw-r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .aw-raster .feld { margin: 6px 0 0; } .aw-raster select, .aw-raster input { width: 100%; }
+  .aw-zeile { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) 5.2rem 7.6rem; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--linie); }
+  .aw-zeile small { display: block; color: var(--grau); font-size: .8rem; } .aw-c3, .aw-c4 { text-align: right; } .aw-c4 { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; } .aw-c4 .knopf { width: auto; }
+  .aw-spalten { font-size: .78rem; color: var(--grau); font-weight: 700; padding: 4px 0; } .aw-blass { opacity: .55; } .aw-frage { background: var(--hell, rgba(0,0,0,.03)); padding-left: 6px; padding-right: 6px; border-radius: 8px; }
+  .aw-summe { border-bottom: 0; padding: 4px 0; } .aw-gesamt { border-top: 2px solid var(--linie); font-size: 1.05rem; }
+  .aw-km { width: 4.6rem; text-align: right; } .aw-haken { display: flex; gap: 6px; align-items: center; } .aw-wahl button small { display: block; font-weight: 400; font-size: .78rem; }
+  .aw-mit { margin: 8px 0; } .aw-mitliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 4px 10px; margin-top: 6px; } .aw-mitliste label { display: flex; gap: 6px; align-items: center; }
+  .aw-vorschau { margin: 8px 0 0; font-weight: 600; } .aw-fehler { color: var(--textRot, #c62828); } .knopf.aw-grau { opacity: .5; }
+  .aw-weiter { display: flex; justify-content: flex-end; margin-top: 8px; } .aw-weiter .knopf { width: auto; } .aw-fuss { margin-top: 12px; }
+  @media (max-width: 520px) { .aw-r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .aw-summen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .aw-zeile { grid-template-columns: 4.6rem minmax(0, 1fr) minmax(0, 5.6rem); } .aw-zeile .aw-c4 { grid-column: 2 / -1; justify-content: flex-start; } .aw-spalten .aw-c4 { display: none; } }
   .fs-pk-zeile { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--linie); } .fs-pk-zeile small { display: block; color: var(--grau); font-size: .8rem; }
   .fs-pk-wahl { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 1fr; margin: 0; } .fs-pk-wahl button { padding: 8px 4px; } .fs-pk-wahl button small { display: block; font-weight: 500; font-size: .75rem; color: var(--grau); }
   @media (min-width: 700px) { .fs-pk-zeile { grid-template-columns: 1fr minmax(240px, 50%); align-items: center; } }
