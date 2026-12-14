@@ -2774,7 +2774,7 @@ async function vertretungMelden(von: Ich, fuer: Ich, a: string, p: any) {
   }, `club-vertretung:${schluessel}`);
 }
 // 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF: Entwurf säubern (nur einfache Werte, bekannte Felder; Dateien nie)
-const ERS_ENTWURF_FELDER = ["art", "datum", "km", "satz", "grund", "ziel", "betrag", "was", "geschaeft", "belege", "belegNamen", "beleg_status", "beleg_grund", "fahrzeug", "liter", "bezahlt_aus", "special_event_id", "sonder_titel", "stunden", "besuch_id"];
+const ERS_ENTWURF_FELDER = ["art", "datum", "km", "satz", "grund", "ziel", "betrag", "was", "geschaeft", "belege", "belegNamen", "beleg_status", "beleg_grund", "fahrzeug", "liter", "bezahlt_aus", "special_event_id", "sonder_titel", "stunden", "besuch_id", "gesammelt"]; // gesammelt: KC-CLUB-EIN-WEG (Auslage aus „🧾 Stunden, km & Auslagen“ – der Kassenwart sieht den Stand)
 function ersEntwurfPruefen(w: any) {
   const einfach = (v: any): any => (v == null ? null : typeof v === "number" ? (Number.isFinite(v) ? v : null) : typeof v === "boolean" ? v : typeof v === "string" ? v.slice(0, 300)
     : Array.isArray(v) ? v.slice(0, 10).map(einfach) : typeof v === "object" ? Object.fromEntries(Object.entries(v).slice(0, 12).map(([k, x]) => [String(k).slice(0, 30), einfach(x)])) : null);
@@ -2789,6 +2789,10 @@ const EINSTELLUNGEN: Record<string, (w: any) => unknown> = {
   // 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF (Hansi 28.11.: „so, dass man das jederzeit wieder aufrufen kann und was ändern oder löschen“): angefangener
   // Erstattungsantrag – nur Daten der Eingabe (Belege als schon hochgeladene Anlage-IDs), höchstens 20 Positionen und 40 000 Zeichen; geprüft wird erst beim Senden
   erstattung_entwurf: (w) => ersEntwurfPruefen(w),
+  // KC-CLUB-EIN-WEG „Meine Strecken“: km hin und zurück je Ziel (Name des Sondereinsatzes), damit die km dort von selbst vorbelegt sind – nur Ziel-Name und km
+  fahrt_strecken: (w) => { const gesehen = new Set<string>();
+    return { liste: (Array.isArray(w?.liste) ? w.liste : []).map((x: any) => ({ ziel: txt(x?.ziel, 80), km: Math.round(Number(x?.km) * 10) / 10 }))
+      .filter((x: any) => x.ziel && x.km >= 0.5 && x.km <= 500 && !gesehen.has(x.ziel) && !!gesehen.add(x.ziel)).slice(0, 30) }; },
   // KC-CLUB-REISE-CHECKLISTE (2.223.0, Wunsch Hansi): je Kreuzfahrt (Aktions-ID) die abgehakten Punkte, eigene Punkte, gewählte Art
   // (Ausdruck / am Bildschirm), wie viele noch offen sind (für die Erinnerung 2 Tage vorher) und wann sie im Archiv abgelegt wurde
   reise_checkliste: (w) => {
@@ -17306,8 +17310,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         await nurWennFrei("abrechnung", ich, "Stunden, km & Auslagen");
         const [vorschlag, sonder, ist, ew] = await Promise.all([fsVorschlag(ich.person_id, txt(p.veranstaltung, 80)), sonderstundenLaden(ich.person_id),
           irDarf(ich).then((ja) => (ja ? irLage(ich) : null)).catch(() => null),
-          db.from("kc_club_person_einstellung").select("wert").eq("person_id", ich.person_id).eq("schluessel", "erstattung_entwurf").maybeSingle()]);
-        return json({ vorschlag, kmMax: FS.kmMax, sonder, ist, entwurf: ew.data?.wert ?? null, arten: ERSTATTUNG.arten.filter((a) => a.id !== "fahrt"), fahrzeuge: ERSTATTUNG.fahrzeuge,
+          db.from("kc_club_person_einstellung").select("schluessel,wert").eq("person_id", ich.person_id).in("schluessel", ["erstattung_entwurf", "fahrt_strecken"])]);
+        const eins = new Map((ew.data ?? []).map((x: any) => [x.schluessel, x.wert]));
+        return json({ vorschlag, kmMax: FS.kmMax, sonder, ist, entwurf: eins.get("erstattung_entwurf") ?? null, strecken: eins.get("fahrt_strecken")?.liste ?? [], arten: ERSTATTUNG.arten.filter((a) => a.id !== "fahrt"), fahrzeuge: ERSTATTUNG.fahrzeuge,
           taetigkeiten: SH.taetigkeiten, ohneEinsatz: [...SH_OHNE_EINSATZ].map(([id, titel]) => ({ id, titel })), regeln: { maxSpanne: SH.maxSpanne, maxPause: SH.maxPause, fristTage: SH.fristTage } });
       }
       case "fahrt_sammel_vorschlag": {
@@ -17330,7 +17335,24 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const leute = await personen([...new Set<string>((data ?? []).map((a: any) => String(a.person_id)))]);
         return json({ veranstaltung: { id: ev, name: fsName(ev) }, veranstaltungen: evs.map((id) => ({ id, name: fsName(id) })),
           antraege: (data ?? []).map((a: any) => ({ id: a.id, name: leute.get(a.person_id)?.display_name || a.person_id, summe: Number(a.summe), auszahlung: a.auszahlung, status: a.status, am: a.erstellt_am,
+            auslagen: (a.positionen || []).filter((x: any) => x && x.art !== "fahrt").length, // KC-CLUB-EIN-WEG: Auslagen stehen in derselben Abrechnung
+            auslagenSumme: Math.round((a.positionen || []).reduce((n: number, x: any) => n + (x && x.art !== "fahrt" && x.art !== "kaution" ? Number(x.betrag) || 0 : 0), 0) * 100) / 100,
             fahrten: (a.positionen || []).filter((x: any) => x?.art === "fahrt").length, km: Math.round((a.positionen || []).reduce((n: number, x: any) => n + (x?.art === "fahrt" ? Number(x.km) || 0 : 0), 0) * 10) / 10 })) });
+      }
+
+      // KC-CLUB-EIN-WEG (Kassenwart): Was haben die Mitglieder schon an Auslagen gesammelt? Nur Positionen aus der neuen Seite (Merker „gesammelt“) –
+      // Tag, Art, Wofür, Betrag, Beleg-Stand. Keine Bon-Bilder, kein alter privater Entwurf. Der Blick wird protokolliert (ohne Inhalte). Nur lesen.
+      case "abrechnung_auslagen_stand": {
+        nurFahrtLeitung(ich);
+        const { data } = await db.from("kc_club_person_einstellung").select("person_id,wert").eq("schluessel", "erstattung_entwurf").limit(1000);
+        const zeilen = (data ?? []).map((e: any) => ({ pid: String(e.person_id), pos: (Array.isArray(e.wert?.pos) ? e.wert.pos : []).filter((x: any) => x && x.gesammelt === true && x.art !== "fahrt") })).filter((e: any) => e.pos.length);
+        const leute = await personen(zeilen.map((e: any) => e.pid));
+        await protokoll(ich.person_id, "abrechnung_stand_gesehen", { personen: zeilen.length });
+        const liste = zeilen.map((e: any) => ({ name: leute.get(e.pid)?.display_name || e.pid,
+          summe: Math.round(e.pos.reduce((n: number, x: any) => n + (x.art !== "kaution" ? Number(x.betrag) || 0 : 0), 0) * 100) / 100,
+          positionen: e.pos.map((x: any) => ({ datum: txt(x.datum, 10), art: txt(x.art, 20), was: txt(x.was, 200), betrag: Number(x.betrag) || 0, beleg: ["foto", "papier", "kein"].includes(x.beleg_status) ? x.beleg_status : "kein" })) }))
+          .sort((a: any, b: any) => String(a.name).localeCompare(String(b.name), "de"));
+        return json({ liste, summe: Math.round(liste.reduce((n: number, x: any) => n + x.summe, 0) * 100) / 100 });
       }
 
       // KICC-F-113 KC-CLUB-STUNDENKONTO: eigenes Konto; Vorstand und Planer auch das eines anderen Mitglieds (protokolliert, ohne Inhalte)
@@ -20810,6 +20832,7 @@ Köcheclub-App`,
       // falls through
       case "erstattung_senden": {
         const saetze = await kmSaetze(), sammelKz = FS_SAMMEL.get(p) || null, pos = erstattungPruefen(p.positionen, ich, saetze, sammelKz ? FS.maxPos : 20); // KICC-F-114
+        await fsDoppeltPruefen(ich, pos, !!sammelKz); // KC-CLUB-EIN-WEG: keine Einzel-Fahrt für einen Tag, der schon in der Sammel-Abrechnung steht
         // KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4): Fahrten aus Besuchen – Besuch muss stattgefunden haben, Datum und km wie im Besuch,
         // und darf nicht schon in einem anderen (nicht abgelehnten) Antrag stehen
         const bIds = pos.map((x) => x.besuch_id).filter(Boolean) as string[];
@@ -26198,13 +26221,23 @@ async function fsVorschlag(pid: string, wunsch: string) {
       : !vorbei ? `Abrechnen geht ab ${dd(fsTagPlus(ev.ende, 1))} (nach dem letzten Tag).` : profil.art !== "auto" ? "Dein Fahrtprofil steht auf „keine Fahrtkosten“ – oben ändern, wenn du mit dem Auto kommst."
       : !zaehlt.length ? "Es gibt keine Fahrten zum Abrechnen." : null };
 }
+// KC-CLUB-EIN-WEG (Lücke aus der Prüfung): Der Vorschlag lässt Tage weg, die schon einzeln abgerechnet sind – umgekehrt konnte man nach der Sammel-Abrechnung
+// denselben Tag noch einmal einzeln als Fahrt einreichen. Gilt erst, wenn „abrechnung“ für alle freigegeben ist (vorher bleibt der alte Weg, wie er war).
+async function fsDoppeltPruefen(ich: Ich, pos: any[], istSammel: boolean) {
+  const tage = pos.filter((x) => x.art === "fahrt" && !x.besuch_id).map((x) => String(x.datum));
+  if (istSammel || !tage.length || (await freigaben()).abrechnung !== "alle") return;
+  const { data } = await db.from("kc_club_erstattung").select("positionen").eq("person_id", ich.person_id).not("sammel", "is", null).neq("status", "abgelehnt").limit(50);
+  const schon = new Set((data ?? []).flatMap((a: any) => (a.positionen || []).filter((x: any) => x?.art === "fahrt").map((x: any) => String(x.datum))));
+  const doppelt = tage.find((t) => schon.has(t));
+  if (doppelt) throw new Fehler(`Die Fahrt am ${doppelt.split("-").reverse().join(".")} steht schon in deiner Abrechnung am Ende – sie kann nicht noch einmal einzeln eingereicht werden.`, 409);
+}
 // Server baut die Positionen selbst (Grundlage ist immer der Vorschlag); das Mitglied darf km je Zeile ändern oder Zeilen streichen.
 async function fsSammelVorbereiten(ich: Ich, p: any) {
   const v = await fsVorschlag(ich.person_id, txt(p?.veranstaltung, 80));
   if (v.sammel) throw new Fehler("Für diese Veranstaltung ist die Abrechnung schon eingereicht.", 409);
   // KC-CLUB-EIN-WEG (Hansi 14.12.2026 „komplette Auszahlung erst am Ende … Auslagen auch am Ende“): die gesammelten Auslagen (Einkauf, Parken, Kraftstoff,
   // Kaution, Sonstiges – mit Bon) gehen in DERSELBEN Abrechnung mit. Dann geht es auch ohne Fahrt (Fahrtprofil „keine“). Fahrten baut weiter nur der Server.
-  const auslagen = (Array.isArray(p?.auslagen) ? p.auslagen : []).filter((x: any) => x && typeof x === "object" && x.art !== "fahrt").map(({ stunden: _s, ...x }: any) => x);
+  const auslagen = (Array.isArray(p?.auslagen) ? p.auslagen : []).filter((x: any) => x && typeof x === "object" && x.art !== "fahrt").map(({ stunden: _s, gesammelt: _g, ...x }: any) => x);
   if (!v.abrechenbar && !(auslagen.length && v.vorbei)) throw new Fehler((v.vorbei ? "" : v.hinweis) || (auslagen.length ? "Die Abrechnung ist noch nicht möglich." : v.hinweis) || "Die Abrechnung ist noch nicht möglich.", 409);
   const aend = p?.zeilen && typeof p.zeilen === "object" ? p.zeilen : {};
   const pos: any[] = []; let minuten = 0;
@@ -26258,15 +26291,20 @@ async function fsErinnern() {
     db.from("kc_club_fahrt_erinnerung").select("person_id").eq("event_id", DW.veranstaltung),
     db.from("kc_club_erstattung").select("person_id").eq("sammel", DW.veranstaltung).neq("status", "abgelehnt")]);
   const weg = new Set([...(schon ?? []), ...(abger ?? [])].map((x: any) => String(x.person_id)));
+  const einWeg = (await freigaben()).abrechnung === "alle", wo = einWeg ? "Meins → 🧾 Stunden, km & Auslagen (Schritt 5)" : "Meins → 🚗 Fahrten & Abrechnung"; // KC-CLUB-EIN-WEG
+  // Ein Weg: auch wer nur Auslagen gesammelt hat (ohne Auto), wird erinnert – sonst bliebe sein Geld liegen
+  const mitAuslagen = new Set<string>();
+  if (einWeg) { const { data: ew } = await db.from("kc_club_person_einstellung").select("person_id,wert").eq("schluessel", "erstattung_entwurf").limit(1000);
+    for (const e of ew ?? []) if ((Array.isArray(e.wert?.pos) ? e.wert.pos : []).some((x: any) => x?.gesammelt === true)) mitAuslagen.add(String(e.person_id)); }
   let n = 0;
-  for (const { person_id: pid } of prof ?? []) {
+  for (const pid of new Set<string>([...(prof ?? []).map((x: any) => String(x.person_id)), ...mitAuslagen])) {
     if (weg.has(pid)) continue;
-    const { count } = await db.from("kc_dp_konto_published").select("entry_key", { count: "exact", head: true }).eq("org_id", ORG).eq("person_id", pid).eq("event_id", DW.veranstaltung).eq("status", "published");
+    const { count } = mitAuslagen.has(pid) ? { count: 1 } : await db.from("kc_dp_konto_published").select("entry_key", { count: "exact", head: true }).eq("org_id", ORG).eq("person_id", pid).eq("event_id", DW.veranstaltung).eq("status", "published");
     if (!count) continue;
     const { error } = await db.from("kc_club_fahrt_erinnerung").insert({ person_id: pid, event_id: DW.veranstaltung }); if (error) continue; // schon erinnert (parallel)
-    await senden("club_dienst", [pid], { titel: "🚗 Deine Fahrtkosten-Abrechnung ist bereit", kurz: `${DW.name} – bitte kurz prüfen und einreichen`,
-      betreff: `Köcheclub Werne – Fahrtkosten ${DW.name}`, text: `Hallo,\n\ndie Fahrtkosten-Abrechnung für ${DW.name} ist fertig vorbereitet. Bitte in der App unter Meins → 🚗 Fahrten & Abrechnung kurz prüfen und mit einem Tipp einreichen.\n\nViele Grüße\nKöcheclub-App`,
-      url: APP_URL + "#fahrten" }, `club-fahrt-sammel:${DW.veranstaltung}:${pid}`).catch((e) => console.error("fahrt erinnerung", String(e)));
+    await senden("club_dienst", [pid], { titel: einWeg ? "🧾 Deine Abrechnung ist bereit" : "🚗 Deine Fahrtkosten-Abrechnung ist bereit", kurz: `${DW.name} – bitte kurz prüfen und einreichen`,
+      betreff: `Köcheclub Werne – Fahrtkosten ${DW.name}`, text: `Hallo,\n\ndie ${einWeg ? "Abrechnung (km und Auslagen)" : "Fahrtkosten-Abrechnung"} für ${DW.name} ist fertig vorbereitet. Bitte in der App unter ${wo} kurz prüfen und mit einem Tipp einreichen.\n\nViele Grüße\nKöcheclub-App`,
+      url: APP_URL + (einWeg ? "#abrechnung" : "#fahrten") }, `club-fahrt-sammel:${DW.veranstaltung}:${pid}`).catch((e) => console.error("fahrt erinnerung", String(e)));
     n++;
   }
   return n;
@@ -26351,11 +26389,12 @@ async function sonderstundenMelden(ich: Ich, p: any) {
   await protokoll(ich.person_id, "sonderstunden_gemeldet", { einsatz: evId, datum, personen: neu.length, uebersprungen: uebersprungen.length, verspaetet, ...(ohneOrt ? { ohneEinsatz: true } : {}) });
   // Mitgemeldete Kollegen bekommen Bescheid (Einstellung „Dienste“) – mit Hinweis auf eigene Fahrtkosten/Auslagen
   const andere = neu.filter((z) => z.person_id !== ich.person_id);
+  const woGeld = andere.length && (await freigaben()).abrechnung === "alle" ? "🧾 Stunden, km & Auslagen" : "💶 Erstattung"; // KC-CLUB-EIN-WEG
   for (const z of andere) {
     const uhr = (h: number) => `${String(Math.floor(h % 24)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
     await senden("club_dienst", [z.person_id], { titel: `👨‍🍳 ${ich.vorname} hat Sonderstunden für dich gemeldet`, kurz: `${txt(ev.titel, 60)} · ${datum.split("-").reverse().join(".")} · ${uhr(z.start_h)}–${uhr(z.end_h)}`,
       betreff: `Köcheclub Werne – Sonderstunden für dich gemeldet (${txt(ev.titel, 60)})`,
-      text: `Hallo,\n\n${ich.name} hat für dich Sonderstunden gemeldet:\n\n${txt(ev.titel, 120)} am ${datum.split("-").reverse().join(".")}, ${uhr(z.start_h)}–${uhr(z.end_h)} Uhr.\n\nDer Planer prüft die Meldung und schreibt die Stunden dann deinem Stundenkonto gut. Stimmt etwas nicht? Dann bitte kurz beim Planer melden.\n\nFahrtkosten oder Auslagen (Parkgebühren, Kaution …) meldest du selbst in der App unter 💶 Erstattung.\n\nViele Grüße\nKöcheclub-App`,
+      text: `Hallo,\n\n${ich.name} hat für dich Sonderstunden gemeldet:\n\n${txt(ev.titel, 120)} am ${datum.split("-").reverse().join(".")}, ${uhr(z.start_h)}–${uhr(z.end_h)} Uhr.\n\nDer Planer prüft die Meldung und schreibt die Stunden dann deinem Stundenkonto gut. Stimmt etwas nicht? Dann bitte kurz beim Planer melden.\n\nFahrtkosten oder Auslagen (Parkgebühren, Kaution …) meldest du selbst in der App unter ${woGeld}.\n\nViele Grüße\nKöcheclub-App`,
       url: APP_URL + "#dienstwunsch" }, `club-sonderstunden:${z.id}`).catch((e) => console.error("sonderstunden push", String(e)));
   }
   return { ok: true, sammelId: neu.length ? sammel : null, rows: zeilen, skipped: uebersprungen };

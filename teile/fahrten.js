@@ -96,6 +96,8 @@ function fsZeichnen(nurAbrechnung) {
       <button type="button" class="knopf haupt" style="margin-top:10px;width:100%" ${v.abrechenbar && s.fahrten && !s.fehler ? "" : "disabled"} onclick="fsEinreichen()">✅ Abrechnung einreichen · ${esc(fsEuro(s.euro))}</button>
       ${s.fehler ? '<p class="hinweis fs-fehler" style="margin:4px 0 0">Bitte die rot markierten km korrigieren.</p>' : ""}`}</section>`;
   if (nurAbrechnung && $("fsAbr")) { const y = $("fsInhalt").scrollTop; $("fsAbr").outerHTML = abr; $("fsInhalt").scrollTop = y; return; }
+  // KC-CLUB-EIN-WEG: ist die neue Seite für alle frei, bleibt hier nur der Parkausweis – Fahrtprofil und Abrechnung stehen dort (kein zweiter Weg)
+  if (typeof einWegFuerAlle === "function" && einWegFuerAlle()) { $("fsInhalt").innerHTML = `<section class="karte fs-karte"><p class="hinweis" style="margin:0 0 8px">🚗 Deine Fahrt zum Stand und die Abrechnung stehen jetzt unter <b>🧾 Stunden, km &amp; Auslagen</b>.</p><button type="button" class="knopf klein" onclick="awStart()">🧾 Dorthin</button></section>` + fsParkHtml(); return; }
   $("fsInhalt").innerHTML = fsProfilHtml() + fsParkHtml() + abr;
 }
 // ---------- 🅿️ Parkausweis: Sorte 1 Ausnahmegenehmigung Auf-/Abbau (ohne Gebühr), Sorte 2 Parken in der Marktzeit (Preis je Tag, Tage laut Einstellung) ----------
@@ -165,9 +167,10 @@ async function fsEinreichen() {
 async function fsLeitung(tab) {
   if (tab) FSS.leitTab = tab;
   if (!$("fsLeitBlatt")) blattAuf("fsLeitBlatt", `<h3 style="margin:0">🅿️ Fahrten &amp; Parken</h3><div class="umschalter" style="margin:8px 0" role="tablist" id="fsLeitTabs"></div><div id="fsLeitInhalt"><p class="hinweis">Wird geladen …</p></div>`);
-  $("fsLeitTabs").innerHTML = [["freigabe", "📋 Sammel-Freigabe"], ["profile", "🚗 Fahrtprofile"], ["park", "🅿️ Parkausweise"]].map(([t, n]) => `<button type="button" role="tab" aria-selected="${FSS.leitTab === t}" class="${FSS.leitTab === t ? "an" : ""}" onclick="fsLeitung('${t}')">${n}</button>`).join("");
+  $("fsLeitTabs").innerHTML = [["freigabe", "📋 Sammel-Freigabe"], ...(typeof frei === "function" && frei("abrechnung") ? [["gesammelt", "🧾 Gesammelt"]] : []), ["profile", "🚗 Fahrtprofile"], ["park", "🅿️ Parkausweise"]].map(([t, n]) => `<button type="button" role="tab" aria-selected="${FSS.leitTab === t}" class="${FSS.leitTab === t ? "an" : ""}" onclick="fsLeitung('${t}')">${n}</button>`).join("");
   try {
     FSS.leit = FSS.leitTab === "profile" ? await api("fahrtprofil_liste", {}, { warten: true }) : FSS.leitTab === "park" ? await api("parkausweis_liste", {}, { warten: true })
+      : FSS.leitTab === "gesammelt" ? await api("abrechnung_auslagen_stand", {}, { warten: true }) // KC-CLUB-EIN-WEG
       : await api("erstattung_sammel_liste", FSS.leitEv ? { veranstaltung: FSS.leitEv } : {}, { warten: true });
   } catch (e) { $("fsLeitInhalt").innerHTML = `<div class="karte">⚠️ ${esc(fehlerText(e, "Nicht geladen"))}</div>`; return; }
   if (FSS.leitTab === "freigabe") FSS.wahl = new Set((FSS.leit.antraege || []).filter((a) => a.status === "eingereicht").map((a) => a.id));
@@ -187,6 +190,13 @@ function fsLeitZeichnen() {
         <button type="button" class="knopf" style="margin-top:6px" onclick="fsPkKonfigSpeichern()">💾 Speichern</button></details>`;
     return;
   }
+  if (FSS.leitTab === "gesammelt") { // KC-CLUB-EIN-WEG: was die Mitglieder schon gesammelt haben – kommt erst mit der Abrechnung am Ende als Antrag
+    const art = { einkauf: "🛒", parken: "🅿️", kraftstoff: "⛽", kaution: "🔐" }, bel = { foto: "📷 Bon-Foto", papier: "🧾 Bon auf Papier", kein: "ohne Beleg" };
+    $("fsLeitInhalt").innerHTML = `<p class="hinweis" style="margin:0 0 6px">Auslagen, die Mitglieder schon gesammelt haben: <b>${(d.liste || []).length}</b> Mitglied${(d.liste || []).length === 1 ? "" : "er"} · zusammen <b>${esc(fsEuro(d.summe || 0))}</b>. Noch kein Antrag – sie kommen mit der Abrechnung am Ende (mit den Bons). Nur zum Draufschauen.</p>
+      <div class="fs-tabelle">${(d.liste || []).map((x) => `<div class="fs-zeile"><div class="fs-links"><b>${esc(x.name)}</b>${x.positionen.map((q) => `<div class="fs-z2">${esc(fsDt(q.datum))} · ${art[q.art] || "📦"} ${esc(q.was || q.art)} · ${esc(fsEuro(q.betrag))} · ${bel[q.beleg] || ""}</div>`).join("")}</div>
+        <div class="fs-rechts" style="grid-template-columns:auto"><b class="fs-euro">${esc(fsEuro(x.summe))}</b></div></div>`).join("") || '<p class="hinweis" style="padding:8px 0">Noch niemand hat Auslagen gesammelt.</p>'}</div>`;
+    return;
+  }
   if (FSS.leitTab === "profile") {
     const auto = (d.liste || []).filter((x) => x.art === "auto");
     $("fsLeitInhalt").innerHTML = `<p class="hinweis" style="margin:0 0 6px">${auto.length} von ${(d.liste || []).length} Mitgliedern rechnen Fahrtkosten ab. Jeder entscheidet selbst – hier nur zum Draufschauen.</p>
@@ -197,8 +207,8 @@ function fsLeitZeichnen() {
   const offen = (d.antraege || []).filter((a) => a.status === "eingereicht"), gew = offen.filter((a) => FSS.wahl.has(a.id)), summe = gew.reduce((n, a) => n + a.summe, 0);
   $("fsLeitInhalt").innerHTML = `${(d.veranstaltungen || []).length > 1 ? `<label class="feld" style="margin:0 0 6px">Veranstaltung<select onchange="FSS.leitEv=this.value;fsLeitung('freigabe')">${d.veranstaltungen.map((e) => `<option value="${esc(e.id)}" ${e.id === d.veranstaltung.id ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select></label>` : ""}
     <p class="hinweis" style="margin:0 0 6px">${(d.antraege || []).length} Sammel-Abrechnung${(d.antraege || []).length === 1 ? "" : "en"} für ${esc(d.veranstaltung.name)} · ${offen.length} offen. Haken setzen, dann alle auf einmal freigeben – jedes Mitglied bekommt seine Nachricht.</p>
-    <div class="fs-tabelle"><div class="fs-zeile fs-kopfzeile"><div class="fs-links">Mitglied · Fahrten · km</div><div class="fs-rechts"><span class="fs-euro">Betrag</span><span class="fs-haken">✓</span></div></div>
-      ${(d.antraege || []).map((a) => `<div class="fs-zeile${a.status === "eingereicht" ? "" : " fs-aus"}" data-key="${esc(a.id)}"><div class="fs-links"><b>${esc(a.name)}</b><div class="fs-z2">${a.fahrten} Fahrt${a.fahrten === 1 ? "" : "en"} · ${fsZahl(a.km)} km · ${a.auszahlung === "bar" ? "💶 bar" : "🏦 Überweisung"}</div>${a.status === "eingereicht" ? "" : '<div class="fs-grund">✅ schon erstattet</div>'}</div>
+    <div class="fs-tabelle"><div class="fs-zeile fs-kopfzeile"><div class="fs-links">Mitglied · Fahrten · km · Auslagen</div><div class="fs-rechts"><span class="fs-euro">Betrag</span><span class="fs-haken">✓</span></div></div>
+      ${(d.antraege || []).map((a) => `<div class="fs-zeile${a.status === "eingereicht" ? "" : " fs-aus"}" data-key="${esc(a.id)}"><div class="fs-links"><b>${esc(a.name)}</b><div class="fs-z2">${a.fahrten} Fahrt${a.fahrten === 1 ? "" : "en"} · ${fsZahl(a.km)} km${a.auslagen ? ` · 🧾 ${a.auslagen} Auslage${a.auslagen === 1 ? "" : "n"} (${esc(fsEuro(a.auslagenSumme))})` : ""} · ${a.auszahlung === "bar" ? "💶 bar" : "🏦 Überweisung"}</div>${a.status === "eingereicht" ? "" : '<div class="fs-grund">✅ schon erstattet</div>'}</div>
         <div class="fs-rechts"><b class="fs-euro">${esc(fsEuro(a.summe))}</b>${a.status === "eingereicht" ? `<label class="fs-haken"><input type="checkbox" ${FSS.wahl.has(a.id) ? "checked" : ""} onchange="fsWahl(this.closest('.fs-zeile').dataset.key, this.checked)" aria-label="${esc(a.name)} freigeben"></label>` : '<span class="fs-haken"></span>'}</div></div>`).join("") || '<p class="hinweis" style="padding:8px 0">Noch keine Sammel-Abrechnungen.</p>'}
       <div class="fs-zeile fs-summe"><div class="fs-links"><b>${gew.length} ausgewählt</b></div><div class="fs-rechts"><b class="fs-euro">${esc(fsEuro(summe))}</b><span class="fs-haken"></span></div></div></div>
     <button type="button" class="knopf haupt" style="margin-top:10px;width:100%" ${gew.length ? "" : "disabled"} onclick="fsAlleFreigeben()">✅ ${gew.length === offen.length && gew.length > 1 ? "Alle" : gew.length} freigeben · ${esc(fsEuro(summe))}</button>

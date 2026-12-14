@@ -260,7 +260,10 @@ const TW_FAQ = [
   { id: "danke-einsatz", sym: "💚", t: "Die App bedankt sich für meinen Einsatz und fragt nach Stunden – was mache ich?", x: "<b>„⏱️ Ja, Stunden und km eintragen“</b> bringt dich direkt zu Twinkey bei „Sonderstunden melden“, danach geht es weiter zu Fahrtkosten. „⏰ Später“ fragt beim nächsten Öffnen wieder.", los: () => hzZuEintrag("h:start_danke") },
   { id: "terminfindung-aendern", sym: "✏️", t: "Wie ändere ich eine Terminfindung?", nur: () => !!(ICH?.vorstand || ICH?.admin), x: "Bei der offenen Terminfindung auf <b>„✏️ Ändern“</b>: Titel, Ort, Frist und die Vorschläge verschieben, streichen (✕) oder dazunehmen (＋). Kreuze an verschobenen Vorschlägen bleiben.", los: () => hzZuEintrag("h:tu_aendern") },
   { id: "druckordner", sym: "🗂️", t: "Wie drucke ich alles für den Weihnachtsmarkt auf einmal?", nur: () => !!(ICH?.vorstand || ICH?.admin), x: "Büro → <b>🖨️ Drucker → 🗂️ Druckordner</b>: Preislisten, Allergene, Etiketten und Kassen-Codes anhaken, Anzahl wählen, alles auf einmal drucken.", los: () => hzZuEintrag("h:druckordner") },
+  { id: "abrechnung", sym: "🧾", nur: () => frei("abrechnung"), t: "Wo trage ich Stunden, km und Auslagen ein?", x: "Alles an einer Stelle: <b>Meins → 🧾 Stunden, km &amp; Auslagen</b>. Fünf Schritte untereinander – Fahrt einmal wählen, Budendienst bestätigen, Sondereinsätze schnell eintragen, Auslagen mit Bon sammeln, am Ende <b>eine</b> Abrechnung einreichen.", los: () => awStart() },
 ];
+// KC-CLUB-EIN-WEG: Antworten zum alten Weg nur, solange er gilt (danach erklärt „abrechnung“ den einen Weg)
+for (const e of TW_FAQ) if (["geld", "fahrtkosten", "erstattung-speichern", "sonderstunden-melden", "sonderstunden-ohne-einsatz"].includes(e.id) && !e.nur) e.nur = () => !einWegFuerAlle();
 const twNorm = (t) => String(t || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9 ]+/g, " ");
 const twStamm = (w) => (w.length > 4 ? w.replace(/(ungen|ung|en|er|es|e|n|s)$/, "") : w);
 const twWoerter = (t) => twNorm(t).split(/\s+/).filter((w) => w.length > 1 && !TW_STOP.has(w));

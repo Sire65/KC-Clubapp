@@ -164,6 +164,7 @@ async function irAntworten(ergebnis) {
 // vorbelegt (Datum des Dienstes, Grund „Fahrt zum Budendienst“) – nur noch km eintragen. Die Dienstzeit steht schon im Stundenkonto (nicht doppelt melden).
 async function irKmFragen(d) {
   if (typeof erstattungVorbelegen !== "function" || zugang() === "gast") return;
+  if (typeof einWegFuerAlle === "function" && einWegFuerAlle()) return; // KC-CLUB-EIN-WEG: km sind dort je Diensttag vorbelegt – keine Extra-Frage
   let schon = []; try { schon = JSON.parse(localStorage.getItem("kc_ir_km_gefragt") || "[]"); } catch {}
   if (!Array.isArray(schon)) schon = []; if (schon.includes(d.ref)) return;
   try { localStorage.setItem("kc_ir_km_gefragt", JSON.stringify([...schon, d.ref].slice(-40))); } catch {}

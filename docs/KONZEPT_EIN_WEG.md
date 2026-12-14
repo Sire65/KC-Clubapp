@@ -27,16 +27,40 @@ Lesen in einer Abfrage: `abrechnung_laden`. Kein neues Datenmodell, keine Migrat
 - „für alle“: die Kacheln Erstattung, Mein Stundenkonto, Fahrten & Abrechnung verschwinden bei allen. Stundenkonto/Kontoauszug, Parkausweis und die
   Werkzeuge der Clubleitung bleiben über Knöpfe unten in der neuen Seite erreichbar.
 
-## Noch offen (Stufe 4, vor „für alle“)
+## Stufe 4 – gebaut (14.12.2026, noch nicht eingespielt)
 
-1. Alte Nebenwege umleiten: Twinkey „Sonderstunden melden“, Heimarbeit-Karte, km-Frage nach der Ist-Zeit, Startkarten, Schnellwege und Hash-Adressen
-   (`#erstattung`, `#fahrten`, `#stundenkonto`), Push-Texte („Meins → Fahrten & Abrechnung“).
-2. Hilfetexte, Erklär-Videos, Merkblatt „Erstattung von Stunden und Kilometern“.
-3. Kassenwart sieht gesammelte Auslagen erst mit der Abrechnung (sie liegen bis dahin im Entwurf des Mitglieds). Laufende Einsicht wäre ein eigener Schritt.
-4. „Meine Strecken“ (km je Ziel merken): bisher ein km-Wert je Person, je Tag in Schritt 5 änderbar.
-5. Nach dem Einreichen sind weitere Auslagen derselben Veranstaltung nur über den Kassenwart möglich (eine Abrechnung je Veranstaltung).
-6. Sammel-Freigabe für den Kassenwart: vorhandene Ansicht „🚗 Sammel-Freigabe“ zeigt bisher nur Fahrten – Auslagen dort mit anzeigen.
-7. Einzelfahrt nach eingereichter Abrechnung (Doppelzählung) serverseitig sperren, sobald der alte Einzelweg entfällt.
-8. Version, CHANGELOG und Einspielen: erst auf Hansis Wort, zum Termin.
+Alles hängt an der Freigabe „abrechnung“. Steht sie auf „nur Admin (Test)“, bleibt der alte Weg für alle unverändert. Erst mit „für alle“ gilt
+(`einWegFuerAlle()` – nur für Mitglieder; Aushilfe/Gast behalten ihr Paket):
+
+| Alter Weg | führt jetzt |
+|---|---|
+| 💶 Erstattung (Kachel, Schnellwege, `#erstattung`) | auf die neue Seite, Schritt 4. Clubleitung landet weiter auf der Erstattungsseite (ohne Eingabe-Formular, mit ihren Werkzeugen). |
+| 🚗 Fahrten & Abrechnung, `#fahrten` | neue Seite, Schritt 5. Die alte Seite zeigt nur noch den 🅿️ Parkausweis. |
+| Twinkey „Sonderstunden melden“ | Knopf bleibt sichtbar, der Tipp führt auf Schritt 3 (`dwEinWeg`; `dp2/` unverändert). In Vertretung bleibt Twinkey wie bisher. |
+| „Danke für deinen Einsatz“ (`sonderstundenDirekt`) | Schritt 3, Einsatz und Tag vorbelegt. |
+| km-Frage nach der Dienstbestätigung, km-Karte auf der Startseite | entfallen – die km sind je Diensttag vorbelegt. |
+| Erinnerung „Abrechnung ist bereit“ | Text und Link (`#abrechnung`) zeigen auf die neue Seite; erinnert wird auch, wer nur Auslagen gesammelt hat. |
+
+Neu auf der Seite:
+
+- **📍 Meine Strecken** (Schritt 1): km hin und zurück je Ziel (Name des Sondereinsatzes), Einstellung `fahrt_strecken` (nur Ziel-Name und km, höchstens 30).
+  In Schritt 5 sind diese km vorbelegt; wer dort die km eines Sondereinsatzes ändert, bekommt die Strecke von selbst gemerkt.
+- **Nur für andere eintragen** (Schritt 3): „Ich selbst war nicht dabei“.
+- **Nachtrag** (Schritt 4): nach der eingereichten Abrechnung noch aufgetauchte Bons sammeln und als kleinen Antrag einreichen (`erstattung_senden`).
+- **📋 Meine Anträge** (unten): frühere Anträge mit PDF – die alte Seite ohne Formular.
+- **Kassenwart** (🅿️ Fahrten & Parken → „🧾 Gesammelt“, Aktion `abrechnung_auslagen_stand`): was die Mitglieder schon gesammelt haben – Tag, Art, Wofür, Betrag,
+  Beleg-Stand. Keine Bon-Bilder, nur Positionen aus der neuen Seite (Merker `gesammelt`), nie alte private Entwürfe. Der Blick wird protokolliert.
+  Die Sammel-Freigabe zeigt je Abrechnung jetzt auch Anzahl und Summe der Auslagen.
+- **Doppelt-Sperre** (`fsDoppeltPruefen`): eine Einzel-Fahrt für einen Tag, der schon in der Sammel-Abrechnung steht, wird abgelehnt – erst ab „für alle“.
+- **Hilfe**: Eintrag „Stunden, km & Auslagen – alles an einer Stelle“ und Twinkey-Antwort; Einträge zum alten Weg verschwinden ab „für alle“.
+
+## Bewusst so gelassen
+
+1. **Heimarbeit-Karte** im Stundenkonto bleibt (eintragen, ändern, zurückziehen für die eingeteilte Person). Sie schreibt in dieselbe Tabelle; die Einträge
+   stehen auch in Schritt 3. Das Stundenkonto ist über den Knopf unten auf der neuen Seite erreichbar.
+2. **Erklär-Video „Erstattung“ und das Merkblatt** zeigen noch den alten Weg – neu aufnehmen bzw. neu schreiben, wenn der neue Weg für alle gilt.
+3. **Aushilfe/Gast** mit einzeln freigeschalteter Erstattung/Fahrten behalten die alten Kacheln.
+4. **Hilfe-Eintrag** trägt `seit: "4.57.0"` – beim Einspielen an die echte Versionsnummer angleichen.
+5. Version, CHANGELOG und Einspielen: erst auf Hansis Wort, zum Termin. Vorher im Test (Freigabe „nur Admin“) einmal mit echten Daten durchgehen.
 
 Tests: `tests/ein-weg.test.mjs`.

@@ -24,7 +24,7 @@ const TEILE_LISTE = {
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-ZxgtzH9UC8soTPAb3mvBmnW+qiRuBrkZld3I6e1nE7IHrUyVT2k2r84izHlZfbKO" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
-  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-/+vp9OSHtoZ94cKeIBfA+dIDenkHaBsvaVM8iqaAXhm3uPr8MlaqILL6jq0OHFpR" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
+  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-E0wsGVPe2vBSlEOuQO5Z773rLg0QYDwobgSQobDkm4qu6zNi9Pw09zwPVUeIGkAF" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -32,14 +32,14 @@ const TEILE_LISTE = {
   magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-318LgWiaq6lcrZUfMqgblMjDbI3mjc9u7SwhrrfQaF5e8nK7RVN/d/ST8C9ruy7x" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
-  istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-Pv546KWh5bfdrqHrhnT5ia/8saS6JRw+ynjBTVGzShGVfhjN6/5sDCupxCdhC1Hw" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
+  istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-BUnXt0uKhmPIvUkMW7D4r+5rtDbMU4skgOyzIKn25kLZ2daCaqihTprbItjmy5wM" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-6KIH6+yHGvFSu01AnEyaeydFI6yhS4/uovy00WL6LWgLbvGogihUKFs4Ft+2APyh" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif"], sri: "sha384-C7yAvgS4qiDsS+F+HNAhpXwsEdviHhKy9godsSIbDUNKddZNW9U2dQjt0YhCoT1X" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-KyYR6RMX5oaCm432F35P/f7K6tkDCEQg9nV+NnBaFiIMePWTutrpygtK2eVjt693" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
-  fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
-  einweg: { einstieg: ["awStart"], sri: "sha384-mX6eLlc1755N4Lq4wOnQosCleXogy3Dgqm1/UgsykkNgIv0z9QNr2WhOzTtpfmtK" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
+  fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-ejBTxv+mdDTaJGXk/CjYhrvB3QWl6AlroNGHGLUX9Ghd/ghgK/F6W3+21IK5PnJ8" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
+  einweg: { einstieg: ["awStart"], sri: "sha384-WJjPeGshJIS3syxHCV9/KnOPW4gXATTQ3k14GFd+JzjwJ/E/rqqlVW51QVEZv+1B" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-1llIoIh6Y7QtAD+hEfYPBG0LvHr/jWdcDllecXqaMCbEXYj0aiLRlQrWVTWqwb2T" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
@@ -925,7 +925,22 @@ function avatarSvg(code, gr = 40, ini = "") { // 2.27.2: ini = Initialen (klein 
 // KC-CLUB-FREIGABE (2.23.86, Wunsch Hansi): neue Funktionen nur sichtbar, wenn freigegeben – der Admin sieht sie immer (zum Testen, mit 🔒)
 const frei = (id) => !!ICH?.admin || INIT?.freigaben?.[id] === "alle";
 const nurTest = (id) => !!ICH?.admin && INIT?.freigaben?.[id] !== "alle";
-const einWegFuerAlle = () => INIT?.freigaben?.abrechnung === "alle"; // KC-CLUB-EIN-WEG: dann nur noch die neue Kachel (auch beim Admin)
+const einWegFuerAlle = () => INIT?.freigaben?.abrechnung === "alle" && zugang() === "mitglied"; // KC-CLUB-EIN-WEG: dann nur noch die neue Kachel (auch beim Admin). Aushilfe/Gast: Paket bleibt, wie es ist
+// KC-CLUB-EIN-WEG Stufe 4 („nur noch ein Weg“): ist die neue Seite für alle freigegeben, führen die alten Nebenwege dorthin – 💶 Erstattung, #fahrten,
+// die km-Frage nach dem Dienst, „Sonderstunden melden“ bei Twinkey und der Danke-Hinweis. Die Clubleitung behält ihre Werkzeuge auf der Erstattungsseite.
+const einWegLeitung = () => !!(ICH?.vorstand || ICH?.admin || fsDarfLeitung());
+const EIN_WEG = { antraege: false };
+// „📋 Meine Anträge“ (frühere Anträge, PDF) bleibt erreichbar: die alte Seite ohne das Eingabe-Formular
+function einWegAntraege() { EIN_WEG.antraege = true; try { fensterZu($("awBlatt")); zeige("erstattung"); } finally { EIN_WEG.antraege = false; } }
+function einWegSeite() { // alte Erstattungsseite im Ein-Weg-Betrieb: Formular aus, Hinweis an – Anträge-Liste und Werkzeuge der Clubleitung bleiben
+  const ew = einWegFuerAlle(), s = $("v-erstattung"); if (!s) return;
+  s.querySelectorAll(".todoform").forEach((k) => k.classList.toggle("versteckt", ew)); $("ersListe")?.parentElement?.classList.toggle("versteckt", ew);
+  const h = s.querySelector("h2"); if (h) h.textContent = ew ? "💶 Erstattungen" : "💶 Erstattung beantragen";
+  let k = $("ersEinWeg"); if (!ew) return k?.remove();
+  if (!k) { k = document.createElement("div"); k.id = "ersEinWeg"; k.className = "karte"; $("ersHinweis")?.before(k); }
+  k.innerHTML = '<p class="hinweis" style="margin:0 0 8px">Stunden, km und Auslagen trägst du jetzt an <b>einer</b> Stelle ein – ausgezahlt wird einmal am Ende.</p><button type="button" class="knopf haupt klein" onclick="awStart()">🧾 Stunden, km &amp; Auslagen</button>';
+}
+const einWegSonder = (einsatz, datum) => awStart(undefined, { schritt: 3, einsatz: einsatz || "", datum: datum || "" });
 // ---------- KC-CLUB-KREISE (0.60.0): Namenskreis ganz farbig nach Zustand – eine Registry für alle Listen ----------
 // Reihenfolge = Vorrang. „fehler“ nur für den Admin (Server liefert fehler nur ihm). Unbekannt wird nie als OK gezeigt.
 const KREIS_ARTEN = [
@@ -1882,7 +1897,7 @@ let ANSICHT = (() => { try { return localStorage.getItem("kc_club_ansicht") === 
 const einfach = () => ANSICHT === "einfach";
 document.body.classList.toggle("einfach", einfach()); // sofort, damit beim Start nichts „umspringt“
 function einfachKacheln() {
-  const alle = Object.values(KACHELN).flat(), ids = [...EINFACH_KACHELN, ...(DIENSTWUNSCH_EINFACH ? ["dienstwunsch"] : [])];
+  const alle = Object.values(KACHELN).flat(), ids = [...EINFACH_KACHELN, "abrechnung", ...(DIENSTWUNSCH_EINFACH ? ["dienstwunsch"] : [])]; // KC-CLUB-EIN-WEG: + abrechnung (löst „erstattung“ ab, sobald für alle frei)
   // einfache Namen wie in der Kurzanleitung und der Leiste unten
   const NAME = { kommunikation: "Nachrichten", meindienst: "Mein Dienst", mitglieder: "Mitglieder", fotos: "Fotos" };
   // KC-CLUB-EINFACH-ANORDNEN (1.48.0): eigene Reihenfolge der einfachen Ansicht (KA.reihenfolge.einfach), nur oben/unten
@@ -2551,10 +2566,11 @@ async function dankeHinweis(h) {
   if (wahl === "spaeter") return melde("⏰ Gut – ich frage beim nächsten Start noch einmal.");
   erledigt(wahl);
   if (wahl === "ja") return sonderstundenDirekt(einsatz, /^\d{4}-\d{2}-\d{2}$/.test(String(h.datum || "")) ? String(h.datum) : "");
-  melde("💚 Danke dir! Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.");
+  melde(einWegFuerAlle() ? "💚 Danke dir! Stunden kannst du jederzeit unter Meins → 🧾 Stunden, km & Auslagen eintragen." : "💚 Danke dir! Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.");
 }
 // Twinkey öffnen und dort „Sonderstunden melden“ (und den Einsatz) antippen – nur über die Knöpfe, die Twinkey selbst zeigt (dp2/ bleibt unverändert)
 function sonderstundenDirekt(einsatz, datum = "") { // datum: Tag des Einsatzes vorbelegen (wenn Twinkey ein freies Datumsfeld zeigt und es leer ist)
+  if (einWegFuerAlle()) return einWegSonder(einsatz, datum); // KC-CLUB-EIN-WEG: Schnelleingabe statt Twinkey
   dwOeffnen();
   const ende = Date.now() + 25000, doc = () => { try { return document.querySelector("#dwFenster iframe")?.contentWindow; } catch { return null; } };
   let schritt = 0;
@@ -3092,6 +3108,7 @@ const HILFE = [
   { id: "erstattung_zeit", thema: "club", sym: "⏱️", t: "Zeit gleich mit der Erstattung melden", x: "Fährst du z. B. mit deinem Auto zum Metzger und bringst die Wurst zum Weihnachtsmarkt, meldest du Kilometer <b>und</b> Zeit in einem Antrag: <b>💶 Erstattung → 🚗 Fahrtkosten</b> (oder 🛒 Einkauf) ausfüllen, bei <b>„⏱️ Zeit fürs Stundenkonto mitmelden?“</b> auf <b>Ja</b> tippen und <b>Von</b>/<b>Bis</b> wählen (Fahrzeit von zuhause bis zuhause zählt). Die Kilometer bekommst du mit dem km-Satz erstattet, die Zeit steht <b>sofort</b> in deinem Stundenkonto – ohne Freigabe. Lehnt der Kassenwart den Antrag ab, wird die Zeit wieder herausgenommen. Den Stand siehst du unter „Meine Anträge“.", seit: "3.22.0" },
   { id: "stundenkonto", thema: "termine", sym: "⏱️", t: "Mein Stundenkonto: Stunden und km", x: "Alle deine Stunden und Kilometer an einer Stelle – <b>Meins → ⏱️ Mein Stundenkonto</b>: Dienste am Stand, Sondereinsätze und Zeit aus der Erstattung. Filter nach <b>Tag, Monat, Jahr</b>, <b>Anlass</b> (z. B. Weihnachtsmarkt) und Art. Oben die Summen, darunter Säulen-, Balken-, Linien- oder Kreisdiagramm, unten die Liste mit ID, Datum, Zeit, Stunden, Anlass und km. <b>📄 Liste als PDF / Drucken</b> gibt die Liste auf dem Club-Kopfbogen aus. <b>🧾 Kontoauszug</b> zeigt alles wie der Kontoauszug in DP2 – je Tag Wunsch, Soll, geprüftes Ist und die ursprüngliche Buchung mit Abweichungen, Summen und Grafiken – zum Drucken, als PDF zum Weiterleiten, in der Club-App senden oder in deinem Ordner ablegen. <b>⏳ vorläufig</b> heißt: der Planer hat es in DP2 noch nicht geprüft – das zählt nicht in die Summe. Clubleitung und Planer können oben ein anderes Mitglied wählen.", seit: "3.22.0" },
   { id: "fahrten", thema: "club", sym: "🚗", t: "Fahrtkosten einfach abrechnen", x: "Wer mit dem eigenen Auto zum Stand kommt, stellt das <b>einmal</b> ein: <b>Meins → 🚗 Fahrten &amp; Abrechnung</b> → „🚗 Eigenes Auto“ und die km hin und zurück (nur km, keine Adresse – gilt für alle Veranstaltungen). Wer am Ort wohnt oder nichts möchte, lässt „🚲 Fahrrad / zu Fuß“ (keine Fahrtkosten) – dann passiert nichts. Nach der Veranstaltung steht dort die fertige Abrechnung: alle geprüften Dienste und Einsätze nach Datum, je Tag eine Fahrt. Ausgegraut ist, was nicht zählt (z. B. noch nicht geprüft, Mitfahrer, schon abgerechnet) – mit Grund. km je Fahrt ändern oder abwählen geht; ungewöhnlich viele km (über 300) markiert die App gelb und fragt nach. Dann <b>✅ Abrechnung einreichen</b>: ein Antrag an den Kassenwart statt vieler einzelner. Ist die Abrechnung fertig, erinnert dich die App einmal: „🚗 Deine Fahrtkosten-Abrechnung ist bereit“. Den Parkausweis für den Weihnachtsmarkt bestellst du an derselben Stelle (siehe „Parkausweis“).", zeig: () => fsStart(), seit: "3.34.0" },
+  { id: "abrechnung", thema: "club", sym: "🧾", nur: () => frei("abrechnung"), t: "Stunden, km & Auslagen – alles an einer Stelle", x: "Ein Weg für alles: <b>Meins → 🧾 Stunden, km &amp; Auslagen</b> – dort steht es zusammen, Schritt für Schritt untereinander: <b>1 Meine Fahrt</b> – einmal wählen, ob du mit dem Auto kommst, und die km hin und zurück (nur km, keine Adresse). Für andere Ziele (z. B. Kochen in Dortmund) merkst du dir dort „📍 Meine Strecken“. <b>2 Budendienst</b> – deine Zeiten kommen von selbst aus der Stechuhr und dem geprüften Dienstplan; du tippst nur „✓ Stimmt“ oder „✏️ Berichtigen“. <b>3 Sondereinsätze</b> – Schnelleingabe: Tag, Wofür, Von/Bis, dann „💾 Speichern &amp; nächster“ – Einsatz und Zeiten bleiben stehen, nur der Tag springt weiter. Unter „👥 Wer war noch dabei?“ trägst du Kollegen gleich mit ein (oder nur für andere). Der Planer bestätigt. <b>4 Auslagen mit Bon</b> – Einkauf, Parken, Besorgung: Betrag eintippen, Bon fotografieren, „➕ Auslage sammeln“. <b>5 Abrechnung am Ende</b> – nach dem letzten Tag einmal durchsehen (km je Tag änderbar oder abwählbar) und „📨 Abrechnung einreichen“: <b>eine</b> Auszahlung für km und Auslagen. Ein Schritt ist ausgegraut, solange der Schritt davor fehlt – antippen sagt, warum. Taucht später noch ein Bon auf, reichst du ihn in Schritt 4 als <b>Nachtrag</b> ein. Frühere Anträge findest du unten unter „📋 Meine Anträge“, Stundenkonto und Parkausweis ebenfalls unten.", zeig: () => awStart(), seit: "4.57.0" },
   { id: "parkausweis", thema: "club", sym: "🅿️", t: "Parkausweis für den Weihnachtsmarkt", x: "Fürs Parken auf dem Weihnachtsmarkt gibt es laut Schreiben der Stadt <b>zwei Sorten</b>: die <b>Park-Ausnahmegenehmigung für Auf- und Abbau</b> (ohne Gebühr) und den <b>Parkausweis für die Marktzeit</b> (5 oder 10 Tage, 2 € je Tag – gilt auf allen öffentlichen Parkplätzen der Stadt). <b>Meins → 🚗 Fahrten &amp; Abrechnung → 🅿️ Parken</b>: bei <b>🚚 Auf- und Abbau</b> Nein oder Ja wählen, bei <b>🅿️ Parken in der Marktzeit</b> Nein, 5 Tage oder 10 Tage (der Betrag steht gleich dabei; bei 5 Tagen wählst du den ersten Markttag), dein <b>Kennzeichen</b> ist <b>freiwillig</b> (z. B. „UN-AB 123“ – Großbuchstaben setzt die App selbst; es muss jeder selbst auf seinen Parkausweis schreiben), dann <b>💾 Wunsch speichern</b>. Das geht unabhängig von den Fahrtkosten – auch wer am Ort wohnt, kann parken. Der Kassenwart holt alle Ausweise gesammelt in der Tourist-Info ab. Brauchst du nichts mehr: zweimal Nein und speichern – ein eingetragenes Kennzeichen bleibt fürs nächste Jahr gemerkt.", zeig: () => fsStart(), seit: "3.34.0" },
   { id: "fahrten_leitung", thema: "club", sym: "🚗", nur: () => fsDarfLeitung(), t: "Sammel-Abrechnungen freigeben und Parkausweis-Liste (Kassenwart, Clubsprecher)", x: "Im <b>🗂️ Büro</b> im Ordner <b>💶 Erstattung</b> (oder unter Erstattung direkt): Knöpfe <b>„🅿️ Parkausweise“</b> und <b>„🚗 Sammel-Freigabe“</b>. Reiter <b>📋 Sammel-Freigabe</b>: alle eingereichten Fahrtkosten einer Veranstaltung mit Fahrten, km, Betrag und Auszahlungsweg – anhaken und <b>✅ Alle … freigeben</b>, jedes Mitglied bekommt seine Nachricht. Reiter <b>🚗 Fahrtprofile</b>: wer mit wie vielen km abrechnet. Reiter <b>🅿️ Parkausweise</b>: Anzahl je Sorte und Summe; <b>📄 Liste für die Stadt drucken</b> gibt sie auf dem Club-Kopfbogen aus – getrennt nach Ausnahmegenehmigung Auf-/Abbau und Parkausweis Marktzeit (Nr., ID, Name, Vorname, Kennzeichen – leer, wenn keins eingetragen ist, beim Parkausweis dazu Zeitraum, Tage, Betrag und Summe) mit Ausgabe-Hinweis. <b>⚙️ Preis und Ausgabe ändern</b>, falls die Stadt etwas anderes schreibt.", seit: "3.34.0" },
   { id: "fernhilfe_bedienen", thema: "technik", sym: "🖱️", t: "Wenn dir jemand aus der Ferne hilft", x: "Bittet dich Hansi (oder ein freigeschalteter Helfer), mitschauen zu dürfen, entscheidest du: Erst wenn du zusagst, sieht er live, was in deiner Club-App angezeigt wird – oben steht dann eine rote Leiste mit <b>Beenden</b>. Soll er dir etwas direkt einstellen, tippst du in der Leiste auf <b>„🖱️ Bedienen erlauben“</b>: Dann darf er in deiner App tippen und blättern; jeder Tipp wird grün markiert. Was etwas senden, löschen oder auslösen könnte, fragt die App dich vorher. Mit <b>„🔊 Ton an“</b> in der Leiste könnt ihr dabei miteinander sprechen – dein Mikrofon geht erst an, wenn du selbst annimmst. Mit <b>„🖱️ Bedienen aus“</b> oder <b>Beenden</b> ist sofort Schluss (auch der Ton). Andere Apps auf deinem Handy sieht und bedient niemand.", seit: "2.475.0" },
@@ -3185,6 +3202,10 @@ const HILFE = [
   { id: "tu_aendern", thema: "termine", sym: "✏️", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Terminfindung ändern (Clubleitung)", x: "Bei einer offenen Terminfindung: <b>„✏️ Ändern“</b>. Titel, Art (👥 Sitzungen / 🎪 Veranstaltung), Ort, Beschreibung, Frist – und die <b>Terminvorschläge</b>: Datum oder Uhrzeit verschieben (die Kreuze bleiben stehen), mit <b>✕</b> streichen (die Kreuze gehen mit weg, bleiben aber in der Sicherung) oder <b>＋</b> dazunehmen; mindestens 2 Vorschläge bleiben. Auf Wunsch <b>„📣 Alle benachrichtigen“</b>.", zeig: () => zeige("termine"), seit: "3.68.0" },
   { id: "druckordner", thema: "club", sym: "🗂️", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Druckordner Weihnachtsmarkt: alles auf einmal drucken (Clubleitung)", x: "Alles für den Stand in einem Rutsch: Büro → <b>🖨️ Drucker → 🗂️ Druckordner</b>. Kundenpreisliste, interne Preisliste (Mengen 1–10 inkl. Pfand), Allergen-Aushang, Preisetiketten, Kassen-Codes (Artikel, Pfand, Rückgaben, BAR) und Dateien aus dem Büro-Ordner „Weihnachtsmarkt“ – alles auf <b>einer Seite</b> anhaken, je Teil mit − Anzahl + die Menge wählen und <b>alles auf einmal drucken</b> (oder als PDF). Speichern als „Druckvorlagen Weihnachtsmarkt 2026“. Preise und Allergene kommen immer aus den aktuellen Kassen-Artikeln.", seit: "3.68.0" },
 ];
+// KC-CLUB-EIN-WEG: diese Einträge beschreiben den alten Weg (💶 Erstattung, 🚗 Fahrten & Abrechnung, Sonderstunden bei Twinkey) – sie verschwinden aus Hilfe,
+// Tipps und Neuigkeiten, sobald „🧾 Stunden, km & Auslagen“ für alle gilt (dann erklärt der Eintrag „abrechnung“ den einen Weg).
+const HILFE_ALTER_WEG = ["erstattung", "fahrten", "erstattung_zeit", "erstattung_entwurf", "sonderstunden", "sonderstunden_ohne_einsatz"];
+for (const h of HILFE) if (HILFE_ALTER_WEG.includes(h.id)) h.nur = () => !einWegFuerAlle();
 // ---------- KC-CLUB-SPRACHE-STUFE3 (2.87.0, Wunsch Hansi): zusagen, Nachrichten und Pinnwand vorlesen, anrufen, Ordner öffnen ----------
 // Vorgelesen wird nur auf dem eigenen Handy, was man selbst sehen darf. Zusagen und Anrufen erst nach Rückfrage (Ja sagen oder tippen).
 const sbChatName = (u) => u.gruppe?.name ? "der Gruppe " + u.gruppe.name : (u.teilnehmer || []).length ? (u.teilnehmer.length === 1 ? "" : "dem Chat mit ") + u.teilnehmer.map((n) => String(n).split(" ")[0]).join(" und ") : u.betreff || "einem Chat";
@@ -4465,7 +4486,7 @@ const HZ_SICHT_HILFEN = {
   "spiele": ["e:spiele", "h:spiel_schach", "h:spiel_mitglieder", "h:spiel_pause"],
   "aktionen": ["e:aktionen", "h:aktionen_kacheln", "t:mitfahren"],
   "aktion": ["e:aktionen", "h:aktionen_kacheln", "t:mitfahren"],
-  "erstattung": ["e:erstattung", "h:erstattung", "h:erstattung_entwurf", "h:erstattung_zeit", "h:fahrten", "h:sonderstunden"],
+  "erstattung": ["e:erstattung", "h:erstattung", "h:erstattung_entwurf", "h:erstattung_zeit", "h:fahrten", "h:abrechnung", "h:sonderstunden"],
   "feedback": ["e:feedback", "h:feedback", "h:erst_feedback"],
   "protokolle": ["e:protokolle", "h:protokoll_aufgaben", "h:protokoll_schreiben"],
   "protokoll": ["e:protokolle", "h:protokoll_aufgaben", "h:protokoll_schreiben"],
@@ -8116,6 +8137,7 @@ const satzAm = (datum) => { let s = ERS.standard ?? 0.30; /* 0,30 €/km (Beschl
 function fsDarfLeitung() { return !!ICH?.admin || (ICH?.aemter || []).some((a) => /^(kassenwart|clubsprecher)/i.test(a)); }
 async function erstattungLaden() {
   try {
+    einWegSeite(); // KC-CLUB-EIN-WEG
     // 2.588.0 KC-CLUB-ERSTATTUNG-CSV (Hansi suchte „CSV-Datei erstellen“ unter Erstattung): der Excel-Knopf auch hier – nur für die Clubleitung
     if ($("ersLeitung")) $("ersLeitung").innerHTML = ICH?.vorstand || ICH?.admin || (ICH?.aemter || []).some((a) => /^(kassenwart|clubsprecher)/i.test(a)) ? '<div class="karte" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>Für die Clubleitung:</b> Buchungsliste mit Summen und alle Erstattungen als Datei für Excel</span><button type="button" class="knopf haupt" style="width:auto" onclick="ersBuchOeffnen()">📒 Buchungsliste</button><button type="button" class="knopf" style="width:auto" onclick="ersCsvOeffnen()">📊 CSV für Excel erstellen</button>' + (fsDarfLeitung() ? '<button type="button" class="knopf" style="width:auto" onclick="fsLeitung(\'park\')">🅿️ Parkausweise</button><button type="button" class="knopf" style="width:auto" onclick="fsLeitung(\'freigabe\')">🚗 Sammel-Freigabe</button>' : "") + '</div>' : ""; // KC-CLUB-ERSTATTUNG-BUCHUNGEN · KICC-F-114 Sammel-Freigabe: auch Kassenwart/Clubsprecher
     const r = await api("erstattung_meine");
@@ -8234,6 +8256,10 @@ function ersZeitVorschau() {
 function ersKautionAus(k) { ERS.kautionAus = k; document.querySelectorAll("#ersKautionAus button").forEach((b) => b.classList.toggle("an", b.dataset.k === k)); }
 // Vorbelegung aus Twinkey („🚗 Fahrtkosten / Auslagen erfassen“ nach der Sonderstunden-Meldung)
 async function erstattungVorbelegen(v) {
+  if (einWegFuerAlle()) { // KC-CLUB-EIN-WEG: km sind dort je Tag vorbelegt (Schritt 5), Auslagen sammelt Schritt 4
+    await awStart(undefined, { schritt: v?.fahrer ? 5 : 4 });
+    return melde(v?.fahrer ? "🚗 Deine km sind schon vorbelegt – du prüfst sie am Ende in Schritt 5." : "🧾 Auslagen sammelst du hier in Schritt 4 – mit Bon.");
+  }
   if (!ERS.geladen) await erstattungLaden().catch(() => {}); // Sondereinsätze/Gründe müssen da sein
   const titel = String(v?.titel || ""), passt = (ERS.gruende || []).find((g) => g === titel) || (/kochen/i.test(titel) && /dortmund/i.test(titel + " " + (v?.ort || "")) ? (ERS.gruende || []).find((g) => g === "Kochen in Dortmund") : "");
   Object.assign(ERS, { vorSonder: v?.specialEventId || null, vorDatum: /^\d{4}-\d{2}-\d{2}$/.test(String(v?.datum || "")) ? v.datum : null, vorGrund: passt || titel.slice(0, 120), vorZiel: String(v?.ort || "").slice(0, 120) });
@@ -10177,6 +10203,17 @@ function dwOeffnen() {
   if (!VT.fuer) { f.querySelector('[data-k="fertig"]').onclick = (e) => einmal(e.currentTarget, () => dwBestaetigen());
     f.querySelector('[data-k="bogen"]').onclick = () => wbStart(); } // KC-CLUB-VERTRETUNG: Bestätigung/Bogen gehen an einen selbst – in Vertretung nicht
   document.body.appendChild(f); document.body.style.overflow = "hidden"; vtZeigen();
+  if (einWegFuerAlle() && !VT.fuer) f.querySelector("iframe")?.addEventListener("load", (e) => dwEinWeg(e.currentTarget)); // KC-CLUB-EIN-WEG
+}
+// KC-CLUB-EIN-WEG: „Sonderstunden melden“ bei Twinkey bleibt sichtbar, führt aber auf die neue Seite (ein Weg). dp2/ bleibt unverändert – die Club-App
+// fängt nur den Tipp auf den Knopf ab, den Twinkey selbst zeigt. In Vertretung (für ein anderes Mitglied) bleibt Twinkey wie bisher.
+function dwEinWeg(rahmen) {
+  try {
+    rahmen.contentDocument?.addEventListener("click", (e) => {
+      if (!e.target?.closest?.('[data-tw-task="hours"]')) return;
+      e.preventDefault(); e.stopPropagation(); dwZurueck(); einWegSonder();
+    }, true);
+  } catch (e) { console.warn("dw ein weg", e); }
 }
 function dwSchliessen() { document.getElementById("dwFenster")?.remove(); document.body.style.overflow = ""; }
 // KC-CLUB-SPERRZEIT-PRUEFUNG (2.23.75, Fund Hansi): Twinkey meldet nach jedem gespeicherten Tag Sperrzeiten außerhalb der Kann-Zeit
@@ -13004,7 +13041,7 @@ function registerWischen(schritt) {
 // ---------- KC-CLUB-KACHEL-RUECKSEITE (2.54.0, Wunsch Hansi): doppelt auf eine Kachel tippen → sie dreht sich um, hinten passende Schnellaktionen ----------
 // Registry: Kachel-ID → Aktionen (vorhandene Funktionen, kein zweiter Weg). Einmal tippen öffnet wie bisher (minimal verzögert, um Doppeltipp zu erkennen).
 // Nur erweiterte Ansicht, abschaltbar (Darstellung), zurück: nochmal doppelt tippen, ↩ oder nach 8 s von selbst.
-const KR_ZEIGE = (v, f) => { zeige(v); if (f) setTimeout(f, 250); };
+const KR_ZEIGE = (v, f) => { zeige(v); if (f && !(v === "erstattung" && einWegFuerAlle())) setTimeout(f, 250); }; // KC-CLUB-EIN-WEG: das alte Formular gibt es dann nicht mehr
 const KACHEL_RUECK = {
   kommunikation: [["✉️", "Neue Nachricht", () => neueNachricht()], ["👥", "Neue Gruppe", () => KR_ZEIGE("nachrichten", () => gruppeForm())], ["⭐", "Gemerkte", () => KR_ZEIGE("nachrichten", () => gemerktZeigen())]],
   termine: [["＋", "Neu …", () => KR_ZEIGE("termine", () => termineNeuWahl())], ["📅", "Alle Termine", () => zeige("termine")]],
@@ -18412,7 +18449,8 @@ function hashSprung(h) {
     else if (h === "#dienstwunsch") dwOeffnen();
     else if (h.startsWith("#gk=")) gkGemeinsamOeffnen(decodeURIComponent(h.slice(4))); // 2.967.0 KC-CLUB-GK-GEMEINSAM: Push → unterschreiben
     else if (h === "#erstattung") KR_ZEIGE("erstattung"); // KICC-F-100 (2.419.0): Link aus „Kaution wird erstattet“
-    else if (h === "#fahrten") fsStart(); // KICC-F-114: Link aus „Fahrtkosten-Abrechnung bereit“
+    else if (h === "#abrechnung") awStart(); // KC-CLUB-EIN-WEG (Link aus „Abrechnung ist bereit“)
+    else if (h === "#fahrten") (einWegFuerAlle() ? awStart(undefined, { schritt: 5 }) : fsStart()); // KICC-F-114: Link aus „Fahrtkosten-Abrechnung bereit“
     else if (h === "#wunschbogen") wbStart(); // KC-CLUB-WUNSCHBOGEN (2.23.28)
     else if (h === "#schulung") smStart(); // KC-CLUB-SCHULUNG-MITGLIED (2.23.62)
     else if (h === "#unterstuetzung") uaAdmin(); // 2.492.0 KC-CLUB-UNTERSTUETZUNG-ANFRAGE (Push an den Admin)
@@ -19970,6 +20008,7 @@ startBereit.then(() => setTimeout(() => { try { gkStartHinweis(); } catch {} }, 
 let ZEIGE_WARTET = null;
 function zeige(v, ausHistorie) {
   if (v !== "dokansicht" && DOKA.zurueck) dokFensterZurueck(); // 2.822.0 KC-CLUB-ANLAGE-UEBER-FENSTER
+  if (v === "erstattung" && einWegFuerAlle() && !einWegLeitung() && !EIN_WEG.antraege) return awStart(undefined, { schritt: 4 }); // KC-CLUB-EIN-WEG: Mitglieder haben nur noch den einen Weg
   try { hsSicht(v, ausHistorie); } catch {} // 2.710.0 KC-CLUB-HILFE-VON-SELBST
   document.body.classList.remove("knoepfe-weg"); KNW.y = 0; // 2.725.0 KC-CLUB-KNOEPFE-WEG: neue Seite → Knöpfe wieder da
   setTimeout(() => document.querySelectorAll(".klappen-alle").forEach(klappenAlleZeigen), 50); // KC-CLUB-KLAPPEN-ALLE: Beschriftung passend zum Stand
@@ -23051,7 +23090,7 @@ function irKarteZeichnen() {
 const IR_KM_MERKER = "kc_ir_km_gefragt";
 function irKmGefragt() { try { const l = JSON.parse(localStorage.getItem(IR_KM_MERKER) || "[]"); return Array.isArray(l) ? l : []; } catch { return null; } }
 function irKmOffen() {
-  if (zugang() === "gast" || typeof erstattungVorbelegen !== "function") return null;
+  if (zugang() === "gast" || typeof erstattungVorbelegen !== "function" || einWegFuerAlle()) return null; // KC-CLUB-EIN-WEG: km kommen dort von selbst
   const schon = irKmGefragt(); if (!schon) return null; // ohne Gerätespeicher nicht fragen (sonst käme die Karte immer wieder)
   const ab = berlinIso(new Date(Date.now() - 2 * 86400000));
   return (IRL?.dienste || []).find((d) => d.antwort && d.antwort.ergebnis !== "nicht_da" && String(d.datum || "") >= ab && !schon.includes(d.ref)) || null;

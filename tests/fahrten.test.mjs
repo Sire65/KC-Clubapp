@@ -112,7 +112,7 @@ assert.match(app, /\{ id: "fahrten", sym: "🚗", t: "Fahrten & Abrechnung", u: 
 assert.ok(app.indexOf('{ id: "fahrten", sym: "🚗"') > app.indexOf("  mein: ["));
 assert.match(app, /\n  fahrten: \{ einstieg: \["fsStart", "fsLeitung"\], sri: "sha384-/);
 assert.match(app, /onclick="fsLeitung\(\\'freigabe\\'\)">🚗 Sammel-Freigabe<\/button>/, "Clubleitung: Knopf auf der Erstattungsseite");
-assert.match(app, /else if \(h === "#fahrten"\) fsStart\(\);/, "Link aus der Erinnerung");
+assert.match(app, /else if \(h === "#fahrten"\) \(einWegFuerAlle\(\) \? awStart\(undefined, \{ schritt: 5 \}\) : fsStart\(\)\);/, "Link aus der Erinnerung (KC-CLUB-EIN-WEG: neue Seite, sobald sie für alle gilt)");
 assert.match(app, /\{ id: "fahrten", thema: "club", sym: "🚗", t: "Fahrtkosten einfach abrechnen"/, "Hilfe-Eintrag");
 assert.match(teil, /api\("erstattung_erledigen", \{ id: a\.id, status: "erstattet", ausgezahlt: a\.auszahlung === "bar" \? "bar" : "ueberweisung" \}\)/, "Freigabe über die vorhandene Aktion");
 assert.ok(!/https?:\/\//.test(teil), "kein fremder Dienst");
