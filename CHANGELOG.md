@@ -405,6 +405,17 @@ Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichu
 
 # Änderungen
 
+## 4.57.0 – 2026-12-14 – 🍬 Adventskalender: die letzten drei Süßigkeiten mit Foto (KC-CLUB-ADVENT-LETZTE) · App + Server · keine DB-Migration
+
+Hansi 14.12.2026 (3 Fotos): „Hier die letzten Süßigkeiten für die 3 fehlenden Tage“ – erledigt den offenen Punkt aus 3.65.0 („16., 18., 22.: Foto + Name nachtragen“).
+- **16.** 🍪 Karamellkeks · **18.** 🥥 Kokos-Praline · **22.** 🍬 Toffee-Küsschen – Fotos von Hansi, zugeschnitten auf 520 × 520 WebP, Hintergrund auf das Beige der übrigen Fotos abgeglichen (`advent/suess-karamellkeks.webp`, `suess-kokos-praline.webp`, `suess-kuesschen-toffee.webp`, je 13–16 KB).
+- Die drei Türchen zeigen jetzt Foto und Namen statt „Hansi verrät bald, was es ist“ und haben den Knopf „🎁 Ja, den nehme ich“ (`AK_PREISE` in der App, `ADVENT_PREISE` im Server – gleich gehalten).
+- Namen ohne Marke und ohne Farbe wie bei den anderen Süßigkeiten (KC-CLUB-ADVENT-OHNE-FARBE).
+- Der Platzhalter-Baustein (`folgt: true`) bleibt erhalten, wird 2026 aber nicht mehr genutzt.
+
+**Tests:** `tests/advent-preise.test.mjs` (App und Server gleich, Fotos vorhanden und klein) und `tests/advent-ohne-farbe.test.mjs` decken die neuen Einträge ab; dazu der neue Test `tests/advent-letzte.test.mjs`.
+**Rückweg:** App + Server 4.56.0 bzw. 4.53.0.
+
 ## 4.56.0 – 2026-12-14 – 📰 Club-Küche: bessere Heftordnung, helle Clubfarben, fertiges Heft ohne Platzhalter (KC-CLUB-MAGAZIN-AUFBAU / -SAUBER / -FARBEN / -ALLERGENE) · nur App · keine DB-Migration
 
 Wunsch Hansi 14.12.2026 nach dem Profi-Check des Magazins: „Setz die Verbesserungen in der Club-App um – bessere Farbauswahl, bessere Anordnung der Themen usw.“

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.56.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.57.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -13901,7 +13901,13 @@ Object.assign(AK_PREISE, {
   s12: { sym: "🔔", name: "Schoko-Baumanhänger", t: "Du hast einen kleinen Schoko-Baumanhänger!", foto: "advent/suess-schoko-baumbehang.webp", b: 520, h: 520 },
   s14: { sym: "🍬", name: "Praline", t: "Du hast eine kleine Praline!", foto: "advent/suess-praline-gruen.webp", b: 520, h: 520 },
 });
-for (const t of [16, 18, 22]) AK_PREISE["s" + t] = { sym: "🍬", name: "Süße Überraschung", folgt: true }; // Foto folgt
+// KC-CLUB-ADVENT-LETZTE (Hansi 14.12.2026: „Hier die letzten Süßigkeiten für die 3 fehlenden Tage“ – 3 Fotos): 16., 18., 22. jetzt mit Foto + Name und Meldeknopf.
+// Der Platzhalter (folgt: true, „Hansi verrät bald …“) bleibt als Baustein erhalten, wird aber 2026 nicht mehr gebraucht.
+Object.assign(AK_PREISE, {
+  s16: { sym: "🍪", name: "Karamellkeks", t: "Du hast einen kleinen Karamellkeks!", foto: "advent/suess-karamellkeks.webp", b: 520, h: 520 },
+  s18: { sym: "🥥", name: "Kokos-Praline", t: "Du hast eine kleine Kokos-Praline!", foto: "advent/suess-kokos-praline.webp", b: 520, h: 520 },
+  s22: { sym: "🍬", name: "Toffee-Küsschen", t: "Du hast ein kleines Toffee-Küsschen!", foto: "advent/suess-kuesschen-toffee.webp", b: 520, h: 520 },
+});
 const AK_MEHR = [ // KC-CLUB-ADVENT-SUESS: Bastel- und Deko-Ideen aus dem Kalender 2.869.0 – bleiben im Fach
   { art: "basteln", sym: "❄️", t: "Schneeflocken aus Papier", dauer: "ca. 15 Minuten", kinder: true, z: ["quadratisches weißes Papier (z. B. 20 × 20 cm)", "Schere", "Bleistift", "Faden"], s: ["Das Papier dreimal falten: längs zur Hälfte, quer zum Quadrat, dann schräg zum Dreieck.", "Die Ecke mit der Papiermitte festhalten und die gegenüberliegende Seite rund abschneiden.", "An den Seiten kleine Dreiecke, Bögen und Zacken herausschneiden – die Kanten nie ganz durchschneiden.", "Vorsichtig auffalten, glatt streichen, aufhängen."], tipp: "Butterbrotpapier lässt sich besonders leicht schneiden.", link: "https://www.wdrmaus.de/elefantenseite/elternseiten/selbermachen/pdfs/Bastelanleitung-Papier-Schneeflocke.pdf" }, // seit KC-CLUB-ADVENT-NASCHFOTO (29.11.) statt Türchen 9
   { art: "basteln", sym: "🎁", t: "Geschenke natürlich verpacken", dauer: "ca. 30 Minuten", kinder: true, z: ["Packpapier", "Jutegarn oder Kordel", "Zimtstangen, Zapfen, getrocknete Orangen", "Baumrinde oder Pappe, Lochzange", "Heißkleber"], s: ["Das Geschenk in Packpapier einwickeln und mit Jutegarn verschnüren.", "Zimtstangen, Zapfen oder Orangenscheiben unter das Garn stecken oder festkleben.", "Aus Rinde oder Pappe einen Stern oder ein Herz als Namensschild schneiden.", "Ein Loch stanzen, Namen draufschreiben und mit Kordel ans Geschenk binden."], tipp: "Last minute – und es duftet nach Weihnachten.", link: "https://www.vbs-hobby.at/natuerliche-geschenkverpackung-zu-weihnachten-t6007/?format=pdf" }, // seit KC-CLUB-ADVENT-NASCHFOTO statt Türchen 21
