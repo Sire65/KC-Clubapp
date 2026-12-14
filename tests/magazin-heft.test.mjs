@@ -24,7 +24,7 @@ assert.ok(Math.abs(U.MAGH.H / U.MAGH.W - 595.28 / 419.53) < 0.002, "Seitenbild i
 // Druck: Seitenzahl durch 4, Rätsel leer, XML-gültige Bausteine, eigenes PDF ohne fremde Dienste
 const seiten = stueck("async function magHeftSeiten", "// Heftreihenfolge");
 assert.ok(seiten.includes("(4 - ((seiten.length + 2) % 4)) % 4") && seiten.includes("Notizen &amp; eigene Rezepte"), "auf durch 4 teilbar mit Notizen-Seiten");
-assert.ok(seiten.includes('".mag-kw input, .mag-fb-marke, .mag-fb .mag-fb-liste, .mag-nur-bildschirm, .mag-platz"'), "Rätsel im Druck leer, keine Bildschirm-Hinweise, keine Platzhalter");
+assert.ok(seiten.includes('".mag-kw input, .mag-fb-marke, .mag-fb .mag-fb-liste, .mag-nur-bildschirm, .mag-platz, .mag-offen, .mag-leer"'), "Rätsel im Druck leer, keine Bildschirm-Hinweise, keine Platzhalter, keine offenen Angaben (KC-CLUB-MAGAZIN-SAUBER)");
 assert.ok(!/<img(?![^>]*\/>)[^>]*>/.test(stueck("async function magHeftSeiten", "// Heftreihenfolge").replace(/\$\{[^}]*\}/g, "")), "Bilder im SVG als XML geschlossen (<img … />)");
 const heft = stueck("// ---------- KC-CLUB-MAGAZIN-HEFT", "// Admin: Startnachricht");
 assert.ok(!/https?:\/\/(?!www\.w3\.org\/)/.test(heft) && heft.includes("pdfAusCanvas(seiten[0], false, seiten, [419.53, 595.28])") && heft.includes("pdfAusCanvas(boegen[0], true, boegen)"), "PDF von der App selbst, A5 und A4 quer");

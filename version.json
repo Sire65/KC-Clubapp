@@ -1,12 +1,19 @@
 {
-  "version": "4.55.0",
-  "datum": "2026-12-13",
+  "version": "4.56.0",
+  "datum": "2026-12-14",
   "stufe": "RC",
   "mindest": "2.977.0",
   "neu": [
     "Kleine Systemanpassung"
   ],
   "verlauf": [
+    {
+      "version": "4.56.0",
+      "datum": "2026-12-14",
+      "neu": [
+        "Kleine Systemanpassung"
+      ]
+    },
     {
       "version": "4.55.0",
       "datum": "2026-12-13",
@@ -276,13 +283,6 @@
     {
       "version": "4.17.0",
       "datum": "2026-12-06",
-      "neu": [
-        "Kleine Systemanpassung"
-      ]
-    },
-    {
-      "version": "4.16.0",
-      "datum": "2026-12-05",
       "neu": [
         "Kleine Systemanpassung"
       ]

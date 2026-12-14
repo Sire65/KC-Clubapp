@@ -16,6 +16,11 @@ Gestalterische Änderungen:
 - Mobile Anpassungen für kleine Bildschirme, Tastaturfokus, reduzierter Bewegung und erhöhter Kontrast.
 - Druckfreundliche Regeln und lokale Farbvariablen auch für die bestehende A5-Broschürenerstellung.
 
+## Nachtrag 14.12.2026 (4.56.0, KC-CLUB-MAGAZIN-FARBEN)
+
+Die Kästen sind jetzt hell (Papier warm, weinrote Linie) statt Dunkelgrün – auf dem Bildschirm (`premium.css`) und im Druck (`index.html`).
+`--mag-green` bleibt als Variable, wird für Kästen nicht mehr verwendet. Neues Feld `titelbild` je Ausgabe für ein echtes Titelfoto.
+
 ## Wichtig: keine erfundenen Titelbilder
 
 Die bisherigen Monatsausgaben besitzen noch **keine redaktionell freigegebenen echten Titelfotos**; das bisherige Feld enthält nur die Kochmütze und die Aufforderung, später ein Foto zu wählen. Die Premium-Fassung nutzt bis zur Foto-Freigabe einen bewusst **typografisch gestalteten, abstrakten Titelaufmacher** statt eines zufälligen Stockbilds oder eines für alle zwölf Ausgaben wiederverwendeten Rezeptfotos. Ein echter, abwechslungsreicher Foto-Cover pro Ausgabe ist ein separater **redaktioneller** Folgeschritt.

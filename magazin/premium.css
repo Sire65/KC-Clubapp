@@ -21,7 +21,7 @@
   --mag-gold: #c9a96e;
   --mag-gold-light: #e8d6ae;
   --mag-line: #e6dacb;
-  --mag-green: #315f50;
+  --mag-green: #315f50; /* nur noch für kleine Akzente; Kästen sind seit KC-CLUB-MAGAZIN-FARBEN hell */
 }
 
 /* 1. Papier, Seitentitel, Fußzeilen: ruhig und redaktionell. */
@@ -267,23 +267,43 @@
   overflow: hidden;
   margin: 20px 0 24px;
   padding: clamp(18px, 4vw, 26px);
-  border: 0;
+  border: 1px solid var(--mag-line);
+  border-left: 4px solid var(--mag-wine);
   border-radius: 3px;
-  background: var(--mag-green);
-  color: #f5f7f3;
-  box-shadow: 0 7px 17px rgba(29,44,35,.12);
+  background: var(--mag-paper-warm);
+  color: var(--mag-ink);
+  box-shadow: 0 4px 14px rgba(59,37,31,.06);
 }
 .mag-kasten::before {
   content: "";
   position: absolute;
   inset: 6px;
-  border: 1px solid rgba(248,239,209,.2);
+  border: 1px solid rgba(201,169,110,.28);
   pointer-events: none;
 }
 .mag-kasten .mag-marke-klein,
 .mag-kasten .mag-warum {
-  color: #ffdea1;
+  color: var(--mag-wine);
 }
+.mag-kasten-wein {
+  background: var(--mag-wine);
+  color: #fff8ef;
+  border-color: var(--mag-wine);
+}
+.mag-kasten-wein .mag-marke-klein { color: var(--mag-gold-light); }
+.mag-kasten h4 { color: var(--mag-wine); font-family: Georgia, "Times New Roman", serif; }
+.mag-kasten a { color: var(--mag-wine); }
+.mag-seite:not(.wm-seite) .mag-marke-klein { color: #8a6a2e; }
+.mag-seite:not(.wm-seite) .mag-kasten .mag-marke-klein { color: var(--mag-wine); }
+.mag-seite:not(.wm-seite) .mag-kasten-wein .mag-marke-klein { color: var(--mag-gold-light); }
+/* Hobby, Saison, Kästen: gleiche ruhige Lesetypografie wie die Rezepte */
+.mag-hobby, .mag-kasten, .mag-saison {
+  font: 400 1rem/1.6 Georgia, "Times New Roman", serif;
+}
+.mag-hobby li { margin-bottom: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--mag-line); }
+.mag-hobby li:last-child { border-bottom: 0; }
+.mag-mitmachen { background: var(--mag-paper-warm); border-color: var(--mag-gold); }
+.mag-titel:not(.wm-titel) .mag-schlagzeilen li:first-child .mag-titelthema { margin-bottom: 2px; }
 .mag-kasten h3 {
   font: 700 clamp(1.25rem, 3.7vw, 1.7rem)/1.25 Georgia, "Times New Roman", serif;
   text-wrap: balance;

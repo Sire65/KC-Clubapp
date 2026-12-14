@@ -405,6 +405,27 @@ Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichu
 
 # Änderungen
 
+## 4.56.0 – 2026-12-14 – 📰 Club-Küche: bessere Heftordnung, helle Clubfarben, fertiges Heft ohne Platzhalter (KC-CLUB-MAGAZIN-AUFBAU / -SAUBER / -FARBEN / -ALLERGENE) · nur App · keine DB-Migration
+
+Wunsch Hansi 14.12.2026 nach dem Profi-Check des Magazins: „Setz die Verbesserungen in der Club-App um – bessere Farbauswahl, bessere Anordnung der Themen usw.“
+- **Heftaufbau** wie bei Fachzeitschriften: Clubleben (Rückblick als Aufmacher, Termine) → Küche (Rezept, Backstube, Saison, Tipp, Küchenlatein) → Menschen (Porträt)
+  → Unterhaltung (Roman, Bastelecke, Rätsel, Linktipps) → Küchenwitz „zum Schluss“. Inhaltsverzeichnis rechnet Sprünge und Seitenzahlen aus den tatsächlichen Seiten.
+- **Neue Rubriken (optional):** 📣 Aus dem Club, 🤝 Spenden & Engagement, 📷 Nachgekocht, 🗂️ Aus dem Archiv – erscheinen nur, wenn ein Heft Inhalt dafür hat;
+  im Entwurf sieht der Admin den Platz mit „Beitrag einsenden“.
+- **Fertiges Heft ohne Baustellen:** In erschienenen Ausgaben (und bei Mitgliedern) sind Redaktionsplätze, offene Angaben („✍️ __“), leere Fotofelder und
+  der Titelfoto-Hinweis ausgeblendet; Rubriken ohne Inhalt fallen weg. Auch im A4-Druck und im A5-Heft stehen offene Angaben nie mehr auf Papier.
+  Stattdessen ein Kasten **„Mitmachen“** auf der Seite „Im nächsten Heft“. Der Admin-Entwurf bleibt unverändert mit allen Plätzen.
+- **Farben:** Kästen hell in der Clubfarbe (Beige, weinrote Linie) statt Dunkelgrün – ruhiger, passt zu Weinrot/Gold, spart Tinte. Rubrikmarken dunkles Gold
+  statt Gold auf Creme (lesbar), Links in Kästen weinrot, „Beitrag einsenden“-Knopf lesbar (vorher dunkel auf dunkel). Preisliste bleibt weinrot.
+- **Typografie:** Bastelecke, Saison und Kästen mit derselben Leseschrift und denselben Abständen wie die Rezepte. Fachbegriffe werden in Zitaten nicht mehr erklärt.
+- **Rezeptkarte:** Allergene (aus den 14 Hauptallergenen, nur was in den Zutaten steckt, mit Hinweis auf Fertigprodukte) und „🍷 Dazu passt“; Titelfoto-Feld
+  (`titelbild`) und Titelthema-Marke über der ersten Schlagzeile.
+- **Heft 1:** Rezept des Monats statt Witz auf dem Titel; Allergene für Hähnchen mit Spitzkohl und Feenküsse, Getränketipp zum Rezept.
+- **Termine:** Schulferien nur NRW und Nachbarländer (Niedersachsen, Hessen, Rheinland-Pfalz), Feiertage nur die in NRW geltenden (Daten bleiben vollständig).
+
+**Tests:** neu `tests/magazin-aufbau.test.mjs` (Reihenfolge, optionale Rubriken, Seitenzahlen, fertiges Heft/Entwurf, Druck, Farben, Allergene, Ferien);
+`tests/magazin-heft.test.mjs` angepasst (offene Angaben im A5-Heft entfernt). Rückweg: App 4.55.0.
+
 ## 4.55.0 – 2026-12-13 – 🔗 Club-Küche Heft 1: sechs Linktipps mit QR-Codes (KC-CLUB-MAGAZIN-LINKTIPPS) · nur App · keine DB-Migration
 
 Wunsch Hansi 13.12.2026: „bau die fünf Linktipps mit QR-Codes ein und kurze Begründung, warum der Link interessant sein könnte“, „einen Link zu Too Good To Go … um Lebensmittelretter zu werden“,
