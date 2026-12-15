@@ -7883,7 +7883,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   const app = lies("app.js"), rs = lies("teile/rueckseite.js");
   assert.match(app, /rueckseite: \{ einstieg: \["bwClubSong"\], sri: "sha384-/, "Rückseiten-Teil registriert");
   assert.match(app, /const TEILE_BRAUCHT = \{ videos: \["rueckseite", "szenen", "hilfe"\], druckordner: \["kundenpreisliste", "etiketten"\] \};/, "Videos laden Rückseite, Szenen und Hilfe mit (sie führen Rätsel, Bühne, Jahreszeiten und die Lupe vor)"); // 2.758.0: + szenen; 2.798.0: + hilfe (rgHilfeLupe öffnet die Suche direkt)
-  assert.match(app, /Promise\.all\(\(TEILE_BRAUCHT\[name\] \|\| \[\]\)\.map\(teilLaden\)\)\.then\(\(\) => versuch\(1\)\)/, "abhängige Teile zuerst");
+  assert.match(app, /Promise\.all\(\(TEILE_BRAUCHT\[name\] \|\| \[\]\)\.map\(teilLaden\)\)\.then\(\(\) => versuch\(2\)\)/, "abhängige Teile zuerst");
   assert.match(app, /TEILE_DA\[name\] = true;/, "teilDa() weiß, was geladen ist");
   assert.match(app, /if \(k !== "uhr" && !teilDa\("rueckseite"\)\) return teilLaden\("rueckseite"\)\.then\(\(\) => esTab\(k\), \(e\) => \{ meldeFehler\(e\); esTab\("uhr"\); \}\);/, "Reiter laden die Rückseite nach; geht das nicht, bleibt die Uhr");
   assert.match(app, /try \{ esStop\(\); if \(teilDa\("rueckseite"\)\) bwStopp\(\); \} catch/, "Fenster-Schlaf stoppt die Bühne nur, wenn geladen");
@@ -14128,3 +14128,16 @@ assert.ok(/dpgMorgenText\(vorname\(leute\.get\(pid\)\), e, ohneKasse, jacke\)/.t
 // 4.1.0 KC-CLUB-DP-AENDERUNG-BCC (Hansi 02.12.): Änderungs-Mails an Mitglieder als Blindkopie an den Admin (nur Mail-Weg, nicht an sich selbst)
 assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch\(\(\) => \[\] as string\[\]\)\)\.filter\(\(id\) => id !== pid\) : \[\];/.test(server)
   && /`club-dp-aenderung:\$\{stand\}:\$\{pid\}`, "#dienste", true\)/.test(server), "Änderungs-Mail mit BCC an den Admin");
+// 4.58.0 KC-CLUB-START-PAUSE-NICHT-MESSEN + KC-CLUB-TEIL-NEU-VERSUCHEN (Hansi 15.12.: Schein-Fehler im Fehlerbericht „beides abstellen“)
+{
+  const ix = lies("index.html");
+  assert.ok(/const START_MESS_MAX_MS = 600000;/.test(programm) && /const startZahl = \(v: unknown\) => \{ const n = Math\.round\(Number\(v\)\); return Number\.isFinite\(n\) && n >= 0 && n < 600000 \? n : null; \};/.test(server),
+    "Grenze der App gleich der Server-Grenze (600 s)");
+  assert.ok(/const messbar = eintrag\.ges < START_MESS_MAX_MS;/.test(programm) && /if \(messbar\) setTimeout\(\(\) => api\("start_melden"/.test(programm)
+    && /if \(messbar\) try \{ if \(!sessionStorage\.getItem\("kc_club_fp_startzeit"\)\)/.test(programm), "nach Stunden im Hintergrund: keine Startzeit melden/protokollieren");
+  assert.ok(/spur\(window\.KCFP\?\.ausHinter \? spurWieder\(KCFP\.ausHinter\) : "geoeffnet"\); setTimeout\(spurSenden, 3000\);/.test(programm) && !/if \(!\(eintrag\.ges < START_MESS_MAX_MS\)\) return;/.test(programm),
+    "Spur „geöffnet“ läuft trotzdem weiter (kein vorzeitiges return)");
+  assert.ok(/setTimeout\(ok, rest > 1 \? 1500 : 4000\)/.test(programm) && /\.then\(\(\) => versuch\(2\)\)/.test(programm), "Programmteile: zwei eigene Wiederholungen (1,5 s, 4 s)");
+  assert.ok(/if \(\/\\\/teile\\\/\[\^\\\/\]\+\\\.js\(\\\?\|\$\)\/\.test\(String\(t\.src \|\| ""\)\)\) return;/.test(ix), "Lade-Wächter meldet teile/*.js nicht selbst");
+  assert.ok(/window\.KCFP\?\.neu\("laden", \{ text: "Programmteil nicht geladen: " \+ name/.test(programm), "endgültiges Scheitern wird weiter gemeldet");
+}

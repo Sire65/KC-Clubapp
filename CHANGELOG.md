@@ -1,3 +1,14 @@
+## 4.58.0 – 2026-12-15 – 🧹 Fehlerbericht ohne Schein-Fehler: keine „Startzeit“ nach Stunden im Hintergrund, Programmteile laden bei Netzaussetzer selbst neu (KC-CLUB-START-PAUSE-NICHT-MESSEN, KC-CLUB-TEIL-NEU-VERSUCHEN) · nur App · keine DB-Migration
+
+Fund Hansi 15.12.2026 beim Durchsehen des Fehlerberichts („beides abstellen und einspielen“):
+- **„Messung ungültig“ (start_melden, 2×):** Die App lag vor dem Fertigwerden 4 bzw. 4½ Std. im Hintergrund; die gemessene „Startzeit“ war
+  unsinnig lang, der Server lehnte sie ab (Grenze 600 s) und sie stand als Fehler im Bericht. Jetzt: ab 600 s wird weder gemeldet noch im
+  Startzeit-Protokoll gespeichert (`START_MESS_MAX_MS`, gleich der Server-Grenze). Spur „geöffnet“ und App-Info laufen unverändert weiter.
+- **„script nicht geladen: hilfe.js / rueckseite.js / kundenpreisliste.js“ (3×):** kurze Netzaussetzer nach vielen Stunden offener App.
+  `teilLaden()` versucht es jetzt **zweimal** selbst neu (nach 1,5 s und 4 s, nur mit Netz), bevor das Mitglied „gleich noch einmal tippen“ soll.
+  Der allgemeine Lade-Wächter in index.html meldet Programmteile (`teile/*.js`) nicht mehr selbst – endgültiges Scheitern meldet `teilLaden()`
+  wie bisher als „Programmteil nicht geladen“. Bilder, Stile und andere Skripte werden weiter gemeldet.
+
 ## 4.54.0 – 2026-12-13 – 🧾 Kassen live: „Meldungen warten auf dem Mini-PC“ als veraltet markiert, wenn der Mini-PC still ist (KC-CLUB-KASSEN-RUECKSTAND-VERALTET) · nur App · keine DB-Migration
 
 Fund Hansi 12.12.2026, 21:28: Der Mini-PC am Weihnachtsmarkt meldete sich seit 17:51:53 nicht mehr (❌ richtig angezeigt), die Zeile

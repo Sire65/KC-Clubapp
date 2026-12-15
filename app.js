@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.57.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.58.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -55,8 +55,9 @@ function teilLaden(name) {
   const t = TEILE_LISTE[name]; if (!t) return Promise.reject(new Error("Unbekannter Programmteil: " + name));
   if (TEILE_STAND[name]) return TEILE_STAND[name];
   const versuch = (rest) => skriptLaden(`teile/${name}.js?h=${teilKennung(t.sri)}`, t.sri)
-    .catch((e) => (rest > 0 && navigator.onLine !== false ? new Promise((ok) => setTimeout(ok, 1500)).then(() => versuch(rest - 1)) : Promise.reject(e)));
-  return (TEILE_STAND[name] = Promise.all((TEILE_BRAUCHT[name] || []).map(teilLaden)).then(() => versuch(1)).then(() => {
+    .catch((e) => (rest > 0 && navigator.onLine !== false ? new Promise((ok) => setTimeout(ok, rest > 1 ? 1500 : 4000)).then(() => versuch(rest - 1)) : Promise.reject(e)));
+  // KC-CLUB-TEIL-NEU-VERSUCHEN (15.12.2026): bei Netzaussetzer zweimal selbst neu versuchen (nach 1,5 s und 4 s), bevor das Mitglied tippen muss
+  return (TEILE_STAND[name] = Promise.all((TEILE_BRAUCHT[name] || []).map(teilLaden)).then(() => versuch(2)).then(() => {
     if (t.einstieg.some((f) => typeof window[f] !== "function" || window[f]._teil)) throw new Error("Programmteil " + name + " unvollständig");
     TEILE_DA[name] = true;
   }).catch((e) => {
@@ -37338,6 +37339,7 @@ const startMessLesen = () => { try { const l = JSON.parse(localStorage.getItem(S
 // 2.157.0 KC-CLUB-START-MESSUNG: Server-Teilzeiten als kurzer Text („tr:120,zl:480,…“) – nur fürs Fehlerprotokoll, nicht für die Anzeige
 const startMessTeile = () => { const t = INIT?.srvT; if (!t || typeof t !== "object") return {};
   return { srvT: Object.entries(t).filter(([, v]) => Number.isFinite(v)).sort((x, y) => x[1] - y[1]).map(([k, v]) => `${String(k).slice(0, 6)}:${Math.round(v)}`).join(",").slice(0, 390) }; };
+const START_MESS_MAX_MS = 600000; // = Grenze des Servers (startZahl in kc-club)
 function startMessFertig() {
   if (START_MESS.fertig || !START_MESS.initBis) return;
   START_MESS.fertig = performance.now();
@@ -37352,14 +37354,19 @@ function startMessFertig() {
   // 2.611.0 KC-CLUB-START-SICHTBAR: gefühlte Startzeit – Startseite sichtbar (gespeicherter Stand, „wird aktualisiert“) bzw. ohne Stand erst mit den frischen Daten
   p.sichtbar = rund(m.sichtbar && m.sichtbar < m.fertig ? m.sichtbar : m.fertig); p.sofort = !!(m.sichtbar && m.sichtbar < m.fertig);
   const eintrag = { z: Date.now(), v: APP_VERSION, netz: navigator.connection?.effectiveType || "", quelle: !prog ? "" : prog.transferSize === 0 ? "speicher" : "netz", ges: rund(m.fertig), p };
-  try { localStorage.setItem(STARTMESS_SPEICHER, JSON.stringify([eintrag, ...startMessLesen()].slice(0, 10))); } catch {}
-  try { if (!sessionStorage.getItem("kc_club_fp_startzeit")) { sessionStorage.setItem("kc_club_fp_startzeit", "1"); fpNeu("startzeit", { ms: eintrag.ges, netz: eintrag.netz, quelle: eintrag.quelle, ...p, ...startMessTeile() }); } } catch {}
+  // KC-CLUB-START-PAUSE-NICHT-MESSEN (Wunsch Hansi 15.12.2026 „beides abstellen“): Lag die App vor dem Fertigwerden lange im Hintergrund
+  // (Fall 14.12.: 4 bzw. 4½ Std.), ist das keine Startzeit. Ab START_MESS_MAX_MS nichts melden – weder Statistik noch Startzeit-Protokoll
+  // (der Server lehnte solche Werte als „Messung ungültig“ ab und es landete fälschlich unter den Fehlern).
+  // Alles andere (Spur „geöffnet“, App-Info) läuft wie immer weiter.
+  const messbar = eintrag.ges < START_MESS_MAX_MS;
+  if (messbar) try { localStorage.setItem(STARTMESS_SPEICHER, JSON.stringify([eintrag, ...startMessLesen()].slice(0, 10))); } catch {}
+  if (messbar) try { if (!sessionStorage.getItem("kc_club_fp_startzeit")) { sessionStorage.setItem("kc_club_fp_startzeit", "1"); fpNeu("startzeit", { ms: eintrag.ges, netz: eintrag.netz, quelle: eintrag.quelle, ...p, ...startMessTeile() }); } } catch {}
   if ($("appInfo")?.offsetParent) appInfoZeigen();
   // KC-CLUB-SPUR-OEFFNEN (2.30.0, Fall Reinhilde: nur kurz auf der Startseite → im Weg stand nichts): jedes Öffnen zählt als Schritt
   // und geht nach 3 s gleich los (nicht erst nach 2 Min.), damit auch ganz kurze Besuche sichtbar sind
   spur(window.KCFP?.ausHinter ? spurWieder(KCFP.ausHinter) : "geoeffnet"); setTimeout(spurSenden, 3000); // 2.729.0 KC-CLUB-SPUR-WIEDER
   // KC-CLUB-STARTSTATISTIK (2.31.0, Wunsch Hansi): jeden Start mit Dauer, Gerät und Browser melden (für die Startstatistik des Admins)
-  setTimeout(() => api("start_melden", { ms: eintrag.ges, teile: p, netz: eintrag.netz, quelle: eintrag.quelle, v: APP_VERSION, spar: SPAR.an, hinter: !!START_MESS.hinter,
+  if (messbar) setTimeout(() => api("start_melden", { ms: eintrag.ges, teile: p, netz: eintrag.netz, quelle: eintrag.quelle, v: APP_VERSION, spar: SPAR.an, hinter: !!START_MESS.hinter,
     app: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, system: fpSystem(), browser: fpBrowser(), bildschirm: `${screen.width}x${screen.height}` }).then((r) => { if (r?.keks) setTimeout(() => keksZeigen(r.keks), 1500); else if (r?.kaefer) setTimeout(() => kaeferKommt(), 1500); else if (r?.klee) setTimeout(() => kleeKommt(), 1500); else if (r?.fee) setTimeout(feeKommt, 1500); }).catch(() => {}), 1500); // 2.372.0 KC-CLUB-FEE: jede 20. Anmeldung
 }
 const sek = (ms) => (ms / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
