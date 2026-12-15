@@ -1,3 +1,13 @@
+## 4.59.0 – 2026-12-15 – 🎄 Weihnachtskarte an Heiligabend, 1. und 2. Weihnachtstag (KC-CLUB-WEIHNACHTSKARTE) · nur App · keine DB-Migration
+
+Wunsch Hansi 15.12.2026: „Wenn jemand an Heiligabend oder am 1. und 2. Weihnachtstag die App öffnet, eine Weihnachtskarte mit persönlichem Text und
+persönlicher Ansprache“. Texte von Hansi freigegeben (ohne „Darauf bin ich stolz“, ohne Einsatz-Zahlen), neutrale Anrede („Frohe Weihnachten, <Vorname>!“
+bzw. „Schöne Feiertage, <Vorname>!“), Unterschrift nur „Hansi“.
+- 24./25./26.12. (Berliner Zeit) beim ersten Start des Tages einmal die Karte des Tages; Merker je Gerät und Tag (`kc_club_weihnachtskarte`), kein Server.
+- Wartet wie der Advents-Gruß, bis die Startseite frei ist (Chat/Fenster offen → beim Zurückkehren zur Startseite).
+- Club-Design: weinroter Kopf mit Kochmütze, Tagessymbol 🎄/🌟/❄️ und leise fallendem Schnee (steht bei „Bewegung reduzieren“ still); dunkles Thema lesbar.
+- Abschaltbar zusammen mit den Advents-Meldungen (`meldungAn("a_advent")`). Nur der Vorname wird verwendet. Eintrag in „Was kann die App?“.
+
 ## 4.58.0 – 2026-12-15 – 🧹 Fehlerbericht ohne Schein-Fehler: keine „Startzeit“ nach Stunden im Hintergrund, Programmteile laden bei Netzaussetzer selbst neu (KC-CLUB-START-PAUSE-NICHT-MESSEN, KC-CLUB-TEIL-NEU-VERSUCHEN) · nur App · keine DB-Migration
 
 Fund Hansi 15.12.2026 beim Durchsehen des Fehlerberichts („beides abstellen und einspielen“):

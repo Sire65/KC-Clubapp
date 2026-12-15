@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.58.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.59.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -3178,6 +3178,7 @@ const HILFE = [
   { id: "heimarbeit", thema: "termine", sym: "🏠", t: "Heimarbeit: Stunden von zuhause eintragen", x: "Bereitest du für einen Einsatz etwas <b>zu Hause</b> vor und bist du dafür eingeteilt, steht unter <b>Meins → ⏱️ Mein Stundenkonto</b> eine grüne Karte <b>„🏠 …“</b> mit <b>„➕ Stunden eintragen“</b>. <b>📅 Tag</b> mit ◀ ▶ oder Kalender wählen (jeder Tag im Zeitraum bis heute), <b>🕘 Von – Bis</b> antippen und einstellen, <b>☕ Pause</b> als Knopf, <b>📝 Was gemacht?</b> freiwillig – z. B. „🥣 Mischung gemacht“ antippen oder selbst schreiben. Unten steht, wie viele Stunden das sind; <b>„✅ Eintragen“</b> geht erst, wenn alles passt (sonst steht dort, warum). Die Stunden stehen sofort mit <b>⏳</b> im Konto und zählen, sobald der Planer sie bestätigt hat – bis dahin kannst du sie in der Zeile mit <b>„✏️ ändern“</b> korrigieren oder zurückziehen. Hast du an einem Einsatztag nichts eingetragen, erinnert dich die App abends um 20 Uhr einmal.", zeig: () => skStart(), seit: "3.68.0" },
   { id: "club_garten", thema: "privat", sym: "🏡", nur: () => frei("garten"), t: "Club-Garten: Beete, wer hat was, was ist reif", x: "Im <b>🌱 Mein Garten</b> führt <b>🏡 Club-Garten</b> zu den Pflanzen der anderen (wer sie freigegeben hat). Sie stehen nach <b>Beeten</b> geordnet – 🌿 Kräuterbeet, 🍒 Sträucher, 🍎 Obstbäume, 🌸 Blumenwiese –, jede Art nur einmal mit Anzahl, dazu „✂️ reif“ bzw. „🌸 blüht“ und <b>„⭐ auch bei dir“</b>. Antippen zeigt, wem die Pflanzen gehören, und das Rezept. Oben steht, was gerade erntereif ist. Mit der Auswahl darüber wechselst du: <b>🌿 Alle Beete</b> · <b>✂️ Reif &amp; bald reif</b> · <b>👤 Garten von …</b> (z. B. Annes Garten) · <b>🔎 Wer hat …</b> (eine bestimmte Pflanze).", zeig: () => gartenStart(), seit: "3.68.0" },
   { id: "dp_zeitraum", thema: "termine", sym: "📅", t: "Dienstplan: ganzer Zeitraum auf einmal, volle Uhrzeit im Balken", x: "Im <b>🗓️ Dienstplan</b> (Club → Dienstpläne) blätterst du wochenweise – oder tippst neben „Heute“ auf <b>„📅 Ganzer Zeitraum“</b>: Dann stehen alle Tage des Markts bzw. Plans (z. B. 02.–14.12.) auf einmal da. Nochmal tippen = zurück zur Woche; das Gerät merkt sich deine Wahl. In den Balken steht die Uhrzeit – bei kurzen Diensten gekürzt („11–14“, „14–18½“) oder neben dem Balken. <b>Balken antippen</b> zeigt immer die volle Uhrzeit.", zeig: () => zeige("dienste"), seit: "3.68.0" },
+  { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. Ausschalten: zusammen mit den Advents-Meldungen.", seit: "4.59.0" },
   { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis Heiligabend das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), seit: "3.68.0" },
   { id: "start_danke", thema: "start", sym: "💚", t: "„Danke für deinen Einsatz!“ – Stunden gleich eintragen", x: "Nach einem Sondereinsatz lobt dich die App vielleicht beim nächsten Öffnen und fragt: <i>„Möchtest du deine Stunden und ggf. Kilometer jetzt eintragen?“</i> <b>„⏱️ Ja, Stunden und km eintragen“</b> öffnet Twinkey direkt bei „Sonderstunden melden“ für diesen Einsatz – der Tag ist schon eingetragen; danach bietet Twinkey <b>„🚗 Fahrtkosten / Auslagen erfassen“</b> an. <b>„⏰ Später“</b> fragt beim nächsten Öffnen wieder, <b>„Nein, danke“</b> beendet die Frage. Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.", seit: "3.68.0" },
   // Clubleitung (3.68.0) – Admin-Funktionen stehen nicht in der Hilfe (Wunsch Hansi 29.11.2026)
@@ -19585,6 +19586,38 @@ function akFensterPruefen() {
   f.querySelector('[data-w="spaeter"]').onclick = zu;
   spur("advent_fenster");
 }
+// KC-CLUB-WEIHNACHTSKARTE (Wunsch Hansi 15.12.2026: „Wenn jemand an Heiligabend oder am 1. und 2. Weihnachtstag die App öffnet, eine Weihnachtskarte mit
+// persönlichem Text und persönlicher Ansprache“ – Texte von Hansi freigegeben, neutrale Anrede, Unterschrift nur „Hansi“). 24./25./26.12. (Berliner Zeit) beim
+// ersten Start des Tages einmal die Karte des Tages. Merker je Gerät und Tag (kein Server). Wartet wie der Advents-Gruß, bis die Startseite frei ist.
+// Abschaltbar mit den Advents-Meldungen (⚙️ → Meldungen). Nur Vorname, keine weiteren Daten.
+const WK = { versuche: 0, offen: false };
+const WK_TEXTE = {
+  24: { sym: "🎄", kopf: (n) => `Frohe Weihnachten${n}!`, text: ["Heute darf alles ein bisschen leiser werden. Bevor die Kerzen brennen, möchte ich dir von Herzen Danke sagen: Gemeinsam haben wir in diesem Jahr etwas Schönes geschafft – und können wieder spenden. Das zeigt, dass sich unser Einsatz gelohnt hat und dass wir als Köcheclub zusammen viel bewegen können.", "Ich wünsche dir und deinen Liebsten einen friedlichen, gesegneten Heiligabend."] },
+  25: { sym: "🌟", kopf: (n) => `Frohe Weihnachten${n}!`, text: ["Ich wünsche dir einen wunderbaren ersten Weihnachtstag – mit gutem Essen, lieben Menschen um dich herum und Zeit für all das, was im Alltag oft zu kurz kommt. Genieß die Feiertage, du hast sie dir verdient."] },
+  26: { sym: "❄️", kopf: (n) => `Schöne Feiertage${n}!`, text: ["Zum zweiten Weihnachtstag noch ein herzlicher Gruß von mir. Ich hoffe, du konntest die Tage genießen und ein wenig zur Ruhe kommen. Ich freue mich schon auf das neue Jahr mit dir im Köcheclub."] },
+};
+function wkHeute() { const b = akBerlin(akJetzt()); return b.m === 12 && WK_TEXTE[b.t] ? b.t : 0; }
+function wkZeigen(tag, vorschau = false) {
+  const k = WK_TEXTE[tag]; if (!k) return;
+  const n = ICH?.vorname ? ", " + esc(ICH.vorname) : "";
+  let f; const zu = () => f?.remove();
+  const flocken = Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 7.3 + 3) % 100}%;animation-delay:${(i * 0.7) % 6}s;animation-duration:${6 + (i % 5)}s">❄</i>`).join("");
+  f = dlgOeffnen(`<div class="wk-karte"><div class="wk-bild" aria-hidden="true"><div class="wk-schnee">${flocken}</div><img src="kc-kochmuetze-weiss.webp" alt=""><span class="wk-sym">${k.sym}</span></div>
+    <h3 class="wk-kopf">${k.kopf(n)}</h3>${k.text.map((t) => `<p class="wk-text">${esc(t)}</p>`).join("")}<p class="wk-gruss">Hansi</p>
+    ${vorschau ? `<p class="hinweis" style="text-align:center">Vorschau ${tag}.12.</p>` : ""}<div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">🎄 Danke, frohe Weihnachten!</button></div></div>`, zu);
+  f.querySelector("[data-w]").onclick = zu;
+  if (!vorschau) spur("weihnachtskarte_" + tag);
+}
+function weihnachtsKartePruefen() {
+  if (!meldungAn("a_advent")) return;
+  const t = wkHeute(); if (!t || !ICH) return;
+  const merk = `${akBerlin(akJetzt()).j}-12-${t}`;
+  try { if (localStorage.getItem("kc_club_weihnachtskarte") === merk) return; } catch { return; }
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { WK.offen = true; if (++WK.versuche < 100) setTimeout(weihnachtsKartePruefen, 3000); return; }
+  WK.offen = false;
+  try { localStorage.setItem("kc_club_weihnachtskarte", merk); } catch {}
+  wkZeigen(t);
+}
 function agVorschau() { zeige("start"); setTimeout(() => { agZeigen(agAdvent() || 4); melde(`🕯️ So sieht es am ${agAdvent() || 4}. Advent aus`); setTimeout(() => agZeigen(), 10000); }, 400); }
 function wichtigZeigen() {
   gbvPruefen(); // KC-CLUB-GEBURTSTAG-VOGEL
@@ -19661,7 +19694,7 @@ async function neuLadenRoh(vonHand) {
     if (!ONL.timer) nachUpdatePruefen(begruesst);
     if (!ONL.timer) { onlinePing(); onlineTakt(); pushAktivPruefen(); herzStarten(); const a = /#anklopfen=([0-9a-f-]{36})/.exec(START_HASH || ""); if (a) anklopfenAusLink(a[1]); const c = /#anruf=([0-9a-f-]{36})/.exec(START_HASH || ""); if (c) { ONL.erledigt.add("r" + c[1]); anrufEingehend(c[1]); } }
     if (!PW.startGeprueft) { PW.startGeprueft = true; pwStart(begruesst); }
-    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
+    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-WEIHNACHTSKARTE */ setTimeout(weihnachtsKartePruefen, 7500); /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
     if (!begruesst) ustPruefen(); // KC-CLUB-UNTERSTUETZUNG (2.85.0): einmal fragen, wie viel Hilfe gewünscht ist
     designUebernehmen(INIT.einstellungen?.design); infoFelderAktualisieren(); infoStartUebernehmen(INIT.einstellungen?.infofeld); ansichtInfo();
     VB.wartung = INIT.wartung || null; VB.server = INIT.server || null; vbCommSetzen(INIT.communicator || null);
@@ -20054,6 +20087,7 @@ function zeige(v, ausHistorie) {
   if (v === "einstellungen") euUebersicht(); // 2.552.0 KC-CLUB-EINST-UEBERSICHT: immer mit der Übersicht beginnen (auch „Zurück“ aus einem Bereich)
   if (v === "start") neuLaden();
   if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {}
+  if (v === "start") try { if (WK.offen) { WK.versuche = 0; setTimeout(weihnachtsKartePruefen, 1600); } } catch {} // KC-CLUB-WEIHNACHTSKARTE
   // 3.69.0 KC-CLUB-START-NACHHOLEN (Hansi 29.11.: „Ja bauen“): Start-Hinweis (ungelesen/Dank) und Film-Hinweis, die auf die Startseite gewartet haben,
   // kommen beim Zurückkommen auf die Startseite – nicht erst beim nächsten App-Start (vorher nach 1 bzw. 5 Min. aufgegeben)
   if (v === "start") try { if (GBV.offen) { GBV.offen = false; GBV.versuche = 0; setTimeout(gbVorschlagPruefen, 5000); } } catch {} // 3.69.0 KC-CLUB-GEB-VORSCHLAG: wartet ebenfalls auf die Startseite

@@ -14141,3 +14141,14 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
   assert.ok(/if \(\/\\\/teile\\\/\[\^\\\/\]\+\\\.js\(\\\?\|\$\)\/\.test\(String\(t\.src \|\| ""\)\)\) return;/.test(ix), "Lade-Wächter meldet teile/*.js nicht selbst");
   assert.ok(/window\.KCFP\?\.neu\("laden", \{ text: "Programmteil nicht geladen: " \+ name/.test(programm), "endgültiges Scheitern wird weiter gemeldet");
 }
+// 4.59.0 KC-CLUB-WEIHNACHTSKARTE (Hansi 15.12.: Weihnachtskarte 24.–26.12., neutrale Anrede, Unterschrift „Hansi“)
+{
+  const ix = lies("index.html");
+  assert.ok(/const WK_TEXTE = \{/.test(programm) && /24: \{ sym: "🎄", kopf: \(n\) => `Frohe Weihnachten\$\{n\}!`/.test(programm) && /25: \{ sym: "🌟"/.test(programm) && /26: \{ sym: "❄️", kopf: \(n\) => `Schöne Feiertage\$\{n\}!`/.test(programm), "drei Tage, neutrale Anrede");
+  assert.ok(/und können wieder spenden\. Das zeigt, dass sich unser Einsatz gelohnt hat/.test(programm) && !/Darauf bin ich stolz/.test(programm) && !/Stunden am Herd/.test(programm), "Texte wie freigegeben");
+  assert.ok(/<p class="wk-gruss">Hansi<\/p>/.test(programm) && !/Clubsprecher · Hans-Joachim/.test(programm.slice(programm.indexOf("const WK_TEXTE"), programm.indexOf("function weihnachtsKartePruefen"))), "Unterschrift nur Hansi");
+  assert.ok(/function wkHeute\(\) \{ const b = akBerlin\(akJetzt\(\)\); return b\.m === 12 && WK_TEXTE\[b\.t\] \? b\.t : 0; \}/.test(programm), "nur 24.–26.12. nach Berliner Zeit");
+  assert.ok(/localStorage\.getItem\("kc_club_weihnachtskarte"\) === merk/.test(programm) && /if \(!meldungAn\("a_advent"\)\) return;\n  const t = wkHeute\(\)/.test(programm), "einmal je Tag und Gerät, abschaltbar");
+  assert.ok(/setTimeout\(weihnachtsKartePruefen, 7500\)/.test(programm) && /if \(WK\.offen\) \{ WK\.versuche = 0; setTimeout\(weihnachtsKartePruefen, 1600\); \}/.test(programm), "beim Start und nach Rückkehr zur Startseite");
+  assert.ok(/@media \(prefers-reduced-motion: reduce\) \{ \.wk-schnee i \{ animation: none;/.test(ix) && /\.wk-bild \{[^}]*#741521/.test(ix), "Club-Design, Schnee steht bei reduzierter Bewegung");
+}

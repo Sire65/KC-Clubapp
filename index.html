@@ -3837,6 +3837,18 @@
   .lt-leiter { border-top: 2px solid var(--linie, #ddd); margin-top: 10px; padding-top: 8px; }
   .lt-startknopf { width: 100%; text-align: center; margin: 0 0 10px; border: 2px solid #c62828; font-weight: 800; }
   .dlg-kopf { margin: 0 0 6px; font-size: 1.15rem; white-space: pre-line; }
+  /* KC-CLUB-WEIHNACHTSKARTE (15.12.2026): Karte 24.–26.12. im Club-Design (Weinrot #741521 / Beige #f3e9dc), Schnee steht bei „Bewegung reduzieren“ still */
+  .wk-karte { text-align: center; }
+  .wk-bild { position: relative; overflow: hidden; height: 128px; margin: -4px -4px 14px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #8e1d2b, #741521 60%, #4d0d16); display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .wk-bild img { width: 64px; position: relative; z-index: 1; }
+  .wk-sym { font-size: 2.6rem; position: relative; z-index: 1; }
+  .wk-schnee i { position: absolute; top: -12px; color: #f3e9dc; opacity: .75; font-style: normal; font-size: .8rem; animation: wk-fall linear infinite; }
+  @keyframes wk-fall { to { transform: translateY(150px) rotate(180deg); } }
+  @media (prefers-reduced-motion: reduce) { .wk-schnee i { animation: none; top: auto; } .wk-schnee i:nth-child(odd) { top: 18px; } .wk-schnee i:nth-child(even) { top: 92px; } }
+  .wk-kopf { margin: 0 0 10px; font-size: 1.3rem; color: #741521; }
+  :root.dunkel .wk-kopf, :root.dunkel .wk-gruss { color: var(--textRot, #ff9fae); }
+  .wk-text { margin: 0 0 10px; line-height: 1.5; text-align: left; }
+  .wk-gruss { margin: 12px 0 14px; font-style: italic; font-size: 1.15rem; text-align: right; color: #741521; }
   .dlg-text { margin: 0 0 10px; white-space: pre-line; }
   .dlg-knoepfe { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
   .dlg-knoepfe .knopf { text-align: center; justify-content: center; width: 100%; }
@@ -7603,7 +7615,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.58.0" data-v="4.58.0"></script>
+<script src="app.js?v=4.59.0" data-v="4.59.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
