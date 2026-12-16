@@ -1,3 +1,14 @@
+## 4.69.0 – 2026-12-16 – 📷 Echte Fotos der seltenen Blumen (KC-CLUB-BLUMEN-FOTOS) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Gibt es echte Fotos von den seltenen Blumen? … im Eselsohr ein Button ‚echtes Foto ansehen‘“ – „Fest in der App unter Fotos, nur für mich
+und Fotos besorgen, damit das morgen bei Klaus schon klappt.“
+- **10 von 12** Geburtstagsblumen bekommen ein echtes Foto von Wikimedia Commons (Königin der Nacht und Schwarze Tulpe folgen – Download bei Wikimedia gesperrt; Knopf erscheint nur, wenn ein Foto da ist) (freie Lizenzen, Fotograf und Lizenz laut Dateiseite) fest in der App: `lib/blumen/<art>.jpg`
+  (verkleinert auf 900 px, 60–150 KB, nur beim Antippen geladen). Unter jedem Foto „📷 Foto: <Fotograf> · <Lizenz> · Wikimedia Commons“ (Link zur Dateiseite).
+- **Admin:** unter Fotos → Alben die Kachel „🌸 Seltene Blumen 🔒“ (nur `ICH.admin`) mit allen Fotos. Nichts davon im gemeinsamen Club-Fotoalbum.
+- **Geburtstagskind:** „📷 Echtes Foto“ an der eigenen Geburtstagsblume im Eselsohr (🎂-Reiter) und an der Pflanze in „🌱 Mein Garten“. Hilfe ergänzt.
+
+**Tests:** `tests/blumen-fotos.test.mjs`. Rückweg: App 4.68.0.
+
 ## 4.68.0 – 2026-12-16 – 🍽️ Restaurant-Besuch 16.01.2027: Termin in der Laufschrift, eigene Speisekarte ab drei Tage vorher (KC-CLUB-RESTAURANT-ESSEN, KC-CLUB-RESTAURANT-LAUFBAND) · nur App · keine DB-Migration
 
 Wunsch Hansi 16.12.2026 (Foto der handgeschriebenen Liste „Essen am 16.01.2027“): „Die gewählten Essen den Mitgliedern zuordnen … in die App einbauen und den

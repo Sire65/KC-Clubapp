@@ -264,7 +264,7 @@ async function gartenStart(tuetchen = false) {
 function gtZeigen() {
   const g = GT.g; if (!g) return;
   const karte = (p) => { const l = gtLage(p, g.automatik), pz = Math.round(l.anteil * 100);
-    return `<div class="gt-karte${l.durst ? " gt-durst" : ""}${l.a.gruppe === "geburtstag" ? " gt-geb" : ""}">${gtSvg(p.art, l.stufe, l.haengt)}<b>${l.a.sym} ${esc(l.a.t)}</b>${gtGebZeile(p, l.a)}<small>${esc(l.text)}${l.stufe < 4 ? ` · ${pz} %` : ""}</small>
+    return `<div class="gt-karte${l.durst ? " gt-durst" : ""}${l.a.gruppe === "geburtstag" ? " gt-geb" : ""}">${gtSvg(p.art, l.stufe, l.haengt)}<b>${l.a.sym} ${esc(l.a.t)}</b>${gtGebZeile(p, l.a)}<small>${esc(l.text)}${l.stufe < 4 ? ` · ${pz} %` : ""}</small>${l.a.gruppe === "geburtstag" && gtFotoDa(p.art) ? `<button type="button" class="knopf klein" onclick="gtEchtesFoto('${esc(p.art)}')">📷 Echtes Foto</button>` : ""}
       <div class="gt-balken"><i style="width:${pz}%"></i></div>
       ${l.stufe === 4 && GT_REZEPTE[p.art] ? `<button type="button" class="knopf klein haupt gt-rezept-knopf" onclick="gtRezept('${esc(p.art)}')">📖 Rezept ansehen</button>` : ""}
       ${g.automatik ? '<small class="gt-auto">🤖 Gärtner kümmert sich</small>' : `<div class="gt-pflege">
@@ -345,7 +345,35 @@ function gtGebBuehne(f, p, name = "") {
       <span>${name ? `für ${esc(name)} · ` : ""}Geburtstag ${esc(datum(p.geb))}</span><small>${esc(a.info || "")}</small>
       <small>${l.stufe === 4 ? `🌸 ${esc(a.dein)} ${esc(a.t)} ${esc(a.fertig)}` : `🌱 ${esc(l.text)} · ${Math.round(l.anteil * 100)} %`}</small></div>
     <div class="gt-gg-pfosten"></div>
-    <p class="gt-gg-fuss">🎁 Geschenk vom Köcheclub · hier noch ${bis} Tag${bis === 1 ? "" : "e"} zu sehen <button type="button" class="knopf klein" onclick="gartenStart()">🌱 Im Garten ansehen</button></p></div>`;
+    <p class="gt-gg-fuss">🎁 Geschenk vom Köcheclub · hier noch ${bis} Tag${bis === 1 ? "" : "e"} zu sehen ${gtFotoDa(p.art) ? `<button type="button" class="knopf klein haupt" onclick="gtEchtesFoto('${esc(p.art)}')">📷 Echtes Foto</button>` : ""}<button type="button" class="knopf klein" onclick="gartenStart()">🌱 Im Garten ansehen</button></p></div>`;
+}
+// 4.69.0 KC-CLUB-BLUMEN-FOTOS (Wunsch Hansi 16.12.2026 „Gibt es echte Fotos von den seltenen Blumen? … fest in der App unter Fotos, nur für mich“ –
+// „damit das morgen bei Klaus schon klappt“): je Geburtstagsblume ein echtes Foto (Wikimedia Commons, freie Lizenz) fest in der App (lib/blumen/<art>.jpg),
+// nur beim Antippen geladen, keine Abfrage. Admin: Album „🌸 Seltene Blumen“ unter Fotos; Geburtstagskind: „📷 Echtes Foto“ an der eigenen Geburtstagsblume.
+// Nennung von Fotograf und Lizenz immer unter dem Foto (Lizenzpflicht).
+const GT_FOTOS = {
+  edelweiss: { datei: "Alpen_Edelweiß,_Leontopodium_alpinum_2.JPG", von: "Friedrich Böhringer", lizenz: "CC BY-SA 2.5" }, himalayamohn: { datei: "Himalayan_blue_poppy_in_a_Scottish_garden.jpg", von: "DeFacto", lizenz: "CC BY-SA 4.0" },
+  frauenschuh: { datei: "Cypripedium_calceolus_wiki_mg-k01.jpg", von: "Mg-K", lizenz: "CC BY-SA 3.0" }, schachbrettblume: { datei: "Fritillaria_meleagris_MichaD.jpg", von: "Michael Apel", lizenz: "CC BY 3.0" },
+  enzian: { datei: "Gentiana_acaulis_Goryczka_2016-05-02_03.jpg", von: "Agnieszka Kwiecień (Nova)", lizenz: "CC BY-SA 4.0" },
+  lotus: { datei: "Sacred_lotus_Nelumbo_nucifera.jpg", von: "T. Voekler", lizenz: "CC BY-SA 3.0" },
+  strelitzie: { datei: "Ave-do-paraíso,_Strelitzia_reginae,_em_Bagé,_Rio_Grande_do_Sul,_Brasil_-_55211233712.jpg", von: "Gabriel Collares", lizenz: "CC BY 4.0" }, schokokosmee: { datei: "Cosmos-atrosanguineus.jpg", von: "Björn Appel", lizenz: "CC BY-SA 3.0" },
+  passionsblume: { datei: "Passiflora_caerulea_(2019-06-24)_frontal-view.jpg", von: "Franz van Duns", lizenz: "CC BY-SA 4.0" }, jadewein: { datei: "Strongylodon_macrobotrys,_Bagong_Silang,_Los_Baños,_Laguna,_Philippines_1.jpg", von: "andrewholle (iNaturalist)", lizenz: "CC0" },
+}; // Fotograf und Lizenz laut Wikimedia-Commons-Dateiseite (geprüft 16.12.2026). Folgen (Download bei Wikimedia noch gesperrt): nachtkoenigin
+// = SelenicereusGrandiflorus-Vollerblueht-Nachtkrabb-DSCN7898.jpg (Nachtkrabb, CC BY-SA 4.0) · schwarzetulpe = Tulipa_'Queen_of_Night'_2015_01.jpg (Retired electrician, CC0)
+const gtFotoDa = (art) => !!GT_FOTOS[art];
+function gtFotoNennung(art) { const f = GT_FOTOS[art]; return f ? `📷 Foto: ${esc(f.von)} · ${esc(f.lizenz)} · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.datei)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>` : ""; }
+function gtEchtesFoto(art) {
+  const a = gtArt(art), f = GT_FOTOS[art]; if (!a || !f) return; gtStil();
+  blattAuf("gtFoto", `<h3 style="margin:0">📷 ${esc(a.sym)} ${esc(a.t)} – in echt</h3><p class="hinweis" style="margin:4px 0 8px">${esc(a.info || "")}</p>
+    <img class="gt-foto" src="lib/blumen/${esc(art)}.jpg" alt="Foto: ${esc(a.t)}"><p class="hinweis gt-foto-nennung">${gtFotoNennung(art)}</p>
+    <div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('gtFoto'))">Schließen</button></div>`);
+}
+function gtFotoAlbum() {
+  gtStil();
+  blattAuf("gtFotoAlbum", `<h3 style="margin:0">🌸 Seltene Blumen <small class="hinweis">🔒 nur für dich (Admin)</small></h3>
+    <p class="hinweis" style="margin:4px 0 8px">Die echten Blumen zu den Geburtstagsblumen im Garten. Antippen = groß.</p>
+    <div class="gt-fotoalbum">${GT_GEB_ARTEN().filter((a) => gtFotoDa(a.id)).map((a) => `<button type="button" class="gt-foto-k" onclick="gtEchtesFoto('${a.id}')"><img src="lib/blumen/${a.id}.jpg" alt="" loading="lazy"><b>${esc(a.sym)} ${esc(a.t)}</b></button>`).join("")}</div>
+    <div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('gtFotoAlbum'))">Schließen</button></div>`);
 }
 // Kleiner Film beim Säen (ca. 5 s): Schale, Gießkanne gießt, Samen fallen, ein Spross kommt – bei „ohne Animationen“ sofort fertig
 function gtSaeFilm(a) {
@@ -449,6 +477,8 @@ function gtStil() {
 .gt-gg-schild b{font-size:1.15rem}.gt-gg-art{font-size:1.25rem;font-weight:800;color:#4a1c00}.gt-gg-schild small{font-weight:500;font-size:.8rem}
 .gt-gg-pfosten{width:14px;height:22px;background:#6b4423;border-radius:0 0 4px 4px}
 .gt-gg-fuss{margin:6px 0 0;font-size:.82rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.gt-foto{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:#0001}.gt-foto-nennung{font-size:.72rem;margin:4px 0 0}
+.gt-fotoalbum{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.gt-foto-k{display:flex;flex-direction:column;gap:4px;padding:4px;border:2px solid #d4a017;border-radius:10px;background:var(--karte);color:inherit;font:inherit;cursor:pointer}.gt-foto-k img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px}
 .gt-geb-knopf{border:2px solid #d4a017;background:linear-gradient(90deg,#fff3c4,#ffe0ec)}.gt-tuete{font-size:2rem;animation:gtWackel 1.4s ease-in-out infinite}
 @keyframes gtWackel{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 .gt-wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gt-wahl-k{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:10px;border:1px solid #0002;background:var(--karte);color:inherit;cursor:pointer;font:inherit}
