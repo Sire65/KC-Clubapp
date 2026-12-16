@@ -1,3 +1,13 @@
+## 4.62.0 – 2026-12-16 – 🧑‍🍳 Gemeinsame Karte: Aushilfen können unterschreiben (KC-CLUB-GK-AUSHILFE) · App + Server · keine DB-Migration
+
+Fund Hansi 16.12.2026 (WhatsApp von Leon): „Ich hatte schon mehrmals drauf geklickt zum Gratulieren, aber jedes Mal steht dort, dass ich nur eine Aushilfe bin.“
+Ursache: Aushilfen werden beim App-Start nach der gemeinsamen Karte gefragt (`gkOffenFuer` und der `gk_*`-Abschnitt lassen Aushilfen zu), aber
+`gk_gemeinsam_liste` und `gk_unterschreiben` fehlten im Aushilfen-Paket von `ZUGANG_AKTIONEN` (App und Server) → „🔒 Das ist für Aushilfen nicht freigeschaltet.“
+- Beide Aktionen stehen jetzt im Aushilfen-Paket (App und Server gleich). Starten, verschicken, verlängern, erinnern bleibt bei Mitgliedern/Leitung.
+- Einmalig per Hand (Auftrag Hansi 16.12.2026): Leon und Ruth (beide Aushilfe) auf die offene Geburtstagskarte eingetragen; Protokoll `gk_unterschrift_nachgetragen` (nur Karte und Zahl).
+
+**Tests:** `tests/gk-aushilfe.test.mjs`. Rückweg: App/Server 4.61.0.
+
 ## 4.61.0 – 2026-12-16 – 🔔 Gemeinsame Karte: erinnern und Frist verlängern (KC-CLUB-GK-ERINNERN) · App + Server · keine DB-Migration
 
 Wunsch Hansi 16.12.2026: „Die Karte ist geschlossen. Schalte sie noch frei bis heute 22.00 Uhr und bau die Erinnerung für die ein, die noch nicht unterschrieben haben.“
