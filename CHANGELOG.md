@@ -1,3 +1,14 @@
+## 4.61.0 – 2026-12-16 – 🔔 Gemeinsame Karte: erinnern und Frist verlängern (KC-CLUB-GK-ERINNERN) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Die Karte ist geschlossen. Schalte sie noch frei bis heute 22.00 Uhr und bau die Erinnerung für die ein, die noch nicht unterschrieben haben.“
+- **🔔 Die N erinnern, die noch fehlen** (nur wer die Karte gestartet hat): Push + E-Mail genau an die Mitglieder aus „Fehlt noch“ – nie an das Geburtstagskind,
+  nur vor Fristende, nach Bestätigung, höchstens einmal je Stunde. Protokoll `gk_erinnert` nur mit Karte, Zahl und Versand.
+- **⏰ Frist verlängern / wieder öffnen** (Starter oder Admin, wie Verschicken): Datum und Uhrzeit (deutsche Zeit), in 10 Minuten bis 90 Tage. Ist die Frist um,
+  steht im Fenster „⌛ Die Frist zum Unterschreiben ist abgelaufen“.
+- Einmalig per Hand (16.12.2026, Auftrag Hansi): die offene Geburtstagskarte (Frist 15.12., 23:59 Uhr) bis 16.12., 22:00 Uhr verlängert (nur Spalte `bis`).
+
+**Tests:** `tests/gk-erinnern.test.mjs`. Rückweg: App/Server 4.60.0.
+
 ## 4.60.0 – 2026-12-16 – 🕓 Gemeinsame Karte: „Fehlt noch“-Liste für den Starter (KC-CLUB-GK-FEHLT-NOCH) · App + Server · keine DB-Migration
 
 Wunsch Hansi 16.12.2026: „Wer fehlt noch auf der Karte für Klaus?“ – „Fehlt-noch-Liste nur für den Starter.“

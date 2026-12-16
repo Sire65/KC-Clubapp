@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.60.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.61.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -3166,7 +3166,7 @@ const HILFE = [
   // Clubleitung (3.33.0) – Admin-Funktionen stehen nicht in der Hilfe (Wunsch Hansi 26.11.2026)
   { id: "sendebericht", thema: "club", sym: "📊", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Sendebericht: wer wurde wie erreicht? (Clubleitung)", x: "Nach dem Senden einer Einladung, Erinnerung oder Änderungsmeldung – und im Büro unter <b>„📊 Sendebericht der letzten Einladung“</b> – zeigt ein Fenster, wer wie erreicht wurde: z. B. „12 von 12 erreicht · 6 per Push · 10 per E-Mail · 4 ohne Push-Gerät → per E-Mail · 0 Fehler“, darunter je Person Push, Mail und Ruhezeit. „Nicht erreicht“ steht oben, echte Fehler rot; <b>„↻ Aktualisieren“</b> holt den späteren Stand (angezeigt/geöffnet). Nur Namen und Zustände, keine Inhalte.", seit: "3.33.0" },
   { id: "kundenpreisliste", thema: "club", sym: "📋", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Kundenpreisliste Weihnachtsmarkt (Clubleitung)", x: "Die Preisliste für den Stand: Büro → <b>🖨️ Drucker → 📋 Kundenpreisliste</b> (A4 quer, „Nur Barzahlung“ als Schild). Preise, Pfand und die Kennzeichnung der Allergene und Zusatzstoffe holt die App <b>automatisch</b> aus den Kassen-Artikeln – die Legende zeigt nur die benutzten Kennzeichen. Fehlt ein Artikel oder seine Allergenangabe, steht das gelb in der Vorschau. Dann Drucken, PDF oder Teilen.", seit: "3.33.0" },
-  { id: "karte_starten", thema: "club", sym: "👥", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Gemeinsame Karte starten (Clubleitung)", x: "Im Karten-Fenster eines Mitglieds (💌 Karte schicken): <b>„👥 Als gemeinsame Karte starten“</b>. Alle anderen bekommen Push und E-Mail und werden beim Öffnen der App gefragt, ob sie unterschreiben. Wer gestartet hat, schickt die Karte am Ende mit <b>„💌 Jetzt an … schicken“</b> – Bild und Gruß gehen zusammen in einer Nachricht; klappt ein Schritt nicht, geht nichts raus. Unter den Unterschriften siehst nur du als Starter <b>„🕓 Fehlt noch“</b> – wer noch nicht unterschrieben hat.", seit: "3.33.0" },
+  { id: "karte_starten", thema: "club", sym: "👥", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Gemeinsame Karte starten (Clubleitung)", x: "Im Karten-Fenster eines Mitglieds (💌 Karte schicken): <b>„👥 Als gemeinsame Karte starten“</b>. Alle anderen bekommen Push und E-Mail und werden beim Öffnen der App gefragt, ob sie unterschreiben. Wer gestartet hat, schickt die Karte am Ende mit <b>„💌 Jetzt an … schicken“</b> – Bild und Gruß gehen zusammen in einer Nachricht; klappt ein Schritt nicht, geht nichts raus. Unter den Unterschriften siehst nur du als Starter <b>„🕓 Fehlt noch“</b> – wer noch nicht unterschrieben hat. Mit <b>„🔔 Die … erinnern“</b> bekommen genau diese eine Push und E-Mail (höchstens einmal je Stunde); mit <b>„⏰ Frist verlängern“</b> öffnest du die Karte auch nach Ablauf wieder.", seit: "3.33.0" },
   // 3.68.0 KC-CLUB-HILFE-3680 (Wunsch Hansi 29.11.2026 „Überprüfe die Club-App und baue die Hilfetexte, Lupe, Twinkey, Videofilme neu, damit alles an den neuen
   // Programmstand angepasst ist – alles genau prüfen und sauber erklären, aber keine Admin-Funktionen“): Neuheiten 3.36.0–3.67.0. Clubleitungs-Hilfen nur mit Rolle;
   // Admin-Funktionen (Aushilfen einzeln freischalten, Ablagekorb → Protokoll, Aufbau-Check, QR-Pseudonyme, Mitnehmen zum Markt, Startgruß setzen) werden nicht erklärt.
@@ -36467,6 +36467,26 @@ function gkBisWaehlen() {
     f.querySelector("[data-w='1']").onclick = () => { const v = feld.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < min || v > max) return melde(`Bitte ein Datum zwischen ${de(min)} und ${de(max)} wählen.`, true); zu(v); };
   });
 }
+// 4.61.0 KC-CLUB-GK-ERINNERN (Wunsch Hansi 16.12.2026): ⏰ Frist verlängern (darfSenden) und 🔔 die erinnern, die noch fehlen (nur Starter = k.fehlen kommt an)
+const gkAbgelaufen = (k) => !!k?.bis && Date.parse(k.bis) <= Date.now();
+function gkStarterKnoepfe(k) {
+  const ab = gkAbgelaufen(k);
+  return (ab && k.darfSenden ? '<p class="hinweis" style="margin:0;text-align:center">⌛ Die Frist zum Unterschreiben ist abgelaufen – niemand wird mehr gefragt.</p>' : "")
+    + (Array.isArray(k.fehlen) && k.fehlen.length && !ab ? `<button type="button" class="knopf" data-w="erinnern">🔔 Die ${k.fehlen.length} erinnern, die noch fehlen</button>` : "")
+    + (k.darfSenden ? `<button type="button" class="knopf${ab ? " haupt" : ""}" data-w="verlaengern">⏰ Frist ${ab ? "wieder öffnen" : "verlängern"}</button>` : "");
+}
+function gkBisFragen(bisAlt) {
+  const zwei = (n) => String(n).padStart(2, "0"), lokal = (d) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}T${zwei(d.getHours())}:${zwei(d.getMinutes())}`;
+  const vorschlag = new Date(Math.max(Date.now(), Date.parse(bisAlt || "") || 0) + 86400000); vorschlag.setMinutes(0);
+  return new Promise((fertig) => {
+    let f; const zu = (w) => { f?.remove(); fertig(w); };
+    f = dlgOeffnen(`<h3 class="dlg-kopf">⏰ Unterschreiben möglich bis</h3>
+      <input type="datetime-local" id="gkBisNeu" value="${lokal(vorschlag)}" min="${lokal(new Date(Date.now() + 15 * 60000))}" style="font-size:1.05rem;padding:6px 8px">
+      <div class="dlg-knoepfe"><button class="knopf haupt" data-w="1">⏰ Übernehmen</button><button class="knopf" data-w="0">Abbrechen</button></div>`, () => zu(null));
+    f.querySelector("[data-w='0']").onclick = () => zu(null);
+    f.querySelector("[data-w='1']").onclick = () => { const v = f.querySelector("#gkBisNeu").value; if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return melde("Bitte Datum und Uhrzeit wählen.", true); zu(v); };
+  });
+}
 // 4.60.0 KC-CLUB-GK-FEHLT-NOCH (Wunsch Hansi 16.12.2026): „Fehlt noch“ – nur der Starter bekommt die Liste vom Server (k.fehlen), alle anderen sehen nichts
 function gkFehltHtml(k) {
   if (!Array.isArray(k?.fehlen)) return "";
@@ -36582,6 +36602,7 @@ async function gkGemeinsamOeffnen(id) {
     ${gkFehltHtml(k)}
     <div style="display:grid;gap:8px">
       ${k.ichDabei ? `<button type="button" class="knopf" data-w="zurueck">↩️ Meine Unterschrift zurücknehmen</button>` : `<button type="button" class="knopf haupt" data-w="ja">👆 Hier tippen – mit Name und Gesicht unterschreiben</button>`}
+      ${gkStarterKnoepfe(k)}
       ${k.darfSenden ? `<button type="button" class="knopf ${k.ichDabei ? "haupt" : ""}" data-w="senden">💌 Jetzt an ${esc(k.fuerName)} schicken</button><button type="button" class="knopf" data-w="abbrechen">🗑️ Karte abbrechen</button>` : ""}
       <button type="button" class="knopf" data-w="">Schließen</button></div>`);
   try { $("gkGemBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch {}
@@ -36594,6 +36615,10 @@ async function gkGemeinsamOeffnen(id) {
         return gkGemeinsamOeffnen(id); }
       if (w === "abbrechen") { if (!(await frage("Die gemeinsame Karte abbrechen? Sie wird nicht verschickt."))) return; await api("gk_gemeinsam_ende", { id, abbrechen: true }, { warten: true }); fensterZu(f); return melde("🗑️ Karte abgebrochen"); }
       if (w === "senden") return await gkGemeinsamSenden(k, daten, f); // KC-CLUB-GK-DIREKT-SENDEN – „await“, damit Fehler unten als Meldung erscheinen
+      if (w === "erinnern") { if (!(await frage(`Die ${k.fehlen.length} Mitglieder, die noch fehlen, per Push und E-Mail erinnern?`))) return;
+        const r = await api("gk_erinnern", { id }, { warten: true }); return melde(r?.empfaenger ? `🔔 ${r.empfaenger} erinnert` : "Niemand mehr zu erinnern 👍"); }
+      if (w === "verlaengern") { const v = await gkBisFragen(k.bis); if (!v) return;
+        await api("gk_gemeinsam_verlaengern", { id, bis: v }, { warten: true }); fensterZu(f); melde("⏰ Verlängert"); return gkGemeinsamOeffnen(id); }
 
     } catch (e) { meldeFehler(e); }
   })));

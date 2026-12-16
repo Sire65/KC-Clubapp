@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.60.0";
+const SERVER_VERSION = "4.61.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -15027,7 +15027,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       // Mitglieder informieren (bei Leid nur nach Absprache mit der Familie) – optional mit „Wer kommt mit?“ (Abordnung)
       // 2.967.0 KC-CLUB-GK-GEMEINSAM (Wunsch Hansi 16.11.2026 „Baue noch die gemeinsame Karte“): Clubleitung startet, alle unterschreiben mit einem Tipp,
       // die beschenkte Person sieht nichts (weder Liste noch Push). Nur Vornamen auf der Karte. Senden in den Chat macht der Starter in der App (Bild + ➤).
-      case "gk_gemeinsam_start": case "gk_gemeinsam_liste": case "gk_unterschreiben": case "gk_gemeinsam_ende": {
+      case "gk_gemeinsam_start": case "gk_gemeinsam_liste": case "gk_unterschreiben": case "gk_gemeinsam_ende": case "gk_erinnern": case "gk_gemeinsam_verlaengern": {
         if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Gemeinsame Karten gibt es nur für Mitglieder.", 403);
         const leitung = ich.admin || ich.vorstand;
         if (a === "gk_gemeinsam_start") {
@@ -15059,6 +15059,41 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             url: `${APP_URL}#gk=${k.id}` }, `club-gk:${k.id}`).catch(() => null);
           await protokoll(ich.person_id, "gk_gemeinsam_gestartet", { karte: k.id, empfaenger: ziel.length, versand });
           return json({ ok: true, id: k.id, empfaenger: ziel.length });
+        }
+        // 4.61.0 KC-CLUB-GK-ERINNERN (Wunsch Hansi 16.12.2026 „Schalte sie noch frei bis heute 22 Uhr und bau die Erinnerung für die ein, die noch nicht unterschrieben haben“):
+        // ⏰ Frist verlängern (Starter oder Admin, wie Verschicken) und 🔔 Erinnern (nur Starter, wie die „Fehlt noch“-Liste) – Push + E-Mail nur an die, die noch fehlen,
+        // höchstens einmal je Stunde. Ins Protokoll nur Karte, Zahl und Versand – keine Namen, kein Kartentext.
+        if (a === "gk_erinnern" || a === "gk_gemeinsam_verlaengern") {
+          const { data: k } = await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,anlass,gestartet_von,status,bis").eq("id", String(p.id || "")).maybeSingle();
+          if (!k) throw new Fehler("Karte nicht gefunden.", 404);
+          if (k.status !== "offen") throw new Fehler("Die Karte ist schon erledigt.", 409);
+          if (a === "gk_gemeinsam_verlaengern") {
+            if (k.gestartet_von !== ich.person_id && !ich.admin) throw new Fehler("Verlängern darf, wer die Karte gestartet hat (oder der Admin).", 403);
+            const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(p.bis || ""));
+            if (!m) throw new Fehler("Bitte Datum und Uhrzeit wählen.");
+            const bis = berlinZuUtc(+m[1], +m[2], +m[3], +m[4], +m[5]).getTime();
+            if (!(bis > Date.now() + 10 * 60000) || bis > Date.now() + 90 * 86400000) throw new Fehler("Bitte eine Zeit zwischen in 10 Minuten und in 90 Tagen wählen.");
+            await db.from("kc_club_gk_gemeinsam").update({ bis: new Date(bis).toISOString() }).eq("id", k.id).eq("status", "offen");
+            await protokoll(ich.person_id, "gk_gemeinsam_verlaengert", { karte: k.id, bis: new Date(bis).toISOString() });
+            return json({ ok: true, bis: new Date(bis).toISOString() });
+          }
+          if (k.gestartet_von !== ich.person_id) throw new Fehler("Erinnern darf, wer die Karte gestartet hat.", 403);
+          if (!(Date.parse(String(k.bis)) > Date.now())) throw new Fehler("Die Frist ist abgelaufen – bitte zuerst verlängern.", 409);
+          if (!(await protokollPlatz(ich.person_id, "gk_erinnert", 1))) throw new Fehler("Es wurde gerade erst erinnert – höchstens einmal je Stunde.", 429);
+          const { data: us } = await db.from("kc_club_gk_unterschrift").select("person_id").eq("karte_id", k.id).limit(2000);
+          const dabei = new Set((us ?? []).map((x: any) => x.person_id));
+          const ziel = (await sammelEmpfaenger()).map((m) => m.person_id).filter((id) => id !== k.fuer_person_id && id !== ich.person_id && !dabei.has(id));
+          if (!ziel.length) return json({ ok: true, empfaenger: 0 });
+          const vn = vorname((await personen([k.fuer_person_id])).get(k.fuer_person_id)) || "einem Mitglied";
+          const an = GK_ANLAESSE[k.anlass] ? k.anlass : "genesung", kname = GK_ANLAESSE[an].karte, ksym = GK_ANLAESSE[an].sym;
+          const bisText = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(k.bis));
+          const versand = await sendenGewaehlt("club_nachricht", ziel, ["push", "email"], { titel: `${ksym} Erinnerung: ${kname} für ${vn}`,
+            kurz: `Noch bis ${bisText} Uhr kannst du mit einem Tipp unterschreiben. ${vn} erfährt es erst, wenn die Karte kommt.`,
+            betreff: `Köcheclub Werne – Erinnerung: ${kname} für ${vn}`,
+            text: `Hallo,\n\nin der Club-App liegt noch die ${kname} für ${vn} – du bist noch nicht drauf. Unterschreiben kannst du bis ${bisText} Uhr: Club-App öffnen, die Anfrage kommt beim Start.\n\nViele Grüße\n${ich.name}`,
+            url: `${APP_URL}#gk=${k.id}` }, `club-gk-erinnern:${k.id}:${Date.now()}`).catch(() => null);
+          await protokoll(ich.person_id, "gk_erinnert", { karte: k.id, empfaenger: ziel.length, versand });
+          return json({ ok: true, empfaenger: ziel.length });
         }
         if (a === "gk_unterschreiben") {
           const { data: k } = await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,status").eq("id", String(p.id || "")).maybeSingle();
