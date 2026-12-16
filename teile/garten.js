@@ -357,9 +357,10 @@ const GT_FOTOS = {
   enzian: { datei: "Gentiana_acaulis_Goryczka_2016-05-02_03.jpg", von: "Agnieszka Kwiecień (Nova)", lizenz: "CC BY-SA 4.0" },
   lotus: { datei: "Sacred_lotus_Nelumbo_nucifera.jpg", von: "T. Voekler", lizenz: "CC BY-SA 3.0" },
   strelitzie: { datei: "Ave-do-paraíso,_Strelitzia_reginae,_em_Bagé,_Rio_Grande_do_Sul,_Brasil_-_55211233712.jpg", von: "Gabriel Collares", lizenz: "CC BY 4.0" }, schokokosmee: { datei: "Cosmos-atrosanguineus.jpg", von: "Björn Appel", lizenz: "CC BY-SA 3.0" },
-  passionsblume: { datei: "Passiflora_caerulea_(2019-06-24)_frontal-view.jpg", von: "Franz van Duns", lizenz: "CC BY-SA 4.0" }, jadewein: { datei: "Strongylodon_macrobotrys,_Bagong_Silang,_Los_Baños,_Laguna,_Philippines_1.jpg", von: "andrewholle (iNaturalist)", lizenz: "CC0" },
-}; // Fotograf und Lizenz laut Wikimedia-Commons-Dateiseite (geprüft 16.12.2026). Folgen (Download bei Wikimedia noch gesperrt): nachtkoenigin
-// = SelenicereusGrandiflorus-Vollerblueht-Nachtkrabb-DSCN7898.jpg (Nachtkrabb, CC BY-SA 4.0) · schwarzetulpe = Tulipa_'Queen_of_Night'_2015_01.jpg (Retired electrician, CC0)
+  passionsblume: { datei: "Passiflora_caerulea_(2019-06-24)_frontal-view.jpg", von: "Franz van Duns", lizenz: "CC BY-SA 4.0" }, nachtkoenigin: { datei: "SelenicereusGrandiflorus-Vollerblueht-Nachtkrabb-DSCN7898.jpg", von: "Nachtkrabb", lizenz: "CC BY-SA 4.0" },
+  schwarzetulpe: { datei: "Tulipa_'Queen_of_Night'_2015_01.jpg", von: "Retired electrician", lizenz: "CC0" },
+  jadewein: { datei: "Strongylodon_macrobotrys,_Bagong_Silang,_Los_Baños,_Laguna,_Philippines_1.jpg", von: "andrewholle (iNaturalist)", lizenz: "CC0" },
+}; // Fotograf und Lizenz laut Wikimedia-Commons-Dateiseite (geprüft 16.12.2026)
 const gtFotoDa = (art) => !!GT_FOTOS[art];
 function gtFotoNennung(art) { const f = GT_FOTOS[art]; return f ? `📷 Foto: ${esc(f.von)} · ${esc(f.lizenz)} · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.datei)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>` : ""; }
 function gtEchtesFoto(art) {

@@ -1,3 +1,8 @@
+## 4.70.0 – 2026-12-16 – 📷 Die letzten zwei Blumenfotos: Königin der Nacht und Schwarze Tulpe (KC-CLUB-BLUMEN-FOTOS) · nur App
+
+Nachtrag zu 4.69.0: Hansi hat die beiden Fotos selbst bei Wikimedia Commons geladen (der Server-Abruf war gesperrt). Jetzt haben alle 12 Geburtstagsblumen
+ein echtes Foto: Königin der Nacht (Nachtkrabb, CC BY-SA 4.0), Schwarze Tulpe ‚Queen of Night‘ (Retired electrician, CC0). Rückweg: App 4.69.0.
+
 ## 4.69.0 – 2026-12-16 – 📷 Echte Fotos der seltenen Blumen (KC-CLUB-BLUMEN-FOTOS) · nur App · keine DB-Migration
 
 Wunsch Hansi 16.12.2026: „Gibt es echte Fotos von den seltenen Blumen? … im Eselsohr ein Button ‚echtes Foto ansehen‘“ – „Fest in der App unter Fotos, nur für mich
