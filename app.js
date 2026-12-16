@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.62.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.63.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -3166,7 +3166,7 @@ const HILFE = [
   // Clubleitung (3.33.0) – Admin-Funktionen stehen nicht in der Hilfe (Wunsch Hansi 26.11.2026)
   { id: "sendebericht", thema: "club", sym: "📊", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Sendebericht: wer wurde wie erreicht? (Clubleitung)", x: "Nach dem Senden einer Einladung, Erinnerung oder Änderungsmeldung – und im Büro unter <b>„📊 Sendebericht der letzten Einladung“</b> – zeigt ein Fenster, wer wie erreicht wurde: z. B. „12 von 12 erreicht · 6 per Push · 10 per E-Mail · 4 ohne Push-Gerät → per E-Mail · 0 Fehler“, darunter je Person Push, Mail und Ruhezeit. „Nicht erreicht“ steht oben, echte Fehler rot; <b>„↻ Aktualisieren“</b> holt den späteren Stand (angezeigt/geöffnet). Nur Namen und Zustände, keine Inhalte.", seit: "3.33.0" },
   { id: "kundenpreisliste", thema: "club", sym: "📋", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Kundenpreisliste Weihnachtsmarkt (Clubleitung)", x: "Die Preisliste für den Stand: Büro → <b>🖨️ Drucker → 📋 Kundenpreisliste</b> (A4 quer, „Nur Barzahlung“ als Schild). Preise, Pfand und die Kennzeichnung der Allergene und Zusatzstoffe holt die App <b>automatisch</b> aus den Kassen-Artikeln – die Legende zeigt nur die benutzten Kennzeichen. Fehlt ein Artikel oder seine Allergenangabe, steht das gelb in der Vorschau. Dann Drucken, PDF oder Teilen.", seit: "3.33.0" },
-  { id: "karte_starten", thema: "club", sym: "👥", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Gemeinsame Karte starten (Clubleitung)", x: "Im Karten-Fenster eines Mitglieds (💌 Karte schicken): <b>„👥 Als gemeinsame Karte starten“</b>. Alle anderen bekommen Push und E-Mail und werden beim Öffnen der App gefragt, ob sie unterschreiben. Wer gestartet hat, schickt die Karte am Ende mit <b>„💌 Jetzt an … schicken“</b> – Bild und Gruß gehen zusammen in einer Nachricht; klappt ein Schritt nicht, geht nichts raus. Unter den Unterschriften siehst nur du als Starter <b>„🕓 Fehlt noch“</b> – wer noch nicht unterschrieben hat. Mit <b>„🔔 Die … erinnern“</b> bekommen genau diese eine Push und E-Mail (höchstens einmal je Stunde); mit <b>„⏰ Frist verlängern“</b> öffnest du die Karte auch nach Ablauf wieder.", seit: "3.33.0" },
+  { id: "karte_starten", thema: "club", sym: "👥", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Gemeinsame Karte starten (Clubleitung)", x: "Im Karten-Fenster eines Mitglieds (💌 Karte schicken): <b>„👥 Als gemeinsame Karte starten“</b>. Alle anderen bekommen Push und E-Mail und werden beim Öffnen der App gefragt, ob sie unterschreiben. Wer gestartet hat, schickt die Karte am Ende mit <b>„💌 Jetzt an … schicken“</b> – Bild und Gruß gehen zusammen in einer Nachricht; klappt ein Schritt nicht, geht nichts raus. Unter den Unterschriften siehst nur du als Starter <b>„🕓 Fehlt noch“</b> – wer noch nicht unterschrieben hat. Eine <b>Geburtstagskarte</b>, die am Geburtstag noch offen ist, geht <b>um 0 Uhr automatisch</b> in deinem Namen raus. Mit <b>„🔔 Die … erinnern“</b> bekommen genau diese eine Push und E-Mail (höchstens einmal je Stunde); mit <b>„⏰ Frist verlängern“</b> öffnest du die Karte auch nach Ablauf wieder.", seit: "3.33.0" },
   // 3.68.0 KC-CLUB-HILFE-3680 (Wunsch Hansi 29.11.2026 „Überprüfe die Club-App und baue die Hilfetexte, Lupe, Twinkey, Videofilme neu, damit alles an den neuen
   // Programmstand angepasst ist – alles genau prüfen und sauber erklären, aber keine Admin-Funktionen“): Neuheiten 3.36.0–3.67.0. Clubleitungs-Hilfen nur mit Rolle;
   // Admin-Funktionen (Aushilfen einzeln freischalten, Ablagekorb → Protokoll, Aufbau-Check, QR-Pseudonyme, Mitnehmen zum Markt, Startgruß setzen) werden nicht erklärt.
@@ -10664,7 +10664,7 @@ const ZUGANG_AKTIONEN = {
   aushilfe: ["mein_dienst", "dp_plaene", "dienstwunsch_laden", "dienstwunsch_speichern", "dienst_gruss", "dienste", "dienst_freigabe", "meine_eingaben",
     "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", // 3.56.0 KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
     "hoernchen_fuettern", // KC-CLUB-HOERNCHEN (11.12.2026): Aushilfen füttern mit (verschenken nur die Clubleitung)
-    "gk_gemeinsam_liste", "gk_unterschreiben", // 4.62.0 KC-CLUB-GK-AUSHILFE (Fund Hansi 16.12.2026: Leon wurde gefragt, bekam beim Antippen aber „nur Aushilfe“) – ansehen und unterschreiben
+    "gk_gemeinsam_liste", "gk_unterschreiben", "gk_danke", // 4.63.0 KC-CLUB-GK-DANKE: auch Aushilfen können sich bedanken; 4.62.0 KC-CLUB-GK-AUSHILFE (Fund Hansi 16.12.2026: Leon wurde gefragt, bekam beim Antippen aber „nur Aushilfe“) – ansehen und unterschreiben
     "eingaben_bestaetigen", "wunschbogen_mailen", "eingaben_ablegen", "fotos_neueste", "fotos_liste", "foto_oeffnen",
     "schulung_meine", "schulung_antwort", "gericht_zutat_setzen", "gericht_antwort", "tipp_stand", "tipp_mitmachen", "tipp_abgeben", "advent_gadget_stand", "advent_gadget_mitmachen", // KC-CLUB-ADVENT-GADGETS
     "advent_preis_melden", "advent_preise_meine", // KC-CLUB-ADVENT-AUSHILFEN (Hansi 22.11.2026)
@@ -19503,9 +19503,43 @@ async function gkMeineOeffnen(id) {
   const f = blattAuf("gkMeineBlatt", `<h3 style="margin-top:0">💌 Deine Karte vom Köcheclub</h3>
     <img id="gkMeineBild" alt="Karte vom Köcheclub" style="width:100%;max-width:420px;display:block;margin:0 auto 8px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2)">
     <p style="margin:4px 0 8px;text-align:center"><b>${k.namen.length}</b> haben unterschrieben${k.namen.length ? ": " + esc(k.namen.join(", ")) : ""}</p>
-    <div style="display:grid;gap:8px"><button type="button" class="knopf haupt" data-w="zu">Danke! 😊</button></div>`);
+    <div style="display:grid;gap:8px">${k.gedankt ? '<p class="hinweis" style="margin:0;text-align:center">✅ Dein Dank ist verschickt.</p>'
+      : `<button type="button" class="knopf haupt" data-w="danke">🙏 Danke an alle sagen</button>`}<button type="button" class="knopf" data-w="zu">Schließen</button></div>`);
   try { $("gkMeineBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch {}
-  f.querySelector("[data-w]").onclick = () => fensterZu(f);
+  f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => b.dataset.w === "danke" ? gkDankeFragen(k, f) : fensterZu(f)));
+}
+// 4.63.0 KC-CLUB-GK-DANKE (Wunsch Hansi 16.12.2026): „Danke“ auf der eigenen Karte → Spruch-Vorschlag (wechselt, eigener Text möglich) → mit einem Tipp an alle,
+// die unterschrieben haben (jeweils als Nachricht im Zweiergespräch). Neue Sprüche = ein Eintrag in GK_DANKE.
+const GK_DANKE = [
+  "🙏 Danke für die schöne Geburtstagskarte! Ich habe mich sehr darüber gefreut.",
+  "💌 Vielen Dank für eure Unterschriften auf der Geburtstagskarte – das hat mich riesig gefreut!",
+  "😊 Was für eine Überraschung! Danke, dass ihr an meinen Geburtstag gedacht habt. Ich habe mich sehr gefreut.",
+  "❤️ Danke für die tolle Karte vom Club! Es ist schön, Teil dieser Gemeinschaft zu sein.",
+  "🎂 Herzlichen Dank für die Glückwünsche und die schöne Karte! Ihr habt mir den Tag versüßt.",
+  "👨‍🍳 Danke, liebe Köche! Die Karte war das Sahnehäubchen auf meinem Geburtstag.",
+  "🍰 Tausend Dank für die Geburtstagskarte – so viele Gesichter, da geht einem das Herz auf!",
+  "🌟 Danke euch allen für die lieben Grüße! Ich freue mich schon auf unser nächstes Treffen.",
+  "🥂 Danke für die schöne Karte! Darauf stoßen wir beim nächsten Clubabend an.",
+  "🍲 Vielen Dank für die Karte! Mit so einem Club macht jedes neue Lebensjahr Freude.",
+];
+function gkDankeFragen(k, blatt) {
+  let nr = Math.floor(Math.random() * GK_DANKE.length);
+  return new Promise((fertig) => {
+    let f; const zu = () => { f?.remove(); fertig(); };
+    f = dlgOeffnen(`<h3 class="dlg-kopf">🙏 Danke an alle sagen</h3>
+      <p class="dlg-text">Geht als Nachricht an alle ${k.namen.length}, die unterschrieben haben.</p>
+      <textarea id="gkDankeText" maxlength="300" rows="4" style="width:100%;font-size:1.05rem;padding:8px;box-sizing:border-box">${esc(GK_DANKE[nr])}</textarea>
+      <div class="dlg-knoepfe"><button class="knopf haupt" data-w="senden">🙏 Danke senden</button><button class="knopf" data-w="anders">🔀 Anderer Vorschlag</button><button class="knopf" data-w="0">Abbrechen</button></div>`, zu);
+    const feld = f.querySelector("#gkDankeText");
+    f.querySelector("[data-w='0']").onclick = zu;
+    f.querySelector("[data-w='anders']").onclick = () => { nr = (nr + 1 + Math.floor(Math.random() * (GK_DANKE.length - 1))) % GK_DANKE.length; feld.value = GK_DANKE[nr]; };
+    f.querySelector("[data-w='senden']").onclick = (ev) => einmal(ev.currentTarget, async () => {
+      const text = feld.value.trim(); if (!text) return melde("Bitte einen Dank wählen oder schreiben.", true);
+      try { const r = await api("gk_danke", { id: k.id, text }, { warten: true }); zu(); fensterZu(blatt);
+        melde(r?.fehler ? `🙏 Danke an ${r.gesendet} verschickt (${r.fehler} gingen gerade nicht)` : `🙏 Danke an ${r?.gesendet ?? k.namen.length} verschickt`);
+      } catch (e) { meldeFehler(e); }
+    });
+  });
 }
 function gbvVorschau() { zeige("start"); setTimeout(() => { if (kopfRolloStand() !== "offen") kopfRolloSetzen("offen"); gbvFlug([ICH?.vorname || "Hansi"]); }, 500); }
 // ---------- 2.572.0 KC-CLUB-ADVENTSGESTECK (Wunsch Hansi „an den 4 Adventssonntagen die Anzahl brennender Kerzen als kleines Gesteck mit Tannengrün,
@@ -24336,6 +24370,7 @@ const SPRUENGE = {
   twinkey: { sym: "🧑‍🍳", t: "Frag Twinkey", fn: () => twFrageStart() },
   mikrofon: { sym: "🧭", t: "Mikrofon einrichten", fn: () => mikroAssistent() },
   update: { sym: "🔄", t: "Update holen", fn: () => updateKachel() },
+  gebkarte: { sym: "💌", t: "Deine Geburtstagskarte öffnen", fn: () => gkMeineOeffnen() }, // 4.63.0 KC-CLUB-GK-AUTO: Knopf in der automatisch verschickten Nachricht
 };
 // nur Ziele, die alle Mitglieder schon haben (nicht freigegebene Neuheiten nicht anbieten)
 const sprungDef = (id) => (Object.hasOwn(SPRUENGE, id) ? SPRUENGE[id] : null); // 2.209.0 (Gesamtprüfung 5): „#zu=constructor“ ist kein Ziel

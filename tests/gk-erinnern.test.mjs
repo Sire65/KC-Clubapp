@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8"), server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
-assert.ok(server.includes('case "gk_erinnern": case "gk_gemeinsam_verlaengern": {'), "Aktionen angemeldet");
+assert.ok(server.includes('case "gk_erinnern": case "gk_gemeinsam_verlaengern": '), "Aktionen angemeldet");
 const f = server.slice(server.indexOf('if (a === "gk_erinnern" || a === "gk_gemeinsam_verlaengern") {'), server.indexOf('if (a === "gk_unterschreiben") {'));
 assert.ok(f.length > 500);
 // Verlängern: Starter oder Admin, nur offene Karten, Zeitfenster
