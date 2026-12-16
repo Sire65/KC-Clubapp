@@ -19,10 +19,10 @@ const leitung = ["tu_aendern", "druckordner"];
 for (const id of [...alle, ...geaendert, ...Object.keys(freigabe), ...leitung]) {
   const z = zeile(id);
   assert.ok(z, `Hilfe ${id} vorhanden`);
-  assert.ok(/seit: "3\.68\.0"/.test(z), `Hilfe ${id} mit seit 3.68.0 (🆕 / Tipp des Tages)`);
+  assert.ok(/seit: "(3\.68|4\.66)\.0"/.test(z), /* 4.66.0 KC-CLUB-HILFE-4660: überarbeitet */ `Hilfe ${id} mit seit 3.68.0 (🆕 / Tipp des Tages)`);
   assert.ok(themen.has((z.match(/thema: "([a-z]+)"/) || [])[1]), `Hilfe ${id} hat ein gültiges Thema`);
 }
-assert.ok(/seit: "3\.68\.0"/.test(zeile("mein_dienst")) && zeile("mein_dienst").includes("nur: () => !einfach()"), "mein_dienst: 3.68.0, weiter nur erweiterte Ansicht");
+assert.ok(/seit: "(3\.68|4\.66)\.0"/.test(zeile("mein_dienst")) && zeile("mein_dienst").includes("nur: () => !einfach()"), "mein_dienst: 3.68.0, weiter nur erweiterte Ansicht");
 for (const id of [...alle, ...geaendert]) assert.ok(!/nur: /.test(zeile(id)), `Hilfe ${id} für alle Mitglieder`);
 for (const [id, f] of Object.entries(freigabe)) assert.ok(zeile(id).includes(`nur: () => ${f}`), `Hilfe ${id} nur mit ${f}`);
 for (const id of leitung) assert.ok(zeile(id).includes("nur: () => !!(ICH?.vorstand || ICH?.admin)") && /\(Clubleitung\)/.test(zeile(id)), `Hilfe ${id} nur für die Clubleitung`);
@@ -91,7 +91,7 @@ assert.ok(/von selbst gespeichert/.test(ER), "Erstattungs-Video: Entwurf");
 assert.ok(CP.includes('t: "📋 Kopiertes einfügen"') && CP.includes('t: "👀 Augen im Chat"') && CP.includes('t: "↪️ Automatisch weiterleiten"'), "Chat-Video: einfügen, Augen, weiterleiten");
 assert.ok(PU.includes('sel: [rgFeld("setWlStand")]') && PR.includes('sel: [rgFeld("setImChat")]'), "Push- und Privatsphäre-Video");
 for (const [id, st] of [["terminfinden", "3"], ["chatprofi", "6"], ["dienst", "4"], ["erstattung", "3"], ["push", "2"], ["privat", "3"]])
-  assert.ok(new RegExp(`\\{ id: "${id}", stand: "${st}", zeit: "29\\.11\\.2026"`).test(app), `Video ${id}: Fassung ${st} vom 29.11.2026 (Bewertungen getrennt)`);
+  assert.ok(+(app.match(new RegExp(`\\{ id: "${id}", stand: "(\\d+)", zeit: "\\d\\d\\.\\d\\d\\.2026"`)) || [])[1] >= +st, `Video ${id}: Fassung ${st} oder neuer (Bewertungen getrennt)`); // 4.66.0 KC-CLUB-HILFE-4660: spätere Fassungen erlaubt
 const tv0 = app.indexOf("const TW_VIDEOS = {"), TV = app.slice(tv0, app.indexOf("\n};", tv0));
 for (const k of ["h:ta_aendern", "h:auto_weiterleitung", "h:foto_einfuegen", "h:augen_im_chat", "h:erstattung_entwurf", "h:dp_zeitraum"]) assert.ok(TV.includes(`"${k}": [`), "Twinkey zeigt passendes Video: " + k);
 // Videos schalten nichts um und senden nichts: die neuen Stationen tippen nichts an

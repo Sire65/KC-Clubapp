@@ -1,3 +1,31 @@
+## 4.66.0 – 2026-12-16 – 📖 Hilfe, Twinkey, Lupe und Erklär-Videos passend zu 3.69.0–4.65.0 (KC-CLUB-HILFE-4660) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Es gibt sehr viele Änderungen in der Club App … Prüfe alle Änderungen und passe alle Beschreibungen an, sämtliche Handbücher, Videos,
+Kurzanleitungen, Lupe, Twinkey usw. Alles muss auf den neuesten Stand gebracht werden. Aber nirgends etwas von Admin erwähnen und schreiben.“
+Geprüft: alle Versionen 3.69.0–4.65.0 (CHANGELOG, Code); jede genannte Beschriftung gegen das Programm abgeglichen (Test).
+- **Falsch, korrigiert:** Geburtstags-Vogel („kommt, wenn jemand aus dem Club Geburtstag hat“ → nur beim Geburtstagskind; Video „Effekte & Wetter“ und Hinweis in den
+  Einstellungen) · Mein Garten „eine von 20 Pflanzen“ → 21 · Weihnachtskarte versprach einen Schalter, den Mitglieder nicht haben · Erstattung: Antrag geht an Kassenwart
+  **und** Clubsprecher, eine Position braucht kein „Position hinzufügen“ · Dienst-Erinnerung (jetzt Vorabend ab 17 Uhr **und** Morgengruß, als Push) · Pläne
+  Weihnachtsmarkt (1 Blatt / 2 Blätter breit, nur einen Tag drucken) · Schilder-Video nutzte eine Vorlage, die es nicht mehr gibt (`bar` → `wm_bar`) · Kassen live
+  (Tag-/Kassenwahl, Filter, Umsatz mit Pfand/Helfer/Personal, Auslastung).
+- **Ergänzt:** Register mit Symbolen (Zahl nur am gewählten Register), „Zurück“ (große Fenster, zweimal zum Beenden), Morgengruß mit Kochjacke (Sa/So rot, sonst weiß)
+  und Fenster am Diensttag, Ist-Zeiten (zwei Fragen, Notiz, km erfassen), Mein Dienst (Tauschbörse), Dienst an-/abmelden (Uhrzeit eintippen, nachtragen, ändern),
+  Mitgliedsausweis ohne Netz, Zeit ohne Einsatz („Wofür?“), Sammel-Mail mit Anhängen, Parkausweis/Anlieferschein, Adventskalender (Fenster beim Öffnen),
+  gemeinsame Karte, Schilder (Format & Symbol), Druckordner (Eigene Datei), Geburtstags-Vogel (Karte, Samentütchen), Club-Garten (Beet Geburtstagsblumen).
+- **Neue Hilfen:** Dienst tauschen: die Tauschbörse (Freigabe) · Schon Feierabend? Wenn das Gehen noch fehlt (Freigabe) · Deine Karte vom Club: ansehen und Danke sagen ·
+  Club-Küche: Magazin lesen und mitmachen (Freigabe) · Clubleitung: Mitgliederliste mit Kennzeichen, Anfahrt zum Markt in echten km.
+- **„Nirgends Admin“ (Wunsch Hansi):** In allen Hilfen, Twinkey-Antworten und Video-Texten für Mitglieder und Clubleitung kommt das Wort nicht mehr vor (u. a. Buchungsliste,
+  Aktentasche, Sitzungs-Aufgaben, Eingangskorb, Sicherheits-Check, Mein Ordner, Notfallkontakt, Installations-Videos, Rätsel). Verwaltungs-Werkzeuge (Meldungen ankreuzen,
+  Weiteres Gerät, Wer ist am Stand?, Finanzbericht, Kassen-Karten) werden nicht erklärt. **Bewusst geblieben:** die Rolle „👑 Gruppen-Admin“ einer Chat-Gruppe (heißt im
+  Programm so – eine Umbenennung wäre eine Programmänderung) und die älteren, nur für diese Rolle sichtbaren Einträge samt eigenem Video (Vertrag: nichts Freigegebenes
+  entfernen; Mitglieder sehen sie nie). „Kassen live“ und „Aufbau-Check“ bleiben als Hilfen bestehen, beschreiben den Weg aber über „Zeig mir wo“.
+- **Twinkey:** 18 neue Fragen, 5 Antworten berichtigt; passende Videos zu den neuen Hilfen. **Lupe:** 20 neue Treffer (auch per 🎤), Freigaben und Clubleitung nur mit
+  Recht; Stichwort „Anlieferschein“. **„?“ je Bereich:** Dienstplan und Erstattung zeigen die neuen Hilfen.
+- **Erklär-Videos (nur zeigen, nichts einstellen):** neue Fassungen von Mein Dienst (Erinnerung mit Kochjacke, Tauschbörse), Erstattung, Benachrichtigungen, Oberfläche,
+  Effekte & Wetter, Archiv, Privatsphäre, Rätsel, Installieren, Link & Code, Büro im Alltag.
+
+**Tests:** `tests/hilfe-4660.test.mjs` (CI). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.65.0.
+
 ## 4.65.0 – 2026-12-16 – 🐦 Vogel nennt auch das Samentütchen (KC-CLUB-GBV-SAMENTUETE) · nur App · keine DB-Migration
 
 Wunsch Hansi 16.12.2026 („Bringt der Vogel alles morgen, die Karte, das Samentütchen usw.“ – „Ja, Vogeltext erweitern“): Ist die Geburtstagskarte da und das

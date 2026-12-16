@@ -20,7 +20,7 @@ const neu = ["kopf_knopf", "ka_kopf_toggle", "sprache_flagge", "netz_balken", "f
 const leitung = ["buchungsliste", "preis_etiketten"]; /* Wunsch Hansi 26.11.2026: keine Admin-Funktionen in den allgemeinen Hilfen – Eintrag entfernt */
 for (const id of ["einsatzplan", "advent_wer_was", "wege_dienst"]) assert.ok(!ids.has(id) && !hilfe.includes(`"h:${id}"`), "keine Admin-Hilfe " + id);
 // 3.68.0 KC-CLUB-HILFE-3680: ta_aendern neu geschrieben (Zeit und Ort seit 3.64.0 änderbar) – dort gilt seit 3.68.0 (tests/hilfe-3680.test.mjs)
-for (const id of [...neu, ...leitung]) assert.ok(/seit: "2\.955\.0"/.test(zeile(id)) || (id === "ta_aendern" && /seit: "3\.68\.0"/.test(zeile(id))), `Hilfe ${id} mit seit 2.955.0`);
+for (const id of [...neu, ...leitung]) assert.ok(/seit: "2\.955\.0"/.test(zeile(id)) || /seit: "4\.66\.0"/.test(zeile(id)) /* 4.66.0 KC-CLUB-HILFE-4660: überarbeitet */ || (id === "ta_aendern" && /seit: "3\.68\.0"/.test(zeile(id))), `Hilfe ${id} mit seit 2.955.0`);
 for (const id of leitung) assert.ok(/nur: \(\) => !!(\(ICH\?\.vorstand \|\| ICH\?\.admin\)|ICH\?\.admin)/.test(zeile(id)), `Hilfe ${id} nur für Admin/Clubleitung`);
 for (const id of neu.filter((x) => x !== "ka_kopf_toggle")) assert.ok(!/nur: \(\) => !!\(?ICH/.test(zeile(id)), `Hilfe ${id} für alle`);
 assert.ok(/versionNeuer\(x\.seit, st\.stand\)/.test(app), "seit markiert Neues (Tipp des Tages / 🆕)");
@@ -31,7 +31,7 @@ assert.ok(/vier Punkten/.test(zeile("kopf_knopf")) && /Lange drücken/.test(zeil
 assert.ok(/👀 Nur ausgeblendete zeigen/.test(zeile("kachel_aus")) && /🙈/.test(zeile("kachel_aus")), "kachel_aus: 👀/🙈");
 assert.ok(!/„✅ Erstattet“/.test(zeile("eingangskorb")) && /📄 Antrag als PDF ansehen/.test(zeile("eingangskorb")) && /✅ Als erstattet markieren …/.test(zeile("eingangskorb")), "eingangskorb: PDF statt Erstattet");
 assert.ok(!/Adventssonntagen wartet/.test(zeile("adventskalender")), "adventskalender: alter Text weg"); /* 3.68.0 Wunsch Hansi 29.11.: Hilfe verrät keine Inhalte des Adventskalenders (tests/hilfe-3680.test.mjs) */
-assert.ok(/eine von 20 Pflanzen/.test(zeile("mein_garten")) && /📖 Rezept ansehen/.test(zeile("mein_garten")), "mein_garten: 20 Pflanzen, Kräuterernte");
+assert.ok(/eine von 21 Pflanzen/.test(zeile("mein_garten")) && /📖 Rezept ansehen/.test(zeile("mein_garten")), "mein_garten: 21 Pflanzen (4.66.0), Kräuterernte");
 assert.ok(!/<b>Vorschlag einreichen<\/b>\. Dabei/.test(zeile("erklaervideos")) && /über 60 Videos/.test(zeile("erklaervideos")), "erklaervideos: allgemein, nicht nur 5");
 const bf = app.split("\n").find((z) => z.includes('{ id: "b-bildschirmfoto",')) || "";
 assert.ok(/🆘 Als Problem an …/.test(bf) && /💾 Aufs Handy speichern \/ teilen/.test(bf) && /💬 In einen Chat schicken/.test(bf), "Bildschirmfoto: Knöpfe wie im Programm");
