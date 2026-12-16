@@ -1,3 +1,11 @@
+## 4.65.0 – 2026-12-16 – 🐦 Vogel nennt auch das Samentütchen (KC-CLUB-GBV-SAMENTUETE) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026 („Bringt der Vogel alles morgen, die Karte, das Samentütchen usw.“ – „Ja, Vogeltext erweitern“): Ist die Geburtstagskarte da und das
+Geburtstagsgeschenk (KC-CLUB-GEBURTSTAGSBLUME) noch nicht gesät, sagt der Vogel „💌 Deine Geburtstagskarte vom Club ist da – und 🎁 ein Samentütchen für eine
+ganz seltene Blume!“. Der Knopf öffnet wie bisher die Karte, dort stehen „🙏 Danke an alle sagen“ und „🎁 Dein Geburtstagsgeschenk“. Schon gesät → Text wie bisher.
+
+**Tests:** `tests/gbv-karte.test.mjs` erweitert. Rückweg: App 4.64.0.
+
 ## 4.64.0 – 2026-12-16 – 🎂 Geburtstagsgeschenk: eine seltene Blume für „Mein Garten“ (KC-CLUB-GEBURTSTAGSBLUME) · App + Server · keine DB-Migration
 
 Wunsch Hansi 16.12.2026: „Klaus soll wählen, welches Geburtstagsgeschenk er möchte … ein Samentütchen für eine ganz seltene Blume, die er in seinem Garten säen kann“ –
