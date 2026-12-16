@@ -143,6 +143,7 @@ jobs:
       - run: node tests/gk-erinnern.test.mjs
       - run: node tests/gk-aushilfe.test.mjs
       - run: node tests/gk-auto-danke.test.mjs
+      - run: node tests/geburtstagsblume.test.mjs
       - run: node tests/pinnwand-nie-auto.test.mjs
       - run: node tests/offline-push.test.mjs
       - run: node tests/gegenvorschlag.test.mjs

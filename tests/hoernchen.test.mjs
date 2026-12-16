@@ -20,7 +20,7 @@ assert.equal(aus({ tage: 90, taten: [] }, 30, 3), null, "Migration noch nicht ei
 assert.ok(/const HOERNCHEN_TAGE = 30, HOERNCHEN_NUESSE = 3;/.test(srv), "30 Tage, 3 Nüsse (Antwort Hansi 1)");
 
 // 2) Eine Tageszählung für Garten und Hörnchen (KICC-Regel 3: vorhandenen Kern nutzen) – garten_tag zählt jeden Tag nur einmal
-assert.ok(/if \(!\(await gartenDarf\(ich\)\) && !\(a === "garten_tag" && hz\)\) throw/.test(srv), "garten_tag auch mit Hörnchen-Freigabe, sonst nichts vom Garten");
+assert.ok(/const gd = await gartenDarf\(ich\);\n\s*if \(!gd && !\(a === "garten_tag" && hz\)\) throw/.test(srv), "garten_tag auch mit Hörnchen-Freigabe, sonst nichts vom Garten");
 assert.ok(/\.\.\.\(hz \? \{ hoernchen: hoernchenAus\(g\) \} : \{\}\)/.test(srv), "Nüsse kommen mit garten_tag (keine eigene Start-Abfrage)");
 assert.ok(/if \(!g\.letzter_tag \|\| g\.letzter_tag < heute\)/.test(srv), "Server zählt jeden Tag nur einmal");
 assert.ok(/if \(mitNuss\) \(zeile as any\)\.nuss_basis = Math\.max\(0, Math\.floor\(tage \/ HOERNCHEN_TAGE\) - 1\)/.test(srv), "neue Zeile: einmal 3 Nüsse");

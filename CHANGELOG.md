@@ -1,3 +1,19 @@
+## 4.64.0 – 2026-12-16 – 🎂 Geburtstagsgeschenk: eine seltene Blume für „Mein Garten“ (KC-CLUB-GEBURTSTAGSBLUME) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Klaus soll wählen, welches Geburtstagsgeschenk er möchte … ein Samentütchen für eine ganz seltene Blume, die er in seinem Garten säen kann“ –
+„Passt so, bau es ein für alle Geburtstage, und noch mehr seltene Blumen dazu. Und Frist 5 Tage zum Aussäen. Die Blume muss immer als Geburtstagsblume erkennbar sein.“
+- **12 seltene Blumen** (nur als Geschenk, nie im normalen Samentütchen): Edelweiß, Blauer Himalaya-Mohn, Frauenschuh, Schachbrettblume, Enzian, Königin der Nacht,
+  Schwarze Tulpe, Lotusblume, Paradiesvogelblume, Schokoladen-Kosmee, Passionsblume, Jadewein – je mit eigener Zeichnung und kurzer Beschreibung, 6 Wochen bis zur Blüte.
+- **Für alle Geburtstage, Frist 5 Tage:** Am Geburtstag und bis zu 5 Tage danach (gleiche Rechnung wie beim Geburtstags-Vogel, `gbvTageNach`) eine Blume je Geburtstag;
+  Geburtsdatum direkt aus `kc_core_people` (auch nicht freigegebene Geburtstage – nur das Geburtstagskind sieht sein Geschenk). Kostet kein Samentütchen.
+  Neue Aktion `garten_geschenk_saeen` (auch Aushilfen, Garten-Paket); `garten_*` liefert `geschenk` {tag, rest, genommen} mit. Protokoll `garten_geburtstag_gesaet` (Art, Tag).
+- **Angebot:** Knopf „🎁 Dein Geburtstagsgeschenk“ auf der eigenen Geburtstagskarte; ohne Karte bringt der Vogel das Geschenk („🎂 Aussuchen“); goldener Knopf oben in
+  „🌱 Mein Garten“; einmal am Tag ein Start-Hinweis mit Restfrist („nur noch heute“).
+- **Immer erkennbar:** goldenes Band mit Schleife und 🎂 am Topf (jede Stufe), goldener Rahmen, Zeile „🎂 Geburtstagsblume <Jahr>“ (Pflanze trägt `geb` = Geburtstag);
+  im Club-Garten eigenes Beet „🎂 Geburtstagsblumen“. Hilfe-Eintrag „Geburtstagsgeschenk: eine seltene Blume für deinen Garten“.
+
+**Tests:** `tests/geburtstagsblume.test.mjs`; `garten`, `gbv-karte`, `hoernchen` angepasst. Rückweg: App/Server 4.63.0 (gesäte Geburtstagsblumen bleiben als Daten liegen).
+
 ## 4.63.0 – 2026-12-16 – 💌 Geburtstagskarte um 0 Uhr automatisch + 🙏 „Danke an alle“ (KC-CLUB-GK-AUTO, KC-CLUB-GK-DANKE) · App + Server · keine DB-Migration
 
 Wunsch Hansi 16.12.2026: „Bau das automatische Versenden um 0 Uhr ein und in die Karte sofort einen Button Danke – wenn der geklickt wird, soll sofort ein Dank an
