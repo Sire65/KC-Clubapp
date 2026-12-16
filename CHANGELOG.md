@@ -1,3 +1,13 @@
+## 4.60.0 – 2026-12-16 – 🕓 Gemeinsame Karte: „Fehlt noch“-Liste für den Starter (KC-CLUB-GK-FEHLT-NOCH) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Wer fehlt noch auf der Karte für Klaus?“ – „Fehlt-noch-Liste nur für den Starter.“
+- Im Fenster der gemeinsamen Karte steht unter den Unterschriften **„🕓 Fehlt noch: N“** (aufklappbar, mit Namen) – sind alle dabei: „✅ Alle aktiven Mitglieder haben unterschrieben“.
+  Im Karten-Fenster des Mitglieds zusätzlich „· N fehlen noch“.
+- **Nur wer die Karte gestartet hat** bekommt die Liste vom Server – nicht Admin, nicht die übrige Clubleitung, nie das Geburtstagskind.
+- Gezählt werden die aktiven Mitglieder ohne das Geburtstagskind. Fehlversuche werden weiterhin nicht erfasst; nichts wird gespeichert oder gesendet.
+
+**Tests:** `tests/gk-fehlt-noch.test.mjs`. Rückweg: App/Server 4.59.0 bzw. 4.57.0.
+
 ## 4.59.0 – 2026-12-15 – 🎄 Weihnachtskarte an Heiligabend, 1. und 2. Weihnachtstag (KC-CLUB-WEIHNACHTSKARTE) · nur App · keine DB-Migration
 
 Wunsch Hansi 15.12.2026: „Wenn jemand an Heiligabend oder am 1. und 2. Weihnachtstag die App öffnet, eine Weihnachtskarte mit persönlichem Text und

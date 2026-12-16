@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.57.0";
+const SERVER_VERSION = "4.60.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -15087,11 +15087,17 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const ids = (karten ?? []).map((k: any) => k.id);
         const { data: us } = ids.length ? await db.from("kc_club_gk_unterschrift").select("karte_id,person_id,am").in("karte_id", ids).order("am").limit(2000) : { data: [] as any[] };
         const leute = await personen([...new Set([...(karten ?? []).flatMap((k: any) => [k.fuer_person_id, k.gestartet_von]), ...(us ?? []).map((u: any) => u.person_id)])]);
+        // 4.60.0 KC-CLUB-GK-FEHLT-NOCH (Wunsch Hansi 16.12.2026 „Fehlt-noch-Liste nur für den Starter“): wer die Karte gestartet hat, sieht, welche aktiven
+        // Mitglieder noch nicht unterschrieben haben – nur er (nicht Admin/Clubleitung, nicht das Geburtstagskind). Nur Namen, keine Fehlversuche, nichts wird gespeichert.
+        const gkMeinStart = (k: any) => !meine && k.gestartet_von === ich.person_id;
+        const gkAlle: any[] = (karten ?? []).some(gkMeinStart) ? await aktiveMitglieder() : [];
         return json({ ok: true, karten: (karten ?? []).map((k: any) => { const u = (us ?? []).filter((x: any) => x.karte_id === k.id);
           return { id: k.id, fuer: k.fuer_person_id, fuerName: vorname(leute.get(k.fuer_person_id)) || "Mitglied", anlass: k.anlass || "genesung", motiv: k.motiv, titel: k.titel, text: k.text, von: k.von, bis: k.bis,
             starter: vorname(leute.get(k.gestartet_von)) || "", darfSenden: !meine && (k.gestartet_von === ich.person_id || ich.admin), ichDabei: u.some((x: any) => x.person_id === ich.person_id),
             namen: u.map((x: any) => vorname(leute.get(x.person_id)) || "").filter(Boolean),
-            leute: u.map((x: any) => ({ pid: x.person_id, name: vorname(leute.get(x.person_id)) || "" })).filter((x: any) => x.name) }; }) }); // 2.977.0 KC-CLUB-GK-GESICHTER: Gesicht je Unterschrift
+            leute: u.map((x: any) => ({ pid: x.person_id, name: vorname(leute.get(x.person_id)) || "" })).filter((x: any) => x.name), // 2.977.0 KC-CLUB-GK-GESICHTER: Gesicht je Unterschrift
+            ...(gkMeinStart(k) ? { fehlen: gkAlle.filter((m: any) => m.person_id !== k.fuer_person_id && !u.some((x: any) => x.person_id === m.person_id))
+              .map((m: any) => String(m.display_name || "")).filter(Boolean).sort((x: string, y: string) => x.localeCompare(y, "de")) } : {}) }; }) });
       }
       case "fl_informieren": {
         nurVorstand(ich);
