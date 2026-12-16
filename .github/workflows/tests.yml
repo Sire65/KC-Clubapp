@@ -21,7 +21,7 @@ jobs:
       - run: node tests/ausweis-pseudonym.test.mjs
       - run: node tests/ausweis-auffrischen.test.mjs
       - run: node tests/aufbau-check.test.mjs
-      - run: node tests/restaurant-essen.test.mjs  # 4.62.0 KC-CLUB-RESTAURANT-ESSEN
+      - run: node tests/restaurant-essen.test.mjs  # 4.68.0 KC-CLUB-RESTAURANT-ESSEN
       - run: node tests/kontoauszug.test.mjs  # 4.12.0 KICC-F-115 KC-CLUB-KONTOAUSZUG
       - run: node tests/kassen-live.test.mjs  # 4.8.0 KC-CLUB-KASSEN-LIVE
       - run: node tests/wm-finanzen.test.mjs  # 4.39.0 KC-CLUB-WM-FINANZEN
@@ -142,6 +142,10 @@ jobs:
       - run: node tests/buero-feste-ohne-selbst.test.mjs
       - run: node tests/gk-fehlt-noch.test.mjs
       - run: node tests/gk-erinnern.test.mjs
+      - run: node tests/gk-aushilfe.test.mjs
+      - run: node tests/gk-auto-danke.test.mjs
+      - run: node tests/geburtstagsblume.test.mjs
+      - run: node tests/eselsohr-geburtstagsblume.test.mjs
       - run: node tests/pinnwand-nie-auto.test.mjs
       - run: node tests/offline-push.test.mjs
       - run: node tests/gegenvorschlag.test.mjs
@@ -328,6 +332,7 @@ jobs:
       - run: node tests/hilfe-3330.test.mjs
       - run: node tests/hilfe-3340.test.mjs
       - run: node tests/hilfe-3680.test.mjs
+      - run: node tests/hilfe-4660.test.mjs
       - run: node tests/advent-einladung.test.mjs
       - run: node tests/geb-vorschlag.test.mjs
       - run: node tests/advent-ohne-farbe.test.mjs

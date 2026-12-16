@@ -7,10 +7,15 @@ const app = lies("app.js"), server = lies("supabase/functions/kc-club/index.ts")
 const stueck = (anf, ende) => app.slice(app.indexOf(anf), app.indexOf(ende, app.indexOf(anf)));
 
 // App: welche Karte zeigt der Vogel? 4.25.0 KC-CLUB-GBV-NUR-KIND: nur noch die an mich (Geburtstagskind) verschickte
-const gbvKarte = new Function("INIT", stueck("function gbvKarte(", "function gbvKarteOeffnen(") + "; return gbvKarte;")(null);
+let geschenkDa = false; // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME: ohne Karte bringt der Vogel das Geschenk
+const gbvKarte = new Function("INIT", "gebGeschenkDa", stueck("function gbvKarte(", "function gbvKarteOeffnen(") + "; return gbvKarte;")(null, () => geschenkDa);
 const ich = gbvKarte({ gkOffen: [{ id: "k1", fuer: "P-KLAUS", fuerName: "Klaus" }], gkMeineKarte: "k9" });
 assert.deepEqual([ich.id, ich.meine], ["k9", true], "Geburtstagskind: die an mich verschickte Karte"); assert.match(ich.text, /Deine Geburtstagskarte/);
 assert.equal(gbvKarte({ gkOffen: [{ id: "k1", fuer: "P-KLAUS", fuerName: "Klaus" }] }), null, "offene Karten nie beim Vogel (bleiben fürs Geburtstagskind geheim)");
+geschenkDa = true; assert.equal(gbvKarte({ gkOffen: [{ id: "k1", fuer: "P-KLAUS", fuerName: "Klaus" }] }).garten, true, "4.64.0: ohne Karte das Geburtstagsgeschenk (nie die offene Karte)");
+assert.equal(gbvKarte({ gkMeineKarte: "k9" }).id, "k9", "Karte hat Vorrang");
+assert.match(gbvKarte({ gkMeineKarte: "k9" }).text, /Geburtstagskarte vom Club ist da – und 🎁 ein Samentütchen für eine ganz seltene Blume!/, "4.65.0: Vogel nennt das Samentütchen");
+geschenkDa = false; assert.equal(gbvKarte({ gkMeineKarte: "k9" }).text, "💌 Deine Geburtstagskarte vom Club ist da!", "Samentütchen schon gesät → nur die Karte");
 
 // Wer sieht den Vogel? Nur das Geburtstagskind, 0–5 Tage nach dem Geburtstag
 const pruef = stueck("function gbvPruefen(", "// 4.24.0 KC-CLUB-GBV-KARTE");

@@ -1,4 +1,4 @@
-// KC-CLUB-RESTAURANT-ESSEN (4.62.0, Wunsch Hansi 16.12.2026: ab drei Tage vor dem Restaurant-Besuch sieht jedes Mitglied einmal sein gewähltes Essen
+// KC-CLUB-RESTAURANT-ESSEN (4.68.0, Wunsch Hansi 16.12.2026: ab drei Tage vor dem Restaurant-Besuch sieht jedes Mitglied einmal sein gewähltes Essen
 // und kann es auf der Startseite wieder aufrufen).
 // Aufruf: node tests/restaurant-essen.test.mjs (offline, ohne Browser)
 import fs from "node:fs";
@@ -144,6 +144,6 @@ for (const fall of [{ vorname: "Anne", ansicht: "nachrichten" }, { vorname: "Ann
 // 6. Eingehängt: beim Start, bei Rückkehr zur Startseite, Stil, „Was kann die App?“
 assert.ok(/setTimeout\(restaurantEssenPruefen, 7800\)/.test(app) && app.includes("if (RESS.offen) { RESS.versuche = 0; setTimeout(restaurantEssenPruefen, 1700); }"));
 assert.ok(/\.ress-logo \{[^}]*background: #fff/.test(ix) && /\.ress-wahl \{[^}]*background: #fbf6ec; color: #2b2622/.test(ix), "Logo und Karte bleiben auch im dunklen Thema hell");
-assert.ok(/\{ id: "restaurant_essen", thema: "termine", sym: "🍽️"[^\n]*seit: "4\.62\.0" \}/.test(app));
+assert.ok(/\{ id: "restaurant_essen", thema: "termine", sym: "🍽️"[^\n]*seit: "4\.68\.0" \}/.test(app));
 assert.ok(!/api\(|fetch\(/.test(code), "kein Server, kein Netz");
 console.log("restaurant-essen: ok");

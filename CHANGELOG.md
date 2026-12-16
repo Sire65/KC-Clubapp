@@ -1,4 +1,4 @@
-## 4.62.0 – 2026-12-16 – 🍽️ Restaurant-Besuch 16.01.2027: jedes Mitglied sieht am Tag sein gewähltes Essen (KC-CLUB-RESTAURANT-ESSEN) · nur App · keine DB-Migration
+## 4.68.0 – 2026-12-16 – 🍽️ Restaurant-Besuch 16.01.2027: Termin in der Laufschrift, eigene Speisekarte ab drei Tage vorher (KC-CLUB-RESTAURANT-ESSEN, KC-CLUB-RESTAURANT-LAUFBAND) · nur App · keine DB-Migration
 
 Wunsch Hansi 16.12.2026 (Foto der handgeschriebenen Liste „Essen am 16.01.2027“): „Die gewählten Essen den Mitgliedern zuordnen … in die App einbauen und den
 Mitgliedern an dem Tag des Restaurant-Besuchs nochmals anzeigen.“
@@ -19,7 +19,96 @@ Mitgliedern an dem Tag des Restaurant-Besuchs nochmals anzeigen.“
 - Logo: `bilder/panhoffs-tenne-logo.webp` (aus der Speisekarte des Restaurants, 640 px).
 - Nachtrag 16.12. (zweites Foto von Hansi, verdeckte Namen): Schweinefiletgeschnetzeltes mit Rösti = Steven, Rumpsteak mit Kroketten = Leon.
 
-**Tests:** `tests/restaurant-essen.test.mjs`. Rückweg: App 4.61.0.
+**Tests:** `tests/restaurant-essen.test.mjs`. Rückweg: App 4.67.0.
+
+## 4.67.0 – 2026-12-16 – 🎂 Geburtstagsblume ein Jahr lang im Eselsohr (KC-CLUB-ESELSOHR-GEBURTSTAGSBLUME) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Baue noch ein, dass man seine Geburtstagsblume im Eselsohr immer ansehen kann, ein Jahr lang, etwas größer und schöner als im Garten.
+Mit Schild und Schleife.“
+- Auf der Rückseite des Kopfes (Eselsohr) erscheint vorn der Reiter **🎂 Geburtstagsblume**, solange die eigene Geburtstagsblume (KC-CLUB-GEBURTSTAGSBLUME, Feld `geb`)
+  höchstens 365 Tage alt ist; danach verschwindet er von selbst. Daten aus dem Garten-Zwischenspeicher – keine Abfrage.
+- Groß gezeichnet (wie im Garten, in der aktuellen Wachstumsstufe), oben eine große goldene Schleife, funkelnde ✨ (nicht bei „ohne Animationen“), darunter ein
+  Holzschild mit Pfosten: „🎂 Geburtstagsblume · <Blume> · für <Vorname> · Geburtstag <Datum>“, Beschreibung und Stand; unten „hier noch N Tage zu sehen“ und
+  „🌱 Im Garten ansehen“. Der Reiter erscheint sofort nach dem Säen (Reiterleiste wird beim Wechsel neu gebaut). Hinweis nach dem Säen und Hilfe ergänzt.
+
+**Tests:** `tests/eselsohr-geburtstagsblume.test.mjs`. Rückweg: App 4.66.0.
+
+## 4.66.0 – 2026-12-16 – 📖 Hilfe, Twinkey, Lupe und Erklär-Videos passend zu 3.69.0–4.65.0 (KC-CLUB-HILFE-4660) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Es gibt sehr viele Änderungen in der Club App … Prüfe alle Änderungen und passe alle Beschreibungen an, sämtliche Handbücher, Videos,
+Kurzanleitungen, Lupe, Twinkey usw. Alles muss auf den neuesten Stand gebracht werden. Aber nirgends etwas von Admin erwähnen und schreiben.“
+Geprüft: alle Versionen 3.69.0–4.65.0 (CHANGELOG, Code); jede genannte Beschriftung gegen das Programm abgeglichen (Test).
+- **Falsch, korrigiert:** Geburtstags-Vogel („kommt, wenn jemand aus dem Club Geburtstag hat“ → nur beim Geburtstagskind; Video „Effekte & Wetter“ und Hinweis in den
+  Einstellungen) · Mein Garten „eine von 20 Pflanzen“ → 21 · Weihnachtskarte versprach einen Schalter, den Mitglieder nicht haben · Erstattung: Antrag geht an Kassenwart
+  **und** Clubsprecher, eine Position braucht kein „Position hinzufügen“ · Dienst-Erinnerung (jetzt Vorabend ab 17 Uhr **und** Morgengruß, als Push) · Pläne
+  Weihnachtsmarkt (1 Blatt / 2 Blätter breit, nur einen Tag drucken) · Schilder-Video nutzte eine Vorlage, die es nicht mehr gibt (`bar` → `wm_bar`) · Kassen live
+  (Tag-/Kassenwahl, Filter, Umsatz mit Pfand/Helfer/Personal, Auslastung).
+- **Ergänzt:** Register mit Symbolen (Zahl nur am gewählten Register), „Zurück“ (große Fenster, zweimal zum Beenden), Morgengruß mit Kochjacke (Sa/So rot, sonst weiß)
+  und Fenster am Diensttag, Ist-Zeiten (zwei Fragen, Notiz, km erfassen), Mein Dienst (Tauschbörse), Dienst an-/abmelden (Uhrzeit eintippen, nachtragen, ändern),
+  Mitgliedsausweis ohne Netz, Zeit ohne Einsatz („Wofür?“), Sammel-Mail mit Anhängen, Parkausweis/Anlieferschein, Adventskalender (Fenster beim Öffnen),
+  gemeinsame Karte, Schilder (Format & Symbol), Druckordner (Eigene Datei), Geburtstags-Vogel (Karte, Samentütchen), Club-Garten (Beet Geburtstagsblumen).
+- **Neue Hilfen:** Dienst tauschen: die Tauschbörse (Freigabe) · Schon Feierabend? Wenn das Gehen noch fehlt (Freigabe) · Deine Karte vom Club: ansehen und Danke sagen ·
+  Club-Küche: Magazin lesen und mitmachen (Freigabe) · Clubleitung: Mitgliederliste mit Kennzeichen, Anfahrt zum Markt in echten km.
+- **„Nirgends Admin“ (Wunsch Hansi):** In allen Hilfen, Twinkey-Antworten und Video-Texten für Mitglieder und Clubleitung kommt das Wort nicht mehr vor (u. a. Buchungsliste,
+  Aktentasche, Sitzungs-Aufgaben, Eingangskorb, Sicherheits-Check, Mein Ordner, Notfallkontakt, Installations-Videos, Rätsel). Verwaltungs-Werkzeuge (Meldungen ankreuzen,
+  Weiteres Gerät, Wer ist am Stand?, Finanzbericht, Kassen-Karten) werden nicht erklärt. **Bewusst geblieben:** die Rolle „👑 Gruppen-Admin“ einer Chat-Gruppe (heißt im
+  Programm so – eine Umbenennung wäre eine Programmänderung) und die älteren, nur für diese Rolle sichtbaren Einträge samt eigenem Video (Vertrag: nichts Freigegebenes
+  entfernen; Mitglieder sehen sie nie). „Kassen live“ und „Aufbau-Check“ bleiben als Hilfen bestehen, beschreiben den Weg aber über „Zeig mir wo“.
+- **Twinkey:** 18 neue Fragen, 5 Antworten berichtigt; passende Videos zu den neuen Hilfen. **Lupe:** 20 neue Treffer (auch per 🎤), Freigaben und Clubleitung nur mit
+  Recht; Stichwort „Anlieferschein“. **„?“ je Bereich:** Dienstplan und Erstattung zeigen die neuen Hilfen.
+- **Erklär-Videos (nur zeigen, nichts einstellen):** neue Fassungen von Mein Dienst (Erinnerung mit Kochjacke, Tauschbörse), Erstattung, Benachrichtigungen, Oberfläche,
+  Effekte & Wetter, Archiv, Privatsphäre, Rätsel, Installieren, Link & Code, Büro im Alltag.
+
+**Tests:** `tests/hilfe-4660.test.mjs` (CI). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.65.0.
+
+## 4.65.0 – 2026-12-16 – 🐦 Vogel nennt auch das Samentütchen (KC-CLUB-GBV-SAMENTUETE) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026 („Bringt der Vogel alles morgen, die Karte, das Samentütchen usw.“ – „Ja, Vogeltext erweitern“): Ist die Geburtstagskarte da und das
+Geburtstagsgeschenk (KC-CLUB-GEBURTSTAGSBLUME) noch nicht gesät, sagt der Vogel „💌 Deine Geburtstagskarte vom Club ist da – und 🎁 ein Samentütchen für eine
+ganz seltene Blume!“. Der Knopf öffnet wie bisher die Karte, dort stehen „🙏 Danke an alle sagen“ und „🎁 Dein Geburtstagsgeschenk“. Schon gesät → Text wie bisher.
+
+**Tests:** `tests/gbv-karte.test.mjs` erweitert. Rückweg: App 4.64.0.
+
+## 4.64.0 – 2026-12-16 – 🎂 Geburtstagsgeschenk: eine seltene Blume für „Mein Garten“ (KC-CLUB-GEBURTSTAGSBLUME) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Klaus soll wählen, welches Geburtstagsgeschenk er möchte … ein Samentütchen für eine ganz seltene Blume, die er in seinem Garten säen kann“ –
+„Passt so, bau es ein für alle Geburtstage, und noch mehr seltene Blumen dazu. Und Frist 5 Tage zum Aussäen. Die Blume muss immer als Geburtstagsblume erkennbar sein.“
+- **12 seltene Blumen** (nur als Geschenk, nie im normalen Samentütchen): Edelweiß, Blauer Himalaya-Mohn, Frauenschuh, Schachbrettblume, Enzian, Königin der Nacht,
+  Schwarze Tulpe, Lotusblume, Paradiesvogelblume, Schokoladen-Kosmee, Passionsblume, Jadewein – je mit eigener Zeichnung und kurzer Beschreibung, 6 Wochen bis zur Blüte.
+- **Für alle Geburtstage, Frist 5 Tage:** Am Geburtstag und bis zu 5 Tage danach (gleiche Rechnung wie beim Geburtstags-Vogel, `gbvTageNach`) eine Blume je Geburtstag;
+  Geburtsdatum direkt aus `kc_core_people` (auch nicht freigegebene Geburtstage – nur das Geburtstagskind sieht sein Geschenk). Kostet kein Samentütchen.
+  Neue Aktion `garten_geschenk_saeen` (auch Aushilfen, Garten-Paket); `garten_*` liefert `geschenk` {tag, rest, genommen} mit. Protokoll `garten_geburtstag_gesaet` (Art, Tag).
+- **Angebot:** Knopf „🎁 Dein Geburtstagsgeschenk“ auf der eigenen Geburtstagskarte; ohne Karte bringt der Vogel das Geschenk („🎂 Aussuchen“); goldener Knopf oben in
+  „🌱 Mein Garten“; einmal am Tag ein Start-Hinweis mit Restfrist („nur noch heute“).
+- **Immer erkennbar:** goldenes Band mit Schleife und 🎂 am Topf (jede Stufe), goldener Rahmen, Zeile „🎂 Geburtstagsblume <Jahr>“ (Pflanze trägt `geb` = Geburtstag);
+  im Club-Garten eigenes Beet „🎂 Geburtstagsblumen“. Hilfe-Eintrag „Geburtstagsgeschenk: eine seltene Blume für deinen Garten“.
+
+**Tests:** `tests/geburtstagsblume.test.mjs`; `garten`, `gbv-karte`, `hoernchen` angepasst. Rückweg: App/Server 4.63.0 (gesäte Geburtstagsblumen bleiben als Daten liegen).
+
+## 4.63.0 – 2026-12-16 – 💌 Geburtstagskarte um 0 Uhr automatisch + 🙏 „Danke an alle“ (KC-CLUB-GK-AUTO, KC-CLUB-GK-DANKE) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Bau das automatische Versenden um 0 Uhr ein und in die Karte sofort einen Button Danke – wenn der geklickt wird, soll sofort ein Dank an
+die Mitglieder verschickt werden. Mit einem Spruch … Manchmal Vorschlag.“
+- **Automatisch um 0 Uhr (KC-CLUB-GK-AUTO):** Eine gemeinsame **Geburtstagskarte**, die am Geburtstag noch offen ist, geht im Stundenlauf um 00:04 Uhr raus
+  (spätere Läufe desselben Tages holen nach). Erst „gesendet“ markieren (nur wenn noch offen – nie doppelt neben dem Knopf), dann eine Nachricht im Namen des
+  Starters ins Zweiergespräch: „🎂 Alles Gute zum Geburtstag, Klaus! 💌 Deine Geburtstagskarte vom Köcheclub ist da – N haben unterschrieben.“ mit dem Knopf
+  „💌 Deine Geburtstagskarte öffnen“ (Sprung `#zu=gebkarte`). Das Bild zeichnet die App des Geburtstagskinds (wie beim Vogel). Klappt die Nachricht nicht → Karte wieder offen.
+  Der Knopf „💌 Jetzt an … schicken“ bleibt unverändert (mit Bild im Chat).
+- **Danke (KC-CLUB-GK-DANKE):** In „💌 Deine Karte vom Köcheclub“ (Vogel, Knopf) statt „Danke! 😊“ (schloss nur) jetzt **„🙏 Danke an alle sagen“**: Vorschlag aus 10 Sprüchen
+  (zufällig, „🔀 Anderer Vorschlag“, änderbar, höchstens 300 Zeichen) → geht als Nachricht ins Zweiergespräch mit jedem, der unterschrieben hat. Einmal je Karte,
+  danach „✅ Dein Dank ist verschickt“. Protokoll `gk_danke` nur Karte und Zahlen. Auch Aushilfen dürfen sich bedanken.
+
+**Tests:** `tests/gk-auto-danke.test.mjs`, `tests/gk-erinnern.test.mjs` angepasst. Rückweg: App/Server 4.62.0.
+
+## 4.62.0 – 2026-12-16 – 🧑‍🍳 Gemeinsame Karte: Aushilfen können unterschreiben (KC-CLUB-GK-AUSHILFE) · App + Server · keine DB-Migration
+
+Fund Hansi 16.12.2026 (WhatsApp von Leon): „Ich hatte schon mehrmals drauf geklickt zum Gratulieren, aber jedes Mal steht dort, dass ich nur eine Aushilfe bin.“
+Ursache: Aushilfen werden beim App-Start nach der gemeinsamen Karte gefragt (`gkOffenFuer` und der `gk_*`-Abschnitt lassen Aushilfen zu), aber
+`gk_gemeinsam_liste` und `gk_unterschreiben` fehlten im Aushilfen-Paket von `ZUGANG_AKTIONEN` (App und Server) → „🔒 Das ist für Aushilfen nicht freigeschaltet.“
+- Beide Aktionen stehen jetzt im Aushilfen-Paket (App und Server gleich). Starten, verschicken, verlängern, erinnern bleibt bei Mitgliedern/Leitung.
+- Einmalig per Hand (Auftrag Hansi 16.12.2026): Leon und Ruth (beide Aushilfe) auf die offene Geburtstagskarte eingetragen; Protokoll `gk_unterschrift_nachgetragen` (nur Karte und Zahl).
+
+**Tests:** `tests/gk-aushilfe.test.mjs`. Rückweg: App/Server 4.61.0.
 
 ## 4.61.0 – 2026-12-16 – 🔔 Gemeinsame Karte: erinnern und Frist verlängern (KC-CLUB-GK-ERINNERN) · App + Server · keine DB-Migration
 

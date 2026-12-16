@@ -36,7 +36,7 @@ const UEBERARBEITET_3680 = new Set(["dp_plaene"]); // 3.68.0 KC-CLUB-HILFE-3680:
 for (const id of [...alle, ...Object.keys(freigabe), ...leitung]) {
   const z = zeile(id);
   assert.ok(z, `Hilfe ${id} vorhanden`);
-  assert.ok(/seit: "3\.33\.0"/.test(z) || (UEBERARBEITET_3680.has(id) && /seit: "3\.68\.0"/.test(z)), `Hilfe ${id} mit seit 3.33.0 (🆕 / Tipp des Tages)`);
+  assert.ok(/seit: "3\.33\.0"/.test(z) || /seit: "4\.66\.0"/.test(z) /* 4.66.0 KC-CLUB-HILFE-4660: überarbeitet */ || (UEBERARBEITET_3680.has(id) && /seit: "3\.68\.0"/.test(z)), `Hilfe ${id} mit seit 3.33.0 (🆕 / Tipp des Tages)`);
   assert.ok(themen.has((z.match(/thema: "([a-z]+)"/) || [])[1]), `Hilfe ${id} hat ein gültiges Thema`);
 }
 for (const id of alle) assert.ok(!/nur: /.test(zeile(id)), `Hilfe ${id} für alle Mitglieder`);
@@ -50,7 +50,7 @@ assert.ok(/🕐 Ja, aber zu anderer Zeit/.test(zeile("anfrage_status")) && /hatt
 assert.ok(/5 Sekunden je Name/.test(zeile("online_namen")), "online_namen: langsame Laufschrift mit Zoom");
 assert.ok(/Buchstabe für Buchstabe/.test(zeile("schreibt_hinweis")), "schreibt_hinweis: Stift schreibt Buchstaben");
 assert.ok(/Ich lese lieber WhatsApp/.test(zeile("whatsapp")), "whatsapp: verweist auf „Ich lese lieber WhatsApp“");
-assert.ok(/Stand des Dienstplans/.test(zeile("mein_dienst")) && /Pläne Weihnachtsmarkt/.test(zeile("mein_dienst")) && /seit: "3\.(33|68)\.0"/.test(zeile("mein_dienst")), "mein_dienst: Stand und Pläne");
+assert.ok(/Stand des Dienstplans/.test(zeile("mein_dienst")) && /Pläne Weihnachtsmarkt/.test(zeile("mein_dienst")) && /seit: "(3\.(33|68)|4\.66)\.0"/.test(zeile("mein_dienst")), "mein_dienst: Stand und Pläne");
 assert.ok(/Aushilfen/.test(zeile("adventskalender")) && !zeile("advent_gadget"), "adventskalender: auch Aushilfen, Verlosung nicht verraten"); /* 3.68.0 Wunsch Hansi 29.11.: Hilfe verrät keine Inhalte des Adventskalenders (tests/hilfe-3680.test.mjs) */
 assert.ok(/rot<\/b> und schwillt/.test(zeile("autoantwort")) && !/blau/.test(zeile("autoantwort")), "autoantwort: Knopf rot (3.11.0), nicht mehr blau");
 for (const id of ["schlafmodus", "mitfahrt_gast", "notaus"]) assert.ok(/seit: "3\.33\.0"/.test(zeile(id)), `Neuheit ${id} als 🆕 markiert`);

@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.61.0";
+const SERVER_VERSION = "4.64.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -4059,6 +4059,46 @@ async function gebGrussLauf() {
   }
   return z;
 }
+// ---------- 4.63.0 KC-CLUB-GK-AUTO (Wunsch Hansi 16.12.2026 „Bau das automatische Versenden um 0 Uhr ein“) ----------
+// Eine gemeinsame Geburtstagskarte, die am Geburtstag noch offen ist, geht im Stundenlauf um 0 Uhr (00:04) von selbst raus – spätere Läufe desselben
+// Tages holen einen ausgefallenen Lauf nach. Erst „gesendet“ markieren (nur wenn noch offen → nie doppelt, auch nicht neben dem Knopf), dann eine Nachricht
+// im Namen des Starters ins Zweiergespräch mit dem Geburtstagskind: Glückwunsch + Link, der die Karte öffnet. Das Bild zeichnet die App des Geburtstagskinds
+// selbst (gkMeineOeffnen, wie beim Vogel). Klappt die Nachricht nicht, wird die Karte wieder „offen“ (Knopf geht weiter, der nächste Lauf versucht es erneut).
+// Protokoll nur Karte und „auto“ – kein Text, keine Namen.
+async function gkAutoLauf() {
+  const stunde = berlinStunde(new Date());
+  if (!GG_STUNDEN.includes(stunde)) return { aus: true };
+  if ((await notausLesen()).aktiv) return { notaus: true };
+  const { data: karten } = await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,gestartet_von").eq("status", "offen").eq("anlass", "geburtstag").limit(20);
+  if (!karten?.length) return { karten: 0 };
+  const heute = berlinTag(new Date()), leute = new Map((await aktiveMitglieder()).map((m: any) => [m.person_id, m])), z = { gesendet: 0, fehler: 0 };
+  for (const k of karten as any[]) {
+    const kind: any = leute.get(k.fuer_person_id);
+    if (!kind?.birth_date || !gebTrifft(String(kind.birth_date), heute)) continue;
+    const ich = await geplantIch(k.gestartet_von); if (!ich) { console.error("gk auto: Starter nicht aktiv", k.id); z.fehler++; continue; }
+    const { data: zu } = await db.from("kc_club_gk_gemeinsam").update({ status: "gesendet", erledigt_am: jetzt() }).eq("id", k.id).eq("status", "offen").select("id");
+    if (!zu?.length) continue; // inzwischen per Knopf verschickt
+    const { count } = await db.from("kc_club_gk_unterschrift").select("person_id", { count: "exact", head: true }).eq("karte_id", k.id);
+    const text = gkAutoText(vorname(kind) || "du", count ?? 0);
+    try {
+      const r = await aktionAusfuehren("nachricht_senden", { empfaenger: { personen: [k.fuer_person_id] }, text, wege: [], ohne_autoantwort: true }, ich, new Request(APP_URL, { method: "POST" }), Date.now(), 0);
+      if (!r.ok) { const j: any = await r.json().catch(() => ({})); throw new Error(txt(j?.error, 200) || `Status ${r.status}`); }
+      await protokoll(k.gestartet_von, "gk_gemeinsam_gesendet", { karte: k.id, auto: true });
+      z.gesendet++;
+    } catch (e) {
+      await db.from("kc_club_gk_gemeinsam").update({ status: "offen", erledigt_am: null }).eq("id", k.id).eq("status", "gesendet");
+      console.error("gk auto senden", String(e)); z.fehler++;
+    }
+  }
+  return z;
+}
+const gkAutoText = (vn: string, n: number) =>
+  `🎂 Alles Gute zum Geburtstag, ${vn}!\n\n💌 Deine Geburtstagskarte vom Köcheclub ist da – ${n === 1 ? "1 Unterschrift" : `${n} haben unterschrieben`}. Hier tippen, um sie zu öffnen:\n${GK_SPRUNG}`;
+const GK_SPRUNG = `${APP_URL}#zu=gebkarte`; // App macht daraus den Knopf „💌 Deine Geburtstagskarte öffnen“ (SPRUENGE.gebkarte)
+// ---------- 4.63.0 KC-CLUB-GK-DANKE (Wunsch Hansi 16.12.2026 „in die Karte einen Button Danke – wenn der geklickt wird, soll sofort ein Dank an die Mitglieder
+// verschickt werden, mit einem Spruch … manchmal Vorschlag“): das Geburtstagskind schickt seinen Dank als normale Nachricht ins Zweiergespräch mit jedem,
+// der unterschrieben hat (Benachrichtigung nach den Einstellungen des Empfängers). Einmal je Karte. Protokoll nur Karte und Zahlen – kein Text.
+const GK_DANKE_MAX = 300;
 // ---------- 2.617.0 KC-CLUB-SPRUCH-ARCHIV (Wunsch Hansi „ein Spruch-Archiv nur für mich – ein Ordner in meinem Archiv mit Registern für die
 // Anlässe: Geburtstag, Jubiläum, Geburt eines Kindes, Namenstag, Eheschließung, Tod usw., schon mit passenden Sprüchen und Emojis gefüllt“) ----------
 // Nur Admin. Vorlagen stehen hier; eigene Sprüche und ausgeblendete Vorlagen beim Admin in kc_club_person_einstellung „spruch_archiv“
@@ -5095,8 +5135,9 @@ const ZUGANG_AKTIONEN: Record<"basis" | "aushilfe", readonly string[]> = {
     "vorfuehren_senden", "vorfuehren_ende", "vorfuehren_bild", "schnappschuss_antwort", "schnappschuss_bild", "schnappschuss_ende", "fernbedienung_melden", "push_anmelden",
     "push_pruefen", "geraete_liste", "geraet_entfernen", "andere_geraete_abmelden", "push_abmelden", "push_test", "rw_test", "neues_geraet_antwort"],
   aushilfe: ["mein_dienst", "dp_plaene", "dienstwunsch_laden", "dienstwunsch_speichern", "dienst_gruss", "dienste", "dienst_freigabe", "meine_eingaben",
-    "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", // 3.56.0 KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
+    "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", "garten_geschenk_saeen", // 3.56.0 · 4.64.0 Geburtstagsblume: KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
     "hoernchen_fuettern", // KC-CLUB-HOERNCHEN (11.12.2026): Aushilfen füttern mit (verschenken nur die Clubleitung)
+    "gk_gemeinsam_liste", "gk_unterschreiben", "gk_danke", // 4.63.0 KC-CLUB-GK-DANKE: auch Aushilfen können sich bedanken; 4.62.0 KC-CLUB-GK-AUSHILFE (Fund Hansi 16.12.2026: Leon wurde gefragt, bekam beim Antippen aber „nur Aushilfe“) – ansehen und unterschreiben
     "eingaben_bestaetigen", "wunschbogen_mailen", "eingaben_ablegen", "fotos_neueste", "fotos_liste", "foto_oeffnen",
     "schulung_meine", "schulung_antwort", "gericht_zutat_setzen", "gericht_antwort", "tipp_stand", "tipp_mitmachen", "tipp_abgeben", "advent_gadget_stand", "advent_gadget_mitmachen", // KC-CLUB-ADVENT-GADGETS
     "advent_preis_melden", "advent_preise_meine", // KC-CLUB-ADVENT-AUSHILFEN (Hansi 22.11.2026)
@@ -6659,6 +6700,23 @@ const GARTEN_ARTEN: Record<string, number> = { // Art → Tage bis zur vollen Pr
   basilikum: 21, rosmarin: 21, schnittlauch: 21, petersilie: 28, dill: 35, kresse: 7, // KC-CLUB-GARTEN-ERNTE (15.11.2026)
   lavendel: 35, johannisbeere: 35, hortensie: 35, apfel: 56, zitrone: 56, olive: 56,
 };
+// 4.64.0 KC-CLUB-GEBURTSTAGSBLUME (Wunsch Hansi 16.12.2026: „Geburtstagsgeschenk … ein Samentütchen für eine ganz seltene Blume … für alle Geburtstage,
+// noch mehr seltene Blumen, Frist 5 Tage zum Aussäen, die Blume muss immer als Geburtstagsblume erkennbar sein“): seltene Arten nur als Geburtstagsgeschenk –
+// nie im normalen Samentütchen. Je Geburtstag genau eine, am Geburtstag und bis zu GBV_NACH_TAGE (5) Tage danach; kostet kein Samentütchen.
+// Die Pflanze trägt „geb“ = Geburtstag (JJJJ-MM-TT) und bleibt damit für immer als 🎂 Geburtstagsblume erkennbar. (gleich halten mit GT_ARTEN, gruppe "geburtstag")
+const GARTEN_GEB_ARTEN: Record<string, number> = {
+  edelweiss: 42, himalayamohn: 42, frauenschuh: 42, schachbrettblume: 42, enzian: 42, nachtkoenigin: 42,
+  schwarzetulpe: 42, lotus: 42, strelitzie: 42, schokokosmee: 42, passionsblume: 42, jadewein: 42,
+};
+// Mein Geburtstagsgeschenk gerade fällig? null = kein Geburtstag eingetragen oder außerhalb der 5 Tage. Geburtsdatum direkt (gilt für alle Geburtstage,
+// auch nicht freigegebene – nur ich sehe mein Geschenk). tag = der Geburtstag, um den es geht; genommen = schon eine Geburtstagsblume dafür gesät.
+async function gartenGeschenk(pid: string, g: any): Promise<{ tag: string; rest: number; genommen: boolean } | null> {
+  const { data } = await db.from("kc_core_people").select("birth_date").eq("person_id", pid).maybeSingle();
+  const bd = String(data?.birth_date || ""); if (!/^\d{4}-\d{2}-\d{2}/.test(bd)) return null;
+  const heute = berlinTag(new Date()), tage = gbvTageNach(bd.slice(5, 10), heute); if (tage === null) return null;
+  const [j, m, t] = heute.split("-").map(Number), tag = new Date(Date.UTC(j, m - 1, t) - tage * 864e5).toISOString().slice(0, 10);
+  return { tag, rest: GBV_NACH_TAGE - tage, genommen: (g?.pflanzen || []).some((x: any) => x.geb === tag) };
+}
 const GARTEN_TATEN: Record<string, string> = { rezept: "Erstes eigenes Rezept im Rezeptbuch", magazin: "Erster Beitrag für die Club-Küche" }; // je Tat einmal ein Samen
 const GARTEN_SCHWELLEN = [7, 25, 50, 100, 200, 365];
 const GARTEN_WASSER_TAGE = 3, GARTEN_DUENGER_TAGE = 21, GARTEN_NACHTRAG_MAX = 3, GARTEN_PFLANZEN_MAX = 24;
@@ -12066,6 +12124,7 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       if (stuendlich) await todoFristenErinnern().catch((e) => console.error("todo erinnern", String(e))); // KC-CLUB-TODO-ERINNERUNG (2.132.0)
       if (stuendlich) await geburtstagZettelAbnehmen().catch((e) => console.error("geburtstag zettel ab", String(e))); // KC-CLUB-GEBURTSTAG-PINNWAND (2.134.0)
       if (stuendlich) await gebGrussLauf().catch((e) => console.error("geburtstag gruss lauf", String(e))); // 2.617.0 KC-CLUB-GEBURTSTAG-GRUSS: 0 Uhr (00:04) senden, ab 9 Uhr erinnern
+      if (stuendlich) await gkAutoLauf().catch((e) => console.error("gk auto lauf", String(e))); // 4.63.0 KC-CLUB-GK-AUTO: Geburtstagskarte am Geburtstag um 0 Uhr verschicken
       await sonderstundenWartung().catch((e) => console.error("sonderstunden wartung", String(e))); // KICC-F-100 (2.419.0)
       await fsErinnern().catch((e) => console.error("fahrt erinnerung", String(e))); // KICC-F-114
       if (stuendlich) await zeitumstellungMelden().catch((e) => console.error("zeitumstellung", String(e))); // 2.442.0 KC-CLUB-ZEITUMSTELLUNG
@@ -15027,7 +15086,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       // Mitglieder informieren (bei Leid nur nach Absprache mit der Familie) – optional mit „Wer kommt mit?“ (Abordnung)
       // 2.967.0 KC-CLUB-GK-GEMEINSAM (Wunsch Hansi 16.11.2026 „Baue noch die gemeinsame Karte“): Clubleitung startet, alle unterschreiben mit einem Tipp,
       // die beschenkte Person sieht nichts (weder Liste noch Push). Nur Vornamen auf der Karte. Senden in den Chat macht der Starter in der App (Bild + ➤).
-      case "gk_gemeinsam_start": case "gk_gemeinsam_liste": case "gk_unterschreiben": case "gk_gemeinsam_ende": case "gk_erinnern": case "gk_gemeinsam_verlaengern": {
+      case "gk_gemeinsam_start": case "gk_gemeinsam_liste": case "gk_unterschreiben": case "gk_gemeinsam_ende": case "gk_erinnern": case "gk_gemeinsam_verlaengern": case "gk_danke": {
         if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Gemeinsame Karten gibt es nur für Mitglieder.", 403);
         const leitung = ich.admin || ich.vorstand;
         if (a === "gk_gemeinsam_start") {
@@ -15095,6 +15154,28 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           await protokoll(ich.person_id, "gk_erinnert", { karte: k.id, empfaenger: ziel.length, versand });
           return json({ ok: true, empfaenger: ziel.length });
         }
+        if (a === "gk_danke") { // 4.63.0 KC-CLUB-GK-DANKE
+          const { data: k } = await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,status").eq("id", String(p.id || "")).maybeSingle();
+          if (!k || k.fuer_person_id !== ich.person_id) throw new Fehler("Karte nicht gefunden.", 404);
+          if (k.status !== "gesendet") throw new Fehler("Die Karte ist noch nicht bei dir angekommen.", 409);
+          const text = txt(p.text, GK_DANKE_MAX); if (!text) throw new Fehler("Bitte einen Dank wählen oder schreiben.");
+          const { count: schon } = await db.from("kc_club_protokoll").select("id", { count: "exact", head: true }).eq("person_id", ich.person_id).eq("aktion", "gk_danke").eq("details->>karte", k.id);
+          if (schon) throw new Fehler("Dein Dank ist schon verschickt. 😊", 409);
+          const { data: us } = await db.from("kc_club_gk_unterschrift").select("person_id").eq("karte_id", k.id).limit(2000);
+          const ziel = [...new Set((us ?? []).map((x: any) => String(x.person_id)))].filter((id) => id !== ich.person_id);
+          if (!ziel.length) throw new Fehler("Auf der Karte hat niemand unterschrieben.");
+          const { data: pr } = await db.from("kc_club_protokoll").insert({ person_id: ich.person_id, aktion: "gk_danke", details: { karte: k.id, empfaenger: ziel.length } }).select("id").single(); // erst vermerken → nie doppelt
+          let ok = 0, fehler = 0;
+          for (const pid of ziel) {
+            try {
+              const r = await aktionAusfuehren("nachricht_senden", { empfaenger: { personen: [pid] }, text, wege: [], ohne_autoantwort: true }, ich, new Request(APP_URL, { method: "POST" }), Date.now(), 0);
+              if (r.ok) ok++; else fehler++;
+            } catch (e) { console.error("gk danke", String(e)); fehler++; }
+          }
+          if (!ok && pr?.id) { await db.from("kc_club_protokoll").delete().eq("id", pr.id); throw new Fehler("Der Dank konnte nicht verschickt werden – bitte später noch einmal.", 502); }
+          if (pr?.id) await db.from("kc_club_protokoll").update({ details: { karte: k.id, empfaenger: ziel.length, ok, fehler } }).eq("id", pr.id);
+          return json({ ok: true, gesendet: ok, fehler });
+        }
         if (a === "gk_unterschreiben") {
           const { data: k } = await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,status").eq("id", String(p.id || "")).maybeSingle();
           if (!k || k.fuer_person_id === ich.person_id) throw new Fehler("Karte nicht gefunden.", 404);
@@ -15120,6 +15201,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             .gt("erledigt_am", new Date(Date.now() - 30 * 86400000).toISOString()).order("erledigt_am", { ascending: false }).limit(5)
           : await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis").eq("status", "offen").neq("fuer_person_id", ich.person_id).order("gestartet_am").limit(20);
         const ids = (karten ?? []).map((k: any) => k.id);
+        const { data: dk } = meine && ids.length ? await db.from("kc_club_protokoll").select("details").eq("person_id", ich.person_id).eq("aktion", "gk_danke").in("details->>karte", ids) : { data: [] as any[] }; // 4.63.0 KC-CLUB-GK-DANKE
+        const gedankt = new Set((dk ?? []).map((x: any) => String(x.details?.karte || "")));
         const { data: us } = ids.length ? await db.from("kc_club_gk_unterschrift").select("karte_id,person_id,am").in("karte_id", ids).order("am").limit(2000) : { data: [] as any[] };
         const leute = await personen([...new Set([...(karten ?? []).flatMap((k: any) => [k.fuer_person_id, k.gestartet_von]), ...(us ?? []).map((u: any) => u.person_id)])]);
         // 4.60.0 KC-CLUB-GK-FEHLT-NOCH (Wunsch Hansi 16.12.2026 „Fehlt-noch-Liste nur für den Starter“): wer die Karte gestartet hat, sieht, welche aktiven
@@ -15131,6 +15214,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             starter: vorname(leute.get(k.gestartet_von)) || "", darfSenden: !meine && (k.gestartet_von === ich.person_id || ich.admin), ichDabei: u.some((x: any) => x.person_id === ich.person_id),
             namen: u.map((x: any) => vorname(leute.get(x.person_id)) || "").filter(Boolean),
             leute: u.map((x: any) => ({ pid: x.person_id, name: vorname(leute.get(x.person_id)) || "" })).filter((x: any) => x.name), // 2.977.0 KC-CLUB-GK-GESICHTER: Gesicht je Unterschrift
+            ...(meine ? { gedankt: gedankt.has(k.id) } : {}),
             ...(gkMeinStart(k) ? { fehlen: gkAlle.filter((m: any) => m.person_id !== k.fuer_person_id && !u.some((x: any) => x.person_id === m.person_id))
               .map((m: any) => String(m.display_name || "")).filter(Boolean).sort((x: string, y: string) => x.localeCompare(y, "de")) } : {}) }; }) });
       }
@@ -15428,9 +15512,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           themen: Object.keys(REZEPT_THEMEN).filter((t) => rzThemaSaison(t)), redaktion, sterneAb: REZEPT_STERNE_AB });
       }
       // KC-CLUB-SAMEN (#84): „Mein Garten“ – je Aufruf höchstens eine Lese- und eine Schreib-Abfrage (eine Zeile je Person)
-      case "garten_tag": case "garten_saeen": case "garten_pflege": case "garten_auto": case "garten_club": {
+      case "garten_tag": case "garten_saeen": case "garten_pflege": case "garten_auto": case "garten_club": case "garten_geschenk_saeen": {
         const hz = await hoernchenDarf(ich); // KC-CLUB-HOERNCHEN: garten_tag zählt die Tage auch fürs Streifenhörnchen (eine Zählung für beide)
-        if (!(await gartenDarf(ich)) && !(a === "garten_tag" && hz)) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
+        const gd = await gartenDarf(ich);
+        if (!gd && !(a === "garten_tag" && hz)) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
         let g = await gartenLesen(ich.person_id, true, hz);
         const heute = berlinTag(new Date()), jetztIso = jetzt(), jMs = Date.parse(jetztIso);
         if (a === "garten_tag") {
@@ -15445,6 +15530,18 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const neu = { id: crypto.randomUUID().slice(0, 8), art, gesaet: jetztIso, gegossen: jetztIso, geduengt: jetztIso, stand: jetztIso, wachs: 0 };
           g = await gartenSchreiben(ich.person_id, { pflanzen: [...pf, neu], geoeffnet: g.geoeffnet + 1 });
           await protokoll(ich.person_id, "garten_gesaet", { art });
+        } else if (a === "garten_geschenk_saeen") { // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME: Geschenk statt Samentütchen
+          const art = String(p.art || "");
+          if (!GARTEN_GEB_ARTEN[art]) throw new Fehler("Diese Geburtstagsblume gibt es nicht.");
+          const gs = await gartenGeschenk(ich.person_id, g);
+          if (!gs) throw new Fehler("Dein Geburtstagsgeschenk gibt es am Geburtstag und bis zu 5 Tage danach.", 409);
+          if (gs.genommen) throw new Fehler("Deine Geburtstagsblume ist schon gesät. 🎂", 409);
+          const pf = g.pflanzen || [];
+          if (pf.some((x: any) => x.art === art)) throw new Fehler("Diese seltene Blume wächst schon bei dir – such dir eine andere aus.", 409);
+          if (pf.length >= GARTEN_PFLANZEN_MAX) throw new Fehler("Dein Garten ist voll.", 409);
+          const neu = { id: crypto.randomUUID().slice(0, 8), art, gesaet: jetztIso, gegossen: jetztIso, geduengt: jetztIso, stand: jetztIso, wachs: 0, geb: gs.tag };
+          g = await gartenSchreiben(ich.person_id, { pflanzen: [...pf, neu] });
+          await protokoll(ich.person_id, "garten_geburtstag_gesaet", { art, geb: gs.tag });
         } else if (a === "garten_pflege") {
           const was = String(p.was || ""); if (!["giessen", "duengen"].includes(was)) throw new Fehler("Unbekannte Pflege.");
           const pf = (g.pflanzen || []).map((x: any) => x.id !== String(p.id || "") ? x : was === "giessen"
@@ -15458,7 +15555,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         } else { // garten_club: Pflanzen im Club-Garten zeigen ja/nein (auch „gefragt“ merken)
           g = await gartenSchreiben(ich.person_id, { club: p.an === true, club_gefragt: true });
         }
-        return json({ ok: true, garten: gartenAus(g), jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
+        const geschenk = gd ? await gartenGeschenk(ich.person_id, g).catch(() => null) : null; // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME
+        return json({ ok: true, garten: { ...gartenAus(g), geschenk }, jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
       }
       // KC-CLUB-HOERNCHEN: füttern (immer 3 Nüsse) · Clubleitung verschenkt 3 Nüsse an ein Mitglied – je eine Lese- und eine Schreib-Abfrage
       case "hoernchen_fuettern": case "hoernchen_schenken": {
@@ -15488,7 +15586,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (error) throw new Fehler("Der Club-Garten ist gerade nicht erreichbar.", 503);
         const leute = await personen((data ?? []).map((x: any) => x.person_id));
         return json({ ok: true, jetzt: jetzt(), beete: (data ?? []).filter((x: any) => (x.pflanzen || []).length).map((x: any) => ({ name: vorname(leute.get(x.person_id)) || "Mitglied", ich: x.person_id === ich.person_id, automatik: !!x.automatik,
-          pflanzen: (x.pflanzen || []).map((q: any) => ({ art: q.art, gesaet: q.gesaet, gegossen: q.gegossen, stand: q.stand, wachs: q.wachs })) })) });
+          pflanzen: (x.pflanzen || []).map((q: any) => ({ art: q.art, gesaet: q.gesaet, gegossen: q.gegossen, stand: q.stand, wachs: q.wachs, ...(q.geb ? { geb: q.geb } : {}) })) })) }); // 4.64.0: 🎂 Geburtstagsblume erkennbar
       }
       // 2.947.0 KC-CLUB-ADVENT-PREISE (Wunschliste #89, Hansi 15.11.2026): Preis-Türchen im Adventskalender – „🎁 Ja, den nehme ich“ → Hansis Liste.
       // 2.971.0 KC-CLUB-TIPPSPIEL: Stand (Spieltag, eigene Tipps, Tipps der anderen erst ab Anpfiff, Tabelle) · mitmachen · Tipp abgeben (bis Anpfiff)

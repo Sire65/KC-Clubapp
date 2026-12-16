@@ -5833,7 +5833,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.276.0 KC-CLUB-VIDEO-INSTALL (Wunsch Hansi): Installations-Videos – persönlicher Link, je Browser, weitere Geräte, Link und Code
 {
   for (const id of ["installieren", "inst_chrome", "inst_edge", "inst_samsung", "inst_safari", "inst_firefox", "inst_geraet", "inst_codes"])
-    assert.ok(new RegExp(`\\{ id: "${id}", stand: "1"`).test(html), `Video ${id} in der Registry`);
+    assert.ok(new RegExp(`\\{ id: "${id}", stand: "\\d+"`).test(html), `Video ${id} in der Registry`);
   assert.ok(/\{ id: "installieren", sym: "📲", t: "App installieren", videos: \["installieren", "inst_chrome", "inst_edge", "inst_samsung", "inst_safari", "inst_firefox", "inst_geraet", "inst_codes"\] \}/.test(html), "eigenes Thema in der Videoliste");
   for (const b of ["chrome", "edge", "samsung", "safari", "firefox"]) assert.ok(new RegExp(`\\{ id: "${b}", video: "inst_${b}"`).test(html), `Browser ${b} in RG_INST_BROWSER`);
   assert.ok(/Gib ihn deshalb nie weiter/.test(html), "Link ist persönlich – nicht weitergeben");
@@ -6580,7 +6580,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/function ausweisSvg\(nummer\) \{ const q = qrcode\(0, "M"\); q\.addData\(nummer\);/.test(html), "QR enthält nur die Nummer");
   assert.ok(/function versionMarkeTipp\(\) \{ if \(NEUE_VERSION\) updateKachel\(\); else ausweisZeigen\(\); \}/.test(html) && /onclick="versionMarkeTipp\(\)"/.test(html), "QR-Knopf, Update-Hinweis bleibt");
   assert.ok(/id="kopfVersion"[^>]*onclick="updateKachel\(\)"/.test(html), "Versionsnummer unter der Kochmütze bleibt anklickbar");
-  assert.ok(/\{ id: "ausweis", sym: "🪪", t: "Mein Ausweis-QR"/.test(html) && /zeig: \(\) => ausweisZeigen\(\), seit: "2\.443\.0"/.test(html), "Kachel unter Meins + Hilfe");
+  assert.ok(/\{ id: "ausweis", sym: "🪪", t: "Mein Ausweis-QR"/.test(html) && /zeig: \(\) => ausweisZeigen\(\), seit: "(2\.443|4\.66)\.0"/.test(html), "Kachel unter Meins + Hilfe");
   assert.ok(/Für dich ist noch keine Mitgliedsnummer hinterlegt/.test(html) && /Ohne Netz: zuletzt gemerkter Stand/.test(html), "ohne Nummer nie ein falscher QR, offline markiert");
 }
 // 2.444.0 KC-CLUB-WELTRAUM (Wunschliste #2): Thema Weltraum mit eigener Szene (Sterne, Planet, Rakete, Astronaut schreibt den Namen, UFO)
@@ -7072,7 +7072,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.508.0 KC-CLUB-HILFE-NACHTRAG-3 (Wunsch Hansi „Hilfetexte, Lupe, Twinkey und Videos an die neuen Sachen anpassen – nix von Adminfunktionen“)
 {
   const neu = ["kopf_effekte", "geburtstag_vogel", "tippgeraeusche", "dienst_uebersicht", "dienstwunsch_hinweis", "vorschlag_bearbeiten", "protokoll_drucken", "kurz_erklaert_zu", "info_neues", "kalender_heute", "anfrage_mehrere"];
-  for (const id of neu) { const m = html.match(new RegExp(`\\{ id: "${id}", thema: "[a-z]+", sym: "[^"]+", t: "[^"]+", x: "([^"]+)"[^\\n]*seit: "2\\.\\d+\\.0" \\}`));
+  for (const id of neu) { const m = html.match(new RegExp(`\\{ id: "${id}", thema: "[a-z]+", sym: "[^"]+", t: "[^"]+", x: "([^"]+)"[^\\n]*seit: "[24]\\.\\d+\\.0" \\}`));
     assert.ok(m, "Hilfe-Eintrag mit seit: " + id);
     assert.ok(!/(Clubleitung|Admin|Vorstand|erinnern|Ablegen|wer fehlt|Wochenbericht|Claude)/i.test(m[1]), "keine Admin-Funktionen im Hilfetext: " + id); }
   for (const id of ["dienst-uebersicht", "tippgeraeusche", "kopf-effekt", "geburtstag-vogel", "vorschlag-aendern", "protokoll-drucken"]) assert.ok(html.includes(`{ id: "${id}", sym: `), "Twinkey-Frage: " + id);
