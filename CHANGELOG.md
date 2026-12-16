@@ -1,3 +1,15 @@
+## 4.67.0 – 2026-12-16 – 🎂 Geburtstagsblume ein Jahr lang im Eselsohr (KC-CLUB-ESELSOHR-GEBURTSTAGSBLUME) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Baue noch ein, dass man seine Geburtstagsblume im Eselsohr immer ansehen kann, ein Jahr lang, etwas größer und schöner als im Garten.
+Mit Schild und Schleife.“
+- Auf der Rückseite des Kopfes (Eselsohr) erscheint vorn der Reiter **🎂 Geburtstagsblume**, solange die eigene Geburtstagsblume (KC-CLUB-GEBURTSTAGSBLUME, Feld `geb`)
+  höchstens 365 Tage alt ist; danach verschwindet er von selbst. Daten aus dem Garten-Zwischenspeicher – keine Abfrage.
+- Groß gezeichnet (wie im Garten, in der aktuellen Wachstumsstufe), oben eine große goldene Schleife, funkelnde ✨ (nicht bei „ohne Animationen“), darunter ein
+  Holzschild mit Pfosten: „🎂 Geburtstagsblume · <Blume> · für <Vorname> · Geburtstag <Datum>“, Beschreibung und Stand; unten „hier noch N Tage zu sehen“ und
+  „🌱 Im Garten ansehen“. Der Reiter erscheint sofort nach dem Säen (Reiterleiste wird beim Wechsel neu gebaut). Hinweis nach dem Säen und Hilfe ergänzt.
+
+**Tests:** `tests/eselsohr-geburtstagsblume.test.mjs`. Rückweg: App 4.66.0.
+
 ## 4.66.0 – 2026-12-16 – 📖 Hilfe, Twinkey, Lupe und Erklär-Videos passend zu 3.69.0–4.65.0 (KC-CLUB-HILFE-4660) · nur App · keine DB-Migration
 
 Wunsch Hansi 16.12.2026: „Es gibt sehr viele Änderungen in der Club App … Prüfe alle Änderungen und passe alle Beschreibungen an, sämtliche Handbücher, Videos,

@@ -326,7 +326,26 @@ async function gtGebSaeen(art) {
   let r; try { r = await api("garten_geschenk_saeen", { art }); } catch (e) { return meldeFehler(e); }
   fensterZu($("gtTuete")); gtMerken(r);
   await gtSaeFilm(a);
-  gtZeigen(); melde(`🎂 Gesät! Deine ${a.t} ist deine Geburtstagsblume – schau ihr in den nächsten Wochen beim Wachsen zu.`);
+  gtZeigen(); melde(`🎂 Gesät! Deine ${a.t} ist deine Geburtstagsblume – ein Jahr lang auch groß auf der Rückseite des Kopfes (Eselsohr → 🎂).`);
+}
+// 4.67.0 KC-CLUB-ESELSOHR-GEBURTSTAGSBLUME (Wunsch Hansi 16.12.2026 „dass man seine Geburtstagsblume im Eselsohr immer ansehen kann, ein Jahr lang,
+// etwas größer und schöner als im Garten. Mit Schild und Schleife“): Reiter 🎂 auf der Rückseite des Kopfes – große Blume, goldene Schleife oben,
+// Holzschild mit Name, Geburtstag und Stand. Nur Anzeige aus dem Zwischenspeicher des Gartens, keine Abfrage.
+const GT_GEB_SCHLEIFE = `<svg class="gt-gg-schleife" viewBox="0 0 160 70" aria-hidden="true"><path d="M80 34 L18 6 Q8 30 18 58 Z" fill="#f2c94c" stroke="#a87b00" stroke-width="2"/><path d="M80 34 L142 6 Q152 30 142 58 Z" fill="#f2c94c" stroke="#a87b00" stroke-width="2"/>
+  <path d="M30 14 Q40 34 30 52 M130 14 Q120 34 130 52" stroke="#d4a017" stroke-width="2" fill="none"/><path d="M72 40 L56 70 L66 66 L70 72 L78 42 Z M88 40 L104 70 L94 66 L90 72 L82 42 Z" fill="#d4a017" stroke="#a87b00" stroke-width="1.5"/>
+  <rect x="68" y="22" width="24" height="24" rx="7" fill="#d4a017" stroke="#a87b00" stroke-width="2"/></svg>`;
+function gtGebBuehne(f, p, name = "") {
+  gtStil();
+  const a = gtArt(p?.art); if (!a) { f.innerHTML = '<div class="gt-gg"><p>🌱 Hier erscheint deine Geburtstagsblume.</p></div>'; return; }
+  const l = gtLage(p, !!GT.g?.automatik), datum = (iso) => new Date(Date.parse(iso)).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  const bis = Math.max(0, 365 - Math.floor((Date.now() - Date.parse(p.geb)) / 864e5));
+  f.innerHTML = `<div class="gt-gg">${GT_GEB_SCHLEIFE}
+    <div class="gt-gg-blume">${gtSvg(p.art, l.stufe, l.haengt)}${document.documentElement.classList.contains("ohne-anim") ? "" : '<i class="gt-gg-funkel" style="left:18%;top:22%">✨</i><i class="gt-gg-funkel" style="right:16%;top:38%;animation-delay:.9s">✨</i><i class="gt-gg-funkel" style="left:30%;top:62%;animation-delay:1.7s">✨</i>'}</div>
+    <div class="gt-gg-schild"><b>🎂 Geburtstagsblume</b><span class="gt-gg-art">${esc(a.sym)} ${esc(a.t)}</span>
+      <span>${name ? `für ${esc(name)} · ` : ""}Geburtstag ${esc(datum(p.geb))}</span><small>${esc(a.info || "")}</small>
+      <small>${l.stufe === 4 ? `🌸 ${esc(a.dein)} ${esc(a.t)} ${esc(a.fertig)}` : `🌱 ${esc(l.text)} · ${Math.round(l.anteil * 100)} %`}</small></div>
+    <div class="gt-gg-pfosten"></div>
+    <p class="gt-gg-fuss">🎁 Geschenk vom Köcheclub · hier noch ${bis} Tag${bis === 1 ? "" : "e"} zu sehen <button type="button" class="knopf klein" onclick="gartenStart()">🌱 Im Garten ansehen</button></p></div>`;
 }
 // Kleiner Film beim Säen (ca. 5 s): Schale, Gießkanne gießt, Samen fallen, ein Spross kommt – bei „ohne Animationen“ sofort fertig
 function gtSaeFilm(a) {
@@ -422,6 +441,14 @@ function gtStil() {
 .gt-tuete-knopf{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px;border:2px dashed #c58a00;border-radius:12px;background:#fff8e1;color:#3a2a00;cursor:pointer;margin:4px 0 8px}
 .gt-tuete-knopf small{display:block;font-weight:400}
 .gt-geb{border:2px solid #d4a017!important;background:linear-gradient(#fffaf0,var(--karte))}:root.dunkel .gt-geb{background:linear-gradient(#3a2f12,var(--karte))}.gt-geb-zeile{color:#a87b00!important;font-weight:700}:root.dunkel .gt-geb-zeile{color:#f2c94c!important}
+.gt-gg{height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:10px 10px 12px;box-sizing:border-box;background:radial-gradient(circle at 50% 30%,#fffbe8 0,#fdf0c4 45%,#cfe8c0 100%);color:#3a2a00;text-align:center}
+.gt-gg-schleife{width:min(46vw,170px);height:auto;margin-bottom:-14px;z-index:1;filter:drop-shadow(0 2px 3px #0003)}
+.gt-gg-blume{position:relative;display:flex;justify-content:center}.gt-gg-blume .gt-bild{width:min(56vw,230px);filter:drop-shadow(0 6px 8px #0002)}
+.gt-gg-funkel{position:absolute;font-style:normal;font-size:1.3rem;opacity:0;animation:gtFunkel 2.6s ease-in-out infinite}@keyframes gtFunkel{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+.gt-gg-schild{display:flex;flex-direction:column;gap:2px;min-width:min(78vw,300px);max-width:94%;margin-top:4px;padding:10px 14px;border-radius:10px;border:3px solid #6b4423;background:repeating-linear-gradient(90deg,#c8955a 0 14px,#bf8a4f 14px 15px,#c99862 15px 30px);color:#2e1a05;box-shadow:0 4px 10px #0004;font-weight:600}
+.gt-gg-schild b{font-size:1.15rem}.gt-gg-art{font-size:1.25rem;font-weight:800;color:#4a1c00}.gt-gg-schild small{font-weight:500;font-size:.8rem}
+.gt-gg-pfosten{width:14px;height:22px;background:#6b4423;border-radius:0 0 4px 4px}
+.gt-gg-fuss{margin:6px 0 0;font-size:.82rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
 .gt-geb-knopf{border:2px solid #d4a017;background:linear-gradient(90deg,#fff3c4,#ffe0ec)}.gt-tuete{font-size:2rem;animation:gtWackel 1.4s ease-in-out infinite}
 @keyframes gtWackel{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 .gt-wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gt-wahl-k{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:10px;border:1px solid #0002;background:var(--karte);color:inherit;cursor:pointer;font:inherit}
