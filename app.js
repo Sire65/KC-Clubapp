@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.64.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.65.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19440,7 +19440,8 @@ function gbvPruefen() {
 // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME: ohne Karte bringt der Vogel das Geschenk (seltene Blume für „Mein Garten“) – mit Karte steht der Geschenk-Knopf auf der Karte
 const gebGeschenkDa = () => frei("garten") && !gartenSpeicher()?.g?.geschenk?.genommen;
 function gbvKarte(init = INIT) {
-  if (init?.gkMeineKarte) return { id: init.gkMeineKarte, meine: true, text: "💌 Deine Geburtstagskarte vom Club ist da!", knopf: "Karte öffnen" };
+  // 4.65.0 KC-CLUB-GBV-SAMENTUETE (Wunsch Hansi 16.12.2026 „Vogeltext erweitern“): der Vogel sagt auch, dass das Samentütchen dabei ist (Knopf dafür steht auf der Karte)
+  if (init?.gkMeineKarte) return { id: init.gkMeineKarte, meine: true, text: "💌 Deine Geburtstagskarte vom Club ist da" + (gebGeschenkDa() ? " – und 🎁 ein Samentütchen für eine ganz seltene Blume!" : "!"), knopf: "Karte öffnen" };
   return gebGeschenkDa() ? { garten: true, text: "🎁 Dein Geburtstagsgeschenk vom Club: eine ganz seltene Blume für deinen Garten!", knopf: "🎂 Aussuchen" } : null;
 }
 function gbvKarteOeffnen(karte) { if (!karte) return; if (karte.garten) return gartenGeschenk(); if (karte.meine) gkMeineOeffnen(karte.id); else gkGemeinsamOeffnen(karte.id); }
