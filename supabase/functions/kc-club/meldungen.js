@@ -75,8 +75,8 @@ export const MELDUNG_ZEILEN = [
     standard: { push: false, mail: false }, kennung: ["club-geburtstag", "club-geb-gruss", "club-fl"] },
   // 4.24.0 KC-CLUB-GK-MELDUNG (Wunsch Hansi 07.12.2026: „die Geburtstagskarte, die gerade z. B. für Klaus aktiv ist, müssen die Mitglieder noch sehen, die noch nicht
   // unterschrieben haben“): gemeinsame Karte als eigene Zeile, Vorschlag Push an. Neue Zeile → gilt ihr Vorschlag, auch wenn die Tabelle schon gespeichert ist.
-  { id: "karte_gemeinsam", art: "versand", sym: "💌", t: "Gemeinsame Karte zum Unterschreiben", u: "Einmal beim Start der Karte: „Für Klaus gibt es eine gemeinsame Karte“. Geht nicht an die beschenkte Person.",
-    emp: "Empfehlung: Push an", standard: { push: true, mail: false }, kennung: ["club-gk"] },
+  { id: "karte_gemeinsam", art: "versand", sym: "💌", t: "Gemeinsame Karte zum Unterschreiben", u: "Beim Start der Karte: „Für Klaus gibt es eine gemeinsame Karte“ – und wenn der Starter an die erinnert, die noch fehlen. Geht nicht an die beschenkte Person.",
+    emp: "Empfehlung: Push an", standard: { push: true, mail: false }, kennung: ["club-gk", "club-gk-erinnern"] }, // 4.61.0 KC-CLUB-GK-ERINNERN
   { id: "aktionen", art: "versand", sym: "🍲", t: "Club-Aktionen", u: "Gemeinschaftsgericht, Clubjahr, Gastgeber, Danke für den Besuch.",
     standard: { push: false, mail: false }, kennung: ["club-gericht", "club-gericht-abgelehnt", "club-clubjahr", "club-gastgeber-", "club-gastgeber-stand", "club-gastgeber-stand-leitung", "club-besuch"] },
   { id: "spiele", art: "versand", sym: "🎲", t: "Spiele und Tippspiel", u: "Einladung, du bist dran, Ergebnis.",
