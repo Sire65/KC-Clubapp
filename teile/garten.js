@@ -166,7 +166,7 @@ function gtSvg(art, stufe, haengt = false, klein = false) {
   }
   const schale = `<path d="M24 86 H76 L70 104 H30 Z" fill="#b5603a"/><rect x="21" y="81" width="58" height="7" rx="3" fill="#9c4f2e"/><ellipse cx="50" cy="83" rx="25" ry="3" fill="#5a3a22"/>`
     // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME: immer erkennbar – goldenes Band mit Schleife und 🎂 am Topf
-    + (a.gruppe === "geburtstag" ? `<g class="gt-geb-band"><rect x="27" y="92" width="46" height="5" fill="#d4a017"/><path d="M50 94.5 L40 89 L40 100 Z M50 94.5 L60 89 L60 100 Z" fill="#f2c94c" stroke="#a87b00" stroke-width=".6"/><circle cx="50" cy="94.5" r="2.4" fill="#a87b00"/><text x="66" y="106" font-size="9">🎂</text></g>` : "");
+    + (a.gruppe === "geburtstag" ? `<g class="gt-geb-band"><rect x="27" y="92" width="46" height="5" fill="#d4a017"/><path d="M50 94.5 L40 89 L40 100 Z M50 94.5 L60 89 L60 100 Z" fill="#f2c94c" stroke="#a87b00" stroke-width=".6"/><circle cx="50" cy="94.5" r="2.4" fill="#a87b00"/><circle cx="86" cy="13" r="11" fill="#fff3c4" stroke="#d4a017" stroke-width="2"/><text x="86" y="17.5" font-size="13" text-anchor="middle">🎂</text></g>` : "");
   return `<svg class="gt-bild${haengt ? " gt-haengt" : ""}" viewBox="0 0 100 110" ${klein ? 'width="44" height="48"' : ""} aria-hidden="true"><g class="gt-pflanze">${p}</g>${schale}</svg>`;
 }
 // ---------- Daten (sparsam: Zwischenspeicher auf dem Gerät, ein Abruf je Tag) ----------
