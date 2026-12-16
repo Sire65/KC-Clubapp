@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.63.0";
+const SERVER_VERSION = "4.64.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -5135,7 +5135,7 @@ const ZUGANG_AKTIONEN: Record<"basis" | "aushilfe", readonly string[]> = {
     "vorfuehren_senden", "vorfuehren_ende", "vorfuehren_bild", "schnappschuss_antwort", "schnappschuss_bild", "schnappschuss_ende", "fernbedienung_melden", "push_anmelden",
     "push_pruefen", "geraete_liste", "geraet_entfernen", "andere_geraete_abmelden", "push_abmelden", "push_test", "rw_test", "neues_geraet_antwort"],
   aushilfe: ["mein_dienst", "dp_plaene", "dienstwunsch_laden", "dienstwunsch_speichern", "dienst_gruss", "dienste", "dienst_freigabe", "meine_eingaben",
-    "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", // 3.56.0 KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
+    "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", "garten_geschenk_saeen", // 3.56.0 · 4.64.0 Geburtstagsblume: KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
     "hoernchen_fuettern", // KC-CLUB-HOERNCHEN (11.12.2026): Aushilfen füttern mit (verschenken nur die Clubleitung)
     "gk_gemeinsam_liste", "gk_unterschreiben", "gk_danke", // 4.63.0 KC-CLUB-GK-DANKE: auch Aushilfen können sich bedanken; 4.62.0 KC-CLUB-GK-AUSHILFE (Fund Hansi 16.12.2026: Leon wurde gefragt, bekam beim Antippen aber „nur Aushilfe“) – ansehen und unterschreiben
     "eingaben_bestaetigen", "wunschbogen_mailen", "eingaben_ablegen", "fotos_neueste", "fotos_liste", "foto_oeffnen",
@@ -6700,6 +6700,23 @@ const GARTEN_ARTEN: Record<string, number> = { // Art → Tage bis zur vollen Pr
   basilikum: 21, rosmarin: 21, schnittlauch: 21, petersilie: 28, dill: 35, kresse: 7, // KC-CLUB-GARTEN-ERNTE (15.11.2026)
   lavendel: 35, johannisbeere: 35, hortensie: 35, apfel: 56, zitrone: 56, olive: 56,
 };
+// 4.64.0 KC-CLUB-GEBURTSTAGSBLUME (Wunsch Hansi 16.12.2026: „Geburtstagsgeschenk … ein Samentütchen für eine ganz seltene Blume … für alle Geburtstage,
+// noch mehr seltene Blumen, Frist 5 Tage zum Aussäen, die Blume muss immer als Geburtstagsblume erkennbar sein“): seltene Arten nur als Geburtstagsgeschenk –
+// nie im normalen Samentütchen. Je Geburtstag genau eine, am Geburtstag und bis zu GBV_NACH_TAGE (5) Tage danach; kostet kein Samentütchen.
+// Die Pflanze trägt „geb“ = Geburtstag (JJJJ-MM-TT) und bleibt damit für immer als 🎂 Geburtstagsblume erkennbar. (gleich halten mit GT_ARTEN, gruppe "geburtstag")
+const GARTEN_GEB_ARTEN: Record<string, number> = {
+  edelweiss: 42, himalayamohn: 42, frauenschuh: 42, schachbrettblume: 42, enzian: 42, nachtkoenigin: 42,
+  schwarzetulpe: 42, lotus: 42, strelitzie: 42, schokokosmee: 42, passionsblume: 42, jadewein: 42,
+};
+// Mein Geburtstagsgeschenk gerade fällig? null = kein Geburtstag eingetragen oder außerhalb der 5 Tage. Geburtsdatum direkt (gilt für alle Geburtstage,
+// auch nicht freigegebene – nur ich sehe mein Geschenk). tag = der Geburtstag, um den es geht; genommen = schon eine Geburtstagsblume dafür gesät.
+async function gartenGeschenk(pid: string, g: any): Promise<{ tag: string; rest: number; genommen: boolean } | null> {
+  const { data } = await db.from("kc_core_people").select("birth_date").eq("person_id", pid).maybeSingle();
+  const bd = String(data?.birth_date || ""); if (!/^\d{4}-\d{2}-\d{2}/.test(bd)) return null;
+  const heute = berlinTag(new Date()), tage = gbvTageNach(bd.slice(5, 10), heute); if (tage === null) return null;
+  const [j, m, t] = heute.split("-").map(Number), tag = new Date(Date.UTC(j, m - 1, t) - tage * 864e5).toISOString().slice(0, 10);
+  return { tag, rest: GBV_NACH_TAGE - tage, genommen: (g?.pflanzen || []).some((x: any) => x.geb === tag) };
+}
 const GARTEN_TATEN: Record<string, string> = { rezept: "Erstes eigenes Rezept im Rezeptbuch", magazin: "Erster Beitrag für die Club-Küche" }; // je Tat einmal ein Samen
 const GARTEN_SCHWELLEN = [7, 25, 50, 100, 200, 365];
 const GARTEN_WASSER_TAGE = 3, GARTEN_DUENGER_TAGE = 21, GARTEN_NACHTRAG_MAX = 3, GARTEN_PFLANZEN_MAX = 24;
@@ -15495,9 +15512,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           themen: Object.keys(REZEPT_THEMEN).filter((t) => rzThemaSaison(t)), redaktion, sterneAb: REZEPT_STERNE_AB });
       }
       // KC-CLUB-SAMEN (#84): „Mein Garten“ – je Aufruf höchstens eine Lese- und eine Schreib-Abfrage (eine Zeile je Person)
-      case "garten_tag": case "garten_saeen": case "garten_pflege": case "garten_auto": case "garten_club": {
+      case "garten_tag": case "garten_saeen": case "garten_pflege": case "garten_auto": case "garten_club": case "garten_geschenk_saeen": {
         const hz = await hoernchenDarf(ich); // KC-CLUB-HOERNCHEN: garten_tag zählt die Tage auch fürs Streifenhörnchen (eine Zählung für beide)
-        if (!(await gartenDarf(ich)) && !(a === "garten_tag" && hz)) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
+        const gd = await gartenDarf(ich);
+        if (!gd && !(a === "garten_tag" && hz)) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
         let g = await gartenLesen(ich.person_id, true, hz);
         const heute = berlinTag(new Date()), jetztIso = jetzt(), jMs = Date.parse(jetztIso);
         if (a === "garten_tag") {
@@ -15512,6 +15530,18 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const neu = { id: crypto.randomUUID().slice(0, 8), art, gesaet: jetztIso, gegossen: jetztIso, geduengt: jetztIso, stand: jetztIso, wachs: 0 };
           g = await gartenSchreiben(ich.person_id, { pflanzen: [...pf, neu], geoeffnet: g.geoeffnet + 1 });
           await protokoll(ich.person_id, "garten_gesaet", { art });
+        } else if (a === "garten_geschenk_saeen") { // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME: Geschenk statt Samentütchen
+          const art = String(p.art || "");
+          if (!GARTEN_GEB_ARTEN[art]) throw new Fehler("Diese Geburtstagsblume gibt es nicht.");
+          const gs = await gartenGeschenk(ich.person_id, g);
+          if (!gs) throw new Fehler("Dein Geburtstagsgeschenk gibt es am Geburtstag und bis zu 5 Tage danach.", 409);
+          if (gs.genommen) throw new Fehler("Deine Geburtstagsblume ist schon gesät. 🎂", 409);
+          const pf = g.pflanzen || [];
+          if (pf.some((x: any) => x.art === art)) throw new Fehler("Diese seltene Blume wächst schon bei dir – such dir eine andere aus.", 409);
+          if (pf.length >= GARTEN_PFLANZEN_MAX) throw new Fehler("Dein Garten ist voll.", 409);
+          const neu = { id: crypto.randomUUID().slice(0, 8), art, gesaet: jetztIso, gegossen: jetztIso, geduengt: jetztIso, stand: jetztIso, wachs: 0, geb: gs.tag };
+          g = await gartenSchreiben(ich.person_id, { pflanzen: [...pf, neu] });
+          await protokoll(ich.person_id, "garten_geburtstag_gesaet", { art, geb: gs.tag });
         } else if (a === "garten_pflege") {
           const was = String(p.was || ""); if (!["giessen", "duengen"].includes(was)) throw new Fehler("Unbekannte Pflege.");
           const pf = (g.pflanzen || []).map((x: any) => x.id !== String(p.id || "") ? x : was === "giessen"
@@ -15525,7 +15555,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         } else { // garten_club: Pflanzen im Club-Garten zeigen ja/nein (auch „gefragt“ merken)
           g = await gartenSchreiben(ich.person_id, { club: p.an === true, club_gefragt: true });
         }
-        return json({ ok: true, garten: gartenAus(g), jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
+        const geschenk = gd ? await gartenGeschenk(ich.person_id, g).catch(() => null) : null; // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME
+        return json({ ok: true, garten: { ...gartenAus(g), geschenk }, jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
       }
       // KC-CLUB-HOERNCHEN: füttern (immer 3 Nüsse) · Clubleitung verschenkt 3 Nüsse an ein Mitglied – je eine Lese- und eine Schreib-Abfrage
       case "hoernchen_fuettern": case "hoernchen_schenken": {
@@ -15555,7 +15586,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (error) throw new Fehler("Der Club-Garten ist gerade nicht erreichbar.", 503);
         const leute = await personen((data ?? []).map((x: any) => x.person_id));
         return json({ ok: true, jetzt: jetzt(), beete: (data ?? []).filter((x: any) => (x.pflanzen || []).length).map((x: any) => ({ name: vorname(leute.get(x.person_id)) || "Mitglied", ich: x.person_id === ich.person_id, automatik: !!x.automatik,
-          pflanzen: (x.pflanzen || []).map((q: any) => ({ art: q.art, gesaet: q.gesaet, gegossen: q.gegossen, stand: q.stand, wachs: q.wachs })) })) });
+          pflanzen: (x.pflanzen || []).map((q: any) => ({ art: q.art, gesaet: q.gesaet, gegossen: q.gegossen, stand: q.stand, wachs: q.wachs, ...(q.geb ? { geb: q.geb } : {}) })) })) }); // 4.64.0: 🎂 Geburtstagsblume erkennbar
       }
       // 2.947.0 KC-CLUB-ADVENT-PREISE (Wunschliste #89, Hansi 15.11.2026): Preis-Türchen im Adventskalender – „🎁 Ja, den nehme ich“ → Hansis Liste.
       // 2.971.0 KC-CLUB-TIPPSPIEL: Stand (Spieltag, eigene Tipps, Tipps der anderen erst ab Anpfiff, Tabelle) · mitmachen · Tipp abgeben (bis Anpfiff)
