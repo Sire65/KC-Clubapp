@@ -19630,6 +19630,8 @@ const RE_ESSEN = { j: 2027, m: 1, t: 16, ort: "Panhoffs Tenne", logo: "bilder/pa
   kartoffel: ["Münsterländer Kartoffelsuppe vegetarisch", "Mit Wurzelgemüse und Petersilie, ohne Speck"],
   berner: ["Berner Lendchen-Pfanne", "Schweinefilet, Speckbohnen, Bratkartoffeln, Sauce Béarnaise und Röstzwiebeln"],
   kutter: ["Kutter-Pfännchen", "Lachs, Scholle, Shrimps, Gemüse, Zitrone und Weißweinsauce – mit Bratkartoffeln statt Butterreis"],
+  geschnetzeltes: ["Schweinefiletgeschnetzeltes", "In Champignonrahmsauce mit Rösti"],
+  rumpKrok: ["Rumpsteak mit Champignonrahmsauce", "220 g Rohgewicht, Beilagensalat – mit Kroketten statt Pommes frites"],
   rumpBrat: ["Rumpsteak mit Champignonrahmsauce", "220 g Rohgewicht, Beilagensalat – mit Bratkartoffeln statt Pommes frites"],
   burger: ["Double Cheeseburger", "200 g Beef, Cheddar, Salat und Pommes frites"],
   baeckchen: ["Irisches Ochsenbäckchen", "Mit Trüffelpüree, Gemüse und Rotweinsauce"],
@@ -19654,7 +19656,8 @@ const RE_ESSEN = { j: 2027, m: 1, t: 16, ort: "Panhoffs Tenne", logo: "bilder/pa
   manfred: ["", "baeckchen", "herrencreme"],
   frank: ["", "madagaskar", ""],
   christina: ["", "madagaskar", "toffee"],
-  steven: ["", "", "toffee"],
+  steven: ["", "geschnetzeltes", "toffee"],
+  leon: ["", "rumpKrok", ""],
 } };
 const RESS = { versuche: 0, offen: false };
 function ressWahl(vorname, b) {
@@ -19666,11 +19669,11 @@ function ressZeigen(w, vorschau = false) {
   if (!w) return;
   const n = ICH?.vorname ? " " + esc(ICH.vorname) : "";
   let f; const zu = () => f?.remove();
-  const gaenge = w.map((k, i) => { const g = RE_ESSEN.gericht[k]; return g ? `<div class="re-gang"><span class="re-art">${RE_ESSEN.gang[i]}</span><b class="re-name">${esc(g[0])}</b>${g[1] ? `<span class="re-zutat">${esc(g[1])}</span>` : ""}</div>` : ""; }).join("");
-  f = dlgOeffnen(`<div class="re-karte"><img class="re-logo" src="${RE_ESSEN.logo}" alt="${esc(RE_ESSEN.ort)}" onerror="this.remove()">
-    <h3 class="re-kopf">Deine Speisekarte für heute Abend</h3><p class="re-text">Hallo${n}, heute gehen wir ins Restaurant <b>${esc(RE_ESSEN.ort)}</b>. Du hast gewählt:</p>
-    <div class="re-wahl">${gaenge}</div>
-    <p class="re-text">Wir wünschen dir einen guten Appetit und einen angenehmen Abend.</p><p class="wk-gruss">Dein Köcheclub</p>
+  const gaenge = w.map((k, i) => { const g = RE_ESSEN.gericht[k]; return g ? `<div class="ress-gang"><span class="ress-art">${RE_ESSEN.gang[i]}</span><b class="ress-name">${esc(g[0])}</b>${g[1] ? `<span class="ress-zutat">${esc(g[1])}</span>` : ""}</div>` : ""; }).join("");
+  f = dlgOeffnen(`<div class="ress-karte"><img class="ress-logo" src="${RE_ESSEN.logo}" alt="${esc(RE_ESSEN.ort)}" onerror="this.remove()">
+    <h3 class="ress-kopf">Deine Speisekarte für heute Abend</h3><p class="ress-text">Hallo${n}, heute gehen wir ins Restaurant <b>${esc(RE_ESSEN.ort)}</b>. Du hast gewählt:</p>
+    <div class="ress-wahl">${gaenge}</div>
+    <p class="ress-text">Wir wünschen dir einen guten Appetit und einen angenehmen Abend.</p><p class="wk-gruss">Dein Köcheclub</p>
     ${vorschau ? `<p class="hinweis" style="text-align:center">Vorschau ${RE_ESSEN.t}.${RE_ESSEN.m}.${RE_ESSEN.j}</p>` : ""}<div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">🍽️ Danke!</button></div></div>`, zu);
   f.querySelector("[data-w]").onclick = zu;
   if (!vorschau) spur("restaurant_essen");

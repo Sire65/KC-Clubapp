@@ -7,13 +7,12 @@ Mitgliedern an dem Tag des Restaurant-Besuchs nochmals anzeigen.“
   (Vorspeise / Hauptgang / Nachtisch, Name und Beschreibung), zum Schluss „Wir wünschen dir einen guten Appetit und einen angenehmen Abend.“
 - Bezeichnungen und Beschreibungen wörtlich aus der Speisekarte des Restaurants (Oktober 2026, PDF von Hansi), z. B. „Bäckchen“ = Irisches Ochsenbäckchen,
   „Madagascar“ = Madagaskar-Pfännchen, „Eis m. heißen Kirschen“ = Heiß auf Eis mit heißen Kirschen. Abweichende Beilagen von der Liste stehen dabei
-  (Kutter-Pfännchen und Rumpsteak mit Bratkartoffeln).
-- Zuordnung über den Vornamen aus der App (Winnie = Willfried, Chrissi = Christina). 15 Mitglieder stehen in der Liste (`RE_ESSEN` in app.js);
+  (Kutter-Pfännchen mit Bratkartoffeln, Rumpsteak mit Bratkartoffeln bzw. Kroketten).
+- Zuordnung über den Vornamen aus der App (Winnie = Willfried, Chrissi = Christina). 16 Mitglieder stehen in der Liste (`RE_ESSEN` in app.js);
   wer nicht darin steht, bekommt kein Fenster. Leere Gänge werden weggelassen.
 - Einmal je Gerät (`kc_club_restaurant_essen`), kein Server. Wartet wie die Weihnachtskarte, bis die Startseite frei ist. Eintrag in „Was kann die App?“.
 - Logo: `bilder/panhoffs-tenne-logo.webp` (aus der Speisekarte des Restaurants, 640 px).
-- **Noch offen (Foto verdeckt/unleserlich, Rückfrage an Hansi):** wer das Schweinefiletgeschnetzelte mit Rösti und wer das Rumpsteak mit Kroketten bekommt;
-  Steven steht bisher nur mit Nachtisch in der Liste. Vor dem Einspielen ergänzen.
+- Nachtrag 16.12. (zweites Foto von Hansi, verdeckte Namen): Schweinefiletgeschnetzeltes mit Rösti = Steven, Rumpsteak mit Kroketten = Leon.
 
 **Tests:** `tests/restaurant-essen.test.mjs`. Rückweg: App 4.61.0.
 
