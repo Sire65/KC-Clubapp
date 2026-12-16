@@ -3178,7 +3178,7 @@ const HILFE = [
   { id: "heimarbeit", thema: "termine", sym: "🏠", t: "Heimarbeit: Stunden von zuhause eintragen", x: "Bereitest du für einen Einsatz etwas <b>zu Hause</b> vor und bist du dafür eingeteilt, steht unter <b>Meins → ⏱️ Mein Stundenkonto</b> eine grüne Karte <b>„🏠 …“</b> mit <b>„➕ Stunden eintragen“</b>. <b>📅 Tag</b> mit ◀ ▶ oder Kalender wählen (jeder Tag im Zeitraum bis heute), <b>🕘 Von – Bis</b> antippen und einstellen, <b>☕ Pause</b> als Knopf, <b>📝 Was gemacht?</b> freiwillig – z. B. „🥣 Mischung gemacht“ antippen oder selbst schreiben. Unten steht, wie viele Stunden das sind; <b>„✅ Eintragen“</b> geht erst, wenn alles passt (sonst steht dort, warum). Die Stunden stehen sofort mit <b>⏳</b> im Konto und zählen, sobald der Planer sie bestätigt hat – bis dahin kannst du sie in der Zeile mit <b>„✏️ ändern“</b> korrigieren oder zurückziehen. Hast du an einem Einsatztag nichts eingetragen, erinnert dich die App abends um 20 Uhr einmal.", zeig: () => skStart(), seit: "3.68.0" },
   { id: "club_garten", thema: "privat", sym: "🏡", nur: () => frei("garten"), t: "Club-Garten: Beete, wer hat was, was ist reif", x: "Im <b>🌱 Mein Garten</b> führt <b>🏡 Club-Garten</b> zu den Pflanzen der anderen (wer sie freigegeben hat). Sie stehen nach <b>Beeten</b> geordnet – 🌿 Kräuterbeet, 🍒 Sträucher, 🍎 Obstbäume, 🌸 Blumenwiese –, jede Art nur einmal mit Anzahl, dazu „✂️ reif“ bzw. „🌸 blüht“ und <b>„⭐ auch bei dir“</b>. Antippen zeigt, wem die Pflanzen gehören, und das Rezept. Oben steht, was gerade erntereif ist. Mit der Auswahl darüber wechselst du: <b>🌿 Alle Beete</b> · <b>✂️ Reif &amp; bald reif</b> · <b>👤 Garten von …</b> (z. B. Annes Garten) · <b>🔎 Wer hat …</b> (eine bestimmte Pflanze).", zeig: () => gartenStart(), seit: "3.68.0" },
   { id: "dp_zeitraum", thema: "termine", sym: "📅", t: "Dienstplan: ganzer Zeitraum auf einmal, volle Uhrzeit im Balken", x: "Im <b>🗓️ Dienstplan</b> (Club → Dienstpläne) blätterst du wochenweise – oder tippst neben „Heute“ auf <b>„📅 Ganzer Zeitraum“</b>: Dann stehen alle Tage des Markts bzw. Plans (z. B. 02.–14.12.) auf einmal da. Nochmal tippen = zurück zur Woche; das Gerät merkt sich deine Wahl. In den Balken steht die Uhrzeit – bei kurzen Diensten gekürzt („11–14“, „14–18½“) oder neben dem Balken. <b>Balken antippen</b> zeigt immer die volle Uhrzeit.", zeig: () => zeige("dienste"), seit: "3.68.0" },
-  { id: "restaurant_essen", thema: "termine", sym: "🍽️", t: "Restaurant-Besuch: dein gewähltes Essen", x: "Am Tag unseres Restaurant-Besuchs (<b>16.01.2027, Panhoffs Tenne</b>) zeigt dir die App beim ersten Öffnen einmal <b>deine Speisekarte für heute Abend</b>: was du vorbestellt hast – Vorspeise, Hauptgang und Nachtisch, so wie es auf der Karte des Restaurants steht. Einmal je Gerät; gehst du gleich in einen Chat, kommt das Fenster, sobald du zur Startseite zurückkehrst. Stimmt etwas nicht, sag bitte gleich Bescheid.", seit: "4.62.0" },
+  { id: "restaurant_essen", thema: "termine", sym: "🍽️", t: "Restaurant-Besuch: deine Speisekarte", x: "Vor unserem Restaurant-Besuch (<b>Samstag, 16.01.2027, Panhoffs Tenne</b>) zeigt dir die App <b>ab drei Tage vorher</b> einmal <b>deine Speisekarte</b>: was du vorbestellt hast – Vorspeise, Hauptgang und Nachtisch, so wie es auf der Karte des Restaurants steht. Von selbst kommt sie nur einmal je Gerät. <b>Noch einmal ansehen:</b> In diesen Tagen steht auf der Startseite die Zeile <b>🍽️ Deine Speisekarte</b> – antippen. Stimmt etwas nicht, sag bitte gleich Bescheid.", seit: "4.62.0" },
   { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. Ausschalten: zusammen mit den Advents-Meldungen.", seit: "4.59.0" },
   { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis Heiligabend das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), seit: "3.68.0" },
   { id: "start_danke", thema: "start", sym: "💚", t: "„Danke für deinen Einsatz!“ – Stunden gleich eintragen", x: "Nach einem Sondereinsatz lobt dich die App vielleicht beim nächsten Öffnen und fragt: <i>„Möchtest du deine Stunden und ggf. Kilometer jetzt eintragen?“</i> <b>„⏱️ Ja, Stunden und km eintragen“</b> öffnet Twinkey direkt bei „Sonderstunden melden“ für diesen Einsatz – der Tag ist schon eingetragen; danach bietet Twinkey <b>„🚗 Fahrtkosten / Auslagen erfassen“</b> an. <b>„⏰ Später“</b> fragt beim nächsten Öffnen wieder, <b>„Nein, danke“</b> beendet die Frage. Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.", seit: "3.68.0" },
@@ -19620,12 +19620,13 @@ function weihnachtsKartePruefen() {
   wkZeigen(t);
 }
 // KC-CLUB-RESTAURANT-ESSEN (Wunsch Hansi 16.12.2026: „Die gewählten Essen den Mitgliedern zuordnen … und den Mitgliedern an dem Tag des Restaurant-Besuchs
-// nochmals anzeigen“ – „Deine Speisekarte für heute Abend. Mit Logo und dann das Essen auflisten“). Am 16.01.2027 (Berliner Zeit) beim ersten Start des
-// Tages einmal die eigene Speisekarte für „Panhoffs Tenne“. Quellen: handgeschriebene Liste „Essen am 16.01.2027“ (Foto Hansi) und die Speisekarte des
+// nochmals anzeigen“ – „Deine Speisekarte für heute Abend. Mit Logo und dann das Essen auflisten“ – „schon 3 Tage vorher … wenn einmal angesehen, nicht noch
+// mal zeigen, aber nochmals aufrufen sollte möglich sein“). Vom 13. bis 16.01.2027 (Berliner Zeit) beim ersten Start einmal die eigene Speisekarte für
+// „Panhoffs Tenne“; in denselben Tagen steht auf der Startseite die Zeile „🍽️ Deine Speisekarte“ zum Wiederaufrufen. Quellen: handgeschriebene Liste „Essen am 16.01.2027“ (Foto Hansi) und die Speisekarte des
 // Restaurants (Oktober 2026) für die genauen Bezeichnungen. Zuordnung über den Vornamen aus der App (Winnie = Willfried, Chrissi = Christina).
 // gericht: Kürzel → [Name laut Karte, Beschreibung laut Karte]; wahl: je Mitglied [Vorspeise, Hauptgang, Nachtisch] als Kürzel, leer = nichts gewählt.
 // Wer nicht in der Liste steht, bekommt kein Fenster. Merker je Gerät (kein Server).
-const RE_ESSEN = { j: 2027, m: 1, t: 16, ort: "Panhoffs Tenne", logo: "bilder/panhoffs-tenne-logo.webp", gang: ["Vorspeise", "Hauptgang", "Nachtisch"], gericht: {
+const RE_ESSEN = { j: 2027, m: 1, t: 16, vorher: 3, ort: "Panhoffs Tenne", logo: "bilder/panhoffs-tenne-logo.webp", gang: ["Vorspeise", "Hauptgang", "Nachtisch"], gericht: {
   bruehe: ["Rinderkraftbrühe", "Mit Eierstich, Markklößchen und feinen Gemüsestreifen"],
   kartoffel: ["Münsterländer Kartoffelsuppe vegetarisch", "Mit Wurzelgemüse und Petersilie, ohne Speck"],
   berner: ["Berner Lendchen-Pfanne", "Schweinefilet, Speckbohnen, Bratkartoffeln, Sauce Béarnaise und Röstzwiebeln"],
@@ -19660,33 +19661,56 @@ const RE_ESSEN = { j: 2027, m: 1, t: 16, ort: "Panhoffs Tenne", logo: "bilder/pa
   leon: ["", "rumpKrok", ""],
 } };
 const RESS = { versuche: 0, offen: false };
+// Tage bis zum Besuch (0 = heute) – nur im Fenster „vorher“ Tage davor bis zum Tag selbst, sonst -1 (Wunsch Hansi 16.12.: „schon 3 Tage vorher“)
+function ressTage(b) {
+  if (!b) return -1;
+  const d = Math.round((Date.UTC(RE_ESSEN.j, RE_ESSEN.m - 1, RE_ESSEN.t) - Date.UTC(b.j, b.m - 1, b.t)) / 864e5);
+  return d >= 0 && d <= RE_ESSEN.vorher ? d : -1;
+}
 function ressWahl(vorname, b) {
-  if (!vorname || !b || b.j !== RE_ESSEN.j || b.m !== RE_ESSEN.m || b.t !== RE_ESSEN.t) return null;
+  if (!vorname || ressTage(b) < 0) return null;
   const k = String(vorname).trim().toLowerCase(), w = Object.hasOwn(RE_ESSEN.wahl, k) ? RE_ESSEN.wahl[k] : null;
   return w && w.some((x) => RE_ESSEN.gericht[x]) ? w : null;
 }
-function ressZeigen(w, vorschau = false) {
+// Wochentag des Besuchs und die Wörter je nach Abstand: heute Abend / morgen Abend / Samstag
+function ressWann(tage) {
+  const tag = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][new Date(Date.UTC(RE_ESSEN.j, RE_ESSEN.m - 1, RE_ESSEN.t)).getUTCDay()];
+  const datum = `${String(RE_ESSEN.t).padStart(2, "0")}.${String(RE_ESSEN.m).padStart(2, "0")}.`;
+  return tage === 0 ? { tag, kopf: "heute Abend", satz: "heute gehen wir" } : tage === 1 ? { tag, kopf: "morgen Abend", satz: "morgen gehen wir" } : { tag, kopf: tag, satz: `am ${tag}, ${datum}, gehen wir` };
+}
+function ressZeigen(w, tage = 0, vorschau = false) {
   if (!w) return;
-  const n = ICH?.vorname ? " " + esc(ICH.vorname) : "";
+  const n = ICH?.vorname ? " " + esc(ICH.vorname) : "", wann = ressWann(tage);
   let f; const zu = () => f?.remove();
   const gaenge = w.map((k, i) => { const g = RE_ESSEN.gericht[k]; return g ? `<div class="ress-gang"><span class="ress-art">${RE_ESSEN.gang[i]}</span><b class="ress-name">${esc(g[0])}</b>${g[1] ? `<span class="ress-zutat">${esc(g[1])}</span>` : ""}</div>` : ""; }).join("");
   f = dlgOeffnen(`<div class="ress-karte"><img class="ress-logo" src="${RE_ESSEN.logo}" alt="${esc(RE_ESSEN.ort)}" onerror="this.remove()">
-    <h3 class="ress-kopf">Deine Speisekarte für heute Abend</h3><p class="ress-text">Hallo${n}, heute gehen wir ins Restaurant <b>${esc(RE_ESSEN.ort)}</b>. Du hast gewählt:</p>
+    <h3 class="ress-kopf">Deine Speisekarte für ${wann.kopf}</h3><p class="ress-text">Hallo${n}, ${wann.satz} ins Restaurant <b>${esc(RE_ESSEN.ort)}</b>. Du hast gewählt:</p>
     <div class="ress-wahl">${gaenge}</div>
     <p class="ress-text">Wir wünschen dir einen guten Appetit und einen angenehmen Abend.</p><p class="wk-gruss">Dein Köcheclub</p>
-    ${vorschau ? `<p class="hinweis" style="text-align:center">Vorschau ${RE_ESSEN.t}.${RE_ESSEN.m}.${RE_ESSEN.j}</p>` : ""}<div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">🍽️ Danke!</button></div></div>`, zu);
+    <p class="hinweis" style="text-align:center">${vorschau ? `Vorschau ${RE_ESSEN.t}.${RE_ESSEN.m}.${RE_ESSEN.j}` : `Noch einmal ansehen: bis ${wann.tag} auf der Startseite unter „🍽️ Deine Speisekarte“.`}</p><div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">🍽️ Danke!</button></div></div>`, zu);
   f.querySelector("[data-w]").onclick = zu;
-  if (!vorschau) spur("restaurant_essen");
 }
+// von selbst nur einmal je Gerät – egal an welchem der Tage (Wunsch Hansi: „Wenn einmal angesehen, nicht noch mal zeigen“)
+const RESS_MERK = "kc_club_restaurant_essen";
+const ressMerk = () => `${RE_ESSEN.j}-${RE_ESSEN.m}-${RE_ESSEN.t}`;
 function restaurantEssenPruefen() {
   if (!ICH) return;
-  const w = ressWahl(ICH.vorname, akBerlin(akJetzt())); if (!w) return;
-  const merk = `${RE_ESSEN.j}-${RE_ESSEN.m}-${RE_ESSEN.t}`;
-  try { if (localStorage.getItem("kc_club_restaurant_essen") === merk) return; } catch { return; }
+  const b = akBerlin(akJetzt()), w = ressWahl(ICH.vorname, b); if (!w) return;
+  try { if (localStorage.getItem(RESS_MERK) === ressMerk()) return; } catch { return; }
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { RESS.offen = true; if (++RESS.versuche < 100) setTimeout(restaurantEssenPruefen, 3000); return; }
   RESS.offen = false;
-  try { localStorage.setItem("kc_club_restaurant_essen", merk); } catch {}
-  ressZeigen(w);
+  try { localStorage.setItem(RESS_MERK, ressMerk()); } catch {}
+  ressZeigen(w, ressTage(b)); spur("restaurant_essen");
+}
+// „Nochmals aufrufen sollte möglich sein“: Zeile auf der Startseite (wichtigZeigen) in denselben Tagen – öffnet die Karte, so oft man will
+function ressZeile() {
+  const b = akBerlin(akJetzt()); if (!ressWahl(ICH?.vorname, b)) return "";
+  return `<div class="zeile" style="cursor:pointer" onclick="ressOeffnen()">🍽️ <span><b>Deine Speisekarte</b> für ${ressWann(ressTage(b)).kopf} – ${esc(RE_ESSEN.ort)}</span><span style="margin-left:auto">›</span></div>`;
+}
+function ressOeffnen() {
+  const b = akBerlin(akJetzt()), w = ressWahl(ICH?.vorname, b); if (!w) return;
+  try { localStorage.setItem(RESS_MERK, ressMerk()); } catch {}
+  ressZeigen(w, ressTage(b)); spur("restaurant_essen_auf");
 }
 function agVorschau() { zeige("start"); setTimeout(() => { agZeigen(agAdvent() || 4); melde(`🕯️ So sieht es am ${agAdvent() || 4}. Advent aus`); setTimeout(() => agZeigen(), 10000); }, 400); }
 function wichtigZeigen() {
@@ -19699,6 +19723,7 @@ function wichtigZeigen() {
   if (INIT?.eingangskorb > 0) h.push(`<div class="zeile" style="cursor:pointer" onclick="eingangOeffnen()">📥 <b>Eingangskorb: ${INIT.eingangskorb === 1 ? "1 Dokument" : INIT.eingangskorb + " Dokumente"} für dich</b> – ansehen, übernehmen oder ablehnen<span style="margin-left:auto">›</span></div>`); // 2.432.0 KC-CLUB-EINGANGSKORB
   if (INIT?.ungelesen) h.push(`<div class="zeile" style="cursor:pointer" onclick="zeige('nachrichten')">💬 <b>${INIT.ungelesen} neue Nachricht${INIT.ungelesen > 1 ? "en" : ""}</b><span style="margin-left:auto">›</span></div>`);
   if (INIT?.offeneAbstimmungen) h.push(`<div class="zeile" style="cursor:pointer" onclick="zeige('vorschlaege')">🗳️ <b>${INIT.offeneAbstimmungen === 1 ? "1 Abstimmung wartet" : INIT.offeneAbstimmungen + " Abstimmungen warten"}</b> auf deine Stimme<span style="margin-left:auto">›</span></div>`);
+  try { const z = ressZeile(); if (z) h.push(z); } catch {} // KC-CLUB-RESTAURANT-ESSEN: in den Tagen vor dem Restaurant-Besuch die eigene Speisekarte wieder aufrufen
   for (const g of INIT?.geburtstageHeute || []) h.push(g.person_id === ICH?.person_id
     ? `<div class="zeile">🎂 <b>Alles Gute zum Geburtstag, ${esc(g.vorname)}!</b></div>`
     : `<div class="zeile" style="cursor:pointer" onclick="gratulieren('${g.person_id}', true)">🎂 <b>${esc(g.name)}</b> hat heute Geburtstag<button class="knopf haupt klein" style="margin-left:auto">💬 Gratulieren</button></div>`);
@@ -40057,7 +40082,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

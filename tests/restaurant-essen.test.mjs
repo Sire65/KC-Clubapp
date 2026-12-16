@@ -1,4 +1,5 @@
-// KC-CLUB-RESTAURANT-ESSEN (4.62.0, Wunsch Hansi 16.12.2026: am Tag des Restaurant-Besuchs sieht jedes Mitglied sein gewähltes Essen).
+// KC-CLUB-RESTAURANT-ESSEN (4.62.0, Wunsch Hansi 16.12.2026: ab drei Tage vor dem Restaurant-Besuch sieht jedes Mitglied einmal sein gewähltes Essen
+// und kann es auf der Startseite wieder aufrufen).
 // Aufruf: node tests/restaurant-essen.test.mjs (offline, ohne Browser)
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -16,7 +17,7 @@ function welt({ vorname, tag = { j: 2027, m: 1, t: 16 }, ansicht = "start", fens
     document: { querySelector: () => (fensterOffen ? {} : null) }, setTimeout: (f, ms) => spaeter.push(ms),
     localStorage: { getItem: (k) => merker[k] ?? null, setItem: (k, v) => { merker[k] = v; } },
   };
-  const f = new Function(...Object.keys(u), code + "; return { RE_ESSEN, RESS, ressWahl, ressZeigen, restaurantEssenPruefen };")(...Object.values(u));
+  const f = new Function(...Object.keys(u), code + "; return { RE_ESSEN, RESS, ressWahl, ressZeigen, restaurantEssenPruefen, ressTage, ressWann, ressZeile, ressOeffnen };")(...Object.values(u));
   return { ...f, gezeigt, spuren, spaeter, merker };
 }
 
@@ -45,12 +46,17 @@ function welt({ vorname, tag = { j: 2027, m: 1, t: 16 }, ansicht = "start", fens
   assert.deepEqual([zahl(2, "toffee"), zahl(2, "herrencreme"), zahl(2, "kirschen"), zahl(2, "amarena")], [2, 3, 1, 1]);
   assert.ok(fs.existsSync(new URL("../" + RE_ESSEN.logo, import.meta.url)), "Logo liegt im Programm");
 }
-// 2. Nur am 16.01.2027, nur wer in der Liste steht; Schreibweise des Vornamens egal
+// 2. Nur vom 13. bis 16.01.2027 (drei Tage vorher bis zum Tag selbst), nur wer in der Liste steht; Schreibweise des Vornamens egal
 {
-  const { ressWahl } = welt({ vorname: "x" }), tag = { j: 2027, m: 1, t: 16 };
-  assert.ok(ressWahl("Hansi", tag) && ressWahl(" hansi ", tag) && ressWahl("Willfried", tag) && ressWahl("Christina", tag));
-  for (const falsch of [{ j: 2027, m: 1, t: 15 }, { j: 2027, m: 1, t: 17 }, { j: 2026, m: 1, t: 16 }, { j: 2027, m: 12, t: 16 }, null]) assert.equal(ressWahl("Hansi", falsch), null);
+  const { ressWahl, ressTage, ressWann } = welt({ vorname: "x" }), tag = { j: 2027, m: 1, t: 16 };
+  assert.ok(ressWahl("Hansi", tag) && ressWahl(" hansi ", tag) && ressWahl("Willfried", tag) && ressWahl("Christina", tag) && ressWahl("Leon", tag));
+  assert.deepEqual([12, 13, 14, 15, 16, 17].map((t) => ressTage({ j: 2027, m: 1, t })), [-1, 3, 2, 1, 0, -1]);
+  for (const t of [13, 14, 15, 16]) assert.ok(ressWahl("Hansi", { j: 2027, m: 1, t }), "Tag " + t);
+  for (const falsch of [{ j: 2027, m: 1, t: 12 }, { j: 2027, m: 1, t: 17 }, { j: 2026, m: 1, t: 16 }, { j: 2027, m: 12, t: 16 }, { j: 2026, m: 12, t: 31 }, null]) assert.equal(ressWahl("Hansi", falsch), null);
   for (const fremd of ["Peter", "Fridbert", "", null, undefined, "toString", "constructor"]) assert.equal(ressWahl(fremd, tag), null, String(fremd));
+  // der 16.01.2027 ist ein Samstag; Wörter je nach Abstand
+  assert.deepEqual([0, 1, 2, 3].map((d) => ressWann(d).kopf), ["heute Abend", "morgen Abend", "Samstag", "Samstag"]);
+  assert.deepEqual([0, 1, 3].map((d) => ressWann(d).satz), ["heute gehen wir", "morgen gehen wir", "am Samstag, 16.01., gehen wir"]);
 }
 // 3. Fenster: persönliche Anrede, Restaurant, nur gewählte Gänge, Wunsch – einmal je Gerät
 {
@@ -66,11 +72,12 @@ function welt({ vorname, tag = { j: 2027, m: 1, t: 16 }, ansicht = "start", fens
   assert.deepEqual(w.spuren, ["restaurant_essen"]);
   assert.equal(w.merker.kc_club_restaurant_essen, "2027-1-16");
   w.restaurantEssenPruefen(); assert.equal(w.gezeigt.length, 1, "kein zweites Mal");
+  assert.ok(h.includes("Noch einmal ansehen: bis Samstag auf der Startseite unter „🍽️ Deine Speisekarte“."));
   const d = welt({ vorname: "Dieter" }); d.restaurantEssenPruefen();
   assert.ok(d.gezeigt[0].includes('<b class="ress-name">Double Cheeseburger</b>') && !d.gezeigt[0].includes("Vorspeise") && !d.gezeigt[0].includes("Nachtisch"), "leere Gänge fehlen");
 }
 // 4. Kein Fenster: falscher Tag, nicht in der Liste, nicht angemeldet
-for (const fall of [{ vorname: "Hansi", tag: { j: 2027, m: 1, t: 15 } }, { vorname: "Peter" }, { vorname: null }, { vorname: "" }]) {
+for (const fall of [{ vorname: "Hansi", tag: { j: 2027, m: 1, t: 12 } }, { vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }, { vorname: "Peter" }, { vorname: null }, { vorname: "" }]) {
   const w = welt(fall); w.restaurantEssenPruefen();
   assert.equal(w.gezeigt.length, 0); assert.equal(w.spaeter.length, 0); assert.deepEqual(w.merker, {});
 }
@@ -78,6 +85,34 @@ for (const fall of [{ vorname: "Hansi", tag: { j: 2027, m: 1, t: 15 } }, { vorna
 for (const fall of [{ vorname: "Anne", ansicht: "nachrichten" }, { vorname: "Anne", fensterOffen: true }]) {
   const w = welt(fall); w.restaurantEssenPruefen();
   assert.equal(w.gezeigt.length, 0); assert.deepEqual(w.spaeter, [3000]); assert.equal(w.RESS.offen, true); assert.deepEqual(w.merker, {});
+}
+// 5a. Drei Tage vorher: einmal gesehen heißt an den folgenden Tagen nicht noch einmal (gleicher Merker auf dem Gerät)
+{
+  const merker = {};
+  const t13 = welt({ vorname: "Anne", tag: { j: 2027, m: 1, t: 13 }, merker }); t13.restaurantEssenPruefen();
+  assert.equal(t13.gezeigt.length, 1);
+  assert.ok(t13.gezeigt[0].includes('<h3 class="ress-kopf">Deine Speisekarte für Samstag</h3>') && t13.gezeigt[0].includes("Hallo Anne, am Samstag, 16.01., gehen wir ins Restaurant"));
+  for (const t of [14, 15, 16]) { const w = welt({ vorname: "Anne", tag: { j: 2027, m: 1, t }, merker }); w.restaurantEssenPruefen(); assert.equal(w.gezeigt.length, 0, "Tag " + t + ": nicht noch einmal von selbst"); }
+  const t15 = welt({ vorname: "Ruth", tag: { j: 2027, m: 1, t: 15 } }); t15.restaurantEssenPruefen();
+  assert.ok(t15.gezeigt[0].includes("Deine Speisekarte für morgen Abend") && t15.gezeigt[0].includes("Hallo Ruth, morgen gehen wir ins Restaurant"));
+}
+// 5b. Wieder aufrufen: Zeile auf der Startseite in denselben Tagen, öffnet die Karte beliebig oft – auch wenn sie schon von selbst kam
+{
+  const merker = { kc_club_restaurant_essen: "2027-1-16" };
+  const w = welt({ vorname: "Hansi", tag: { j: 2027, m: 1, t: 14 }, merker });
+  const z = w.ressZeile();
+  assert.ok(z.includes('onclick="ressOeffnen()"') && z.includes("🍽️ <span><b>Deine Speisekarte</b> für Samstag – Panhoffs Tenne</span>"));
+  w.ressOeffnen(); w.ressOeffnen();
+  assert.equal(w.gezeigt.length, 2); assert.deepEqual(w.spuren, ["restaurant_essen_auf", "restaurant_essen_auf"]);
+  assert.ok(welt({ vorname: "Hansi" }).ressZeile().includes("für heute Abend"));
+  // wer die Karte zuerst über die Startseite öffnet, hat sie gesehen – sie kommt danach nicht mehr von selbst
+  const neu = welt({ vorname: "Klaus", tag: { j: 2027, m: 1, t: 13 } }); neu.ressOeffnen(); neu.restaurantEssenPruefen();
+  assert.equal(neu.gezeigt.length, 1);
+  // keine Zeile: außerhalb der Tage, nicht in der Liste, nicht angemeldet
+  for (const fall of [{ vorname: "Hansi", tag: { j: 2027, m: 1, t: 12 } }, { vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }, { vorname: "Peter" }, { vorname: null }]) {
+    const k = welt(fall); assert.equal(k.ressZeile(), ""); k.ressOeffnen(); assert.equal(k.gezeigt.length, 0);
+  }
+  assert.ok(app.includes("try { const z = ressZeile(); if (z) h.push(z); } catch {}"), "Zeile steht bei „Wichtig“ auf der Startseite");
 }
 // 6. Eingehängt: beim Start, bei Rückkehr zur Startseite, Stil, „Was kann die App?“
 assert.ok(/setTimeout\(restaurantEssenPruefen, 7800\)/.test(app) && app.includes("if (RESS.offen) { RESS.versuche = 0; setTimeout(restaurantEssenPruefen, 1700); }"));
