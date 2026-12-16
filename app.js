@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.59.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.60.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -3166,7 +3166,7 @@ const HILFE = [
   // Clubleitung (3.33.0) – Admin-Funktionen stehen nicht in der Hilfe (Wunsch Hansi 26.11.2026)
   { id: "sendebericht", thema: "club", sym: "📊", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Sendebericht: wer wurde wie erreicht? (Clubleitung)", x: "Nach dem Senden einer Einladung, Erinnerung oder Änderungsmeldung – und im Büro unter <b>„📊 Sendebericht der letzten Einladung“</b> – zeigt ein Fenster, wer wie erreicht wurde: z. B. „12 von 12 erreicht · 6 per Push · 10 per E-Mail · 4 ohne Push-Gerät → per E-Mail · 0 Fehler“, darunter je Person Push, Mail und Ruhezeit. „Nicht erreicht“ steht oben, echte Fehler rot; <b>„↻ Aktualisieren“</b> holt den späteren Stand (angezeigt/geöffnet). Nur Namen und Zustände, keine Inhalte.", seit: "3.33.0" },
   { id: "kundenpreisliste", thema: "club", sym: "📋", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Kundenpreisliste Weihnachtsmarkt (Clubleitung)", x: "Die Preisliste für den Stand: Büro → <b>🖨️ Drucker → 📋 Kundenpreisliste</b> (A4 quer, „Nur Barzahlung“ als Schild). Preise, Pfand und die Kennzeichnung der Allergene und Zusatzstoffe holt die App <b>automatisch</b> aus den Kassen-Artikeln – die Legende zeigt nur die benutzten Kennzeichen. Fehlt ein Artikel oder seine Allergenangabe, steht das gelb in der Vorschau. Dann Drucken, PDF oder Teilen.", seit: "3.33.0" },
-  { id: "karte_starten", thema: "club", sym: "👥", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Gemeinsame Karte starten (Clubleitung)", x: "Im Karten-Fenster eines Mitglieds (💌 Karte schicken): <b>„👥 Als gemeinsame Karte starten“</b>. Alle anderen bekommen Push und E-Mail und werden beim Öffnen der App gefragt, ob sie unterschreiben. Wer gestartet hat, schickt die Karte am Ende mit <b>„💌 Jetzt an … schicken“</b> – Bild und Gruß gehen zusammen in einer Nachricht; klappt ein Schritt nicht, geht nichts raus.", seit: "3.33.0" },
+  { id: "karte_starten", thema: "club", sym: "👥", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Gemeinsame Karte starten (Clubleitung)", x: "Im Karten-Fenster eines Mitglieds (💌 Karte schicken): <b>„👥 Als gemeinsame Karte starten“</b>. Alle anderen bekommen Push und E-Mail und werden beim Öffnen der App gefragt, ob sie unterschreiben. Wer gestartet hat, schickt die Karte am Ende mit <b>„💌 Jetzt an … schicken“</b> – Bild und Gruß gehen zusammen in einer Nachricht; klappt ein Schritt nicht, geht nichts raus. Unter den Unterschriften siehst nur du als Starter <b>„🕓 Fehlt noch“</b> – wer noch nicht unterschrieben hat.", seit: "3.33.0" },
   // 3.68.0 KC-CLUB-HILFE-3680 (Wunsch Hansi 29.11.2026 „Überprüfe die Club-App und baue die Hilfetexte, Lupe, Twinkey, Videofilme neu, damit alles an den neuen
   // Programmstand angepasst ist – alles genau prüfen und sauber erklären, aber keine Admin-Funktionen“): Neuheiten 3.36.0–3.67.0. Clubleitungs-Hilfen nur mit Rolle;
   // Admin-Funktionen (Aushilfen einzeln freischalten, Ablagekorb → Protokoll, Aufbau-Check, QR-Pseudonyme, Mitnehmen zum Markt, Startgruß setzen) werden nicht erklärt.
@@ -36467,10 +36467,17 @@ function gkBisWaehlen() {
     f.querySelector("[data-w='1']").onclick = () => { const v = feld.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < min || v > max) return melde(`Bitte ein Datum zwischen ${de(min)} und ${de(max)} wählen.`, true); zu(v); };
   });
 }
+// 4.60.0 KC-CLUB-GK-FEHLT-NOCH (Wunsch Hansi 16.12.2026): „Fehlt noch“ – nur der Starter bekommt die Liste vom Server (k.fehlen), alle anderen sehen nichts
+function gkFehltHtml(k) {
+  if (!Array.isArray(k?.fehlen)) return "";
+  if (!k.fehlen.length) return '<p class="hinweis" style="margin:0 0 8px;text-align:center">✅ Alle aktiven Mitglieder haben unterschrieben.</p>';
+  return `<details class="karte" style="margin:0 0 8px"><summary>🕓 <b>Fehlt noch: ${k.fehlen.length}</b> <small>(nur du siehst das)</small></summary>
+    <p style="margin:6px 0 0">${k.fehlen.map(esc).join(" · ")}</p></details>`;
+}
 async function gkLaeuftZeigen(pid) {
   let d; try { d = await api("gk_gemeinsam_liste"); } catch { return; }
   const k = (d?.karten || []).find((x) => x.fuer === pid), z = $("gkLaeuft"); if (!k || !z) return;
-  z.innerHTML = `<div class="karte" style="margin-top:10px;border:2px solid var(--rot)">👥 <b>Gemeinsame Karte für ${esc(k.fuerName)} läuft</b> – ${k.namen.length} Unterschrift${k.namen.length === 1 ? "" : "en"}.
+  z.innerHTML = `<div class="karte" style="margin-top:10px;border:2px solid var(--rot)">👥 <b>Gemeinsame Karte für ${esc(k.fuerName)} läuft</b> – ${k.namen.length} Unterschrift${k.namen.length === 1 ? "" : "en"}${Array.isArray(k.fehlen) && k.fehlen.length ? ` · ${k.fehlen.length} fehlen noch` : ""}.
     <div style="margin-top:6px"><button type="button" class="knopf klein haupt" onclick="fensterZu($('gkBlatt'));gkGemeinsamOeffnen('${esc(k.id)}')">${k.darfSenden ? "👁️ Ansehen & verschicken" : k.ichDabei ? "👁️ Ansehen" : "✍️ Unterschreiben"}</button></div></div>`;
   if (!k.darfSenden) $("gkGemeinsam")?.remove();
 }
@@ -36572,6 +36579,7 @@ async function gkGemeinsamOeffnen(id) {
     <p class="hinweis" style="margin:0 0 6px">Gestartet von ${esc(k.starter)} · unterschreiben bis ${esc(bis)} · ${esc(k.fuerName)} sieht die Karte erst, wenn sie kommt 🤫</p>
     <img id="gkGemBild" alt="Gemeinsame Karte" style="width:100%;max-width:420px;display:block;margin:0 auto 8px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.2)">
     <p style="margin:4px 0 8px;text-align:center"><b>${k.namen.length}</b> Unterschrift${k.namen.length === 1 ? "" : "en"}${k.namen.length ? ": " + esc(k.namen.join(", ")) : ""}</p>
+    ${gkFehltHtml(k)}
     <div style="display:grid;gap:8px">
       ${k.ichDabei ? `<button type="button" class="knopf" data-w="zurueck">↩️ Meine Unterschrift zurücknehmen</button>` : `<button type="button" class="knopf haupt" data-w="ja">👆 Hier tippen – mit Name und Gesicht unterschreiben</button>`}
       ${k.darfSenden ? `<button type="button" class="knopf ${k.ichDabei ? "haupt" : ""}" data-w="senden">💌 Jetzt an ${esc(k.fuerName)} schicken</button><button type="button" class="knopf" data-w="abbrechen">🗑️ Karte abbrechen</button>` : ""}
