@@ -3,13 +3,12 @@
 Wunsch Hansi 16.12.2026 (Foto der handgeschriebenen Liste „Essen am 16.01.2027“): „Die gewählten Essen den Mitgliedern zuordnen … in die App einbauen und den
 Mitgliedern an dem Tag des Restaurant-Besuchs nochmals anzeigen.“
 - **Vom 13. bis 16.01.2027** (ab drei Tage vorher, Berliner Zeit) zeigt die App beim ersten Start einmal das Fenster **„Deine Speisekarte für Samstag“**
-  (am Vortag „für morgen Abend“, am Tag selbst „für heute Abend“): oben das Logo von Panhoffs Tenne, dann „Hallo <Vorname>, am Samstag, 16.01., gehen wir
+  (am Vortag „für morgen Abend“, am Tag selbst „für heute Abend“): oben das Logo von Panhoffs Tenne, dann „Hallo <Vorname>, am Samstag, 16.01., um 18 Uhr gehen wir
   ins Restaurant **Panhoffs Tenne**. Du hast gewählt:“ und die eigene Wahl wie auf einer Speisekarte (Vorspeise / Hauptgang / Nachtisch, Name und
   Beschreibung), zum Schluss „Wir wünschen dir einen guten Appetit und einen angenehmen Abend.“
 - **Von selbst nur einmal je Gerät** – wer sie am 13. gesehen hat, bekommt sie am 14.–16. nicht noch einmal. **Wieder aufrufen:** in denselben Tagen steht
   auf der Startseite (bei „Wichtig“) die Zeile **„🍽️ Deine Speisekarte für Samstag – Panhoffs Tenne“**; antippen öffnet die Karte, so oft man will.
-- **Laufschrift (KC-CLUB-RESTAURANT-LAUFBAND):** bis einschließlich 16.01.2027 steht im Info-Laufband „🍽️ Essen gehen in Panhoffs Tenne – Sa. 16.01., Stockum ·
-  dein Essen“ (am Vortag „Morgen Abend: …“, am Tag „Heute Abend: …“). Antippen öffnet die eigene Speisekarte – jederzeit,
+- **Laufschrift (KC-CLUB-RESTAURANT-LAUFBAND):** bis einschließlich 16.01.2027 steht im Info-Laufband „🍽️ Essen gehen in Panhoffs Tenne – Sa. 16.01., 18 Uhr, Stockum“ (am Vortag „Morgen Abend: …“, am Tag „Heute Abend: …“). Antippen öffnet die eigene Speisekarte – jederzeit,
   auch Wochen vorher. Wer nicht auf der Liste steht, liest „Für dich ist bisher kein Essen vorbestellt … sag bitte gleich Bescheid“. Gäste sehen die Meldung nicht.
 - Bezeichnungen und Beschreibungen wörtlich aus der Speisekarte des Restaurants (Oktober 2026, PDF von Hansi), z. B. „Bäckchen“ = Irisches Ochsenbäckchen,
   „Madagascar“ = Madagaskar-Pfännchen, „Eis m. heißen Kirschen“ = Heiß auf Eis mit heißen Kirschen. Abweichende Beilagen von der Liste stehen dabei

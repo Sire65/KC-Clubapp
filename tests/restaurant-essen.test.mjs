@@ -56,7 +56,7 @@ function welt({ vorname, tag = { j: 2027, m: 1, t: 16 }, ansicht = "start", fens
   for (const fremd of ["Peter", "Fridbert", "", null, undefined, "toString", "constructor"]) assert.equal(ressWahl(fremd, tag), null, String(fremd));
   // der 16.01.2027 ist ein Samstag; Wörter je nach Abstand
   assert.deepEqual([0, 1, 2, 3].map((d) => ressWann(d).kopf), ["heute Abend", "morgen Abend", "Samstag", "Samstag"]);
-  assert.deepEqual([0, 1, 3].map((d) => ressWann(d).satz), ["heute gehen wir", "morgen gehen wir", "am Samstag, 16.01., gehen wir"]);
+  assert.deepEqual([0, 1, 3].map((d) => ressWann(d).satz), ["heute um 18 Uhr gehen wir", "morgen um 18 Uhr gehen wir", "am Samstag, 16.01., um 18 Uhr gehen wir"]);
 }
 // 3. Fenster: persönliche Anrede, Restaurant, nur gewählte Gänge, Wunsch – einmal je Gerät
 {
@@ -64,7 +64,7 @@ function welt({ vorname, tag = { j: 2027, m: 1, t: 16 }, ansicht = "start", fens
   assert.equal(w.gezeigt.length, 1);
   const h = w.gezeigt[0];
   assert.ok(h.indexOf('<img class="ress-logo" src="bilder/panhoffs-tenne-logo.webp" alt="Panhoffs Tenne"') < h.indexOf('<h3 class="ress-kopf">Deine Speisekarte für heute Abend</h3>') && h.indexOf("ress-kopf") < h.indexOf("ress-wahl"), "Logo, Überschrift, dann das Essen");
-  assert.ok(h.includes("Hallo Hansi, heute gehen wir ins Restaurant <b>Panhoffs Tenne</b>. Du hast gewählt:"));
+  assert.ok(h.includes("Hallo Hansi, heute um 18 Uhr gehen wir ins Restaurant <b>Panhoffs Tenne</b>. Du hast gewählt:"));
   assert.ok(h.includes('<span class="ress-art">Vorspeise</span><b class="ress-name">Rinderkraftbrühe</b><span class="ress-zutat">Mit Eierstich, Markklößchen und feinen Gemüsestreifen</span>'));
   assert.ok(h.includes('<span class="ress-art">Hauptgang</span><b class="ress-name">Rinderroulade</b><span class="ress-zutat">250 g Rohgewicht, mit Rotkohl und Klößen</span>'));
   assert.ok(h.includes('<span class="ress-art">Nachtisch</span><b class="ress-name">Heiß auf Eis mit heißen Kirschen</b></div>'), "ohne Beschreibung keine leere Zeile");
@@ -91,10 +91,10 @@ for (const fall of [{ vorname: "Anne", ansicht: "nachrichten" }, { vorname: "Ann
   const merker = {};
   const t13 = welt({ vorname: "Anne", tag: { j: 2027, m: 1, t: 13 }, merker }); t13.restaurantEssenPruefen();
   assert.equal(t13.gezeigt.length, 1);
-  assert.ok(t13.gezeigt[0].includes('<h3 class="ress-kopf">Deine Speisekarte für Samstag</h3>') && t13.gezeigt[0].includes("Hallo Anne, am Samstag, 16.01., gehen wir ins Restaurant"));
+  assert.ok(t13.gezeigt[0].includes('<h3 class="ress-kopf">Deine Speisekarte für Samstag</h3>') && t13.gezeigt[0].includes("Hallo Anne, am Samstag, 16.01., um 18 Uhr gehen wir ins Restaurant"));
   for (const t of [14, 15, 16]) { const w = welt({ vorname: "Anne", tag: { j: 2027, m: 1, t }, merker }); w.restaurantEssenPruefen(); assert.equal(w.gezeigt.length, 0, "Tag " + t + ": nicht noch einmal von selbst"); }
   const t15 = welt({ vorname: "Ruth", tag: { j: 2027, m: 1, t: 15 } }); t15.restaurantEssenPruefen();
-  assert.ok(t15.gezeigt[0].includes("Deine Speisekarte für morgen Abend") && t15.gezeigt[0].includes("Hallo Ruth, morgen gehen wir ins Restaurant"));
+  assert.ok(t15.gezeigt[0].includes("Deine Speisekarte für morgen Abend") && t15.gezeigt[0].includes("Hallo Ruth, morgen um 18 Uhr gehen wir ins Restaurant"));
 }
 // 5b. Wieder aufrufen: Zeile auf der Startseite in denselben Tagen, öffnet die Karte beliebig oft – auch wenn sie schon von selbst kam
 {
@@ -118,11 +118,11 @@ for (const fall of [{ vorname: "Anne", ansicht: "nachrichten" }, { vorname: "Ann
 {
   const dez = { j: 2026, m: 12, t: 17 };
   const w = welt({ vorname: "Hansi", tag: dez }), m = w.ilRestaurant();
-  assert.deepEqual(m, { id: "restaurant:2027-1-16", stufe: "gold", sym: "🍽️", t: "Essen gehen in Panhoffs Tenne", u: "Sa. 16.01., Stockum · dein Essen", auf: "ressLaufbandAuf()" });
+  assert.deepEqual(m, { id: "restaurant:2027-1-16", stufe: "gold", sym: "🍽️", t: "Essen gehen in Panhoffs Tenne", u: "Sa. 16.01., 18 Uhr, Stockum", auf: "ressLaufbandAuf()" });
   assert.equal(w.ressBis(dez), 30);
   w.ressLaufbandAuf();
   assert.equal(w.gezeigt.length, 1);
-  assert.ok(w.gezeigt[0].includes("Deine Speisekarte für Samstag") && w.gezeigt[0].includes("Hallo Hansi, am Samstag, 16.01., gehen wir") && w.gezeigt[0].includes("Rinderroulade"));
+  assert.ok(w.gezeigt[0].includes("Deine Speisekarte für Samstag") && w.gezeigt[0].includes("Hallo Hansi, am Samstag, 16.01., um 18 Uhr gehen wir") && w.gezeigt[0].includes("Rinderroulade"));
   assert.ok(w.gezeigt[0].includes("in der Laufschrift auf „Essen gehen in Panhoffs Tenne“ tippen.") && !w.gezeigt[0].includes("Startseite"), "vor den letzten Tagen kein Hinweis auf die Startseite");
   assert.deepEqual(w.merker, {}, "früh angesehen zählt nicht – die Karte kommt drei Tage vorher trotzdem von selbst");
   assert.deepEqual(w.spuren, ["restaurant_essen_lauf"]);
@@ -133,9 +133,9 @@ for (const fall of [{ vorname: "Anne", ansicht: "nachrichten" }, { vorname: "Ann
   assert.equal(welt({ vorname: "Anne" }).ilRestaurant().t, "Heute Abend: Essen gehen in Panhoffs Tenne");
   // nicht auf der Liste: Termin ja, statt der Karte ein Hinweis
   const p = welt({ vorname: "Peter", tag: dez });
-  assert.equal(p.ilRestaurant().u, "Sa. 16.01., Stockum");
+  assert.equal(p.ilRestaurant().u, "Sa. 16.01., 18 Uhr, Stockum");
   p.ressLaufbandAuf();
-  assert.ok(p.gezeigt[0].includes("Am Samstag, 16.01., gehen wir ins Restaurant <b>Panhoffs Tenne</b> in Werne-Stockum.") && p.gezeigt[0].includes("kein Essen vorbestellt") && !p.gezeigt[0].includes("ress-wahl"));
+  assert.ok(p.gezeigt[0].includes("Am Samstag, 16.01., um 18 Uhr gehen wir ins Restaurant <b>Panhoffs Tenne</b> in Werne-Stockum.") && p.gezeigt[0].includes("kein Essen vorbestellt") && !p.gezeigt[0].includes("ress-wahl"));
   // vorbei, Gast, nicht angemeldet: keine Meldung, Antippen tut nichts
   for (const fall of [{ vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }, { vorname: "Hansi", gast: true }, { vorname: null }]) assert.equal(welt(fall).ilRestaurant(), null);
   const v = welt({ vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }); v.ressLaufbandAuf(); assert.equal(v.gezeigt.length, 0);
