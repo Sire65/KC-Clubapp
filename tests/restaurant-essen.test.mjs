@@ -8,16 +8,16 @@ const code = app.slice(app.indexOf("const RE_ESSEN = {"), app.indexOf("function 
 assert.ok(code.length > 500, "Abschnitt gefunden");
 
 // Nachbau der Umgebung: Datum, Mitglied, Merker, offenes Fenster – nichts geht ins Netz
-function welt({ vorname, tag = { j: 2027, m: 1, t: 16 }, ansicht = "start", fensterOffen = false, merker = {} }) {
+function welt({ vorname, tag = { j: 2027, m: 1, t: 16 }, ansicht = "start", fensterOffen = false, merker = {}, gast = false }) {
   const gezeigt = [], spuren = [], spaeter = [];
   const u = {
-    ICH: vorname === null ? null : { vorname }, esc: (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"),
+    ICH: vorname === null ? null : { vorname }, INIT: gast ? { gast: true } : {}, esc: (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"),
     dlgOeffnen: (html) => { gezeigt.push(html); return { remove() {}, querySelector: () => ({}) }; },
     spur: (x) => spuren.push(x), akJetzt: () => 0, akBerlin: () => tag, FENSTER_OFFEN: ".x", aktuelleAnsicht: ansicht,
     document: { querySelector: () => (fensterOffen ? {} : null) }, setTimeout: (f, ms) => spaeter.push(ms),
     localStorage: { getItem: (k) => merker[k] ?? null, setItem: (k, v) => { merker[k] = v; } },
   };
-  const f = new Function(...Object.keys(u), code + "; return { RE_ESSEN, RESS, ressWahl, ressZeigen, restaurantEssenPruefen, ressTage, ressWann, ressZeile, ressOeffnen };")(...Object.values(u));
+  const f = new Function(...Object.keys(u), code + "; return { RE_ESSEN, RESS, ressWahl, ressZeigen, restaurantEssenPruefen, ressTage, ressWann, ressZeile, ressOeffnen, ressBis, ilRestaurant, ressLaufbandAuf };")(...Object.values(u));
   return { ...f, gezeigt, spuren, spaeter, merker };
 }
 
@@ -72,7 +72,7 @@ function welt({ vorname, tag = { j: 2027, m: 1, t: 16 }, ansicht = "start", fens
   assert.deepEqual(w.spuren, ["restaurant_essen"]);
   assert.equal(w.merker.kc_club_restaurant_essen, "2027-1-16");
   w.restaurantEssenPruefen(); assert.equal(w.gezeigt.length, 1, "kein zweites Mal");
-  assert.ok(h.includes("Noch einmal ansehen: bis Samstag auf der Startseite unter „🍽️ Deine Speisekarte“."));
+  assert.ok(h.includes("Noch einmal ansehen: oben in der Laufschrift auf „Essen gehen in Panhoffs Tenne“ tippen – oder auf der Startseite auf „🍽️ Deine Speisekarte“."));
   const d = welt({ vorname: "Dieter" }); d.restaurantEssenPruefen();
   assert.ok(d.gezeigt[0].includes('<b class="ress-name">Double Cheeseburger</b>') && !d.gezeigt[0].includes("Vorspeise") && !d.gezeigt[0].includes("Nachtisch"), "leere Gänge fehlen");
 }
@@ -113,6 +113,33 @@ for (const fall of [{ vorname: "Anne", ansicht: "nachrichten" }, { vorname: "Ann
     const k = welt(fall); assert.equal(k.ressZeile(), ""); k.ressOeffnen(); assert.equal(k.gezeigt.length, 0);
   }
   assert.ok(app.includes("try { const z = ressZeile(); if (z) h.push(z); } catch {}"), "Zeile steht bei „Wichtig“ auf der Startseite");
+}
+// 5c. Laufschrift: Termin bis einschließlich 16.01.2027, Antippen zeigt die eigene Bestellung – auch Wochen vorher
+{
+  const dez = { j: 2026, m: 12, t: 17 };
+  const w = welt({ vorname: "Hansi", tag: dez }), m = w.ilRestaurant();
+  assert.deepEqual(m, { id: "restaurant:2027-1-16", stufe: "gold", sym: "🍽️", t: "Essen gehen in Panhoffs Tenne", u: "Sa. 16.01., Stockum · dein Essen", auf: "ressLaufbandAuf()" });
+  assert.equal(w.ressBis(dez), 30);
+  w.ressLaufbandAuf();
+  assert.equal(w.gezeigt.length, 1);
+  assert.ok(w.gezeigt[0].includes("Deine Speisekarte für Samstag") && w.gezeigt[0].includes("Hallo Hansi, am Samstag, 16.01., gehen wir") && w.gezeigt[0].includes("Rinderroulade"));
+  assert.ok(w.gezeigt[0].includes("in der Laufschrift auf „Essen gehen in Panhoffs Tenne“ tippen.") && !w.gezeigt[0].includes("Startseite"), "vor den letzten Tagen kein Hinweis auf die Startseite");
+  assert.deepEqual(w.merker, {}, "früh angesehen zählt nicht – die Karte kommt drei Tage vorher trotzdem von selbst");
+  assert.deepEqual(w.spuren, ["restaurant_essen_lauf"]);
+  // in den letzten drei Tagen gilt das Antippen als gesehen
+  const nah = welt({ vorname: "Hansi", tag: { j: 2027, m: 1, t: 14 } }); nah.ressLaufbandAuf(); nah.restaurantEssenPruefen();
+  assert.equal(nah.gezeigt.length, 1); assert.equal(nah.merker.kc_club_restaurant_essen, "2027-1-16");
+  assert.equal(welt({ vorname: "Anne", tag: { j: 2027, m: 1, t: 15 } }).ilRestaurant().t, "Morgen Abend: Essen gehen in Panhoffs Tenne");
+  assert.equal(welt({ vorname: "Anne" }).ilRestaurant().t, "Heute Abend: Essen gehen in Panhoffs Tenne");
+  // nicht auf der Liste: Termin ja, statt der Karte ein Hinweis
+  const p = welt({ vorname: "Peter", tag: dez });
+  assert.equal(p.ilRestaurant().u, "Sa. 16.01., Stockum");
+  p.ressLaufbandAuf();
+  assert.ok(p.gezeigt[0].includes("Am Samstag, 16.01., gehen wir ins Restaurant <b>Panhoffs Tenne</b> in Werne-Stockum.") && p.gezeigt[0].includes("kein Essen vorbestellt") && !p.gezeigt[0].includes("ress-wahl"));
+  // vorbei, Gast, nicht angemeldet: keine Meldung, Antippen tut nichts
+  for (const fall of [{ vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }, { vorname: "Hansi", gast: true }, { vorname: null }]) assert.equal(welt(fall).ilRestaurant(), null);
+  const v = welt({ vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }); v.ressLaufbandAuf(); assert.equal(v.gezeigt.length, 0);
+  assert.ok(app.includes("try { const re = ilRestaurant(); if (re) add(re); } catch {}"), "steht im Info-Laufband");
 }
 // 6. Eingehängt: beim Start, bei Rückkehr zur Startseite, Stil, „Was kann die App?“
 assert.ok(/setTimeout\(restaurantEssenPruefen, 7800\)/.test(app) && app.includes("if (RESS.offen) { RESS.versuche = 0; setTimeout(restaurantEssenPruefen, 1700); }"));
