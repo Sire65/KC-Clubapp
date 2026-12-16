@@ -110,15 +110,31 @@ assert.ok(b.html.includes("folgt mit DP2-Update"), "Wunsch/Buchungen im Rückfal
 ctx.SKA.d = { ...ctx.SKA.d, standDp2: "2026-11-01T00:00:00Z" }; b = ctx.kaBauen(); assert.ok(b.html.includes("vielleicht nicht mehr aktuell"));
 ctx.SKA.d = { ...ctx.SKA.d, standDp2: null }; b = ctx.kaBauen(); assert.ok(b.html.includes("Noch kein Stand aus DP2"));
 assert.equal(ctx.kaHinweisText({ code: "unbekannt" }), "", "unbekannte Codes erscheinen nicht");
+// 4.71.0 KC-CLUB-KONTOAUSZUG-EINFACH: eine Seite ohne Vergleiche, gleiche Summe, ⏳ getrennt, km aus dem Stundenkonto derselben Person
+assert.equal(ctx.SKA.ansicht, "erweitert", "Standard bleibt erweitert (bisheriges Verhalten)");
+vm.runInContext("SKS.d = { person: { id: 'P1' }, zeilen: [{ datum: '2026-12-04', veranstaltung: '', km: 36 }, { datum: '2026-12-05', veranstaltung: '', km: 12.5 }, { datum: '2025-12-05', veranstaltung: '', km: 99 }] };", ctx);
+Object.assign(ctx.SKA, { ansicht: "einfach", von: "2026-11-01", bis: "2026-12-31", grafik: true }); ctx.SKA.d = { ...k, person: { id: "P1", name: "Anna <Test>" } };
+b = ctx.kaBauen();
+assert.ok(!b.quer, "einfach: A4 hoch"); assert.match(b.titel, /^Deine Stunden · Anna <Test> · /); assert.equal(b.unter, "Kontoauszug einfach");
+for (const nicht of ["Wunsch", "Soll", "Ist aus Buchungen", "Δ", "Tagesverlauf"]) assert.ok(!b.html.includes(nicht), `einfach ohne ${nicht}`);
+assert.ok(b.html.includes("6,5 Std.") && b.html.includes("insgesamt"), "Summe = Ist geprüft wie erweitert");
+assert.ok(b.html.includes(">1</b><span style=\"font-size:9pt\">Tag dabei"), "Tage dabei"); assert.ok(b.html.includes("48,5 km"), "km im Zeitraum");
+assert.ok(b.html.includes("So viele Stunden an welchem Tag") && b.html.includes("Deine Einsätze"));
+assert.ok(b.html.includes("Dienst · Verkauf") && b.html.includes("11:00–17:30 Uhr"), "Einsatzzeile");
+assert.ok(b.html.includes("⏳ vorläufig") && b.html.includes("zählt noch nicht in die Summe"), "ungeprüft getrennt");
+assert.ok(b.html.includes("Danke, Anna, für deinen Einsatz!") && !b.html.includes("Anna <Test>"), "Danke mit Vorname, maskiert");
+ctx.SKA.grafik = false; b = ctx.kaBauen(); assert.ok(!b.html.includes("So viele Stunden"), "Diagramm abwählbar");
+ctx.SKA.ansicht = "erweitert"; b = ctx.kaBauen(); assert.equal(b.quer, true, "erweitert unverändert");
 
 // ---------- 5. Einbindung ----------
-assert.match(teil, /onclick="kaStart\(this\)">🧾 Kontoauszug<\/button>/, "Knopf in Mein Stundenkonto");
+assert.match(teil, /onclick="kaStart\(this, 'einfach'\)">🧾 Kontoauszug einfach<\/button>/, "Knopf einfach in Mein Stundenkonto");
+assert.match(teil, /onclick="kaStart\(this, 'erweitert'\)">🔍 Kontoauszug erweitert<\/button>/, "Knopf erweitert in Mein Stundenkonto");
 assert.match(teil, /onclick="skDrucken\(\)">📄 Liste als PDF \/ Drucken<\/button>/, "bisheriger Ausdruck bleibt");
 assert.match(teil, /DRUCKARTEN\.kontoauszug = \{[\s\S]*ablegen: \{ register: \["Stundenkonto", "Sonstiges"\][\s\S]*fuerAktion: "kontoauszug_ablegen"/, "Druckart mit Ablage");
 assert.match(teil, /druckStarten\("kontoauszug"\)/);
 assert.ok(!/https?:\/\//.test(teil), "kein fremder Dienst");
 assert.match(app, /const druckAblegenFuer = \(\) =>/); assert.match(app, /await api\(cfg\.fuerAktion, \{ person: fuer\.id/, "Ablage für ein anderes Mitglied über dessen Eingangskorb");
 assert.match(app, /\$\("druckVorschauAblegen"\)\.textContent = druckAblegenText\(\)/);
-assert.match(app, /<b>🧾 Kontoauszug<\/b> zeigt alles wie der Kontoauszug in DP2/, "Hilfetext");
+assert.match(app, /<b>🧾 Kontoauszug einfach<\/b> zeigt auf einer Seite[\s\S]*<b>🔍 Kontoauszug erweitert<\/b> zeigt alles wie der Kontoauszug in DP2/, "Hilfetext");
 assert.match(ci, /node tests\/kontoauszug\.test\.mjs/, "Test läuft in den GitHub-Tests");
 console.log("kontoauszug: alle Prüfungen bestanden");

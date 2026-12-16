@@ -177,7 +177,7 @@ function skZeichnen() {
     <div class="karte" style="padding:8px 10px">
       <div class="np-filter" role="group" aria-label="Diagramm">${dia.map(([w, t]) => `<button type="button" class="knopf klein${SKS.dia === w ? " haupt" : ""}" onclick="skSetze('dia','${w}')">${t}</button>`).join("")}</div>
       ${skDiagramm(SKS.dia, zeilen, s, false)}${SKS.dia !== "balken" ? skLegende(false) : ""}${SKS.dia === "linie" && soll ? '<p class="hinweis" style="margin:2px 0">Gestrichelt: Soll (geplante Dienste), aufsummiert.</p>' : ""}</div>
-    <div class="knopfreihe" style="margin:8px 0"><button type="button" class="knopf haupt" onclick="kaStart(this)">🧾 Kontoauszug</button><button type="button" class="knopf" onclick="skDrucken()">📄 Liste als PDF / Drucken</button></div>
+    <div class="knopfreihe" style="margin:8px 0"><button type="button" class="knopf haupt" onclick="kaStart(this, 'einfach')">🧾 Kontoauszug einfach</button><button type="button" class="knopf" onclick="kaStart(this, 'erweitert')">🔍 Kontoauszug erweitert</button><button type="button" class="knopf" onclick="skDrucken()">📄 Liste als PDF / Drucken</button></div>
     <div class="karte" style="padding:4px 10px">${zeilen.length ? zeilen.map(skZeileHtml).join("") : '<p class="hinweis">Keine Einträge für diese Auswahl.</p>'}
       ${zeilen.length ? `<div class="sk-zeile sk-summe"><span><b>Summe</b> (${zeilen.length} Einträge)</span><span><b>${skStd(s.min)} Std.</b>${s.minVorl ? ` <small>+ ${skStd(s.minVorl)} ⏳</small>` : ""} · <b>${skKm(s.km)} km</b></span></div>` : ""}</div>`;
 }
@@ -218,7 +218,10 @@ function skDruckSeite() {
 // Aufbau wie der DP2-Kontoauszug (Personenkonto): je Tag Wunsch · Soll · Ist geprüft · Ist aus Buchungen · Δ · Tageszeit, Marker, Summenblock, Grafikseite.
 // Die Zahlen kommen fertig aus DP2 (Tageszeilen, Vertrag KC_DP_KONTO_V2) – hier wird nur addiert und gezeichnet. Ausgabe über das zentrale Druck-System:
 // Vorschau → 🖨️ Drucken · 📄 PDF speichern/teilen · 💬 In der Club-App senden · 🗄️ ablegen (eigener Ordner; für andere: Eingangskorb des Mitglieds).
-const SKA = { d: null, von: null, bis: null, veranstaltung: "", spalten: "voll", tage: "aktiv", grafik: true };
+// 4.71.0 KC-CLUB-KONTOAUSZUG-EINFACH (Wunsch Hansi 16.12.2026: „der ganze Aufbau ist zu kompliziert für die Mitglieder mit zu vielen Zahlen und Vergleichen …
+// in Mein Stundenkonto anbieten: einfache Version und erweiterte Version, dann können die User wählen“): ansicht „einfach“ = eine Seite mit Stunden, Tagen, km,
+// einem Säulendiagramm und der Liste der Einsätze – keine Wunsch-/Soll-/Buchungs-Vergleiche; „erweitert“ = der bisherige DP2-Aufbau (unverändert).
+const SKA = { d: null, von: null, bis: null, veranstaltung: "", spalten: "voll", tage: "aktiv", grafik: true, ansicht: "erweitert" };
 const KA_KENNZ = { sonder: "★ Sondereinsatz", selbst_bestaetigt: "✅ bestätigt (Ist = Soll)", selbst_geaendert: "✏️ selbst geändert", korrigiert_rueckmeldung: "✏️ korrigiert nach Rückmeldung", korrigiert: "geprüft/korrigiert", ist: "Ist" };
 const KA_MARKER = { korrigiert: "korrigiert", buchung_fehlt: "Buchung fehlt", meldung_ausstehend: "Meldung ausstehend", meldung_offen: "Meldung offen", nicht_da: "nicht da", rueckmeldung_offen: "Rückmeldung offen", keine_antwort: "keine Antwort" };
 const KA_FARBE = { wunsch: "#a8dcb8", soll: "#1f5f99", ist: "#1e8449", fehlt: "#c0392b" }; // wie im DP2-Kontoauszug
@@ -241,13 +244,14 @@ function kaHinweisText(h) {
     default: return "";
   }
 }
-async function kaStart(knopf) {
+async function kaStart(knopf, ansicht = "erweitert") {
+  SKA.ansicht = ansicht === "einfach" ? "einfach" : "erweitert";
   if (!SKS.d) return;
   const pid = SKS.d.person.id;
   if (knopf) { knopf.disabled = true; knopf.textContent = "⏳ Kontoauszug wird geholt …"; }
   try { SKA.d = await api("kontoauszug", pid !== ICH?.person_id ? { person: pid } : {}, { warten: true }); }
   catch (e) { return meldeFehler(e); }
-  finally { if (knopf) { knopf.disabled = false; knopf.textContent = "🧾 Kontoauszug"; } }
+  finally { if (knopf) { knopf.disabled = false; knopf.textContent = SKA.ansicht === "einfach" ? "🧾 Kontoauszug einfach" : "🔍 Kontoauszug erweitert"; } }
   const [von, bis] = skZeitraum(), daten = [...SKA.d.tage, ...SKA.d.ungeprueft].map((t) => t.datum).sort();
   SKA.von = von === "0000-01-01" ? daten[0] || heuteIso() : von;
   SKA.bis = bis === "9999-12-31" ? daten[daten.length - 1] || heuteIso() : bis;
@@ -260,14 +264,15 @@ async function kaStart(knopf) {
 function kaOptionen() {
   const veranst = [...new Set([...SKA.d.tage, ...SKA.d.ungeprueft].map((t) => t.veranstaltung).filter(Boolean))].sort();
   const wahl = (id, liste, wert) => `<select id="${id}">${liste.map(([w, t]) => `<option value="${esc(w)}" ${w === wert ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
-  return `<p class="hinweis" style="margin:0 0 6px">Aufbau wie der Kontoauszug in DP2: je Tag Wunsch, Soll, geprüftes Ist und ursprüngliche Buchung – mit Abweichungen und Summen.</p>
+  return `<label class="feld" style="margin:2px 0 6px">Ansicht${wahl("kaAnsicht", [["einfach", "Einfach – nur deine Stunden"], ["erweitert", "Erweitert – mit Wunsch, Soll und Buchungen"]], SKA.ansicht)}</label>
+    <p class="hinweis" style="margin:0 0 6px">Einfach: eine Seite mit deinen Stunden, Tagen und km. Erweitert: Aufbau wie der Kontoauszug in DP2 – je Tag Wunsch, Soll, geprüftes Ist und ursprüngliche Buchung, mit Abweichungen und Summen.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <label class="feld" style="margin:2px 0">Von<input type="date" id="kaVon" value="${esc(SKA.von)}"></label>
       <label class="feld" style="margin:2px 0">Bis<input type="date" id="kaBis" value="${esc(SKA.bis)}"></label></div>
     ${veranst.length > 1 ? `<label class="feld" style="margin:2px 0">Veranstaltung${wahl("kaVeranst", [["", "Alle"], ...veranst.map((v) => [v, v])], SKA.veranstaltung)}</label>` : ""}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <label class="feld" style="margin:2px 0">Spalten${wahl("kaSpalten", [["voll", "Alle Abweichungen"], ["kompakt", "Kompakt"]], SKA.spalten)}</label>
-      <label class="feld" style="margin:2px 0">Tage${wahl("kaTage", [["aktiv", "Nur Tage mit Eintrag"], ["alle", "Alle Kalendertage"]], SKA.tage)}</label></div>
+      <label class="feld" style="margin:2px 0">Spalten (erweitert)${wahl("kaSpalten", [["voll", "Alle Abweichungen"], ["kompakt", "Kompakt"]], SKA.spalten)}</label>
+      <label class="feld" style="margin:2px 0">Tage (erweitert)${wahl("kaTage", [["aktiv", "Nur Tage mit Eintrag"], ["alle", "Alle Kalendertage"]], SKA.tage)}</label></div>
     <label class="schalter"><span>Grafikseite mitdrucken</span><input type="checkbox" id="kaGrafik" ${SKA.grafik ? "checked" : ""}></label>`;
 }
 function kaZeitraumText() {
@@ -388,7 +393,8 @@ function kaBauen() {
   const von = $("kaVon")?.value || SKA.von, bis = $("kaBis")?.value || SKA.bis;
   if (!von || !bis || von > bis) throw new Error("Bitte einen gültigen Zeitraum wählen (Von bis Bis).");
   Object.assign(SKA, { von, bis, veranstaltung: $("kaVeranst") ? $("kaVeranst").value : SKA.veranstaltung, spalten: $("kaSpalten")?.value || SKA.spalten,
-    tage: $("kaTage")?.value || SKA.tage, grafik: $("kaGrafik") ? $("kaGrafik").checked : SKA.grafik });
+    tage: $("kaTage")?.value || SKA.tage, grafik: $("kaGrafik") ? $("kaGrafik").checked : SKA.grafik, ansicht: $("kaAnsicht")?.value || SKA.ansicht });
+  if (SKA.ansicht === "einfach") return kaEinfachBauen();
   const z = kaZeilen(), s = kaSummen(z), voll = SKA.spalten === "voll", v1 = SKA.d.vertrag !== "KC_DP_KONTO_V2", d = SKA.d;
   const alt = d.standDp2 && Date.now() - Date.parse(d.standDp2) > 7 * 86400000;
   const stand = d.standDp2 ? `<span${alt ? ' style="color:#b45309"' : ""}>Stand DP2: ${esc(wann(d.standDp2))}${alt ? " – vielleicht nicht mehr aktuell" : ""}</span>` : '<span style="color:#b45309">Noch kein Stand aus DP2</span>';
@@ -401,6 +407,42 @@ function kaBauen() {
       ${n === blaetter.length - 1 ? kaSummenHtml(s, voll, v1) + `<p class="dklein" style="margin-top:2mm">Zahlen aus dem DP2-Kontoauszug. ⏳-Werte zählen nicht in die Summe. Stunden dezimal (1,50 h = 1 Std. 30 Min.). Persönliches Dokument.</p>` : ""}</section>`).join("")}
     ${gteile.map((g, n) => `<section style="${n < gteile.length - 1 ? "break-after:page" : ""}">${gz.length ? kaGrafikHtml(g, s, v1, n + 1, gteile.length) : `<p class="hinweis">Für die Grafiken gibt es im gewählten Zeitraum keine Einträge.</p>`}</section>`).join("")}`;
   return { titel: `Kontoauszug · ${d.person.name} · ${kaZeitraumText()}`, unter: "Wunsch · Soll · Ist geprüft · Ist aus Buchungen – wie im DP2-Kontoauszug", quer: true, html, fuss: `Kontoauszug · ${kaStd(s.ist)} Ist geprüft` };
+}
+
+// ---- 4.71.0 KC-CLUB-KONTOAUSZUG-EINFACH: eine Seite für Mitglieder – gleiche Zahlen wie der erweiterte Auszug (Ist geprüft aus DP2), ohne Vergleiche ----
+const kaZahl = (min) => (Math.round(min / 60 * 100) / 100).toLocaleString("de-DE", { maximumFractionDigits: 2 });
+function kaEinsaetze(z) { // je Ist-Zeitraum eine Zeile; ⏳ ungeprüft eigene Zeile, nicht in der Summe
+  const out = [];
+  for (const r of z) {
+    for (const x of r.ist) {
+      const min = x.min != null && Number.isFinite(Number(x.min)) ? Number(x.min) : Math.max(0, Math.round((kaStdZahl(x.bis) - kaStdZahl(x.von)) * 60)) || 0;
+      const was = x.kennz === "sonder" ? x.titel || "Sondereinsatz" : r.soll.length === 1 && r.soll[0].bereich ? `Dienst · ${r.soll[0].bereich}` : "Dienst";
+      out.push({ datum: r.datum, von: x.von, bis: x.bis, min, was, vorl: false });
+    }
+    for (const h of r.hinweise.filter((h) => h.code === "ungeprueft")) out.push({ datum: r.datum, von: h.von, bis: h.bis, min: 0, was: h.titel || "Einsatz", vorl: true });
+  }
+  return out;
+}
+function kaEinfachBauen() {
+  const d = SKA.d, z = kaZeilen().filter((r) => r.ist.length || r.hinweise.some((h) => h.code === "ungeprueft")), s = kaSummen(z), e = kaEinsaetze(z);
+  const tage = [...new Set(e.filter((x) => !x.vorl).map((x) => x.datum))], proTag = tage.map((t) => [t, e.filter((x) => x.datum === t && !x.vorl).reduce((n, x) => n + x.min, 0)]);
+  const km = ((SKS.d && SKS.d.person && SKS.d.person.id === d.person.id ? SKS.d.zeilen : []) || [])
+    .filter((x) => x.datum >= SKA.von && x.datum <= SKA.bis && (!SKA.veranstaltung || x.veranstaltung === SKA.veranstaltung)).reduce((n, x) => n + (Number(x.km) || 0), 0);
+  const vorname = String(d.person.name || "").split(" ")[0];
+  const kachel = (zahl, text) => `<div style="flex:1;background:#f4ece9;border-radius:3mm;padding:3mm;text-align:center"><b style="display:block;font-size:19pt;color:#741521">${zahl}</b><span style="font-size:9pt">${text}</span></div>`;
+  const max = Math.max(60, ...proTag.map(([, m]) => m)), bw = 560 / Math.max(1, proTag.length);
+  const saeulen = proTag.map(([t, m], i) => `<rect x="${(i * bw + bw * 0.15).toFixed(1)}" y="${(150 - m / max * 120).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${(m / max * 120).toFixed(1)}" rx="3" fill="#741521"/>`
+    + `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${(144 - m / max * 120).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold">${kaZahl(m)}</text><text x="${(i * bw + bw / 2).toFixed(1)}" y="166" text-anchor="middle" font-size="10">${kaTagKurz(t)}</text>`).join("");
+  const zeilen = e.map((x) => `<tr${x.vorl ? ' style="color:#7a6f69;font-style:italic"' : ""}><td style="white-space:nowrap">${esc(skDatum(x.datum))}</td><td>${esc(x.was)}</td><td style="white-space:nowrap">${esc(x.von || "–")}–${esc(x.bis || "–")} Uhr</td>`
+    + `<td style="text-align:right;white-space:nowrap"><b>${x.vorl ? "⏳ vorläufig" : kaZahl(x.min) + " Std."}</b></td></tr>`).join("");
+  const html = `<div style="display:flex;gap:4mm;margin:0 0 5mm">${kachel(kaZahl(s.ist) + " Std.", "insgesamt")}${kachel(tage.length, tage.length === 1 ? "Tag dabei" : "Tage dabei")}${km ? kachel(skKm(km) + " km", "Fahrten eingereicht") : ""}</div>
+    ${SKA.grafik && proTag.length ? `<h2 style="font-size:11pt;margin:0 0 1mm;color:#741521">So viele Stunden an welchem Tag</h2><svg viewBox="0 0 560 172" role="img" aria-label="Stunden je Tag" style="display:block;width:100%;height:auto;max-height:60mm">${saeulen}</svg>` : ""}
+    <h2 style="font-size:11pt;margin:4mm 0 1mm;color:#741521">Deine Einsätze</h2>
+    <table style="width:100%;border-collapse:collapse"><tbody>${zeilen || '<tr><td colspan="4">Keine Einsätze im gewählten Zeitraum.</td></tr>'}
+      <tr><td colspan="3" style="border-top:0.5mm solid #741521"><b>Zusammen</b></td><td style="text-align:right;border-top:0.5mm solid #741521"><b>${kaZahl(s.ist)} Std.</b></td></tr></tbody></table>
+    ${s.ungeprueft ? `<p class="dklein">⏳ vorläufig = noch nicht geprüft, zählt noch nicht in die Summe.</p>` : ""}
+    <p style="margin-top:6mm;padding:3mm 4mm;background:#f6f3f1;border-radius:3mm">Danke, ${esc(vorname)}, für deinen Einsatz! Wenn etwas nicht stimmt, sag einfach Bescheid.</p>`;
+  return { titel: `Deine Stunden · ${d.person.name} · ${kaZeitraumText()}`, unter: "Kontoauszug einfach", html, fuss: `Kontoauszug einfach · ${kaZahl(s.ist)} Std.` };
 }
 
 // ---------- 3.54.0 KC-CLUB-HEIMARBEIT (Wunsch Hansi 28.11.2026: „Andrea arbeitet zu Hause … Stunden täglich über die App, angebunden an Mein Stundenkonto“) ----------

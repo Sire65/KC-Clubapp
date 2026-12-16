@@ -1,3 +1,15 @@
+## 4.71.0 – 2026-12-16 – 🧾 Kontoauszug einfach oder erweitert (KC-CLUB-KONTOAUSZUG-EINFACH) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Der ganze Aufbau ist zu kompliziert für die Mitglieder mit zu vielen Zahlen und Vergleichen … in der Club-App unter Mein Stundenkonto
+anbieten: einfache Version und erweiterte Version. Dann können die User wählen.“
+- **Mein Stundenkonto** hat jetzt zwei Knöpfe: **🧾 Kontoauszug einfach** und **🔍 Kontoauszug erweitert**. Im Druckfenster lässt sich die Ansicht auch umschalten.
+- **Einfach** (A4 hoch, eine Seite): drei Kacheln (Stunden insgesamt, Tage dabei, km eingereicht), ein Säulendiagramm „So viele Stunden an welchem Tag“,
+  die Liste „Deine Einsätze“ (Tag, was, von–bis, Stunden) mit Summe und ein Danke-Satz. Keine Wunsch-/Soll-/Buchungsvergleiche.
+  Gleiche Zahlen wie der erweiterte Auszug (Ist geprüft aus DP2); ⏳ noch nicht geprüfte Einsätze stehen grau da und zählen nicht in die Summe.
+- **Erweitert**: der bisherige Kontoauszug wie in DP2 – unverändert. Drucken, PDF, Senden und Ablegen gehen bei beiden wie bisher.
+
+**Tests:** `tests/kontoauszug.test.mjs` erweitert. Rückweg: App 4.70.0.
+
 ## 4.70.0 – 2026-12-16 – 📷 Die letzten zwei Blumenfotos: Königin der Nacht und Schwarze Tulpe (KC-CLUB-BLUMEN-FOTOS) · nur App
 
 Nachtrag zu 4.69.0: Hansi hat die beiden Fotos selbst bei Wikimedia Commons geladen (der Server-Abruf war gesperrt). Jetzt haben alle 12 Geburtstagsblumen
