@@ -1,3 +1,18 @@
+## 4.63.0 – 2026-12-16 – 💌 Geburtstagskarte um 0 Uhr automatisch + 🙏 „Danke an alle“ (KC-CLUB-GK-AUTO, KC-CLUB-GK-DANKE) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Bau das automatische Versenden um 0 Uhr ein und in die Karte sofort einen Button Danke – wenn der geklickt wird, soll sofort ein Dank an
+die Mitglieder verschickt werden. Mit einem Spruch … Manchmal Vorschlag.“
+- **Automatisch um 0 Uhr (KC-CLUB-GK-AUTO):** Eine gemeinsame **Geburtstagskarte**, die am Geburtstag noch offen ist, geht im Stundenlauf um 00:04 Uhr raus
+  (spätere Läufe desselben Tages holen nach). Erst „gesendet“ markieren (nur wenn noch offen – nie doppelt neben dem Knopf), dann eine Nachricht im Namen des
+  Starters ins Zweiergespräch: „🎂 Alles Gute zum Geburtstag, Klaus! 💌 Deine Geburtstagskarte vom Köcheclub ist da – N haben unterschrieben.“ mit dem Knopf
+  „💌 Deine Geburtstagskarte öffnen“ (Sprung `#zu=gebkarte`). Das Bild zeichnet die App des Geburtstagskinds (wie beim Vogel). Klappt die Nachricht nicht → Karte wieder offen.
+  Der Knopf „💌 Jetzt an … schicken“ bleibt unverändert (mit Bild im Chat).
+- **Danke (KC-CLUB-GK-DANKE):** In „💌 Deine Karte vom Köcheclub“ (Vogel, Knopf) statt „Danke! 😊“ (schloss nur) jetzt **„🙏 Danke an alle sagen“**: Vorschlag aus 10 Sprüchen
+  (zufällig, „🔀 Anderer Vorschlag“, änderbar, höchstens 300 Zeichen) → geht als Nachricht ins Zweiergespräch mit jedem, der unterschrieben hat. Einmal je Karte,
+  danach „✅ Dein Dank ist verschickt“. Protokoll `gk_danke` nur Karte und Zahlen. Auch Aushilfen dürfen sich bedanken.
+
+**Tests:** `tests/gk-auto-danke.test.mjs`, `tests/gk-erinnern.test.mjs` angepasst. Rückweg: App/Server 4.62.0.
+
 ## 4.62.0 – 2026-12-16 – 🧑‍🍳 Gemeinsame Karte: Aushilfen können unterschreiben (KC-CLUB-GK-AUSHILFE) · App + Server · keine DB-Migration
 
 Fund Hansi 16.12.2026 (WhatsApp von Leon): „Ich hatte schon mehrmals drauf geklickt zum Gratulieren, aber jedes Mal steht dort, dass ich nur eine Aushilfe bin.“
