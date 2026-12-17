@@ -1,3 +1,10 @@
+## 4.78.0 – 2026-12-17 – 🌱 Ableger-Fenster: Blume mittig, Setzling größer (KC-CLUB-GEBBLUME-ABLEGER) · nur App · keine DB-Migration
+
+Fund aus der Vorführung mit Test-Garten (Hansi 17.12.2026 „korrigieren und sofort einspielen“): In den Fenstern „hat Ableger gebildet“ und „Ein Geschenk für dich!“
+stand die Blume links; der Setzling im Geschenk-Fenster war sehr klein. Jetzt mittig und etwas größer (140 px), Setzling eine Wachstumsstufe weiter gezeichnet.
+
+**Tests:** `tests/gebblume-ableger.test.mjs` (erweitert). Rückweg: 4.77.0.
+
 ## 4.77.0 – 2026-12-17 – 🌱 Ableger der Geburtstagsblume verschenken (KC-CLUB-GEBBLUME-ABLEGER) · App + Server · DB-Migration (additiv)
 
 Wunsch Hansi 17.12.2026 („nach 4 Monaten fragen, ob er von seiner seltenen Blume einen Ableger verschenken möchte … an alle oder einzelne zum Anhaken …

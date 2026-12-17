@@ -498,7 +498,7 @@ function gtStil() {
 .gt-rezept h4{margin:8px 0 4px}.gt-rezept ul,.gt-rezept ol{margin:0 0 6px;padding-left:1.3em}.gt-rezept li{margin:2px 0}.gt-rezept-knopf{margin-top:4px}
 .gt-ableger{border:2px solid #4caf50!important;background:linear-gradient(#f1f8ec,#dcefd2)!important}.gt-ableger-zeile{display:block;color:#2e7d32;font-weight:700}
 :root.dunkel .gt-ableger{background:linear-gradient(#1f3320,#172617)!important}:root.dunkel .gt-ableger-zeile{color:#9ccc65}
-.gt-abl{text-align:center}.gt-abl-bild svg{width:120px;height:120px}.gt-abl-knoepfe{display:flex;gap:6px;margin:0 0 6px}
+.gt-abl{text-align:center}.gt-abl-bild svg{display:block;width:140px;height:140px;margin:0 auto} /* 4.78.0 mittig */.gt-abl-knoepfe{display:flex;gap:6px;margin:0 0 6px}
 .gt-abl-liste{max-height:42vh;overflow-y:auto;border:1px solid var(--rand,#ccc);border-radius:10px;padding:4px;margin:0 0 8px}
 .gt-abl-wer{display:flex;align-items:center;gap:10px;min-height:44px;padding:2px 6px;border-radius:8px}.gt-abl-wer input{width:22px;height:22px}.gt-abl-wer.schon{opacity:.6}
 .gt-spross{opacity:0;transform-origin:50px 84px;animation:gtSpross 1.2s ease-out 3.4s both}@keyframes gtSpross{0%{opacity:0;transform:scaleY(.1)}100%{opacity:1;transform:none}}`;
@@ -565,7 +565,7 @@ function gtAblegerGeschenk(id) {
   const a = gtArt(x.art); if (!a) return;
   gtStil();
   const bis = new Date(Date.parse(x.bis)).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
-  const f = blattAuf("gtAbleger", `<div class="gt-abl"><div class="gt-abl-bild">${gtSvg(a.id, 1, false, false, true)}</div>
+  const f = blattAuf("gtAbleger", `<div class="gt-abl"><div class="gt-abl-bild">${gtSvg(a.id, 2, false, false, true)}</div>
     <h3 style="margin:4px 0">🌱 Ein Geschenk für dich!</h3>
     <p style="margin:0 0 6px"><b>${esc(x.von)}</b> hat dir einen Ableger der seltenen Geburtstagsblume <b>${esc(a.sym)} ${esc(a.t)}</b> geschenkt. Pflanze ihn schnell in deinen Garten ein, damit der Ableger nicht verwelkt.</p>
     <small class="hinweis">⏳ Einpflanzen bis ${esc(bis)} – danach verwelkt er.</small>

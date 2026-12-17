@@ -35,4 +35,5 @@ assert.ok(/🌱 Ablegerbeet/.test(gt) && /gt-abl-band/.test(gt), "eigenes Beet, 
 assert.ok(/\(typeof INIT !== "undefined" \? INIT : null\)\?\.ableger\?\.kann\?\.geb === p\.geb \? `<button type="button" class="knopf klein haupt" onclick="gtAblegerVerschenken\(\)">🌱 Ableger verschenken/.test(gt), "Eselsohr-Knopf");
 const gen = new Function(gt.match(/const gtGenitiv = [^\n]*/)[0] + "; return gtGenitiv;")();
 assert.equal(gen("Klaus"), "Klaus’"); assert.equal(gen("Anne"), "Annes");
+assert.ok(/\.gt-abl-bild svg\{display:block;width:140px;height:140px;margin:0 auto\}/.test(gt) && /gtSvg\(a\.id, 2, false, false, true\)/.test(gt), "4.78.0: Bild mittig, Setzling größer");
 console.log("gebblume-ableger: ok");
