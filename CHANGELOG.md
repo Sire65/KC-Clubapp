@@ -1,3 +1,13 @@
+## 4.72.0 – 2026-12-17 – 🎂 Geburtstags-Zettel ab 0 Uhr an der Pinnwand (KC-CLUB-GEBURTSTAG-ZETTEL-0UHR) · nur Server · keine DB-Migration
+
+Fund Hansi 17.12.2026: „Warum wird heute in der App nix angezeigt, dass Klaus Geburtstag hat“ – der Geburtstags-Zettel (KC-CLUB-GEBURTSTAG-PINNWAND, 2.134.0)
+hing erst, wenn das Geburtstagskind selbst die App öffnete; Klaus war noch nicht drin. Wunsch: „Zettel um 0 Uhr automatisch aufhängen“.
+- Neuer Stundenlauf `gebZettelLauf` (0–12 Uhr stündlich, danach Ruhe; Notaus beachtet): für jedes aktive Mitglied mit freigegebenem Geburtstag (`kc_club_freigaben`
+  geburtstag = erlaubt) hängt um 00:04 Uhr der Zettel „🎂 Heute hat unser Clubmitglied … Geburtstag!“ – gleicher Kern `geburtstagZettel` → `clubZettelAushaengen`
+  mit derselben Sperre (einmal je Mitglied und Jahr), also nie doppelt neben dem Aufhängen beim Öffnen. Abnehmen am Folgetag wie bisher.
+
+**Tests:** `tests/geburtstag-zettel-0uhr.test.mjs`. Rückweg: Server 4.71.0.
+
 ## 4.71.0 – 2026-12-16 – 🧾 Kontoauszug einfach oder erweitert (KC-CLUB-KONTOAUSZUG-EINFACH) · nur App · keine DB-Migration
 
 Wunsch Hansi 16.12.2026: „Der ganze Aufbau ist zu kompliziert für die Mitglieder mit zu vielen Zahlen und Vergleichen … in der Club-App unter Mein Stundenkonto

@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.64.0";
+const SERVER_VERSION = "4.72.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -3912,6 +3912,23 @@ async function zeitumstellungMelden() {
   if (ids.length) await sendenGewaehlt("club_erinnerung", ids, ["push"], vars, `club-zeitumstellung:${heute}`);
   if (ohneApp.length) await sendenGewaehlt("club_erinnerung", ohneApp, ["email"], vars, `club-zeitumstellung-mail:${heute}`);
   await protokoll(null, "zeitumstellung_versand", { tag: heute, art, push: ids.length, mail: ohneApp.length });
+}
+// 4.72.0 KC-CLUB-GEBURTSTAG-ZETTEL-0UHR (Wunsch Hansi 17.12.2026 „Warum wird heute in der App nix angezeigt, dass Klaus Geburtstag hat“ – „Zettel um 0 Uhr
+// automatisch aufhängen“): bisher hing der Zettel erst, wenn das Geburtstagskind selbst die App öffnet. Jetzt hängt ihn der Stundenlauf ab 0 Uhr (00:04) für
+// jedes aktive Mitglied mit freigegebenem Geburtstag auf – gleicher Kern und gleiche Sperre wie beim Öffnen (geburtstagZettel → einmal je Mitglied und Jahr).
+async function gebZettelLauf() {
+  if (berlinStunde(new Date()) > 12) return { aus: true }; // sparsam: 0–12 Uhr stündlich (0 Uhr aufhängen, danach nachholen), dann Ruhe
+  if ((await notausLesen()).aktiv) return { notaus: true };
+  const heute = berlinTag(new Date());
+  const [leute, { data: fr }] = await Promise.all([aktiveMitglieder(), db.from("kc_club_freigaben").select("person_id").eq("bereich", "geburtstag").eq("erlaubt", true)]);
+  const frei = new Set((fr ?? []).map((x: any) => x.person_id as string));
+  let n = 0;
+  for (const m of leute) {
+    if (!m.birth_date || !frei.has(m.person_id) || !gebTrifft(String(m.birth_date), heute)) continue;
+    await geburtstagZettel({ person_id: m.person_id, name: m.display_name, vorname: vorname(m) } as Ich, heute).catch((e) => console.error("geb zettel", m.person_id, String(e)));
+    n++;
+  }
+  return { geburtstage: n };
 }
 async function geburtstagZettelAbnehmen() {
   const heute = berlinTag(new Date());
@@ -12124,6 +12141,7 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       if (stuendlich) await todoFristenErinnern().catch((e) => console.error("todo erinnern", String(e))); // KC-CLUB-TODO-ERINNERUNG (2.132.0)
       if (stuendlich) await geburtstagZettelAbnehmen().catch((e) => console.error("geburtstag zettel ab", String(e))); // KC-CLUB-GEBURTSTAG-PINNWAND (2.134.0)
       if (stuendlich) await gebGrussLauf().catch((e) => console.error("geburtstag gruss lauf", String(e))); // 2.617.0 KC-CLUB-GEBURTSTAG-GRUSS: 0 Uhr (00:04) senden, ab 9 Uhr erinnern
+      if (stuendlich) await gebZettelLauf().catch((e) => console.error("geb zettel lauf", String(e))); // 4.72.0 KC-CLUB-GEBURTSTAG-ZETTEL-0UHR: Zettel ab 0 Uhr, nicht erst beim Öffnen
       if (stuendlich) await gkAutoLauf().catch((e) => console.error("gk auto lauf", String(e))); // 4.63.0 KC-CLUB-GK-AUTO: Geburtstagskarte am Geburtstag um 0 Uhr verschicken
       await sonderstundenWartung().catch((e) => console.error("sonderstunden wartung", String(e))); // KICC-F-100 (2.419.0)
       await fsErinnern().catch((e) => console.error("fahrt erinnerung", String(e))); // KICC-F-114
