@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.77.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.78.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -36,7 +36,7 @@ const TEILE_LISTE = {
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-6KIH6+yHGvFSu01AnEyaeydFI6yhS4/uovy00WL6LWgLbvGogihUKFs4Ft+2APyh" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
-  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-GTMPVON8/bOLEw5UYB3PEH67zDmkeXJt00gGo7IP3aNcI4PCHbeR11VY5C8h3xR8" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
+  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-zjEMI2e8o48bU9EPp/zm1WR+1soF+d52wNDipi01qgzTiqvONKcD8Brb7U+QDI7N" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-FttjbazkDJVQ2lTdpUul+pOaiJx/6PqXWJ+mERnSgth/ojn4Q8UjvhiTaTm2qKR+" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-jY/7PZpHJDJko6itYRrqFwa3S3ADI0ov08gKZRn7hC1ozB20vO/s7wjhe2xuhxBM" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-1llIoIh6Y7QtAD+hEfYPBG0LvHr/jWdcDllecXqaMCbEXYj0aiLRlQrWVTWqwb2T" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
