@@ -8,8 +8,9 @@ const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8")
 const teil = lies("teile/magazin.js");
 const daten = new Function("esc", teil.slice(teil.indexOf("const MAG_START"), teil.indexOf("// Bausteine für die Heftseiten")) + "; return { MAG_AUSGABEN };")((t) => String(t));
 const fest = daten.MAG_AUSGABEN[1].termine_fest;
-assert.deepEqual(fest.map((x) => x.text), ["Clubessen", "Nachbesprechung Weihnachtsmarkt", "Nächste Clubsitzung"]);
-assert.ok(/voraussichtlich/.test(fest[0].wann) && /Termin und Ort werden noch abgestimmt/.test(fest[0].info), "Clubessen: Termin und Ort offen");
+assert.deepEqual(fest.map((x) => x.text), ["Weihnachtsessen", "Nachbesprechung Weihnachtsmarkt", "Nächste Clubsitzung"]);
+assert.ok(/16\. Januar 2027, 18 Uhr/.test(fest[0].wann) && /Panhoffs Tenne/.test(fest[0].info), "Weihnachtsessen 16.01.2027, 18 Uhr, Panhoffs Tenne (Hansi 17.12.2026)");
+assert.ok(fest[1].wann === "entfällt" && /findet nicht mehr statt/.test(fest[1].info), "Nachbesprechung entfällt");
 // magTermine
 const quelle = teil.slice(teil.indexOf("function magTermine"), teil.indexOf("async function magDaten"));
 const berlinIso = (iso) => iso.slice(0, 10), fZeit = { format: (d) => d.toISOString().slice(11, 16) };

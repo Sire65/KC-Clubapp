@@ -297,7 +297,7 @@
 .mag-seite:not(.wm-seite) .mag-kasten .mag-marke-klein { color: var(--mag-wine); }
 .mag-seite:not(.wm-seite) .mag-kasten-wein .mag-marke-klein { color: var(--mag-gold-light); }
 /* Hobby, Saison, Kästen: gleiche ruhige Lesetypografie wie die Rezepte */
-.mag-hobby, .mag-kasten, .mag-saison {
+.mag-hobby, .mag-kasten, .mag-saison, .mag-bericht {
   font: 400 1rem/1.6 Georgia, "Times New Roman", serif;
 }
 .mag-hobby li { margin-bottom: .4em; padding-bottom: .3em; border-bottom: 1px solid var(--mag-line); }

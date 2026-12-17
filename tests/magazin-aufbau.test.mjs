@@ -35,7 +35,8 @@ entwurf.slice(3, -2).forEach((s, i) => assert.ok(inhalt.includes(`onclick="blGeh
 const mm = lade(false, "2027-01-02"); Object.assign(mm.MAG, { jahr: 2027, monat: 1 });
 const fertig = mm.magSeiten({ termine: [], rezept: null });
 const regs = fertig.map((s) => s.register);
-for (const t of ["Aus dem Club", "Spenden & Engagement", "Nachgekocht", "Aus dem Archiv"]) assert.ok(!regs.includes(t), "leere Rubrik nicht im fertigen Heft: " + t);
+for (const t of ["Spenden & Engagement", "Nachgekocht", "Aus dem Archiv"]) assert.ok(!regs.includes(t), "leere Rubrik nicht im fertigen Heft: " + t);
+assert.ok(regs.includes("Aus dem Club"), "Rubrik mit Inhalt erscheint");
 assert.ok(fertig.every((s) => !s.leer), "keine leere Seite im fertigen Heft");
 assert.ok(fertig.slice(1).every((s) => s.html.includes("mag-seite mag-fertig")) && !fertig[0].html.includes("Titelfoto – wählt die Redaktion"), "Klasse mag-fertig auf allen Seiten, kein Titelfoto-Hinweis");
 const vorK = fertig.findIndex((s) => s.register === "Vorschau");
@@ -68,4 +69,9 @@ assert.ok(fe.includes("Nordrhein-Westfalen") && fe.includes("Hessen") && !fe.inc
 assert.ok(!fe.includes("Heilige Drei Könige") && fe.includes("Neujahr"), "Feiertage nur in NRW");
 const tipp = fertig.find((s) => s.register === "Küchentipp").html, zit = tipp.match(/<blockquote[\s\S]*?<\/blockquote>/)?.[0] || "";
 assert.ok(zit && !zit.includes("mag-erkl"), "keine Fachbegriff-Erklärung im Zitat");
+// 8. Heft 1: Aus dem Club – Geburtstag Klaus, Schoko-Kosmee, Hinweis Club-Garten (KC-CLUB-MAGAZIN-CLUB, Hansi 17.12.2026)
+const club = fertig.find((s) => s.register === "Aus dem Club")?.html || "";
+assert.ok(club.includes("17. Dezember 2026") && club.includes("Klaus") && club.includes("Schoko-Kosmee") && club.includes("Cosmos atrosanguineus"), "Bericht und Artikel im Heft");
+assert.ok(club.includes("Club-Garten ansehen") && club.includes("Mein Garten"), "Hinweis auf den Club-Garten in der App");
+assert.ok(fertig.findIndex((s) => s.register === "Aus dem Club") === fertig.findIndex((s) => s.register === "Rückblick") + 1, "Aus dem Club direkt nach dem Rückblick");
 console.log("magazin-aufbau: alle Prüfungen bestanden");

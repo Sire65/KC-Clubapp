@@ -1,3 +1,21 @@
+## 4.79.0 – 2026-12-17 – 📰 Club-Küche Heft 1: Weihnachtsessen am 16.01., Nachbesprechung entfällt, „Aus dem Club“ mit Klaus’ Geburtstag und der Schoko-Kosmee (KC-CLUB-MAGAZIN-CLUB) · nur App · keine DB-Migration
+
+Wunsch Hansi 17.12.2026: „Der Termin für das Weihnachtsessen ist am 16.01.2027 um 18.00 Uhr in Panhoffs Tenne. Bitte eintragen. Und einen kurzen Bericht, dass Klaus
+am 17.12.26 Geburtstag hatte und sich die seltene Blume Schoko-Kosmee ausgesucht hat. Dann ein kurzer Artikel über die seltene Blume und der Hinweis, dass die Blume
+im Clubgarten wächst in der App. Bei Nachbesprechung Termin im Januar hinschreiben. Findet nicht mehr statt.“
+- Termine im Januar: **Weihnachtsessen** Sa., 16. Januar 2027, 18 Uhr, Panhoffs Tenne (statt „Clubessen – voraussichtlich“); **Nachbesprechung Weihnachtsmarkt entfällt**.
+- Neue Rubrik **📣 Aus dem Club** hat in Heft 1 Inhalt (steht direkt nach dem Rückblick): Glückwunsch an Klaus (Geburtstag 17.12.2026, Geburtstagsblume
+  Schoko-Kosmee), Artikel „Schoko-Kosmee: die Blume, die nach Schokolade duftet“ (Herkunft, Duft, in der Natur ausgestorben, Pflege, nur Zierpflanze) und
+  Hinweis „🌱 Mein Garten → 🏡 Club-Garten ansehen“.
+- Neuer Baustein für Berichte in den Rubriken Aus dem Club, Spenden & Engagement, Aus dem Archiv und Nachgekocht (Marke, Titel, Vorspann, Fakten, Abschnitte, Kasten).
+- **Klammermarken (KC-CLUB-HEFT-KLAMMERMARKEN)**, Wunsch Hansi: „auf den Umschlag von hinten jeweils oben und unten genau in der Mitte die Position, wo die
+  Heftklammern eingedrückt werden müssen … Die Markierung muss bei allen Magazinen an der gleichen Stelle sein.“ Auf den Druckbögen A4 quer (selbst drucken) trägt
+  die Außenseite des ersten Bogens (Rückseite + Titel) auf dem Falz zwei weinrote Klammermarken (12 mm, mit Endstrichen) bei **52,5 mm von oben und von unten**,
+  dazu kurze graue Falzmarken an Ober- und Unterkante und klein „Klammer“ auf der Rückseite. Feste Millimeter – bei jedem Heft dieselbe Stelle, unabhängig von
+  Inhalt und Seitenzahl; frei vom Goldrahmen. Anleitung im Heft-Fenster nennt die Markierungen. Das A5-PDF für den Copyshop bleibt ohne Marken.
+
+**Tests:** `tests/magazin-termine.test.mjs` (Weihnachtsessen, Nachbesprechung entfällt), `tests/magazin-aufbau.test.mjs` (Bericht, Club-Garten-Hinweis, Platz nach dem Rückblick), `tests/magazin-heft.test.mjs` (Klammermarken: Lage in mm, mittig auf dem Falz, nur erster Bogen). Rückweg: App 4.78.0.
+
 ## 4.78.0 – 2026-12-17 – 🌱 Ableger-Fenster: Blume mittig, Setzling größer (KC-CLUB-GEBBLUME-ABLEGER) · nur App · keine DB-Migration
 
 Fund aus der Vorführung mit Test-Garten (Hansi 17.12.2026 „korrigieren und sofort einspielen“): In den Fenstern „hat Ableger gebildet“ und „Ein Geschenk für dich!“
