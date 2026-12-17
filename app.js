@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.73.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.74.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -2330,7 +2330,7 @@ const FILME = [
   // damit es passt“): beide Filme mit Bildern der echten App – Quellen und Anleitung zum Neu-Erzeugen: tools/film/kopffilm/ und tools/film/ansichtfilm/ (README dort)
   // Gestaffelt (Wunsch Hansi 04.11. „4 Tage zurückhalten, nur Mitgliedern anbieten, die den ersten bereits gesehen haben – den anderen erst ein paar Tage später“):
   // wer den Ansichtfilm angesehen hat, bekommt ihn sofort (beim Start und in Technik → 🎬 Erklär-Videos), alle anderen ab KOPFFILM_AB.
-  { id: "kopffilm", sym: "🧭", t: "Der Kopf der Club-App", dauer: "3½ Min. mit Ton", datei: "film/kopf-der-app.mp4?v=3", bild: "film/kopf-vorschau.webp",
+  { id: "kopffilm", sym: "🧭", t: "Der Kopf der Club-App", dauer: "3½ Min. mit Ton", datei: "film/kopf-der-app.mp4?v=4", bild: "film/kopf-vorschau.webp",
     u: "Kopfzeile, der runde Knopf mit vier Punkten (Kopf in vier Stufen einfahren), Verbindungs-Balken, Flagge Deutsch/English, Status und Lämpchen, Blättern mit ‹ › und « », gelbe Punkte, Schnellstart, Wetter, Für dich, Demnächst, Fotos, Kommunikationszentrale, Startkarte, Szenen im Kopf und Eselsohr",
     wo: "unter Technik → 🎬 Erklär-Videos", get inVideos() { return this.fuer(); }, fuer: () => filmGesehen("ansichtfilm") || heuteIso() >= KOPFFILM_AB },
 ];
@@ -10301,13 +10301,13 @@ const DOKUMENTE = [
   // 1.81.0: Version 2 (Register Club/Technik, Sprachansagen, Diktieren, Tippfehler, Farbschemen, Fotoalben, Archiv & Chronik) – V1 bleibt als Datei unverändert;
   // neue id, damit die leise „NEU“-Zeile (KC-CLUB-DOK-NEU) einmal wieder erscheint
   // KC-CLUB-ANLEITUNG-V4 (2.23.33): Version 4 mit Spielen, Hilfe-Zentrum, Wunschbogen, Meine Daten, Erinnerung, Chats archivieren, SOS an alle – V3 bleibt als Datei
-  { id: "bedienung-club-app-v10", sym: "📖", t: "Bedienungsanleitung Club-App", u: "Version 10 · alles erklärt, mit Bildern · 77 Seiten", datei: "dokumente/Koecheclub-App_Anleitung_V10.pdf", neuBis: "2027-01-31" }, // 2.855.0: ersetzt V9 (KC-CLUB-ANLEITUNG-V10; V9-Datei bleibt unverändert liegen)
+  { id: "bedienung-club-app-v11", sym: "📖", t: "Bedienungsanleitung Club-App", u: "Version 11 · alles erklärt, mit Bildern · 83 Seiten", datei: "dokumente/Koecheclub-App_Anleitung_V11.pdf", neuBis: "2027-02-28" }, // 4.71.0 KC-CLUB-ANLEITUNG-V11: ersetzt V10 (V10-Datei bleibt unverändert liegen) · 2.855.0: ersetzte V9 (KC-CLUB-ANLEITUNG-V10; V9-Datei bleibt unverändert liegen)
   // KC-CLUB-VERTRETUNG (2.2.0): Betriebsanleitung für die Admin-Vertretung + Notfall-Umschlag (ohne Zugangsdaten) – nur für Admins sichtbar
   { id: "vertretung", sym: "🛡️", t: "Vertretung des Admins", u: "Betriebsanleitung + Notfall-Umschlag zum Ausfüllen", datei: "dokumente/Vertretung_Admin_V1.pdf", nur: () => !!ICH?.admin },
   // 2.702.0 KC-CLUB-KASSE-KARTEIKARTEN (Wunsch Hansi „Karteikarten der Kassenschulung in der neuesten Version in die Club-App unter Technik“):
   // ort: "technik" = steht nicht in „Meine Dokumente“, sondern als Kachel unter Technik → 💻 Freigegebene Programme (PROGRAMME, dok:);
   // Anzeige, Drucken, Teilen und ‹ Zurück wie bei allen Dokumenten. PDF exakt A4 für den Duplexdruck (Kasse, Karteikarten 4.4).
-  { id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "Version 4.6 · 74 Karten · beidseitig drucken", datei: "dokumente/Bilderrechner-Training_Karteikarten_V4.6.pdf", ort: "technik" }, // 2.705.0: V4.6 – Name Bilderrechner-Training (Wunsch Hansi „nicht Kasse“), Fußzeile auf Seite 1; V4.5/V4.4 bleiben als Datei · // 2.703.0: V4.5 – Seite 1 (Anleitung) passt wieder auf eine Seite; V4.4 bleibt als Datei
+  { id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "Version 4.8 · 85 Karten · beidseitig drucken", datei: "dokumente/Bilderrechner-Training_Karteikarten_V4.8.pdf", ort: "technik" }, /* 4.71.0: V4.8 (Stand Kasse 16.12.2026; V4.6 bleibt als Datei) */ // 2.705.0: V4.6 – Name Bilderrechner-Training (Wunsch Hansi „nicht Kasse“), Fußzeile auf Seite 1; V4.5/V4.4 bleiben als Datei · // 2.703.0: V4.5 – Seite 1 (Anleitung) passt wieder auf eine Seite; V4.4 bleibt als Datei
   // 2.756.0 KC-CLUB-SICHERHEITSKONZEPT: ort "sicherheit" = nicht in „Meine Dokumente“, sondern über Technik → 🔐 Sicherheit & Datenschutz (‹ Zurück → Startseite)
   { id: "sicherheitskonzept", sym: "🔐", t: "Sicherheit & Datenschutz", u: "So sicher sind deine Daten · 10 Seiten", datei: "dokumente/Sicherheit_und_Datenschutz_V2.pdf", ort: "sicherheit" }, // V2 (30.10.2026): „Die KI liest keine Chats“ (KC-CHATS-PRIVAT) – V1 bleibt als Datei
   // 3.19.0 KC-CLUB-PREISLISTEN-WM2026 (Wunsch Hansi 24.11.2026 „baue sie in die Club-App ein“ – Vorstellung in der Sitzung):

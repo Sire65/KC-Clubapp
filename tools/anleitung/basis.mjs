@@ -4,6 +4,8 @@ export const S = process.env.S;
 export async function seite(b, opt = {}) {
   const ctx = await b.newContext({ viewport: { width: opt.w || 390, height: opt.h || 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin' });
   const p = await ctx.newPage();
+  // V11: fester Tag, damit die Bilder nicht vom Kalender abhängen (Advents-Schmuck, Weihnachtskarte, Geburtstage). ANL_DATUM=echt nimmt die echte Uhr.
+  if (process.env.ANL_DATUM !== 'echt') await p.clock.install({ time: Date.parse(process.env.ANL_DATUM || '2026-11-04T10:30:00+01:00') });
   p.fehler = []; p.on('pageerror', (e) => p.fehler.push(String(e).slice(0, 160)));
   const antw = { ...ANTWORTEN, ...(opt.antworten || {}) };
   if (opt.ansicht) antw.init = { ...antw.init, einstellungen: { ...antw.init.einstellungen, ansicht: { art: opt.ansicht, gewaehlt: true } } };

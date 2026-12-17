@@ -9,6 +9,11 @@ Alle Bildschirmfotos zeigen **erfundene Demodaten** (`demo.mjs`, „Max Musterma
 3. `S=<ordner> node fotos.mjs`, danach `S=<ordner> node fotos2.mjs` (Bilder der neuen Funktionen ab V2) und `S=<ordner> node fotos3.mjs` (ab V3: Hilfe-Aushang, Kurzansicht, Anmelde-Code, ohne Netz …) und `S=<ordner> node fotos4.mjs` (ab V4: Spiele, Hilfe-Zentrum, Erinnerung, Wunschbogen, Meine Daten, SOS an alle, Über die App) und `S=<ordner> node fotos5.mjs` (ab V6: Bilder, Abzeichen, Anwesenheitstafel, Pfeil-Menü, Ganzer Chat) und `S=<ordner> node fotos6.mjs` (ab V7: Meldung beim Öffnen, Bauernskat-Tisch, Gruppen-Admin, Gruppe übergeben), `fotos8.mjs` (ab V8) und `fotos9.mjs` (ab V9: Schnecke, Laden dauert zu lange, Mitschauen, Büro einlesen und Mail; Bilder nach `bild-orig/`, dann `node klein.mjs <namen>`) und `fotos10.mjs` (ab V10: Teil 22 – Bilder nach `bild-orig/`, Nummern des Hauptbilds in `marken-neu10.json`, in `marken.json` übernehmen) → Bildschirmfotos, Ausschnitte und Nummernlage (`marken.json`); muss „alles gefunden“ melden.
    Danach im Arbeitsordner `node <repo>/tools/anleitung/pressen.mjs` (V10): verkleinert große ganze Seiten, damit die PDF unter ~10 MB bleibt (Vertragstest).
    `node_modules` im Ordner `tools/anleitung` als Verknüpfung auf die globalen Pakete anlegen (nicht einchecken), sonst findet Node `playwright` nicht.
+   Ab V11: `S=<ordner> node fotos11.mjs` (Teil 23: Register mit Symbolen, Tauschbörse, Mein Dienst, Erstattung; schreibt die Nummern für
+   `neu11-register` selbst in `marken.json`), danach `node klein.mjs <namen aus bild-orig>`. `bild/muetze.webp` = `kc-kochmuetze-weinrot.webp`.
+   **Fester Tag (V11):** Browser-Uhr (`basis.mjs`) und Beispieldaten (`demo.mjs`, `jetzt()`) stehen auf dem 04.11.2026, damit die Bilder nicht vom
+   Kalender abhängen (Advents-Schmuck, Geburtstage). `ANL_DATUM=<ISO-Zeit>` nimmt einen anderen Tag, `ANL_DATUM=echt` die echte Uhr.
+   Wichtig: `S` ist der Ordner **über** `anl` (die Skripte schreiben nach `$S/anl/bild`).
 4. `S=<ordner> node bau.mjs` → `Koecheclub-App_Anleitung.pdf`. Seiten ansehen, dann als neue Version nach `dokumente/`
    legen (alte PDFs bleiben unverändert) und in `DOKUMENTE` (index.html) eintragen.
 

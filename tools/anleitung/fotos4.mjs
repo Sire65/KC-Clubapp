@@ -1,6 +1,6 @@
 // Anleitung V4: Bilder der Funktionen ab 2.2 (Demodaten) – ergänzt bild/ und marken.json
 import { launch, seite, S } from './basis.mjs';
-import { ANTWORTEN } from './demo.mjs';
+import { ANTWORTEN, jetztMs } from './demo.mjs';
 import fs from 'fs';
 const B = `${S}/anl/bild`, marken = JSON.parse(fs.readFileSync(`${S}/anl/marken.json`, 'utf8')), fehler = [];
 const sauber = (p, mitKa) => p.evaluate((mitKa) => { document.getElementById('updateBanner')?.remove(); document.querySelectorAll('.meldung').forEach((m) => m.remove()); if (!mitKa) document.querySelectorAll('.einw-karte').forEach((e) => e.remove()); }, !!mitKa);
@@ -25,7 +25,7 @@ async function stueck(p, name, sel, rand = 4, holen) {
 }
 const zu = (p) => p.evaluate(() => document.querySelectorAll('.blatt:not(.versteckt)').forEach((b) => fensterZu(b)));
 const oben = (p) => p.evaluate(() => window.scrollTo(0, 0));
-const morgen = new Date(Date.now() + 2 * 86400000); morgen.setHours(18, 0, 0, 0);
+const morgen = new Date(jetztMs() + 2 * 86400000); morgen.setHours(18, 0, 0, 0);
 const SPIELE = { ichBereit: true, meineSpiele: ['ttt', 'schach', 'bsk', 'kt'], spiele: [], rangliste: [{ person_id: 'P2', vorname: 'Erika', siege: 5, remis: 1, niederlagen: 2, spiele: 8, punkte: 11 }, { person_id: 'P1', vorname: 'Max', siege: 3, remis: 2, niederlagen: 3, spiele: 8, punkte: 8 }],
   monat: { name: 'Oktober 2026', liste: [{ person_id: 'P2', vorname: 'Erika', siege: 2, remis: 0, niederlagen: 0, spiele: 2, punkte: 4 }] }, pokalVormonat: { name: 'September 2026', sieger: [{ person_id: 'P3', vorname: 'Otto', siege: 4, punkte: 9 }] },
   bereit: [{ person_id: 'P2', vorname: 'Erika', name: 'Erika Beispiel', spiele: ['ttt', 'schach'] }, { person_id: 'P3', vorname: 'Otto', name: 'Otto Muster', spiele: ['ttt', 'bsk', 'kt'] }] };

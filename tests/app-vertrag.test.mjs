@@ -4574,7 +4574,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   for (const v of [1, 2, 3, 4, 5]) assert.ok(fs.existsSync(new URL(`../dokumente/Koecheclub-App_Anleitung_V${v}.pdf`, import.meta.url)), `V${v} muss unverändert bleiben`);
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
   assert.ok(/anleitung: ([6-9]|1\d)/.test(inh) && /titel: "18\. Neu in Version 6"/.test(inh) && !/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept/i.test(inh), "Inhalt V6 ohne Admin-Werkzeuge");
-  assert.ok(/\{ id: "bedienung-club-app-v(8|9|10)",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V(8|9|10)\.pdf"/.test(html) && !/bedienung-club-app-v[567]"/.test(html), "V8 in Meine Dokumente (2.96.0 ersetzt V7, 2.110.0 durch V9 ersetzt)");
+  assert.ok(/\{ id: "bedienung-club-app-v(8|9|10|11)",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V(8|9|10|11)\.pdf"/.test(html) && !/bedienung-club-app-v[567]"/.test(html), "V8 in Meine Dokumente (2.96.0 ersetzt V7, 2.110.0 durch V9 ersetzt)");
 }
 
 // 446. 2.23.96: 10 Köche mit Schnauzer + drei neue Bartformen (Wunsch Hansi)
@@ -7645,10 +7645,10 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.702.0 KC-CLUB-KASSE-KARTEIKARTEN (Hansi „Karteikarten der Kassenschulung in der neuesten Version in die Club-App unter Technik“)
 {
-  assert.ok(/\{ id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "[^"]*", datei: "dokumente\/Bilderrechner-Training_Karteikarten_V4\.6\.pdf", ort: "technik" \}/.test(html) && ["V4.4", "V4.5"].every((v) => fs.existsSync(new URL(`../dokumente/Kassen-Training_Karteikarten_${v}.pdf`, import.meta.url))), "Karteikarten 4.6 (Bilderrechner-Training) im Dokumenten-Register mit ort technik (V4.4/V4.5 bleiben als Datei)");
-  const pdf = fs.readFileSync(new URL("../dokumente/Bilderrechner-Training_Karteikarten_V4.6.pdf", import.meta.url), "latin1");
+  assert.ok(/\{ id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "[^"]*", datei: "dokumente\/Bilderrechner-Training_Karteikarten_V4\.8\.pdf", ort: "technik" \}/.test(html) && fs.existsSync(new URL("../dokumente/Bilderrechner-Training_Karteikarten_V4.6.pdf", import.meta.url)) && ["V4.4", "V4.5"].every((v) => fs.existsSync(new URL(`../dokumente/Kassen-Training_Karteikarten_${v}.pdf`, import.meta.url))), "Karteikarten 4.8 (Bilderrechner-Training, 4.71.0) im Dokumenten-Register mit ort technik (V4.4/V4.5/V4.6 bleiben als Datei)");
+  const pdf = fs.readFileSync(new URL("../dokumente/Bilderrechner-Training_Karteikarten_V4.8.pdf", import.meta.url), "latin1");
   const boxen = pdf.match(/\/MediaBox\s*\[[^\]]*\]/g) || [];
-  assert.ok(boxen.length === 20 && boxen.every((b) => b.replace(/\s+/g, " ").replace(/ \]$/, "]") === "/MediaBox [0 0 595.28 841.89]"), "Karteikarten-PDF: 20 Seiten, jede exakt A4 (sonst verweigern Drucker den Duplexdruck)");
+  assert.ok(boxen.length === 22 && boxen.every((b) => b.replace(/\s+/g, " ").replace(/ \]$/, "]") === "/MediaBox [0 0 595.28 841.89]"), "Karteikarten-PDF: 22 Seiten (V4.8), jede exakt A4 (sonst verweigern Drucker den Duplexdruck)");
   assert.ok(/\{ id: "kasse-karteikarten", dok: "kasse-karteikarten" \}/.test(html) && /if \(p\.dok\) return dokOeffnen\(p\.dok\);/.test(html), "Kachel unter Technik → Freigegebene Programme öffnet das Dokument in der App");
   assert.ok(/DOKUMENTE\.filter\(\(d\) => !d\.nur \|\| d\.nur\(\)\)\.filter\(\(d\) => !d\.ort\)/.test(html) && /&& !d\.ort && dokNeu\(d\)/.test(html), "Technik-Dokumente nicht doppelt unter Meine Dokumente");
   assert.ok(/onclick="zurueck\(dokZurueckZiel\(\)\)"/.test(seite) && /id="dokaZurueck" onclick="zeige\(dokZurueckZiel\(\)\)"/.test(seite) && /ort === "technik" \? "programme"/.test(html), "‹ Zurück führt zu Freigegebene Programme");
@@ -8814,7 +8814,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
 // 4xx. 2.96.0: Bedienungsanleitung Version 8 (KC-CLUB-ANLEITUNG-V8)
 {
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
-  assert.ok(/anleitung: (8|9|10), app: "2\.(95|110|849|851|853|854)\.0"/.test(inh) /* 2.110.0: V9 */ && /titel: "20\. Neu in Version 8"/.test(inh) && /\["20\. Neu in Version 8",/.test(inh), "Teil 20 und Inhalt");
+  assert.ok((/anleitung: (8|9|10), app: "2\.(95|110|849|851|853|854)\.0"/.test(inh) || /anleitung: 11, app: "4\.70\.0"/.test(inh) /* 4.74.0: V11 */) /* 2.110.0: V9 */ && /titel: "20\. Neu in Version 8"/.test(inh) && /\["20\. Neu in Version 8",/.test(inh), "Teil 20 und Inhalt");
   assert.ok(!/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept|was speichert|fitness/i.test(inh), "keine Admin-Werkzeuge und keine nur für den Admin freigegebenen Bereiche");
   assert.ok(/Code <b>dort<\/b> eingeben – dann reicht ein einziger Code/.test(inh), "Start-Schritt: iPhone/iPad nur ein Code");
   assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V8.pdf", import.meta.url)).size < 10.5e6, "V8-PDF vorhanden, nicht zu groß");
@@ -8967,14 +8967,17 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
 // 4xx. 2.110.0: Hilfe-Zentrum + Bedienungsanleitung Version 9 zu allen Neuerungen seit V8 (KC-CLUB-ANLEITUNG-V9, Wunsch Hansi)
 {
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
-  assert.ok(/anleitung: 10, app: "2\.854\.0"/.test(inh) && /titel: "21\. Neu in Version 9"/.test(inh) && /\["21\. Neu in Version 9",/.test(inh), "Teil 21 und Inhalt"); // 2.854.0: V10
+  assert.ok(/anleitung: 11, app: "4\.70\.0"/.test(inh) && /titel: "23\. Neu in Version 11"/.test(inh) && /\["23\. Neu in Version 11",/.test(inh) && /* 4.71.0 KC-CLUB-ANLEITUNG-V11 */ /titel: "21\. Neu in Version 9"/.test(inh) && /\["21\. Neu in Version 9",/.test(inh), "Teil 21 und Inhalt"); // 2.854.0: V10
   assert.ok(/titel: "22\. Neu in Version 10"/.test(inh) && /\["22\. Neu in Version 10",/.test(inh) && !/PLATZHALTER/.test(inh), "Teil 22 (V10) und Inhalt");
   assert.ok(!/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept|was speichert|fitness/i.test(inh), "keine Admin-Werkzeuge");
   for (const b of ["neu9-schnecke", "neu9-laden", "neu9-live", "neu9-wohin", "neu9-mail"]) assert.ok(inh.includes(`bild: "${b}"`), "Bild " + b);
   assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V9.pdf", import.meta.url)).size < 10.5e6, "V9-PDF vorhanden, nicht zu groß");
   assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V10.pdf", import.meta.url)).size < 10.5e6, "V10-PDF vorhanden, nicht zu groß");
   assert.ok(fs.existsSync(new URL("../dokumente/Koecheclub-App_Anleitung_V8.pdf", import.meta.url)), "V8 bleibt unverändert");
-  assert.ok(/\{ id: "bedienung-club-app-v10",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V10\.pdf"/.test(html) && !/id: "bedienung-club-app-v9"/.test(html), "V10 in Meine Dokumente (ersetzt V9)");
+  assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V11.pdf", import.meta.url)).size < 10.5e6, "V11-PDF vorhanden, nicht zu groß");
+  assert.ok(/\{ id: "bedienung-club-app-v11",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V11\.pdf"/.test(html) && !/id: "bedienung-club-app-v(9|10)"/.test(html), "V11 in Meine Dokumente (ersetzt V10; 4.71.0)");
+  for (const b of ["neu11-register", "neu11-dienst", "neu11-tausch", "neu11-erstattung"]) assert.ok(inh.includes(`bild: "${b}"`), "Bild " + b);
+  assert.ok(!/Admin/.test(inh.replace(/Gruppen-Admins?/g, "")), "Anleitung ohne das Wort Admin (Wunsch Hansi 16.12.2026; die Gruppen-Rolle heißt im Programm so)");
   for (const id of ["schnecke", "laden_dauert", "twinkey_haengt", "termin_zahl", "notfallkontakt_wer", "aenderung_rueckfrage", "schritt_hilfe_ueberall", "code_ipad", "buero_einlesen", "buero_mail"])
     assert.ok(new RegExp(`\\{ id: "${id}", thema: "`).test(programm), "Hilfe-Eintrag " + id);
   assert.ok(/schickt die Datei direkt aus der App an Mitglieder \(An, CC, BCC\)/.test(programm), "Hinweis „Wohin damit?“ aktuell");

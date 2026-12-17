@@ -1,3 +1,18 @@
+## 4.74.0 – 2026-12-17 – 📖 Bedienungsanleitung Version 11, Karteikarten 4.8, Film „Der Kopf der Club-App“ neu (KC-CLUB-ANLEITUNG-V11) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026 („Bau die fehlenden Sachen auch noch“ – Nachtrag zu KC-CLUB-HILFE-4660; weiter gilt: nirgends Admin erwähnen).
+- **Bedienungsanleitung V11** (`dokumente/Koecheclub-App_Anleitung_V11.pdf`, 83 Seiten, ersetzt V10 in „Dokumente“; V10 bleibt als Datei): alle Bilder mit der
+  heutigen App neu aufgenommen (Beispieldaten), neuer **Teil 23 „Neu in Version 11“** – Register mit Symbolen, Erinnerung an den Dienst mit Kochjacke, Kommen und
+  Gehen, Tauschbörse, Erstattung in einem Schritt, Kontoauszug, Parkausweis, Geburtstagskarte mit Danke, Garten, Streifenhörnchen, Club-Küche, Advent.
+  Im Text kommt das Wort Admin nicht mehr vor (die Gruppen-Rolle heißt im Programm so).
+- **Werkzeug `tools/anleitung`:** fester Tag (04.11.2026) für Browser-Uhr und Beispieldaten – die Bilder hängen nicht mehr vom Kalender ab (Advents-Schmuck);
+  neue Start-Angebote (Film „Der Kopf“, „Warum diese App?“) gelten in den Beispieldaten als erledigt; `fotos11.mjs` für Teil 23.
+- **Karteikarten Bilderrechner-Training V4.8** (85 Karten, Stand Kasse 16.12.2026) ersetzen V4.6 in „Dokumente“ (V4.6 bleibt als Datei).
+- **Film „Der Kopf der Club-App“** mit der heutigen App neu erzeugt (3:29 Min., `?v=4`); Sprechertext unverändert.
+- Nicht geändert: Kurzanleitung (3 Schritte) und Merkblatt „Die App hilft dir“ – geprüft, Inhalt stimmt weiter; keine Quelle im Repository.
+
+**Tests:** `tests/app-vertrag.test.mjs` angepasst (V11, Karteikarten 4.8). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.73.0.
+
 ## 4.73.0 – 2026-12-17 – 🎂 Geburtstage vorn in der Laufschrift mit 💬 Gratulieren (KC-CLUB-GEBURTSTAG-LAUFSCHRIFT) · nur App · keine DB-Migration
 
 Wunsch Hansi 17.12.2026: „Heute wichtig steht zu weit unten. Das sieht man nicht sofort. Nimm es auch in die Laufschrift mit dem Gratulieren-Button“
