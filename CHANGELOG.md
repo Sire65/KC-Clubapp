@@ -1,3 +1,14 @@
+## 4.73.0 – 2026-12-17 – 🎂 Geburtstage vorn in der Laufschrift mit 💬 Gratulieren (KC-CLUB-GEBURTSTAG-LAUFSCHRIFT) · nur App · keine DB-Migration
+
+Wunsch Hansi 17.12.2026: „Heute wichtig steht zu weit unten. Das sieht man nicht sofort. Nimm es auch in die Laufschrift mit dem Gratulieren-Button“
+und „Nur beim Geburtstagskind selber nicht in die Laufschrift“. Die Meldung „🎂 … hat heute Geburtstag“ gab es schon, aber weiß (unterste Stufe) – sie fiel hinter
+die höchstens 7 Meldungen im Laufband und kam kaum dran.
+- Stufe gelb statt weiß; Geburtstage fallen nie hinter die 7 und stehen gleich nach den roten Meldungen (nach dem Adventstürchen).
+- Knopf **💬 Gratulieren** (Chat mit vorbereitetem Glückwunsch, wie bisher). Das Geburtstagskind sieht sich selbst nicht. ✕ blendet für heute aus.
+- Läuft auch bei ausgeschalteter Info-Leiste (wie Adventstürchen und gemeinsame Karte). „Heute wichtig“ bleibt unverändert. Hilfe: „Geburtstage in der Laufschrift“.
+
+**Tests:** `tests/geburtstag-laufschrift.test.mjs`. Rückweg: 4.72.0.
+
 ## 4.72.0 – 2026-12-17 – 🎂 Geburtstags-Zettel ab 0 Uhr an der Pinnwand (KC-CLUB-GEBURTSTAG-ZETTEL-0UHR) · nur Server · keine DB-Migration
 
 Fund Hansi 17.12.2026: „Warum wird heute in der App nix angezeigt, dass Klaus Geburtstag hat“ – der Geburtstags-Zettel (KC-CLUB-GEBURTSTAG-PINNWAND, 2.134.0)

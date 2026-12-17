@@ -82,7 +82,7 @@ assert.ok(/\.ak-tuer\.ak-24 \{ grid-column: span 2; grid-row: span 2;/.test(seit
 assert.ok(/Grillen im August<\/b> bei mir leider ausgefallen/.test(js) && !/tolles Clubjahr/.test(js), "Einladungstext");
 console.log("advent-2026: ok");
 // KC-CLUB-ADVENT-LAUFBAND (Fund Hansi 01.12.2026: „Ich sehe nix im Laufband“): das Türchen fällt nie aus der „höchstens 7“-Auswahl und kommt gleich nach den roten Meldungen
-assert.ok(/String\(m\.id\)\.startsWith\("advent:"\) \|\| l\.indexOf\(m\) < 7\)/.test(js) && /const ai = rest\.findIndex\(\(m\) => String\(m\.id\)\.startsWith\("advent:"\)\); if \(ai > 0\) rest\.unshift\(\.\.\.rest\.splice\(ai, 1\)\);/.test(js), "Adventskalender im Laufband vorn");
+assert.ok(/String\(m\.id\)\.startsWith\("advent:"\) \|\|( String\(m\.id\)\.startsWith\("geb:"\) \|\|)? l\.indexOf\(m\) < 7\)/.test(js) && /const ai = rest\.findIndex\(\(m\) => String\(m\.id\)\.startsWith\("advent:"\)\); if \(ai > 0\) rest\.unshift\(\.\.\.rest\.splice\(ai, 1\)\);/.test(js), "Adventskalender im Laufband vorn");
 // KC-CLUB-ADVENT-FENSTER (Hansi 01.12.2026: „Jeden Tag ein Begrüßungsfenster für alle“): einmal je Tag und Gerät, nur wenn sichtbar, Erinnerung an und Türchen noch zu
 {
   const f = js.slice(js.indexOf("function akFensterPruefen()"), js.indexOf("function agVorschau()"));
