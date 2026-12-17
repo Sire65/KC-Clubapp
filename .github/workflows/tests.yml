@@ -151,6 +151,7 @@ jobs:
       - run: node tests/geburtstag-laufschrift.test.mjs
       - run: node tests/sprungknopf-kontrast.test.mjs
       - run: node tests/gebblume-laufschrift.test.mjs
+      - run: node tests/gebblume-ableger.test.mjs
       - run: node tests/pinnwand-nie-auto.test.mjs
       - run: node tests/offline-push.test.mjs
       - run: node tests/gegenvorschlag.test.mjs

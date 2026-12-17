@@ -35,5 +35,5 @@ assert.ok(/\{ id: "garten", sym: "🌱", t: "Mein Garten",[^\n]*nur: \(\) => fre
 assert.ok(/\.from\("kc_club_garten"\)\.select\("person_id,pflanzen,automatik"\)\.eq\("club", true\)/.test(srv), "Club-Garten nur freigegebene");
 assert.ok(/if \(!GT\.g\.clubGefragt\)/.test(gt), "nach dem Säen fragen (Antwort Hansi 5)");
 // 7) Teil-Liste und Service Worker kennen „garten“
-assert.ok(/garten: \{ einstieg: \["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk"\], sri: "sha384-/.test(app) && /garten: "[\w-]{16}"/.test(fs.readFileSync("sw.js", "utf8")));
+assert.ok(/garten: \{ einstieg: \["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk"(, "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk")?\], sri: "sha384-/.test(app) && /garten: "[\w-]{16}"/.test(fs.readFileSync("sw.js", "utf8")));
 console.log("garten: ok");
