@@ -1,3 +1,18 @@
+## 4.82.0 – 2026-12-17 – 📖 Nachzug Hilfe ohne „Admin“: Film „Deine App“ neu, Sicherheitsfilm und -PDF neu, Hilfe zu 4.71–4.73 (KC-CLUB-HILFE-NACHZUG) · nur App · keine DB-Migration
+
+Offene Punkte aus KC-CLUB-HILFE-4660 / KC-CLUB-ANLEITUNG-V11 (Wunsch Hansi 16.12.2026, „nirgends Admin erwähnen“):
+- **Film „Deine App – so, wie du sie willst“** mit der heutigen App neu aufgenommen (3:38 Min., `?v=7`); Sprechertext und Drehbuch unverändert.
+- **Sicherheitsfilm und Sicherheits-PDF ohne „Unser Admin“:** der Satz zur KI-Prüfung heißt jetzt „Die gesamte App wird regelmäßig mit künstlicher Intelligenz
+  überprüft – mit Claude Code und ChatGPT.“ Film neu erzeugt (`film/sicherheit-datenschutz.mp4?v=3`), PDF als `dokumente/Sicherheit_und_Datenschutz_V3.pdf`
+  (ersetzt V2 in „Sicherheit & Datenschutz“; V1 und V2 bleiben als Datei). Quellen: KC-Infrastructure-Control-Center `sicherheitsfilm/`, `docs/club-app-sicherheit/`.
+- **Hilfe gegengeprüft für 4.71.0–4.73.0:** Twinkey „Wie bekomme ich einen Kontoauszug meiner Stunden?“ nannte noch den einen Knopf „🧾 Kontoauszug“ mit Spaltenwahl →
+  jetzt **🧾 Kontoauszug einfach** und **🔍 Kontoauszug erweitert** (4.71.0). Twinkey „Wie gratuliere ich zum Geburtstag?“ verwies auf das Info-Feld → jetzt Laufschrift
+  mit **💬 Gratulieren** (4.73.0) und Geburtstags-Zettel ab Mitternacht (4.72.0). Lupe: neuer Treffer „Geburtstage in der Laufschrift“, Kontoauszug mit „einfach/erweitert“.
+  Die große Hilfe („Mein Stundenkonto“, „Geburtstage in der Laufschrift“) stimmte schon.
+- Quelltext der Bedienungsanleitung (`tools/anleitung/inhalt.mjs`, Teil 23 Kontoauszug) berichtigt – wirkt erst in der nächsten PDF-Fassung (V11 bleibt unverändert).
+
+**Tests:** `tests/app-vertrag.test.mjs` (Sicherheit V3). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.81.0.
+
 ## 4.81.0 – 2026-12-17 – 📋 Club-Küche: Termine nicht doppelt – Weihnachtsessen und Clubtreffen kommen aus dem Kalender (KC-CLUB-MAGAZIN-TERMINE-EINFACH) · nur App · keine DB-Migration
 
 Hansi 17.12.2026: „Ich meine, ich hätte das Essen in den Kalender eingetragen?“ – ja: „Essen in Panhoffs Tenne“ (16.01.2027, 18 Uhr) und „Köcheclub-Sitzung“
