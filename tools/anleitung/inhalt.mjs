@@ -1,5 +1,5 @@
 // Inhalt der Club-App-Anleitung (Texte). Bilder: bild/<name>.png (ganze Seite) und bild/s-<name>.png (Ausschnitt).
-export const VERSION = { anleitung: 10, app: "2.854.0", stand: "04.11.2026" };
+export const VERSION = { anleitung: 11, app: "4.70.0", stand: "16.12.2026" };
 export const INHALT = [
   ["So fängst du an", "in 5 Schritten"], ["1. Startseite", "einfache Ansicht – das Wichtigste auf einen Blick"], ["2. Erweiterte Ansicht", "alle Funktionen, Anzeigen im Kopf"],
   ["3. Nachrichten", "Chats, Schreiben, Diktieren, ❗ Wichtig und 🏎️ Express, Chats archivieren"], ["4. Termine", "zu- und absagen, Mitfahren, Kalender verbinden, Terminanfragen mit Erinnerung"], ["5. Mitglieder", "wer ist online, Favoriten, Status, Kontakt, Anklopfen"],
@@ -12,12 +12,14 @@ export const INHALT = [
   ["19. Neu in Version 7", "Meldung beim Öffnen (zum Einschalten), weniger Fenster, Gruppen-Admins, Bauernskat nach Köcheclub-Regeln und mehr"],
   ["20. Neu in Version 8", "Schritt-für-Schritt-Hilfe, Sprachsteuerung, 👆 Was kann ich antippen?, neue Spiele, Inhaltsverzeichnis und mehr"],
   ["21. Neu in Version 9", "🐌 langsames Netz, „Nochmal versuchen“, 7/18 angemeldet, Schritt-Hilfe überall, Büro: Einlesen und Mail mit CC/BCC"],
-  ["22. Neu in Version 10", "Twinkey hilft von selbst, Erklär-Videos, Nachrichten gegliedert, Grußformel und Fett, Rückseite mit Wecker und Timer, Themen, Videos im Fotoalbum, App-PIN und mehr"],
+  ["22. Neu in Version 10", "Twinkey hilft von selbst, Erklär-Videos, Nachrichten gegliedert, Wecker und Timer, Themen, App-PIN und mehr"],
+  ["23. Neu in Version 11", "Register mit Symbolen, Tauschbörse, Kommen und Gehen, Erstattung, Garten, Club-Küche und mehr"],
 ];
 export const GUT_ZU_WISSEN = [
   "<b>Gut zu wissen:</b> Alle Bilder zeigen <b>Beispieldaten</b> – Namen wie „Max Mustermann“ und alle Telefonnummern sind erfunden. In deiner App stehen die echten Mitglieder und Termine.",
   "Die App hat eine <b>einfache</b> und eine <b>erweiterte Ansicht</b> – Umschalten geht jederzeit (Teil 1 und 2).",
   "Die Farben kannst du in den Einstellungen ändern („Lieblingsfarbe“) – es gibt jetzt <b>22 Farbschemen</b>. Die Bilder zeigen „Köcheclub Klassik“ am Tag.",
+  "<b>Neu in Version 11</b> – alles in <b>Teil 23</b>: 🗂️ Register mit Symbolen, 🗓️ Erinnerung an den Dienst mit Kochjacke, 🔁 Tauschbörse, 🟢 Kommen und Gehen, 💶 Erstattung in einem Schritt, 🧾 Kontoauszug, 💌 Geburtstagskarte mit Danke, 🌱 Garten und 📰 Club-Küche.",
   "<b>Neu in Version 10</b> – alles in <b>Teil 22</b>: 📣 Info-Laufband, 🧑‍🍳 Twinkey hilft von selbst, 🎬 Erklär-Videos mit Ton, 🗂️ gegliederte Nachrichten mit Lese-Stand, ✍️ Grußformel und 🔤 Fett/Farbe, 📄 Rückseite mit ⏰ Wecker und ⏲️ Timer, 🎭 Themen, 🎬 Videos im Fotoalbum, 🔢 App-PIN und mehr. Was in Version 9 dazukam, steht in <b>Teil 21</b>.",
   "Was in den Versionen 7, 8 und 9 dazukam, steht in <b>Teil 19</b>, <b>Teil 20</b> und <b>Teil 21</b>.",
   "<b><u>Beachte:</u></b> Die Club-App ist noch eine Beta-Version. Einige Funktionen können sich mit der Zeit noch ändern, weil ständig weiterentwickelt wird.",
@@ -125,7 +127,7 @@ export const TEILE = [
     weiter: [{ bild: "sos-unten", titel: "Notfallpass und Kontakte", legende: [["Notfallpass", "Allergien, Medikamente, Blutgruppe – nur auf deinem Handy gespeichert"], ["Clubleitung", "Clubsprecher und Kassenwart schnell erreichen"], ["Mitglieder", "alle, die im Notfall erreichbar sind"], ["Du", "dein eigener Notfallkontakt – antippen zum Prüfen"]],
       text: "Trag bitte deinen <b>eigenen Notfallkontakt</b> ein – nicht dich selbst, sondern die Person, die benachrichtigt werden soll (z. B. Partnerin, Kind, Nachbar). Notfallkontakte anderer sieht nur die Clubleitung. Mit <b>🔍 Name suchen …</b> findest du schnell ein Mitglied, oben rechts wählst du Kacheln oder Liste. „📍 Wo bin ich?“ zeigt im Notfall die Adresse zum Vorlesen. Mit <b>„🗄️ In mein Archiv kopieren“</b> legst du eine Kopie deines Notfallpasses in deinen Archiv-Ordner." },
       { bild: "sos-alle", titel: "SOS – Nachricht an alle", legende: [["Was ist passiert?", "kurz beschreiben – oder 🎙️ einsprechen"], ["Jetzt an alle senden", "geht sofort an alle – Push und E-Mail, auch bei „Nicht stören“"]],
-        text: "Unter <b>💬 Nachrichten</b> gibt es oben den roten Knopf <b>🚨 SOS</b> für echte Notfälle im Club – sichtbar für den Admin und für alle, sobald er es freigegeben hat. Dann steht auch ganz oben auf der SOS-Seite <b>„🚨 Alarm an alle Mitglieder“</b>. Auf Wunsch hängst du <b>📍 deinen Standort</b> an. Die Meldung geht sofort als Push und E-Mail an alle, danach kannst du sie mit einem Tipp noch per WhatsApp und SMS schicken. Bei den anderen erscheint sie rot und wird vorgelesen. Zum Ausprobieren: <b>🧪 Probe nur an mich</b>." }] },
+        text: "Unter <b>💬 Nachrichten</b> gibt es oben den roten Knopf <b>🚨 SOS</b> für echte Notfälle im Club – sichtbar für alle, sobald es freigegeben ist. Dann steht auch ganz oben auf der SOS-Seite <b>„🚨 Alarm an alle Mitglieder“</b>. Auf Wunsch hängst du <b>📍 deinen Standort</b> an. Die Meldung geht sofort als Push und E-Mail an alle, danach kannst du sie mit einem Tipp noch per WhatsApp und SMS schicken. Bei den anderen erscheint sie rot und wird vorgelesen. Zum Ausprobieren: <b>🧪 Probe nur an mich</b>." }] },
   { titel: "8. Einstellungen", unter: "Sprachansagen, Farbschemen, Benachrichtigungen, Privatsphäre – unten über „⚙️ Mehr“", bilderReihe: ["s-ansagen-zeilen", "s-sprachansagen", "einst-farben"],
     abschnitte: [
       { nr: "i", titel: "So findest du dich zurecht", zeilen: [
@@ -379,4 +381,36 @@ export const TEILE = [
       { nr: "+", titel: "Sonst noch neu", zeilen: [
         [null, "🚪 App schließen", "Ganz unten auf der Startseite. Ist noch etwas offen (ungelesene Nachrichten, ein Termin ohne Antwort …), fragt die App kurz nach: <b>👀 Nein, jetzt ansehen</b>, <b>⏰ Später nochmal erinnern</b> oder <b>🚪 Ja, verlassen</b>.", "neu"],
         [null, "📖 Diese Anleitung", "Version 10 findest du wie immer unter <b>📄 Dokumente</b>. Alle Neuerungen stehen auch im <b>Hilfe-Zentrum</b> (das „?“ unten rechts).", "neu"]] }] },
+  { titel: "23. Neu in Version 11", unter: "Was seit Version 10 dazugekommen ist", bild: "neu11-register",
+    legende: [["👥 Club", "drei Figuren – alles, was den ganzen Club betrifft: Termine, Nachrichten, Mitglieder, Pinnwand …"],
+      ["🧑 Meins", "eine Figur – deine eigenen Sachen: Mein Dienst, Stundenkonto, Fahrten &amp; Abrechnung, Ausweis …"],
+      ["🛠️ Technik", "das Werkzeug – Einstellungen, Hilfe, Erklär-Videos, Sicherheit"]],
+    text: "Die drei <b>Register</b> der erweiterten Ansicht tragen jetzt <b>Symbole</b> statt Wörter. Am gewählten Register stehen der Name und die Zahl der Kacheln. Wischen nach links oder rechts wechselt das Register. Die Taste <b>„Zurück“</b> schließt zuerst das offene Fenster; auf der Startseite fragt die App: zum Beenden <b>nochmal auf „Zurück“ tippen</b>. Alles Neue findest du auch im <b>Hilfe-Zentrum</b> (das „?“ unten rechts) – dort mit „neu“ markiert – und mit der <b>🔍 Lupe</b>.",
+    weiter: [
+      { bild: "neu11-dienst", titel: "🗓️ Mein Dienst: Erinnerung, Kochjacke, Kommen und Gehen", text: "Unter <b>Meins → 🗓️ Mein Dienst</b> steht alles in drei Schritten: <b>Wunschplan</b> (deine Wünsche), <b>Sollplan</b> (was der Planer veröffentlicht hat) und <b>Istplan</b> (was du wirklich gearbeitet hast). Die App <b>erinnert dich</b>: am Vorabend ab etwa 17 Uhr mit <b>„🗓️ Morgen hast du Dienst“</b> und am Diensttag morgens ab 8 Uhr – mit deinen Zeiten und der <b>Kochjacke</b>: Samstag und Sonntag <b>rot</b> (sofern vorhanden), sonst <b>weiß</b>. Schalte dafür die Benachrichtigungen ein.",
+        abschnitte: [{ nr: "+", titel: "Rund um den Dienst", zeilen: [
+          [null, "🟢 Kommen und Gehen", "Ist es für dich freigegeben, meldest du dich hier zum Dienst an und ab. Die Uhrzeit stellst du mit <b>−5 / +5</b> ein oder tippst sie mit <b>„⌨️ oder Uhrzeit eintippen“</b> ein. Vergessen? <b>„⏰ Ich war schon da – Kommen und Gehen nachtragen“</b>.", "neu"],
+          [null, "🕓 Schon Feierabend?", "Fehlt nach einer Stunde noch dein Gehen, steht auf der Startseite die Karte <b>„Du bist seit … eingebucht“</b>. Antippen: <b>„✅ Jetzt gegangen“</b>, <b>„✏️ Andere Uhrzeit“</b> oder <b>„🙋 Bin noch da“</b>.", "neu"],
+          [null, "📝 Nach dem Dienst", "Die App fragt, ob deine Zeiten stimmen und wie der Dienst war. Eine <b>Notiz</b> ist freiwillig – sie sieht auch die Clubleitung. Danach bietet sie <b>„🚗 Ja, km erfassen“</b> an: Die Fahrt zum Dienst ist dann schon vorbereitet.", "neu"],
+          [null, "📅 Pläne drucken", "In <b>„📄 Pläne Weihnachtsmarkt“</b> druckst du Dienst- oder Wunschplan auf <b>1 Blatt breit</b> oder <b>2 Blätter breit (größer)</b> – und mit <b>„📅 Nur einen Tag drucken“</b> nur einen Tag.", "neu"]] }] },
+      { bild: "neu11-tausch", titel: "🔁 Tauschbörse: Dienst abgeben oder übernehmen", text: "Du kannst einen Dienst nicht? In <b>Mein Dienst</b> auf <b>„🔁 Tauschbörse“</b> tippen. Unter <b>„📅 Deine nächsten Dienste“</b> bietest du den Dienst mit <b>„🔁 Kann ich nicht – anbieten“</b> an – alle bekommen Bescheid. Unter <b>„🙋 Gesucht – kannst du übernehmen?“</b> stehen die Dienste der anderen: <b>„🙋 Ich übernehme“</b> nimmt den ganzen Dienst, <b>„✂️ Nur einen Teil“</b> einen Teil der Zeit (mindestens 2 Stunden, der Rest wird wieder angeboten). Der <b>Planer bestätigt</b> jeden Tausch – erst dann ist der Dienst übergeben. Bis dahin geht es mit <b>„↩️ Doch nicht“</b> oder <b>„↩️ Zurückziehen“</b> zurück. Die Tauschbörse siehst du, sobald sie für alle freigegeben ist." },
+      { bild: "neu11-erstattung", titel: "💶 Erstattung: in einem Schritt senden", text: "Über die Kachel <b>Erstattung</b>: oben wählen, was du erstattet haben möchtest, ausfüllen und gleich <b>„📨 Antrag senden“</b> tippen. <b>„＋ Position hinzufügen“</b> brauchst du nur, wenn noch etwas dazukommt. Der Antrag geht an <b>Kassenwart und Clubsprecher</b>, du bekommst eine Kopie per E-Mail. Ein angefangener Antrag bleibt als <b>Entwurf</b> liegen. Steht nach dem Senden „nur die Mail ging gerade nicht raus“, ist der Antrag trotzdem gespeichert – bitte <b>nicht noch einmal senden</b>.",
+        abschnitte: [{ nr: "+", titel: "Stunden und Fahrten", zeilen: [
+          [null, "⏱️ Zeit ohne Einsatz", "Hast du für den Club gearbeitet, ohne dass ein Einsatz angelegt war (Einkauf, Transport, zu Hause)? Bei der Zeit <b>„Wofür?“</b> ausfüllen und <b>„➕ Ohne Einsatz“</b> wählen – der Planer bestätigt die Stunden.", "neu"],
+          [null, "🧾 Kontoauszug", "Unter <b>Meins → ⏱️ Mein Stundenkonto</b> auf <b>„🧾 Kontoauszug“</b>: Zeitraum und Spalten wählen, Vorschau ansehen, drucken, als PDF teilen oder <b>„🗄️ In meinem Ordner ablegen“</b>.", "neu"],
+          [null, "🅿️ Parkausweis und Anlieferschein", "Unter <b>🚗 Fahrten &amp; Abrechnung → 🅿️ Parken</b> trägst du dein Kennzeichen ein und druckst Parkausweis oder Anlieferschein für den Weihnachtsmarkt.", "neu"],
+          [null, "🪪 Ausweis ohne Netz", "Dein Mitgliedsausweis mit QR-Code lässt sich auch ohne Internet zeigen – ein gelber Kasten sagt dann, von wann er ist.", "neu"]] }] }],
+    abschnitte: [
+      { nr: "+", titel: "Im Club", zeilen: [
+        [null, "💌 Geburtstagskarte vom Club", "Hat der Club für dich unterschrieben, kommt die Karte an deinem Geburtstag als Nachricht: <b>„💌 Deine Geburtstagskarte öffnen“</b>. Mit <b>„🙏 Danke an alle sagen“</b> bedankst du dich – Vorschlag nehmen oder selbst schreiben, dann <b>„🙏 Danke senden“</b>.", "neu"],
+        [null, "🎁 Der Geburtstags-Vogel", "An deinem Geburtstag (und ein paar Tage danach) fliegt ein Vogel mit einem Geschenk durch den Kopf der Startseite. Er bringt die Karte – und, wenn der Garten für dich freigegeben ist, ein Samentütchen.", "neu"],
+        [null, "🌱 Mein Garten und Club-Garten", "Sobald freigegeben: In <b>🌱 Mein Garten</b> säst du Kräuter, Sträucher, Bäume und Blumen und gießt sie; im <b>Club-Garten</b> siehst du die Beete aller. Zum Geburtstag gibt es eine <b>seltene Blume</b> (🎂) – sie ist ein Jahr lang auch auf der Rückseite des Kopfes zu sehen (Eselsohr, Reiter <b>🎂 Geburtstagsblume</b>), mit <b>„📷 Echtes Foto“</b>.", "neu"],
+        [null, "🐿️ Streifenhörnchen", "Sobald freigegeben: Für je 30 Tage in der Club-App und für besondere Taten gibt es Walnüsse. Damit fütterst du das Streifenhörnchen: <b>Meins → 🐿️ Streifenhörnchen</b>.", "neu"],
+        [null, "📰 Club-Küche", "Sobald freigegeben: unser Magazin von Mitgliedern für Mitglieder. <b>„📖 Ausgabe lesen“</b> öffnet das Heft, <b>„📚 Alle Ausgaben“</b> die früheren, <b>„✉️ Beitrag einsenden“</b> schickt dein Lieblingsgericht, ein Foto oder deine Geschichte an die Redaktion.", "neu"],
+        [null, "🎄 Advent und Weihnachten", "Im Dezember gibt es den <b>Adventskalender</b> – jeden Tag ein Türchen. An Heiligabend und den Weihnachtstagen begrüßt dich die App einmal mit einer <b>Weihnachtskarte</b>.", "neu"],
+        [null, "✍️ Gemeinsame Karte unterschreiben", "Startet jemand eine gemeinsame Karte (z. B. zum Geburtstag), bekommst du eine Nachricht und unterschreibst mit einem Tipp – bis zum angegebenen Tag.", "neu"]] },
+      { nr: "+", titel: "Sonst noch neu", zeilen: [
+        [null, "🧑‍🍳 Twinkey weiß mehr", "Twinkey kennt die neuen Funktionen: einfach fragen, z. B. „Wie tausche ich meinen Dienst?“ oder „Welche Kochjacke ziehe ich an?“. Zu vielen Antworten zeigt er das passende Erklär-Video.", "neu"],
+        [null, "🎬 Erklär-Videos", "Die Videos zu Mein Dienst, Erstattung, Benachrichtigungen und Oberfläche sind neu gefasst (Register Technik → 🎬 Erklär-Videos).", "neu"],
+        [null, "📖 Diese Anleitung", "Version 11 findest du wie immer unter <b>📄 Dokumente</b>.", "neu"]] }] },
 ];
