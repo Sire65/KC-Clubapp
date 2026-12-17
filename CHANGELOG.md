@@ -1,3 +1,17 @@
+## 4.82.0 – 2026-12-17 – 📊 „Was nutzt jeder? (30 Tage)“ bricht nicht mehr mit „Fehler 546“ ab (KC-CLUB-SPUR-RECHENZEIT) · nur Server · keine DB-Migration
+
+Fund Hansi 17.12.2026, 19:32 Uhr: Admin → 👥 Nutzung → „📊 Was nutzt jeder? (30 Tage)“ zeigte „Fehler 546“.
+- **Ursache:** Status 546 = der Server hat seine Rechenzeit-Grenze überschritten (Abbruchgrund „CPUTime“, 2.009 ms, genau ein Abbruch um 18:32:43 UTC).
+  Die Übersicht rechnet für jeden aufgezeichneten Schritt die Uhrzeit in den deutschen Kalendertag um (`berlinTag`) – und `berlinTag` baute bei jedem
+  Aufruf einen neuen Umrechner (`Intl.DateTimeFormat`). Bei 16.929 Schritten in 30 Tagen (7.960 Zeilen, 16 Mitglieder) sind das ≈ 1,2 s reine Rechenzeit
+  (nachgemessen), dazu Start und Abruf – über der Grenze. Die Datenbank war nicht das Problem (Abfrage 11 ms, zusammen ≈ 650 kB).
+- **Behebung an der Quelle:** `berlinTag` und `berlinStunde` nutzen jetzt EINEN Umrechner je Server-Instanz (`BERLIN_TAG_FMT`, `BERLIN_STUNDE_FMT`).
+  Gleiche Ergebnisse (geprüft inkl. Mitternacht und Zeitumstellung), gemessen 1.189 ms → 25 ms für dieselben 16.929 Schritte. Davon profitieren alle
+  238 Stellen im Server, die den deutschen Tag oder die Stunde brauchen.
+- App unverändert (nur neue Versionsnummer).
+
+**Tests:** `tests/spur-rechenzeit.test.mjs` (neu), `tests/spur-voll.test.mjs`. Rückweg: Server 4.77.0 (App 4.81.0).
+
 ## 4.81.0 – 2026-12-17 – 📋 Club-Küche: Termine nicht doppelt – Weihnachtsessen und Clubtreffen kommen aus dem Kalender (KC-CLUB-MAGAZIN-TERMINE-EINFACH) · nur App · keine DB-Migration
 
 Hansi 17.12.2026: „Ich meine, ich hätte das Essen in den Kalender eingetragen?“ – ja: „Essen in Panhoffs Tenne“ (16.01.2027, 18 Uhr) und „Köcheclub-Sitzung“
