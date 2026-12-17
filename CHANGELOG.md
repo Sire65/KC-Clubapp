@@ -9,9 +9,11 @@ Offene Punkte aus KC-CLUB-HILFE-4660 / KC-CLUB-ANLEITUNG-V11 (Wunsch Hansi 16.12
   jetzt **🧾 Kontoauszug einfach** und **🔍 Kontoauszug erweitert** (4.71.0). Twinkey „Wie gratuliere ich zum Geburtstag?“ verwies auf das Info-Feld → jetzt Laufschrift
   mit **💬 Gratulieren** (4.73.0) und Geburtstags-Zettel ab Mitternacht (4.72.0). Lupe: neuer Treffer „Geburtstage in der Laufschrift“, Kontoauszug mit „einfach/erweitert“.
   Die große Hilfe („Mein Stundenkonto“, „Geburtstage in der Laufschrift“) stimmte schon.
+- **Kurzanleitung Bilderrechner V5** (`dokumente/Kurzanleitung_Bilderrechner_V5.pdf`, 26 Seiten, Stand Kasse r116) neu geschrieben – ohne „Admin“, mit SONDER,
+  Mengenfenster, grünem Haken und MEHR-Einstellungen; ersetzt V4.3 in „Dokumente“ (V4.3 bleibt als Datei). Quelle: Kasse `werkzeuge/kurzanleitung-bilderrechner/`.
 - Quelltext der Bedienungsanleitung (`tools/anleitung/inhalt.mjs`, Teil 23 Kontoauszug) berichtigt – wirkt erst in der nächsten PDF-Fassung (V11 bleibt unverändert).
 
-**Tests:** `tests/app-vertrag.test.mjs` (Sicherheit V3). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.81.0.
+**Tests:** `tests/app-vertrag.test.mjs` (Bilderrechner V5), alle Tests grün. Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.81.0.
 
 ## 4.81.0 – 2026-12-17 – 📋 Club-Küche: Termine nicht doppelt – Weihnachtsessen und Clubtreffen kommen aus dem Kalender (KC-CLUB-MAGAZIN-TERMINE-EINFACH) · nur App · keine DB-Migration
 
