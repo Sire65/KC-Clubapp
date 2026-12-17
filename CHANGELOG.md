@@ -1,3 +1,19 @@
+## 4.77.0 – 2026-12-17 – 🌱 Ableger der Geburtstagsblume verschenken (KC-CLUB-GEBBLUME-ABLEGER) · App + Server · DB-Migration (additiv)
+
+Wunsch Hansi 17.12.2026 („nach 4 Monaten fragen, ob er von seiner seltenen Blume einen Ableger verschenken möchte … an alle oder einzelne zum Anhaken …
+Info bei der Anmeldung … Ja, Nein, Später … als Setzling einpflanzen“), Konzept freigegeben: „Passt so, bauen und sofort einspielen, Aushilfen auch,
+nein keine weiteren Ableger, freies Beet anlegen, nein kein Vogel“.
+- **Geburtstagskind:** 120 Tage nach dem Säen beim Start „🌸 Deine … hat Ableger gebildet!“ – 🎁 Ja / ⏰ Später (in 7 Tagen wieder) / 🙂 Nein. Bis die Blume ein Jahr
+  alt ist, zusätzlich im Eselsohr (🎂) „🌱 Ableger verschenken“. Auswahl: 👥 An alle (ohne Passive) oder einzeln anhaken – Mitglieder und Aushilfen, keine Gäste;
+  je Blume höchstens ein Ableger je Person. „… hat deinen Ableger eingepflanzt“ 7 Tage in der Laufschrift; Ablehnungen erfährt niemand.
+- **Beschenkte:** beim nächsten Start Fenster „🌱 Ein Geschenk für dich! … Pflanze ihn schnell in deinen Garten ein, damit der Ableger nicht verwelkt.“ –
+  🌱 Ja / ⏰ Später / 🙂 Nein; 7 Tage Zeit, danach verwelkt er. Bis dahin auch in der Laufschrift (🌱 Einpflanzen).
+- **Einpflanzen:** Setzling (halb gewachsen, blüht nach gut 3 Wochen) im eigenen **🌱 Ablegerbeet** – zählt nicht zu den 24 Plätzen (höchstens 12 Ableger);
+  grünes 🌱-Band statt goldener 🎂-Schleife, Schild „🌱 Ableger von Klaus’ Geburtstagsblume 2026“, auch im Club-Garten. Ableger bilden keine weiteren Ableger.
+- **Datenbank:** neue Tabelle `kc_club_garten_ableger` (RLS an, nur service_role, gespiegelt/gesichert); Grenze der Pflanzenliste 24 → 36. Server 4.77.0.
+
+**Tests:** `tests/gebblume-ableger.test.mjs`. Rückweg: 4.76.0 (Tabelle darf bleiben).
+
 ## 4.76.0 – 2026-12-17 – 🌸 „Deine Geburtstagsblume blüht im Eselsohr“ in der Laufschrift (KC-CLUB-GEBBLUME-LAUFSCHRIFT) · nur App · keine DB-Migration
 
 Frage Hansi 17.12.2026 „Weiß er, dass die Blume im Eselsohr ist?“ – bisher nur eine kurze Meldung nach dem Säen. Wunsch: „Laufschrift bauen“.

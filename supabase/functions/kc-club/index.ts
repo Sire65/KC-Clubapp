@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.72.0";
+const SERVER_VERSION = "4.77.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -5152,7 +5152,7 @@ const ZUGANG_AKTIONEN: Record<"basis" | "aushilfe", readonly string[]> = {
     "vorfuehren_senden", "vorfuehren_ende", "vorfuehren_bild", "schnappschuss_antwort", "schnappschuss_bild", "schnappschuss_ende", "fernbedienung_melden", "push_anmelden",
     "push_pruefen", "geraete_liste", "geraet_entfernen", "andere_geraete_abmelden", "push_abmelden", "push_test", "rw_test", "neues_geraet_antwort"],
   aushilfe: ["mein_dienst", "dp_plaene", "dienstwunsch_laden", "dienstwunsch_speichern", "dienst_gruss", "dienste", "dienst_freigabe", "meine_eingaben",
-    "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", "garten_geschenk_saeen", // 3.56.0 · 4.64.0 Geburtstagsblume: KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
+    "garten_tag", "garten_saeen", "garten_pflege", "garten_auto", "garten_club", "garten_clubgarten", "garten_geschenk_saeen", "garten_ableger_antwort", "garten_ableger_liste", "garten_ableger_schenken", "garten_ableger_annehmen", // 4.77.0 Ableger; 3.56.0 · 4.64.0 Geburtstagsblume: KC-CLUB-GARTEN-AUSHILFEN (Hansi 28.11.2026)
     "hoernchen_fuettern", // KC-CLUB-HOERNCHEN (11.12.2026): Aushilfen füttern mit (verschenken nur die Clubleitung)
     "gk_gemeinsam_liste", "gk_unterschreiben", "gk_danke", // 4.63.0 KC-CLUB-GK-DANKE: auch Aushilfen können sich bedanken; 4.62.0 KC-CLUB-GK-AUSHILFE (Fund Hansi 16.12.2026: Leon wurde gefragt, bekam beim Antippen aber „nur Aushilfe“) – ansehen und unterschreiben
     "eingaben_bestaetigen", "wunschbogen_mailen", "eingaben_ablegen", "fotos_neueste", "fotos_liste", "foto_oeffnen",
@@ -6733,6 +6733,44 @@ async function gartenGeschenk(pid: string, g: any): Promise<{ tag: string; rest:
   const heute = berlinTag(new Date()), tage = gbvTageNach(bd.slice(5, 10), heute); if (tage === null) return null;
   const [j, m, t] = heute.split("-").map(Number), tag = new Date(Date.UTC(j, m - 1, t) - tage * 864e5).toISOString().slice(0, 10);
   return { tag, rest: GBV_NACH_TAGE - tage, genommen: (g?.pflanzen || []).some((x: any) => x.geb === tag) };
+}
+// 4.77.0 KC-CLUB-GEBBLUME-ABLEGER (Konzept 17.12.2026, Freigabe Hansi „Passt so, bauen und sofort einspielen, Aushilfen auch, keine weiteren Ableger,
+// freies Beet anlegen, kein Vogel“): 4 Monate (120 Tage) nach dem Säen fragt die App das Geburtstagskind, ob es Ableger seiner Geburtstagsblume verschenken
+// möchte (Ja / Später = in 7 Tagen wieder / Nein = Frage endet; über das Eselsohr geht es bis zum Ende des Blumenjahrs trotzdem). An alle (ohne Passive)
+// oder Einzelne zum Anhaken – Mitglieder und Aushilfen, je Blume höchstens ein Ableger je Person. Die Beschenkten sehen beim nächsten Start ein Fenster
+// (Ja / Später / Nein) und haben 7 Tage Zeit, sonst verwelkt der Ableger. Eingepflanzt wird ein Setzling (halb gewachsen) mit grünem 🌱-Band und dem Schild
+// „Ableger von …s Geburtstagsblume“ – im eigenen Ablegerbeet (zählt nicht zu den 24 Plätzen). Ableger bilden keine weiteren Ableger (kein „geb“).
+// Tabelle kc_club_garten_ableger (RLS, nur service_role). Ablehnungen erfährt das Geburtstagskind nicht.
+const ABLEGER_AB_TAGE = 120, ABLEGER_BIS_TAGE = 365, ABLEGER_FRIST_TAGE = 7, ABLEGER_SPAETER_TAGE = 7, GARTEN_ABLEGER_MAX = 12;
+const gartenNormal = (pf: any[]) => (pf || []).filter((x: any) => !x.ableger); // die 24 Plätze – Ableger wachsen im eigenen Beet
+function ablegerBlume(g: any) { // meine Geburtstagsblume im Ableger-Alter (4–12 Monate nach dem Säen), die jüngste
+  const heute = Date.parse(berlinTag(new Date()));
+  return (g?.pflanzen || []).filter((x: any) => x.geb && !x.ableger && GARTEN_GEB_ARTEN[x.art] && heute - Date.parse(x.geb) >= ABLEGER_AB_TAGE * 864e5 && heute - Date.parse(x.geb) < ABLEGER_BIS_TAGE * 864e5)
+    .sort((x: any, y: any) => String(y.geb).localeCompare(String(x.geb)))[0] ?? null;
+}
+const ablegerFrist = (x: any) => Date.parse(x.angeboten_am) + ABLEGER_FRIST_TAGE * 864e5;
+async function ablegerNamen(ids: string[]) {
+  if (!ids.length) return new Map<string, string>();
+  const { data } = await db.from("kc_core_people").select("person_id,display_name,given_name,preferred_name").in("person_id", [...new Set(ids)]);
+  return new Map((data ?? []).map((x: any) => [x.person_id as string, vorname(x) as string]));
+}
+// Startdaten: Frage ans Geburtstagskind, offene Geschenke an mich, „… hat deinen Ableger eingepflanzt“ (7 Tage). Meist nichts → null.
+async function ablegerStart(ich: Ich) {
+  if (!(await gartenDarf(ich))) return null;
+  const [g, { data: zeilen }] = await Promise.all([gartenLesen(ich.person_id, false),
+    db.from("kc_club_garten_ableger").select("id,von,an,art,geb,angeboten_am,status,erledigt_am").or(`an.eq.${ich.person_id},von.eq.${ich.person_id}`)
+      .gte("angeboten_am", new Date(Date.now() - 400 * 864e5).toISOString()).limit(300)]);
+  const b = ablegerBlume(g), jMs = Date.now(), heute = berlinTag(new Date()), fr = b?.ableger_frage;
+  const frage = b && (!fr || (/^\d{4}-\d{2}-\d{2}$/.test(fr) && fr <= heute)) ? { art: b.art, geb: b.geb } : null;
+  const offen = (zeilen ?? []).filter((x: any) => x.an === ich.person_id && x.status === "offen"), welk = offen.filter((x: any) => ablegerFrist(x) < jMs);
+  if (welk.length) await db.from("kc_club_garten_ableger").update({ status: "verwelkt", erledigt_am: jetzt() }).in("id", welk.map((x: any) => x.id)).eq("status", "offen");
+  const frisch = offen.filter((x: any) => ablegerFrist(x) >= jMs);
+  const gepf = (zeilen ?? []).filter((x: any) => x.von === ich.person_id && x.status === "gepflanzt" && x.erledigt_am && jMs - Date.parse(x.erledigt_am) < 7 * 864e5);
+  if (!b && !frisch.length && !gepf.length) return null;
+  const nm = await ablegerNamen([...frisch.map((x: any) => x.von), ...gepf.map((x: any) => x.an)]);
+  return { frage, kann: b ? { art: b.art, geb: b.geb } : null,
+    geschenke: frisch.map((x: any) => ({ id: x.id, art: x.art, jahr: String(x.geb).slice(0, 4), von: nm.get(x.von) || "Jemand", bis: new Date(ablegerFrist(x)).toISOString() })),
+    gepflanzt: gepf.map((x: any) => ({ id: x.id, art: x.art, wer: nm.get(x.an) || "Jemand", am: x.erledigt_am })) };
 }
 const GARTEN_TATEN: Record<string, string> = { rezept: "Erstes eigenes Rezept im Rezeptbuch", magazin: "Erster Beitrag für die Club-Küche" }; // je Tat einmal ein Samen
 const GARTEN_SCHWELLEN = [7, 25, 50, 100, 200, 365];
@@ -13077,6 +13115,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (meinGeburtstag) await geburtstagZettel(ich, berlinTag(new Date())).catch((e) => console.error("geburtstag zettel", String(e)));
         const meinGeburtstagTage = gbvMeineTage(geb, ich); // 4.25.0 KC-CLUB-GBV-NUR-KIND
         const gkMeineKarte = meinGeburtstagTage !== null ? await gkMeineGeburtstagskarte(ich).catch((e) => { console.error("gk_meine", String(e)); return null; }) : null; // 4.24.0 KC-CLUB-GBV-KARTE
+        const pAbleger = ablegerStart(ich).catch((e) => { console.error("ableger start", String(e)); return null; }); // 4.77.0 KC-CLUB-GEBBLUME-ABLEGER
         const { meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen } = await pAufgaben; // 2.155.0: früh gestartet
         // KC-CLUB-AUFGABEN-STAND: Startmeldung – nur wenn die App danach fragt (erstes Laden je App-Sitzung) und ich offene Aufgaben habe (1 kleine Abfrage)
         const aufgabenDran = p.aufStand && ich.protokolle && meineAufgaben.length
@@ -13103,7 +13142,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage, /* 4.24.0 KC-CLUB-GBV-KARTE, 4.25.0 KC-CLUB-GBV-NUR-KIND */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage, ableger: await pAbleger, /* 4.77.0 KC-CLUB-GEBBLUME-ABLEGER */ /* 4.24.0 KC-CLUB-GBV-KARTE, 4.25.0 KC-CLUB-GBV-NUR-KIND */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -15543,8 +15582,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (!GARTEN_ARTEN[art]) throw new Fehler("Diese Pflanze gibt es nicht.");
           if (gartenAus(g).offen < 1) throw new Fehler("Du hast gerade kein Samentütchen.", 409);
           const pf = g.pflanzen || [];
-          if (pf.some((x: any) => x.art === art)) throw new Fehler("Diese Pflanze wächst schon bei dir – such dir eine andere aus.", 409);
-          if (pf.length >= GARTEN_PFLANZEN_MAX) throw new Fehler("Dein Garten ist voll.", 409);
+          if (gartenNormal(pf).some((x: any) => x.art === art)) throw new Fehler("Diese Pflanze wächst schon bei dir – such dir eine andere aus.", 409);
+          if (gartenNormal(pf).length >= GARTEN_PFLANZEN_MAX) throw new Fehler("Dein Garten ist voll.", 409); // 4.77.0: Ableger zählen nicht mit
           const neu = { id: crypto.randomUUID().slice(0, 8), art, gesaet: jetztIso, gegossen: jetztIso, geduengt: jetztIso, stand: jetztIso, wachs: 0 };
           g = await gartenSchreiben(ich.person_id, { pflanzen: [...pf, neu], geoeffnet: g.geoeffnet + 1 });
           await protokoll(ich.person_id, "garten_gesaet", { art });
@@ -15555,8 +15594,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (!gs) throw new Fehler("Dein Geburtstagsgeschenk gibt es am Geburtstag und bis zu 5 Tage danach.", 409);
           if (gs.genommen) throw new Fehler("Deine Geburtstagsblume ist schon gesät. 🎂", 409);
           const pf = g.pflanzen || [];
-          if (pf.some((x: any) => x.art === art)) throw new Fehler("Diese seltene Blume wächst schon bei dir – such dir eine andere aus.", 409);
-          if (pf.length >= GARTEN_PFLANZEN_MAX) throw new Fehler("Dein Garten ist voll.", 409);
+          if (gartenNormal(pf).some((x: any) => x.art === art)) throw new Fehler("Diese seltene Blume wächst schon bei dir – such dir eine andere aus.", 409);
+          if (gartenNormal(pf).length >= GARTEN_PFLANZEN_MAX) throw new Fehler("Dein Garten ist voll.", 409);
           const neu = { id: crypto.randomUUID().slice(0, 8), art, gesaet: jetztIso, gegossen: jetztIso, geduengt: jetztIso, stand: jetztIso, wachs: 0, geb: gs.tag };
           g = await gartenSchreiben(ich.person_id, { pflanzen: [...pf, neu] });
           await protokoll(ich.person_id, "garten_geburtstag_gesaet", { art, geb: gs.tag });
@@ -15598,13 +15637,66 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         await protokoll(ich.person_id, "hoernchen_geschenkt", { an: pid, nuesse: HOERNCHEN_NUESSE });
         return json({ ok: true });
       }
+      case "garten_ableger_antwort": case "garten_ableger_liste": case "garten_ableger_schenken": case "garten_ableger_annehmen": { // 4.77.0 KC-CLUB-GEBBLUME-ABLEGER
+        if (!(await gartenDarf(ich))) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
+        const T = "kc_club_garten_ableger", heute = berlinTag(new Date()), jetztIso = jetzt();
+        if (a === "garten_ableger_annehmen") {
+          const id = String(p.id || ""), wahl = String(p.wahl || "");
+          if (!["ja", "nein"].includes(wahl) || !/^[0-9a-f-]{36}$/.test(id)) throw new Fehler("Unbekannte Antwort.");
+          const { data: x } = await db.from(T).select("*").eq("id", id).eq("an", ich.person_id).maybeSingle();
+          if (!x) throw new Fehler("Diesen Ableger gibt es nicht.", 404);
+          if (x.status !== "offen") throw new Fehler(x.status === "gepflanzt" ? "Der Ableger wächst schon in deinem Garten. 🌱" : "Diesen Ableger gibt es nicht mehr.", 409);
+          if (Date.now() > ablegerFrist(x)) { await db.from(T).update({ status: "verwelkt", erledigt_am: jetztIso }).eq("id", id).eq("status", "offen"); throw new Fehler("Schade – der Ableger ist leider verwelkt. 🥀", 410); }
+          if (wahl === "nein") {
+            await db.from(T).update({ status: "abgelehnt", erledigt_am: jetztIso }).eq("id", id).eq("status", "offen");
+            await protokoll(ich.person_id, "garten_ableger_abgelehnt", { art: x.art });
+            return json({ ok: true });
+          }
+          if (!GARTEN_GEB_ARTEN[x.art]) throw new Fehler("Diese Blume gibt es nicht.");
+          const g = await gartenLesen(ich.person_id, true), pf = g.pflanzen || [];
+          if (pf.filter((q: any) => q.ableger).length >= GARTEN_ABLEGER_MAX) throw new Fehler("Dein Ablegerbeet ist voll.", 409);
+          const { data: frei } = await db.from(T).update({ status: "gepflanzt", erledigt_am: jetztIso }).eq("id", id).eq("status", "offen").select("id"); // erst vermerken → nie doppelt
+          if (!frei?.length) throw new Fehler("Der Ableger wächst schon in deinem Garten. 🌱", 409);
+          const nm = await ablegerNamen([x.von]);
+          const neu = { id: crypto.randomUUID().slice(0, 8), art: x.art, gesaet: jetztIso, gegossen: jetztIso, geduengt: jetztIso, stand: jetztIso,
+            wachs: Math.round(GARTEN_GEB_ARTEN[x.art] / 2), ableger: { von: x.von, name: nm.get(x.von) || "", jahr: String(x.geb).slice(0, 4) } }; // Setzling: halb gewachsen
+          const g2 = await gartenSchreiben(ich.person_id, { pflanzen: [...pf, neu] });
+          await protokoll(ich.person_id, "garten_ableger_gepflanzt", { art: x.art, von: x.von });
+          return json({ ok: true, garten: { ...gartenAus(g2), geschenk: await gartenGeschenk(ich.person_id, g2).catch(() => null) }, jetzt: jetztIso });
+        }
+        // ab hier: das Geburtstagskind mit seiner Blume
+        const g = await gartenLesen(ich.person_id, true), b = ablegerBlume(g);
+        if (!b) throw new Fehler("Ableger gibt es ab 4 Monate nach dem Säen deiner Geburtstagsblume – bis sie ein Jahr alt ist.", 409);
+        const merk = (wert: string) => gartenSchreiben(ich.person_id, { pflanzen: (g.pflanzen || []).map((q: any) => (q.id === b.id ? { ...q, ableger_frage: wert } : q)) });
+        if (a === "garten_ableger_antwort") {
+          const wahl = String(p.wahl || ""); if (!["spaeter", "nein"].includes(wahl)) throw new Fehler("Unbekannte Antwort.");
+          await merk(wahl === "nein" ? "nein" : new Date(Date.parse(heute) + ABLEGER_SPAETER_TAGE * 864e5).toISOString().slice(0, 10));
+          return json({ ok: true });
+        }
+        const [leute, { data: rollen }, { data: schon }, fr] = await Promise.all([aktiveMitglieder(), db.from("kc_club_rollen").select("person_id,zugang,ist_admin"),
+          db.from(T).select("an").eq("von", ich.person_id).eq("geb", b.geb), freigaben()]);
+        const rolle = new Map((rollen ?? []).map((r: any) => [String(r.person_id), r])), schonSet = new Set((schon ?? []).map((x: any) => String(x.an)));
+        // Mitglieder und Aushilfen mit Garten – keine Gäste; ist der Garten nicht für alle frei, nur wer ihn schon hat (Admins)
+        const kand = leute.filter((m) => m.person_id !== ich.person_id).filter((m) => { const r: any = rolle.get(m.person_id);
+          if (r && !r.ist_admin && (r.zugang === "gast" || r.zugang === "tischgast")) return false; return fr.garten === "alle" || !!r?.ist_admin; });
+        if (a === "garten_ableger_liste") return json({ ok: true, blume: { art: b.art, geb: b.geb }, leute: kand.map((m) => ({ person_id: m.person_id, name: m.display_name, vorname: vorname(m),
+          schon: schonSet.has(m.person_id), aushilfe: (rolle.get(m.person_id) as any)?.zugang === "aushilfe", passiv: (rolle.get(m.person_id) as any)?.zugang === "passiv" })) });
+        const alle = p.alle === true, wunsch = new Set(Array.isArray(p.an) ? p.an.map(String) : []);
+        const ziel = kand.filter((m) => !schonSet.has(m.person_id) && (alle ? (rolle.get(m.person_id) as any)?.zugang !== "passiv" : wunsch.has(m.person_id)));
+        if (!ziel.length) throw new Fehler(alle ? "Alle haben schon einen Ableger bekommen. 🌱" : "Bitte mindestens eine Person anhaken.");
+        const { data: neu, error } = await db.from(T).upsert(ziel.map((m) => ({ von: ich.person_id, an: m.person_id, art: b.art, geb: b.geb })), { onConflict: "von,geb,an", ignoreDuplicates: true }).select("id");
+        if (error) { console.error("ableger schenken", error.message); throw new Fehler("Die Ableger konnten gerade nicht verschenkt werden – bitte gleich noch einmal.", 503); }
+        await merk("ja");
+        await protokoll(ich.person_id, "garten_ableger_verschenkt", { art: b.art, anzahl: neu?.length ?? 0, alle });
+        return json({ ok: true, anzahl: neu?.length ?? 0 });
+      }
       case "garten_clubgarten": { // nur beim Öffnen des Club-Gartens: freigegebene Pflanzen mit Vornamen
         if (!(await gartenDarf(ich))) throw new Fehler("Mein Garten ist noch nicht freigegeben.", 403);
         const { data, error } = await db.from("kc_club_garten").select("person_id,pflanzen,automatik").eq("club", true).limit(200);
         if (error) throw new Fehler("Der Club-Garten ist gerade nicht erreichbar.", 503);
         const leute = await personen((data ?? []).map((x: any) => x.person_id));
         return json({ ok: true, jetzt: jetzt(), beete: (data ?? []).filter((x: any) => (x.pflanzen || []).length).map((x: any) => ({ name: vorname(leute.get(x.person_id)) || "Mitglied", ich: x.person_id === ich.person_id, automatik: !!x.automatik,
-          pflanzen: (x.pflanzen || []).map((q: any) => ({ art: q.art, gesaet: q.gesaet, gegossen: q.gegossen, stand: q.stand, wachs: q.wachs, ...(q.geb ? { geb: q.geb } : {}) })) })) }); // 4.64.0: 🎂 Geburtstagsblume erkennbar
+          pflanzen: (x.pflanzen || []).map((q: any) => ({ art: q.art, gesaet: q.gesaet, gegossen: q.gegossen, stand: q.stand, wachs: q.wachs, ...(q.geb ? { geb: q.geb } : {}), ...(q.ableger ? { ableger: { name: String(q.ableger.name || ""), jahr: String(q.ableger.jahr || "") } } : {}) })) })) }); // 4.77.0: 🌱 Ableger erkennbar // 4.64.0: 🎂 Geburtstagsblume erkennbar
       }
       // 2.947.0 KC-CLUB-ADVENT-PREISE (Wunschliste #89, Hansi 15.11.2026): Preis-Türchen im Adventskalender – „🎁 Ja, den nehme ich“ → Hansis Liste.
       // 2.971.0 KC-CLUB-TIPPSPIEL: Stand (Spieltag, eigene Tipps, Tipps der anderen erst ab Anpfiff, Tabelle) · mitmachen · Tipp abgeben (bis Anpfiff)

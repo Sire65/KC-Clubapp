@@ -114,7 +114,7 @@ const GT_BLUETE = { mohn: [4, 7, 8, 7, [3.2, "#222"]], kornblume: [9, 2.4, 7.5, 
   nachtkoenigin: [16, 2, 9, 8, [3, "#f6e27a"], [10, 1.6, 5, "#f7e7b8", 4]], lotus: [8, 3.8, 9, 6.5, [3.4, "#f2c94c"], [6, 3, 6, "#fbd3e0", 3.5]],
   schokokosmee: [8, 3.4, 7.5, 7.5, [2.8, "#2b130b"]], passionsblume: [10, 2.6, 8, 7.5, [3, "#4b7a2a"], [24, 0.6, 6, "#6a3d9a", 5]] };
 const gtKranz = (n, rx, ry, f, cy, abst, extra = "") => [...Array(n)].map((_, i) => `<ellipse cx="50" cy="${cy - abst}" rx="${rx}" ry="${ry}" fill="${f}"${extra} transform="rotate(${(i * 360) / n} 50 ${cy})"/>`).join("");
-function gtSvg(art, stufe, haengt = false, klein = false) {
+function gtSvg(art, stufe, haengt = false, klein = false, ableger = false) { // 4.77.0: ableger = grünes 🌱-Band statt goldener 🎂-Schleife
   const a = gtArt(art) || GT_ARTEN[0], gr = "#4f8a4b", dk = "#3a6e37", h = [12, 26, 40, 54, 64][stufe] || 12, y0 = 84;
   const blatt = (x, y, dx, r = 7, f = gr) => `<ellipse cx="${x + dx}" cy="${y}" rx="${r}" ry="${r / 2.2}" fill="${f}" transform="rotate(${dx < 0 ? 25 : -25} ${x + dx} ${y})"/>`;
   const stiel = (x = 50, hh = h) => `<path d="M${x} ${y0} C${x - 2} ${y0 - hh / 2} ${x + 2} ${y0 - hh / 2} ${x} ${y0 - hh}" stroke="${dk}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
@@ -166,7 +166,8 @@ function gtSvg(art, stufe, haengt = false, klein = false) {
   }
   const schale = `<path d="M24 86 H76 L70 104 H30 Z" fill="#b5603a"/><rect x="21" y="81" width="58" height="7" rx="3" fill="#9c4f2e"/><ellipse cx="50" cy="83" rx="25" ry="3" fill="#5a3a22"/>`
     // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME: immer erkennbar – goldenes Band mit Schleife und 🎂 am Topf
-    + (a.gruppe === "geburtstag" ? `<g class="gt-geb-band"><rect x="27" y="92" width="46" height="5" fill="#d4a017"/><path d="M50 94.5 L40 89 L40 100 Z M50 94.5 L60 89 L60 100 Z" fill="#f2c94c" stroke="#a87b00" stroke-width=".6"/><circle cx="50" cy="94.5" r="2.4" fill="#a87b00"/><circle cx="86" cy="13" r="11" fill="#fff3c4" stroke="#d4a017" stroke-width="2"/><text x="86" y="17.5" font-size="13" text-anchor="middle">🎂</text></g>` : "");
+    + (a.gruppe === "geburtstag" && ableger ? `<g class="gt-abl-band"><rect x="27" y="92" width="46" height="5" fill="#4caf50"/><path d="M50 94.5 L40 89 L40 100 Z M50 94.5 L60 89 L60 100 Z" fill="#81c784" stroke="#2e7d32" stroke-width=".6"/><circle cx="50" cy="94.5" r="2.4" fill="#2e7d32"/><circle cx="86" cy="13" r="11" fill="#e8f5e9" stroke="#4caf50" stroke-width="2"/><text x="86" y="17.5" font-size="13" text-anchor="middle">🌱</text></g>` : "")
+    + (a.gruppe === "geburtstag" && !ableger ? `<g class="gt-geb-band"><rect x="27" y="92" width="46" height="5" fill="#d4a017"/><path d="M50 94.5 L40 89 L40 100 Z M50 94.5 L60 89 L60 100 Z" fill="#f2c94c" stroke="#a87b00" stroke-width=".6"/><circle cx="50" cy="94.5" r="2.4" fill="#a87b00"/><circle cx="86" cy="13" r="11" fill="#fff3c4" stroke="#d4a017" stroke-width="2"/><text x="86" y="17.5" font-size="13" text-anchor="middle">🎂</text></g>` : "");
   return `<svg class="gt-bild${haengt ? " gt-haengt" : ""}" viewBox="0 0 100 110" ${klein ? 'width="44" height="48"' : ""} aria-hidden="true"><g class="gt-pflanze">${p}</g>${schale}</svg>`;
 }
 // ---------- Daten (sparsam: Zwischenspeicher auf dem Gerät, ein Abruf je Tag) ----------
@@ -264,7 +265,7 @@ async function gartenStart(tuetchen = false) {
 function gtZeigen() {
   const g = GT.g; if (!g) return;
   const karte = (p) => { const l = gtLage(p, g.automatik), pz = Math.round(l.anteil * 100);
-    return `<div class="gt-karte${l.durst ? " gt-durst" : ""}${l.a.gruppe === "geburtstag" ? " gt-geb" : ""}">${gtSvg(p.art, l.stufe, l.haengt)}<b>${l.a.sym} ${esc(l.a.t)}</b>${gtGebZeile(p, l.a)}<small>${esc(l.text)}${l.stufe < 4 ? ` · ${pz} %` : ""}</small>${l.a.gruppe === "geburtstag" && gtFotoDa(p.art) ? `<button type="button" class="knopf klein" onclick="gtEchtesFoto('${esc(p.art)}')">📷 Echtes Foto</button>` : ""}
+    return `<div class="gt-karte${l.durst ? " gt-durst" : ""}${l.a.gruppe === "geburtstag" ? (p.ableger ? " gt-ableger" : " gt-geb") : ""}">${gtSvg(p.art, l.stufe, l.haengt, false, !!p.ableger)}<b>${l.a.sym} ${esc(l.a.t)}</b>${gtGebZeile(p, l.a)}<small>${esc(l.text)}${l.stufe < 4 ? ` · ${pz} %` : ""}</small>${l.a.gruppe === "geburtstag" && gtFotoDa(p.art) ? `<button type="button" class="knopf klein" onclick="gtEchtesFoto('${esc(p.art)}')">📷 Echtes Foto</button>` : ""}
       <div class="gt-balken"><i style="width:${pz}%"></i></div>
       ${l.stufe === 4 && GT_REZEPTE[p.art] ? `<button type="button" class="knopf klein haupt gt-rezept-knopf" onclick="gtRezept('${esc(p.art)}')">📖 Rezept ansehen</button>` : ""}
       ${g.automatik ? '<small class="gt-auto">🤖 Gärtner kümmert sich</small>' : `<div class="gt-pflege">
@@ -278,7 +279,8 @@ function gtZeigen() {
     ${g.offen > 0 ? `<button type="button" class="gt-tuete-knopf" onclick="gtTuetchen()"><span class="gt-tuete">🎁</span><span><b>${g.offen === 1 ? "Ein Samentütchen" : g.offen + " Samentütchen"} für dich!</b><small>Antippen, öffnen und eine Pflanze aussuchen</small></span></button>` : ""}
     ${new Set(g.pflanzen.filter((p) => { const l = gtLage(p, g.automatik); return l.a.gruppe === "kraeuter" && l.stufe === 4; }).map((p) => p.art)).size >= GT_KRAEUTER_MIN
       ? `<button type="button" class="knopf klein haupt gt-rezept-knopf" style="margin:0 0 8px" onclick="gtRezept('${GT_KRAEUTER_ALLE}')">🥣 Rezept mit allen Kräutern: ${esc(GT_REZEPT_ALLE.t)}</button>` : ""}
-    ${g.pflanzen.length ? `<div class="gt-beet">${g.pflanzen.map(karte).join("")}</div>` : `<p class="hinweis">Noch wächst hier nichts. ${g.offen ? "Öffne dein Samentütchen!" : `Dein erstes Samentütchen gibt es nach 7 Tagen in der App.`}</p>`}
+    ${g.pflanzen.some((p) => p.ableger) ? `<h4 class="gt-beet-titel">🌱 Ablegerbeet <small class="hinweis">– Geschenke aus dem Club</small></h4><div class="gt-beet gt-abl-beet">${g.pflanzen.filter((p) => p.ableger).map(karte).join("")}</div>` : ""}
+    ${g.pflanzen.some((p) => !p.ableger) ? `<div class="gt-beet">${g.pflanzen.filter((p) => !p.ableger).map(karte).join("")}</div>` : g.pflanzen.length ? "" : `<p class="hinweis">Noch wächst hier nichts. ${g.offen ? "Öffne dein Samentütchen!" : `Dein erstes Samentütchen gibt es nach 7 Tagen in der App.`}</p>`}
     <label class="gt-schalter"><input type="checkbox" ${g.automatik ? "checked" : ""} onchange="gtAuto(this)"> 🤖 Gärtner kümmert sich (gießt und düngt von selbst)</label>
     <label class="gt-schalter"><input type="checkbox" ${g.club ? "checked" : ""} onchange="gtClub(this)"> 🏡 Meine Pflanzen im Club-Garten zeigen</label>
     <p class="hinweis" style="margin:2px 0 6px">Keine Sorge: Deine Pflanzen gehen nie ein. Ohne Wasser wachsen sie nur langsamer.</p>
@@ -306,10 +308,10 @@ async function gtWahl(art) {
 }
 // ---------- 4.64.0 KC-CLUB-GEBURTSTAGSBLUME: Geschenk zum Geburtstag – eine seltene Blume, Frist 5 Tage (Server: garten_geschenk_saeen) ----------
 const GT_GEB_ARTEN = () => GT_ARTEN.filter((a) => a.gruppe === "geburtstag");
-const gtGeschenkOffen = (g) => !!(g?.geschenk && !g.geschenk.genommen && g.geschenk.rest >= 0 && GT_GEB_ARTEN().some((a) => !g.pflanzen.some((p) => p.art === a.id)) && g.pflanzen.length < 24);
+const gtGeschenkOffen = (g) => !!(g?.geschenk && !g.geschenk.genommen && g.geschenk.rest >= 0 && GT_GEB_ARTEN().some((a) => !g.pflanzen.some((p) => !p.ableger && p.art === a.id)) && g.pflanzen.filter((p) => !p.ableger).length < 24); // 4.77.0: Ableger im eigenen Beet
 const gtGebFrist = (gs) => gs.rest === 0 ? "nur noch heute" : `noch ${gs.rest + 1} Tage Zeit (bis ${new Date(Date.parse(gs.tag) + 5 * 864e5).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })})`;
 // „🎂 Geburtstagsblume 2026“ – immer dabei, auch im Club-Garten
-const gtGebZeile = (p, a) => a.gruppe === "geburtstag" ? `<small class="gt-geb-zeile">🎂 Geburtstagsblume${p.geb ? " " + esc(String(p.geb).slice(0, 4)) : ""}</small>` : "";
+const gtGebZeile = (p, a) => p.ableger ? gtAblegerZeile(p) : a.gruppe === "geburtstag" ? `<small class="gt-geb-zeile">🎂 Geburtstagsblume${p.geb ? " " + esc(String(p.geb).slice(0, 4)) : ""}</small>` : "";
 // Einstieg aus der Geburtstagskarte / dem Vogel (app.js): Garten öffnen und gleich die Auswahl zeigen
 async function gartenGeschenk() { await gartenStart(); if (gtGeschenkOffen(GT.g)) gtGebWahl(); else if (GT.g?.geschenk?.genommen) melde("🎂 Deine Geburtstagsblume wächst schon in deinem Garten."); }
 function gtGebWahl() {
@@ -345,7 +347,7 @@ function gtGebBuehne(f, p, name = "") {
       <span>${name ? `für ${esc(name)} · ` : ""}Geburtstag ${esc(datum(p.geb))}</span><small>${esc(a.info || "")}</small>
       <small>${l.stufe === 4 ? `🌸 ${esc(a.dein)} ${esc(a.t)} ${esc(a.fertig)}` : `🌱 ${esc(l.text)} · ${Math.round(l.anteil * 100)} %`}</small></div>
     <div class="gt-gg-pfosten"></div>
-    <p class="gt-gg-fuss">🎁 Geschenk vom Köcheclub · hier noch ${bis} Tag${bis === 1 ? "" : "e"} zu sehen ${gtFotoDa(p.art) ? `<button type="button" class="knopf klein haupt" onclick="gtEchtesFoto('${esc(p.art)}')">📷 Echtes Foto</button>` : ""}<button type="button" class="knopf klein" onclick="gartenStart()">🌱 Im Garten ansehen</button></p></div>`;
+    <p class="gt-gg-fuss">🎁 Geschenk vom Köcheclub · hier noch ${bis} Tag${bis === 1 ? "" : "e"} zu sehen ${gtFotoDa(p.art) ? `<button type="button" class="knopf klein haupt" onclick="gtEchtesFoto('${esc(p.art)}')">📷 Echtes Foto</button>` : ""}${(typeof INIT !== "undefined" ? INIT : null)?.ableger?.kann?.geb === p.geb ? `<button type="button" class="knopf klein haupt" onclick="gtAblegerVerschenken()">🌱 Ableger verschenken</button>` : ""}<button type="button" class="knopf klein" onclick="gartenStart()">🌱 Im Garten ansehen</button></p></div>`;
 }
 // 4.69.0 KC-CLUB-BLUMEN-FOTOS (Wunsch Hansi 16.12.2026 „Gibt es echte Fotos von den seltenen Blumen? … fest in der App unter Fotos, nur für mich“ –
 // „damit das morgen bei Klaus schon klappt“): je Geburtstagsblume ein echtes Foto (Wikimedia Commons, freie Lizenz) fest in der App (lib/blumen/<art>.jpg),
@@ -436,7 +438,7 @@ function gtClubZeigen() {
   if (!alle.length) inhalt = '<p class="hinweis">Noch hat niemand seine Pflanzen in den Club-Garten gestellt.</p>';
   else if (cf.modus === "person") {
     const meine = alle.filter((x) => x.b.name === cf.wert);
-    inhalt = meine.length ? `<div class="gt-wiese">${meine.map((x) => `<div class="gt-karte klein${x.l.a.gruppe === "geburtstag" ? " gt-geb" : ""}">${gtSvg(x.p.art, x.l.stufe, x.l.haengt)}<b>${x.l.a.sym} ${esc(x.l.a.t)}</b>${gtGebZeile(x.p, x.l.a)}<small>${esc(x.l.text)}</small>${x.l.stufe === 4 && GT_REZEPTE[x.p.art] ? `<button type="button" class="knopf klein" onclick="gtRezept('${x.p.art}')">📖 Rezept</button>` : ""}</div>`).join("")}</div>` : '<p class="hinweis">Keine freigegebenen Pflanzen.</p>';
+    inhalt = meine.length ? `<div class="gt-wiese">${meine.map((x) => `<div class="gt-karte klein${x.l.a.gruppe === "geburtstag" ? (x.p.ableger ? " gt-ableger" : " gt-geb") : ""}">${gtSvg(x.p.art, x.l.stufe, x.l.haengt, false, !!x.p.ableger)}<b>${x.l.a.sym} ${esc(x.l.a.t)}</b>${gtGebZeile(x.p, x.l.a)}<small>${esc(x.l.text)}</small>${x.l.stufe === 4 && GT_REZEPTE[x.p.art] ? `<button type="button" class="knopf klein" onclick="gtRezept('${x.p.art}')">📖 Rezept</button>` : ""}</div>`).join("")}</div>` : '<p class="hinweis">Keine freigegebenen Pflanzen.</p>';
   } else if (cf.modus === "art") {
     const liste = alle.filter((x) => x.p.art === cf.wert);
     inhalt = liste.length ? artZeile(cf.wert, liste, true) : '<p class="hinweis">Diese Pflanze wächst gerade bei niemandem.</p>';
@@ -494,6 +496,87 @@ function gtStil() {
 .gt-samen{opacity:0;animation:gtSamen .9s ease-in both}@keyframes gtSamen{0%{opacity:1;transform:translateY(-14px)}100%{opacity:1;transform:translateY(42px)}}
 .gt-erde{animation:gtNass 1s ease 1.4s both}@keyframes gtNass{to{fill:#4a2f1c}}
 .gt-rezept h4{margin:8px 0 4px}.gt-rezept ul,.gt-rezept ol{margin:0 0 6px;padding-left:1.3em}.gt-rezept li{margin:2px 0}.gt-rezept-knopf{margin-top:4px}
+.gt-ableger{border:2px solid #4caf50!important;background:linear-gradient(#f1f8ec,#dcefd2)!important}.gt-ableger-zeile{display:block;color:#2e7d32;font-weight:700}
+:root.dunkel .gt-ableger{background:linear-gradient(#1f3320,#172617)!important}:root.dunkel .gt-ableger-zeile{color:#9ccc65}
+.gt-abl{text-align:center}.gt-abl-bild svg{width:120px;height:120px}.gt-abl-knoepfe{display:flex;gap:6px;margin:0 0 6px}
+.gt-abl-liste{max-height:42vh;overflow-y:auto;border:1px solid var(--rand,#ccc);border-radius:10px;padding:4px;margin:0 0 8px}
+.gt-abl-wer{display:flex;align-items:center;gap:10px;min-height:44px;padding:2px 6px;border-radius:8px}.gt-abl-wer input{width:22px;height:22px}.gt-abl-wer.schon{opacity:.6}
 .gt-spross{opacity:0;transform-origin:50px 84px;animation:gtSpross 1.2s ease-out 3.4s both}@keyframes gtSpross{0%{opacity:0;transform:scaleY(.1)}100%{opacity:1;transform:none}}`;
   document.head.appendChild(s);
+}
+
+// ---------- 4.77.0 KC-CLUB-GEBBLUME-ABLEGER (Konzept 17.12.2026, Freigabe Hansi „Passt so, bauen und sofort einspielen“): Ableger der Geburtstagsblume ----------
+// 4 Monate nach dem Säen: Frage ans Geburtstagskind (Ja / Später / Nein) → Auswahl „An alle“ oder einzeln anhaken (Mitglieder und Aushilfen).
+// Beschenkte: Fenster beim Start (Ja / Später / Nein), 7 Tage Zeit – dann als Setzling ins eigene 🌱 Ablegerbeet (grünes Band, Schild „Ableger von …“).
+// Ableger bilden keine weiteren Ableger. Server: garten_ableger_* (Tabelle kc_club_garten_ableger).
+const gtGenitiv = (n) => (/[sßxz]$/i.test(n) ? n + "’" : n + "s");
+const gtAblegerZeile = (p) => `<small class="gt-ableger-zeile">🌱 ${p.ableger?.name ? `Ableger von ${esc(gtGenitiv(p.ableger.name))} Geburtstagsblume` : "Ableger einer Geburtstagsblume"}${p.ableger?.jahr ? " " + esc(p.ableger.jahr) : ""}</small>`;
+const gtAblegerWahlKnoepfe = (paare) => `<div class="knoepfe" style="flex-direction:column;align-items:stretch;margin-top:10px">${paare.map(([w, t, h]) => `<button type="button" class="knopf${h ? " haupt" : ""}" data-w="${w}">${t}</button>`).join("")}</div>`;
+function gtAblegerFrage() {
+  const k = INIT?.ableger?.frage || INIT?.ableger?.kann, a = gtArt(k?.art); if (!a) return;
+  gtStil();
+  const f = blattAuf("gtAbleger", `<div class="gt-abl"><div class="gt-abl-bild">${gtSvg(a.id, 4)}</div>
+    <h3 style="margin:4px 0">🌸 Deine ${esc(a.t)} hat Ableger gebildet!</h3>
+    <p style="margin:0">Deine Geburtstagsblume ist jetzt kräftig genug. Möchtest du Ableger an Clubmitglieder verschenken? Sie pflanzen sie dann in ihren eigenen Garten.</p>
+    ${gtAblegerWahlKnoepfe([["ja", "🎁 Ja, verschenken", 1], ["spaeter", "⏰ Später"], ["nein", "🙂 Nein, danke"]])}</div>`);
+  f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => einmal(b, async () => {
+    const w = b.dataset.w;
+    if (w === "ja") { fensterZu(f); return gtAblegerVerschenken(); }
+    try { await api("garten_ableger_antwort", { wahl: w }); } catch (e) { return meldeFehler(e); }
+    if (INIT?.ableger) INIT.ableger.frage = null; fensterZu(f);
+    melde(w === "nein" ? "🙂 In Ordnung. Im Eselsohr (🎂) kannst du trotzdem noch Ableger verschenken." : "⏰ Gut – ich frage dich in einer Woche noch einmal.");
+  })));
+}
+async function gtAblegerVerschenken() {
+  gtStil();
+  blattAuf("gtAblegerWahl", `<h3 style="margin:0">🌱 Ableger verschenken</h3><p class="hinweis">⏳ Die Liste wird geholt …</p>`);
+  let d; try { d = await api("garten_ableger_liste", {}); } catch (e) { fensterZu($("gtAblegerWahl")); return meldeFehler(e); }
+  const a = gtArt(d.blume?.art), nAlle = d.leute.filter((m) => !m.schon && !m.passiv).length;
+  const zeile = (m) => `<label class="gt-abl-wer${m.schon ? " schon" : ""}"><input type="checkbox" value="${esc(m.person_id)}"${m.schon ? " disabled checked" : ""}><span>${esc(m.vorname || m.name)}${m.aushilfe ? " <small>(Aushilfe)</small>" : ""}${m.schon ? " <small>· 🌱 hat schon einen</small>" : ""}</span></label>`;
+  const f = blattAuf("gtAblegerWahl", `<h3 style="margin:0">🌱 Ableger verschenken</h3>
+    <p class="hinweis" style="margin:4px 0 8px">${a ? `${esc(a.sym)} ${esc(a.t)} – ` : ""}wer soll einen Ableger deiner Geburtstagsblume bekommen? Jeder bekommt höchstens einen.</p>
+    ${nAlle ? `<button type="button" class="knopf haupt" data-w="alle" style="width:100%;margin-bottom:8px">👥 An alle (${nAlle})</button><p class="hinweis" style="margin:0 0 4px">… oder einzeln anhaken:</p>` : '<p class="hinweis">Alle haben schon einen Ableger. 🌱</p>'}
+    ${nAlle ? `<div class="gt-abl-knoepfe"><button type="button" class="knopf klein" data-w="an">☑️ alle anhaken</button><button type="button" class="knopf klein" data-w="aus">⬜ keiner</button></div>` : ""}
+    <div class="gt-abl-liste">${d.leute.map(zeile).join("")}</div>
+    <div class="knoepfe"><button type="button" class="knopf" data-w="zu">Abbrechen</button>${nAlle ? '<button type="button" class="knopf haupt" data-w="los">🎁 Verschenken</button>' : ""}</div>`);
+  const boxen = () => [...f.querySelectorAll(".gt-abl-liste input:not(:disabled)")];
+  const schenkenLos = async (body) => {
+    let r; try { r = await api("garten_ableger_schenken", body); } catch (e) { return meldeFehler(e); }
+    fensterZu(f); if (INIT?.ableger) INIT.ableger.frage = null;
+    melde(`🎁 Ableger an ${r.anzahl === 1 ? "1 Person" : r.anzahl + " Personen"} verschenkt – sie bekommen beim nächsten Öffnen der App Bescheid. 🌱`);
+  };
+  f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => {
+    const w = b.dataset.w;
+    if (w === "zu") return fensterZu(f);
+    if (w === "an" || w === "aus") return boxen().forEach((x) => (x.checked = w === "an"));
+    if (w === "alle") return einmal(b, () => schenkenLos({ alle: true }));
+    const an = boxen().filter((x) => x.checked).map((x) => x.value);
+    if (!an.length) return melde("Bitte mindestens eine Person anhaken.", true);
+    einmal(b, () => schenkenLos({ an }));
+  }));
+}
+function gtAblegerWeg(id, weiter) {
+  if (INIT?.ableger) INIT.ableger.geschenke = (INIT.ableger.geschenke || []).filter((y) => y.id !== id);
+  try { ilZeigen(); } catch {}
+  const n = weiter && INIT?.ableger?.geschenke?.[0]; if (n) setTimeout(() => gtAblegerGeschenk(n.id), 900); // weitere Ableger gleich danach
+}
+function gtAblegerGeschenk(id) {
+  const x = (INIT?.ableger?.geschenke || []).find((y) => y.id === id); if (!x) return melde("Diesen Ableger gibt es nicht mehr.", true);
+  const a = gtArt(x.art); if (!a) return;
+  gtStil();
+  const bis = new Date(Date.parse(x.bis)).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
+  const f = blattAuf("gtAbleger", `<div class="gt-abl"><div class="gt-abl-bild">${gtSvg(a.id, 1, false, false, true)}</div>
+    <h3 style="margin:4px 0">🌱 Ein Geschenk für dich!</h3>
+    <p style="margin:0 0 6px"><b>${esc(x.von)}</b> hat dir einen Ableger der seltenen Geburtstagsblume <b>${esc(a.sym)} ${esc(a.t)}</b> geschenkt. Pflanze ihn schnell in deinen Garten ein, damit der Ableger nicht verwelkt.</p>
+    <small class="hinweis">⏳ Einpflanzen bis ${esc(bis)} – danach verwelkt er.</small>
+    ${gtAblegerWahlKnoepfe([["ja", "🌱 Ja, einpflanzen", 1], ["spaeter", "⏰ Später"], ["nein", "🙂 Nein, danke"]])}</div>`);
+  f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => einmal(b, async () => {
+    const w = b.dataset.w;
+    if (w === "spaeter") { fensterZu(f); return melde(`⏰ Gut – ich erinnere dich beim nächsten Öffnen der App. Bis ${bis} hast du Zeit.`); }
+    let r; try { r = await api("garten_ableger_annehmen", { id, wahl: w }); } catch (e) { fensterZu(f); gtAblegerWeg(id, false); return meldeFehler(e); }
+    fensterZu(f);
+    if (w === "nein") { melde("🙂 In Ordnung."); return gtAblegerWeg(id, true); }
+    gtMerken(r); gtZeigen(); gtAblegerWeg(id, false);
+    melde(`🌱 Eingepflanzt! Der Ableger von ${x.von} wächst jetzt in deinem Ablegerbeet – in gut 3 Wochen blüht er.`);
+  })));
 }
