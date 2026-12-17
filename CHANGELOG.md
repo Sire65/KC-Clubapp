@@ -1,3 +1,12 @@
+## 4.76.0 – 2026-12-17 – 🌸 „Deine Geburtstagsblume blüht im Eselsohr“ in der Laufschrift (KC-CLUB-GEBBLUME-LAUFSCHRIFT) · nur App · keine DB-Migration
+
+Frage Hansi 17.12.2026 „Weiß er, dass die Blume im Eselsohr ist?“ – bisher nur eine kurze Meldung nach dem Säen. Wunsch: „Laufschrift bauen“.
+- Nur beim Geburtstagskind selbst: gelbe Meldung „🌸 Deine Geburtstagsblume blüht im Eselsohr“ mit Knopf **🌸 Ansehen** → Eselsohr öffnet direkt beim 🎂-Reiter.
+- Bis 7 Tage nach dem Säen und nur, bis die Blume im Eselsohr angesehen wurde (gemerkt je Gerät); ✕ blendet für heute aus. Steht vorn wie die Geburtstage (id „geb:…“).
+- Ist das Eselsohr ausgeschaltet, kommt kein Hinweis. Hilfe: „Deine Geburtstagsblume im Eselsohr“.
+
+**Tests:** `tests/gebblume-laufschrift.test.mjs`. Rückweg: 4.75.0.
+
 ## 4.75.0 – 2026-12-17 – 🎨 Knöpfe in Nachrichten gut lesbar (KC-CLUB-SPRUNGKNOPF-KONTRAST) · nur App · keine DB-Migration
 
 Fund Hansi 17.12.2026 (Bildschirmfoto Chat mit Klaus): „Kontrast stimmt nicht“ – der Knopf „💌 Deine Geburtstagskarte öffnen ›“ hatte in der eigenen (orangen)
