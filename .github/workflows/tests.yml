@@ -149,6 +149,7 @@ jobs:
       - run: node tests/blumen-fotos.test.mjs
       - run: node tests/geburtstag-zettel-0uhr.test.mjs
       - run: node tests/geburtstag-laufschrift.test.mjs
+      - run: node tests/sprungknopf-kontrast.test.mjs
       - run: node tests/pinnwand-nie-auto.test.mjs
       - run: node tests/offline-push.test.mjs
       - run: node tests/gegenvorschlag.test.mjs
