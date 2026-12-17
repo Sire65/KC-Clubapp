@@ -147,6 +147,7 @@ jobs:
       - run: node tests/geburtstagsblume.test.mjs
       - run: node tests/eselsohr-geburtstagsblume.test.mjs
       - run: node tests/blumen-fotos.test.mjs
+      - run: node tests/geburtstag-zettel-0uhr.test.mjs
       - run: node tests/pinnwand-nie-auto.test.mjs
       - run: node tests/offline-push.test.mjs
       - run: node tests/gegenvorschlag.test.mjs
