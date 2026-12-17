@@ -8,7 +8,9 @@ const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8")
 const teil = lies("teile/magazin.js");
 const daten = new Function("esc", teil.slice(teil.indexOf("const MAG_START"), teil.indexOf("// Bausteine für die Heftseiten")) + "; return { MAG_AUSGABEN };")((t) => String(t));
 const fest = daten.MAG_AUSGABEN[1].termine_fest;
-assert.deepEqual(fest.map((x) => x.text), ["Weihnachtsessen", "Nachbesprechung Weihnachtsmarkt", "Nächste Clubsitzung"]);
+assert.deepEqual(fest.map((x) => x.text), ["Weihnachtsessen", "Nachbesprechung Weihnachtsmarkt", "Nächstes Clubtreffen"]);
+assert.ok(fest[2].wann === "Fr., 26. Februar 2027, 18 Uhr" && fest[2].info === "In der Hütte bei Anne.", "Clubtreffen 26.02.2027 in Heft 1");
+assert.ok(/"text":"Clubtreffen","wann":"Fr\., 26\. Februar 2027, 18 Uhr","info":"In der Hütte bei Anne\."/.test(teil), "Clubtreffen in Heft 2 (Februar)");
 assert.ok(/16\. Januar 2027, 18 Uhr/.test(fest[0].wann) && /Panhoffs Tenne/.test(fest[0].info), "Weihnachtsessen 16.01.2027, 18 Uhr, Panhoffs Tenne (Hansi 17.12.2026)");
 assert.ok(fest[1].wann === "entfällt" && /findet nicht mehr statt/.test(fest[1].info), "Nachbesprechung entfällt");
 // magTermine

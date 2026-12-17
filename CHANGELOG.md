@@ -1,3 +1,13 @@
+## 4.80.0 – 2026-12-17 – 📋 Club-Küche: nächstes Clubtreffen am 26.02.2027 in der Hütte bei Anne (KC-CLUB-MAGAZIN-TERMINE) · nur App · keine DB-Migration
+
+Wunsch Hansi 17.12.2026: „Der nächste Clubtreffen ist am 26.02.26, 18.00 Uhr in der Hütte bei Anne. Bitte eintragen in Club Magazin.“ (26.02.2026 liegt
+zurück → Fr., 26.02.2027.)
+- Heft 1 (Januar), Termine: „Nächste Clubsitzung – Termin folgt“ → **Nächstes Clubtreffen** Fr., 26. Februar 2027, 18 Uhr, in der Hütte bei Anne.
+- Heft 2 (Februar), Termine: **Clubtreffen** Fr., 26. Februar 2027, 18 Uhr, in der Hütte bei Anne (nach Valentinstag).
+- Nur im Magazin – der Terminkalender der App bleibt unverändert.
+
+**Tests:** `tests/magazin-termine.test.mjs`. Rückweg: App 4.79.0.
+
 ## 4.79.0 – 2026-12-17 – 📰 Club-Küche Heft 1: Weihnachtsessen am 16.01., Nachbesprechung entfällt, „Aus dem Club“ mit Klaus’ Geburtstag und der Schoko-Kosmee (KC-CLUB-MAGAZIN-CLUB) · nur App · keine DB-Migration
 
 Wunsch Hansi 17.12.2026: „Der Termin für das Weihnachtsessen ist am 16.01.2027 um 18.00 Uhr in Panhoffs Tenne. Bitte eintragen. Und einen kurzen Bericht, dass Klaus
