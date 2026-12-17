@@ -1,3 +1,11 @@
+## 4.75.0 – 2026-12-17 – 🎨 Knöpfe in Nachrichten gut lesbar (KC-CLUB-SPRUNGKNOPF-KONTRAST) · nur App · keine DB-Migration
+
+Fund Hansi 17.12.2026 (Bildschirmfoto Chat mit Klaus): „Kontrast stimmt nicht“ – der Knopf „💌 Deine Geburtstagskarte öffnen ›“ hatte in der eigenen (orangen)
+Blase weiße Schrift auf hellem Grund (`.knopf` setzt nur den Hintergrund, die Schrift erbte Weiß aus der Blase). Jetzt haben alle Sprungknöpfe in Nachrichten
+(`.na-sprung`) feste Farben: weißer Grund, weinrote Schrift und Rand (KC-CD) – in eigener und fremder Blase und im Dunkelmodus lesbar.
+
+**Tests:** `tests/sprungknopf-kontrast.test.mjs`. Rückweg: 4.74.0.
+
 ## 4.74.0 – 2026-12-17 – 📖 Bedienungsanleitung Version 11, Karteikarten 4.8, Film „Der Kopf der Club-App“ neu (KC-CLUB-ANLEITUNG-V11) · nur App · keine DB-Migration
 
 Wunsch Hansi 16.12.2026 („Bau die fehlenden Sachen auch noch“ – Nachtrag zu KC-CLUB-HILFE-4660; weiter gilt: nirgends Admin erwähnen).
