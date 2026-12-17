@@ -1,3 +1,14 @@
+## 4.81.0 – 2026-12-17 – 📋 Club-Küche: Termine nicht doppelt – Weihnachtsessen und Clubtreffen kommen aus dem Kalender (KC-CLUB-MAGAZIN-TERMINE-EINFACH) · nur App · keine DB-Migration
+
+Hansi 17.12.2026: „Ich meine, ich hätte das Essen in den Kalender eingetragen?“ – ja: „Essen in Panhoffs Tenne“ (16.01.2027, 18 Uhr) und „Köcheclub-Sitzung“
+(26.02.2027, 18 Uhr, Hütte bei Anne) stehen im Club-Kalender, und die Rubrik „Termine im Monat“ zeigt sie dort automatisch unter „Im Kalender“. Die von Hand
+eingetragenen Doppel aus 4.79.0/4.80.0 sind wieder raus („Ja rausnehmen und einspielen“):
+- Heft 1: „Weihnachtsessen“ entfernt; „Nachbesprechung Weihnachtsmarkt – entfällt“ und der Ausblick „Nächstes Clubtreffen 26.02.2027“ bleiben.
+- Heft 2: „Clubtreffen“ entfernt.
+Der Kalender ist damit die einzige Quelle – Änderungen dort (Zeit, Ort, Absage) erscheinen von selbst im Heft.
+
+**Tests:** `tests/magazin-termine.test.mjs`. Rückweg: App 4.80.0.
+
 ## 4.80.0 – 2026-12-17 – 📋 Club-Küche: nächstes Clubtreffen am 26.02.2027 in der Hütte bei Anne (KC-CLUB-MAGAZIN-TERMINE) · nur App · keine DB-Migration
 
 Wunsch Hansi 17.12.2026: „Der nächste Clubtreffen ist am 26.02.26, 18.00 Uhr in der Hütte bei Anne. Bitte eintragen in Club Magazin.“ (26.02.2026 liegt
