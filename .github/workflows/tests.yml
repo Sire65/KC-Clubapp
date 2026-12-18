@@ -300,6 +300,7 @@ jobs:
       - run: node tests/advent-preise.test.mjs
       - run: node tests/advent-letzte.test.mjs
       - run: node tests/garten-virtuell.test.mjs
+      - run: node tests/wunschplan-ablage.test.mjs  # 4.89.0 KC-CLUB-WUNSCHPLAN-ABLAGE
       - run: node tests/balken-zeit.test.mjs
       - run: node tests/advent-gadgets.test.mjs
       - run: node tests/erstattung-sicher.test.mjs

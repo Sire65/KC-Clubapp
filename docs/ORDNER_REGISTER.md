@@ -52,6 +52,14 @@ nur über die Kennung, die Beschriftung darf sich ändern.
 - Der Server vereinheitlicht beim Speichern und Ablegen selbst; Dokumente ziehen mit. Persönliche Ordner erst beim Speichern durch den Besitzer.
 - Neuer alter Name dazu? Eintrag in allen drei Listen + eine Migration für die vorhandenen Vereinsordner.
 
+## Veranstaltung abschließen (KC-CLUB-WUNSCHPLAN-ABLAGE, 4.89.0)
+
+- Büro → 📥 Eingang → „🗄️ Abschließen & ablegen …“ (`dienst_abschliessen`, nur Clubleitung): jede Dienstwunsch-Aufstellung der Veranstaltung kommt in den
+  persönlichen Ordner des Mitglieds, Register „Wunschplan <Jahr>“ (`WUNSCHPLAN_REGISTER`), sofort sichtbar – keine Kopie fürs Büro, keine Nachricht.
+- Abschluss je Dienstwunsch und Fassung in `kc_club_eingang_stand.ablagen` (`abschluss: true`, `rev`) – damit für die ganze Clubleitung aus dem Eingang.
+  `kc_dp_wish_inbox` bleibt unverändert; eine spätere Änderung des Mitglieds liegt wieder im Eingang.
+- Rückweg: `{ zurueck: true }` nimmt nur den Abschluss zurück, abgelegte Dateien bleiben.
+
 ## Noch offen
 
 1. Register-Vorgaben stehen zweimal (Server `ARCHIV_ARTEN`, App `ARCHIV_ABLAGE_ARTEN` + Vorschlagsregeln `AR_VORSCHLAG`) – zusammenlegen in einer späteren Etappe.

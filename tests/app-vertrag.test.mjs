@@ -12973,7 +12973,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/if \(!pk\) return commLesenEinzeln\(seit7, seit24\);/.test(server) && /if \(!pk \|\| !ich\) return bueroEingangEinzeln\(ich\);/.test(server), "Rückfall auf den bisherigen Weg");
   assert.ok(/konfigZeile\("start_buendel"\)/.test(server) && (server.match(/if \(await buendelAus\(\)\) return null;/g) || []).length === 2, "Not-Aus");
   assert.ok(/"start_buendel_abweichung", \{ teil: "comm"/.test(server) && /"start_buendel_abweichung", \{ teil: "buero"/.test(server), "Stichproben-Vergleich alt ↔ neu");
-  assert.ok(/aenderungen: leitung \? \(d\.ae \?\? \[\]\)\.filter\(\(x: any\) => aeWartetAufMich\(ich, x\)\)/.test(server) && /ekKenntnisVon\(st\.get\(x\.id\), ich\.person_id, x\.revision\)/.test(server), "gleiche Rechnung wie bisher");
+  assert.ok(/aenderungen: leitung \? \(d\.ae \?\? \[\]\)\.filter\(\(x: any\) => aeWartetAufMich\(ich, x\)\)/.test(server) && (server.match(/\(x: any\) => ekDwOffen\(st\.get\(x\.id\), ich\.person_id, x\.revision\)\)\.length/g) || []).length === 2, "gleiche Rechnung wie bisher (4.89.0 KC-CLUB-WUNSCHPLAN-ABLAGE: Paket und Einzelweg beide mit ekDwOffen – Kenntnis oder Abschluss)");
 }
 // 2.602.0 KC-CLUB-START-KERN: vier vorhandene Datenbank-Funktionen in EINEM Aufruf; fehlender Teil → einzeln wie bisher; Not-Aus; Pakete leeren den Puffer nicht mehr
 {

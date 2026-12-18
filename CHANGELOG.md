@@ -1,3 +1,22 @@
+## 4.89.0 – 2026-12-19 – 🗄️ Dienstwünsche nach der Veranstaltung ablegen: raus aus dem Büro-Eingang, in die Ordner der Mitglieder (KC-CLUB-WUNSCHPLAN-ABLAGE) · App + Server · keine DB-Migration
+
+Wunsch Hansi 18.12.2026: „Im Eingangskorb im Büro liegen Dienstwünsche. Der Weihnachtsmarkt ist vorbei. Nimm sie dort raus und lege sie in die Archivordner der
+jeweiligen Mitglieder in ein Register Wunschplan 2026.“ – „Ja, so bauen, keine Kopie für Leitung, da nur Wünsche.“ – 19.12.2026 „jetzt einspielen“.
+Bisher verschwand ein Dienstwunsch nur bei dem, der selbst „👁️ Zur Kenntnis“ drückte – ein „Veranstaltung ist vorbei“ gab es nicht.
+- **Büro → 📥 Eingang:** solange Dienstwünsche offen sind, steht dort „📅 15 Dienstwünsche · Weihnachtsmarkt Werne 2026 – ist die Veranstaltung vorbei?“
+  mit dem Knopf **🗄️ Abschließen & ablegen …** (nur Clubleitung, mit Rückfrage).
+- **Server** `dienst_abschliessen`: jede Aufstellung (letzte Fassung, gleicher Text wie bei „🗄️ Ablegen“) kommt in den persönlichen Ordner des Mitglieds,
+  Register **„Wunschplan <Jahr>“** (`WUNSCHPLAN_REGISTER`, aus der Veranstaltung – kein Freitext); Ordner und Register werden bei Bedarf angelegt.
+  Sofort sichtbar, **keine Kopie fürs Büro, keine Nachricht** ans Mitglied.
+- **Raus aus dem Eingang für die ganze Clubleitung:** der Server merkt je Dienstwunsch in `kc_club_eingang_stand.ablagen` `{ abschluss: true, rev }`;
+  Eingangsliste und Zähler (`ekDwOffen`) lassen abgeschlossene Fassungen weg. Ändert ein Mitglied danach noch etwas, liegt die neue Fassung wieder im Eingang.
+- **Nichts wird gelöscht:** `kc_dp_wish_inbox` und der Vertrag mit DP2 bleiben unverändert. Wiederholbar – eine schon abgelegte Fassung wird nicht doppelt
+  abgelegt; was nicht ging (z. B. Ordner im Papierkorb), bleibt im Eingang und wird gemeldet. Protokoll `dienst_abgeschlossen` (nur Zahlen).
+- Rückweg für den Abschluss: `dienst_abschliessen` mit `{ zurueck: true }` (nur Server, kein Knopf) – die Dateien bleiben in den Ordnern.
+- Sonst unverändert (Regel 1): „👁️ Zur Kenntnis“, „🗄️ Ablegen …“ und „Alle Dienstzeiten ablegen“ in der Dienstzeiten-Übersicht bleiben wie sie sind.
+
+**Tests:** `tests/wunschplan-ablage.test.mjs` (neu). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.88.0, Server 4.87.0.
+
 ## 4.87.0 – 2026-12-18 – 💌 Gemeinsame Karte: wer gestartet oder unterschrieben hat, kann die verschickte Karte ansehen (KC-CLUB-GK-ANSEHEN) · App + Server · keine DB-Migration
 
 Fund Hansi 18.12.2026 („Karte im Chat nicht abrufbar?“) – „sofort einspielen“. Die automatisch um 0 Uhr verschickte Geburtstagskarte steht als Nachricht auch im Chat

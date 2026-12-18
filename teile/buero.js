@@ -1526,6 +1526,7 @@ function buEingangHtml() {
   return `<div class="ek-kopf"><b>📥 Eingang${P.length ? ` – ${P.length} ${P.length === 1 ? "Sache" : "Sachen"}` : ""}</b>${dvKnopf()}<button class="knopf klein pr-filter-knopf" onclick="ekfUmschalten()" title="Eingang filtern (Jahr, Monat, Art, Name)" aria-label="Eingang filtern" aria-expanded="${EKF.offen}">🔽${aktiv ? `<span class="anz">${aktiv}</span>` : ""}</button></div>
     ${EKF.offen ? ekfHtml(P, zeig.length) : ""}
     <div class="karte bu-gruss"><span class="hinweis">Antippen → bearbeiten, zurück in den Eingang oder zum Ordner. Es bleibt hier, bis es erledigt ist; mit 🗄️ Ablegen in einen oder mehrere Ordner legen (auch in den Ordner des Mitglieds).</span></div>
+    ${dwAbschlussHtml()}
     ${!geladen ? '<div class="karte hinweis">Wird geladen …</div>' : !zeig.length && P.length ? '<div class="karte hinweis">Zu diesem Filter liegt nichts im Eingang – <button class="knopf klein" onclick="ekfLeeren()">↺ Alle zeigen</button></div>' : P.length ? `<div class="karte" style="padding:4px 12px">${zeig.map(([x, i]) => `<button class="bu-ein-zeile" onclick="buEinPosten(${i})"><span class="sym">${esc(x.sym)}</span>
       <span class="txt"><small>${esc(x.gruppe)}</small><b>${esc(x.titel)}</b><small>${esc(x.unter)}</small></span><span class="pfeil">›</span></button>`).join("")}</div>` : '<div class="karte hinweis">📭 Alles erledigt – im Eingang liegt nichts 👍</div>'}
     <div class="knoepfe"><button class="knopf" onclick="ersBuchOeffnen()">📒 Buchungsliste</button><button class="knopf" onclick="ersCsvOeffnen()">📊 Erstattungen für Excel (CSV)</button><button class="knopf" onclick="buEingangLaden()">↻ Neu laden</button><button class="knopf" onclick="buZurueck()">🗂️ Zurück ins Büro</button></div>`;
@@ -1758,6 +1759,23 @@ function ekPosten(P) {
       unter: `${x.tage} Tag${x.tage === 1 ? "" : "e"} · zuletzt ${zeitKurz(x.zuletzt)}${x.uebernommen ? " · im Dienstplan übernommen" : ""}${x.kenntnis.length ? " · 👁️ " + x.kenntnis.join(", ") : ""}`,
       auf: `ekDienstInfo('${x.id}')`, ordner: ["📅", "Dienste", "zeige('dienste')"],
       schnell: [["👁️ Zur Kenntnis genommen", `ekKenntnis('dienstwunsch','${x.id}')`, true], ["🗄️ Ablegen …", `ekAblage('dienstwunsch','${x.id}')`]] });
+}
+// KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0, Wunsch Hansi 18.12.2026 „Der Weihnachtsmarkt ist vorbei – Dienstwünsche raus aus dem Eingangskorb, in die
+// Ordner der Mitglieder, Register Wunschplan 2026“): ein Knopf im Büro-Eingang. Der Server legt jede Aufstellung in den Ordner des Mitglieds
+// (keine Kopie fürs Büro, keine Nachricht) und nimmt sie für die ganze Clubleitung aus dem Eingang. Nichts wird gelöscht.
+function dwAbschlussHtml() {
+  const k = BU_EIN.korb, n = Number(k?.dwOffenAlle) || 0;
+  if (!n || !(ICH?.vorstand || ICH?.admin)) return "";
+  return `<div class="karte innen dw-abschluss"><span class="hinweis">📅 ${n} ${n === 1 ? "Dienstwunsch" : "Dienstwünsche"} · ${esc(k.dwVeranstaltung || "")} – ist die Veranstaltung vorbei?</span>
+      <button class="knopf klein" onclick="dwAbschliessen()">🗄️ Abschließen &amp; ablegen …</button></div>`;
+}
+async function dwAbschliessen() {
+  const k = BU_EIN.korb, n = Number(k?.dwOffenAlle) || 0;
+  if (!n) return melde("Es liegen keine Dienstwünsche mehr im Eingang.");
+  if (!(await frage(`${k.dwVeranstaltung || "Veranstaltung"} abschließen?\n\n• ${n} ${n === 1 ? "Dienstwunsch kommt" : "Dienstwünsche kommen"} in den Ordner des jeweiligen Mitglieds (Register „${k.dwRegister || "Wunschplan"}“)\n• danach ${n === 1 ? "liegt er" : "liegen sie"} bei der ganzen Clubleitung nicht mehr im Eingang\n\nNichts wird gelöscht. Schon Abgelegtes wird nicht doppelt abgelegt.`, { ja: "🗄️ Abschließen & ablegen", nein: "Abbrechen" }))) return;
+  let r; try { r = await api("dienst_abschliessen", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
+  await ekNach();
+  melde(`🗄️ ${r.abgeschlossen} ${r.abgeschlossen === 1 ? "Dienstwunsch" : "Dienstwünsche"} abgelegt (Register „${r.register}“)${r.vorhanden ? ` – ${r.vorhanden} lagen schon dort` : ""}${r.fehler ? ` · ⚠️ ${r.fehler} ging nicht und bleibt im Eingang` : ""}`, !!r.fehler);
 }
 async function ekNach(text) { if (text) melde(text); await buEingangLaden().catch(() => {}); }
 async function ekKenntnis(art, id) {

@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.87.0";
+const SERVER_VERSION = "4.89.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -3216,6 +3216,11 @@ async function ekStaende(art: string, ids: string[]) {
   return new Map<string, any>((data ?? []).map((x: any) => [x.ref_id, x]));
 }
 const ekKenntnisVon = (st: any, pid: string, rev = 0) => (Array.isArray(st?.kenntnis) ? st.kenntnis : []).some((k: any) => k.person_id === pid && Number(k.rev ?? 0) >= rev);
+// KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0, Wunsch Hansi 18.12.2026 „Der Weihnachtsmarkt ist vorbei – Dienstwünsche raus aus dem Eingangskorb, in die Ordner
+// der Mitglieder, Register Wunschplan 2026“): „dienst_abschliessen“ legt jede Aufstellung in den Ordner des Mitglieds und merkt in ablagen
+// { abschluss: true, rev }. Damit ist die Fassung für die ganze Clubleitung erledigt; ändert das Mitglied danach etwas, liegt es wieder im Eingang.
+const ekDwAbgeschlossen = (st: any, rev = 0) => (Array.isArray(st?.ablagen) ? st.ablagen : []).some((a: any) => a?.abschluss === true && Number(a.rev ?? 0) >= rev);
+const ekDwOffen = (st: any, pid: string, rev = 0) => !ekKenntnisVon(st, pid, rev) && !ekDwAbgeschlossen(st, rev);
 async function ekStandSetzen(art: string, ref: string, f: (alt: any) => Record<string, unknown>) {
   const { data: alt } = await db.from("kc_club_eingang_stand").select("*").eq("art", art).eq("ref_id", ref).maybeSingle();
   const neu = { art, ref_id: ref, ...f(alt ?? { kenntnis: [], ablagen: [] }), geaendert_am: jetzt() };
@@ -6072,6 +6077,7 @@ const adminOrdner = (jahr: number, register: string) => vereinsOrdner(ADMIN_ORDN
 const DIENSTPLAN_ORDNER = { art: "sonstiges", titel: "Dienstpläne", farbe: 5, register: ["Wünsche", "Gesamtplan", "Sonstiges"] };
 const DIENST_REG = { wunsch: "Wünsche", gesamt: "Gesamtplan", persoenlich: "Dienstpläne" };
 const dwJahr = () => Number(DW.veranstaltung.match(/\d{4}/)?.[0]) || Number(berlinTag(new Date()).slice(0, 4));
+const WUNSCHPLAN_REGISTER = (jahr: number) => `Wunschplan ${jahr}`; // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0): Register im Ordner des Mitglieds – aus der Veranstaltung, kein Freitext
 // ---------- KC-CLUB-ORDNER-KENNUNG (03.11.2026, Konzeptprüfung Ordner & Register, Wunsch Hansi „umbauen“) ----------
 // Registry der festen Club-Ordner: App und Server finden sie über die Kennung, nicht mehr über die Beschriftung – Umbenennen im Büro
 // trennt keine Verbindung mehr. jahrweise = je Jahr ein eigener Ordner; sonst Dauerordner (das Jahr ist nur das Anlagejahr und zählt
@@ -9366,7 +9372,7 @@ function bueroAusPaket(ich: Ich, d: any) {
   const st = new Map<string, any>((d.ekst ?? []).map((x: any) => [x.ref_id, x]));
   return { ausleihen: n(d.ausleihen), vorschlaege: n(d.vorschlaege), hilfe: n(d.hilfe), archiv: n(d.archiv), aufgaben: n(d.aufgaben), entwuerfe: n(d.entwuerfe),
     aenderungen: leitung ? (d.ae ?? []).filter((x: any) => aeWartetAufMich(ich, x)).length : 0,
-    erstattungen: leitung ? n(d.erst) : 0, dienstzeiten: leitung ? (d.dw ?? []).filter((x: any) => !ekKenntnisVon(st.get(x.id), ich.person_id, x.revision)).length : 0 };
+    erstattungen: leitung ? n(d.erst) : 0, dienstzeiten: leitung ? (d.dw ?? []).filter((x: any) => ekDwOffen(st.get(x.id), ich.person_id, x.revision)).length : 0 };
 }
 async function bueroEingang(ich?: Ich) {
   const pk = ich ? await bueroPaket(ich) : null;
@@ -9397,7 +9403,7 @@ async function bueroEingangEinzeln(ich?: Ich) {
       db.from("kc_club_erstattung").select("id", { count: "exact", head: true }).eq("status", "eingereicht"),
       db.from("kc_dp_wish_inbox").select("id,revision").eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("source", "club_app").limit(300)]);
     const st = await ekStaende("dienstwunsch", (dw ?? []).map((x: any) => x.id));
-    return { erst: erst ?? 0, dw: (dw ?? []).filter((x: any) => !ekKenntnisVon(st.get(x.id), ich.person_id, x.revision)).length };
+    return { erst: erst ?? 0, dw: (dw ?? []).filter((x: any) => ekDwOffen(st.get(x.id), ich.person_id, x.revision)).length };
   })().catch(() => ({ erst: 0, dw: 0 }));
   const [ausleihen, vorschlaege, hilfe, archiv, aufgaben, entwuerfe, aenderungen, ek] = await Promise.all([
     zahl(db.from("kc_club_ausleihen").select("id", { count: "exact", head: true }).eq("status", "angefragt")),
@@ -21552,11 +21558,14 @@ Köcheclub Werne`,
             offen: (x.positionen ?? []).map((y: any, i: number) => ({ i, datum: y.datum, betrag: Number(y.betrag), text: posKurz(y), kaution: y.art === "kaution" && y.kaution_status === "offen", bezahlt_aus: y.bezahlt_aus || null, beleg: y.beleg_status === "papier" }))
               .filter((y: any) => y.kaution || y.beleg) })),
           // Dienstzeiten: im Eingang, bis ich die aktuelle Fassung zur Kenntnis genommen habe (Änderung → wieder im Eingang)
-          dienstwuensche: (dw ?? []).filter((x: any) => !ekKenntnisVon(stD.get(x.id), ich.person_id, x.revision)).map((x: any) => {
+          dienstwuensche: (dw ?? []).filter((x: any) => ekDwOffen(stD.get(x.id), ich.person_id, x.revision)).map((x: any) => {
             const tage = new Set([...(x.entries ?? []).map((e: any) => e.date), ...Object.entries(x.standby ?? {}).filter(([, b]: any) => b?.answer === "yes").map(([t]) => t)]);
             return { id: x.id, name: nm(x.person_id), revision: x.revision, tage: tage.size, eintraege: (x.entries ?? []).length, zuletzt: x.updated_at, uebernommen: !!x.taken_at,
               status: x.status, geaendert: Number(stD.get(x.id)?.kenntnis?.length ?? 0) > 0, kenntnis: ekNamen(stD.get(x.id), leute) };
           }),
+          // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0): wie viele Dienstwünsche sind noch nicht abgeschlossen (für alle gleich, egal wer schon „zur Kenntnis“ gedrückt hat)
+          dwOffenAlle: (dw ?? []).filter((x: any) => !String(x.person_id).startsWith("KC-P-TEST") && !ekDwAbgeschlossen(stD.get(x.id), x.revision)).length,
+          dwVeranstaltung: DW.name, dwRegister: WUNSCHPLAN_REGISTER(dwJahr()),
         });
       }
 
@@ -21635,6 +21644,49 @@ Köcheclub Werne`,
         }
         await protokoll(ich.person_id, "dienst_abgelegt", { neu, vorhanden, fehler });
         return json({ ok: fehler === 0, neu, vorhanden, fehler, ordner_id: buero, register: DIENST_REG.gesamt, jahr });
+      }
+      // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0, Wunsch Hansi 18.12.2026): Veranstaltung vorbei → jede Dienstwunsch-Aufstellung in den Ordner des
+      // Mitglieds (Register „Wunschplan <Jahr>“, sofort sichtbar, keine Kopie fürs Büro, keine Nachricht) und raus aus dem Büro-Eingangskorb –
+      // für die ganze Clubleitung. Nichts wird gelöscht (kc_dp_wish_inbox bleibt, Vertrag mit DP2 unverändert). Wiederholbar: gleiche Fassung im
+      // selben Register wird nicht doppelt abgelegt; was nicht abgelegt werden konnte, bleibt im Eingang. Rückweg: { zurueck: true } nimmt nur
+      // den Abschluss zurück (die Dateien bleiben in den Ordnern).
+      case "dienst_abschliessen": {
+        nurLeitung(ich);
+        const jahr = dwJahr(), register = WUNSCHPLAN_REGISTER(jahr);
+        const { data: rows, error } = await db.from("kc_dp_wish_inbox").select("id,person_id,revision").eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("source", "club_app").limit(300);
+        if (error) throw new Fehler("Die Dienstwünsche konnten gerade nicht geladen werden.", 503);
+        const echte = (rows ?? []).filter((x: any) => !String(x.person_id).startsWith("KC-P-TEST"));
+        const st = await ekStaende("dienstwunsch", echte.map((x: any) => x.id));
+        if (p.zurueck === true) {
+          let zurueck = 0;
+          for (const r of echte) {
+            if (!ekDwAbgeschlossen(st.get(r.id))) continue;
+            await ekStandSetzen("dienstwunsch", r.id, (alt) => ({ gemeldet_rev: alt.gemeldet_rev ?? null, gemeldet_am: alt.gemeldet_am ?? null, kenntnis: alt.kenntnis ?? [],
+              ablagen: (alt.ablagen ?? []).map((a: any) => a?.abschluss === true ? { ...a, abschluss: false } : a) }));
+            zurueck++;
+          }
+          await protokoll(ich.person_id, "dienst_abschluss_zurueck", { zurueck });
+          return json({ ok: true, zurueck });
+        }
+        let neu = 0, vorhanden = 0, fehler = 0, abgeschlossen = 0;
+        for (const r of echte) {
+          if (ekDwAbgeschlossen(st.get(r.id), r.revision)) continue; // diese Fassung ist schon abgeschlossen
+          try {
+            const doku = await ekDoku("dienstwunsch", r.id); if (!doku) { fehler++; continue; }
+            const o = await persoenlicherOrdner(r.person_id, doku.wer, jahr, register);
+            if (!o) { fehler++; continue; } // persönlicher Ordner im Papierkorb → nicht anfassen, bleibt im Eingang
+            const titel = doku.titel.slice(0, 120);
+            const { data: da, error: e2 } = await db.from("kc_club_archiv_dokumente").select("id").eq("ordner_id", o).eq("register", register).eq("titel", titel).is("geloescht_am", null).limit(1);
+            if (e2) { fehler++; continue; }
+            if (da?.length) vorhanden++;
+            else { await archivTextAblegen(ich, o, register, titel, doku.dateiname, doku.text, doku.stichworte); neu++; }
+            await ekStandSetzen("dienstwunsch", r.id, (alt) => ({ gemeldet_rev: alt.gemeldet_rev ?? null, gemeldet_am: alt.gemeldet_am ?? null, kenntnis: alt.kenntnis ?? [],
+              ablagen: [...(alt.ablagen ?? []).slice(-39), { ordner_id: o, register, von: ich.person_id, am: jetzt(), abschluss: true, rev: Number(r.revision) }] }));
+            abgeschlossen++;
+          } catch (e) { console.error("dienst abschliessen", String(e)); fehler++; }
+        }
+        await protokoll(ich.person_id, "dienst_abgeschlossen", { neu, vorhanden, fehler, abgeschlossen, register });
+        return json({ ok: fehler === 0, neu, vorhanden, fehler, abgeschlossen, register, jahr, veranstaltung: DW.name });
       }
       case "eingang_dienstwunsch": { // Einzelansicht: die Aufstellung wie beim Mitglied
         nurLeitung(ich);
