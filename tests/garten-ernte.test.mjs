@@ -66,7 +66,7 @@ assert.equal(speicher[G.GT_TUETE_MERK], undefined, "gilt erst als gezeigt, wenn 
 assert.equal(G.gtTuetenHinweis(gx, "2026-11-29"), null, "nächster Tag: nichts"); assert.equal(G.gtTuetenHinweis(gx, "2026-11-30"), null);
 h = G.gtTuetenHinweis(gx, "2026-12-01"); assert.equal(h.text, "🌱 In deinem Kräutergarten fehlt noch dein Samen – säe ihn aus, dann gibt es später leckere Rezepte für deine Kräuter."); merk(h.merk);
 assert.equal(G.gtTuetenHinweis(gx, "2026-12-07"), null, "danach höchstens alle 7 Tage"); h = G.gtTuetenHinweis(gx, "2026-12-08"); assert.ok(h && h.merk.mal === 2); merk(h.merk);
-h = G.gtTuetenHinweis({ ...gx, offen: 2, tage: 25 }, "2026-12-09"); assert.ok(h.text.includes("2 Samentütchen") && h.merk.mal === 0, "neues Tütchen → gleich melden");
+h = G.gtTuetenHinweis({ ...gx, offen: 2, tage: 25 }, "2026-12-09"); assert.ok(h.text.includes("2 virtuelle Samentütchen") && h.merk.mal === 0, "neues Tütchen → gleich melden");
 assert.equal(G.gtTuetenHinweis({ ...gx, offen: 0 }, "2026-12-10"), null); assert.equal(speicher[G.GT_TUETE_MERK], undefined, "geöffnet → Merker weg");
 // 8) KC-CLUB-GARTEN-CLUBANSICHT: Beete je Gruppe, jede Art einmal mit Anzahl; Auswahl Person / Art / Reif
 const pc = (art, tage) => ({ art, gesaet: alt(tage), gegossen: alt(0), stand: alt(tage), wachs: 0 });

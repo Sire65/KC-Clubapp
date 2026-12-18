@@ -779,6 +779,18 @@ Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichu
 
 # Änderungen
 
+## 4.88.0 – 2026-12-18 – 🌱 Garten: Samentütchen und Geburtstagsblume als „virtuell“ gekennzeichnet (KC-CLUB-GARTEN-VIRTUELL) · nur App · keine DB-Migration
+
+Wunsch Hansi 18.12.2026: „Wenn Samentütchen in der Club-App vergeben werden, dass dort bei steht (virtuell). Sonst glaubt einer, er bekommt eine echte.“ – „Auch bei Geburtstag Blume.“
+- Überall, wo ein Samentütchen oder die seltene Geburtstagsblume angekündigt oder verschenkt wird, steht jetzt „virtuell“ bzw. „in der App“:
+  Fenster beim App-Start („dafür gibt es ein virtuelles Samentütchen für deinen Garten in der App“), Erinnerung, Kachel „Mein Garten“, Knopf und Fenster
+  „🎁 Dein virtuelles Samentütchen“, „🎂 Dein Geburtstagsgeschenk (virtuell)“ mit „keine echte Blume“, Hinweis im Garten, Geburtstags-Vogel und Geburtstagskarte.
+- Garten-Seite: kurzer Satz „🌱 Alles in deinem Garten ist virtuell – Samentütchen und Pflanzen gibt es nur in der App.“
+- Hilfe („Mein Garten“, „Geburtstagsgeschenk“) um denselben Hinweis ergänzt.
+- Sonst unverändert (Regel 1): Ablauf, Pflanzen, Fristen und Server bleiben wie sie sind.
+
+**Tests:** neuer Test `tests/garten-virtuell.test.mjs`. **Rückweg:** App 4.87.0.
+
 ## 4.57.0 – 2026-12-14 – 🍬 Adventskalender: die letzten drei Süßigkeiten mit Foto (KC-CLUB-ADVENT-LETZTE) · App + Server · keine DB-Migration
 
 Hansi 14.12.2026 (3 Fotos): „Hier die letzten Süßigkeiten für die 3 fehlenden Tage“ – erledigt den offenen Punkt aus 3.65.0 („16., 18., 22.: Foto + Name nachtragen“).

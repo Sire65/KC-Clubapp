@@ -191,7 +191,7 @@ async function gartenTag() {
   lagen.forEach(([p, l]) => (neu[p.id] = l.stufe));
   try { localStorage.setItem(GT_STUFE_MERK, JSON.stringify(neu)); } catch {}
   const gewachsen = lagen.find(([p, l]) => alt[p.id] !== undefined && l.stufe > alt[p.id]), durst = lagen.find(([, l]) => l.durst), gedueng = lagen.find(([, l]) => l.autoGeduengt);
-  if (gtGeschenkOffen(g)) return gtHinweis(`🎂 Dein Geburtstagsgeschenk vom Club wartet: eine ganz seltene Blume für deinen Garten – ${gtGebFrist(g.geschenk)}.`, "🎁 Aussuchen", () => gartenGeschenk()); // 4.64.0
+  if (gtGeschenkOffen(g)) return gtHinweis(`🎂 Dein Geburtstagsgeschenk vom Club wartet: eine ganz seltene Blume für deinen Garten in der App (virtuell) – ${gtGebFrist(g.geschenk)}.`, "🎁 Aussuchen", () => gartenGeschenk()); // 4.64.0
   if (gtReifeHinweis(g, lagen)) return; // KC-CLUB-GARTEN-ERNTE: Reife hat Vorrang
   const tuete = gtTuetenHinweis(g); // KC-CLUB-GARTEN-TUETE-ERINNERN
   if (tuete) return gtHinweis(tuete.text, "🎁 Öffnen", () => gartenStart(true), 0, () => { try { localStorage.setItem(GT_TUETE_MERK, JSON.stringify(tuete.merk)); } catch {} });
@@ -204,10 +204,10 @@ function gtTuetenHinweis(g, heute = heuteIso()) {
   let m = null; try { m = JSON.parse(localStorage.getItem(GT_TUETE_MERK) || "null"); } catch {}
   if (!(g.offen > 0)) { if (m) try { localStorage.removeItem(GT_TUETE_MERK); } catch {} return null; }
   const neu = !m || !m.am || g.offen > (Number(m.offen) || 0);
-  if (neu) return { text: `🎁 ${g.tage >= 7 ? `Du bist jetzt ${g.tage} Tage dabei` : "Danke fürs Mitmachen"} – dafür gibt es ${g.offen === 1 ? "ein Samentütchen" : g.offen + " Samentütchen"}. Öffnen?`, merk: { offen: g.offen, am: heute, mal: 0 } };
+  if (neu) return { text: `🎁 ${g.tage >= 7 ? `Du bist jetzt ${g.tage} Tage dabei` : "Danke fürs Mitmachen"} – dafür gibt es ${g.offen === 1 ? "ein virtuelles Samentütchen" : g.offen + " virtuelle Samentütchen"} für deinen Garten in der App. Öffnen?`, merk: { offen: g.offen, am: heute, mal: 0 } };
   const tage = Math.round((Date.parse(heute) - Date.parse(m.am)) / 864e5), mal = Number(m.mal) || 0;
   if (tage < (mal === 0 ? GT_TUETE_ERST : GT_TUETE_DANN)) return null;
-  return { text: `🌱 In deinem Kräutergarten ${g.offen === 1 ? "fehlt noch dein Samen – säe ihn" : `warten noch ${g.offen} Samentütchen – säe sie`} aus, dann gibt es später leckere Rezepte für deine Kräuter.`,
+  return { text: `🌱 In deinem Kräutergarten ${g.offen === 1 ? "fehlt noch dein Samen – säe ihn" : `warten noch ${g.offen} virtuelle Samentütchen – säe sie`} aus, dann gibt es später leckere Rezepte für deine Kräuter.`,
     merk: { offen: g.offen, am: heute, mal: mal + 1 } };
 }
 function gtHinweis(text, knopf, fn, versuch = 0, gezeigt = null) {
@@ -274,9 +274,9 @@ function gtZeigen() {
         ${l.durst ? `<small class="gt-durst-text">${l.haengt ? "😟 lässt die Blätter hängen – " : ""}hat Durst</small>` : ""}`}</div>`; };
   const bis = g.naechste - g.tage;
   blattAuf("gtBlatt", `<h3 style="margin:0">🌱 Mein Garten${nurTest("garten") ? ' <small class="hinweis">🔒 nur für dich (Test)</small>' : ""}</h3>
-    <p class="hinweis" style="margin:4px 0 8px">Du bist seit <b>${g.tage} Tag${g.tage === 1 ? "" : "en"}</b> dabei · nächstes Samentütchen in ${bis} Tag${bis === 1 ? "" : "en"} (bei ${g.naechste}) – oder für besondere Taten.</p>
-    ${gtGeschenkOffen(g) ? `<button type="button" class="gt-tuete-knopf gt-geb-knopf" onclick="gtGebWahl()"><span class="gt-tuete">🎂</span><span><b>Dein Geburtstagsgeschenk vom Club!</b><small>Such dir eine ganz seltene Blume aus – ${gtGebFrist(g.geschenk)}</small></span></button>` : ""}
-    ${g.offen > 0 ? `<button type="button" class="gt-tuete-knopf" onclick="gtTuetchen()"><span class="gt-tuete">🎁</span><span><b>${g.offen === 1 ? "Ein Samentütchen" : g.offen + " Samentütchen"} für dich!</b><small>Antippen, öffnen und eine Pflanze aussuchen</small></span></button>` : ""}
+    <p class="hinweis" style="margin:4px 0 8px">Du bist seit <b>${g.tage} Tag${g.tage === 1 ? "" : "en"}</b> dabei · nächstes Samentütchen in ${bis} Tag${bis === 1 ? "" : "en"} (bei ${g.naechste}) – oder für besondere Taten. <span class="gt-virtuell">🌱 Alles in deinem Garten ist <b>virtuell</b> – Samentütchen und Pflanzen gibt es nur in der App.</span></p>
+    ${gtGeschenkOffen(g) ? `<button type="button" class="gt-tuete-knopf gt-geb-knopf" onclick="gtGebWahl()"><span class="gt-tuete">🎂</span><span><b>Dein Geburtstagsgeschenk vom Club (virtuell)!</b><small>Such dir eine ganz seltene Blume aus – ${gtGebFrist(g.geschenk)}</small></span></button>` : ""}
+    ${g.offen > 0 ? `<button type="button" class="gt-tuete-knopf" onclick="gtTuetchen()"><span class="gt-tuete">🎁</span><span><b>${g.offen === 1 ? "Ein virtuelles Samentütchen" : g.offen + " virtuelle Samentütchen"} für dich!</b><small>Antippen, öffnen und eine Pflanze aussuchen</small></span></button>` : ""}
     ${new Set(g.pflanzen.filter((p) => { const l = gtLage(p, g.automatik); return l.a.gruppe === "kraeuter" && l.stufe === 4; }).map((p) => p.art)).size >= GT_KRAEUTER_MIN
       ? `<button type="button" class="knopf klein haupt gt-rezept-knopf" style="margin:0 0 8px" onclick="gtRezept('${GT_KRAEUTER_ALLE}')">🥣 Rezept mit allen Kräutern: ${esc(GT_REZEPT_ALLE.t)}</button>` : ""}
     ${g.pflanzen.some((p) => p.ableger) ? `<h4 class="gt-beet-titel">🌱 Ablegerbeet <small class="hinweis">– Geschenke aus dem Club</small></h4><div class="gt-beet gt-abl-beet">${g.pflanzen.filter((p) => p.ableger).map(karte).join("")}</div>` : ""}
@@ -289,7 +289,7 @@ function gtZeigen() {
 function gtTuetchen() {
   const g = GT.g; if (!g?.offen) return;
   const da = new Set(g.pflanzen.map((p) => p.art));
-  blattAuf("gtTuete", `<h3 style="margin:0">🎁 Dein Samentütchen</h3><p class="hinweis" style="margin:4px 0 8px">Such dir aus, was bei dir wachsen soll:</p>
+  blattAuf("gtTuete", `<h3 style="margin:0">🎁 Dein virtuelles Samentütchen</h3><p class="hinweis" style="margin:4px 0 8px">Such dir aus, was in deinem Garten in der App wachsen soll (virtuell – nicht in echt):</p>
     ${GT_GRUPPEN.map(([gr, titel]) => `<h4 style="margin:8px 0 4px">${titel}</h4><div class="gt-wahl">${GT_ARTEN.filter((a) => a.gruppe === gr).map((a) => `<button type="button" class="gt-wahl-k" ${da.has(a.id) ? 'disabled title="wächst schon bei dir"' : ""} onclick="gtWahl('${a.id}')">${gtSvg(a.id, 4)}<b>${a.sym} ${esc(a.t)}</b><small>${da.has(a.id) ? "wächst schon bei dir" : `gut ${Math.round(a.tage / 7)} Wochen`}</small></button>`).join("")}</div>`).join("")}
     <div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('gtTuete'))">Später</button></div>`);
   $("gtTuete").querySelector(".blatt-innen")?.classList.add("gt-tuete-auf");
@@ -317,7 +317,7 @@ async function gartenGeschenk() { await gartenStart(); if (gtGeschenkOffen(GT.g)
 function gtGebWahl() {
   const g = GT.g; if (!gtGeschenkOffen(g)) return;
   const da = new Set(g.pflanzen.map((p) => p.art));
-  blattAuf("gtTuete", `<h3 style="margin:0">🎂 Dein Geburtstagsgeschenk</h3><p class="hinweis" style="margin:4px 0 8px">Alles Gute zum Geburtstag! Der Köcheclub schenkt dir ein Samentütchen für eine <b>ganz seltene Blume</b>. Such dir eine aus – ${esc(gtGebFrist(g.geschenk))}. Sie trägt für immer die goldene 🎂-Schleife.</p>
+  blattAuf("gtTuete", `<h3 style="margin:0">🎂 Dein Geburtstagsgeschenk (virtuell)</h3><p class="hinweis" style="margin:4px 0 8px">Alles Gute zum Geburtstag! Der Köcheclub schenkt dir ein <b>virtuelles</b> Samentütchen für eine <b>ganz seltene Blume</b> in deinem Garten in der App – keine echte Blume. Such dir eine aus – ${esc(gtGebFrist(g.geschenk))}. Sie trägt für immer die goldene 🎂-Schleife.</p>
     <div class="gt-wahl">${GT_GEB_ARTEN().map((a) => `<button type="button" class="gt-wahl-k gt-geb" ${da.has(a.id) ? 'disabled title="wächst schon bei dir"' : ""} onclick="gtGebSaeen('${a.id}')">${gtSvg(a.id, 4)}<b>${a.sym} ${esc(a.t)}</b><small>${da.has(a.id) ? "wächst schon bei dir" : esc(a.info)}</small></button>`).join("")}</div>
     <div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('gtTuete'))">Später</button></div>`);
   $("gtTuete").querySelector(".blatt-innen")?.classList.add("gt-tuete-auf");
@@ -462,6 +462,7 @@ function gtStil() {
   s.textContent = `.gt-beet,.gt-wiese{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:6px 0 10px;padding:8px;border-radius:12px;background:linear-gradient(#e9f4e4,#d4e8c8)}
 .gt-wiese{background:linear-gradient(#dff0ff 0,#e9f4e4 30%,#cfe5bf)}
 :root.dunkel .gt-beet,:root.dunkel .gt-wiese{background:linear-gradient(#26331f,#1d2919)}
+.gt-virtuell{display:block;margin-top:4px;font-size:.85em} /* KC-CLUB-GARTEN-VIRTUELL */
 .gt-karte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:6px;border-radius:10px;background:var(--karte);box-shadow:0 1px 3px #0002}
 .gt-club-wahl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.gt-club-wahl select{flex:1 1 140px;min-width:0;padding:6px;border-radius:8px}\n.gt-beet-titel{margin:10px 0 4px}.gt-art{border-radius:10px;background:var(--karte);box-shadow:0 1px 3px #0002;margin:0 0 6px;padding:4px 8px}.gt-art summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}.gt-art summary::-webkit-details-marker{display:none}.gt-art summary .gt-bild{width:44px}.gt-art summary span{display:flex;flex-direction:column}.gt-art p{margin:4px 0}\n.gt-karte.klein .gt-bild{width:70px}.gt-bild{width:96px;height:auto;display:block}
 .gt-karte small{color:var(--grau,#666);font-size:.78rem}.gt-durst{outline:2px solid #5b8fd6}.gt-durst-text{color:#2d5fa8!important;font-weight:700}:root.dunkel .gt-durst-text{color:#8fc0ff!important}

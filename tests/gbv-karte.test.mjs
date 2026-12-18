@@ -14,7 +14,7 @@ assert.deepEqual([ich.id, ich.meine], ["k9", true], "Geburtstagskind: die an mic
 assert.equal(gbvKarte({ gkOffen: [{ id: "k1", fuer: "P-KLAUS", fuerName: "Klaus" }] }), null, "offene Karten nie beim Vogel (bleiben fürs Geburtstagskind geheim)");
 geschenkDa = true; assert.equal(gbvKarte({ gkOffen: [{ id: "k1", fuer: "P-KLAUS", fuerName: "Klaus" }] }).garten, true, "4.64.0: ohne Karte das Geburtstagsgeschenk (nie die offene Karte)");
 assert.equal(gbvKarte({ gkMeineKarte: "k9" }).id, "k9", "Karte hat Vorrang");
-assert.match(gbvKarte({ gkMeineKarte: "k9" }).text, /Geburtstagskarte vom Club ist da – und 🎁 ein Samentütchen für eine ganz seltene Blume!/, "4.65.0: Vogel nennt das Samentütchen");
+assert.match(gbvKarte({ gkMeineKarte: "k9" }).text, /Geburtstagskarte vom Club ist da – und 🎁 ein virtuelles Samentütchen für eine ganz seltene Blume in deinem App-Garten!/, "4.65.0: Vogel nennt das Samentütchen (4.88.0: virtuell)");
 geschenkDa = false; assert.equal(gbvKarte({ gkMeineKarte: "k9" }).text, "💌 Deine Geburtstagskarte vom Club ist da!", "Samentütchen schon gesät → nur die Karte");
 
 // Wer sieht den Vogel? Nur das Geburtstagskind, 0–5 Tage nach dem Geburtstag
