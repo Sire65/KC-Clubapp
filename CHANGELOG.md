@@ -1,3 +1,16 @@
+## 4.86.0 – 2026-12-18 – 🧾 Stunden, km & Auslagen: ein Weg, Schritt für Schritt – vorerst nur Admin-Test (KC-CLUB-EIN-WEG) · App + Server · keine DB-Migration
+
+Wunsch Hansi 14.12.2026 (Stunden- und Kilometer-Eingabe einfacher), 18.12.2026: „alles vorbereiten, aber nur Admin freischalten“ – „sofort einspielen“.
+- **Neue Kachel Meins → 🧾 Stunden, km & Auslagen** (`teile/einweg.js`): 1 Meine Fahrt · 2 Budendienst (vorbelegt, „✓ Stimmt“ / „✏️ Berichtigen“) ·
+  3 Sondereinsätze (Schnelleingabe „Speichern & nächster“, auch für andere) · 4 Auslagen mit Bon · 5 Abrechnung am Ende (eine Auszahlung).
+- **Freigabe „abrechnung“ steht auf „nur Admin (Test)“** (Vorgabe im Programm, kein Eintrag in `kc_club_funktion_freigabe`): Mitglieder sehen nichts Neues,
+  die alten Wege (💶 Erstattung, 🚗 Fahrten & Abrechnung, Sonderstunden bei Twinkey) bleiben unverändert. Umleitungen, Doppelt-Sperre und das Ausblenden
+  der alten Hilfetexte greifen erst mit „für alle“.
+- Dazu: 📍 Meine Strecken, „Ich selbst war nicht dabei“, Nachtrag, 📋 Meine Anträge, Kassenwart-Reiter „🧾 Gesammelt“. Einzelheiten: `docs/KONZEPT_EIN_WEG.md`.
+- Offen vor „für alle“: Twinkey-Antwort `km-zum-dienst`, Erklär-Video und Merkblatt „Erstattung“, Durchgang mit echten Daten im Admin-Test.
+
+**Tests:** `tests/ein-weg.test.mjs`, alle Prüfungen aus `tests.yml` grün. Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.85.0, Server 4.82.0.
+
 ## 4.85.0 – 2026-12-18 – 🧮 Kurzanleitung Bilderrechner V5.1 – die ausführlichere Fassung (KC-CLUB-KURZANLEITUNG-V51) · nur App · keine DB-Migration
 
 Hansi 18.12.2026 nach Vergleich zweier parallel gebauter Fassungen: die ausführlichere Kurzanleitung (45 Seiten, Aufbau wie V4.3 mit Teil 9 „Neu in Version 5“,
