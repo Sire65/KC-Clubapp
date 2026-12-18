@@ -15262,11 +15262,24 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           return json({ ok: true, status });
         }
         // Liste: offene Karten – nie die für mich selbst. 4.24.0 KC-CLUB-GBV-KARTE: meine = true → die schon an MICH verschickten Karten (höchstens 30 Tage), nie offene
-        const meine = p.meine === true;
-        const { data: karten } = meine
-          ? await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis").eq("status", "gesendet").eq("fuer_person_id", ich.person_id)
-            .gt("erledigt_am", new Date(Date.now() - 30 * 86400000).toISOString()).order("erledigt_am", { ascending: false }).limit(5)
-          : await db.from("kc_club_gk_gemeinsam").select("id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis").eq("status", "offen").neq("fuer_person_id", ich.person_id).order("gestartet_am").limit(20);
+        // KC-CLUB-GK-ANSEHEN (Fund Hansi 18.12.2026 „Karte im Chat nicht abrufbar?“): dabei = true → verschickte Karten (höchstens 30 Tage), die ich gestartet
+        // oder unterschrieben habe – nur zum Ansehen (kein Senden, kein Danke, keine „Fehlt noch“-Liste), nie die an mich selbst.
+        const meine = p.meine === true, dabei = !meine && p.dabei === true;
+        const GK_SPALTEN = "id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis,erledigt_am", gkSeit = new Date(Date.now() - 30 * 86400000).toISOString();
+        let karten: any[] | null;
+        if (dabei) {
+          const { data: meineUs } = await db.from("kc_club_gk_unterschrift").select("karte_id").eq("person_id", ich.person_id).order("am", { ascending: false }).limit(200);
+          const usIds = [...new Set((meineUs ?? []).map((x: any) => String(x.karte_id)))];
+          const gesendet = () => db.from("kc_club_gk_gemeinsam").select(GK_SPALTEN).eq("status", "gesendet").neq("fuer_person_id", ich.person_id).gt("erledigt_am", gkSeit);
+          const [gestartet, unterschrieben] = await Promise.all([gesendet().eq("gestartet_von", ich.person_id).order("erledigt_am", { ascending: false }).limit(5),
+            usIds.length ? gesendet().in("id", usIds).order("erledigt_am", { ascending: false }).limit(5) : Promise.resolve({ data: [] as any[], error: null })]);
+          if (gestartet.error || unterschrieben.error) throw new Fehler("Die Karten sind gerade nicht abrufbar – bitte gleich noch einmal versuchen.", 503); // UNKNOWN ≠ leer
+          const je = new Map<string, any>(); for (const k of [...(gestartet.data ?? []), ...(unterschrieben.data ?? [])]) je.set(k.id, k);
+          karten = [...je.values()].sort((x, y) => String(y.erledigt_am).localeCompare(String(x.erledigt_am))).slice(0, 5);
+        } else ({ data: karten } = meine
+          ? await db.from("kc_club_gk_gemeinsam").select(GK_SPALTEN).eq("status", "gesendet").eq("fuer_person_id", ich.person_id)
+            .gt("erledigt_am", gkSeit).order("erledigt_am", { ascending: false }).limit(5)
+          : await db.from("kc_club_gk_gemeinsam").select(GK_SPALTEN).eq("status", "offen").neq("fuer_person_id", ich.person_id).order("gestartet_am").limit(20));
         const ids = (karten ?? []).map((k: any) => k.id);
         const { data: dk } = meine && ids.length ? await db.from("kc_club_protokoll").select("details").eq("person_id", ich.person_id).eq("aktion", "gk_danke").in("details->>karte", ids) : { data: [] as any[] }; // 4.63.0 KC-CLUB-GK-DANKE
         const gedankt = new Set((dk ?? []).map((x: any) => String(x.details?.karte || "")));
@@ -15274,14 +15287,15 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const leute = await personen([...new Set([...(karten ?? []).flatMap((k: any) => [k.fuer_person_id, k.gestartet_von]), ...(us ?? []).map((u: any) => u.person_id)])]);
         // 4.60.0 KC-CLUB-GK-FEHLT-NOCH (Wunsch Hansi 16.12.2026 „Fehlt-noch-Liste nur für den Starter“): wer die Karte gestartet hat, sieht, welche aktiven
         // Mitglieder noch nicht unterschrieben haben – nur er (nicht Admin/Clubleitung, nicht das Geburtstagskind). Nur Namen, keine Fehlversuche, nichts wird gespeichert.
-        const gkMeinStart = (k: any) => !meine && k.gestartet_von === ich.person_id;
+        const gkMeinStart = (k: any) => !meine && !dabei && k.gestartet_von === ich.person_id;
         const gkAlle: any[] = (karten ?? []).some(gkMeinStart) ? await aktiveMitglieder() : [];
-        return json({ ok: true, karten: (karten ?? []).map((k: any) => { const u = (us ?? []).filter((x: any) => x.karte_id === k.id);
+        return json({ ok: true, ...(dabei ? { ansicht: "dabei" } : {}), karten: (karten ?? []).map((k: any) => { const u = (us ?? []).filter((x: any) => x.karte_id === k.id);
           return { id: k.id, fuer: k.fuer_person_id, fuerName: vorname(leute.get(k.fuer_person_id)) || "Mitglied", anlass: k.anlass || "genesung", motiv: k.motiv, titel: k.titel, text: k.text, von: k.von, bis: k.bis,
-            starter: vorname(leute.get(k.gestartet_von)) || "", darfSenden: !meine && (k.gestartet_von === ich.person_id || ich.admin), ichDabei: u.some((x: any) => x.person_id === ich.person_id),
+            starter: vorname(leute.get(k.gestartet_von)) || "", darfSenden: !meine && !dabei && (k.gestartet_von === ich.person_id || ich.admin), ichDabei: u.some((x: any) => x.person_id === ich.person_id),
             namen: u.map((x: any) => vorname(leute.get(x.person_id)) || "").filter(Boolean),
             leute: u.map((x: any) => ({ pid: x.person_id, name: vorname(leute.get(x.person_id)) || "" })).filter((x: any) => x.name), // 2.977.0 KC-CLUB-GK-GESICHTER: Gesicht je Unterschrift
             ...(meine ? { gedankt: gedankt.has(k.id) } : {}),
+            ...(dabei ? { nurAnsehen: true, gesendetAm: k.erledigt_am } : {}),
             ...(gkMeinStart(k) ? { fehlen: gkAlle.filter((m: any) => m.person_id !== k.fuer_person_id && !u.some((x: any) => x.person_id === m.person_id))
               .map((m: any) => String(m.display_name || "")).filter(Boolean).sort((x: string, y: string) => x.localeCompare(y, "de")) } : {}) }; }) });
       }

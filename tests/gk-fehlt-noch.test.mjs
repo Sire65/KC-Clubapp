@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8"), server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 const f = server.slice(server.indexOf('case "gk_gemeinsam_start": case "gk_gemeinsam_liste"'), server.indexOf('case "fl_informieren"'));
 // nur der Starter – nicht Admin, nicht Clubleitung, nie bei „meine“ (Karten an mich)
-assert.ok(f.includes("const gkMeinStart = (k: any) => !meine && k.gestartet_von === ich.person_id;"), "nur wer gestartet hat");
+assert.ok(f.includes("const gkMeinStart = (k: any) => !meine && !dabei && k.gestartet_von === ich.person_id;"), "nur wer gestartet hat"); // KC-CLUB-GK-ANSEHEN: auch nicht bei schon verschickten Karten („dabei“)
 assert.ok(f.includes("...(gkMeinStart(k) ? { fehlen:"), "fehlen nur für den Starter");
 assert.ok(!/fehlen[^\n]*ich\.admin|ich\.vorstand[^\n]*fehlen/.test(f), "kein Admin-/Leitungs-Zugriff auf die Liste");
 // Mitgliederliste nur laden, wenn nötig (sparsam)
