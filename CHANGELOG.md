@@ -8,6 +8,8 @@ Wunsch Hansi 18.12.2026 („Bau die 7 Restpunkte auch noch“): Die Beschreibung
 - **Film „Deine App – so, wie du sie willst“** neu aufgenommen (Reiter mit Symbolen, 3:38 Min.) – `?v=7`.
 - **Film „Wie sicher sind deine Daten?“** und **Sicherheit & Datenschutz (PDF, jetzt V3)**: Texte umformuliert (Club, Clubleitung, Technik des Clubs),
   beides neu erzeugt (Quellen: KC-Infrastructure-Control-Center). V2 bleibt als Datei liegen.
+- **Schnellanleitung Bilderrechner Version 5** (45 Seiten, neu geschrieben mit Bildern der heutigen Kasse; Bausatz: Kasse `werkzeuge/kurzanleitung/`)
+  ersetzt V4.3 in „Meine Dokumente“ – V4.3 bleibt als Datei liegen.
 - Keine Funktion geändert.
 
 ## 4.82.0 – 2026-12-17 – 📊 „Was nutzt jeder? (30 Tage)“ bricht nicht mehr mit „Fehler 546“ ab (KC-CLUB-SPUR-RECHENZEIT) · nur Server · keine DB-Migration
