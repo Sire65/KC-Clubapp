@@ -1,3 +1,15 @@
+## 4.84.0 – 2026-12-18 – 📚 Hilfe, Twinkey und Lupe für 4.74.0–4.82.0 nachgezogen (KC-CLUB-HILFE-4820) · nur App · keine DB-Migration
+
+Ergänzt 4.83.0 (KC-CLUB-HILFE-NACHZUG, dort 4.71–4.73) um die Versionen danach – Wunsch Hansi 18.12.2026.
+- **Hilfe-Zentrum:** `gratulieren` (Zettel an der Pinnwand ab 0 Uhr, „🎂 Ich möchte auch gratulieren“), `stundenkonto` (Umschalten im Druckfenster),
+  `geburtstag_laufband`, `gebblume_laufband` (bis zu 7 Tage, ✕ für heute; nur mit Garten-Freigabe), `gebblume_ableger` (Ja/Später/Nein, „🎁 Verschenken“,
+  „🌱 Einpflanzen“, bis zu 12 Ableger) und `club_kueche` (Klammermarken, Termine im Heft).
+- **Twinkey:** sechs neue Antworten (Kontoauszug einfach/erweitert, Geburtstags-Zettel, Geburtstagsblume im Eselsohr, Ableger verschenken und bekommen,
+  Heft klammern); die zwei Antworten aus 4.83.0 führen jetzt zum passenden Hilfe-Eintrag.
+- **Lupe:** vier neue Zeilen (Geburtstags-Zettel, Geburtstagsblume, Ableger, Heft klammern). Erklär-Rundgang „Mitglieder“ Fassung 4.
+- Neuer Test `tests/hilfe-4820.test.mjs`. Keine Funktion geändert.
+
+Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.83.0.
 ## 4.83.0 – 2026-12-18 – 📖 Nachzug Hilfe ohne „Admin“: Film „Deine App“ neu, Sicherheitsfilm und -PDF neu, Hilfe zu 4.71–4.73 (KC-CLUB-HILFE-NACHZUG) · nur App · keine DB-Migration
 
 Offene Punkte aus KC-CLUB-HILFE-4660 / KC-CLUB-ANLEITUNG-V11 (Wunsch Hansi 16.12.2026, „nirgends Admin erwähnen“):
