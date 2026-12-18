@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.86.0";
+const SERVER_VERSION = "4.87.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -15262,7 +15262,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           return json({ ok: true, status });
         }
         // Liste: offene Karten – nie die für mich selbst. 4.24.0 KC-CLUB-GBV-KARTE: meine = true → die schon an MICH verschickten Karten (höchstens 30 Tage), nie offene
-        // KC-CLUB-GK-ANSEHEN (Fund Hansi 18.12.2026 „Karte im Chat nicht abrufbar?“): dabei = true → verschickte Karten (höchstens 30 Tage), die ich gestartet
+        // 4.87.0 KC-CLUB-GK-ANSEHEN (Fund Hansi 18.12.2026 „Karte im Chat nicht abrufbar?“): dabei = true → verschickte Karten (höchstens 30 Tage), die ich gestartet
         // oder unterschrieben habe – nur zum Ansehen (kein Senden, kein Danke, keine „Fehlt noch“-Liste), nie die an mich selbst.
         const meine = p.meine === true, dabei = !meine && p.dabei === true;
         const GK_SPALTEN = "id,fuer_person_id,anlass,motiv,titel,text,von,gestartet_von,bis,erledigt_am", gkSeit = new Date(Date.now() - 30 * 86400000).toISOString();

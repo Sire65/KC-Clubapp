@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.86.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.87.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19596,7 +19596,7 @@ async function gbvFlug(namen = ["dir"], karte = null, nachTagen = 0) {
 async function gkMeineOeffnen(id) {
   let d; try { d = await api("gk_gemeinsam_liste", { meine: true }, { warten: true }); } catch (e) { return meldeFehler(e); }
   const k = (d?.karten || []).find((x) => x.id === id) || (d?.karten || [])[0];
-  if (!k) return gkGesendetAnsehen(); // KC-CLUB-GK-ANSEHEN: keine Karte an mich → vielleicht eine, die ich gestartet oder unterschrieben habe
+  if (!k) return gkGesendetAnsehen(); // 4.87.0 KC-CLUB-GK-ANSEHEN: keine Karte an mich → vielleicht eine, die ich gestartet oder unterschrieben habe
   const daten = { motiv: k.motiv, titel: gkTitel(k.fuerName, k.anlass)[k.titel] || gkTitel(k.fuerName, k.anlass)[0], text: k.text, von: k.von, namen: k.namen,
     leute: k.leute ? await gkLeuteMitBild(k.leute) : null };
   const f = blattAuf("gkMeineBlatt", `<h3 style="margin-top:0">💌 Deine Karte vom Köcheclub</h3>
@@ -19608,7 +19608,7 @@ async function gkMeineOeffnen(id) {
   try { $("gkMeineBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch {}
   f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => b.dataset.w === "danke" ? gkDankeFragen(k, f) : b.dataset.w === "geschenk" ? (fensterZu(f), gartenGeschenk()) : fensterZu(f)));
 }
-// KC-CLUB-GK-ANSEHEN (Fund Hansi 18.12.2026 „Karte im Chat nicht abrufbar?“): der Knopf „💌 Deine Geburtstagskarte öffnen“ steht auch beim Absender im Chat.
+// 4.87.0 KC-CLUB-GK-ANSEHEN (Fund Hansi 18.12.2026 „Karte im Chat nicht abrufbar?“): der Knopf „💌 Deine Geburtstagskarte öffnen“ steht auch beim Absender im Chat.
 // Wer die Karte gestartet oder unterschrieben hat, sieht sie 30 Tage lang – nur ansehen (kein Danke, kein Geschenk). Mehrere Karten → Auswahl.
 async function gkGesendetAnsehen() {
   let d; try { d = await api("gk_gemeinsam_liste", { dabei: true }, { warten: true }); } catch (e) { return meldeFehler(e); }

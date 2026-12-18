@@ -1,3 +1,17 @@
+## 4.87.0 – 2026-12-18 – 💌 Gemeinsame Karte: wer gestartet oder unterschrieben hat, kann die verschickte Karte ansehen (KC-CLUB-GK-ANSEHEN) · App + Server · keine DB-Migration
+
+Fund Hansi 18.12.2026 („Karte im Chat nicht abrufbar?“) – „sofort einspielen“. Die automatisch um 0 Uhr verschickte Geburtstagskarte steht als Nachricht auch im Chat
+des Starters. Dessen Knopf „💌 Deine Geburtstagskarte öffnen“ suchte nur Karten **an** die angemeldete Person und meldete „Die Karte ist gerade nicht abrufbar –
+sie liegt auch in deinem Chat“.
+- **Server** `gk_gemeinsam_liste` mit `dabei: true`: verschickte Karten (höchstens 30 Tage), die ich gestartet oder unterschrieben habe – nur zum Ansehen
+  (`nurAnsehen`, `gesendetAm`), nie die an mich, kein Sonderrecht für Admin/Clubleitung, keine „Fehlt noch“-Liste; ein Abruffehler wird nicht als „keine Karte“ gemeldet.
+- **App**: `gkMeineOeffnen` fällt ohne eigene Karte auf `gkGesendetAnsehen` zurück – eine Karte öffnet direkt, mehrere kommen zur Auswahl. Fenster
+  „💌 Karte für … – verschickt am …“ mit der gleichen Zeichnung und allen Unterschriften, ohne „Danke“ und ohne Geschenk. Für das Geburtstagskind ändert sich nichts.
+- Hilfe `karte_danke` ergänzt; Fensternamen `gkGesendetWahl`, `gkGesendetBlatt` eingetragen.
+
+**Tests:** `tests/gk-ansehen.test.mjs` (neu), `tests/gk-fehlt-noch.test.mjs` angepasst, alle Prüfungen aus `tests.yml` grün, Browser-Rundgang grün.
+Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.86.0, Server 4.86.0.
+
 ## 4.86.0 – 2026-12-18 – 🧾 Stunden, km & Auslagen: ein Weg, Schritt für Schritt – vorerst nur Admin-Test (KC-CLUB-EIN-WEG) · App + Server · keine DB-Migration
 
 Wunsch Hansi 14.12.2026 (Stunden- und Kilometer-Eingabe einfacher), 18.12.2026: „alles vorbereiten, aber nur Admin freischalten“ – „sofort einspielen“.
