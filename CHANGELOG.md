@@ -1,3 +1,350 @@
+## 4.85.0 – 2026-12-18 – 🧮 Kurzanleitung Bilderrechner V5.1 – die ausführlichere Fassung (KC-CLUB-KURZANLEITUNG-V51) · nur App · keine DB-Migration
+
+Hansi 18.12.2026 nach Vergleich zweier parallel gebauter Fassungen: die ausführlichere Kurzanleitung (45 Seiten, Aufbau wie V4.3 mit Teil 9 „Neu in Version 5“,
+zeigt auch die Rückfragen) ersetzt die 26-seitige V5 aus 4.83.0 in „Dokumente“. Neue Datei `dokumente/Kurzanleitung_Bilderrechner_V5.1.pdf`; V5 bleibt als Datei
+(veröffentlichte Dateien werden nicht überschrieben). Quelle: Kasse `werkzeuge/kurzanleitung/`.
+
+**Tests:** `tests/app-vertrag.test.mjs` (Bilderrechner V5.1). Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.84.0.
+
+## 4.84.0 – 2026-12-18 – 📚 Hilfe, Twinkey und Lupe für 4.74.0–4.82.0 nachgezogen (KC-CLUB-HILFE-4820) · nur App · keine DB-Migration
+
+Ergänzt 4.83.0 (KC-CLUB-HILFE-NACHZUG, dort 4.71–4.73) um die Versionen danach – Wunsch Hansi 18.12.2026.
+- **Hilfe-Zentrum:** `gratulieren` (Zettel an der Pinnwand ab 0 Uhr, „🎂 Ich möchte auch gratulieren“), `stundenkonto` (Umschalten im Druckfenster),
+  `geburtstag_laufband`, `gebblume_laufband` (bis zu 7 Tage, ✕ für heute; nur mit Garten-Freigabe), `gebblume_ableger` (Ja/Später/Nein, „🎁 Verschenken“,
+  „🌱 Einpflanzen“, bis zu 12 Ableger) und `club_kueche` (Klammermarken, Termine im Heft).
+- **Twinkey:** sechs neue Antworten (Kontoauszug einfach/erweitert, Geburtstags-Zettel, Geburtstagsblume im Eselsohr, Ableger verschenken und bekommen,
+  Heft klammern); die zwei Antworten aus 4.83.0 führen jetzt zum passenden Hilfe-Eintrag.
+- **Lupe:** vier neue Zeilen (Geburtstags-Zettel, Geburtstagsblume, Ableger, Heft klammern). Erklär-Rundgang „Mitglieder“ Fassung 4.
+- Neuer Test `tests/hilfe-4820.test.mjs`. Keine Funktion geändert.
+
+Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.83.0.
+## 4.83.0 – 2026-12-18 – 📖 Nachzug Hilfe ohne „Admin“: Film „Deine App“ neu, Sicherheitsfilm und -PDF neu, Hilfe zu 4.71–4.73 (KC-CLUB-HILFE-NACHZUG) · nur App · keine DB-Migration
+
+Offene Punkte aus KC-CLUB-HILFE-4660 / KC-CLUB-ANLEITUNG-V11 (Wunsch Hansi 16.12.2026, „nirgends Admin erwähnen“):
+- **Film „Deine App – so, wie du sie willst“** mit der heutigen App neu aufgenommen (3:38 Min., `?v=7`); Sprechertext und Drehbuch unverändert.
+- **Sicherheitsfilm und Sicherheits-PDF ohne „Unser Admin“:** der Satz zur KI-Prüfung heißt jetzt „Die gesamte App wird regelmäßig mit künstlicher Intelligenz
+  überprüft – mit Claude Code und ChatGPT.“ Film neu erzeugt (`film/sicherheit-datenschutz.mp4?v=3`), PDF als `dokumente/Sicherheit_und_Datenschutz_V3.pdf`
+  (ersetzt V2 in „Sicherheit & Datenschutz“; V1 und V2 bleiben als Datei). Quellen: KC-Infrastructure-Control-Center `sicherheitsfilm/`, `docs/club-app-sicherheit/`.
+- **Hilfe gegengeprüft für 4.71.0–4.73.0:** Twinkey „Wie bekomme ich einen Kontoauszug meiner Stunden?“ nannte noch den einen Knopf „🧾 Kontoauszug“ mit Spaltenwahl →
+  jetzt **🧾 Kontoauszug einfach** und **🔍 Kontoauszug erweitert** (4.71.0). Twinkey „Wie gratuliere ich zum Geburtstag?“ verwies auf das Info-Feld → jetzt Laufschrift
+  mit **💬 Gratulieren** (4.73.0) und Geburtstags-Zettel ab Mitternacht (4.72.0). Lupe: neuer Treffer „Geburtstage in der Laufschrift“, Kontoauszug mit „einfach/erweitert“.
+  Die große Hilfe („Mein Stundenkonto“, „Geburtstage in der Laufschrift“) stimmte schon.
+- **Kurzanleitung Bilderrechner V5** (`dokumente/Kurzanleitung_Bilderrechner_V5.pdf`, 26 Seiten, Stand Kasse r117) neu geschrieben – ohne „Admin“, mit SONDER,
+  Mengenfenster, grünem Haken und MEHR-Einstellungen; ersetzt V4.3 in „Dokumente“ (V4.3 bleibt als Datei). Quelle: Kasse `werkzeuge/kurzanleitung-bilderrechner/`.
+- Quelltext der Bedienungsanleitung (`tools/anleitung/inhalt.mjs`, Teil 23 Kontoauszug) berichtigt – wirkt erst in der nächsten PDF-Fassung (V11 bleibt unverändert).
+
+**Tests:** `tests/app-vertrag.test.mjs` (Bilderrechner V5), alle Tests grün. Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.82.0.
+## 4.82.0 – 2026-12-17 – 📊 „Was nutzt jeder? (30 Tage)“ bricht nicht mehr mit „Fehler 546“ ab (KC-CLUB-SPUR-RECHENZEIT) · nur Server · keine DB-Migration
+
+Fund Hansi 17.12.2026, 19:32 Uhr: Admin → 👥 Nutzung → „📊 Was nutzt jeder? (30 Tage)“ zeigte „Fehler 546“.
+- **Ursache:** Status 546 = der Server hat seine Rechenzeit-Grenze überschritten (Abbruchgrund „CPUTime“, 2.009 ms, genau ein Abbruch um 18:32:43 UTC).
+  Die Übersicht rechnet für jeden aufgezeichneten Schritt die Uhrzeit in den deutschen Kalendertag um (`berlinTag`) – und `berlinTag` baute bei jedem
+  Aufruf einen neuen Umrechner (`Intl.DateTimeFormat`). Bei 16.929 Schritten in 30 Tagen (7.960 Zeilen, 16 Mitglieder) sind das ≈ 1,2 s reine Rechenzeit
+  (nachgemessen), dazu Start und Abruf – über der Grenze. Die Datenbank war nicht das Problem (Abfrage 11 ms, zusammen ≈ 650 kB).
+- **Behebung an der Quelle:** `berlinTag` und `berlinStunde` nutzen jetzt EINEN Umrechner je Server-Instanz (`BERLIN_TAG_FMT`, `BERLIN_STUNDE_FMT`).
+  Gleiche Ergebnisse (geprüft inkl. Mitternacht und Zeitumstellung), gemessen 1.189 ms → 25 ms für dieselben 16.929 Schritte. Davon profitieren alle
+  238 Stellen im Server, die den deutschen Tag oder die Stunde brauchen.
+- App unverändert (nur neue Versionsnummer).
+
+**Tests:** `tests/spur-rechenzeit.test.mjs` (neu), `tests/spur-voll.test.mjs`. Rückweg: Server 4.77.0 (App 4.81.0).
+
+## 4.81.0 – 2026-12-17 – 📋 Club-Küche: Termine nicht doppelt – Weihnachtsessen und Clubtreffen kommen aus dem Kalender (KC-CLUB-MAGAZIN-TERMINE-EINFACH) · nur App · keine DB-Migration
+
+Hansi 17.12.2026: „Ich meine, ich hätte das Essen in den Kalender eingetragen?“ – ja: „Essen in Panhoffs Tenne“ (16.01.2027, 18 Uhr) und „Köcheclub-Sitzung“
+(26.02.2027, 18 Uhr, Hütte bei Anne) stehen im Club-Kalender, und die Rubrik „Termine im Monat“ zeigt sie dort automatisch unter „Im Kalender“. Die von Hand
+eingetragenen Doppel aus 4.79.0/4.80.0 sind wieder raus („Ja rausnehmen und einspielen“):
+- Heft 1: „Weihnachtsessen“ entfernt; „Nachbesprechung Weihnachtsmarkt – entfällt“ und der Ausblick „Nächstes Clubtreffen 26.02.2027“ bleiben.
+- Heft 2: „Clubtreffen“ entfernt.
+Der Kalender ist damit die einzige Quelle – Änderungen dort (Zeit, Ort, Absage) erscheinen von selbst im Heft.
+
+**Tests:** `tests/magazin-termine.test.mjs`. Rückweg: App 4.80.0.
+
+## 4.80.0 – 2026-12-17 – 📋 Club-Küche: nächstes Clubtreffen am 26.02.2027 in der Hütte bei Anne (KC-CLUB-MAGAZIN-TERMINE) · nur App · keine DB-Migration
+
+Wunsch Hansi 17.12.2026: „Der nächste Clubtreffen ist am 26.02.26, 18.00 Uhr in der Hütte bei Anne. Bitte eintragen in Club Magazin.“ (26.02.2026 liegt
+zurück → Fr., 26.02.2027.)
+- Heft 1 (Januar), Termine: „Nächste Clubsitzung – Termin folgt“ → **Nächstes Clubtreffen** Fr., 26. Februar 2027, 18 Uhr, in der Hütte bei Anne.
+- Heft 2 (Februar), Termine: **Clubtreffen** Fr., 26. Februar 2027, 18 Uhr, in der Hütte bei Anne (nach Valentinstag).
+- Nur im Magazin – der Terminkalender der App bleibt unverändert.
+
+**Tests:** `tests/magazin-termine.test.mjs`. Rückweg: App 4.79.0.
+
+## 4.79.0 – 2026-12-17 – 📰 Club-Küche Heft 1: Weihnachtsessen am 16.01., Nachbesprechung entfällt, „Aus dem Club“ mit Klaus’ Geburtstag und der Schoko-Kosmee (KC-CLUB-MAGAZIN-CLUB) · nur App · keine DB-Migration
+
+Wunsch Hansi 17.12.2026: „Der Termin für das Weihnachtsessen ist am 16.01.2027 um 18.00 Uhr in Panhoffs Tenne. Bitte eintragen. Und einen kurzen Bericht, dass Klaus
+am 17.12.26 Geburtstag hatte und sich die seltene Blume Schoko-Kosmee ausgesucht hat. Dann ein kurzer Artikel über die seltene Blume und der Hinweis, dass die Blume
+im Clubgarten wächst in der App. Bei Nachbesprechung Termin im Januar hinschreiben. Findet nicht mehr statt.“
+- Termine im Januar: **Weihnachtsessen** Sa., 16. Januar 2027, 18 Uhr, Panhoffs Tenne (statt „Clubessen – voraussichtlich“); **Nachbesprechung Weihnachtsmarkt entfällt**.
+- Neue Rubrik **📣 Aus dem Club** hat in Heft 1 Inhalt (steht direkt nach dem Rückblick): Glückwunsch an Klaus (Geburtstag 17.12.2026, Geburtstagsblume
+  Schoko-Kosmee), Artikel „Schoko-Kosmee: die Blume, die nach Schokolade duftet“ (Herkunft, Duft, in der Natur ausgestorben, Pflege, nur Zierpflanze) und
+  Hinweis „🌱 Mein Garten → 🏡 Club-Garten ansehen“.
+- Neuer Baustein für Berichte in den Rubriken Aus dem Club, Spenden & Engagement, Aus dem Archiv und Nachgekocht (Marke, Titel, Vorspann, Fakten, Abschnitte, Kasten).
+- **Klammermarken (KC-CLUB-HEFT-KLAMMERMARKEN)**, Wunsch Hansi: „auf den Umschlag von hinten jeweils oben und unten genau in der Mitte die Position, wo die
+  Heftklammern eingedrückt werden müssen … Die Markierung muss bei allen Magazinen an der gleichen Stelle sein.“ Auf den Druckbögen A4 quer (selbst drucken) trägt
+  die Außenseite des ersten Bogens (Rückseite + Titel) auf dem Falz zwei weinrote Klammermarken (12 mm, mit Endstrichen) bei **52,5 mm von oben und von unten**,
+  dazu kurze graue Falzmarken an Ober- und Unterkante und klein „Klammer“ auf der Rückseite. Feste Millimeter – bei jedem Heft dieselbe Stelle, unabhängig von
+  Inhalt und Seitenzahl; frei vom Goldrahmen. Anleitung im Heft-Fenster nennt die Markierungen. Das A5-PDF für den Copyshop bleibt ohne Marken.
+
+**Tests:** `tests/magazin-termine.test.mjs` (Weihnachtsessen, Nachbesprechung entfällt), `tests/magazin-aufbau.test.mjs` (Bericht, Club-Garten-Hinweis, Platz nach dem Rückblick), `tests/magazin-heft.test.mjs` (Klammermarken: Lage in mm, mittig auf dem Falz, nur erster Bogen). Rückweg: App 4.78.0.
+
+## 4.78.0 – 2026-12-17 – 🌱 Ableger-Fenster: Blume mittig, Setzling größer (KC-CLUB-GEBBLUME-ABLEGER) · nur App · keine DB-Migration
+
+Fund aus der Vorführung mit Test-Garten (Hansi 17.12.2026 „korrigieren und sofort einspielen“): In den Fenstern „hat Ableger gebildet“ und „Ein Geschenk für dich!“
+stand die Blume links; der Setzling im Geschenk-Fenster war sehr klein. Jetzt mittig und etwas größer (140 px), Setzling eine Wachstumsstufe weiter gezeichnet.
+
+**Tests:** `tests/gebblume-ableger.test.mjs` (erweitert). Rückweg: 4.77.0.
+
+## 4.77.0 – 2026-12-17 – 🌱 Ableger der Geburtstagsblume verschenken (KC-CLUB-GEBBLUME-ABLEGER) · App + Server · DB-Migration (additiv)
+
+Wunsch Hansi 17.12.2026 („nach 4 Monaten fragen, ob er von seiner seltenen Blume einen Ableger verschenken möchte … an alle oder einzelne zum Anhaken …
+Info bei der Anmeldung … Ja, Nein, Später … als Setzling einpflanzen“), Konzept freigegeben: „Passt so, bauen und sofort einspielen, Aushilfen auch,
+nein keine weiteren Ableger, freies Beet anlegen, nein kein Vogel“.
+- **Geburtstagskind:** 120 Tage nach dem Säen beim Start „🌸 Deine … hat Ableger gebildet!“ – 🎁 Ja / ⏰ Später (in 7 Tagen wieder) / 🙂 Nein. Bis die Blume ein Jahr
+  alt ist, zusätzlich im Eselsohr (🎂) „🌱 Ableger verschenken“. Auswahl: 👥 An alle (ohne Passive) oder einzeln anhaken – Mitglieder und Aushilfen, keine Gäste;
+  je Blume höchstens ein Ableger je Person. „… hat deinen Ableger eingepflanzt“ 7 Tage in der Laufschrift; Ablehnungen erfährt niemand.
+- **Beschenkte:** beim nächsten Start Fenster „🌱 Ein Geschenk für dich! … Pflanze ihn schnell in deinen Garten ein, damit der Ableger nicht verwelkt.“ –
+  🌱 Ja / ⏰ Später / 🙂 Nein; 7 Tage Zeit, danach verwelkt er. Bis dahin auch in der Laufschrift (🌱 Einpflanzen).
+- **Einpflanzen:** Setzling (halb gewachsen, blüht nach gut 3 Wochen) im eigenen **🌱 Ablegerbeet** – zählt nicht zu den 24 Plätzen (höchstens 12 Ableger);
+  grünes 🌱-Band statt goldener 🎂-Schleife, Schild „🌱 Ableger von Klaus’ Geburtstagsblume 2026“, auch im Club-Garten. Ableger bilden keine weiteren Ableger.
+- **Datenbank:** neue Tabelle `kc_club_garten_ableger` (RLS an, nur service_role, gespiegelt/gesichert); Grenze der Pflanzenliste 24 → 36. Server 4.77.0.
+
+**Tests:** `tests/gebblume-ableger.test.mjs`. Rückweg: 4.76.0 (Tabelle darf bleiben).
+
+## 4.76.0 – 2026-12-17 – 🌸 „Deine Geburtstagsblume blüht im Eselsohr“ in der Laufschrift (KC-CLUB-GEBBLUME-LAUFSCHRIFT) · nur App · keine DB-Migration
+
+Frage Hansi 17.12.2026 „Weiß er, dass die Blume im Eselsohr ist?“ – bisher nur eine kurze Meldung nach dem Säen. Wunsch: „Laufschrift bauen“.
+- Nur beim Geburtstagskind selbst: gelbe Meldung „🌸 Deine Geburtstagsblume blüht im Eselsohr“ mit Knopf **🌸 Ansehen** → Eselsohr öffnet direkt beim 🎂-Reiter.
+- Bis 7 Tage nach dem Säen und nur, bis die Blume im Eselsohr angesehen wurde (gemerkt je Gerät); ✕ blendet für heute aus. Steht vorn wie die Geburtstage (id „geb:…“).
+- Ist das Eselsohr ausgeschaltet, kommt kein Hinweis. Hilfe: „Deine Geburtstagsblume im Eselsohr“.
+
+**Tests:** `tests/gebblume-laufschrift.test.mjs`. Rückweg: 4.75.0.
+
+## 4.75.0 – 2026-12-17 – 🎨 Knöpfe in Nachrichten gut lesbar (KC-CLUB-SPRUNGKNOPF-KONTRAST) · nur App · keine DB-Migration
+
+Fund Hansi 17.12.2026 (Bildschirmfoto Chat mit Klaus): „Kontrast stimmt nicht“ – der Knopf „💌 Deine Geburtstagskarte öffnen ›“ hatte in der eigenen (orangen)
+Blase weiße Schrift auf hellem Grund (`.knopf` setzt nur den Hintergrund, die Schrift erbte Weiß aus der Blase). Jetzt haben alle Sprungknöpfe in Nachrichten
+(`.na-sprung`) feste Farben: weißer Grund, weinrote Schrift und Rand (KC-CD) – in eigener und fremder Blase und im Dunkelmodus lesbar.
+
+**Tests:** `tests/sprungknopf-kontrast.test.mjs`. Rückweg: 4.74.0.
+
+## 4.74.0 – 2026-12-17 – 📖 Bedienungsanleitung Version 11, Karteikarten 4.8, Film „Der Kopf der Club-App“ neu (KC-CLUB-ANLEITUNG-V11) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026 („Bau die fehlenden Sachen auch noch“ – Nachtrag zu KC-CLUB-HILFE-4660; weiter gilt: nirgends Admin erwähnen).
+- **Bedienungsanleitung V11** (`dokumente/Koecheclub-App_Anleitung_V11.pdf`, 83 Seiten, ersetzt V10 in „Dokumente“; V10 bleibt als Datei): alle Bilder mit der
+  heutigen App neu aufgenommen (Beispieldaten), neuer **Teil 23 „Neu in Version 11“** – Register mit Symbolen, Erinnerung an den Dienst mit Kochjacke, Kommen und
+  Gehen, Tauschbörse, Erstattung in einem Schritt, Kontoauszug, Parkausweis, Geburtstagskarte mit Danke, Garten, Streifenhörnchen, Club-Küche, Advent.
+  Im Text kommt das Wort Admin nicht mehr vor (die Gruppen-Rolle heißt im Programm so).
+- **Werkzeug `tools/anleitung`:** fester Tag (04.11.2026) für Browser-Uhr und Beispieldaten – die Bilder hängen nicht mehr vom Kalender ab (Advents-Schmuck);
+  neue Start-Angebote (Film „Der Kopf“, „Warum diese App?“) gelten in den Beispieldaten als erledigt; `fotos11.mjs` für Teil 23.
+- **Karteikarten Bilderrechner-Training V4.8** (85 Karten, Stand Kasse 16.12.2026) ersetzen V4.6 in „Dokumente“ (V4.6 bleibt als Datei).
+- **Film „Der Kopf der Club-App“** mit der heutigen App neu erzeugt (3:29 Min., `?v=4`); Sprechertext unverändert.
+- Nicht geändert: Kurzanleitung (3 Schritte) und Merkblatt „Die App hilft dir“ – geprüft, Inhalt stimmt weiter; keine Quelle im Repository.
+
+**Tests:** `tests/app-vertrag.test.mjs` angepasst (V11, Karteikarten 4.8). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.73.0.
+
+## 4.73.0 – 2026-12-17 – 🎂 Geburtstage vorn in der Laufschrift mit 💬 Gratulieren (KC-CLUB-GEBURTSTAG-LAUFSCHRIFT) · nur App · keine DB-Migration
+
+Wunsch Hansi 17.12.2026: „Heute wichtig steht zu weit unten. Das sieht man nicht sofort. Nimm es auch in die Laufschrift mit dem Gratulieren-Button“
+und „Nur beim Geburtstagskind selber nicht in die Laufschrift“. Die Meldung „🎂 … hat heute Geburtstag“ gab es schon, aber weiß (unterste Stufe) – sie fiel hinter
+die höchstens 7 Meldungen im Laufband und kam kaum dran.
+- Stufe gelb statt weiß; Geburtstage fallen nie hinter die 7 und stehen gleich nach den roten Meldungen (nach dem Adventstürchen).
+- Knopf **💬 Gratulieren** (Chat mit vorbereitetem Glückwunsch, wie bisher). Das Geburtstagskind sieht sich selbst nicht. ✕ blendet für heute aus.
+- Läuft auch bei ausgeschalteter Info-Leiste (wie Adventstürchen und gemeinsame Karte). „Heute wichtig“ bleibt unverändert. Hilfe: „Geburtstage in der Laufschrift“.
+
+**Tests:** `tests/geburtstag-laufschrift.test.mjs`. Rückweg: 4.72.0.
+
+## 4.72.0 – 2026-12-17 – 🎂 Geburtstags-Zettel ab 0 Uhr an der Pinnwand (KC-CLUB-GEBURTSTAG-ZETTEL-0UHR) · nur Server · keine DB-Migration
+
+Fund Hansi 17.12.2026: „Warum wird heute in der App nix angezeigt, dass Klaus Geburtstag hat“ – der Geburtstags-Zettel (KC-CLUB-GEBURTSTAG-PINNWAND, 2.134.0)
+hing erst, wenn das Geburtstagskind selbst die App öffnete; Klaus war noch nicht drin. Wunsch: „Zettel um 0 Uhr automatisch aufhängen“.
+- Neuer Stundenlauf `gebZettelLauf` (0–12 Uhr stündlich, danach Ruhe; Notaus beachtet): für jedes aktive Mitglied mit freigegebenem Geburtstag (`kc_club_freigaben`
+  geburtstag = erlaubt) hängt um 00:04 Uhr der Zettel „🎂 Heute hat unser Clubmitglied … Geburtstag!“ – gleicher Kern `geburtstagZettel` → `clubZettelAushaengen`
+  mit derselben Sperre (einmal je Mitglied und Jahr), also nie doppelt neben dem Aufhängen beim Öffnen. Abnehmen am Folgetag wie bisher.
+
+**Tests:** `tests/geburtstag-zettel-0uhr.test.mjs`. Rückweg: Server 4.71.0.
+
+## 4.71.0 – 2026-12-16 – 🧾 Kontoauszug einfach oder erweitert (KC-CLUB-KONTOAUSZUG-EINFACH) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Der ganze Aufbau ist zu kompliziert für die Mitglieder mit zu vielen Zahlen und Vergleichen … in der Club-App unter Mein Stundenkonto
+anbieten: einfache Version und erweiterte Version. Dann können die User wählen.“
+- **Mein Stundenkonto** hat jetzt zwei Knöpfe: **🧾 Kontoauszug einfach** und **🔍 Kontoauszug erweitert**. Im Druckfenster lässt sich die Ansicht auch umschalten.
+- **Einfach** (A4 hoch, eine Seite): drei Kacheln (Stunden insgesamt, Tage dabei, km eingereicht), ein Säulendiagramm „So viele Stunden an welchem Tag“,
+  die Liste „Deine Einsätze“ (Tag, was, von–bis, Stunden) mit Summe und ein Danke-Satz. Keine Wunsch-/Soll-/Buchungsvergleiche.
+  Gleiche Zahlen wie der erweiterte Auszug (Ist geprüft aus DP2); ⏳ noch nicht geprüfte Einsätze stehen grau da und zählen nicht in die Summe.
+- **Erweitert**: der bisherige Kontoauszug wie in DP2 – unverändert. Drucken, PDF, Senden und Ablegen gehen bei beiden wie bisher.
+
+**Tests:** `tests/kontoauszug.test.mjs` erweitert. Rückweg: App 4.70.0.
+
+## 4.70.0 – 2026-12-16 – 📷 Die letzten zwei Blumenfotos: Königin der Nacht und Schwarze Tulpe (KC-CLUB-BLUMEN-FOTOS) · nur App
+
+Nachtrag zu 4.69.0: Hansi hat die beiden Fotos selbst bei Wikimedia Commons geladen (der Server-Abruf war gesperrt). Jetzt haben alle 12 Geburtstagsblumen
+ein echtes Foto: Königin der Nacht (Nachtkrabb, CC BY-SA 4.0), Schwarze Tulpe ‚Queen of Night‘ (Retired electrician, CC0). Rückweg: App 4.69.0.
+
+## 4.69.0 – 2026-12-16 – 📷 Echte Fotos der seltenen Blumen (KC-CLUB-BLUMEN-FOTOS) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Gibt es echte Fotos von den seltenen Blumen? … im Eselsohr ein Button ‚echtes Foto ansehen‘“ – „Fest in der App unter Fotos, nur für mich
+und Fotos besorgen, damit das morgen bei Klaus schon klappt.“
+- **10 von 12** Geburtstagsblumen bekommen ein echtes Foto von Wikimedia Commons (Königin der Nacht und Schwarze Tulpe folgen – Download bei Wikimedia gesperrt; Knopf erscheint nur, wenn ein Foto da ist) (freie Lizenzen, Fotograf und Lizenz laut Dateiseite) fest in der App: `lib/blumen/<art>.jpg`
+  (verkleinert auf 900 px, 60–150 KB, nur beim Antippen geladen). Unter jedem Foto „📷 Foto: <Fotograf> · <Lizenz> · Wikimedia Commons“ (Link zur Dateiseite).
+- **Admin:** unter Fotos → Alben die Kachel „🌸 Seltene Blumen 🔒“ (nur `ICH.admin`) mit allen Fotos. Nichts davon im gemeinsamen Club-Fotoalbum.
+- **Geburtstagskind:** „📷 Echtes Foto“ an der eigenen Geburtstagsblume im Eselsohr (🎂-Reiter) und an der Pflanze in „🌱 Mein Garten“. Hilfe ergänzt.
+
+**Tests:** `tests/blumen-fotos.test.mjs`. Rückweg: App 4.68.0.
+
+## 4.68.0 – 2026-12-16 – 🍽️ Restaurant-Besuch 16.01.2027: Termin in der Laufschrift, eigene Speisekarte ab drei Tage vorher (KC-CLUB-RESTAURANT-ESSEN, KC-CLUB-RESTAURANT-LAUFBAND) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026 (Foto der handgeschriebenen Liste „Essen am 16.01.2027“): „Die gewählten Essen den Mitgliedern zuordnen … in die App einbauen und den
+Mitgliedern an dem Tag des Restaurant-Besuchs nochmals anzeigen.“
+- **Vom 13. bis 16.01.2027** (ab drei Tage vorher, Berliner Zeit) zeigt die App beim ersten Start einmal das Fenster **„Deine Speisekarte für Samstag“**
+  (am Vortag „für morgen Abend“, am Tag selbst „für heute Abend“): oben das Logo von Panhoffs Tenne, dann „Hallo <Vorname>, am Samstag, 16.01., um 18 Uhr gehen wir
+  ins Restaurant **Panhoffs Tenne**. Du hast gewählt:“ und die eigene Wahl wie auf einer Speisekarte (Vorspeise / Hauptgang / Nachtisch, Name und
+  Beschreibung), zum Schluss „Wir wünschen dir einen guten Appetit und einen angenehmen Abend.“
+- **Von selbst nur einmal je Gerät** – wer sie am 13. gesehen hat, bekommt sie am 14.–16. nicht noch einmal. **Wieder aufrufen:** in denselben Tagen steht
+  auf der Startseite (bei „Wichtig“) die Zeile **„🍽️ Deine Speisekarte für Samstag – Panhoffs Tenne“**; antippen öffnet die Karte, so oft man will.
+- **Laufschrift (KC-CLUB-RESTAURANT-LAUFBAND):** bis einschließlich 16.01.2027 steht im Info-Laufband „🍽️ Essen gehen in Panhoffs Tenne – Sa. 16.01., 18 Uhr, Stockum“ (am Vortag „Morgen Abend: …“, am Tag „Heute Abend: …“). Antippen öffnet die eigene Speisekarte – jederzeit,
+  auch Wochen vorher. Wer nicht auf der Liste steht, liest „Für dich ist bisher kein Essen vorbestellt … sag bitte gleich Bescheid“. Gäste sehen die Meldung nicht.
+- Bezeichnungen und Beschreibungen wörtlich aus der Speisekarte des Restaurants (Oktober 2026, PDF von Hansi), z. B. „Bäckchen“ = Irisches Ochsenbäckchen,
+  „Madagascar“ = Madagaskar-Pfännchen, „Eis m. heißen Kirschen“ = Heiß auf Eis mit heißen Kirschen. Abweichende Beilagen von der Liste stehen dabei
+  (Kutter-Pfännchen mit Bratkartoffeln, Rumpsteak mit Bratkartoffeln bzw. Kroketten).
+- Zuordnung über den Vornamen aus der App (Winnie = Willfried, Chrissi = Christina). 16 Mitglieder stehen in der Liste (`RE_ESSEN` in app.js);
+  wer nicht darin steht, bekommt kein Fenster. Leere Gänge werden weggelassen.
+- Merker je Gerät (`kc_club_restaurant_essen`), kein Server. Wartet wie die Weihnachtskarte, bis die Startseite frei ist. Eintrag in „Was kann die App?“.
+- Logo: `bilder/panhoffs-tenne-logo.webp` (aus der Speisekarte des Restaurants, 640 px).
+- Nachtrag 16.12. (zweites Foto von Hansi, verdeckte Namen): Schweinefiletgeschnetzeltes mit Rösti = Steven, Rumpsteak mit Kroketten = Leon.
+
+**Tests:** `tests/restaurant-essen.test.mjs`. Rückweg: App 4.67.0.
+
+## 4.67.0 – 2026-12-16 – 🎂 Geburtstagsblume ein Jahr lang im Eselsohr (KC-CLUB-ESELSOHR-GEBURTSTAGSBLUME) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Baue noch ein, dass man seine Geburtstagsblume im Eselsohr immer ansehen kann, ein Jahr lang, etwas größer und schöner als im Garten.
+Mit Schild und Schleife.“
+- Auf der Rückseite des Kopfes (Eselsohr) erscheint vorn der Reiter **🎂 Geburtstagsblume**, solange die eigene Geburtstagsblume (KC-CLUB-GEBURTSTAGSBLUME, Feld `geb`)
+  höchstens 365 Tage alt ist; danach verschwindet er von selbst. Daten aus dem Garten-Zwischenspeicher – keine Abfrage.
+- Groß gezeichnet (wie im Garten, in der aktuellen Wachstumsstufe), oben eine große goldene Schleife, funkelnde ✨ (nicht bei „ohne Animationen“), darunter ein
+  Holzschild mit Pfosten: „🎂 Geburtstagsblume · <Blume> · für <Vorname> · Geburtstag <Datum>“, Beschreibung und Stand; unten „hier noch N Tage zu sehen“ und
+  „🌱 Im Garten ansehen“. Der Reiter erscheint sofort nach dem Säen (Reiterleiste wird beim Wechsel neu gebaut). Hinweis nach dem Säen und Hilfe ergänzt.
+
+**Tests:** `tests/eselsohr-geburtstagsblume.test.mjs`. Rückweg: App 4.66.0.
+
+## 4.66.0 – 2026-12-16 – 📖 Hilfe, Twinkey, Lupe und Erklär-Videos passend zu 3.69.0–4.65.0 (KC-CLUB-HILFE-4660) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Es gibt sehr viele Änderungen in der Club App … Prüfe alle Änderungen und passe alle Beschreibungen an, sämtliche Handbücher, Videos,
+Kurzanleitungen, Lupe, Twinkey usw. Alles muss auf den neuesten Stand gebracht werden. Aber nirgends etwas von Admin erwähnen und schreiben.“
+Geprüft: alle Versionen 3.69.0–4.65.0 (CHANGELOG, Code); jede genannte Beschriftung gegen das Programm abgeglichen (Test).
+- **Falsch, korrigiert:** Geburtstags-Vogel („kommt, wenn jemand aus dem Club Geburtstag hat“ → nur beim Geburtstagskind; Video „Effekte & Wetter“ und Hinweis in den
+  Einstellungen) · Mein Garten „eine von 20 Pflanzen“ → 21 · Weihnachtskarte versprach einen Schalter, den Mitglieder nicht haben · Erstattung: Antrag geht an Kassenwart
+  **und** Clubsprecher, eine Position braucht kein „Position hinzufügen“ · Dienst-Erinnerung (jetzt Vorabend ab 17 Uhr **und** Morgengruß, als Push) · Pläne
+  Weihnachtsmarkt (1 Blatt / 2 Blätter breit, nur einen Tag drucken) · Schilder-Video nutzte eine Vorlage, die es nicht mehr gibt (`bar` → `wm_bar`) · Kassen live
+  (Tag-/Kassenwahl, Filter, Umsatz mit Pfand/Helfer/Personal, Auslastung).
+- **Ergänzt:** Register mit Symbolen (Zahl nur am gewählten Register), „Zurück“ (große Fenster, zweimal zum Beenden), Morgengruß mit Kochjacke (Sa/So rot, sonst weiß)
+  und Fenster am Diensttag, Ist-Zeiten (zwei Fragen, Notiz, km erfassen), Mein Dienst (Tauschbörse), Dienst an-/abmelden (Uhrzeit eintippen, nachtragen, ändern),
+  Mitgliedsausweis ohne Netz, Zeit ohne Einsatz („Wofür?“), Sammel-Mail mit Anhängen, Parkausweis/Anlieferschein, Adventskalender (Fenster beim Öffnen),
+  gemeinsame Karte, Schilder (Format & Symbol), Druckordner (Eigene Datei), Geburtstags-Vogel (Karte, Samentütchen), Club-Garten (Beet Geburtstagsblumen).
+- **Neue Hilfen:** Dienst tauschen: die Tauschbörse (Freigabe) · Schon Feierabend? Wenn das Gehen noch fehlt (Freigabe) · Deine Karte vom Club: ansehen und Danke sagen ·
+  Club-Küche: Magazin lesen und mitmachen (Freigabe) · Clubleitung: Mitgliederliste mit Kennzeichen, Anfahrt zum Markt in echten km.
+- **„Nirgends Admin“ (Wunsch Hansi):** In allen Hilfen, Twinkey-Antworten und Video-Texten für Mitglieder und Clubleitung kommt das Wort nicht mehr vor (u. a. Buchungsliste,
+  Aktentasche, Sitzungs-Aufgaben, Eingangskorb, Sicherheits-Check, Mein Ordner, Notfallkontakt, Installations-Videos, Rätsel). Verwaltungs-Werkzeuge (Meldungen ankreuzen,
+  Weiteres Gerät, Wer ist am Stand?, Finanzbericht, Kassen-Karten) werden nicht erklärt. **Bewusst geblieben:** die Rolle „👑 Gruppen-Admin“ einer Chat-Gruppe (heißt im
+  Programm so – eine Umbenennung wäre eine Programmänderung) und die älteren, nur für diese Rolle sichtbaren Einträge samt eigenem Video (Vertrag: nichts Freigegebenes
+  entfernen; Mitglieder sehen sie nie). „Kassen live“ und „Aufbau-Check“ bleiben als Hilfen bestehen, beschreiben den Weg aber über „Zeig mir wo“.
+- **Twinkey:** 18 neue Fragen, 5 Antworten berichtigt; passende Videos zu den neuen Hilfen. **Lupe:** 20 neue Treffer (auch per 🎤), Freigaben und Clubleitung nur mit
+  Recht; Stichwort „Anlieferschein“. **„?“ je Bereich:** Dienstplan und Erstattung zeigen die neuen Hilfen.
+- **Erklär-Videos (nur zeigen, nichts einstellen):** neue Fassungen von Mein Dienst (Erinnerung mit Kochjacke, Tauschbörse), Erstattung, Benachrichtigungen, Oberfläche,
+  Effekte & Wetter, Archiv, Privatsphäre, Rätsel, Installieren, Link & Code, Büro im Alltag.
+
+**Tests:** `tests/hilfe-4660.test.mjs` (CI). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.65.0.
+
+## 4.65.0 – 2026-12-16 – 🐦 Vogel nennt auch das Samentütchen (KC-CLUB-GBV-SAMENTUETE) · nur App · keine DB-Migration
+
+Wunsch Hansi 16.12.2026 („Bringt der Vogel alles morgen, die Karte, das Samentütchen usw.“ – „Ja, Vogeltext erweitern“): Ist die Geburtstagskarte da und das
+Geburtstagsgeschenk (KC-CLUB-GEBURTSTAGSBLUME) noch nicht gesät, sagt der Vogel „💌 Deine Geburtstagskarte vom Club ist da – und 🎁 ein Samentütchen für eine
+ganz seltene Blume!“. Der Knopf öffnet wie bisher die Karte, dort stehen „🙏 Danke an alle sagen“ und „🎁 Dein Geburtstagsgeschenk“. Schon gesät → Text wie bisher.
+
+**Tests:** `tests/gbv-karte.test.mjs` erweitert. Rückweg: App 4.64.0.
+
+## 4.64.0 – 2026-12-16 – 🎂 Geburtstagsgeschenk: eine seltene Blume für „Mein Garten“ (KC-CLUB-GEBURTSTAGSBLUME) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Klaus soll wählen, welches Geburtstagsgeschenk er möchte … ein Samentütchen für eine ganz seltene Blume, die er in seinem Garten säen kann“ –
+„Passt so, bau es ein für alle Geburtstage, und noch mehr seltene Blumen dazu. Und Frist 5 Tage zum Aussäen. Die Blume muss immer als Geburtstagsblume erkennbar sein.“
+- **12 seltene Blumen** (nur als Geschenk, nie im normalen Samentütchen): Edelweiß, Blauer Himalaya-Mohn, Frauenschuh, Schachbrettblume, Enzian, Königin der Nacht,
+  Schwarze Tulpe, Lotusblume, Paradiesvogelblume, Schokoladen-Kosmee, Passionsblume, Jadewein – je mit eigener Zeichnung und kurzer Beschreibung, 6 Wochen bis zur Blüte.
+- **Für alle Geburtstage, Frist 5 Tage:** Am Geburtstag und bis zu 5 Tage danach (gleiche Rechnung wie beim Geburtstags-Vogel, `gbvTageNach`) eine Blume je Geburtstag;
+  Geburtsdatum direkt aus `kc_core_people` (auch nicht freigegebene Geburtstage – nur das Geburtstagskind sieht sein Geschenk). Kostet kein Samentütchen.
+  Neue Aktion `garten_geschenk_saeen` (auch Aushilfen, Garten-Paket); `garten_*` liefert `geschenk` {tag, rest, genommen} mit. Protokoll `garten_geburtstag_gesaet` (Art, Tag).
+- **Angebot:** Knopf „🎁 Dein Geburtstagsgeschenk“ auf der eigenen Geburtstagskarte; ohne Karte bringt der Vogel das Geschenk („🎂 Aussuchen“); goldener Knopf oben in
+  „🌱 Mein Garten“; einmal am Tag ein Start-Hinweis mit Restfrist („nur noch heute“).
+- **Immer erkennbar:** goldenes Band mit Schleife und 🎂 am Topf (jede Stufe), goldener Rahmen, Zeile „🎂 Geburtstagsblume <Jahr>“ (Pflanze trägt `geb` = Geburtstag);
+  im Club-Garten eigenes Beet „🎂 Geburtstagsblumen“. Hilfe-Eintrag „Geburtstagsgeschenk: eine seltene Blume für deinen Garten“.
+
+**Tests:** `tests/geburtstagsblume.test.mjs`; `garten`, `gbv-karte`, `hoernchen` angepasst. Rückweg: App/Server 4.63.0 (gesäte Geburtstagsblumen bleiben als Daten liegen).
+
+## 4.63.0 – 2026-12-16 – 💌 Geburtstagskarte um 0 Uhr automatisch + 🙏 „Danke an alle“ (KC-CLUB-GK-AUTO, KC-CLUB-GK-DANKE) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Bau das automatische Versenden um 0 Uhr ein und in die Karte sofort einen Button Danke – wenn der geklickt wird, soll sofort ein Dank an
+die Mitglieder verschickt werden. Mit einem Spruch … Manchmal Vorschlag.“
+- **Automatisch um 0 Uhr (KC-CLUB-GK-AUTO):** Eine gemeinsame **Geburtstagskarte**, die am Geburtstag noch offen ist, geht im Stundenlauf um 00:04 Uhr raus
+  (spätere Läufe desselben Tages holen nach). Erst „gesendet“ markieren (nur wenn noch offen – nie doppelt neben dem Knopf), dann eine Nachricht im Namen des
+  Starters ins Zweiergespräch: „🎂 Alles Gute zum Geburtstag, Klaus! 💌 Deine Geburtstagskarte vom Köcheclub ist da – N haben unterschrieben.“ mit dem Knopf
+  „💌 Deine Geburtstagskarte öffnen“ (Sprung `#zu=gebkarte`). Das Bild zeichnet die App des Geburtstagskinds (wie beim Vogel). Klappt die Nachricht nicht → Karte wieder offen.
+  Der Knopf „💌 Jetzt an … schicken“ bleibt unverändert (mit Bild im Chat).
+- **Danke (KC-CLUB-GK-DANKE):** In „💌 Deine Karte vom Köcheclub“ (Vogel, Knopf) statt „Danke! 😊“ (schloss nur) jetzt **„🙏 Danke an alle sagen“**: Vorschlag aus 10 Sprüchen
+  (zufällig, „🔀 Anderer Vorschlag“, änderbar, höchstens 300 Zeichen) → geht als Nachricht ins Zweiergespräch mit jedem, der unterschrieben hat. Einmal je Karte,
+  danach „✅ Dein Dank ist verschickt“. Protokoll `gk_danke` nur Karte und Zahlen. Auch Aushilfen dürfen sich bedanken.
+
+**Tests:** `tests/gk-auto-danke.test.mjs`, `tests/gk-erinnern.test.mjs` angepasst. Rückweg: App/Server 4.62.0.
+
+## 4.62.0 – 2026-12-16 – 🧑‍🍳 Gemeinsame Karte: Aushilfen können unterschreiben (KC-CLUB-GK-AUSHILFE) · App + Server · keine DB-Migration
+
+Fund Hansi 16.12.2026 (WhatsApp von Leon): „Ich hatte schon mehrmals drauf geklickt zum Gratulieren, aber jedes Mal steht dort, dass ich nur eine Aushilfe bin.“
+Ursache: Aushilfen werden beim App-Start nach der gemeinsamen Karte gefragt (`gkOffenFuer` und der `gk_*`-Abschnitt lassen Aushilfen zu), aber
+`gk_gemeinsam_liste` und `gk_unterschreiben` fehlten im Aushilfen-Paket von `ZUGANG_AKTIONEN` (App und Server) → „🔒 Das ist für Aushilfen nicht freigeschaltet.“
+- Beide Aktionen stehen jetzt im Aushilfen-Paket (App und Server gleich). Starten, verschicken, verlängern, erinnern bleibt bei Mitgliedern/Leitung.
+- Einmalig per Hand (Auftrag Hansi 16.12.2026): Leon und Ruth (beide Aushilfe) auf die offene Geburtstagskarte eingetragen; Protokoll `gk_unterschrift_nachgetragen` (nur Karte und Zahl).
+
+**Tests:** `tests/gk-aushilfe.test.mjs`. Rückweg: App/Server 4.61.0.
+
+## 4.61.0 – 2026-12-16 – 🔔 Gemeinsame Karte: erinnern und Frist verlängern (KC-CLUB-GK-ERINNERN) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Die Karte ist geschlossen. Schalte sie noch frei bis heute 22.00 Uhr und bau die Erinnerung für die ein, die noch nicht unterschrieben haben.“
+- **🔔 Die N erinnern, die noch fehlen** (nur wer die Karte gestartet hat): Push + E-Mail genau an die Mitglieder aus „Fehlt noch“ – nie an das Geburtstagskind,
+  nur vor Fristende, nach Bestätigung, höchstens einmal je Stunde. Protokoll `gk_erinnert` nur mit Karte, Zahl und Versand.
+- **⏰ Frist verlängern / wieder öffnen** (Starter oder Admin, wie Verschicken): Datum und Uhrzeit (deutsche Zeit), in 10 Minuten bis 90 Tage. Ist die Frist um,
+  steht im Fenster „⌛ Die Frist zum Unterschreiben ist abgelaufen“.
+- Einmalig per Hand (16.12.2026, Auftrag Hansi): die offene Geburtstagskarte (Frist 15.12., 23:59 Uhr) bis 16.12., 22:00 Uhr verlängert (nur Spalte `bis`).
+
+**Tests:** `tests/gk-erinnern.test.mjs`. Rückweg: App/Server 4.60.0.
+
+## 4.60.0 – 2026-12-16 – 🕓 Gemeinsame Karte: „Fehlt noch“-Liste für den Starter (KC-CLUB-GK-FEHLT-NOCH) · App + Server · keine DB-Migration
+
+Wunsch Hansi 16.12.2026: „Wer fehlt noch auf der Karte für Klaus?“ – „Fehlt-noch-Liste nur für den Starter.“
+- Im Fenster der gemeinsamen Karte steht unter den Unterschriften **„🕓 Fehlt noch: N“** (aufklappbar, mit Namen) – sind alle dabei: „✅ Alle aktiven Mitglieder haben unterschrieben“.
+  Im Karten-Fenster des Mitglieds zusätzlich „· N fehlen noch“.
+- **Nur wer die Karte gestartet hat** bekommt die Liste vom Server – nicht Admin, nicht die übrige Clubleitung, nie das Geburtstagskind.
+- Gezählt werden die aktiven Mitglieder ohne das Geburtstagskind. Fehlversuche werden weiterhin nicht erfasst; nichts wird gespeichert oder gesendet.
+
+**Tests:** `tests/gk-fehlt-noch.test.mjs`. Rückweg: App/Server 4.59.0 bzw. 4.57.0.
+
+## 4.59.0 – 2026-12-15 – 🎄 Weihnachtskarte an Heiligabend, 1. und 2. Weihnachtstag (KC-CLUB-WEIHNACHTSKARTE) · nur App · keine DB-Migration
+
+Wunsch Hansi 15.12.2026: „Wenn jemand an Heiligabend oder am 1. und 2. Weihnachtstag die App öffnet, eine Weihnachtskarte mit persönlichem Text und
+persönlicher Ansprache“. Texte von Hansi freigegeben (ohne „Darauf bin ich stolz“, ohne Einsatz-Zahlen), neutrale Anrede („Frohe Weihnachten, <Vorname>!“
+bzw. „Schöne Feiertage, <Vorname>!“), Unterschrift nur „Hansi“.
+- 24./25./26.12. (Berliner Zeit) beim ersten Start des Tages einmal die Karte des Tages; Merker je Gerät und Tag (`kc_club_weihnachtskarte`), kein Server.
+- Wartet wie der Advents-Gruß, bis die Startseite frei ist (Chat/Fenster offen → beim Zurückkehren zur Startseite).
+- Club-Design: weinroter Kopf mit Kochmütze, Tagessymbol 🎄/🌟/❄️ und leise fallendem Schnee (steht bei „Bewegung reduzieren“ still); dunkles Thema lesbar.
+- Abschaltbar zusammen mit den Advents-Meldungen (`meldungAn("a_advent")`). Nur der Vorname wird verwendet. Eintrag in „Was kann die App?“.
+
+## 4.58.0 – 2026-12-15 – 🧹 Fehlerbericht ohne Schein-Fehler: keine „Startzeit“ nach Stunden im Hintergrund, Programmteile laden bei Netzaussetzer selbst neu (KC-CLUB-START-PAUSE-NICHT-MESSEN, KC-CLUB-TEIL-NEU-VERSUCHEN) · nur App · keine DB-Migration
+
+Fund Hansi 15.12.2026 beim Durchsehen des Fehlerberichts („beides abstellen und einspielen“):
+- **„Messung ungültig“ (start_melden, 2×):** Die App lag vor dem Fertigwerden 4 bzw. 4½ Std. im Hintergrund; die gemessene „Startzeit“ war
+  unsinnig lang, der Server lehnte sie ab (Grenze 600 s) und sie stand als Fehler im Bericht. Jetzt: ab 600 s wird weder gemeldet noch im
+  Startzeit-Protokoll gespeichert (`START_MESS_MAX_MS`, gleich der Server-Grenze). Spur „geöffnet“ und App-Info laufen unverändert weiter.
+- **„script nicht geladen: hilfe.js / rueckseite.js / kundenpreisliste.js“ (3×):** kurze Netzaussetzer nach vielen Stunden offener App.
+  `teilLaden()` versucht es jetzt **zweimal** selbst neu (nach 1,5 s und 4 s, nur mit Netz), bevor das Mitglied „gleich noch einmal tippen“ soll.
+  Der allgemeine Lade-Wächter in index.html meldet Programmteile (`teile/*.js`) nicht mehr selbst – endgültiges Scheitern meldet `teilLaden()`
+  wie bisher als „Programmteil nicht geladen“. Bilder, Stile und andere Skripte werden weiter gemeldet.
+
 ## 4.54.0 – 2026-12-13 – 🧾 Kassen live: „Meldungen warten auf dem Mini-PC“ als veraltet markiert, wenn der Mini-PC still ist (KC-CLUB-KASSEN-RUECKSTAND-VERALTET) · nur App · keine DB-Migration
 
 Fund Hansi 12.12.2026, 21:28: Der Mini-PC am Weihnachtsmarkt meldete sich seit 17:51:53 nicht mehr (❌ richtig angezeigt), die Zeile
@@ -404,6 +751,17 @@ Berechnung wie 38 km × … und den Auszahlungswunsch wie bar oder Überweisung 
 Bereitschaften aus DP2 werden getrennt über die bestehende Tagesveröffentlichung gelesen. Gesamt-, Einzel- und Admin-Druckansicht übernehmen Datum, Person und Zeit, ohne Dienste, Arbeitsstunden oder Besetzung zu verändern. Ältere DP2-Stände behalten den bisherigen Club-Bereitschaftsstand; eine ausdrücklich leere neue Liste entfernt veraltete Bereitschaft. Keine neue Tabelle, keine Kontaktdaten.
 
 # Änderungen
+
+## 4.57.0 – 2026-12-14 – 🍬 Adventskalender: die letzten drei Süßigkeiten mit Foto (KC-CLUB-ADVENT-LETZTE) · App + Server · keine DB-Migration
+
+Hansi 14.12.2026 (3 Fotos): „Hier die letzten Süßigkeiten für die 3 fehlenden Tage“ – erledigt den offenen Punkt aus 3.65.0 („16., 18., 22.: Foto + Name nachtragen“).
+- **16.** 🍪 Karamellkeks · **18.** 🥥 Kokos-Praline · **22.** 🍬 Toffee-Küsschen – Fotos von Hansi, zugeschnitten auf 520 × 520 WebP, Hintergrund auf das Beige der übrigen Fotos abgeglichen (`advent/suess-karamellkeks.webp`, `suess-kokos-praline.webp`, `suess-kuesschen-toffee.webp`, je 13–16 KB).
+- Die drei Türchen zeigen jetzt Foto und Namen statt „Hansi verrät bald, was es ist“ und haben den Knopf „🎁 Ja, den nehme ich“ (`AK_PREISE` in der App, `ADVENT_PREISE` im Server – gleich gehalten).
+- Namen ohne Marke und ohne Farbe wie bei den anderen Süßigkeiten (KC-CLUB-ADVENT-OHNE-FARBE).
+- Der Platzhalter-Baustein (`folgt: true`) bleibt erhalten, wird 2026 aber nicht mehr genutzt.
+
+**Tests:** `tests/advent-preise.test.mjs` (App und Server gleich, Fotos vorhanden und klein) und `tests/advent-ohne-farbe.test.mjs` decken die neuen Einträge ab; dazu der neue Test `tests/advent-letzte.test.mjs`.
+**Rückweg:** App + Server 4.56.0 bzw. 4.53.0.
 
 ## 4.56.0 – 2026-12-14 – 📰 Club-Küche: bessere Heftordnung, helle Clubfarben, fertiges Heft ohne Platzhalter (KC-CLUB-MAGAZIN-AUFBAU / -SAUBER / -FARBEN / -ALLERGENE) · nur App · keine DB-Migration
 

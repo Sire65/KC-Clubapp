@@ -76,6 +76,8 @@
   // Dateien, die nicht laden (Skript, Stil, Bild) – z. B. schlechtes Netz oder alter Zwischenspeicher
   window.addEventListener("error", function (ev) {
     var t = ev && ev.target; if (!t || t === window || !t.tagName) return;
+    // KC-CLUB-TEIL-NEU-VERSUCHEN (15.12.2026): Programmteile (teile/*.js) versucht teilLaden() selbst neu und meldet erst, wenn es endgültig scheitert
+    if (/\/teile\/[^\/]+\.js(\?|$)/.test(String(t.src || ""))) return;
     neu("laden", { text: t.tagName.toLowerCase() + " nicht geladen: " + String(t.src || t.href || "").split("/").pop().split("?")[0] });
   }, true);
   // 2.723.0 KC-CLUB-SCHUTZSCHILD: hat das Schutzschild (Content-Security-Policy) etwas gesperrt, wird es mitgeschrieben – Adresse ohne ?…-Teil (keine Zugangsdaten)
@@ -3835,6 +3837,30 @@
   .lt-leiter { border-top: 2px solid var(--linie, #ddd); margin-top: 10px; padding-top: 8px; }
   .lt-startknopf { width: 100%; text-align: center; margin: 0 0 10px; border: 2px solid #c62828; font-weight: 800; }
   .dlg-kopf { margin: 0 0 6px; font-size: 1.15rem; white-space: pre-line; }
+  /* KC-CLUB-WEIHNACHTSKARTE (15.12.2026): Karte 24.–26.12. im Club-Design (Weinrot #741521 / Beige #f3e9dc), Schnee steht bei „Bewegung reduzieren“ still */
+  .wk-karte { text-align: center; }
+  .wk-bild { position: relative; overflow: hidden; height: 128px; margin: -4px -4px 14px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #8e1d2b, #741521 60%, #4d0d16); display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .wk-bild img { width: 64px; position: relative; z-index: 1; }
+  .wk-sym { font-size: 2.6rem; position: relative; z-index: 1; }
+  .wk-schnee i { position: absolute; top: -12px; color: #f3e9dc; opacity: .75; font-style: normal; font-size: .8rem; animation: wk-fall linear infinite; }
+  @keyframes wk-fall { to { transform: translateY(150px) rotate(180deg); } }
+  @media (prefers-reduced-motion: reduce) { .wk-schnee i { animation: none; top: auto; } .wk-schnee i:nth-child(odd) { top: 18px; } .wk-schnee i:nth-child(even) { top: 92px; } }
+  .wk-kopf { margin: 0 0 10px; font-size: 1.3rem; color: #741521; }
+  :root.dunkel .wk-kopf, :root.dunkel .wk-gruss { color: var(--textRot, #ff9fae); }
+  .wk-text { margin: 0 0 10px; line-height: 1.5; text-align: left; }
+  .wk-gruss { margin: 12px 0 14px; font-style: italic; font-size: 1.15rem; text-align: right; color: #741521; }
+  /* KC-CLUB-RESTAURANT-ESSEN (16.12.2026): „Deine Speisekarte für heute Abend“ – Logo des Restaurants, darunter die eigene Wahl wie auf einer Speisekarte
+     (Gang klein, Gericht groß, Beschreibung darunter). Farben der Karte: Grün #4d6548 / Braun #8a5a36 auf hellem Papier – auch im dunklen Thema hell. */
+  .ress-karte { text-align: center; }
+  .ress-logo { display: block; width: min(150px, 46%); height: auto; margin: 0 auto 8px; border-radius: 14px; background: #fff; }
+  .ress-kopf { margin: 0 0 8px; text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; color: #4d6548; }
+  :root.dunkel .ress-kopf { color: #a9c7a2; }
+  .ress-text { margin: 0 0 10px; line-height: 1.5; }
+  .ress-wahl { margin: 0 0 12px; padding: 6px 14px; border-radius: 14px; background: #fbf6ec; color: #2b2622; border: 1px solid #d9c7ae; border-top: 4px solid #4d6548; }
+  .ress-gang { padding: 10px 0; display: grid; gap: 2px; } .ress-gang + .ress-gang { border-top: 1px solid #d9c7ae; }
+  .ress-art { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a5a36; }
+  .ress-name { font-family: Georgia, "Times New Roman", serif; font-size: 1.15rem; }
+  .ress-zutat { font-size: .92rem; color: #5a5148; line-height: 1.35; }
   .dlg-text { margin: 0 0 10px; white-space: pre-line; }
   .dlg-knoepfe { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
   .dlg-knoepfe .knopf { text-align: center; justify-content: center; width: 100%; }
@@ -3900,6 +3926,7 @@
   .mg-tafel button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--karte); border: 1px solid var(--linie); text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 48px; }
   .mg-tafel b { overflow-wrap: anywhere; } .mg-tafel-text { display: flex; flex-direction: column; min-width: 0; } .mg-tafel .mg-da { font-size: .75rem; opacity: .75; line-height: 1.2; margin-top: 2px; } .mg-tafel .mg-da.an { color: var(--textGruen); opacity: 1; font-weight: 700; } /* KC-CLUB-ONLINE-SEIT (2.25.5) */
   .na-sprung { display: block; margin: 6px 0 2px; white-space: normal; text-align: left; } /* KC-CLUB-SPRUNGKNOPF */
+  .na-sprung, .na-sprung:visited { background: #fff; color: #7b1e2b; border: 1.5px solid #7b1e2b; } /* 4.75.0 KC-CLUB-SPRUNGKNOPF-KONTRAST (Fund Hansi 17.12.2026: weiße Schrift auf Hellblau in der eigenen Blase) – feste Farben, in jeder Blase und im Dunkelmodus lesbar */
   .mg-gr-namen { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; } .mg-gr-namen span { display: inline-flex; align-items: center; gap: 6px; font-size: .95rem; } /* 2.23.100 */
   .mg-led { width: 16px; height: 16px; border-radius: 50%; flex: none; }
   .mg-led.l-online { background: #2ecc71; box-shadow: 0 0 8px #2ecc71; } .mg-led.l-heute { background: #2471a3; } .mg-led.l-weg { background: #d68910; } .mg-led.l-fehler { background: #c0392b; }
@@ -5829,7 +5856,7 @@
   .mag-allergene { margin: 10px 0; padding: 8px 12px; border-left: 3px solid #c9a96e; background: #fcf8f1; font: .88rem/1.45 system-ui, sans-serif; } .mag-allergene small { color: #71635c; }
   .mag-titelthema { display: block; font: 800 .62rem system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #8a6a2e; }
   .mag-titelfoto-echt { margin: 0; } .mag-titelfoto-echt img { width: 100% !important; max-width: none !important; height: 100%; object-fit: cover; border-radius: 3px; } .mag-titelfoto-echt figcaption { font: italic .75rem Georgia, serif; color: #71635c; text-align: right; }
-  .mag-hobby ul, .mag-hobby ol { padding-left: 1.3em; line-height: 1.6; } .mag-hobby li { margin-bottom: .35em; } .mag-saison dd { line-height: 1.5; }
+  .mag-hobby ul, .mag-hobby ol { padding-left: 1.3em; line-height: 1.6; } .mag-bericht p { line-height: 1.6; } .mag-hobby li { margin-bottom: .35em; } .mag-saison dd { line-height: 1.5; }
   .mag-kasten-wein { background: #741521; color: #fff8ef; border-color: #741521; } .mag-marke-klein { display: block; margin-bottom: 4px; font: 800 .7rem system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8a6a2e; }
   .mag-kasten .mag-marke-klein { color: #741521; } .mag-kasten-wein .mag-marke-klein { color: #f5d68a; }
   .mag-merke { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0 0; padding-top: 8px; border-top: 1px solid rgba(116,21,33,.18); font: .88rem system-ui, sans-serif; } .mag-merke dt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; color: #741521; } .mag-merke dd { margin: 0; }
@@ -7170,7 +7197,7 @@
       <div class="schalter" id="hoeZeile" hidden><div><b>🐿️ Das Streifenhörnchen</b><div class="hinweis">Für je 30 Tage dabei gibt es 3 Walnüsse – dann kommt das Hörnchen durchs Kopfbild und möchte gefüttert werden. Aus: es kommt nicht mehr von selbst, die Nüsse bleiben im Vorrat (Meins → 🐿️ Streifenhörnchen). Gilt für dieses Gerät.</div><button type="button" class="knopf klein" id="hoeKnopf" style="margin-top:6px" onclick="hoernchenVorschau()">🐿️ Hörnchen ansehen</button></div><input type="checkbox" id="setHoernchen" aria-label="Das Streifenhörnchen an oder aus" onchange="einstellung('hoernchen', this.checked)"></div> <!-- KC-CLUB-HOERNCHEN: Vorschau + abschaltbar -->
       <div class="schalter"><div><b>🍀 Der Glücksklee</b><div class="hinweis">Bei jedem 25. Start weht ein Windstoß ein vierblättriges Kleeblatt herein – antippen für einen Glücksspruch. Aus: es kommt nicht mehr. Gilt für dieses Gerät.</div><button type="button" class="knopf klein" id="kleeKnopf" style="margin-top:6px" onclick="kleeKommt(true)">🍀 Kleeblatt ansehen</button></div><input type="checkbox" id="setKlee" aria-label="Der Glücksklee an oder aus" onchange="einstellung('klee', this.checked)"></div> <!-- KC-CLUB-GLUECKSKLEE -->
       <!-- 2.508.0 KC-CLUB-GEBURTSTAG-VOGEL -->
-      <div class="schalter"><div><b>🎁 Geburtstags-Vogel</b><div class="hinweis">Hat heute jemand Geburtstag, fliegt ein Vogel eine Runde im Kopf (mit „Happy Birthday“-Lied, wenn Töne an sind) und bringt ein Geschenk – es platzt unten, ein Blumenstrauß und „Happy Birthday“ erscheinen. Höchstens einmal pro Stunde. <button type="button" class="knopf klein" onclick="gbvVorschau()">▶ Vorschau</button></div></div><input type="checkbox" id="setGbVogel" onchange="einstellung('gbvogel', this.checked)"></div>
+      <div class="schalter"><div><b>🎁 Geburtstags-Vogel</b><div class="hinweis">Hast du Geburtstag, fliegt ein Vogel eine Runde im Kopf (mit „Happy Birthday“-Lied, wenn Töne an sind) und bringt ein Geschenk – es platzt unten, ein Blumenstrauß und „Happy Birthday“ erscheinen. Höchstens einmal pro Stunde. <button type="button" class="knopf klein" onclick="gbvVorschau()">▶ Vorschau</button></div></div><input type="checkbox" id="setGbVogel" onchange="einstellung('gbvogel', this.checked)"></div>
       <div class="schalter"><div><b>🕯️ Adventsgesteck</b><div class="hinweis">Vom 1. Advent bis Heiligabend oben rechts im Kopf: kleines Gesteck mit Tannengrün, zwei roten Kugeln und einem Tannenzapfen – je Adventssonntag brennt eine Kerze mehr. <button type="button" class="knopf klein" onclick="agVorschau()">▶ Vorschau</button></div></div><input type="checkbox" id="setAdventGesteck" onchange="einstellung('adventgesteck', this.checked); setTimeout(() => agZeigen(), 50)"></div> <!-- 2.572.0 KC-CLUB-ADVENTSGESTECK -->
       <div class="schalter"><div><b>🍂 Jahreszeiten im Kopf</b><div class="hinweis">Herbstlaub bleibt unten liegen, bis ein Windstoß es wegweht – Schnee ebenso, jedes 3. Mal wird ein lachender Schneemann daraus. Im Frühling wachsen Gras und Blumen, im Sommer eine Sonnenblume. Feuerwerk zu Silvester.</div></div><input type="checkbox" id="setJahreszeit" onchange="jahreszeitUmschalten(this.checked)"></div>
       <details class="abh-klappe" data-abh="setJahreszeit"><summary>🍂 Szenen: Jahreszeit wählen &amp; Vorschau</summary> <!-- 2.478.0 KC-CLUB-EINST-KLAPPEN: klappt mit dem Häkchen darüber auf -->
@@ -7625,7 +7652,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.56.0" data-v="4.56.0"></script>
+<script src="app.js?v=4.85.0" data-v="4.85.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

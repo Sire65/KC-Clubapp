@@ -1,3 +1,4 @@
+import { jetzt } from './demo.mjs';
 // Anleitung V3: Bilder der Funktionen ab 1.87 (Demodaten) – ergänzt bild/ und marken.json
 import { launch, seite, S } from './basis.mjs';
 import fs from 'fs';
@@ -27,7 +28,7 @@ const aufruf = (x) => ({ id: 'h1', art: 'sonstiges', datum: '2026-11-02', slot: 
   von: { person_id: 'P2', name: 'Erika Beispiel' }, eigen: false, offen: true, komme: ['Otto Muster'], kannNicht: 0, meine: null, darfSchliessen: false, ...x });
 const hilfe = (a) => ({ aufrufe: [a], angebote: [], arten, zeitfenster: zf, orte: ['Vereinsheim'] });
 const pin = (a) => ({ max: 4, zeichen: 200, meine: 0, hilfe: { arten, zeitfenster: zf, aufrufe: [a] },
-  zettel: [{ id: 'z1', text: 'Gute Besserung, Klaus! 🤒💐 Wir denken an dich.', wichtig: false, fuer: 'alle', erstellt_am: new Date().toISOString(), vonMir: false, farbe: 3, von: { person_id: 'P3', vorname: 'Otto' }, empfaenger: [], erledigt: null }] });
+  zettel: [{ id: 'z1', text: 'Gute Besserung, Klaus! 🤒💐 Wir denken an dich.', wichtig: false, fuer: 'alle', erstellt_am: jetzt().toISOString(), vonMir: false, farbe: 3, von: { person_id: 'P3', vorname: 'Otto' }, empfaenger: [], erledigt: null }] });
 const b = await launch();
 // ---- Pinnwand mit Hilfe-Aushang + Zettel mit Emojis
 let a = aufruf();

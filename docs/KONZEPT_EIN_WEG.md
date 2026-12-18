@@ -8,6 +8,12 @@ Entscheidungen Hansi (14.12.): alte Kacheln weg, **eine** neue Kachel · nur noc
 **komplette Auszahlung erst am Ende, auch Auslagen** · Auslagen mit Quittung/Kassenbon bleiben möglich · **Planer bestätigt** Sonderstunden ·
 **für andere eintragen bleibt** · Aufbau Schritt für Schritt, sauber ausgerichtet, Schritte ausgegraut, solange der Schritt davor fehlt.
 
+**Nachgezogen 18.12.2026:** Arbeitszweig mit `main` (Stand 4.85.0) zusammengeführt, Überschneidungen in `app.js`, `sw.js`, `teile/hilfe.js` aufgelöst,
+alle 348 Prüfungen aus `tests.yml` grün. Weiter **nicht eingespielt**, keine Versionsnummer vergeben. Freigabe bleibt „nur Admin (Test)“ (Vorgabe im Programm:
+ohne Eintrag „alle“ sieht nur der Admin die Kachel) – Wunsch Hansi 18.12.: „alles vorbereiten, aber nur Admin freischalten“.
+Noch offen vor „für alle“: die seit 4.66.0 neuen Twinkey-Antworten zum alten Weg – `antrag-direkt` und `mail-ging-nicht` verschwinden schon mit,
+`km-zum-dienst` noch nicht (der Test `tests/hilfe-4660.test.mjs` legt dessen Bedingung fest; beides zusammen anpassen).
+
 ## Die Seite: Meins → 🧾 Stunden, km & Auslagen (`teile/einweg.js`, `awStart`)
 
 | Schritt | Inhalt | Vorbelegt aus | Schreibt über |

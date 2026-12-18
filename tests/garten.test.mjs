@@ -13,9 +13,9 @@ for (const [tage, auto, soll] of [[0, false, 2], [2, false, 4], [3, false, 5], [
 }
 assert.ok(wApp(p, t0 + 365 * T, false, 3) > wApp(p, t0 + 30 * T, false, 3), "ohne Wasser wächst sie weiter (halb so schnell) – nie tot");
 // 2) Registry: gleiche Arten und Tage in App und Server; 12 Pflanzen in 4 Gruppen
-const artenSrv = Object.fromEntries([...srv.match(/const GARTEN_ARTEN[^{]*\{([^}]*)\}/)[1].matchAll(/(\w+): (\d+)/g)].map((m) => [m[1], Number(m[2])]));
+const artenSrv = Object.fromEntries([...(srv.match(/const GARTEN_ARTEN[^{]*\{([^}]*)\}/)[1] + srv.match(/const GARTEN_GEB_ARTEN[^{]*\{([^}]*)\}/)[1]).matchAll(/(\w+): (\d+)/g)].map((m) => [m[1], Number(m[2])])); // 4.64.0: + Geburtstagsblumen
 const artenApp = Object.fromEntries([...gt.matchAll(/\{ id: "(\w+)", t: "[^"]+", sym: "[^"]+", gruppe: "\w+", tage: (\d+)/g)].map((m) => [m[1], Number(m[2])]));
-assert.deepEqual(artenApp, artenSrv, "GT_ARTEN = GARTEN_ARTEN"); assert.equal(Object.keys(artenApp).length, 20); // 15.11.2026: +5 Blumen, +3 Kräuter
+assert.deepEqual(artenApp, artenSrv, "GT_ARTEN = GARTEN_ARTEN + GARTEN_GEB_ARTEN"); assert.equal(Object.keys(artenApp).length, 32); // 15.11.2026: +5 Blumen, +3 Kräuter · 4.64.0: +12 Geburtstagsblumen
 // 3) Samen-Schwellen 7/25/50/100/200/365, danach je 365; höchstens 3 nachträglich
 const schw = JSON.parse(srv.match(/const GARTEN_SCHWELLEN = (\[[^\]]*\])/)[1]); assert.deepEqual(schw, [7, 25, 50, 100, 200, 365]);
 const bis = new Function("GARTEN_SCHWELLEN", "return " + srv.match(/const gartenSchwellenBis = (\(tage: number\) => [^;]*);/)[1].replace(": number", ""))(schw);
@@ -35,5 +35,5 @@ assert.ok(/\{ id: "garten", sym: "🌱", t: "Mein Garten",[^\n]*nur: \(\) => fre
 assert.ok(/\.from\("kc_club_garten"\)\.select\("person_id,pflanzen,automatik"\)\.eq\("club", true\)/.test(srv), "Club-Garten nur freigegebene");
 assert.ok(/if \(!GT\.g\.clubGefragt\)/.test(gt), "nach dem Säen fragen (Antwort Hansi 5)");
 // 7) Teil-Liste und Service Worker kennen „garten“
-assert.ok(/garten: \{ einstieg: \["gartenStart", "gartenTag", "gartenReif"\], sri: "sha384-/.test(app) && /garten: "[\w-]{16}"/.test(fs.readFileSync("sw.js", "utf8")));
+assert.ok(/garten: \{ einstieg: \["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk"(, "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk")?\], sri: "sha384-/.test(app) && /garten: "[\w-]{16}"/.test(fs.readFileSync("sw.js", "utf8")));
 console.log("garten: ok");

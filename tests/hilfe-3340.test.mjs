@@ -7,7 +7,7 @@ const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const app = lies("app.js"), hilfe = lies("teile/hilfe.js"), videos = lies("teile/videos.js"), fahrten = lies("teile/fahrten.js");
 const h0 = app.indexOf("const HILFE = ["), HILFE = app.slice(h0, app.indexOf("\n];", h0));
 const zeile = (id) => HILFE.split("\n").find((z) => z.includes(`{ id: "${id}",`)) || "";
-for (const id of ["fahrten", "parkausweis", "fahrten_leitung"]) assert.ok(/seit: "3\.34\.0"/.test(zeile(id)), `Hilfe ${id} mit seit 3.34.0`);
+for (const id of ["fahrten", "parkausweis", "fahrten_leitung"]) assert.ok(/seit: "(3\.34|4\.66)\.0"/.test(zeile(id)), /* 4.66.0 KC-CLUB-HILFE-4660: Parkausweis überarbeitet */ `Hilfe ${id} mit seit 3.34.0`);
 for (const id of ["fahrten", "parkausweis"]) assert.ok(!/nur: /.test(zeile(id)) && !/\bAdmin\b/.test(zeile(id)), `Hilfe ${id} für alle, ohne Admin`);
 assert.ok(zeile("fahrten_leitung").includes("nur: () => fsDarfLeitung()") && !/\bAdmin\b/.test(zeile("fahrten_leitung")), "Hilfe nur Kassenwart/Clubsprecher/Admin (3.36.0), ohne Admin-Text");
 for (const k of ["🚗</span>Eigenes Auto", "🚲</span>Fahrrad / zu Fuß", "✅ Abrechnung einreichen", "🅿️ Parkausweis", "🚚 Auf- und Abbau", "🅿️ Parken in der Marktzeit", "Wunsch speichern", "📄 Liste für die Stadt drucken", "⚙️ Preis und Ausgabe ändern", "📋 Sammel-Freigabe", "🚗 Fahrtprofile", "🅿️ Parkausweise", "über 300 km"])

@@ -1445,7 +1445,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
 {
   assert.ok(/\{ id: "programme", sym: "💻", t: "Freigegebene Programme", u: "[^"]*", v: "programme" \}/.test(html) && /id="v-programme"/.test(html) && /"ueberblick", "programme"(, "[a-z]+")*\]\.forEach/.test(html), "Kachel/Ansicht Programme");
   assert.ok(/const PROGRAMME = \[\s*\{ id: "kasse-schulung",[^}]*url: "https:\/\/sire65\.github\.io\/Kasse\/schulung\/" \}/.test(html), "Kassen-Schulung in der Registry");
-  assert.ok(/datei: "dokumente\/Kurzanleitung_Bilderrechner_V4\.3\.pdf"/.test(html) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V4.3.pdf", import.meta.url)) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V4.2.pdf", import.meta.url)), "Bilderrechner-PDF fehlt (V4.3 aktuell, V4.2 bleibt als Datei)");
+  assert.ok(/datei: "dokumente\/Kurzanleitung_Bilderrechner_V5\.1\.pdf"/.test(html) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V5.1.pdf", import.meta.url)) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V5.pdf", import.meta.url)) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V4.3.pdf", import.meta.url)), "Bilderrechner-PDF fehlt (V4.3 aktuell, V4.2 bleibt als Datei)");
 }
 
 // 105. 0.84.0: Lebenszeichen (KC-CLUB-HEARTBEAT) – über den eigenen Server an den gemeinsamen KICC-Empfänger, kein Schlüssel im Browser
@@ -4574,7 +4574,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   for (const v of [1, 2, 3, 4, 5]) assert.ok(fs.existsSync(new URL(`../dokumente/Koecheclub-App_Anleitung_V${v}.pdf`, import.meta.url)), `V${v} muss unverändert bleiben`);
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
   assert.ok(/anleitung: ([6-9]|1\d)/.test(inh) && /titel: "18\. Neu in Version 6"/.test(inh) && !/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept/i.test(inh), "Inhalt V6 ohne Admin-Werkzeuge");
-  assert.ok(/\{ id: "bedienung-club-app-v(8|9|10)",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V(8|9|10)\.pdf"/.test(html) && !/bedienung-club-app-v[567]"/.test(html), "V8 in Meine Dokumente (2.96.0 ersetzt V7, 2.110.0 durch V9 ersetzt)");
+  assert.ok(/\{ id: "bedienung-club-app-v(8|9|10|11)",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V(8|9|10|11)\.pdf"/.test(html) && !/bedienung-club-app-v[567]"/.test(html), "V8 in Meine Dokumente (2.96.0 ersetzt V7, 2.110.0 durch V9 ersetzt)");
 }
 
 // 446. 2.23.96: 10 Köche mit Schnauzer + drei neue Bartformen (Wunsch Hansi)
@@ -5833,7 +5833,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.276.0 KC-CLUB-VIDEO-INSTALL (Wunsch Hansi): Installations-Videos – persönlicher Link, je Browser, weitere Geräte, Link und Code
 {
   for (const id of ["installieren", "inst_chrome", "inst_edge", "inst_samsung", "inst_safari", "inst_firefox", "inst_geraet", "inst_codes"])
-    assert.ok(new RegExp(`\\{ id: "${id}", stand: "1"`).test(html), `Video ${id} in der Registry`);
+    assert.ok(new RegExp(`\\{ id: "${id}", stand: "\\d+"`).test(html), `Video ${id} in der Registry`);
   assert.ok(/\{ id: "installieren", sym: "📲", t: "App installieren", videos: \["installieren", "inst_chrome", "inst_edge", "inst_samsung", "inst_safari", "inst_firefox", "inst_geraet", "inst_codes"\] \}/.test(html), "eigenes Thema in der Videoliste");
   for (const b of ["chrome", "edge", "samsung", "safari", "firefox"]) assert.ok(new RegExp(`\\{ id: "${b}", video: "inst_${b}"`).test(html), `Browser ${b} in RG_INST_BROWSER`);
   assert.ok(/Gib ihn deshalb nie weiter/.test(html), "Link ist persönlich – nicht weitergeben");
@@ -6580,7 +6580,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/function ausweisSvg\(nummer\) \{ const q = qrcode\(0, "M"\); q\.addData\(nummer\);/.test(html), "QR enthält nur die Nummer");
   assert.ok(/function versionMarkeTipp\(\) \{ if \(NEUE_VERSION\) updateKachel\(\); else ausweisZeigen\(\); \}/.test(html) && /onclick="versionMarkeTipp\(\)"/.test(html), "QR-Knopf, Update-Hinweis bleibt");
   assert.ok(/id="kopfVersion"[^>]*onclick="updateKachel\(\)"/.test(html), "Versionsnummer unter der Kochmütze bleibt anklickbar");
-  assert.ok(/\{ id: "ausweis", sym: "🪪", t: "Mein Ausweis-QR"/.test(html) && /zeig: \(\) => ausweisZeigen\(\), seit: "2\.443\.0"/.test(html), "Kachel unter Meins + Hilfe");
+  assert.ok(/\{ id: "ausweis", sym: "🪪", t: "Mein Ausweis-QR"/.test(html) && /zeig: \(\) => ausweisZeigen\(\), seit: "(2\.443|4\.66)\.0"/.test(html), "Kachel unter Meins + Hilfe");
   assert.ok(/Für dich ist noch keine Mitgliedsnummer hinterlegt/.test(html) && /Ohne Netz: zuletzt gemerkter Stand/.test(html), "ohne Nummer nie ein falscher QR, offline markiert");
 }
 // 2.444.0 KC-CLUB-WELTRAUM (Wunschliste #2): Thema Weltraum mit eigener Szene (Sterne, Planet, Rakete, Astronaut schreibt den Namen, UFO)
@@ -7072,7 +7072,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.508.0 KC-CLUB-HILFE-NACHTRAG-3 (Wunsch Hansi „Hilfetexte, Lupe, Twinkey und Videos an die neuen Sachen anpassen – nix von Adminfunktionen“)
 {
   const neu = ["kopf_effekte", "geburtstag_vogel", "tippgeraeusche", "dienst_uebersicht", "dienstwunsch_hinweis", "vorschlag_bearbeiten", "protokoll_drucken", "kurz_erklaert_zu", "info_neues", "kalender_heute", "anfrage_mehrere"];
-  for (const id of neu) { const m = html.match(new RegExp(`\\{ id: "${id}", thema: "[a-z]+", sym: "[^"]+", t: "[^"]+", x: "([^"]+)"[^\\n]*seit: "2\\.\\d+\\.0" \\}`));
+  for (const id of neu) { const m = html.match(new RegExp(`\\{ id: "${id}", thema: "[a-z]+", sym: "[^"]+", t: "[^"]+", x: "([^"]+)"[^\\n]*seit: "[24]\\.\\d+\\.0" \\}`));
     assert.ok(m, "Hilfe-Eintrag mit seit: " + id);
     assert.ok(!/(Clubleitung|Admin|Vorstand|erinnern|Ablegen|wer fehlt|Wochenbericht|Claude)/i.test(m[1]), "keine Admin-Funktionen im Hilfetext: " + id); }
   for (const id of ["dienst-uebersicht", "tippgeraeusche", "kopf-effekt", "geburtstag-vogel", "vorschlag-aendern", "protokoll-drucken"]) assert.ok(html.includes(`{ id: "${id}", sym: `), "Twinkey-Frage: " + id);
@@ -7645,10 +7645,10 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.702.0 KC-CLUB-KASSE-KARTEIKARTEN (Hansi „Karteikarten der Kassenschulung in der neuesten Version in die Club-App unter Technik“)
 {
-  assert.ok(/\{ id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "[^"]*", datei: "dokumente\/Bilderrechner-Training_Karteikarten_V4\.6\.pdf", ort: "technik" \}/.test(html) && ["V4.4", "V4.5"].every((v) => fs.existsSync(new URL(`../dokumente/Kassen-Training_Karteikarten_${v}.pdf`, import.meta.url))), "Karteikarten 4.6 (Bilderrechner-Training) im Dokumenten-Register mit ort technik (V4.4/V4.5 bleiben als Datei)");
-  const pdf = fs.readFileSync(new URL("../dokumente/Bilderrechner-Training_Karteikarten_V4.6.pdf", import.meta.url), "latin1");
+  assert.ok(/\{ id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "[^"]*", datei: "dokumente\/Bilderrechner-Training_Karteikarten_V4\.8\.pdf", ort: "technik" \}/.test(html) && fs.existsSync(new URL("../dokumente/Bilderrechner-Training_Karteikarten_V4.6.pdf", import.meta.url)) && ["V4.4", "V4.5"].every((v) => fs.existsSync(new URL(`../dokumente/Kassen-Training_Karteikarten_${v}.pdf`, import.meta.url))), "Karteikarten 4.8 (Bilderrechner-Training, 4.71.0) im Dokumenten-Register mit ort technik (V4.4/V4.5/V4.6 bleiben als Datei)");
+  const pdf = fs.readFileSync(new URL("../dokumente/Bilderrechner-Training_Karteikarten_V4.8.pdf", import.meta.url), "latin1");
   const boxen = pdf.match(/\/MediaBox\s*\[[^\]]*\]/g) || [];
-  assert.ok(boxen.length === 20 && boxen.every((b) => b.replace(/\s+/g, " ").replace(/ \]$/, "]") === "/MediaBox [0 0 595.28 841.89]"), "Karteikarten-PDF: 20 Seiten, jede exakt A4 (sonst verweigern Drucker den Duplexdruck)");
+  assert.ok(boxen.length === 22 && boxen.every((b) => b.replace(/\s+/g, " ").replace(/ \]$/, "]") === "/MediaBox [0 0 595.28 841.89]"), "Karteikarten-PDF: 22 Seiten (V4.8), jede exakt A4 (sonst verweigern Drucker den Duplexdruck)");
   assert.ok(/\{ id: "kasse-karteikarten", dok: "kasse-karteikarten" \}/.test(html) && /if \(p\.dok\) return dokOeffnen\(p\.dok\);/.test(html), "Kachel unter Technik → Freigegebene Programme öffnet das Dokument in der App");
   assert.ok(/DOKUMENTE\.filter\(\(d\) => !d\.nur \|\| d\.nur\(\)\)\.filter\(\(d\) => !d\.ort\)/.test(html) && /&& !d\.ort && dokNeu\(d\)/.test(html), "Technik-Dokumente nicht doppelt unter Meine Dokumente");
   assert.ok(/onclick="zurueck\(dokZurueckZiel\(\)\)"/.test(seite) && /id="dokaZurueck" onclick="zeige\(dokZurueckZiel\(\)\)"/.test(seite) && /ort === "technik" \? "programme"/.test(html), "‹ Zurück führt zu Freigegebene Programme");
@@ -7883,7 +7883,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   const app = lies("app.js"), rs = lies("teile/rueckseite.js");
   assert.match(app, /rueckseite: \{ einstieg: \["bwClubSong"\], sri: "sha384-/, "Rückseiten-Teil registriert");
   assert.match(app, /const TEILE_BRAUCHT = \{ videos: \["rueckseite", "szenen", "hilfe"\], druckordner: \["kundenpreisliste", "etiketten"\] \};/, "Videos laden Rückseite, Szenen und Hilfe mit (sie führen Rätsel, Bühne, Jahreszeiten und die Lupe vor)"); // 2.758.0: + szenen; 2.798.0: + hilfe (rgHilfeLupe öffnet die Suche direkt)
-  assert.match(app, /Promise\.all\(\(TEILE_BRAUCHT\[name\] \|\| \[\]\)\.map\(teilLaden\)\)\.then\(\(\) => versuch\(1\)\)/, "abhängige Teile zuerst");
+  assert.match(app, /Promise\.all\(\(TEILE_BRAUCHT\[name\] \|\| \[\]\)\.map\(teilLaden\)\)\.then\(\(\) => versuch\(2\)\)/, "abhängige Teile zuerst");
   assert.match(app, /TEILE_DA\[name\] = true;/, "teilDa() weiß, was geladen ist");
   assert.match(app, /if \(k !== "uhr" && !teilDa\("rueckseite"\)\) return teilLaden\("rueckseite"\)\.then\(\(\) => esTab\(k\), \(e\) => \{ meldeFehler\(e\); esTab\("uhr"\); \}\);/, "Reiter laden die Rückseite nach; geht das nicht, bleibt die Uhr");
   assert.match(app, /try \{ esStop\(\); if \(teilDa\("rueckseite"\)\) bwStopp\(\); \} catch/, "Fenster-Schlaf stoppt die Bühne nur, wenn geladen");
@@ -8814,7 +8814,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
 // 4xx. 2.96.0: Bedienungsanleitung Version 8 (KC-CLUB-ANLEITUNG-V8)
 {
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
-  assert.ok(/anleitung: (8|9|10), app: "2\.(95|110|849|851|853|854)\.0"/.test(inh) /* 2.110.0: V9 */ && /titel: "20\. Neu in Version 8"/.test(inh) && /\["20\. Neu in Version 8",/.test(inh), "Teil 20 und Inhalt");
+  assert.ok((/anleitung: (8|9|10), app: "2\.(95|110|849|851|853|854)\.0"/.test(inh) || /anleitung: 11, app: "4\.70\.0"/.test(inh) /* 4.74.0: V11 */) /* 2.110.0: V9 */ && /titel: "20\. Neu in Version 8"/.test(inh) && /\["20\. Neu in Version 8",/.test(inh), "Teil 20 und Inhalt");
   assert.ok(!/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept|was speichert|fitness/i.test(inh), "keine Admin-Werkzeuge und keine nur für den Admin freigegebenen Bereiche");
   assert.ok(/Code <b>dort<\/b> eingeben – dann reicht ein einziger Code/.test(inh), "Start-Schritt: iPhone/iPad nur ein Code");
   assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V8.pdf", import.meta.url)).size < 10.5e6, "V8-PDF vorhanden, nicht zu groß");
@@ -8967,14 +8967,17 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
 // 4xx. 2.110.0: Hilfe-Zentrum + Bedienungsanleitung Version 9 zu allen Neuerungen seit V8 (KC-CLUB-ANLEITUNG-V9, Wunsch Hansi)
 {
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
-  assert.ok(/anleitung: 10, app: "2\.854\.0"/.test(inh) && /titel: "21\. Neu in Version 9"/.test(inh) && /\["21\. Neu in Version 9",/.test(inh), "Teil 21 und Inhalt"); // 2.854.0: V10
+  assert.ok(/anleitung: 11, app: "4\.70\.0"/.test(inh) && /titel: "23\. Neu in Version 11"/.test(inh) && /\["23\. Neu in Version 11",/.test(inh) && /* 4.71.0 KC-CLUB-ANLEITUNG-V11 */ /titel: "21\. Neu in Version 9"/.test(inh) && /\["21\. Neu in Version 9",/.test(inh), "Teil 21 und Inhalt"); // 2.854.0: V10
   assert.ok(/titel: "22\. Neu in Version 10"/.test(inh) && /\["22\. Neu in Version 10",/.test(inh) && !/PLATZHALTER/.test(inh), "Teil 22 (V10) und Inhalt");
   assert.ok(!/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept|was speichert|fitness/i.test(inh), "keine Admin-Werkzeuge");
   for (const b of ["neu9-schnecke", "neu9-laden", "neu9-live", "neu9-wohin", "neu9-mail"]) assert.ok(inh.includes(`bild: "${b}"`), "Bild " + b);
   assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V9.pdf", import.meta.url)).size < 10.5e6, "V9-PDF vorhanden, nicht zu groß");
   assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V10.pdf", import.meta.url)).size < 10.5e6, "V10-PDF vorhanden, nicht zu groß");
   assert.ok(fs.existsSync(new URL("../dokumente/Koecheclub-App_Anleitung_V8.pdf", import.meta.url)), "V8 bleibt unverändert");
-  assert.ok(/\{ id: "bedienung-club-app-v10",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V10\.pdf"/.test(html) && !/id: "bedienung-club-app-v9"/.test(html), "V10 in Meine Dokumente (ersetzt V9)");
+  assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V11.pdf", import.meta.url)).size < 10.5e6, "V11-PDF vorhanden, nicht zu groß");
+  assert.ok(/\{ id: "bedienung-club-app-v11",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V11\.pdf"/.test(html) && !/id: "bedienung-club-app-v(9|10)"/.test(html), "V11 in Meine Dokumente (ersetzt V10; 4.71.0)");
+  for (const b of ["neu11-register", "neu11-dienst", "neu11-tausch", "neu11-erstattung"]) assert.ok(inh.includes(`bild: "${b}"`), "Bild " + b);
+  assert.ok(!/Admin/.test(inh.replace(/Gruppen-Admins?/g, "")), "Anleitung ohne das Wort Admin (Wunsch Hansi 16.12.2026; die Gruppen-Rolle heißt im Programm so)");
   for (const id of ["schnecke", "laden_dauert", "twinkey_haengt", "termin_zahl", "notfallkontakt_wer", "aenderung_rueckfrage", "schritt_hilfe_ueberall", "code_ipad", "buero_einlesen", "buero_mail"])
     assert.ok(new RegExp(`\\{ id: "${id}", thema: "`).test(programm), "Hilfe-Eintrag " + id);
   assert.ok(/schickt die Datei direkt aus der App an Mitglieder \(An, CC, BCC\)/.test(programm), "Hinweis „Wohin damit?“ aktuell");
@@ -14128,3 +14131,27 @@ assert.ok(/dpgMorgenText\(vorname\(leute\.get\(pid\)\), e, ohneKasse, jacke\)/.t
 // 4.1.0 KC-CLUB-DP-AENDERUNG-BCC (Hansi 02.12.): Änderungs-Mails an Mitglieder als Blindkopie an den Admin (nur Mail-Weg, nicht an sich selbst)
 assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch\(\(\) => \[\] as string\[\]\)\)\.filter\(\(id\) => id !== pid\) : \[\];/.test(server)
   && /`club-dp-aenderung:\$\{stand\}:\$\{pid\}`, "#dienste", true\)/.test(server), "Änderungs-Mail mit BCC an den Admin");
+// 4.58.0 KC-CLUB-START-PAUSE-NICHT-MESSEN + KC-CLUB-TEIL-NEU-VERSUCHEN (Hansi 15.12.: Schein-Fehler im Fehlerbericht „beides abstellen“)
+{
+  const ix = lies("index.html");
+  assert.ok(/const START_MESS_MAX_MS = 600000;/.test(programm) && /const startZahl = \(v: unknown\) => \{ const n = Math\.round\(Number\(v\)\); return Number\.isFinite\(n\) && n >= 0 && n < 600000 \? n : null; \};/.test(server),
+    "Grenze der App gleich der Server-Grenze (600 s)");
+  assert.ok(/const messbar = eintrag\.ges < START_MESS_MAX_MS;/.test(programm) && /if \(messbar\) setTimeout\(\(\) => api\("start_melden"/.test(programm)
+    && /if \(messbar\) try \{ if \(!sessionStorage\.getItem\("kc_club_fp_startzeit"\)\)/.test(programm), "nach Stunden im Hintergrund: keine Startzeit melden/protokollieren");
+  assert.ok(/spur\(window\.KCFP\?\.ausHinter \? spurWieder\(KCFP\.ausHinter\) : "geoeffnet"\); setTimeout\(spurSenden, 3000\);/.test(programm) && !/if \(!\(eintrag\.ges < START_MESS_MAX_MS\)\) return;/.test(programm),
+    "Spur „geöffnet“ läuft trotzdem weiter (kein vorzeitiges return)");
+  assert.ok(/setTimeout\(ok, rest > 1 \? 1500 : 4000\)/.test(programm) && /\.then\(\(\) => versuch\(2\)\)/.test(programm), "Programmteile: zwei eigene Wiederholungen (1,5 s, 4 s)");
+  assert.ok(/if \(\/\\\/teile\\\/\[\^\\\/\]\+\\\.js\(\\\?\|\$\)\/\.test\(String\(t\.src \|\| ""\)\)\) return;/.test(ix), "Lade-Wächter meldet teile/*.js nicht selbst");
+  assert.ok(/window\.KCFP\?\.neu\("laden", \{ text: "Programmteil nicht geladen: " \+ name/.test(programm), "endgültiges Scheitern wird weiter gemeldet");
+}
+// 4.59.0 KC-CLUB-WEIHNACHTSKARTE (Hansi 15.12.: Weihnachtskarte 24.–26.12., neutrale Anrede, Unterschrift „Hansi“)
+{
+  const ix = lies("index.html");
+  assert.ok(/const WK_TEXTE = \{/.test(programm) && /24: \{ sym: "🎄", kopf: \(n\) => `Frohe Weihnachten\$\{n\}!`/.test(programm) && /25: \{ sym: "🌟"/.test(programm) && /26: \{ sym: "❄️", kopf: \(n\) => `Schöne Feiertage\$\{n\}!`/.test(programm), "drei Tage, neutrale Anrede");
+  assert.ok(/und können wieder spenden\. Das zeigt, dass sich unser Einsatz gelohnt hat/.test(programm) && !/Darauf bin ich stolz/.test(programm) && !/Stunden am Herd/.test(programm), "Texte wie freigegeben");
+  assert.ok(/<p class="wk-gruss">Hansi<\/p>/.test(programm) && !/Clubsprecher · Hans-Joachim/.test(programm.slice(programm.indexOf("const WK_TEXTE"), programm.indexOf("function weihnachtsKartePruefen"))), "Unterschrift nur Hansi");
+  assert.ok(/function wkHeute\(\) \{ const b = akBerlin\(akJetzt\(\)\); return b\.m === 12 && WK_TEXTE\[b\.t\] \? b\.t : 0; \}/.test(programm), "nur 24.–26.12. nach Berliner Zeit");
+  assert.ok(/localStorage\.getItem\("kc_club_weihnachtskarte"\) === merk/.test(programm) && /if \(!meldungAn\("a_advent"\)\) return;\n  const t = wkHeute\(\)/.test(programm), "einmal je Tag und Gerät, abschaltbar");
+  assert.ok(/setTimeout\(weihnachtsKartePruefen, 7500\)/.test(programm) && /if \(WK\.offen\) \{ WK\.versuche = 0; setTimeout\(weihnachtsKartePruefen, 1600\); \}/.test(programm), "beim Start und nach Rückkehr zur Startseite");
+  assert.ok(/@media \(prefers-reduced-motion: reduce\) \{ \.wk-schnee i \{ animation: none;/.test(ix) && /\.wk-bild \{[^}]*#741521/.test(ix), "Club-Design, Schnee steht bei reduzierter Bewegung");
+}

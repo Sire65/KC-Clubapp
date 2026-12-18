@@ -31,5 +31,17 @@ assert.ok(!/https?:\/\/(?!www\.w3\.org\/)/.test(heft) && heft.includes("pdfAusCa
 assert.ok(/function pdfAusCanvas\(c, quer, seiten = null, masse = null\)/.test(app) && app.includes("const pw = masse ? masse[0] : quer ? 841.89 : 595.28, ph = masse ? masse[1] : quer ? 595.28 : 841.89"), "pdfAusCanvas: A4 wie bisher, A5 nur auf Wunsch");
 assert.ok(teil.includes('<span class="mag-nur-druck">Kreise sie in Bild B ein!</span>') && html.includes(".mag-nur-druck { display: none; }"), "Druck-Hinweis nur auf Papier");
 assert.ok(seiten.includes('fluss[i - 1]?.register === "Inhalt" ? " neu"') && seiten.includes(".hs .mag-roman-bild.fehlt { display: none"), "Inhaltsverzeichnis allein; fehlende Zeichnungen nicht auf Papier");
+// KC-CLUB-HEFT-KLAMMERMARKEN: Klammerposition außen auf dem Umschlag – bei jedem Heft an derselben Stelle (feste mm, unabhängig von Inhalt/Seitenzahl)
+const K = new Function(stueck("const MAGH_KLAMMER", "async function magHeftBauen") + "; return { MAGH_KLAMMER, magHeftKlammerMarken };")();
+const zeichne = (x, H) => { const st = []; const g = { save() {}, restore() {}, beginPath() {}, stroke() {}, moveTo(a, b) { st.push(["m", a, b]); }, lineTo(a, b) { st.push(["l", a, b]); }, fillText(t, a, b) { st.push(["t", a, b, t]); } }; K.magHeftKlammerMarken(g, x, H); return st; };
+for (const H of [1584, 2480]) { const mm = H / 210, st = zeichne(H * 297 / 210 / 2, H), x = H * 297 / 210 / 2;
+  const texte = st.filter((e) => e[0] === "t"); assert.equal(texte.length, 2, "zwei Klammermarken");
+  assert.ok(Math.abs(texte[0][2] / mm - 52.5) < 0.01 && Math.abs(texte[1][2] / mm - 157.5) < 0.01, "Klammern 52,5 mm von oben und unten, symmetrisch");
+  assert.ok(st.filter((e) => e[0] !== "t").every((e) => Math.abs(e[1] - x) <= K.MAGH_KLAMMER.quer / 2 * mm + 1e-6), "alle Striche mittig auf dem Falz");
+  assert.ok(texte.every((e) => x - e[1] >= 5.5 * mm) && K.MAGH_KLAMMER.quer / 2 < 3.7, "Beschriftung und Endstriche frei vom Goldrahmen"); }
+assert.deepEqual(zeichne(500, 1584).map((e) => e.slice(0, 3).map((v) => typeof v === "number" ? +(v - (e[1] === v ? 500 : 0)).toFixed(3) : v)), zeichne(900, 1584).map((e) => e.slice(0, 3).map((v) => typeof v === "number" ? +(v - (e[1] === v ? 900 : 0)).toFixed(3) : v)), "gleiche Marken, egal wo der Falz liegt");
+const boegenFn = stueck("function magHeftBoegen", "// KC-CLUB-HEFT-KLAMMERMARKEN");
+assert.ok(boegenFn.includes("if (!boegen.length) magHeftKlammerMarken(g, rand + w, H);"), "nur auf der Außenseite des ersten Bogens (Rückseite + Titel), auf dem Falz");
+assert.ok(teil.includes("genau auf die beiden Markierungen „Klammer“"), "Anleitung nennt die Markierungen");
 assert.ok(!/\|\|=/.test(teil));
 console.log("magazin-heft: ok");

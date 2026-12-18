@@ -240,7 +240,7 @@ const RG_ERSTATTUNG = [
   { v: "erstattung", sel: [rgOn("erstattungHinzu")], t: "➕ Mehrere Posten", x: "Mehrere Posten passen in einen Antrag – mit Position hinzufügen. Jeden Posten kannst du mit dem Stift ändern oder mit dem Mülleimer löschen. Und keine Eile: Dein angefangener Antrag wird von selbst gespeichert – beim nächsten Öffnen ist er wieder da." }, // 3.68.0 KC-CLUB-HILFE-3680 (3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF)
   { v: "erstattung", sel: [() => $("v-erstattung")?.querySelector(".zk")], t: "🏦 Wie ausgezahlt?", x: "Dann wählst du, wie du das Geld bekommst: per Überweisung oder bar." },
   { v: "erstattung", sel: [rgFeld("ersBemerkung")], t: "✏️ Bemerkung", x: "Eine Bemerkung ist freiwillig – zum Beispiel ein Hinweis für den Kassenwart." },
-  { v: "erstattung", sel: ["#ersSendenKnopf"], t: "📨 Antrag senden", x: "Mit Antrag senden geht alles an den Kassenwart, und du bekommst eine Bestätigung. Hier sende ich nichts." },
+  { v: "erstattung", sel: ["#ersSendenKnopf"], t: "📨 Antrag senden", x: "Mit Antrag senden geht alles an Kassenwart und Clubsprecher, und du bekommst eine Kopie per Mail. Hier sende ich nichts." },
   { v: "erstattung", t: "✅ Fertig", x: "So einfach bekommst du dein Geld zurück. Und für die Fahrten zum Stand geht es noch einfacher: Unter Meins, Fahrten und Abrechnung stellst du einmal deine Kilometer ein – nach der Veranstaltung reichst du alle Fahrten mit einem Antrag ein. Dort bestellst du auch den Parkausweis für den Weihnachtsmarkt." }, // 3.34.0 KC-CLUB-HILFE-3340
 ];
 const RG_HILFE = [
@@ -347,8 +347,8 @@ const RG_ARCHIV = [
       await L.tipp(`#arInhalt .ar-chips .chip[onclick^="AR.art=''"]`); AR.art = ""; arZeigen(); }, sel: ["#arInhalt .ar-filter"], puls: ["#arSuche", "#arInhalt .ar-filter select", '#arInhalt .ar-chips .chip[onclick^="AR.art=\'auto\'"]'], t: "🗄️ Das Archiv",
     x: "Das Archiv ist das Regal unseres Clubs. Oben suchst du nach einem Wort, wählst ein Jahr – oder tippst auf eine Art, zum Beispiel Clubleben." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: [() => rgArAbschnitt("Mein Ordner"), "#arListe .ar-pers"], puls: [rgOn("arNeuesJahr(")], mussSel: true, t: "👤 Mein Ordner",
-    x: () => (AR.daten?.ordner || []).some((o) => o.eigen) ? "Oben im Regal steht dein eigener Ordner. Den siehst nur du – auch der Admin nicht. Mit Plus weiteres Jahr legst du einen neuen Jahrgang an."
-      : "Oben im Regal ist Platz für deinen eigenen Ordner – mit Plus weiteres Jahr legst du ihn an. Den siehst nur du, auch der Admin nicht." },
+    x: () => (AR.daten?.ordner || []).some((o) => o.eigen) ? "Oben im Regal steht dein eigener Ordner. Den siehst nur du – sonst niemand. Mit Plus weiteres Jahr legst du einen neuen Jahrgang an."
+      : "Oben im Regal ist Platz für deinen eigenen Ordner – mit Plus weiteres Jahr legst du ihn an. Den siehst nur du, sonst niemand." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: [() => rgArAbschnitt("Clubchronik")], mussSel: true, t: "📖 Die Clubchronik", x: "Die Clubchronik ist ein Ordner für alle Jahre – die Geschichte unseres Clubs." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: ['#arListe button.ordner[onclick^="arOrdnerOeffnen(\'auto:"]'], mussSel: true, t: "🤖 Clubleben",
     x: "Clubleben füllt sich von selbst: Was vorbei ist – Termine, Protokolle, Abstimmungen, Aktionen und mehr – landet hier, nach Jahren geordnet." },
@@ -492,8 +492,8 @@ const RG_OBERFLAECHE = [
   // Gesprochen wird „10 von 12“ – „10/12“ läsen manche Stimmen als Datum vor.
   { v: "start", nur: () => !einfach(), vor: () => { rgKopf("ganz"); rgAnordnen(false); kaNurAus(false); rgAusDemo(true); }, sel: ["#register button.an"], puls: ["#register button.an .anz"], mussSel: true, t: "🔢 Die Zahl am Register",
     x: () => { const b = document.querySelector("#register button.an"), m = b?.querySelector(".anz")?.textContent.match(/^(\d+)\/(\d+)$/), name = REGISTER.find(([r]) => r === b?.dataset.r)?.[1] || "dem Register", weg = m ? m[2] - m[1] : 0;
-      return (m ? `Hinten an ${name} steht jetzt eine Zahl mit Schrägstrich: ${m[1]} von ${m[2]}. Das heißt: ${m[1]} Kacheln sind sichtbar, ${weg} ${weg === 1 ? "ist" : "sind"} ausgeblendet. `
-        : "Hinten an jedem Register steht eine Zahl – so viele Kacheln sind darin. ") + "Steht dort zum Beispiel 10 von 12, sind 10 Kacheln sichtbar und 2 ausgeblendet. Die ausgeblendeten kannst du jederzeit wieder einblenden – so wie eben gezeigt. Steht nur eine Zahl da, ist nichts ausgeblendet."; } },
+      return (m ? `Unter dem Symbol steht bei ${name} jetzt eine Zahl mit Schrägstrich: ${m[1]} von ${m[2]}. Das heißt: ${m[1]} Kacheln sind sichtbar, ${weg} ${weg === 1 ? "ist" : "sind"} ausgeblendet. `
+        : "Am gewählten Register steht unter dem Symbol eine Zahl – so viele Kacheln sind darin. ") + "Steht dort zum Beispiel 10 von 12, sind 10 Kacheln sichtbar und 2 ausgeblendet. Die ausgeblendeten kannst du jederzeit wieder einblenden – so wie eben gezeigt. Steht nur eine Zahl da, ist nichts ausgeblendet."; } },
   { v: "start", vor: () => { rgKopf("ganz"); rgAnordnen(false); rgAusDemo(false); if (!einfach() && REGISTER.some(([x]) => x === "verein")) rgRegister("verein"); },
     sel: [() => document.querySelector("#raster .kachel[data-id] > .zahl")?.parentElement || null, "#raster"], puls: ["#raster .kachel[data-id] > .zahl"], t: "🔴 Zahlen auf den Kacheln",
     x: () => { const n = document.querySelectorAll("#raster .kachel[data-id] > .zahl").length;
@@ -558,7 +558,12 @@ const RG_DIENST = [
   { v: "dienste", sel: ["#dpUebersicht"], puls: ["#dpUebersicht"], mussSel: true, nach: () => $("dvBlatt")?.remove(), t: "📊 Wer kann wann?", // 2.508.0
     x: "Oben rechts der Knopf mit dem Balkendiagramm: die Dienstzeiten-Übersicht. Vorne die Namen, oben die Tage, farbige Balken – wann jemand kann, lieber möchte oder gesperrt ist. Du siehst deine Zeiten und die der Mitglieder, die sie freigegeben haben. Den Knopf gibt es auch bei Mein Dienst und in den Dienstwünschen.",
     live: async (L) => { await L.tipp("#dpUebersicht"); dvStart(); await L.warte(3500); $("dvBlatt")?.remove(); } },
-  { v: "dienste", t: "✅ Fertig", x: "Das war's: Wünsche abgeben, Dienstplan ansehen – mit Stand, ganzem Zeitraum und den Plänen zum Drucken –, Zeiten vergleichen und die Übersicht. Fragen zum Dienst? Frag einfach Twinkey." },
+  // 4.66.0 KC-CLUB-HILFE-4660: Erinnerung mit Kochjacke (4.27.0/4.47.0/4.52.0) und Tauschbörse (4.49.0–4.51.0) – nur erzählt, es wird nichts angeboten oder übernommen
+  { v: "dienste", t: "🔔 Erinnerung an deinen Dienst",
+    x: "Am Abend vor deinem Dienst und am Morgen des Diensttags erinnert dich die App – mit deinen Zeiten und mit der Kochjacke: Samstag und Sonntag rot, sonst weiß. Schalte dafür die Benachrichtigungen ein." },
+  { v: "dienste", nur: () => frei("dienst_tausch"), t: "🔁 Tauschbörse",
+    x: "Kannst du einen Dienst nicht machen? Bei Mein Dienst gibt es die Tauschbörse. Dort bietest du deinen Dienst an. Wer kann, tippt auf Ich übernehme – oder übernimmt nur einen Teil der Zeit. Der Planer bestätigt den Tausch, erst dann ist der Dienst übergeben." },
+  { v: "dienste", t: "✅ Fertig", x: "Das war's: Wünsche abgeben, Dienstplan ansehen – mit Stand, ganzem Zeitraum und den Plänen zum Drucken –, Zeiten vergleichen, die Übersicht und die Erinnerung an deinen Dienst. Fragen zum Dienst? Frag einfach Twinkey." },
 ];
 const RG_STATUS = [
   { v: "start", vor: () => { rgKopf("offen"); rgStatusZu(); }, sel: ["#statusChip"], puls: ["#statusChip"], t: "🟢 Dein Status",
@@ -914,7 +919,7 @@ const RG_EFFEKTE = [
     x: "Mit dem runden Knopf oben am Kopf rollst du ihn ein – normal wie eine Jalousie. Du kannst aber auch etwas anderes wählen: einen weinroten Theatervorhang, eine silberne Servierglocke oder die Holzklappe einer Marktbude. Schau mal.",
     live: async (L) => { for (const e of ["theater", "glocke", "bude"]) { await kopfRolloFahren("ganz", e); await L.warte(500); await kopfRolloFahren("offen", e); await L.warte(700); } } },
   { v: "start", nur: () => fxAn(), vor: () => rgKopf("offen"), sel: ["#v-start .hero"], t: "🎁 Geburtstag im Kopf",
-    x: "Hat jemand aus dem Club Geburtstag, kommt ein Vogel mit einem Geschenk. Unten platzt das Paket – ein Blumenstrauß springt heraus, und bunt steht da: Happy Birthday.",
+    x: "Hast du Geburtstag, kommt ein Vogel mit einem Geschenk – am Geburtstag und ein paar Tage danach. Unten platzt das Paket – ein Blumenstrauß springt heraus, und bunt steht da: Happy Birthday.",
     live: async (L) => { gbvFlug([ICH?.vorname || "dir"]); await L.warte(9000); } },
   { v: "start", nur: rgJzAn, vor: () => { rgKopf("offen"); rgJz("herbst", "igel", (J) => J.liegt.length >= 14); JZB.igelUhr = 1.5; }, sel: ["#v-start .hero"], t: "🍂 Herbst im Kopf",
     x: "Oben im Kopf zeigt sich die Jahreszeit. Im Herbst fallen bunte Blätter und bleiben unten als Laubschicht liegen. Und ab und zu raschelt ein Igel durchs Laub. Ist genug Laub zusammen, kommt der Wind, Twinkey mit dem Besen – oder ein Mann mit Laubbläser pustet alles weg. Zwischen den Blättern liegen Eicheln und Haselnüsse: Ab und an flitzt ein Eichhörnchen herbei, stopft sich eine dicke Nuss in die Backe und saust wieder davon. Manchmal bringt es eine Nuss und legt daraus Buchstabe für Buchstabe deinen Vornamen – ist er fertig, sitzt es stolz daneben, und später holt es sich die Nüsse wieder. Unten wachsen Pilze – auch Fliegenpilze –, die der Laubbläser durch die Luft wirbelt." },
@@ -1075,7 +1080,7 @@ function simBrowser(b, z = {}) {
 // Startbildschirm mit Apps – die Kochmütze kommt dazu
 const simHome = (mit = true, art = "handy") => `${art === "pc" ? "" : simStatus()}<div class="sim-home${art === "pc" ? " pc" : ""}">${[["📞", "Telefon"], ["💬", "Nachrichten"], ["📷", "Kamera"], ["🖼️", "Galerie"], ["🗺️", "Karten"], ["⏰", "Uhr"], ["✉️", "E-Mail"]]
   .map(([i, t]) => `<div><i>${i}</i>${t}</div>`).join("")}${mit ? `<div data-s="icon" class="sim-neu"><img src="icon-192.png" alt="">Köcheclub</div>` : ""}</div>`;
-const simWhatsApp = () => `${simStatus()}<div class="sim-wa-kopf"><span>‹</span><span class="sim-wa-bild">🧑‍🍳</span><div><b>Köcheclub Admin</b><small>online</small></div></div>
+const simWhatsApp = () => `${simStatus()}<div class="sim-wa-kopf"><span>‹</span><span class="sim-wa-bild">🧑‍🍳</span><div><b>Köcheclub</b><small>online</small></div></div>
   <div class="sim-wa"><div class="sim-blase" data-s="blase">Hallo! Hier ist dein persönlicher Link zur Köcheclub-App. Bitte nicht weitergeben 🙂<br>
   <span class="sim-link" data-s="link">https://${esc(simAdr())}/?k=4f9c2e7a1b8d…</span><small>10:12</small></div></div>`;
 const simMail = () => `${simStatus()}<div class="sim-mail-kopf"><span>‹ Posteingang</span></div><div class="sim-mail"><b>Dein persönlicher Zugang zur Köcheclub-App</b>
@@ -1197,7 +1202,7 @@ const RG_INST_FIREFOX = [
 ];
 const RG_INST_START = [
   { v: "start", vor: rgSimNeu(simWhatsApp), sel: ['#rgSim [data-s="blase"]'], t: "📲 So kommst du zur App",
-    x: "Die Köcheclub-App holst du dir nicht aus dem App-Store. Du bekommst vom Admin einen persönlichen Link – per WhatsApp oder per E-Mail." },
+    x: "Die Köcheclub-App holst du dir nicht aus dem App-Store. Du bekommst vom Club einen persönlichen Link – per WhatsApp oder per E-Mail." },
   { v: "start", vor: rgSimNeu(simWhatsApp), sel: ['#rgSim [data-s="link"]'], t: "🔗 Den Link antippen",
     x: "So sieht der Link aus: eine lange Adresse mit vielen Buchstaben und Zahlen. Die tippst du einfach an.",
     live: rgSimTipp('[data-s="link"]', () => simBrowser("chrome")) },
@@ -1246,7 +1251,7 @@ const RG_INST_CODES = [
   { v: "start", vor: rgSimNeu(() => simAnmeldung("handy")), sel: ["#rgSim .sim-gesperrt"], t: "🔑 Link, Code und Co.",
     x: "Rund um die Anmeldung gibt es ein paar Begriffe: Link, Code, Link verloren. Ich erkläre dir kurz, was was ist – damit nichts schiefgeht." },
   { v: "start", vor: rgSimNeu(simWhatsApp), sel: ['#rgSim [data-s="link"]'], t: "🔗 Der persönliche Link",
-    x: "Der lange Link vom Admin ist dein dauerhafter Schlüssel zur App. Er gilt so lange, bis ein neuer Link für dich verschickt wird. Nicht weitergeben!" },
+    x: "Der lange Link vom Club ist dein dauerhafter Schlüssel zur App. Er gilt so lange, bis ein neuer Link für dich verschickt wird. Nicht weitergeben!" },
   { v: "start", vor: rgSimNeu(simCodeBlatt, "ueber"), sel: ['#rgSim [data-s="code"]'], t: "🔢 Der 6-stellige Code",
     x: "Der Code ist kurz und nur für den Moment: eine Viertelstunde lang und nur einmal. Du holst ihn dir selbst in der App – für ein weiteres Gerät oder für die App auf dem iPhone. Holst du einen neuen Code, gilt der alte nicht mehr." },
   { v: "start", vor: rgSimNeu(() => simAnmeldung("handy")), sel: ['#rgSim [data-s="code"]'], t: "✅ Mit Code anmelden",
@@ -1262,7 +1267,7 @@ const RG_INST_CODES = [
   { v: "start", vor: rgSimNeu(() => simAnmeldung("handy", true)), sel: ['#rgSim [data-s="ungueltig"]'], t: "⚠️ Dieser Link gilt nicht mehr",
     x: "Steht oben Dieser Link gilt nicht mehr, wurde inzwischen ein neuerer Link für dich verschickt. Nimm immer den neuesten – oder fordere bei Link verloren einen neuen an." },
   { v: "start", vor: rgSimWeg, t: "✅ Kurz gesagt",
-    x: "Der Link ist dauerhaft, kommt vom Admin und wird nie weitergegeben. Der Code ist kurz, gilt eine Viertelstunde und ist für ein weiteres Gerät. Und bei Link verloren kommt ein neuer Link per Mail – der alte gilt dann nicht mehr." },
+    x: "Der Link ist dauerhaft, kommt vom Club und wird nie weitergegeben. Der Code ist kurz, gilt eine Viertelstunde und ist für ein weiteres Gerät. Und bei Link verloren kommt ein neuer Link per Mail – der alte gilt dann nicht mehr." },
 ];
 // nach der Einführung bis zum Ende: Browser wählen – nur dieses Video ansehen
 function rgInstWahl() {
@@ -1336,7 +1341,7 @@ const RG_PUSH = [
   // 2. je Bereich
   { v: "einstellungen", nur: () => !einfach(), vor: () => rgPushAuf("benachrichtigung"), sel: [() => document.querySelector(rgKlappe("benachrichtigung"))?.querySelector(".wahltabelle")], mussSel: true,
     puls: [() => [...document.querySelectorAll(`${rgKlappe("benachrichtigung")} .wahltabelle th`)]], t: "📋 Für jeden Bereich",
-    x: "In der Tabelle legst du für jeden Bereich fest, ob du einen Push, eine E-Mail, beides oder nichts bekommst – zum Beispiel bei neuen Nachrichten, Sitzungen, der Erinnerung an deinen Dienst, Geburtstagen und neuen Zetteln an der Pinnwand. Ist nur Push angehakt und er kommt nicht an, schicken wir automatisch eine E-Mail." },
+    x: "In der Tabelle legst du für jeden Bereich fest, ob du einen Push, eine E-Mail, beides oder nichts bekommst – zum Beispiel bei neuen Nachrichten, Sitzungen, Geburtstagen und neuen Zetteln an der Pinnwand. Ist nur Push angehakt und er kommt nicht an, schicken wir automatisch eine E-Mail." },
   // 3. Nicht stören
   { v: "einstellungen", vor: () => rgPushAuf(einfach() ? "einfach" : "benachrichtigung"), sel: [rgFeld("ruheAn"), rgFeld("ruheAnE")], mussSel: true,
     puls: ["#ruheAn", "#ruheVon", "#ruheBis", "#ruheErw", "#ruheAnE"], t: "🌙 Nachts Ruhe",
@@ -1412,7 +1417,7 @@ const RG_PRIVAT = [
   rgPrivat({ sel: [rgFeld("setKontakt_mail")], puls: ["#setKontakt_handy", "#setKontakt_festnetz", "#setKontakt_mail", "#setKontakt_adresse", rgOn("mitgliedOeffnen(ICH.person_id)")], t: "📱 Meine Kontaktdaten",
     x: "Darunter bestimmst du, was andere Mitglieder sehen: deine Handynummer, Festnetznummer, E-Mail-Adresse und Adresse. Ob Mitglieder diese Angaben auch an Personen außerhalb des Clubs weiterleiten dürfen, entscheidest du darunter – von Haus aus ist das aus. Mit So sehen mich die anderen prüfst du das Ergebnis." }), // 2.919.0: + KC-CLUB-KONTAKT-EXTERN (2.901.0)
   rgPrivat({ sel: [rgFeld("nfName")], puls: ["#nfName", "#nfTel", "#nfBez"], t: "🆘 Mein Notfallkontakt",
-    x: "Beim Notfallkontakt trägst du eine andere Person ein, die im Notfall benachrichtigt werden soll – zum Beispiel deine Frau oder einen Nachbarn. Den sehen nur Clubsprecher, Kassenwart und Admin." }),
+    x: "Beim Notfallkontakt trägst du eine andere Person ein, die im Notfall benachrichtigt werden soll – zum Beispiel deine Frau oder einen Nachbarn. Den sieht nur die Verwaltung des Clubs." }),
   rgPrivat({ sel: [rgOn("geraetAbmelden()", ".schalter")], puls: [rgOn("geraetAbmelden()")], t: "🚪 Handy weitergeben",
     x: "Gibst du ein Handy oder Tablet weiter, tippe vorher ganz unten bei Von diesem Gerät abmelden auf Abmelden. Dann sind dein Zugang und alle Club-Daten auf diesem Gerät gelöscht – auch Notfallpass und Entwürfe. Auf deinen anderen Geräten bleibt alles; hier tippe ich natürlich nicht." }),
   { v: "einstellungen", vor: rgSimNeu(simWhatsApp), nach: rgSimWeg, sel: ['#rgSim [data-s="link"]'], mussSel: true, t: "🔗 Dein persönlicher Link",
@@ -2428,7 +2433,7 @@ const RG_RAETSEL = [
   { v: "start", vor: () => rgQzWahl(), sel: [rgOn("qzNachweise()")], mussSel: true, puls: [rgOn("qzNachweise()")], t: "📜 Bildnachweise",
     x: "Unter Bildnachweise steht, wer die Fotos gemacht hat. Es sind freie Fotos von Wikimedia Commons." },
   { v: "start", nur: () => !ICH?.admin && QZ.eigene.length > 0, vor: () => rgQzWahl(), sel: [rgOn("qzStart('club')"), "#qzWahl"], mussSel: true, puls: [rgOn("qzStart('club')")], t: "📸 Fotos aus unserem Club",
-    x: "Gibt es auch den Knopf Köcheclub, dann raten alle mit Fotos aus unserem eigenen Fotoalbum. Die stellt der Admin für das Rätsel zusammen." },
+    x: "Gibt es auch den Knopf Köcheclub, dann raten alle mit Fotos aus unserem eigenen Fotoalbum. Die stellt der Club für das Rätsel zusammen." },
   { v: "start", nur: () => !!ICH?.admin, vor: () => rgQzWahl(), sel: [rgOn("qzEigeneVerwalten()")], mussSel: true, puls: [rgOn("qzEigeneVerwalten()")], t: "📸 Eigene Club-Fotos",
     x: "Nur du als Admin siehst Eigene Bilder: Dort tippst du ein Foto aus dem Club-Album an und schreibst die Lösung dazu, auf Wunsch auch einen Satz. Dann raten alle unter Köcheclub mit. Entfernen geht mit dem Mülleimer – das Foto im Album bleibt." },
   { v: "start", vor: () => rgQzWahl(), t: "✅ Fertig",
@@ -2584,7 +2589,7 @@ const RG_BUERO = [
   { v: "buero", nur: () => !!ICH?.vorstand, vor: () => rgBueroRaum(), sel: ["#buInhalt .bu-o-korb"], mussSel: true, puls: ["#buInhalt .bu-o-korb", "#buInhalt .bu-zettel.blau"], t: "📥 Der Eingangskorb",
     x: "Auf dem Schreibtisch steht der Eingangskorb. Daneben sagt dir der blaue Zettel Eingang, wie viele Sachen auf euch warten. Ein Tipp öffnet den Eingang." },
   { v: "buero", nur: rgBueroL, tippVor: "#buInhalt .bu-o-korb", vor: () => { rgBueroEingang(); rgBueroVorab(); }, sel: ["#buInhalt .bu-ein-zeile", "#buInhalt .ek-kopf"], puls: ["#buInhalt .bu-ein-zeile"], t: "📋 Was im Eingang liegt",
-    x: "Im Eingang liegt alles, was für die Clubleitung neu hereinkommt: Erstattungen, Dienstzeiten, Vorschläge, Änderungsmeldungen, Ausleihen und mehr. Clubsprecher, Kassenwart und Admin bekommen dazu eine Meldung. Es bleibt hier, bis es erledigt ist." },
+    x: "Im Eingang liegt alles, was für die Clubleitung neu hereinkommt: Erstattungen, Dienstzeiten, Vorschläge, Änderungsmeldungen, Ausleihen und mehr. Clubsprecher und Kassenwart bekommen dazu eine Meldung. Es bleibt hier, bis es erledigt ist." },
   { v: "buero", nur: rgBueroL, vor: () => { rgBueroEingang(); rgBueroVorab(); }, sel: ["#buInhalt .ek-kopf"], mussSel: true, puls: ["#buInhalt .ek-kopf .pr-filter-knopf"], t: "🔽 Filter und Übersicht",
     x: "Oben rechts zwei Knöpfe: Das Balkendiagramm zeigt alle Dienstzeiten als Übersicht – Name, Tage, Zeitbalken und Stunden –, zum Drucken und Ablegen. Mit dem Knopf daneben filterst du den Eingang nach Jahr, Monat, Art und Name." },
   { v: "buero", nur: () => rgBueroL() && !!rgBueroDw(), tippVor: () => [...document.querySelectorAll("#buInhalt .bu-ein-zeile")].find((b) => /Dienstzeiten/.test(b.textContent)) || null,
@@ -2613,16 +2618,16 @@ const RG_BUERO = [
     x: "Soll die Mail an jemanden außerhalb des Clubs, nimmst du Anderes Mail-Programm – dann öffnet sich das Teilen-Menü deines Handys." },
   { v: "buero", nur: () => schDarf(), vor: () => { rgBueroRaum(); rgBueroSchilder(); }, sel: ["#schBlatt .sdr-anlaesse", "#schBlatt"], mussSel: true, puls: ["#schBlatt .sdr-anlaesse .knopf"], t: "🪧 Die Schilder-Druckerei",
     x: "Für Feste und Stände gibt es die Schilder-Druckerei – im Büro über den Drucker bei Schild drucken. Zuerst wählst du den Anlass: Weihnachtsmarkt, Feste und Feiern, Kochabend und Kurs, Vereinsheim oder Allgemein." },
-  { v: "buero", nur: () => schDarf(), vor: () => rgBueroSchilder(), sel: ['#schBlatt [onclick="schVorlage(\'bar\')"]', "#schBlatt .sdr-vorlagen"], mussSel: true,
-    puls: ['#schBlatt [onclick="schVorlage(\'bar\')"]', '#schBlatt [onclick="schVorlage(\'parken\')"]', '#schBlatt [onclick="schVorlage(\'durchgang\')"]'], t: "📋 Eine Vorlage wählen",
+  { v: "buero", nur: () => schDarf(), vor: () => rgBueroSchilder(), sel: ['#schBlatt [onclick="schVorlage(\'wm_bar\')"]', "#schBlatt .sdr-vorlagen"], mussSel: true,
+    puls: ['#schBlatt [onclick="schVorlage(\'wm_bar\')"]', '#schBlatt [onclick="schVorlage(\'parken\')"]', '#schBlatt [onclick="schVorlage(\'durchgang\')"]'], t: "📋 Eine Vorlage wählen",
     x: "Dann tippst du eine Vorlage an – zum Beispiel Nur Barzahlung, Bitte nicht parken oder Durchgang bitte freihalten. Je nach Anlass gibt es viele weitere." },
-  { v: "buero", nur: () => schDarf(), tippVor: '#schBlatt [onclick="schVorlage(\'bar\')"]', vor: () => rgBueroSchilder("bar"), sel: ["#schBlatt .sdr-vorschau", "#schBlatt"], mussSel: true, t: "🪧 So sieht das Schild aus",
+  { v: "buero", nur: () => schDarf(), tippVor: '#schBlatt [onclick="schVorlage(\'wm_bar\')"]', vor: () => rgBueroSchilder("wm_bar"), sel: ["#schBlatt .sdr-vorschau", "#schBlatt"], mussSel: true, t: "🪧 So sieht das Schild aus",
     x: "Oben siehst du das Schild so, wie es gedruckt wird. Jede Änderung siehst du hier sofort." },
-  { v: "buero", nur: () => schDarf(), vor: () => rgBueroSchilder("bar"), sel: [() => $("schText")?.closest(".sdr-feld"), "#schBlatt"], mussSel: true, puls: ["#schTitel", "#schText", "#schBlatt .sdr-stil"], t: "✏️ Text ändern",
+  { v: "buero", nur: () => schDarf(), vor: () => rgBueroSchilder("wm_bar"), sel: [() => $("schText")?.closest(".sdr-feld"), "#schBlatt"], mussSel: true, puls: ["#schTitel", "#schText", "#schBlatt .sdr-stil"], t: "✏️ Text ändern",
     x: "Darunter änderst du die Überschrift und den Text. F, K und U machen fett, kursiv oder unterstrichen." },
-  { v: "buero", nur: () => schDarf(), vor: () => rgBueroSchilder("bar"), sel: ["#schBlatt .sdr-aussehen", "#schBlatt"], mussSel: true, puls: ["#schBlatt .sdr-aussehen > summary", "#schBlatt .sdr-aussehen > label"], t: "🎨 Das Aussehen",
-    x: "Unter Aussehen wählst du Format, Schrift, Farbe, Rahmen und ein Symbol." },
-  { v: "buero", nur: () => schDarf(), vor: () => rgBueroSchilder("bar"), sel: ["#schBlatt .sdr-leiste", "#schBlatt"], mussSel: true, puls: ["#schBlatt .sdr-leiste .knopf"], t: "🖨️ Drucken, Speichern, Senden",
+  { v: "buero", nur: () => schDarf(), vor: () => rgBueroSchilder("wm_bar"), sel: ["#schBlatt .sdr-aussehen", "#schBlatt"], mussSel: true, puls: ["#schBlatt .sdr-aussehen > summary", "#schBlatt .sdr-aussehen > label"], t: "🎨 Das Aussehen",
+    x: "Unter Format und Symbol wählst du Hochformat oder Querformat und ein Symbol. Schrift und Farben sind im Club-Design fest." },
+  { v: "buero", nur: () => schDarf(), vor: () => rgBueroSchilder("wm_bar"), sel: ["#schBlatt .sdr-leiste", "#schBlatt"], mussSel: true, puls: ["#schBlatt .sdr-leiste .knopf"], t: "🖨️ Drucken, Speichern, Senden",
     x: "Unten: Drucken. Speichern hebt das Schild auf – nächstes Jahr öffnest du es wieder. Und Senden und Ablegen schickt es an Mitglieder, die es zuhause drucken – praktisch am Stand ohne Drucker –, per E-Mail oder in den Büro-Ordner. Hier speichere und sende ich nichts." },
   { v: "buero", vor: () => rgBueroRaum(), t: "✅ Fertig",
     x: "Das war das Büro im Alltag: Eingang ansehen, Bestätigung schicken, zur Kenntnis nehmen und in mehrere Ordner ablegen, Dokumente einlesen und per E-Mail verschicken – und Schilder drucken. Angezeigt wird immer nur, was du darfst." },
@@ -2723,7 +2728,7 @@ const RG_MITGLIEDER_ERG = [
     x: "Hat jemand Geburtstag, steht bei seinem Namen eine kleine Torte mit Kerze – so wie hier als Beispiel. Deinen eigenen Geburtstag sehen die anderen nur, wenn du es in den Einstellungen unter Privatsphäre erlaubst." },
   // NACH: "🍳 Gruppen" (direkt nach der vorigen Ergänzung)
   { v: "start", vor: () => rgMitgliederErgGeburtstag(), nach: () => rgMitgliederErgGeburtstagZu(), sel: [rgMitgliederErgGratZeile], mussSel: true, puls: [() => rgMitgliederErgGratZeile()?.querySelector("button")], t: "💬 Gratulieren mit einem Tipp",
-    x: "Auf der Startseite steht es unter Heute wichtig. Ein Tipp auf Gratulieren öffnet den Chat mit dem Geburtstagskind – der Glückwunsch Alles Gute zum Geburtstag steht schon da, du musst nur noch senden." },
+    x: "Hat heute jemand Geburtstag, steht es auf der Startseite vorn in der Laufschrift und unter Heute wichtig. Ein Tipp auf Gratulieren öffnet den Chat mit dem Geburtstagskind – der Glückwunsch Alles Gute zum Geburtstag steht schon da, du musst nur noch senden. An der Pinnwand hängt dazu schon kurz nach Mitternacht ein Geburtstags-Zettel." }, // KC-CLUB-HILFE-4820: Laufschrift (4.73.0), Zettel ab 0 Uhr (4.72.0)
 ];
 // Ergänzungen an der richtigen Stelle einsetzen (nach der Station mit diesem Titel; mehrere in der Reihenfolge der Liste)
 function rgMitErg(basis, erg, nach) { // setzt direkt in die Liste ein (die Registry bleibt unverändert)

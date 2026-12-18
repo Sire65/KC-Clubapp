@@ -1,6 +1,11 @@
 // Beispieldaten für die Anleitung – erfundene Personen, keine echten Mitgliederdaten
-const T = (tage, h = 18, m = 0) => { const d = new Date(); d.setDate(d.getDate() + tage); d.setHours(h, m, 0, 0); return d.toISOString(); };
-const vor = (min) => new Date(Date.now() - min * 60000).toISOString();
+// V11: fester Tag auch für die Beispieldaten (wie die Uhr im Browser, basis.mjs) – ANL_DATUM=echt nimmt die echte Uhr.
+// Nicht die Uhr von Node verstellen: Playwright rechnet damit die Browser-Uhr aus.
+const FEST = process.env.ANL_DATUM === 'echt' ? null : Date.parse(process.env.ANL_DATUM || '2026-11-04T10:30:00+01:00'), AB = Date.now();
+export const jetztMs = () => FEST === null ? Date.now() : FEST + (Date.now() - AB);
+export const jetzt = () => new Date(jetztMs());
+const T = (tage, h = 18, m = 0) => { const d = jetzt(); d.setDate(d.getDate() + tage); d.setHours(h, m, 0, 0); return d.toISOString(); };
+const vor = (min) => new Date(jetztMs() - min * 60000).toISOString();
 export const ICH = { person_id: "P1", name: "Max Mustermann", vorname: "Max", admin: false, vorstand: false, aemter: [], protokolle: true, kontakte: true, buero: null };
 const LEUTE = [
   ["P1", "Max Mustermann", "Max", [], "verfuegbar"], ["P2", "Erika Beispiel", "Erika", ["Clubsprecher"], "verfuegbar"], ["P3", "Paul Probe", "Paul", ["Kassenwart"], "beschaeftigt"],
@@ -20,16 +25,16 @@ export const ANTWORTEN = {
     hatMail: true, geburtstageHeute: [], geburtstagFreigabe: false, runderGeburtstagFreigabe: false, hatGeburtstag: false, kontaktFreigabe: { handy: true, festnetz: false, mail: true, adresse: false },
     terminfindungOffen: [], wartung: { an: false, hinweis: null, seit: null }, communicator: { farbe: "gruen", text: "KC Communicator: läuft" },
     notfall: { name: "Anna Mustermann", telefon: "0170 0000000", beziehung: "Ehefrau" },
-    einstellungen: { ansicht: { art: "einfach", gewaehlt: true }, begruessung: { gesehen: true }, tipps: { an: false }, unterstuetzung: "normal", design: { design: "klassik", modus: "tag" },
-      // V10: Film-Angebote beim Start schon erledigt (sonst verdeckt das Angebot die Bilder)
-      filme: Object.fromEntries(["clubsitzungablauf", "sicherheitsfilm", "ansichtfilm"].map((id) => [id, { wie: "ende", z: "2026-11-01T10:00:00Z" }])) },
+    einstellungen: { ansicht: { art: "einfach", gewaehlt: true }, begruessung: { gesehen: true }, tipps: { an: false }, unterstuetzung: "normal", design: { design: "klassik", modus: "tag" }, rundgang: { erledigt: "2026-11-01T10:00:00Z", wie: "ende" }, /* V11: Angebot „Warum diese App?“ erledigt */
+      // V10/V11: Film-Angebote beim Start schon erledigt (sonst verdeckt das Angebot die Bilder)
+      filme: Object.fromEntries(["clubsitzungablauf", "sicherheitsfilm", "ansichtfilm", "kopffilm"].map((id) => [id, { wie: "ende", z: "2026-11-01T10:00:00Z" }])) },
     kalenderAbo: null, meineAufgaben: [], protokolleUngelesen: 0, naechstesTreffen: treffen, mitgliederAnzahl: 18, vapidPublicKey: null,
     pinnwandFristen: { erinnernTage: 3, pauseTage: 7, geaendertAm: null }, anrufAntworten: { texte: ["⏳ Bin gerade beschäftigt"], geaendertAm: null } },
   online: { zeigen: true, online: [{ person_id: "P2", name: "Erika Beispiel", vorname: "Erika", klopfbar: true }, { person_id: "P5", name: "Otto Muster", vorname: "Otto", klopfbar: true }], verpasst: [], klopfen: [], antworten: [], anrufe: [] },
   mitglieder: { aemter: ["Clubsprecher", "Kassenwart"], onlineSichtbar: true, mitglieder: LEUTE.map(([id, name, vn, aemter, st], i) => ({ person_id: id, name, vorname: vn, vorstand: aemter.length > 0, aemter, admin: false,
-    status: st ? { status: st, hinweis: st === "urlaub" ? "bis Sonntag" : null, bis: null } : null, online: id === "P2" || id === "P5", zuletztDa: id === "P2" || id === "P5" ? { online: true } : { online: false, tag: new Date().toISOString().slice(0, 10), zeit: "09:1" + i }, verborgen: false, heute: true,
+    status: st ? { status: st, hinweis: st === "urlaub" ? "bis Sonntag" : null, bis: null } : null, online: id === "P2" || id === "P5", zuletztDa: id === "P2" || id === "P5" ? { online: true } : { online: false, tag: jetzt().toISOString().slice(0, 10), zeit: "09:1" + i }, verborgen: false, heute: true,
     wege: { push: true, mail: true, whatsapp: i % 2 === 0 }, aktiv: true })) },
-  treffen_liste: { treffen: [treffen, treffen2], geburtstage: [{ person_id: "P4", name: "Klara Koch", vorname: "Klara", md: (() => { const d = new Date(); d.setDate(d.getDate() + 9); return String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })() }] },
+  treffen_liste: { treffen: [treffen, treffen2], geburtstage: [{ person_id: "P4", name: "Klara Koch", vorname: "Klara", md: (() => { const d = jetzt(); d.setDate(d.getDate() + 9); return String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })() }] },
   terminumfragen_liste: { umfragen: [] }, terminanfragen_liste: { anfragen: [] }, privattermine_liste: { privat: [] },
   unterhaltungen: { unterhaltungen: [
     { id: "C1", betreff: "", teilnehmer: ["Erika Beispiel"], anzahl: 2, gruppe: null, letzte: { von: "Erika", text: "Denkst du an die Schürzen?", zeit: vor(12) }, ungelesen: 1, wichtigNeu: 1, aktualisiert: vor(12) },
@@ -57,5 +62,5 @@ export const ANTWORTEN = {
     { id: "P5", name: "Otto Muster", selbst: false, aemter: [], leitung: false, kontakt: { handy: "0170 0000005" }, notfall: null } ] },
   kalender: { treffen: [treffen, treffen2], dienste: [], fristen: [], geburtstage: [], aktionen: [], anfragen: [], privat: [] },
   lebenszeichen: { ok: true, grund: null }, standort_liste: { standorte: [] }, wetter: { daten: null, fehler: "Testmodus" },
-  ping: { ok: true, server: "1.59.0", zeit: new Date().toISOString(), dbMs: 5, wartung: { an: false } },
+  ping: { ok: true, server: "1.59.0", zeit: jetzt().toISOString(), dbMs: 5, wartung: { an: false } },
 };

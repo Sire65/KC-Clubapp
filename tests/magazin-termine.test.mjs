@@ -8,8 +8,10 @@ const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8")
 const teil = lies("teile/magazin.js");
 const daten = new Function("esc", teil.slice(teil.indexOf("const MAG_START"), teil.indexOf("// Bausteine für die Heftseiten")) + "; return { MAG_AUSGABEN };")((t) => String(t));
 const fest = daten.MAG_AUSGABEN[1].termine_fest;
-assert.deepEqual(fest.map((x) => x.text), ["Clubessen", "Nachbesprechung Weihnachtsmarkt", "Nächste Clubsitzung"]);
-assert.ok(/voraussichtlich/.test(fest[0].wann) && /Termin und Ort werden noch abgestimmt/.test(fest[0].info), "Clubessen: Termin und Ort offen");
+assert.deepEqual(fest.map((x) => x.text), ["Nachbesprechung Weihnachtsmarkt", "Nächstes Clubtreffen"], "Weihnachtsessen kommt aus dem Kalender, nicht doppelt");
+assert.ok(fest[1].wann === "Fr., 26. Februar 2027, 18 Uhr" && fest[1].info === "In der Hütte bei Anne.", "Clubtreffen 26.02.2027 in Heft 1");
+assert.ok(!daten.MAG_AUSGABEN[2].termine_fest.some((x) => x.text === "Clubtreffen"), "Clubtreffen in Heft 2 kommt aus dem Kalender, nicht doppelt");
+assert.ok(fest[0].wann === "entfällt" && /findet nicht mehr statt/.test(fest[0].info), "Nachbesprechung entfällt");
 // magTermine
 const quelle = teil.slice(teil.indexOf("function magTermine"), teil.indexOf("async function magDaten"));
 const berlinIso = (iso) => iso.slice(0, 10), fZeit = { format: (d) => d.toISOString().slice(11, 16) };

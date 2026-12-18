@@ -43,9 +43,11 @@ const MAG_AUSGABEN = {
     // Nachbesprechung Weihnachtsmarkt, nächste Clubsitzung, Geburtstage Mitglieder im Januar“). Feste Einträge stehen vor den Kalenderterminen;
     // die Geburtstage kommen automatisch aus dem Kalender (nur wer seinen Geburtstag in der App freigegeben hat).
     termine_fest: [
-      { sym: "🍽️", text: "Clubessen", wann: "voraussichtlich im Januar", info: "Termin und Ort werden noch abgestimmt." },
-      { sym: "🎄", text: "Nachbesprechung Weihnachtsmarkt", wann: "Termin folgt", info: "Rückblick, Zahlen und was wir beim nächsten Markt anders machen." },
-      { sym: "📋", text: "Nächste Clubsitzung", wann: "Termin folgt", info: "Die Einladung kommt wie immer über die Club-App." },
+      // Hansi 17.12.2026: Nachbesprechung „findet nicht mehr statt“. Das Weihnachtsessen (16.01.2027, Panhoffs Tenne) steht im Kalender und kommt von dort
+      // unter „Im Kalender“ – nicht doppelt von Hand (KC-CLUB-MAGAZIN-TERMINE-EINFACH)
+      { sym: "🎄", text: "Nachbesprechung Weihnachtsmarkt", wann: "entfällt", info: "Die Nachbesprechung findet nicht mehr statt." },
+      // Hansi 17.12.2026: „Der nächste Clubtreffen ist am 26.02.26, 18.00 Uhr in der Hütte bei Anne“ (26.02.2026 liegt zurück → Fr., 26.02.2027)
+      { sym: "📋", text: "Nächstes Clubtreffen", wann: "Fr., 26. Februar 2027, 18 Uhr", info: "In der Hütte bei Anne." },
     ],
     erscheint: "2027-01-01", // KC-CLUB-MAGAZIN-ARCHIV: ab diesem Tag für Mitglieder (sobald „magazin“ für alle freigegeben ist); vorher Entwurf, nur Admin
     // KC-CLUB-MAGAZIN-VORWORT (Wunsch Hansi 07.11.2026 „ein Vorwort wie Chefredakteure in jeder Ausgabe“, fester Platz nach dem Titelblatt). **fett** erlaubt.
@@ -61,6 +63,20 @@ const MAG_AUSGABEN = {
       ] },
     // KC-CLUB-MAGAZIN-AUFBAU (14.12.2026): das Rezept des Monats gehört auf den Titel – statt des Witzes (der steht jetzt „zum Schluss“)
     schlagzeilen: [["📸", "Nachlese: unser Weihnachtsmarkt 2026"], ["🍲", "Rezept des Monats: Hähnchen mit Spitzkohl in Schmandsoße"], ["💡", "Aus der Trickkiste: Jus und Beurre blanc"], ["📖", "Neu: „Hinter dem Pass“ – Fortsetzungsroman, Folge 1"]],
+    // KC-CLUB-MAGAZIN-CLUB (Hansi 17.12.2026: „kurzer Bericht, dass Klaus am 17.12.26 Geburtstag hatte und sich die seltene Blume Schoko-Kosmee ausgesucht hat.
+    // Dann ein kurzer Artikel über die seltene Blume und der Hinweis, dass die Blume im Clubgarten wächst in der App“). **fett** erlaubt.
+    club: { beitraege: [
+      { marke: "Herzlichen Glückwunsch", titel: "Klaus hat Geburtstag gefeiert",
+        abschnitte: [["", "Am **17. Dezember 2026** hatte **Klaus** Geburtstag. Die ganze Redaktion und alle Clubmitglieder gratulieren nachträglich ganz herzlich – alles Gute, Gesundheit und weiterhin viel Freude am Kochen!"],
+          ["", "Zum Geburtstag durfte sich Klaus in der Club-App eine seltene Blume für seinen Garten aussuchen. Seine Wahl fiel auf eine echte Rarität: die **Schoko-Kosmee**."]] },
+      { marke: "Die seltene Blume", titel: "Schoko-Kosmee: die Blume, die nach Schokolade duftet", vorspann: "Eine Blume für Feinschmecker: Ihre Blüten riechen nach Schokolade – und in der freien Natur gibt es sie nicht mehr.",
+        fakten: [["Botanisch", "Cosmos atrosanguineus"], ["Heimat", "Mexiko"], ["Blüte", "Juli bis Oktober"], ["Höhe", "ca. 40–60 cm"]],
+        abschnitte: [["Samt und Schokolade", "Die Schoko-Kosmee gehört zu den Korbblütlern und ist eine Verwandte des Schmuckkörbchens aus dem Bauerngarten. Ihre kleinen Blüten sind samtig dunkel – fast schwarz-rotbraun. An warmen Sommertagen verströmen sie einen Duft, der an Schokolade und Vanille erinnert."],
+          ["Gerettet von Gärtnern", "In ihrer Heimat Mexiko gilt die Schoko-Kosmee in freier Natur als ausgestorben. Dass es sie noch gibt, verdanken wir Gärtnern: Die Pflanzen in unseren Gärten stammen fast alle von einer einzigen Pflanze ab, die um 1900 nach Europa kam. Weil sie kaum keimfähige Samen bildet, wird sie bis heute über Knollen und Stecklinge vermehrt."],
+          ["So gedeiht sie", "Sie mag es sonnig, warm und mit durchlässigem Boden – im Beet ebenso wie im Kübel auf Balkon und Terrasse. Winterhart ist sie nicht: Die Knollen werden im Herbst wie bei Dahlien ausgegraben und frostfrei überwintert."]],
+        kasten: { marke: "Nur zum Schnuppern", text: "Trotz des Duftes ist die Schoko-Kosmee eine Zierpflanze. Zum Naschen bleiben wir lieber bei echter Schokolade – zum Beispiel in den Feenküssen aus der Backstube." } },
+      { marke: "In der Club-App", titel: "Klaus’ Schoko-Kosmee wächst im Club-Garten", abschnitte: [["", "Wer sich die Rarität ansehen möchte: Klaus’ Schoko-Kosmee wächst im **Club-Garten** der Club-App. So geht’s: **🌱 Mein Garten** öffnen und dort **🏡 Club-Garten ansehen** antippen."]] },
+    ] },
     // KC-CLUB-MAGAZIN-PORTRAET (Hansi 10.12.2026: „Bau ein mein Portrait. Wie ich zum Kochen kam … Die soll in die Clubausgabe 1 Magazin. Ein Foto folgt noch“)
     portraet: {
       marke: "Mitglied im Porträt", titel: "Frikadellen, Rahmwirsing und ein Anruf von Fred", name: "Hansi",
@@ -208,7 +224,7 @@ const MAG_AUSGABEN = {
     erscheint: "2027-02-01", // KC-CLUB-MAGAZIN-ARCHIV: bis dahin Entwurf, nur Admin
     schlagzeilen: [["📖","Hinter dem Pass, Folge 2: Die verschwundenen Trüffel"],["💡","Aus der Trickkiste: Die Berliner saugen sich mit Fett voll"],["🌿","Kraut des Monats: Schnittlauch"],["🥐","Backstube: Mohn-Aprikosen-Herzen zum Valentinstag"]],
     // KC-CLUB-MAGAZIN-VORBAU (Wunsch Hansi 11.11.2026 „Profitipps … schon in die nächsten Ausgaben einbauen, damit die Hefte schon fast fertig gebaut sind, auch Saison, Kräuter, Termine“)
-    termine_fest: [{"sym":"🎭","text":"Weiberfastnacht","wann":"Do., 4. Februar","info":"Startschuss für die Karnevalstage – Hochsaison für Berliner, Krapfen und Mutzen."},{"sym":"🎉","text":"Rosenmontag","wann":"Mo., 8. Februar"},{"sym":"🐟","text":"Aschermittwoch","wann":"Mi., 10. Februar","info":"Die Fastenzeit beginnt – traditionell kommt Fisch auf den Tisch."},{"sym":"❤️","text":"Valentinstag","wann":"So., 14. Februar","info":"Einer der vollsten Abende des Jahres in der Gastronomie."}],
+    termine_fest: [{"sym":"🎭","text":"Weiberfastnacht","wann":"Do., 4. Februar","info":"Startschuss für die Karnevalstage – Hochsaison für Berliner, Krapfen und Mutzen."},{"sym":"🎉","text":"Rosenmontag","wann":"Mo., 8. Februar"},{"sym":"🐟","text":"Aschermittwoch","wann":"Mi., 10. Februar","info":"Die Fastenzeit beginnt – traditionell kommt Fisch auf den Tisch."},{"sym":"❤️","text":"Valentinstag","wann":"So., 14. Februar","info":"Einer der vollsten Abende des Jahres in der Gastronomie."}], // Clubtreffen 26.02.2027 kommt aus dem Kalender (KC-CLUB-MAGAZIN-TERMINE-EINFACH)
     tipp: [{"titel":"Die Berliner saugen sich mit Fett voll","kniff":"Fett auf 170–175 °C bringen und halten – lieber weniger Stücke auf einmal einlegen, damit die Temperatur nicht einbricht. Den Teig nur knapp gehen lassen und die erste Seite mit Deckel backen, die zweite offen. So bekommt der Berliner seinen hellen Kragen.","warum":"Ist das Fett zu kühl, braucht der Teig länger, bis sich eine Kruste bildet – solange zieht er Fett. Übergangener Teig ist grobporig und wirkt wie ein Schwamm. Der Deckel hält Dampf und Hitze von oben, der Teig hebt sich schneller und taucht weniger tief ein.","merke":"Nicht das Fett macht den Berliner fettig, sondern die falsche Temperatur."},{"titel":"Das Frittierfett ist nach drei Tagen schon dunkel und schaumig","kasten":true,"schritte":["Nach dem Service Fett abkühlen lassen und durch ein feines Sieb oder Filterpapier abgießen – Krümel und Panierreste raus.","Gerät reinigen, Fett abgedeckt, kühl und dunkel lagern; Frischfett nur in kleinen Mengen nachfüllen, nicht dauerhaft „strecken“.","Ungesalzen frittieren, nicht über dem Fett würzen – Salz und Wasser beschleunigen den Verderb.","Fettqualität regelmäßig mit Teststreifen oder Messgerät prüfen und bei Grenzwert komplett wechseln."],"warum":"Hitze, Wasser, Salz und Lebensmittelreste zersetzen das Fett: Es bilden sich polare Stoffe, die schäumen, dunkel färben, kratzig schmecken und den Rauchpunkt senken. Wer filtert und die Temperatur nicht überzieht, verlängert die Standzeit deutlich.","werte":[["170–175 °C","Berliner, Krapfen, Pommes"],["max. 175 °C","Obergrenze – darüber mehr Acrylamid und schnellerer Fettverderb"],["24 % polare Anteile","Richtwert der DGF – spätestens jetzt Fett wechseln"]]}],
     rezept: {"titel":"Überbackener Chicorée mit Schinken","kategorie":"Hauptgericht","portionen":4,"dauer":40,"zutaten":[{"m":4,"e":"","n":"Chicorée (je ca. 150 g)"},{"m":4,"e":"Scheiben","n":"gekochter Schinken"},{"m":30,"e":"g","n":"Butter"},{"m":30,"e":"g","n":"Mehl"},{"m":400,"e":"ml","n":"Milch"},{"m":100,"e":"g","n":"Bergkäse, gerieben"},{"m":1,"e":"Prise","n":"Muskat"},{"e":"","n":"Salz und Pfeffer"},{"m":1,"e":"TL","n":"Zucker"},{"m":800,"e":"g","n":"Kartoffeln für Salzkartoffeln"}],"zubereitung":"1. Ofen auf 200 °C Ober- und Unterhitze vorheizen. Kartoffeln schälen und in Salzwasser garen.\n2. Vom Chicorée die äußeren Blätter entfernen und den bitteren Strunk keilförmig herausschneiden. Die Kolben in Salzwasser mit dem Zucker 5 Minuten garen, gut abtropfen lassen.\n3. Für die Soße Butter schmelzen, Mehl darin anschwitzen, nach und nach die Milch einrühren und 5 Minuten köcheln. Mit Salz, Pfeffer und Muskat abschmecken, die Hälfte des Käses unterrühren.\n4. Jeden Chicorée in eine Scheibe Schinken wickeln, nebeneinander in eine gefettete Auflaufform legen, mit der Soße übergießen und mit dem restlichen Käse bestreuen.\n5. 20 Minuten goldbraun überbacken. Dazu die Salzkartoffeln.","vonName":"Redaktion"}, // KC-CLUB-MAGAZIN-REZEPT-MONAT (Wunsch Hansi 15.11.2026 „Rezept des Monats, nicht zu kompliziert, passend zur Jahreszeit“) – Platzhalter der Redaktion, tauschbar gegen Vorschläge der Kollegen
     hobby: {"marke":"Bastelecke","titel":"Herzen falten: Tischkarten und Girlande zum Valentinstag","vorspann":"Valentinstag ist am Sonntag, 14. Februar 2027. Aus einem Stück Papier wird ohne Schere und Kleber ein Herz – als Tischkarte fürs Menü zu zweit oder aufgereiht als Girlande über dem Tisch.","material":["quadratisches Papier, ca. 15 × 15 cm (Origami- oder Notizzettelpapier, rot, rosa oder gemustert)","ein Lineal oder Falzbein zum Glattstreichen","ein schwarzer oder goldener Stift","Küchengarn oder dünnes Geschenkband","Wäscheklammern oder Büroklammern","nach Wunsch: etwas Bastelkleber"],"schritte":["Das Papier mit der Farbseite nach unten hinlegen und einmal diagonal in beide Richtungen falten, wieder öffnen. So entsteht ein Kreuz als Hilfslinie.","Die obere Spitze bis zur Mitte falten, dann die untere Spitze bis zur oberen Kante hochklappen.","Die rechte und linke untere Kante entlang der senkrechten Mittellinie nach oben falten – jetzt sieht man schon die Spitze des Herzens.","Das Ganze wenden. Die beiden oberen Ecken und die äußeren Seitenecken jeweils ein kleines Stück nach hinten knicken, bis die Rundungen des Herzens entstehen.","Wieder umdrehen und mit dem Falzbein alle Kanten fest nachziehen. Für die Tischkarte den Namen des Gastes daraufschreiben und das Herz leicht schräg an ein Glas lehnen.","Für die Girlande zehn bis zwölf Herzen falten und mit kleinen Klammern an ein gespanntes Stück Küchengarn hängen – oder mit einem Tupfen Kleber aufs Garn setzen."],"schnell":{"titel":"Kleine Liebesgrüße in fünf Minuten","ideen":[["Herz aus Butter","Kalte Butter etwa einen Zentimeter dick schneiden, mit einem kleinen Herzausstecher ausstechen und mit Meersalzflocken bestreut aufs Brotbrett legen."],["Teebeutel mit Botschaft","Am Etikett eines Teebeutels ein kleines Papierherz mit einem netten Satz festkleben und den Beutel an die Tasse hängen."],["Serviette mit Herz","Eine Stoffserviette zum Rechteck falten, ein Papierherz darauflegen und mit einem roten Faden zusammenbinden."]]},"zeigtHer":"Zeigt her eure Herzen! Fotos und eigene Bastelideen gern über „Beitrag einsenden“."}, // KC-CLUB-MAGAZIN-BASTELECKE (Wunsch Hansi 15.11.2026 „Ja Bastelecke zum Monat passendes“)
@@ -636,6 +652,13 @@ function magHeftHtml(id, x) {
       <img src="${esc(l.qr)}" alt="QR-Code: ${esc(l.titel)}" width="92" height="92" style="flex:none;width:92px;height:92px;background:#fff;border-radius:4px"></section>`).join("")}
     <p><small>Alle Links wurden vor Erscheinen geprüft. Für die Inhalte der verlinkten Seiten sind deren Betreiber verantwortlich.</small></p>
     ${magPlatz("Kennt Ihr eine gute Seite oder ein Video? Euren Linktipp gern über „Beitrag einsenden“.", "links")}`;
+  // KC-CLUB-MAGAZIN-CLUB: Berichte für die optionalen Rubriken – je Beitrag Marke, Titel, Vorspann, Fakten, Abschnitte (**fett**/*kursiv*), Kasten
+  if (["club", "spenden", "archiv", "nachgekocht"].includes(id)) return !Array.isArray(x?.beitraege) || !x.beitraege.length ? "" : x.beitraege.map((b, i) => `<section class="mag-artikel mag-bericht"${i ? ' style="border-top:1px solid #e6dacb;padding-top:14px;margin-top:18px"' : ""}>
+    ${b.marke ? `<small class="mag-marke-klein">${esc(b.marke)}</small>` : ""}<h3 class="mag-schlag">${esc(b.titel)}</h3>${b.vorspann ? `<p class="mag-lead">${esc(b.vorspann)}</p>` : ""}
+    ${b.fakten ? `<div class="mag-fakten">${b.fakten.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
+    ${(b.abschnitte || []).map(([h, t]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${magInline(t)}</p>`).join("")}
+    ${b.kasten ? `<section class="mag-kasten"><small class="mag-marke-klein">${esc(b.kasten.marke)}</small><p>${esc(b.kasten.text)}</p></section>` : ""}</section>`).join("")
+    + magPlatz(MAG_RUBRIKEN.find((r) => r.id === id)?.platz || "", id);
   if (id === "rueckblick") return `<h3 class="mag-schlag">${esc(x.titel)}</h3><p class="mag-lead">${esc(x.vorspann)}</p>
     <div class="mag-fakten">${x.fakten.map(([k, v]) => `<div${v == null ? ' class="mag-leer"' : ""}><small>${esc(k)}</small><b>${v == null ? "✍️ __" : esc(v)}</b></div>`).join("")}</div>
     <div class="mag-spalten">${x.abschnitte.map(([h, t, offen]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${t ? magInline(t) + " " : ""}${offen ? magOffen(offen) : ""}</p>`).join("")}</div>
@@ -1250,7 +1273,7 @@ function magHeft(nr) {
     <div class="knoepfe" id="magHeftKnoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" style="min-height:52px" onclick="magHeftBauen(${nr})">📖 Heft erstellen</button></div>
     <details style="margin-top:10px"><summary><b>So wird es ein Heft</b></summary><ul style="margin:6px 0 0;padding-left:1.2em;line-height:1.5">
       <li><b>Copyshop:</b> „Heft A5“ mitnehmen und „A5-Broschüre mit Rückendrahtheftung“ sagen.</li>
-      <li><b>Selbst drucken:</b> „Druckbögen A4 quer“ <b>beidseitig</b> drucken, Wenden <b>an der kurzen Kante</b>. Blätter in der Reihenfolge lassen, alle zusammen in der Mitte falten, zwei Klammern in den Falz (Heftgerät mit langem Arm oder Klammern von außen durchstecken und innen umbiegen).</li>
+      <li><b>Selbst drucken:</b> „Druckbögen A4 quer“ <b>beidseitig</b> drucken, Wenden <b>an der kurzen Kante</b>. Blätter in der Reihenfolge lassen, alle zusammen in der Mitte falten, zwei Klammern in den Falz – genau auf die beiden Markierungen „Klammer“ außen auf dem Umschlag (Heftgerät mit langem Arm oder Klammern von außen durchstecken und innen umbiegen).</li>
       <li><b>Am PC:</b> nach dem Erstellen „🖨️ PDF anzeigen und drucken“ (dort oben rechts das Drucker-Symbol) – oder die PDF im neuen Tab öffnen bzw. speichern und von dort drucken. <b>Am Handy:</b> im Teilen-Menü „Drucken“ wählen oder die Datei an den PC schicken.</li>
       <li>Seitenzahl ist immer durch 4 teilbar – freie Seiten werden „Notizen & eigene Rezepte“.</li></ul></details>
     <div class="knoepfe"><button class="knopf" onclick="fensterZu($('magHeftBlatt'))">Schließen</button></div>`);
@@ -1361,9 +1384,27 @@ function magHeftBoegen(seiten) { // A5-Seiten → A4-quer-Bögen in Heftreihenfo
   const n = seiten.length, W = 2 * MAGH.W, H = Math.round(W * 595.28 / 841.89), f = H / MAGH.H, w = MAGH.W * f, rand = (W - 2 * w) / 2, boegen = [];
   for (const [l, r] of magHeftReihenfolge(n)) {
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
-    g.drawImage(seiten[l - 1], rand, 0, w, H); g.drawImage(seiten[r - 1], rand + w, 0, w, H); boegen.push(c);
+    g.drawImage(seiten[l - 1], rand, 0, w, H); g.drawImage(seiten[r - 1], rand + w, 0, w, H);
+    if (!boegen.length) magHeftKlammerMarken(g, rand + w, H); // Außenseite des äußersten Bogens = Rückseite + Titel
+    boegen.push(c);
   }
   return boegen;
+}
+// KC-CLUB-HEFT-KLAMMERMARKEN (Wunsch Hansi 17.12.2026: „auf den Umschlag von hinten jeweils oben und unten genau in der Mitte die Position, wo die Heftklammern
+// eingedrückt werden müssen, damit alle an der gleichen Position sind“): nur auf den Druckbögen A4 quer (selbst drucken), nicht im A5-Heft für den Copyshop.
+// Auf dem Falz: kurze Falzmarken an Ober- und Unterkante, dazu zwei Klammermarken (12 mm lang wie eine Büroklammer 24/6, mit Endstrichen) bei ¼ und ¾ der Höhe
+// = 52,5 mm von oben bzw. unten – symmetrisch, so sitzen die Klammern in jedem Heft an derselben Stelle. Beschriftung klein auf der Rückseite (links vom Falz).
+const MAGH_KLAMMER = { lang: 12, quer: 4, falz: 6, schrift: 2.6, text: 6.5 }; // mm – Endstriche ±2 mm und Text ab 6,5 mm bleiben frei vom Goldrahmen (3,7–5 mm vom Falz)
+function magHeftKlammerMarken(g, x, H) {
+  const mm = H / 210, k = MAGH_KLAMMER; g.save(); g.lineCap = "round";
+  g.strokeStyle = "#9a8a7f"; g.lineWidth = 0.25 * mm; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, k.falz * mm); g.moveTo(x, H - k.falz * mm); g.lineTo(x, H); g.stroke();
+  g.strokeStyle = "#741521"; g.fillStyle = "#741521"; g.lineWidth = 0.35 * mm; g.font = `${k.schrift * mm}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`; g.textAlign = "right"; g.textBaseline = "middle";
+  for (const y of [H / 4, H * 3 / 4]) {
+    const a = y - k.lang / 2 * mm, b = y + k.lang / 2 * mm;
+    g.beginPath(); g.moveTo(x, a); g.lineTo(x, b); g.moveTo(x - k.quer / 2 * mm, a); g.lineTo(x + k.quer / 2 * mm, a); g.moveTo(x - k.quer / 2 * mm, b); g.lineTo(x + k.quer / 2 * mm, b); g.stroke();
+    g.fillText("Klammer", x - k.text * mm, y);
+  }
+  g.restore();
 }
 async function magHeftBauen(nr) {
   const kn = $("magHeftKnoepfe"); if (kn) kn.innerHTML = '<button class="knopf" disabled>⏳ Heft wird gesetzt …</button>';
