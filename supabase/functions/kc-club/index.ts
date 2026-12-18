@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.77.0";
+const SERVER_VERSION = "4.82.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -602,8 +602,13 @@ async function adventUebergeben(jahr: number): Promise<Record<string, string>> {
   const { data } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "advent_uebergeben").maybeSingle();
   const w: any = data?.wert; return w && typeof w === "object" && w[jahr] && typeof w[jahr] === "object" ? w[jahr] : {};
 }
-const berlinTag = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-const berlinStunde = (d: Date) => Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", hour: "2-digit" }).format(d));
+// 4.82.0 KC-CLUB-SPUR-RECHENZEIT (Fund Hansi 17.12.2026 „Fehler 546“ bei 📊 Was nutzt jeder? (30 Tage)): bisher baute JEDER Aufruf ein neues
+// Intl.DateTimeFormat – „spur_uebersicht“ ruft berlinTag je Schritt auf (16.929 Schritte in 30 Tagen ≈ 1,2 s Rechenzeit), der Server brach mit
+// „CPU Time exceeded“ ab (Grenze 2 s je Instanz). Jetzt EIN Umrechner je Server-Instanz – gleiche Ergebnisse, ≈ 50-mal weniger Rechenzeit.
+const BERLIN_TAG_FMT = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+const BERLIN_STUNDE_FMT = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", hour: "2-digit" });
+const berlinTag = (d: Date) => BERLIN_TAG_FMT.format(d);
+const berlinStunde = (d: Date) => Number(BERLIN_STUNDE_FMT.format(d));
 // KC-CLUB-ADVENT-GADGETS (Wunsch Hansi 22.11.2026): 4 Einzelstücke, verlost unter allen, die das Türchen AM TAG öffnen und bis 22 Uhr (Server-Uhr, deutsche Zeit)
 // „🎲 Ich mache mit“ tippen. Muss zu AK_GADGETS in der App passen (Test advent-gadgets). Neues Gadget = Eintrag hier + in der App.
 const ADVENT_GADGETS: Record<number, string> = { 3: "ausziehbares USB-Ladekabel", 10: "Flaschenöffner", 13: "Plüsch-Biene", 17: "Selfie-Ringlicht fürs Handy" };

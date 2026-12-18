@@ -313,6 +313,7 @@ jobs:
       - run: node tests/sitzung-aufgaben.test.mjs
       - run: node tests/nachrichten-reihe.test.mjs
       - run: node tests/spur-voll.test.mjs
+      - run: node tests/spur-rechenzeit.test.mjs  # 4.82.0 KC-CLUB-SPUR-RECHENZEIT
       - run: node tests/pinnwand-neu-puls.test.mjs
       - run: node tests/buero-ansicht.test.mjs
       - run: node tests/aktenschrank.test.mjs

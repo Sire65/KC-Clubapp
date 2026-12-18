@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.82.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.83.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -10311,11 +10311,11 @@ const DOKUMENTE = [
   // Anzeige, Drucken, Teilen und ‹ Zurück wie bei allen Dokumenten. PDF exakt A4 für den Duplexdruck (Kasse, Karteikarten 4.4).
   { id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "Version 4.8 · 85 Karten · beidseitig drucken", datei: "dokumente/Bilderrechner-Training_Karteikarten_V4.8.pdf", ort: "technik" }, /* 4.71.0: V4.8 (Stand Kasse 16.12.2026; V4.6 bleibt als Datei) */ // 2.705.0: V4.6 – Name Bilderrechner-Training (Wunsch Hansi „nicht Kasse“), Fußzeile auf Seite 1; V4.5/V4.4 bleiben als Datei · // 2.703.0: V4.5 – Seite 1 (Anleitung) passt wieder auf eine Seite; V4.4 bleibt als Datei
   // 2.756.0 KC-CLUB-SICHERHEITSKONZEPT: ort "sicherheit" = nicht in „Meine Dokumente“, sondern über Technik → 🔐 Sicherheit & Datenschutz (‹ Zurück → Startseite)
-  { id: "sicherheitskonzept", sym: "🔐", t: "Sicherheit & Datenschutz", u: "So sicher sind deine Daten · 10 Seiten", datei: "dokumente/Sicherheit_und_Datenschutz_V3.pdf", ort: "sicherheit" }, // V3 (17.12.2026, 4.82.0): KI-Prüfung neutral formuliert – V2 (30.10.2026): „Die KI liest keine Chats“ (KC-CHATS-PRIVAT) – V1/V2 bleiben als Datei
+  { id: "sicherheitskonzept", sym: "🔐", t: "Sicherheit & Datenschutz", u: "So sicher sind deine Daten · 10 Seiten", datei: "dokumente/Sicherheit_und_Datenschutz_V3.pdf", ort: "sicherheit" }, // V3 (18.12.2026, 4.83.0): KI-Prüfung neutral formuliert – V2 (30.10.2026): „Die KI liest keine Chats“ (KC-CHATS-PRIVAT) – V1/V2 bleiben als Datei
   // 3.19.0 KC-CLUB-PREISLISTEN-WM2026 (Wunsch Hansi 24.11.2026 „baue sie in die Club-App ein“ – Vorstellung in der Sitzung):
   // 30 Entwürfe der Preisliste Weihnachtsmarkt 2026 mit Allergen-Aushang und Stimmzettel (Club-App-Fassung, 6,2 MB) – liegt auf GitHub Pages, kein Supabase-Datenverkehr
   { id: "preislisten-wm2026", sym: "🏷️", t: "Preislisten Weihnachtsmarkt 2026", u: "30 Entwürfe · Allergen-Aushang · Stimmzettel · 34 Seiten", datei: "dokumente/Preislisten_Weihnachtsmarkt_2026_Entwuerfe.pdf", neuBis: "2026-12-13" },
-  { id: "bilderrechner", sym: "🧮", t: "Schnellanleitung Bilderrechner", u: "Kurzanleitung V5 · 26 Seiten", datei: "dokumente/Kurzanleitung_Bilderrechner_V5.pdf" }, // 4.82.0: V5 neu geschrieben (Stand Kasse r116, Quelle Kasse werkzeuge/kurzanleitung-bilderrechner) – V4.3 bleibt als Datei. Davor: 2.233.1: ersetzt V4.2 (Kombi-Bilder halb Getränk/halb Essen, jede Kombi nur einmal, Sammelbestellung neu fotografiert) – V4.2 bleibt als Datei · 2.154.1: ersetzt V4.1 (Reklamation mit Bildern, Parken verbinden, halbe Portion, Gutschein-Teilzahlung)
+  { id: "bilderrechner", sym: "🧮", t: "Schnellanleitung Bilderrechner", u: "Kurzanleitung V5 · 26 Seiten", datei: "dokumente/Kurzanleitung_Bilderrechner_V5.pdf" }, // 4.83.0: V5 neu geschrieben (Stand Kasse r116, Quelle Kasse werkzeuge/kurzanleitung-bilderrechner) – V4.3 bleibt als Datei. Davor: 2.233.1: ersetzt V4.2 (Kombi-Bilder halb Getränk/halb Essen, jede Kombi nur einmal, Sammelbestellung neu fotografiert) – V4.2 bleibt als Datei · 2.154.1: ersetzt V4.1 (Reklamation mit Bildern, Parken verbinden, halbe Portion, Gutschein-Teilzahlung)
 ];
 // Gesamtprüfung 3 (2.23.84): lange zusammengesetzte Wörter auf schmalen Kacheln an der richtigen Stelle trennen (weiches Trennzeichen)
 const kachelTrennen = (t) => String(t).replace(/(\p{L}{4,})(anleitung|rechner|schulung|übersicht|programme|einstellungen|verwaltung)/giu, "$1\u00AD$2");
