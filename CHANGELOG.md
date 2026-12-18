@@ -1,3 +1,11 @@
+## 4.85.0 – 2026-12-18 – 🧮 Kurzanleitung Bilderrechner V5.1 – die ausführlichere Fassung (KC-CLUB-KURZANLEITUNG-V51) · nur App · keine DB-Migration
+
+Hansi 18.12.2026 nach Vergleich zweier parallel gebauter Fassungen: die ausführlichere Kurzanleitung (45 Seiten, Aufbau wie V4.3 mit Teil 9 „Neu in Version 5“,
+zeigt auch die Rückfragen) ersetzt die 26-seitige V5 aus 4.83.0 in „Dokumente“. Neue Datei `dokumente/Kurzanleitung_Bilderrechner_V5.1.pdf`; V5 bleibt als Datei
+(veröffentlichte Dateien werden nicht überschrieben). Quelle: Kasse `werkzeuge/kurzanleitung/`.
+
+**Tests:** `tests/app-vertrag.test.mjs` (Bilderrechner V5.1). Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.84.0.
+
 ## 4.84.0 – 2026-12-18 – 📚 Hilfe, Twinkey und Lupe für 4.74.0–4.82.0 nachgezogen (KC-CLUB-HILFE-4820) · nur App · keine DB-Migration
 
 Ergänzt 4.83.0 (KC-CLUB-HILFE-NACHZUG, dort 4.71–4.73) um die Versionen danach – Wunsch Hansi 18.12.2026.

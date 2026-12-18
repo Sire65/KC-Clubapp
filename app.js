@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.84.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.85.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -10315,7 +10315,7 @@ const DOKUMENTE = [
   // 3.19.0 KC-CLUB-PREISLISTEN-WM2026 (Wunsch Hansi 24.11.2026 „baue sie in die Club-App ein“ – Vorstellung in der Sitzung):
   // 30 Entwürfe der Preisliste Weihnachtsmarkt 2026 mit Allergen-Aushang und Stimmzettel (Club-App-Fassung, 6,2 MB) – liegt auf GitHub Pages, kein Supabase-Datenverkehr
   { id: "preislisten-wm2026", sym: "🏷️", t: "Preislisten Weihnachtsmarkt 2026", u: "30 Entwürfe · Allergen-Aushang · Stimmzettel · 34 Seiten", datei: "dokumente/Preislisten_Weihnachtsmarkt_2026_Entwuerfe.pdf", neuBis: "2026-12-13" },
-  { id: "bilderrechner", sym: "🧮", t: "Schnellanleitung Bilderrechner", u: "Kurzanleitung V5 · 26 Seiten", datei: "dokumente/Kurzanleitung_Bilderrechner_V5.pdf" }, // 4.83.0: V5 neu geschrieben (Stand Kasse r117, Quelle Kasse werkzeuge/kurzanleitung-bilderrechner) – V4.3 bleibt als Datei. Davor: 2.233.1: ersetzt V4.2 (Kombi-Bilder halb Getränk/halb Essen, jede Kombi nur einmal, Sammelbestellung neu fotografiert) – V4.2 bleibt als Datei · 2.154.1: ersetzt V4.1 (Reklamation mit Bildern, Parken verbinden, halbe Portion, Gutschein-Teilzahlung)
+  { id: "bilderrechner", sym: "🧮", t: "Schnellanleitung Bilderrechner", u: "Kurzanleitung V5.1 · 45 Seiten", datei: "dokumente/Kurzanleitung_Bilderrechner_V5.1.pdf" }, // 4.85.0: V5.1 = ausführlichere Fassung (Aufbau wie V4.3, Quelle Kasse werkzeuge/kurzanleitung), V5 bleibt als Datei. Davor: 4.83.0: V5 neu geschrieben (Stand Kasse r117, Quelle Kasse werkzeuge/kurzanleitung-bilderrechner) – V4.3 bleibt als Datei. Davor: 2.233.1: ersetzt V4.2 (Kombi-Bilder halb Getränk/halb Essen, jede Kombi nur einmal, Sammelbestellung neu fotografiert) – V4.2 bleibt als Datei · 2.154.1: ersetzt V4.1 (Reklamation mit Bildern, Parken verbinden, halbe Portion, Gutschein-Teilzahlung)
 ];
 // Gesamtprüfung 3 (2.23.84): lange zusammengesetzte Wörter auf schmalen Kacheln an der richtigen Stelle trennen (weiches Trennzeichen)
 const kachelTrennen = (t) => String(t).replace(/(\p{L}{4,})(anleitung|rechner|schulung|übersicht|programme|einstellungen|verwaltung)/giu, "$1\u00AD$2");
