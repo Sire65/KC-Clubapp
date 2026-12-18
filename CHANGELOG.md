@@ -1,17 +1,19 @@
-## 4.83.0 – 2026-12-18 – 📚 Hilfen, Filme und Sicherheits-Info auf dem neuesten Stand (KC-CLUB-HILFE-4820) · nur App · keine DB-Migration
+## 4.83.0 – 2026-12-18 – 📖 Nachzug Hilfe ohne „Admin“: Film „Deine App“ neu, Sicherheitsfilm und -PDF neu, Hilfe zu 4.71–4.73 (KC-CLUB-HILFE-NACHZUG) · nur App · keine DB-Migration
 
-Wunsch Hansi 18.12.2026 („Bau die 7 Restpunkte auch noch“): Die Beschreibungen ziehen mit den Versionen 4.71.0–4.82.0 gleich.
-- **Hilfe, Twinkey, Lupe:** `gratulieren`, `stundenkonto`, `geburtstag_laufband`, `gebblume_laufband`, `gebblume_ableger` und `club_kueche` nachgezogen
-  (Kontoauszug einfach/erweitert, Geburtstags-Zettel ab 0 Uhr, Geburtstage in der Laufschrift, Geburtstagsblume, Ableger verschenken, Klammermarken und
-  Termine im Heft). Twinkey: zwei Antworten korrigiert, sechs neue; Lupe: sechs neue Zeilen; Erklär-Rundgang „Mitglieder“ Fassung 4.
-  Neuer Test `tests/hilfe-4820.test.mjs`.
-- **Film „Deine App – so, wie du sie willst“** neu aufgenommen (Reiter mit Symbolen, 3:38 Min.) – `?v=7`.
-- **Film „Wie sicher sind deine Daten?“** und **Sicherheit & Datenschutz (PDF, jetzt V3)**: Texte umformuliert (Club, Clubleitung, Technik des Clubs),
-  beides neu erzeugt (Quellen: KC-Infrastructure-Control-Center). V2 bleibt als Datei liegen.
-- **Schnellanleitung Bilderrechner Version 5** (45 Seiten, neu geschrieben mit Bildern der heutigen Kasse; Bausatz: Kasse `werkzeuge/kurzanleitung/`)
-  ersetzt V4.3 in „Meine Dokumente“ – V4.3 bleibt als Datei liegen.
-- Keine Funktion geändert.
+Offene Punkte aus KC-CLUB-HILFE-4660 / KC-CLUB-ANLEITUNG-V11 (Wunsch Hansi 16.12.2026, „nirgends Admin erwähnen“):
+- **Film „Deine App – so, wie du sie willst“** mit der heutigen App neu aufgenommen (3:38 Min., `?v=7`); Sprechertext und Drehbuch unverändert.
+- **Sicherheitsfilm und Sicherheits-PDF ohne „Unser Admin“:** der Satz zur KI-Prüfung heißt jetzt „Die gesamte App wird regelmäßig mit künstlicher Intelligenz
+  überprüft – mit Claude Code und ChatGPT.“ Film neu erzeugt (`film/sicherheit-datenschutz.mp4?v=3`), PDF als `dokumente/Sicherheit_und_Datenschutz_V3.pdf`
+  (ersetzt V2 in „Sicherheit & Datenschutz“; V1 und V2 bleiben als Datei). Quellen: KC-Infrastructure-Control-Center `sicherheitsfilm/`, `docs/club-app-sicherheit/`.
+- **Hilfe gegengeprüft für 4.71.0–4.73.0:** Twinkey „Wie bekomme ich einen Kontoauszug meiner Stunden?“ nannte noch den einen Knopf „🧾 Kontoauszug“ mit Spaltenwahl →
+  jetzt **🧾 Kontoauszug einfach** und **🔍 Kontoauszug erweitert** (4.71.0). Twinkey „Wie gratuliere ich zum Geburtstag?“ verwies auf das Info-Feld → jetzt Laufschrift
+  mit **💬 Gratulieren** (4.73.0) und Geburtstags-Zettel ab Mitternacht (4.72.0). Lupe: neuer Treffer „Geburtstage in der Laufschrift“, Kontoauszug mit „einfach/erweitert“.
+  Die große Hilfe („Mein Stundenkonto“, „Geburtstage in der Laufschrift“) stimmte schon.
+- **Kurzanleitung Bilderrechner V5** (`dokumente/Kurzanleitung_Bilderrechner_V5.pdf`, 26 Seiten, Stand Kasse r117) neu geschrieben – ohne „Admin“, mit SONDER,
+  Mengenfenster, grünem Haken und MEHR-Einstellungen; ersetzt V4.3 in „Dokumente“ (V4.3 bleibt als Datei). Quelle: Kasse `werkzeuge/kurzanleitung-bilderrechner/`.
+- Quelltext der Bedienungsanleitung (`tools/anleitung/inhalt.mjs`, Teil 23 Kontoauszug) berichtigt – wirkt erst in der nächsten PDF-Fassung (V11 bleibt unverändert).
 
+**Tests:** `tests/app-vertrag.test.mjs` (Bilderrechner V5), alle Tests grün. Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.82.0.
 ## 4.82.0 – 2026-12-17 – 📊 „Was nutzt jeder? (30 Tage)“ bricht nicht mehr mit „Fehler 546“ ab (KC-CLUB-SPUR-RECHENZEIT) · nur Server · keine DB-Migration
 
 Fund Hansi 17.12.2026, 19:32 Uhr: Admin → 👥 Nutzung → „📊 Was nutzt jeder? (30 Tage)“ zeigte „Fehler 546“.
