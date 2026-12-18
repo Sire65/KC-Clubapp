@@ -1,3 +1,15 @@
+## 4.83.0 – 2026-12-18 – 📚 Hilfen, Filme und Sicherheits-Info auf dem neuesten Stand (KC-CLUB-HILFE-4820) · nur App · keine DB-Migration
+
+Wunsch Hansi 18.12.2026 („Bau die 7 Restpunkte auch noch“): Die Beschreibungen ziehen mit den Versionen 4.71.0–4.82.0 gleich.
+- **Hilfe, Twinkey, Lupe:** `gratulieren`, `stundenkonto`, `geburtstag_laufband`, `gebblume_laufband`, `gebblume_ableger` und `club_kueche` nachgezogen
+  (Kontoauszug einfach/erweitert, Geburtstags-Zettel ab 0 Uhr, Geburtstage in der Laufschrift, Geburtstagsblume, Ableger verschenken, Klammermarken und
+  Termine im Heft). Twinkey: zwei Antworten korrigiert, sechs neue; Lupe: sechs neue Zeilen; Erklär-Rundgang „Mitglieder“ Fassung 4.
+  Neuer Test `tests/hilfe-4820.test.mjs`.
+- **Film „Deine App – so, wie du sie willst“** neu aufgenommen (Reiter mit Symbolen, 3:38 Min.) – `?v=7`.
+- **Film „Wie sicher sind deine Daten?“** und **Sicherheit & Datenschutz (PDF, jetzt V3)**: Texte umformuliert (Club, Clubleitung, Technik des Clubs),
+  beides neu erzeugt (Quellen: KC-Infrastructure-Control-Center). V2 bleibt als Datei liegen.
+- Keine Funktion geändert.
+
 ## 4.82.0 – 2026-12-17 – 📊 „Was nutzt jeder? (30 Tage)“ bricht nicht mehr mit „Fehler 546“ ab (KC-CLUB-SPUR-RECHENZEIT) · nur Server · keine DB-Migration
 
 Fund Hansi 17.12.2026, 19:32 Uhr: Admin → 👥 Nutzung → „📊 Was nutzt jeder? (30 Tage)“ zeigte „Fehler 546“.

@@ -2728,7 +2728,7 @@ const RG_MITGLIEDER_ERG = [
     x: "Hat jemand Geburtstag, steht bei seinem Namen eine kleine Torte mit Kerze – so wie hier als Beispiel. Deinen eigenen Geburtstag sehen die anderen nur, wenn du es in den Einstellungen unter Privatsphäre erlaubst." },
   // NACH: "🍳 Gruppen" (direkt nach der vorigen Ergänzung)
   { v: "start", vor: () => rgMitgliederErgGeburtstag(), nach: () => rgMitgliederErgGeburtstagZu(), sel: [rgMitgliederErgGratZeile], mussSel: true, puls: [() => rgMitgliederErgGratZeile()?.querySelector("button")], t: "💬 Gratulieren mit einem Tipp",
-    x: "Auf der Startseite steht es unter Heute wichtig. Ein Tipp auf Gratulieren öffnet den Chat mit dem Geburtstagskind – der Glückwunsch Alles Gute zum Geburtstag steht schon da, du musst nur noch senden." },
+    x: "Hat heute jemand Geburtstag, steht es auf der Startseite vorn in der Laufschrift und unter Heute wichtig. Ein Tipp auf Gratulieren öffnet den Chat mit dem Geburtstagskind – der Glückwunsch Alles Gute zum Geburtstag steht schon da, du musst nur noch senden. An der Pinnwand hängt dazu schon kurz nach Mitternacht ein Geburtstags-Zettel." }, // KC-CLUB-HILFE-4820: Laufschrift (4.73.0), Zettel ab 0 Uhr (4.72.0)
 ];
 // Ergänzungen an der richtigen Stelle einsetzen (nach der Station mit diesem Titel; mehrere in der Reihenfolge der Liste)
 function rgMitErg(basis, erg, nach) { // setzt direkt in die Liste ein (die Registry bleibt unverändert)

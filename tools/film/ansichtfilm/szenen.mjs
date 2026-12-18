@@ -41,7 +41,7 @@ export default {
     return [a, b, c]; },
   nachher: async (h) => { await h.js(() => kaBearbeiten(false)); await aus(h, []); await h.js(() => { KA.reihe = null; }); await zuReitern(h);
     const a = await h.foto({}); await aus(h, await ausAlle(h)); await zuReitern(h); return [a, await h.foto({ ringe: ["#raster"], bei: 0.35 })]; },
-  zahl: async (h) => { await zuReitern(h); return [await h.foto({ zoom: { x: 0, y: 0, f: 1.8 }, ringe: ["#register button[data-r='verein'] .anz"] }), await h.foto({ zoom: { x: 0, y: 0, f: 1.8 }, ringe: ["#register button[data-r='mein'] .anz"], bei: 0.75 })]; },
+  zahl: async (h) => { await zuReitern(h); return [await h.foto({ zoom: { x: 0, y: 0, f: 1.8 }, ringe: ["#register button[data-r='verein'] .anz"] }), await h.foto({ zoom: { x: 0, y: 0, f: 1.8 }, ringe: ["#register button[data-r='verein'] .anz"], bei: 0.75 })]; },
   auge: async (h) => { await h.js(() => window.scrollTo(0, 0)); await zuReitern(h, "center"); const a = await h.foto({ ringe: ["#kaKopfKnoepfe button"] });
     const b = await h.foto({ zoom: { um: "#kaKopfKnoepfe button", f: 2 }, ringe: ["#kaKopfKnoepfe button"] }); const b2 = await h.foto({ zoom: { um: "#kaKopfKnoepfe button", f: 2 }, finger: "#kaKopfKnoepfe button", tipp: true });
     await h.js(() => kaNurAus(true)); await h.warte(700); await h.js(() => window.scrollTo(0, 0)); await zuReitern(h, "start"); return [a, b, b2, await h.foto({ ringe: ["#raster"], bei: 0.75 })]; },
