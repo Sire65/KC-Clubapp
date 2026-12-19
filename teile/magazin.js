@@ -67,7 +67,7 @@ const MAG_AUSGABEN = {
     // Dann ein kurzer Artikel über die seltene Blume und der Hinweis, dass die Blume im Clubgarten wächst in der App“). **fett** erlaubt.
     club: { beitraege: [
       { marke: "Herzlichen Glückwunsch", titel: "Klaus hat Geburtstag gefeiert",
-        abschnitte: [["", "Am **17. Dezember 2026** hatte **Klaus** Geburtstag. Die ganze Redaktion und alle Clubmitglieder gratulieren nachträglich ganz herzlich – alles Gute, Gesundheit und weiterhin viel Freude am Kochen!"],
+        abschnitte: [["", "Am **17. Dezember 2026** hatte **Klaus** Geburtstag. Und alle Clubmitglieder gratulieren nochmals nachträglich ganz herzlich – alles Gute, Gesundheit und weiterhin viel Freude am Kochen!"],
           ["", "Zum Geburtstag durfte sich Klaus in der Club-App eine seltene Blume für seinen Garten aussuchen. Seine Wahl fiel auf eine echte Rarität: die **Schoko-Kosmee**."]] },
       { marke: "Die seltene Blume", titel: "Schoko-Kosmee: die Blume, die nach Schokolade duftet", vorspann: "Eine Blume für Feinschmecker: Ihre Blüten riechen nach Schokolade – und in der freien Natur gibt es sie nicht mehr.",
         fakten: [["Botanisch", "Cosmos atrosanguineus"], ["Heimat", "Mexiko"], ["Blüte", "Juli bis Oktober"], ["Höhe", "ca. 40–60 cm"]],
