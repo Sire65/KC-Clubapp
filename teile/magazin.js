@@ -75,7 +75,7 @@ const MAG_AUSGABEN = {
           ["Gerettet von Gärtnern", "In ihrer Heimat Mexiko gilt die Schoko-Kosmee in freier Natur als ausgestorben. Dass es sie noch gibt, verdanken wir Gärtnern: Die Pflanzen in unseren Gärten stammen fast alle von einer einzigen Pflanze ab, die um 1900 nach Europa kam. Weil sie kaum keimfähige Samen bildet, wird sie bis heute über Knollen und Stecklinge vermehrt."],
           ["So gedeiht sie", "Sie mag es sonnig, warm und mit durchlässigem Boden – im Beet ebenso wie im Kübel auf Balkon und Terrasse. Winterhart ist sie nicht: Die Knollen werden im Herbst wie bei Dahlien ausgegraben und frostfrei überwintert."]],
         kasten: { marke: "Nur zum Schnuppern", text: "Trotz des Duftes ist die Schoko-Kosmee eine Zierpflanze. Zum Naschen bleiben wir lieber bei echter Schokolade – zum Beispiel in den Feenküssen aus der Backstube." } },
-      { marke: "In der Club-App", titel: "Klaus’ Schoko-Kosmee wächst im Club-Garten", abschnitte: [["", "Wer sich die Rarität ansehen möchte: Klaus’ Schoko-Kosmee wächst im virtuellen **Club-Garten** der Club-App. So geht’s: **🌱 Mein Garten** öffnen und dort **🏡 Club-Garten ansehen** antippen."]] },
+      { marke: "In der Club-App", titel: "Klaus’ Schoko-Kosmee wächst im virtuellen Club-Garten", abschnitte: [["", "Wer sich die Rarität ansehen möchte: Klaus’ Schoko-Kosmee wächst im virtuellen **Club-Garten** der Club-App. So geht’s: **🌱 Mein Garten** öffnen und dort **🏡 Club-Garten ansehen** antippen."]] },
     ] },
     // KC-CLUB-MAGAZIN-PORTRAET (Hansi 10.12.2026: „Bau ein mein Portrait. Wie ich zum Kochen kam … Die soll in die Clubausgabe 1 Magazin. Ein Foto folgt noch“)
     portraet: {
