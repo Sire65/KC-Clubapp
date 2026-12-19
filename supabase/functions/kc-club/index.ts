@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.90.0";
+const SERVER_VERSION = "4.91.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -5261,6 +5261,9 @@ const nurBueroLesen = (ich: Ich) => { if (!ich.buero) throw new Fehler("Das Bür
 const nurBueroSchreiben = (ich: Ich) => { nurBueroLesen(ich); if (ich.buero !== "schreiben") throw new Fehler("Im Büro hast du nur Leserechte – Ändern und Versenden schaltet der Admin frei.", 403); };
 // Termine anlegen/ändern/absagen: Clubleitung wie bisher – oder Büro mit Schreibrecht (endgültig löschen bleibt Clubleitung)
 const nurTermineSchreiben = (ich: Ich) => { if (!ich.vorstand && ich.buero !== "schreiben") nurVorstand(ich); };
+// 4.91.0 KC-CLUB-AUFRAEUM-KACHEL: nur Kennungen aus dem Register (klein, Bindestrich) oder Sicherungskopien „s:<schema>.<tabelle>_sicherung_<datum>…“
+const AUFR_KENNUNG = /^(?:[a-z0-9][a-z0-9-]{1,60}|s:(?:public|kc_internal)\.[a-z0-9_]{1,60})$/;
+const AUFR_SICHERUNG = /^[a-z0-9_]{1,45}_sicherung_[0-9]{8}(?:_[0-9_]+)?$/;
 const nurAdmin = (ich: Ich) => { if (!ich.admin) throw new Fehler("Das darf nur der Admin.", 403); };
 
 // ---------- KC-CLUB-SCHACH-UHR (2.23.38): Zeitüberschreitung ----------
@@ -24552,6 +24555,37 @@ Köcheclub-App`,
         const bereiche = [...b.entries()].map(([bereich, x]) => ({ bereich, stunden: Math.round(x.min / 6) / 10, prozent: Math.round(x.pct * 10) / 10, proStunde: x.min >= 30 ? Math.round(x.pct / (x.min / 60) * 10) / 10 : null, geraete: x.geraete.size }))
           .sort((x, y) => (y.proStunde ?? -1) - (x.proStunde ?? -1));
         return json({ ab, bereiche, geraete: new Set((data ?? []).map((z: any) => z.person_id)).size });
+      }
+      // 4.91.0 KC-CLUB-AUFRAEUM-KACHEL (KICC-F-118, Wunsch Hansi 19.12.2026): Admin-Kachel „🧹 Aufräumen“. Der Kern liegt in der Datenbank
+      // (public.kc_aufraeumen: Register, Ampel, Sicherung für Gelb, Auswertung) – derselbe für KICC und Club App. Der Server prüft „nur Admin“,
+      // reicht nur geprüfte Kennungen durch und schreibt den Nachweis ins Protokoll (nur Zahlen). Inhalte liest er nie.
+      case "aufraeumen_lage": {
+        nurAdmin(ich);
+        const { data, error } = await db.rpc("kc_aufraeumen", { p_aktion: "lage", p_daten: {} });
+        if (error || !data) throw new Fehler("Aufräum-Lage gerade nicht lesbar.", 500);
+        return json(data);
+      }
+      case "aufraeumen_ausfuehren": {
+        nurAdmin(ich);
+        const ids = (Array.isArray(p.ids) ? p.ids : []).map((x: unknown) => String(x)).filter((x: string) => AUFR_KENNUNG.test(x)).slice(0, 200);
+        if (!ids.length) throw new Fehler("Nichts angehakt – es wurde nichts gelöscht.", 400);
+        const { data, error } = await db.rpc("kc_aufraeumen", { p_aktion: "ausfuehren", p_daten: { ids, gelb_ok: p.gelb_ok === true, wer: ich.person_id } });
+        if (error || !data) throw new Fehler("Aufräumen hat nicht geklappt – es wurde nichts verändert.", 500);
+        // Die Gesamtgröße stimmt erst nach dem Ende des Laufs – eigener Aufruf; klappt er nicht, bleibt sie in der Auswertung „noch nicht gemessen“.
+        const { data: ende } = await db.rpc("kc_aufraeumen", { p_aktion: "abschluss", p_daten: { lauf: (data as any).lauf } });
+        const bericht: any = ende ?? data;
+        await protokoll(ich.person_id, "admin_aufgeraeumt", { lauf: bericht.lauf, geloescht: bericht.geloescht, frei_bytes: bericht.frei_bytes, db_vorher: bericht.db_vorher, db_nachher: bericht.db_nachher ?? null,
+          posten: (bericht.posten ?? []).map((x: any) => ({ id: x.id, status: x.status, geloescht: x.geloescht ?? 0 })) });
+        return json(bericht);
+      }
+      case "aufraeumen_zurueckholen": {
+        nurAdmin(ich);
+        const tabelle = String(p.tabelle ?? "");
+        if (!AUFR_SICHERUNG.test(tabelle)) throw new Fehler("Das ist keine Sicherung vom Aufräumen.", 400);
+        const { data, error } = await db.rpc("kc_aufraeumen", { p_aktion: "zurueckholen", p_daten: { tabelle, wer: ich.person_id } });
+        if (error || !data) throw new Fehler("Zurückholen hat nicht geklappt – es wurde nichts verändert.", 500);
+        await protokoll(ich.person_id, "admin_aufraeumen_zurueckgeholt", { tabelle, eintraege: (data as any).eintraege });
+        return json(data);
       }
       case "waechter_lage": { // 2.726.0 KC-CLUB-WAECHTER: alle Wächter auf einen Blick (nur Admin, nur beim Öffnen der Kachel)
         nurAdmin(ich);
