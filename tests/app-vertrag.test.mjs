@@ -14175,4 +14175,13 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
   assert.ok(/\.wb \{ position: fixed; inset: 0;/.test(ix) && !/\.wb-schnee, \.wb-funken \{ display: none; \}/.test(ix) && /\.wb-funken i \{ animation-name: wb-glimm; \} \.wb-schnee i \{ animation-duration: 18s !important; \}/.test(ix), "bildschirmfüllend, Effekte auch bei weniger Bewegung (sanfter)");
   assert.ok(/const lichter = Array\.from\(\{ length: 34 \}/.test(programm) && /\$\{lichter\}\$\{funken\}/.test(programm) && /\.wb-funken b \{[^}]*animation: wb-glimm/.test(ix), "glimmende Lichter auf dem Baum");
   assert.ok(/knopf\.classList\.add\("wb-bereit"\)/.test(programm) && /\.wb-weiter\.wb-bereit \{[^}]*animation: wb-puls/.test(ix), "Weiter pulsiert, sobald es geht");
+  { // 4.96.0 „Leise rieselt der Schnee“ als Spieluhr – gemeinsamer Melodie-Spieler (kein Parallel-Kern), gemeinfrei, keine Datei
+    assert.ok(/function melodieSpielen\(liste, \{ laut = 0\.22, schlag = 0\.42, klang = "dreieck", begleitung = null \} = \{\}\)/.test(programm) && /function hbSpielen\(laut = 0\.22, schlag = 0\.42\) \{[^\n]*\n  return !!melodieSpielen\(HB_MELODIE, \{ laut, schlag \}\);/.test(programm), "Ständchen nutzt den gemeinsamen Spieler");
+    const lied = eval(programm.slice(programm.indexOf("const WB_LIED = ") + 16, programm.indexOf(";\nconst WB_BASS")));
+    const bass = eval(programm.slice(programm.indexOf("const WB_BASS = ") + 16, programm.indexOf(";", programm.indexOf("const WB_BASS = "))));
+    assert.equal(lied.reduce((s, [, d]) => s + d, 0), 48, "16 Takte zu je 3 Schlägen"); assert.equal(bass.length, 16);
+    assert.ok(/melodieSpielen\(WB_LIED, \{ laut: [0-9.]+, schlag: 0\.6, klang: "spieluhr", begleitung: WB_BASS \}\)/.test(programm) && /if \(einst\("ton", true\)\) \{ musikAn\(\);/.test(programm) && /audio\.state !== "running"/.test(programm), "spielt beim Baum, Ton-Einstellung und Handy-Sperre beachtet");
+    assert.ok(/\.wb-schnee \{ position: absolute; inset: 0; z-index: 1; pointer-events: none; \}/.test(ix), "Schnee fällt vor dem Baumbild");
+    assert.ok(/musikKnopf\.className = "wb-musik"/.test(programm) && /\.wb-musik \{/.test(ix) && !/\.mp3|\.ogg|\.wav/.test(programm.slice(programm.indexOf("const WB_LIED"), programm.indexOf("function wbTag()"))), "Musik-Knopf, keine Tondatei");
+  }
 }

@@ -1,3 +1,14 @@
+## 4.96.0 – 2026-12-19 – 🎵 „Leise rieselt der Schnee“ als Spieluhr beim Weihnachtsbaum (KC-CLUB-WEIHNACHTSBAUM, KC-CLUB-MELODIE) · nur App
+
+Hansi 19.12.2026: „Baue noch eine freie Version von ‚Leise rieselt der Schnee‘ ein beim Tannenbaum.“
+- **Melodie gemeinfrei** (Text Eduard Ebel 1839–1905, Melodie volkstümlich; Noten nach Wikibooks „Liederbuch/Leise rieselt der Schnee“), von der App selbst als
+  **Spieluhr** erzeugt – keine Datei, kein Dienst, keine Kosten. Dazu leise Grundtöne je Takt. Ca. 29 s; spielt weiter, wenn die Karte kommt.
+- **Gemeinsamer Melodie-Spieler** `melodieSpielen()` – das Geburtstags-Ständchen nutzt ihn jetzt auch (Klang und Tempo unverändert), kein zweiter Kern.
+- **Ton-Regeln:** ⚙️ Ton aus → keine Musik von selbst; lässt das Handy ohne Antippen keinen Ton zu → goldener Knopf **„🔊 Musik“** oben links zum Antippen.
+  Läuft die Musik, schaltet **„🔇 Musik aus“** sie weich ab.
+- **Schnee vor dem Baumbild** (Hansi: „Der Schnee kommt nur oben im blauen Himmel und unten wieder“): Schneeschicht liegt jetzt über dem Bild; 56 statt 36 Flocken, etwas größer, leicht leuchtend.
+- Tests: `tests/app-vertrag.test.mjs` (16 Takte zu je 3 Schlägen, Ständchen über den gemeinsamen Spieler, keine Tondatei).
+
 ## 4.95.0 – 2026-12-19 – 🎄 Weihnachtsbaum mit Lichtern, Funkeln und Schnee auch im Sparmodus · „Weiter“ ab 8 s pulsierend · neue Weihnachtstexte (KC-CLUB-WEIHNACHTSBAUM) · nur App
 
 Hansi 19.12.2026: „Baum kommt, aber kein Schnee, keine Lichter, kein Funkeln. Weiter auf 8 Sekunden und den Knopf dann pulsieren lassen.“ – „Die Sprüche sollen sich nicht

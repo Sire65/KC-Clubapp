@@ -3863,7 +3863,8 @@
   .wb-funken i::before, .wb-funken i::after { content: ""; position: absolute; left: 6px; top: -6px; width: 2px; height: 26px; background: linear-gradient(transparent, #fff, transparent); }
   .wb-funken i::after { transform: rotate(90deg); }
   @keyframes wb-funke { 0%, 100% { opacity: 0; transform: scale(.2); } 50% { opacity: 1; transform: scale(1); } }
-  .wb-schnee i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .8; animation: wb-fall linear infinite; }
+  .wb-schnee { position: absolute; inset: 0; z-index: 1; pointer-events: none; } /* Hansi 19.12.: Schnee auch vor dem Baumbild, nicht nur oben und unten */
+  .wb-schnee i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .9; box-shadow: 0 0 4px 1px rgba(255, 255, 255, .7); animation: wb-fall linear infinite; }
   @keyframes wb-fall { to { transform: translate(20px, 105vh); } }
   .wb-text { margin-top: 10px; text-align: center; font-family: Georgia, "Times New Roman", serif; color: #f6ead6; }
   .wb-text b { display: block; font-size: clamp(28px, 8vw, 42px); color: #ffe6a8; text-shadow: 0 0 18px rgba(255, 214, 110, .7), 0 2px 6px #000; }
@@ -3880,6 +3881,8 @@
   /* Hansi 19.12.: Effekte auch bei „weniger Bewegung“ – nur sanfter: Funkeln blinkt ohne Größenwechsel, Schnee fällt langsamer, Knopf leuchtet ohne Wachsen */
   @media (prefers-reduced-motion: reduce) { .wb-rahmen, .wb { animation: none; } .wb-funken i { animation-name: wb-glimm; } .wb-schnee i { animation-duration: 18s !important; }
     .wb-weiter.wb-bereit { animation-name: wb-puls-ruhig; } }
+  .wb-musik { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 14px; z-index: 2; color: #f6ead6; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .35); border-radius: 22px; padding: 10px 16px; font: inherit; font-size: 15px; min-height: 44px; }
+  .wb-musik.wb-musik-an { color: #3a2400; font-weight: 700; background: linear-gradient(180deg, #ffe6a8, #d9a93a); border-color: #fff3c4; }
   @keyframes wb-puls-ruhig { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 110, .8); } 50% { box-shadow: 0 0 0 10px rgba(255, 214, 110, 0); } }
   /* KC-CLUB-RESTAURANT-ESSEN (16.12.2026): „Deine Speisekarte für heute Abend“ – Logo des Restaurants, darunter die eigene Wahl wie auf einer Speisekarte
      (Gang klein, Gericht groß, Beschreibung darunter). Farben der Karte: Grün #4d6548 / Braun #8a5a36 auf hellem Papier – auch im dunklen Thema hell. */
@@ -7684,7 +7687,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.95.0" data-v="4.95.0"></script>
+<script src="app.js?v=4.96.0" data-v="4.96.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

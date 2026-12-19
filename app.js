@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.95.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.96.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -1726,18 +1726,30 @@ const pwWillkText = (z) => (z?.willkommen?.art === "geburtstag" ? "🎂 Ich möc
 // Ton aus (Einstellung) oder Handy blockiert den Ton → die Karte kommt trotzdem, das Ständchen dann per Antippen.
 const HB_MELODIE = [[392, .75], [392, .25], [440, 1], [392, 1], [523.25, 1], [493.88, 2], [392, .75], [392, .25], [440, 1], [392, 1], [587.33, 1], [523.25, 2],
   [392, .75], [392, .25], [783.99, 1], [659.25, 1], [523.25, 1], [493.88, 1], [440, 2], [698.46, .75], [698.46, .25], [659.25, 1], [523.25, 1], [587.33, 1], [523.25, 3]];
-function hbSpielen(laut = 0.22, schlag = 0.42) { // 2.553.0: Lautstärke/Tempo wählbar (Geburtstags-Vogel: leiser, gemütlicher)
+// KC-CLUB-MELODIE (4.96.0): gemeinsamer Melodie-Spieler für das Ständchen und den Weihnachtsbaum – Töne selbst erzeugt, keine Datei, kein Dienst.
+// Liste [[Frequenz | 0 = Pause, Schläge], …]; „spieluhr“ klingt wie eine Spieluhr (kurz angeschlagen, nachklingend), sonst wie bisher (Dreieck).
+// Begleitung (optional): tiefe Grundtöne je Takt. Liefert { ende, stopp() } (stopp blendet weich aus) oder null.
+function melodieSpielen(liste, { laut = 0.22, schlag = 0.42, klang = "dreieck", begleitung = null } = {}) {
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.();
-    let t = audio.currentTime + 0.1;
-    for (const [f, d] of HB_MELODIE) {
-      const o = audio.createOscillator(), g = audio.createGain(), dauer = d * schlag;
-      o.type = "triangle"; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(laut, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer * 0.95);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dauer); t += dauer;
+    const haupt = audio.createGain(); haupt.gain.value = 1; haupt.connect(audio.destination);
+    const start = audio.currentTime + 0.1; let t = start;
+    const ton = (f, beginn, dauer, typ, staerke, klingt) => { const o = audio.createOscillator(), g = audio.createGain(), aus = klingt || dauer;
+      o.type = typ; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, beginn); g.gain.exponentialRampToValueAtTime(staerke, beginn + (klingt ? 0.006 : 0.03)); g.gain.exponentialRampToValueAtTime(0.0001, beginn + aus * (klingt ? 1 : 0.95));
+      o.connect(g).connect(haupt); o.start(beginn); o.stop(beginn + aus); };
+    for (const [f, d] of liste) {
+      const dauer = d * schlag;
+      if (f && klang === "spieluhr") { ton(f, t, dauer, "sine", laut, Math.max(1.4, dauer)); ton(f * 2, t, dauer, "sine", laut * 0.3, 0.7); ton(f * 4, t, dauer, "sine", laut * 0.07, 0.3); }
+      else if (f) ton(f, t, dauer, "triangle", laut);
+      t += dauer;
     }
-    return true;
-  } catch { return false; }
+    if (begleitung) { let b = start; for (const [f, d] of begleitung) { const dauer = d * schlag; if (f) ton(f, b, dauer, "triangle", laut * 0.3, Math.min(dauer, 2)); b += dauer; } }
+    return { ende: t, stopp() { try { haupt.gain.setTargetAtTime(0.0001, audio.currentTime, 0.2); setTimeout(() => { try { haupt.disconnect(); } catch {} }, 1500); } catch {} } };
+  } catch { return null; }
+}
+function hbSpielen(laut = 0.22, schlag = 0.42) { // 2.553.0: Lautstärke/Tempo wählbar (Geburtstags-Vogel: leiser, gemütlicher)
+  return !!melodieSpielen(HB_MELODIE, { laut, schlag });
 }
 function geburtstagPruefen() {
   if (!meldungAn("a_einladungen")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
@@ -19798,6 +19810,11 @@ function wkZeigen(tag, vorschau = false) {
 // Hansi 19.12.: „kein Schnee, keine Lichter, kein Funkeln – Weiter nach 8 Sekunden und dann pulsieren“ → Effekte auch bei „weniger Bewegung“ (sanfter),
 // zusätzlich glimmende Lichter auf dem Baum, „Weiter“ ab 8 s und dann golden pulsierend.
 const WBAUM = { key: "kc_club_weihnachtsbaum", dauer: 20, weiter: 8 };
+// Hansi 19.12.: „Baue noch eine freie Version von ‚Leise rieselt der Schnee‘ ein beim Tannenbaum.“ Text Eduard Ebel (1839–1905), Melodie volkstümlich – gemeinfrei.
+// Noten nach Wikibooks „Liederbuch/Leise rieselt der Schnee“ (G-Dur, 3/4), als Spieluhr selbst erzeugt; Begleitung: Grundton je Takt. Ca. 29 s – spielt weiter, wenn die Karte kommt.
+const WB_LIED = [[493.88, 2], [493.88, 1], [440, 1], [493.88, 1], [440, 1], [392, 5], [0, 1], [392, 2], [329.63, 1], [392, 1], [369.99, 1], [329.63, 1], [293.66, 5], [0, 1],
+  [440, 1], [415.3, 1], [440, 1], [523.25, 1], [493.88, 1], [440, 1], [392, 5], [0, 1], [440, 1.5], [329.63, .5], [329.63, 1], [369.99, 1], [329.63, 1], [369.99, 1], [392, 5], [0, 1]];
+const WB_BASS = [196, 146.83, 196, 196, 130.81, 130.81, 196, 196, 146.83, 146.83, 164.81, 164.81, 220, 146.83, 196, 196].map((f) => [f, 3]);
 function wbTag() { const b = akBerlin(akJetzt()); return b.m === 12 && b.t >= 24 && b.t <= 28; }
 function wbGesehen(j) { try { return localStorage.getItem(WBAUM.key) === String(j); } catch { return true; } }
 function wbZeigen(danach, vorschau = false) {
@@ -19815,12 +19832,19 @@ function wbZeigen(danach, vorschau = false) {
     const teil = (x) => x - Math.floor(x); // Lichter gleichmäßig im Baum-Dreieck verteilt (Spitze 50 %/14 %, unten 8–92 %/84 %)
     const lichter = Array.from({ length: 34 }, (_, i) => { const v = .12 + .88 * teil(i * .618034), y = 14 + 70 * v, x = 50 + (teil(i * .382 + .17) * 2 - 1) * 38 * v;
       return `<b style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;animation-delay:${(-(i * .53) % 3).toFixed(2)}s;animation-duration:${(1.6 + (i % 5) * .35).toFixed(2)}s"></b>`; }).join("");
-    const flocken = Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 7.7) % 100}%;width:${2 + (i % 4)}px;height:${2 + (i % 4)}px;animation-duration:${6 + (i % 6)}s;animation-delay:${-((i * .8) % 8)}s"></i>`).join("");
+    const flocken = Array.from({ length: 56 }, (_, i) => `<i style="left:${(i * 7.7) % 100}%;width:${3 + (i % 4)}px;height:${3 + (i % 4)}px;animation-duration:${6 + (i % 6)}s;animation-delay:${-((i * .8) % 8)}s"></i>`).join("");
     const el = document.createElement("div"); el.id = "wbSchicht"; el.className = "wb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Frohe Weihnachten");
     el.innerHTML = `<div class="wb-schnee" aria-hidden="true">${flocken}</div><button type="button" class="wb-weiter" disabled>Weiter in ${WBAUM.weiter} s</button>
       <div class="wb-mitte"><div class="wb-rahmen"><img src="weihnachtsbaum.webp" alt="Geschmückter, leuchtender Weihnachtsbaum im Schnee"><div class="wb-funken" aria-hidden="true">${lichter}${funken}</div></div>
       <div class="wb-text"><b>Frohe Weihnachten</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
     document.body.appendChild(el);
+    // Musik: „Leise rieselt der Schnee“ als Spieluhr. Ton aus (⚙️) oder Handy lässt keinen Ton ohne Antippen zu → Knopf „🔊 Musik“ zum Antippen.
+    const musikKnopf = document.createElement("button"); musikKnopf.type = "button"; musikKnopf.className = "wb-musik"; el.appendChild(musikKnopf);
+    let lied = null;
+    const musikZeigen = () => { musikKnopf.textContent = lied ? "🔇 Musik aus" : "🔊 Musik"; musikKnopf.classList.toggle("wb-musik-an", !lied); };
+    const musikAn = () => { lied = melodieSpielen(WB_LIED, { laut: 0.2, schlag: 0.6, klang: "spieluhr", begleitung: WB_BASS }); musikZeigen(); };
+    musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch {} musikAn(); } };
+    if (einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } else musikZeigen();
     const knopf = el.querySelector(".wb-weiter"); let rest = WBAUM.weiter, fertig = false;
     const zu = () => { if (fertig) return; fertig = true; clearInterval(uhr); clearTimeout(ende); el.classList.add("wb-weg"); setTimeout(() => { el.remove(); danach?.(); }, 450); };
     const uhr = setInterval(() => { if (--rest > 0) { knopf.textContent = `Weiter in ${rest} s`; return; } clearInterval(uhr); knopf.disabled = false; knopf.textContent = "Weiter ›"; knopf.classList.add("wb-bereit"); }, 1000);
