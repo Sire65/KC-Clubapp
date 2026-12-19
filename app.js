@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.93.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.94.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -15237,6 +15237,7 @@ function adZustand(id) {
     case "zugang": return gemessen(!r ? null : [m.nieAngemeldet ? "gelb" : "gruen", `${m.mitZugang} von ${m.gesamt} mit Zugang`]);
     case "installiert": return ["keine", "Wer nutzt die App noch im Browser? · antippen"]; // 2.859.0 KC-CLUB-INSTALL-STAND
     case "strom": { const a = STROM.akku; return a ? ["keine", `Akku ${Math.round(a.level * 100)} %${a.charging ? " · lädt" : ""} · antippen`] : ["keine", "antippen"]; } // 2.799.0 KC-CLUB-STROM-UEBERSICHT
+    case "weihnachten": return ["keine", "Baum und Karten ansehen · antippen"]; // KC-CLUB-WEIHNACHTSBAUM-VORSCHAU
     case "aufraeumen": return typeof aufrLage === "function" ? aufrLage() : ["keine", "Listen, Protokolle, Sicherungen · antippen"]; // 4.91.0 KC-CLUB-AUFRAEUM-KACHEL (Teil erst beim Öffnen geladen)
     case "anbieter": return typeof anbLage === "function" ? anbLage() : ["keine", "Neues & Wartungen · antippen"]; // 2.842.0 KC-CLUB-ANBIETER-NEUES (Teil erst beim Öffnen geladen)
     case "waechter": { if (!WCH.daten) return ["keine", `${WCH_LISTE.length} Wächter · antippen`]; const z = wchZaehlen(); // 2.726.0 KC-CLUB-WAECHTER (Stand vom letzten Öffnen)
@@ -15263,7 +15264,7 @@ const AD_KACHELN = [
   ["neon", "🪞", "Neon-Spiegel", "ueb"], ["backup", "🛟", "Backups", "ueb"], ["b2", "💾", "B2-Backup", "ueb"], ["not", "🚑", "Notbetrieb", "ueb"],
   ["comm", "📨", "Communicator", "dienst"], ["mail", "✉️", "Mail · Brevo", "dienst"], ["push", "🔔", "Push", "dienst"], ["kasse", "🧾", "Kasse · Gateway", "dienst"],
   ["programme", "💻", "KC-Programme", "dienst"], ["rt", "⚡", "Direkte Leitung", "ueb"], ["versionen", "📱", "Versionen", "app"], ["fehler", "🩺", "Fehler", "app"], ["nutzung", "👥", "Nutzung", "app"],
-  ["zugang", "🔑", "Zugänge", "app"], ["wartung", "🛠️", "Wartung", "app"], ["stumm", "📵", "Ohne Benachrichtigungen", "app"], ["meldungen", "🔕", "Meldungen ankreuzen", "app"], ["strom", "🔋", "Stromverbrauch", "app"], ["installiert", "📲", "Installiert?", "app"], ["freigaben", "🚦", "Freigaben", "app"], ["inkognito", "🕶️", "Inkognito", "app"], ["stadt", "🏙️", "Stadt-Termine", "app"], ["anbieter", "📰", "Anbieter", "app"], ["aufraeumen", "🧹", "Aufräumen", "app"], // 2.842.0 KC-CLUB-ANBIETER-NEUES · 4.91.0 KC-CLUB-AUFRAEUM-KACHEL
+  ["zugang", "🔑", "Zugänge", "app"], ["wartung", "🛠️", "Wartung", "app"], ["stumm", "📵", "Ohne Benachrichtigungen", "app"], ["meldungen", "🔕", "Meldungen ankreuzen", "app"], ["strom", "🔋", "Stromverbrauch", "app"], ["installiert", "📲", "Installiert?", "app"], ["freigaben", "🚦", "Freigaben", "app"], ["inkognito", "🕶️", "Inkognito", "app"], ["stadt", "🏙️", "Stadt-Termine", "app"], ["anbieter", "📰", "Anbieter", "app"], ["aufraeumen", "🧹", "Aufräumen", "app"], ["weihnachten", "🎄", "Vorschau Weihnachten", "app"], // 2.842.0 KC-CLUB-ANBIETER-NEUES · 4.91.0 KC-CLUB-AUFRAEUM-KACHEL
   ...Object.entries(AD_DIENSTE).map(([k, d]) => ["l-" + k, d.sym, d.t, "link"]),
 ];
 KACHELN.admin = AD_KACHELN.map(([id, sym, t, gr]) => ({ id: "ad-" + id, sym, t, nur: () => !!ICH?.admin, aktion: `adBlatt('${id}')`,
@@ -16042,6 +16043,7 @@ function adBlatt(id) {
   if (id === "waechter") return wchStart(); // 2.726.0 KC-CLUB-WAECHTER
   if (id === "anbieter") return anbStart(); // 2.842.0 KC-CLUB-ANBIETER-NEUES
   if (id === "aufraeumen") return aufrStart(); // 4.91.0 KC-CLUB-AUFRAEUM-KACHEL
+  if (id === "weihnachten") return weihnachtVorschau(); // KC-CLUB-WEIHNACHTSBAUM-VORSCHAU
   if (id === "strom") return stromBlatt(); // 2.799.0 KC-CLUB-STROM-UEBERSICHT
   if (id === "installiert") return installStandListe(); // 2.859.0 KC-CLUB-INSTALL-STAND
   AD.offen = id;
@@ -19820,6 +19822,16 @@ function wbZeigen(danach, vorschau = false) {
     const ende = setTimeout(zu, WBAUM.dauer * 1000);
     knopf.onclick = zu;
   }
+}
+// KC-CLUB-WEIHNACHTSBAUM-VORSCHAU (Hansi 19.12.2026: „Ja, Vorschau für mich einbauen“): Admin-Kachel „🎄 Vorschau Weihnachten“ – Baum und Karten jederzeit
+// ansehen, genau wie am Tag selbst (20 s, „Weiter“ ab 10 s). Zählt nicht als gesehen: kein Merker, keine Spur – der Baum kommt am 24.12. trotzdem.
+function weihnachtVorschau() {
+  let f; const zu = () => f?.remove();
+  const tage = [[24, "Heiligabend"], [25, "1. Weihnachtstag"], [26, "2. Weihnachtstag"], [27, "27./28.12."]];
+  f = dlgOeffnen(`<h3 style="margin:0 0 6px">🎄 Vorschau Weihnachten</h3><p class="hinweis" style="margin:0 0 12px">So sehen es die Mitglieder vom 24. bis 28.12.: erst der Baum (20 Sekunden, „Weiter“ ab 10 Sekunden), dann die Karte. Die Vorschau zählt nicht – du bekommst den Baum am 24.12. trotzdem.</p>
+    <div class="knoepfe" style="flex-direction:column">${tage.map(([t, n]) => `<button class="knopf" data-wbv="${t}">🎄 Baum + Karte ${n}</button>`).join("")}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
+  f.querySelectorAll("[data-wbv]").forEach((b) => { b.onclick = () => { const t = Number(b.dataset.wbv); zu(); wbZeigen(() => wkZeigen(t, true), true); }; });
+  f.querySelector('[data-w="zu"]').onclick = zu;
 }
 function weihnachtsKartePruefen() {
   if (!meldungAn("a_advent")) return;

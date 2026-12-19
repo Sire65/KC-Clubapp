@@ -1,3 +1,11 @@
+## 4.94.0 – 2026-12-19 – 🎄 Admin-Kachel „Vorschau Weihnachten“ (KC-CLUB-WEIHNACHTSBAUM-VORSCHAU) · nur App
+
+Hansi 19.12.2026: „Ja, Vorschau für mich einbauen.“
+- **Admin → 🎄 Vorschau Weihnachten:** Auswahl Heiligabend / 1. / 2. Weihnachtstag / 27./28.12. – zeigt Baum (20 s, „Weiter“ ab 10 s) und danach die Karte des Tages,
+  genau wie am Tag selbst, mit Hinweis „Vorschau“ auf der Karte.
+- **Zählt nicht als gesehen:** kein Merker, keine Spur – der Baum kommt am 24.12. trotzdem.
+- Test: `tests/app-vertrag.test.mjs` (Block KC-CLUB-WEIHNACHTSBAUM).
+
 ## 4.93.0 – 2026-12-19 – 🎄 Weihnachtsbaum: Originalbild und Karte am 27./28.12. (KC-CLUB-WEIHNACHTSBAUM) · nur App
 
 Hansi 19.12.2026: Originalbild geschickt, „Ja mit Karte“.

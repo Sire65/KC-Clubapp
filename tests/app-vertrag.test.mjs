@@ -14169,5 +14169,8 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
   assert.ok(/const baum = wbTag\(\) && !wbGesehen\(b\.j\);/.test(programm) && /#rgSchicht, #wbSchicht"\)/.test(programm), "wartet auf freie Startseite");
   { const u = new URL("../weihnachtsbaum.webp", import.meta.url); assert.ok(fs.existsSync(u) && fs.statSync(u).size < 300000, "Baumbild vorhanden und klein"); }
   assert.ok(!lies("sw.js").includes("weihnachtsbaum.webp"), "Bild nicht im Programmspeicher – nur an den Tagen geladen");
+  assert.ok(/\["weihnachten", "🎄", "Vorschau Weihnachten", "app"\]/.test(programm) && /if \(id === "weihnachten"\) return weihnachtVorschau\(\);/.test(programm), "Admin-Kachel Vorschau Weihnachten");
+  { const v = programm.slice(programm.indexOf("function weihnachtVorschau()"), programm.indexOf("function weihnachtsKartePruefen"));
+    assert.ok(/wbZeigen\(\(\) => wkZeigen\(t, true\), true\)/.test(v) && !/localStorage|spur\(/.test(v), "Vorschau zählt nicht als gesehen"); }
   assert.ok(/@media \(prefers-reduced-motion: reduce\) \{ \.wb-schnee, \.wb-funken \{ display: none; \}/.test(ix) && /\.wb \{ position: fixed; inset: 0;/.test(ix), "bildschirmfüllend, ruhig bei reduzierter Bewegung");
 }
