@@ -1,3 +1,11 @@
+## 4.93.0 – 2026-12-19 – 🎄 Weihnachtsbaum: Originalbild und Karte am 27./28.12. (KC-CLUB-WEIHNACHTSBAUM) · nur App
+
+Hansi 19.12.2026: Originalbild geschickt, „Ja mit Karte“.
+- **Originalbild** statt Ausschnitt aus dem Bildschirmfoto: `weihnachtsbaum.webp` 900×1125, 244 KB (Seitenverhältnis im Stil angepasst).
+- **27./28.12.:** Wer den Baum erst dann sieht, bekommt danach eine Karte „Schöne Feiertage, Vorname!“ – Text vom 26.12. ohne „Zum zweiten Weihnachtstag“
+  (`WK_NACH`). Nur zusammen mit dem Baum, nicht jeden Tag.
+- Tests und Hilfe angepasst.
+
 ## 4.92.0 – 2026-12-19 – 🎄 Funkelnder Weihnachtsbaum vor der Weihnachtskarte (KC-CLUB-WEIHNACHTSBAUM) · nur App
 
 Wunsch Hansi 19.12.2026: „Am 24.12. beim Start einen superschönen, geschmückten, funkelnden Weihnachtsbaum für 20 Sekunden einblenden und erst danach den Grußspruch …
