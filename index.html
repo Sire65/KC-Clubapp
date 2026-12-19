@@ -3873,7 +3873,14 @@
   .wb-leiste { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); left: 50%; transform: translateX(-50%); width: min(70vw, 320px); height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
   .wb-leiste i { position: absolute; inset: 0; width: 0; background: linear-gradient(90deg, #c9a24a, #ffe6a8); animation: wb-lauf linear forwards; }
   @keyframes wb-lauf { to { width: 100%; } }
-  @media (prefers-reduced-motion: reduce) { .wb-schnee, .wb-funken { display: none; } .wb-rahmen, .wb { animation: none; } }
+  .wb-funken b { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: radial-gradient(circle, #fffbe6 0 2px, rgba(255, 214, 110, .9) 3px, rgba(255, 190, 80, .35) 5px, transparent 8px); animation: wb-glimm 2s ease-in-out infinite; }
+  @keyframes wb-glimm { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+  .wb-weiter.wb-bereit { opacity: 1; color: #3a2400; font-weight: 700; background: linear-gradient(180deg, #ffe6a8, #d9a93a); border-color: #fff3c4; animation: wb-puls 1.2s ease-in-out infinite; }
+  @keyframes wb-puls { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 214, 110, .75); } 50% { transform: scale(1.08); box-shadow: 0 0 0 12px rgba(255, 214, 110, 0); } }
+  /* Hansi 19.12.: Effekte auch bei „weniger Bewegung“ – nur sanfter: Funkeln blinkt ohne Größenwechsel, Schnee fällt langsamer, Knopf leuchtet ohne Wachsen */
+  @media (prefers-reduced-motion: reduce) { .wb-rahmen, .wb { animation: none; } .wb-funken i { animation-name: wb-glimm; } .wb-schnee i { animation-duration: 18s !important; }
+    .wb-weiter.wb-bereit { animation-name: wb-puls-ruhig; } }
+  @keyframes wb-puls-ruhig { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 110, .8); } 50% { box-shadow: 0 0 0 10px rgba(255, 214, 110, 0); } }
   /* KC-CLUB-RESTAURANT-ESSEN (16.12.2026): „Deine Speisekarte für heute Abend“ – Logo des Restaurants, darunter die eigene Wahl wie auf einer Speisekarte
      (Gang klein, Gericht groß, Beschreibung darunter). Farben der Karte: Grün #4d6548 / Braun #8a5a36 auf hellem Papier – auch im dunklen Thema hell. */
   .ress-karte { text-align: center; }
@@ -7677,7 +7684,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.94.0" data-v="4.94.0"></script>
+<script src="app.js?v=4.95.0" data-v="4.95.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

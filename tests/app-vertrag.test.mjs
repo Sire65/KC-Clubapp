@@ -14148,7 +14148,7 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
 {
   const ix = lies("index.html");
   assert.ok(/const WK_TEXTE = \{/.test(programm) && /24: \{ sym: "🎄", kopf: \(n\) => `Frohe Weihnachten\$\{n\}!`/.test(programm) && /25: \{ sym: "🌟"/.test(programm) && /26: \{ sym: "❄️", kopf: \(n\) => `Schöne Feiertage\$\{n\}!`/.test(programm), "drei Tage, neutrale Anrede");
-  assert.ok(/und können wieder spenden\. Das zeigt, dass sich unser Einsatz gelohnt hat/.test(programm) && !/Darauf bin ich stolz/.test(programm) && !/Stunden am Herd/.test(programm), "Texte wie freigegeben");
+  assert.ok(/und können wieder spenden\. So helfen wir Menschen, die es gerade nicht leicht haben und unsere Unterstützung dringend brauchen\. Schön, dass du ein Teil davon bist!/.test(programm) && /Ich freue mich schon auf ein Wiedersehen mit dir im neuen Jahr!/.test(programm) && !/du hast sie dir verdient/.test(programm) && !/möchte ich dir von Herzen Danke sagen/.test(programm) && !/Darauf bin ich stolz/.test(programm) && !/Stunden am Herd/.test(programm), "Texte wie freigegeben (19.12.: Freund und Kollege)");
   assert.ok(/<p class="wk-gruss">Hansi<\/p>/.test(programm) && !/Clubsprecher · Hans-Joachim/.test(programm.slice(programm.indexOf("const WK_TEXTE"), programm.indexOf("function weihnachtsKartePruefen"))), "Unterschrift nur Hansi");
   assert.ok(/function wkHeute\(\) \{ const b = akBerlin\(akJetzt\(\)\); return b\.m === 12 && WK_TEXTE\[b\.t\] \? b\.t : 0; \}/.test(programm), "nur 24.–26.12. nach Berliner Zeit");
   assert.ok(/karte = localStorage\.getItem\("kc_club_weihnachtskarte"\) !== merk/.test(programm) && /function weihnachtsKartePruefen\(\) \{\n  if \(!meldungAn\("a_advent"\)\) return;/.test(programm) && /if \(karte\) try \{ localStorage\.setItem\("kc_club_weihnachtskarte", merk\); \}/.test(programm), "einmal je Tag und Gerät, abschaltbar");
@@ -14158,7 +14158,7 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
 // KC-CLUB-WEIHNACHTSBAUM (Hansi 19.12.: funkelnder Baum vor der Karte, 20 s, „Weiter“ ab 10 s, 24.–28.12., einmal je Gerät)
 {
   const ix = lies("index.html"), wb = programm.slice(programm.indexOf("const WBAUM = "), programm.indexOf("function weihnachtsKartePruefen"));
-  assert.ok(/const WBAUM = \{ key: "kc_club_weihnachtsbaum", dauer: 20, weiter: 10 \};/.test(programm), "20 Sekunden, Weiter ab 10 Sekunden");
+  assert.ok(/const WBAUM = \{ key: "kc_club_weihnachtsbaum", dauer: 20, weiter: 8 \};/.test(programm), "20 Sekunden, Weiter ab 8 Sekunden");
   assert.ok(/function wbTag\(\) \{ const b = akBerlin\(akJetzt\(\)\); return b\.m === 12 && b\.t >= 24 && b\.t <= 28; \}/.test(programm), "nur 24.–28.12. nach Berliner Zeit");
   assert.ok(/localStorage\.getItem\(WBAUM\.key\) === String\(j\)/.test(wb) && /localStorage\.setItem\(WBAUM\.key, String\(akBerlin\(akJetzt\(\)\)\.j\)\)/.test(wb), "einmal je Gerät und Jahr");
   assert.ok(wb.indexOf("localStorage.setItem(WBAUM.key") > wb.indexOf("function anzeigen()"), "als gesehen erst, wenn der Baum wirklich erscheint");
@@ -14172,5 +14172,7 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
   assert.ok(/\["weihnachten", "🎄", "Vorschau Weihnachten", "app"\]/.test(programm) && /if \(id === "weihnachten"\) return weihnachtVorschau\(\);/.test(programm), "Admin-Kachel Vorschau Weihnachten");
   { const v = programm.slice(programm.indexOf("function weihnachtVorschau()"), programm.indexOf("function weihnachtsKartePruefen"));
     assert.ok(/wbZeigen\(\(\) => wkZeigen\(t, true\), true\)/.test(v) && !/localStorage|spur\(/.test(v), "Vorschau zählt nicht als gesehen"); }
-  assert.ok(/@media \(prefers-reduced-motion: reduce\) \{ \.wb-schnee, \.wb-funken \{ display: none; \}/.test(ix) && /\.wb \{ position: fixed; inset: 0;/.test(ix), "bildschirmfüllend, ruhig bei reduzierter Bewegung");
+  assert.ok(/\.wb \{ position: fixed; inset: 0;/.test(ix) && !/\.wb-schnee, \.wb-funken \{ display: none; \}/.test(ix) && /\.wb-funken i \{ animation-name: wb-glimm; \} \.wb-schnee i \{ animation-duration: 18s !important; \}/.test(ix), "bildschirmfüllend, Effekte auch bei weniger Bewegung (sanfter)");
+  assert.ok(/const lichter = Array\.from\(\{ length: 34 \}/.test(programm) && /\$\{lichter\}\$\{funken\}/.test(programm) && /\.wb-funken b \{[^}]*animation: wb-glimm/.test(ix), "glimmende Lichter auf dem Baum");
+  assert.ok(/knopf\.classList\.add\("wb-bereit"\)/.test(programm) && /\.wb-weiter\.wb-bereit \{[^}]*animation: wb-puls/.test(ix), "Weiter pulsiert, sobald es geht");
 }

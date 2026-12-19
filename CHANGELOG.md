@@ -1,3 +1,15 @@
+## 4.95.0 – 2026-12-19 – 🎄 Weihnachtsbaum mit Lichtern, Funkeln und Schnee auch im Sparmodus · „Weiter“ ab 8 s pulsierend · neue Weihnachtstexte (KC-CLUB-WEIHNACHTSBAUM) · nur App
+
+Hansi 19.12.2026: „Baum kommt, aber kein Schnee, keine Lichter, kein Funkeln. Weiter auf 8 Sekunden und den Knopf dann pulsieren lassen.“ – „Die Sprüche sollen sich nicht
+anhören, als wenn ich mich als Chef bedanke, sondern als Freund und Kollege.“
+- **Effekte auch bei „weniger Bewegung“** (Energiesparmodus / Animationen entfernt): vorher ganz aus, jetzt sanfter – Funkeln blinkt ohne Größenwechsel, Schnee fällt langsamer.
+- **34 glimmende Lichter** auf dem Baum (warmes Gold, verschieden schnell) zusätzlich zu den Funkelsternen.
+- **„Weiter“ ab 8 Sekunden** (vorher 10) und dann **golden pulsierend** (bei weniger Bewegung nur leuchtend).
+- **Neue Texte** (von Hansi freigegeben): 24.12. „Wir haben in diesem Jahr gemeinsam viel auf die Beine gestellt – und können wieder spenden. So helfen wir Menschen, die es
+  gerade nicht leicht haben und unsere Unterstützung dringend brauchen. Schön, dass du ein Teil davon bist!“ · 25.12. Gemütlichkeit statt „du hast sie dir verdient“ ·
+  26.12. und 27./28.12. „Ich freue mich auf ein Wiedersehen mit dir im neuen Jahr!“
+- Tests angepasst (`tests/app-vertrag.test.mjs`).
+
 ## 4.94.0 – 2026-12-19 – 🎄 Admin-Kachel „Vorschau Weihnachten“ (KC-CLUB-WEIHNACHTSBAUM-VORSCHAU) · nur App
 
 Hansi 19.12.2026: „Ja, Vorschau für mich einbauen.“
