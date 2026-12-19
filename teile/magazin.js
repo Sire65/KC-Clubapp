@@ -68,14 +68,14 @@ const MAG_AUSGABEN = {
     club: { beitraege: [
       { marke: "Herzlichen Glückwunsch", titel: "Klaus hat Geburtstag gefeiert",
         abschnitte: [["", "Am **17. Dezember 2026** hatte **Klaus** Geburtstag. Und alle Clubmitglieder gratulieren nochmals nachträglich ganz herzlich – alles Gute, Gesundheit und weiterhin viel Freude am Kochen!"],
-          ["", "Zum Geburtstag durfte sich Klaus in der Club-App eine seltene Blume für seinen Garten aussuchen. Seine Wahl fiel auf eine echte Rarität: die **Schoko-Kosmee**."]] },
+          ["", "Zum Geburtstag durfte sich Klaus in der Club-App eine seltene virtuelle Blume für seinen Garten aussuchen. Seine Wahl fiel auf eine echte Rarität: die **Schoko-Kosmee**."]] },
       { marke: "Die seltene Blume", titel: "Schoko-Kosmee: die Blume, die nach Schokolade duftet", vorspann: "Eine Blume für Feinschmecker: Ihre Blüten riechen nach Schokolade – und in der freien Natur gibt es sie nicht mehr.",
         fakten: [["Botanisch", "Cosmos atrosanguineus"], ["Heimat", "Mexiko"], ["Blüte", "Juli bis Oktober"], ["Höhe", "ca. 40–60 cm"]],
         abschnitte: [["Samt und Schokolade", "Die Schoko-Kosmee gehört zu den Korbblütlern und ist eine Verwandte des Schmuckkörbchens aus dem Bauerngarten. Ihre kleinen Blüten sind samtig dunkel – fast schwarz-rotbraun. An warmen Sommertagen verströmen sie einen Duft, der an Schokolade und Vanille erinnert."],
           ["Gerettet von Gärtnern", "In ihrer Heimat Mexiko gilt die Schoko-Kosmee in freier Natur als ausgestorben. Dass es sie noch gibt, verdanken wir Gärtnern: Die Pflanzen in unseren Gärten stammen fast alle von einer einzigen Pflanze ab, die um 1900 nach Europa kam. Weil sie kaum keimfähige Samen bildet, wird sie bis heute über Knollen und Stecklinge vermehrt."],
           ["So gedeiht sie", "Sie mag es sonnig, warm und mit durchlässigem Boden – im Beet ebenso wie im Kübel auf Balkon und Terrasse. Winterhart ist sie nicht: Die Knollen werden im Herbst wie bei Dahlien ausgegraben und frostfrei überwintert."]],
         kasten: { marke: "Nur zum Schnuppern", text: "Trotz des Duftes ist die Schoko-Kosmee eine Zierpflanze. Zum Naschen bleiben wir lieber bei echter Schokolade – zum Beispiel in den Feenküssen aus der Backstube." } },
-      { marke: "In der Club-App", titel: "Klaus’ Schoko-Kosmee wächst im Club-Garten", abschnitte: [["", "Wer sich die Rarität ansehen möchte: Klaus’ Schoko-Kosmee wächst im **Club-Garten** der Club-App. So geht’s: **🌱 Mein Garten** öffnen und dort **🏡 Club-Garten ansehen** antippen."]] },
+      { marke: "In der Club-App", titel: "Klaus’ Schoko-Kosmee wächst im Club-Garten", abschnitte: [["", "Wer sich die Rarität ansehen möchte: Klaus’ Schoko-Kosmee wächst im virtuellen **Club-Garten** der Club-App. So geht’s: **🌱 Mein Garten** öffnen und dort **🏡 Club-Garten ansehen** antippen."]] },
     ] },
     // KC-CLUB-MAGAZIN-PORTRAET (Hansi 10.12.2026: „Bau ein mein Portrait. Wie ich zum Kochen kam … Die soll in die Clubausgabe 1 Magazin. Ein Foto folgt noch“)
     portraet: {
