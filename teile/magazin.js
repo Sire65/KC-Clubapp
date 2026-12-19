@@ -112,7 +112,6 @@ const MAG_AUSGABEN = {
         ["Zufriedene Gäste, gute Bilanz", "Bei teilweise durchwachsenem Wetter waren die Besucher wieder bestens mit unserem Angebot zufrieden. Nur 8 Reklamationen in der ganzen Zeit sprechen für eine gute und umsichtige Zubereitung unserer Speisen. Beim Umsatz konnten wir an die Vorjahre anknüpfen. Damit können wir wieder einen großen Teil der Einnahmen für Spendenprojekte einsetzen.", null],
         ["Und zum Schluss", "Ein herzliches Dankeschön an alle, die ihre Dienste übernommen haben, auch an jene, deren Namen hier nicht stehen. Jede einzelne Schicht hat zum Gelingen beigetragen. Unser Dank gilt ebenso den Familien und Angehörigen. Sie übernehmen im Hintergrund oft Aufgaben, die keiner sieht, und tragen damit zum Erfolg des Weihnachtsmarktes bei.", null],
       ],
-      angebot: [["Grünkohleintopf", "5,50"], ["Sauerkrauteintopf", "5,50"], ["Kartoffelknirpse mit Dip", "3,50"], ["… mit Hering", "4,50"], ["Mettwurst", "1,50"], ["Glühwein rot oder weiß", "5,50"], ["Eierlikörpunsch", "6,50"], ["Feuerzangenbowle", "9,00"], ["Roter Feger, Winterapfel", "4,50"]],
       danke: "An alle, die Dienste übernommen, geschnippelt, ausgeschenkt und abends noch gespült haben – und an das Küchenteam des St. Johannes Hospitals in Dortmund.",
       zitat: null,
       fotos: ["Der Stand am Abend", "Grünkohl im Kessel", "Aufbau am 2. Dezember", "Team hinter dem Tresen", "Feuerzangenbowle", "Letzter Abend"],
@@ -661,7 +660,7 @@ function magHeftHtml(id, x) {
   if (id === "rueckblick") return `<h3 class="mag-schlag">${esc(x.titel)}</h3><p class="mag-lead">${esc(x.vorspann)}</p>
     <div class="mag-fakten">${x.fakten.map(([k, v]) => `<div${v == null ? ' class="mag-leer"' : ""}><small>${esc(k)}</small><b>${v == null ? "✍️ __" : esc(v)}</b></div>`).join("")}</div>
     <div class="mag-spalten">${x.abschnitte.map(([h, t, offen]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${t ? magInline(t) + " " : ""}${offen ? magOffen(offen) : ""}</p>`).join("")}</div>
-    <section class="mag-kasten mag-kasten-wein"><small class="mag-marke-klein">Unser Angebot am Stand</small><ul class="mag-preise">${x.angebot.map(([n, p]) => `<li><span>${esc(n)}</span><i></i><b>${esc(p)} €</b></li>`).join("")}</ul></section>
+    ${x.angebot?.length ? `<section class="mag-kasten mag-kasten-wein"><small class="mag-marke-klein">Unser Angebot am Stand</small><ul class="mag-preise">${x.angebot.map(([n, p]) => `<li><span>${esc(n)}</span><i></i><b>${esc(p)} €</b></li>`).join("")}</ul></section>` : ""}
     ${x.zitat ? `<blockquote class="mag-zitat">${esc(x.zitat)}</blockquote>` : `<blockquote class="mag-zitat mag-leer">${magOffen("Zitat eines Mitglieds oder Gastes vom Stand, mit Name und Rolle")}</blockquote>`}
     <div class="mag-danke"><b>Danke!</b> ${esc(x.danke)} ${magOffen("ggf. Partner, Sponsoren oder die Stadt Werne nennen")}</div>
     <div class="mag-leer"><h4 class="mag-h4">📸 Impressionen</h4><div class="mag-fotos">${x.fotos.map((f) => `<figure><div class="mag-foto-platz">📷</div><figcaption>${esc(f)}</figcaption></figure>`).join("")}</div></div>

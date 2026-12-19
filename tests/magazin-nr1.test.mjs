@@ -13,7 +13,11 @@ const nr1 = MAG_AUSGABEN[1];
 assert.ok(nr1 && nr1.rueckblick && nr1.witz && Array.isArray(nr1.tipp) && nr1.tipp.length === 2, "Nr. 1: Rückblick, Witz, zwei Tipps");
 // Rückblick Weihnachtsmarkt: echte Eckdaten, offene Ergebnisse als sichtbarer Platzhalter (nie erfunden)
 const rb = magHeftHtml("rueckblick", nr1.rueckblick);
-assert.ok(rb.includes("04.–13.12.") && rb.includes("Grünkohleintopf") && rb.includes("Impressionen"), "Eckdaten, Angebot, Impressionen");
+assert.ok(rb.includes("04.–13.12.") && rb.includes("Impressionen"), "Eckdaten, Impressionen");
+// Kasten „Unser Angebot am Stand“ in Nr. 1 entfernt (Wunsch Hansi 19.12.2026); ohne Preise kein Kasten, mit Preisen weiter da
+assert.ok(!nr1.rueckblick.angebot && !rb.includes("Angebot am Stand") && !rb.includes("Grünkohleintopf"), "Nr. 1 ohne Preiskasten");
+const rbPreise = magHeftHtml("rueckblick", { ...nr1.rueckblick, angebot: [["Grünkohleintopf", "5,50"]] });
+assert.ok(rbPreise.includes("Unser Angebot am Stand") && rbPreise.includes("Grünkohleintopf") && rbPreise.includes("5,50 €"), "Preiskasten erscheint, wenn Preise eingetragen sind");
 assert.ok(nr1.rueckblick.fakten.some(([, v]) => v == null) && rb.includes("✍️ __") && rb.includes('class="mag-offen"'), "offene Zahlen sichtbar als Platzhalter");
 assert.ok(rb.includes("Einverständnis"), "Fotos nur mit Einverständnis");
 assert.ok(rb.includes("eine Tonne Grünkohl") && rb.includes("<b>Reinhilde</b>") && rb.includes("<i>Vorweg gesagt") && !rb.includes("**"), "Weihnachtsmarkt-Nachlese 2026 (Hansi 07.12.) mit fett/kursiv");
