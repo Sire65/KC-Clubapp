@@ -59,6 +59,8 @@ nur über die Kennung, die Beschriftung darf sich ändern.
 - Abschluss je Dienstwunsch und Fassung in `kc_club_eingang_stand.ablagen` (`abschluss: true`, `rev`) – damit für die ganze Clubleitung aus dem Eingang.
   `kc_dp_wish_inbox` bleibt unverändert; eine spätere Änderung des Mitglieds liegt wieder im Eingang.
 - Rückweg: `{ zurueck: true }` nimmt nur den Abschluss zurück, abgelegte Dateien bleiben.
+- **Als PDF (KC-CLUB-WUNSCHPLAN-PDF, 4.90.0):** der Server legt zuerst eine Textdatei ab; die App zeichnet danach je Mitglied das A4-PDF im Club-Design
+  (Druckart `wunschplan`) und `dienst_wunschplan_pdf` tauscht im selben Dokument die Datei. Nachholen: Büro → 📥 Eingang → „📄 Als PDF anlegen“.
 
 ## Noch offen
 

@@ -1,3 +1,21 @@
+## 4.90.0 – 2026-12-19 – 📄 Wunschplan als richtiges PDF mit Logo und Club-Farben (KC-CLUB-WUNSCHPLAN-PDF) · App + Server · keine DB-Migration
+
+Wunsch Hansi 19.12.2026: „Leg den Wunschplan als ordentliches PDF an mit Logo, Überschrift, CD, und ausdrucken, weiterleiten, speichern, als E-Mail senden usw.“
+Seit 4.89.0 lag der Wunschplan als Textdatei im Ordner des Mitglieds (Register „Wunschplan <Jahr>“).
+- **Neue Druckart „wunschplan“** im zentralen Druckrahmen (KC-CLUB-CD: Kochmütze, Schriftzug, Weinrot, Fußzeile): Überschrift „Wunschplan – <Veranstaltung>“,
+  Hinweis „nicht der Dienstplan“, Tabelle Tag × Kann / Am liebsten / Wenn nötig / Kann nicht / Bereitschaft, Bemerkung. Die Tabelle (`dwTageTabelle`) teilt sie
+  sich mit der Bestätigung des Mitglieds – eine Stelle für beide.
+- **Büro → 📥 Eingang:** liegen Wunschpläne noch als Textdatei im Ordner, steht dort „📄 15 Wunschpläne liegen noch als Textdatei …“ mit **📄 Als PDF anlegen**.
+  Die App zeichnet je Mitglied das A4-PDF und schickt es dem Server. „🗄️ Abschließen & ablegen …“ macht das künftig gleich mit.
+- **Server** `dienst_wunschplan_offen` (welche sind noch Text) und `dienst_wunschplan_pdf` (nur Clubleitung, nur echtes PDF, nur abgeschlossene Wünsche):
+  tauscht im **selben Dokument** die Datei – Titel, Ordner und Register bleiben, kein zweites Dokument, nichts im Papierkorb; die alte Textdatei wird entfernt.
+- **Drucken, Weiterleiten, Speichern, E-Mail:** über das vorhandene Dokument-Menü im Archiv (🖨️ Drucken · 💬 Als Nachricht in der App senden · 📤 Teilen / Weiterleiten ·
+  ⬇️ Auf dem Gerät speichern · 📧 Per E-Mail senden – der E-Mail-Knopf wie bisher nur mit Büro-Schreibrecht, sonst über „Teilen“ ins eigene Mail-Programm).
+- Sonst unverändert (Regel 1): die Bestätigung des Mitglieds sieht aus wie vorher; Inhalt der Wünsche unverändert.
+
+**Tests:** `tests/wunschplan-pdf.test.mjs` (neu), `tests/wunschplan-ablage.test.mjs` angepasst. Sichtprüfung des PDFs im abgeschirmten Browser mit Testdaten.
+Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.89.0, Server 4.89.0.
+
 ## 4.89.0 – 2026-12-19 – 🗄️ Dienstwünsche nach der Veranstaltung ablegen: raus aus dem Büro-Eingang, in die Ordner der Mitglieder (KC-CLUB-WUNSCHPLAN-ABLAGE) · App + Server · keine DB-Migration
 
 Wunsch Hansi 18.12.2026: „Im Eingangskorb im Büro liegen Dienstwünsche. Der Weihnachtsmarkt ist vorbei. Nimm sie dort raus und lege sie in die Archivordner der

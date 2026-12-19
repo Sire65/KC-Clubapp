@@ -1764,10 +1764,32 @@ function ekPosten(P) {
 // Ordner der Mitglieder, Register Wunschplan 2026“): ein Knopf im Büro-Eingang. Der Server legt jede Aufstellung in den Ordner des Mitglieds
 // (keine Kopie fürs Büro, keine Nachricht) und nimmt sie für die ganze Clubleitung aus dem Eingang. Nichts wird gelöscht.
 function dwAbschlussHtml() {
-  const k = BU_EIN.korb, n = Number(k?.dwOffenAlle) || 0;
-  if (!n || !(ICH?.vorstand || ICH?.admin)) return "";
-  return `<div class="karte innen dw-abschluss"><span class="hinweis">📅 ${n} ${n === 1 ? "Dienstwunsch" : "Dienstwünsche"} · ${esc(k.dwVeranstaltung || "")} – ist die Veranstaltung vorbei?</span>
-      <button class="knopf klein" onclick="dwAbschliessen()">🗄️ Abschließen &amp; ablegen …</button></div>`;
+  const k = BU_EIN.korb, n = Number(k?.dwOffenAlle) || 0, pdf = Number(k?.dwOhnePdf) || 0;
+  if ((!n && !pdf) || !(ICH?.vorstand || ICH?.admin)) return "";
+  return `${n ? `<div class="karte innen dw-abschluss"><span class="hinweis">📅 ${n} ${n === 1 ? "Dienstwunsch" : "Dienstwünsche"} · ${esc(k.dwVeranstaltung || "")} – ist die Veranstaltung vorbei?</span>
+      <button class="knopf klein" onclick="dwAbschliessen()">🗄️ Abschließen &amp; ablegen …</button></div>` : ""}${pdf ? `<div class="karte innen dw-abschluss"><span class="hinweis">📄 ${pdf} ${pdf === 1 ? "Wunschplan liegt" : "Wunschpläne liegen"} noch als Textdatei im Ordner des Mitglieds.</span>
+      <button class="knopf klein" id="dwPdfKnopf" onclick="dwWunschplanPdf()">📄 Als PDF anlegen</button></div>` : ""}`;
+}
+// KC-CLUB-WUNSCHPLAN-PDF (4.90.0, Wunsch Hansi 19.12.2026 „Wunschplan als ordentliches PDF mit Logo, Überschrift, CD – ausdrucken, weiterleiten,
+// speichern, als E-Mail senden“): je Mitglied das A4-PDF aus dem zentralen Druckrahmen (Druckart „wunschplan“, KC-CLUB-CD) zeichnen und die
+// Textdatei im Ordner des Mitglieds dadurch ersetzen. Drucken, Senden, Teilen, Speichern gibt es dann im Dokument-Menü des Archivs.
+async function dwWunschplanPdf(still) {
+  let l; try { l = await api("dienst_wunschplan_offen", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
+  const offen = l.offen || []; if (!offen.length) { if (!still) melde("Alle Wunschpläne liegen schon als PDF in den Ordnern."); return; }
+  const k = () => $("dwPdfKnopf"), vorher = DRUCK; let ok = 0, fehler = 0;
+  for (const [i, x] of offen.entries()) {
+    if (k()) { k().disabled = true; k().textContent = `⏳ PDF ${i + 1} von ${offen.length} …`; }
+    try {
+      const auf = await api("eingang_dienstwunsch", { id: x.id }, { warten: true });
+      DRUCK = { art: "wunschplan", param: auf };
+      if (!(await druckSeiteBauen())) throw new Error("Seite konnte nicht gebaut werden.");
+      await api("dienst_wunschplan_pdf", { id: x.id, daten: base64(await (await druckPdfBlob()).arrayBuffer()) }, { warten: true });
+      ok++;
+    } catch (e) { console.warn("Wunschplan-PDF", x.name, e); fehler++; }
+  }
+  DRUCK = vorher;
+  await ekNach();
+  melde(`📄 ${ok} ${ok === 1 ? "Wunschplan" : "Wunschpläne"} als PDF abgelegt${fehler ? ` · ⚠️ ${fehler} ging nicht – bitte noch einmal „Als PDF anlegen“` : ""}`, !!fehler);
 }
 async function dwAbschliessen() {
   const k = BU_EIN.korb, n = Number(k?.dwOffenAlle) || 0;
@@ -1775,6 +1797,7 @@ async function dwAbschliessen() {
   if (!(await frage(`${k.dwVeranstaltung || "Veranstaltung"} abschließen?\n\n• ${n} ${n === 1 ? "Dienstwunsch kommt" : "Dienstwünsche kommen"} in den Ordner des jeweiligen Mitglieds (Register „${k.dwRegister || "Wunschplan"}“)\n• danach ${n === 1 ? "liegt er" : "liegen sie"} bei der ganzen Clubleitung nicht mehr im Eingang\n\nNichts wird gelöscht. Schon Abgelegtes wird nicht doppelt abgelegt.`, { ja: "🗄️ Abschließen & ablegen", nein: "Abbrechen" }))) return;
   let r; try { r = await api("dienst_abschliessen", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
   await ekNach();
+  if (r.abgeschlossen) await dwWunschplanPdf(true); // KC-CLUB-WUNSCHPLAN-PDF (4.90.0): gleich als PDF mit Logo
   melde(`🗄️ ${r.abgeschlossen} ${r.abgeschlossen === 1 ? "Dienstwunsch" : "Dienstwünsche"} abgelegt (Register „${r.register}“)${r.vorhanden ? ` – ${r.vorhanden} lagen schon dort` : ""}${r.fehler ? ` · ⚠️ ${r.fehler} ging nicht und bleibt im Eingang` : ""}`, !!r.fehler);
 }
 async function ekNach(text) { if (text) melde(text); await buEingangLaden().catch(() => {}); }

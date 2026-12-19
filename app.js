@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.89.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.90.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -23,7 +23,7 @@ const TEILE_LISTE = {
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
-  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-d7heTFB+oVcfyj30A3ApB3k1G7ufKkA/Yp+VO3OXYudz/b/cWy6XkmcBNzkzsMHX" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
+  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-VzlglgjT3mFjQW/IA11WMZ4NspdlfZqvS7tNNXrDP63K6agyt16gPMWTGkhbLopd" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-J9x8FtML3s1bYrK91SdwKuezrd2NwTHNkNN5HDMqzUDqHaS9FrNqTTL9dsEPII55" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
@@ -10182,6 +10182,23 @@ async function bestaetigungZeigen(was) {
   try { BEST = await api("meine_eingaben", { art, id }, { warten: true }); } catch (e) { return meldeFehler(e); }
   druckStarten("bestaetigung");
 }
+// KC-CLUB-WUNSCHPLAN-PDF (4.90.0): die Tabelle „Tag × Kann / Am liebsten / Wenn nötig / Kann nicht / Bereitschaft“ – eine Stelle für die
+// Bestätigung des Mitglieds (druckBestaetigung) und den abgelegten Wunschplan (druckWunschplan).
+const DW_DRUCK_SPALTEN = [["available", "Kann"], ["preferred", "Am liebsten"], ["if_needed", "Wenn nötig"], ["unavailable", "Kann nicht"]];
+const DW_DRUCK_ZELLE = "padding:1.8mm 2mm;border:.2mm solid #999;vertical-align:middle;font-size:4mm";
+function dwTageTabelle(b, sp = DW_DRUCK_SPALTEN, zelle = DW_DRUCK_ZELLE, schluss = "Änderungen jederzeit in der App, solange die Wunschphase läuft.") {
+  return `<p style="margin:0 0 3mm;font-size:3.6mm"><b>${esc(b.name)}</b> · Stand ${esc(b.stand)} · ${b.tage.length} Tag${b.tage.length === 1 ? "" : "e"}${b.uebernommen ? " · ✅ in den Dienstplan übernommen" : ""}</p>
+    <table style="width:100%;border-collapse:collapse;clear:both"><thead><tr><th style="${zelle};background:#f1e7e2;width:24mm">Tag</th>${sp.map(([, t]) => `<th style="${zelle};background:#f1e7e2">${t}</th>`).join("")}<th style="${zelle};background:#f1e7e2">Bereitschaft</th></tr></thead>
+    <tbody>${b.tage.map((t) => `<tr><td style="${zelle};font-weight:700;white-space:nowrap">${esc(t.tag)}</td>${sp.map(([k]) => `<td style="${zelle}${k === "unavailable" && t.spalten[k].length ? ";background:#fbe9ea" : k === "preferred" && t.spalten[k].length ? ";background:#e8f4ea" : ""}">${t.spalten[k].map(esc).join("<br>") || "–"}</td>`).join("")}<td style="${zelle}">${esc(t.bereitschaft || "–")}</td></tr>`).join("")}</tbody></table>
+    <p style="margin:3mm 0 0;font-size:3mm;color:#555">Zeiten in Uhr · Buchstabe = Bereich · ${b.freigabe ? "Kollegen dürfen die Zeiten sehen" : "nur für die Planung sichtbar"} · ${esc(schluss)}</p>`;
+}
+// Wunschplan eines Mitglieds nach Abschluss der Veranstaltung (Büro → Eingang → „Abschließen & ablegen“) – p: Aufstellung vom Server (eingang_dienstwunsch)
+function druckWunschplan(p) {
+  if (!p?.tage) throw new Error("Der Wunschplan konnte nicht geladen werden.");
+  const html = `<p style="margin:0 0 3mm;padding:2.5mm 3mm;border:.3mm solid #741521;border-radius:1.5mm;background:#f3e9dc;font-size:3.6mm">Wunschplan – die Wünsche des Mitglieds für die Dienstplanung. Das ist <b>nicht</b> der Dienstplan.</p>
+    ${dwTageTabelle(p, DW_DRUCK_SPALTEN, DW_DRUCK_ZELLE, "Veranstaltung abgeschlossen – Stand bei der Ablage.")}${p.comment ? `<p style="margin:3mm 0 0;font-size:3.6mm"><b>Bemerkung:</b> ${esc(p.comment)}</p>` : ""}`;
+  return { titel: `Wunschplan – ${p.veranstaltung}`, unter: "Meine Wünsche für die Dienstplanung", html, quer: true, fuss: `Wunschplan ${p.name} · Fassung ${p.revision}` };
+}
 function druckBestaetigung() {
   const b = BEST; if (!b) throw new Error("Bitte die Bestätigung erneut öffnen.");
   if (b.art === "erstattung") { ERS.antraege = [b.antrag, ...(ERS.antraege || []).filter((x) => x.id !== b.antrag.id)]; return druckErstattung({ antrag: b.antrag.id }); }
@@ -10192,10 +10209,7 @@ function druckBestaetigung() {
   // DP2 erkennt Person und Art und lehnt das Einlesen als Wunschbogen ab (es ist eine Bestätigung). Ohne QR-Baustein: Hinweis statt stillem Fehlen.
   const pid = ICH?.person_id || "", qr = (() => { if (!pid || !window.qrcode) return ""; try { const q = qrcode(0, "M"); q.addData(JSON.stringify({ schema: "KCDP-FORM-PROFILE-1", profileId: pid, periodId: "", kind: "club-bestaetigung-v1" })); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { return ""; } })();
   const qrKasten = `<div style="float:right;width:30mm;margin:0 0 2mm 4mm;text-align:center;font-size:2.6mm">${qr ? `<div style="border:.3mm solid #999;padding:1mm;background:#fff">${qr}</div><b>${esc(pid)}</b>` : `<div style="border:.3mm dashed #c00;padding:2mm;color:#c00">QR-Code konnte nicht erzeugt werden</div>`}</div>`;
-  const html = `${qrKasten}${b.hinweis ? `<p style="margin:0 0 3mm;padding:2.5mm 3mm;border:.3mm solid #741521;border-radius:1.5mm;background:#fbf4ef;font-size:3.6mm">${esc(b.hinweis)}</p>` : ""}<p style="margin:0 0 3mm;font-size:3.6mm"><b>${esc(b.name)}</b> · Stand ${esc(b.stand)} · ${b.tage.length} Tag${b.tage.length === 1 ? "" : "e"}${b.uebernommen ? " · ✅ in den Dienstplan übernommen" : ""}</p>
-    <table style="width:100%;border-collapse:collapse;clear:both"><thead><tr><th style="${zelle};background:#f1e7e2;width:24mm">Tag</th>${sp.map(([, t]) => `<th style="${zelle};background:#f1e7e2">${t}</th>`).join("")}<th style="${zelle};background:#f1e7e2">Bereitschaft</th></tr></thead>
-    <tbody>${b.tage.map((t) => `<tr><td style="${zelle};font-weight:700;white-space:nowrap">${esc(t.tag)}</td>${sp.map(([k]) => `<td style="${zelle}${k === "unavailable" && t.spalten[k].length ? ";background:#fbe9ea" : k === "preferred" && t.spalten[k].length ? ";background:#e8f4ea" : ""}">${t.spalten[k].map(esc).join("<br>") || "–"}</td>`).join("")}<td style="${zelle}">${esc(t.bereitschaft || "–")}</td></tr>`).join("")}</tbody></table>
-    <p style="margin:3mm 0 0;font-size:3mm;color:#555">Zeiten in Uhr · Buchstabe = Bereich · ${b.freigabe ? "Kollegen dürfen die Zeiten sehen" : "nur für die Planung sichtbar"} · Änderungen jederzeit in der App, solange die Wunschphase läuft.</p>`;
+  const html = `${qrKasten}${b.hinweis ? `<p style="margin:0 0 3mm;padding:2.5mm 3mm;border:.3mm solid #741521;border-radius:1.5mm;background:#fbf4ef;font-size:3.6mm">${esc(b.hinweis)}</p>` : ""}${dwTageTabelle(b, sp, zelle)}`;
   return { titel: `Meine Dienstwünsche – ${b.veranstaltung}`, unter: "Bestätigung meiner Eingaben", html, quer: true, fuss: "Bestätigung aus der Köcheclub-App" };
 }
 // KC-CLUB-DW-LAUFBAND (2.493.0): nach dem Öffnen bis zum nächsten App-Start nicht mehr anbieten (dann weiß der Server, ob abgegeben)
@@ -35136,6 +35150,7 @@ async function rcBild(param) {
 }
 const DRUCKARTEN = {
   reisecheckliste: { bauen: (o, p) => druckReiseCheckliste(p) }, // KC-CLUB-REISE-CHECKLISTE (2.223.0)
+  wunschplan: { bauen: (o, p) => druckWunschplan(p) }, // KC-CLUB-WUNSCHPLAN-PDF (4.90.0)
   tischbestaetigung: { bauen: (o, p) => druckTischBestaetigung(p) }, // 2.762.0 KC-CLUB-RUNDER-TISCH-ARTEN: Teilnahmebestätigung Seminar
   schild: { bauen: () => druckSchild() }, // KC-CLUB-SCHILDER (2.150.0)
   druckpaket: { bauen: () => schPaketDruckSeite() }, // 2.766.0 KC-CLUB-SCHILDER-DRUCKPAKET

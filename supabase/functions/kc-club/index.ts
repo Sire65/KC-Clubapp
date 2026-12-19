@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.89.0";
+const SERVER_VERSION = "4.90.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6078,6 +6078,18 @@ const DIENSTPLAN_ORDNER = { art: "sonstiges", titel: "Dienstpläne", farbe: 5, r
 const DIENST_REG = { wunsch: "Wünsche", gesamt: "Gesamtplan", persoenlich: "Dienstpläne" };
 const dwJahr = () => Number(DW.veranstaltung.match(/\d{4}/)?.[0]) || Number(berlinTag(new Date()).slice(0, 4));
 const WUNSCHPLAN_REGISTER = (jahr: number) => `Wunschplan ${jahr}`; // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0): Register im Ordner des Mitglieds – aus der Veranstaltung, kein Freitext
+// KC-CLUB-WUNSCHPLAN-PDF (4.90.0, Wunsch Hansi 19.12.2026 „Wunschplan als ordentliches PDF mit Logo, Überschrift, CD“): das PDF zeichnet die App
+// (zentraler Druckrahmen, KC-CLUB-CD) – der Server kann kein PDF bauen. Hier: welche abgeschlossenen Wunschpläne liegen noch als Textdatei im Ordner?
+async function wunschplanOhnePdf(dw: any[], st: Map<string, any>) {
+  const register = WUNSCHPLAN_REGISTER(dwJahr());
+  const zu = dw.filter((x: any) => !String(x.person_id).startsWith("KC-P-TEST") && ekDwAbgeschlossen(st.get(x.id)));
+  const oids = [...new Set(zu.flatMap((x: any) => (st.get(x.id)?.ablagen ?? []).filter((a: any) => a?.abschluss === true && a.register === register).map((a: any) => String(a.ordner_id))))];
+  if (!oids.length) return [] as any[];
+  const { data, error } = await db.from("kc_club_archiv_dokumente").select("ordner_id").in("ordner_id", oids).eq("register", register).eq("mime", "text/plain").ilike("titel", "Dienstzeiten %").is("geloescht_am", null).limit(500);
+  if (error) return [] as any[];
+  const text = new Set((data ?? []).map((d: any) => d.ordner_id));
+  return zu.filter((x: any) => (st.get(x.id)?.ablagen ?? []).some((a: any) => a?.abschluss === true && a.register === register && text.has(a.ordner_id)));
+}
 // ---------- KC-CLUB-ORDNER-KENNUNG (03.11.2026, Konzeptprüfung Ordner & Register, Wunsch Hansi „umbauen“) ----------
 // Registry der festen Club-Ordner: App und Server finden sie über die Kennung, nicht mehr über die Beschriftung – Umbenennen im Büro
 // trennt keine Verbindung mehr. jahrweise = je Jahr ein eigener Ordner; sonst Dauerordner (das Jahr ist nur das Anlagejahr und zählt
@@ -21566,6 +21578,8 @@ Köcheclub Werne`,
           // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0): wie viele Dienstwünsche sind noch nicht abgeschlossen (für alle gleich, egal wer schon „zur Kenntnis“ gedrückt hat)
           dwOffenAlle: (dw ?? []).filter((x: any) => !String(x.person_id).startsWith("KC-P-TEST") && !ekDwAbgeschlossen(stD.get(x.id), x.revision)).length,
           dwVeranstaltung: DW.name, dwRegister: WUNSCHPLAN_REGISTER(dwJahr()),
+          // KC-CLUB-WUNSCHPLAN-PDF (4.90.0): abgeschlossene Wunschpläne, die noch als Textdatei im Ordner liegen (die App macht daraus das PDF)
+          dwOhnePdf: (dw ?? []).some((x: any) => ekDwAbgeschlossen(stD.get(x.id))) ? (await wunschplanOhnePdf(dw ?? [], stD)).length : 0,
         });
       }
 
@@ -21687,6 +21701,40 @@ Köcheclub Werne`,
         }
         await protokoll(ich.person_id, "dienst_abgeschlossen", { neu, vorhanden, fehler, abgeschlossen, register });
         return json({ ok: fehler === 0, neu, vorhanden, fehler, abgeschlossen, register, jahr, veranstaltung: DW.name });
+      }
+      // KC-CLUB-WUNSCHPLAN-PDF (4.90.0, Wunsch Hansi 19.12.2026): der abgelegte Wunschplan als richtiges PDF (Logo, Überschrift, Club-Farben).
+      // „dienst_wunschplan_offen“ nennt die Wunschpläne, die noch Textdatei sind; die App zeichnet je Mitglied das PDF (Druckart „wunschplan“)
+      // und schickt es mit „dienst_wunschplan_pdf“. Der Server tauscht im selben Dokument nur die Datei (Titel, Ordner, Register bleiben) –
+      // kein zweites Dokument, nichts im Papierkorb. Drucken, Weiterleiten, Speichern, E-Mail: das vorhandene Dokument-Menü im Archiv.
+      case "dienst_wunschplan_offen": {
+        nurLeitung(ich);
+        const { data: rows, error } = await db.from("kc_dp_wish_inbox").select("id,person_id,revision").eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("source", "club_app").limit(300);
+        if (error) throw new Fehler("Die Dienstwünsche konnten gerade nicht geladen werden.", 503);
+        const st = await ekStaende("dienstwunsch", (rows ?? []).map((x: any) => x.id));
+        const offen = await wunschplanOhnePdf(rows ?? [], st), leute = await personen(offen.map((x: any) => x.person_id));
+        return json({ veranstaltung: DW.name, register: WUNSCHPLAN_REGISTER(dwJahr()), offen: offen.map((x: any) => ({ id: x.id, name: leute.get(x.person_id)?.display_name || x.person_id })) });
+      }
+      case "dienst_wunschplan_pdf": {
+        nurLeitung(ich);
+        const id = String(p.id || ""); if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Fehler("Unbekannter Vorgang.", 400);
+        const m = await dwZeile(id); if (!m) throw new Fehler("Nicht gefunden.", 404);
+        const register = WUNSCHPLAN_REGISTER(dwJahr()), st = (await ekStaende("dienstwunsch", [id])).get(id);
+        const abl = (st?.ablagen ?? []).filter((a: any) => a?.abschluss === true && a.register === register).slice(-1)[0];
+        if (!abl) throw new Fehler("Dieser Dienstwunsch ist noch nicht abgeschlossen.", 409);
+        const { data: o } = await db.from("kc_club_archiv_ordner").select("id,besitzer,geloescht_am").eq("id", abl.ordner_id).maybeSingle();
+        if (!o || o.geloescht_am || o.besitzer !== m.person_id) throw new Fehler("Der Ordner des Mitglieds ist nicht (mehr) da.", 409);
+        const { data: doks } = await db.from("kc_club_archiv_dokumente").select("id,attachment_id,datei_name,mime").eq("ordner_id", o.id).eq("register", register).ilike("titel", "Dienstzeiten %").is("geloescht_am", null).order("hochgeladen_am", { ascending: false }).limit(5);
+        const alt = (doks ?? []).find((d: any) => d.mime === "text/plain");
+        if (!alt) return json({ ok: true, schon: true }); // schon PDF (oder vom Mitglied gelöscht) – nichts anfassen
+        const wer = (await personen([m.person_id])).get(m.person_id);
+        const name = `Wunschplan-${dwJahr()}-${vorname(wer ?? null) || "Mitglied"}.pdf`.replace(/[^\w.\-äöüÄÖÜß]/g, "_");
+        if (!String(p.daten || "").startsWith("JVBERi")) throw new Fehler("Das ist kein PDF.", 400); // „%PDF“ in Base64
+        const datei = await dateiAblegen(ich, name, "application/pdf", p.daten, /^application\/pdf$/);
+        const { error } = await db.from("kc_club_archiv_dokumente").update({ attachment_id: datei.id, datei_name: datei.name, mime: "application/pdf", groesse: datei.groesse, geaendert_am: jetzt() }).eq("id", alt.id);
+        if (error) { await dateienEntfernen([datei.id]); throw new Fehler("Das PDF konnte nicht abgelegt werden.", 500); }
+        await dateienEntfernen([alt.attachment_id]).catch((e) => console.error("wunschplan pdf alt", String(e)));
+        await protokoll(ich.person_id, "dienst_wunschplan_pdf", { dokument: alt.id, groesse: datei.groesse });
+        return json({ ok: true });
       }
       case "eingang_dienstwunsch": { // Einzelansicht: die Aufstellung wie beim Mitglied
         nurLeitung(ich);

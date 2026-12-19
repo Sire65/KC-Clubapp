@@ -49,7 +49,7 @@ assert.equal(ekDwOffen({ kenntnis: [], ablagen: [{ abschluss: false, rev: 3 }] }
 
 // App: Knopf im Büro-Eingang, nur Clubleitung, mit Rückfrage
 const h = app.slice(app.indexOf("function dwAbschlussHtml()"), app.indexOf("async function ekNach(text)"));
-assert.match(h, /if \(!n \|\| !\(ICH\?\.vorstand \|\| ICH\?\.admin\)\) return "";/, "nur Clubleitung und nur, wenn etwas offen ist");
+assert.match(h, /if \(\(!n && !pdf\) \|\| !\(ICH\?\.vorstand \|\| ICH\?\.admin\)\) return "";/, "nur Clubleitung und nur, wenn etwas offen ist (4.90.0: auch für das PDF)");
 assert.match(h, /onclick="dwAbschliessen\(\)">🗄️ Abschließen &amp; ablegen …<\/button>/);
 assert.match(h, /if \(!\(await frage\(`[^`]*Nichts wird gelöscht[^`]*`, \{ ja: "🗄️ Abschließen & ablegen", nein: "Abbrechen" \}\)\)\) return;\s*let r; try \{ r = await api\("dienst_abschliessen", \{\}, \{ warten: true \}\); \}/, "erst fragen, dann ablegen");
 assert.match(h, /bleibt im Eingang/, "Fehler werden gemeldet");
