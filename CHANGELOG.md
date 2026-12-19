@@ -1,3 +1,22 @@
+## 4.90.0 – 2026-12-19 – 🧹 Admin-Kachel „Aufräumen“: Listen, Protokolle und Sicherungen mit Ampel leeren, danach Auswertung (KC-CLUB-AUFRAEUM-KACHEL, KICC-F-118) · App + Server · DB-Migration `20261219_kicc_f118_aufraeumen.sql` (schon eingespielt)
+
+Wunsch Hansi 19.12.2026: „Kachel Aufräumen. Dort alle Listen, Übersichten, Protokolle, Datenbank-Einträge und Sicherungen auflisten, dahinter Ampelsystem, dann kann ich alle
+oder keine anhaken und alles wird gelöscht und leer gemacht, um Ballast loszuwerden – wichtige Sachen dürfen natürlich nicht leer gemacht werden.“ – „Ja, aber auch in die Club App.
+Und danach immer Auswertung anzeigen, z. B. 30 Einträge gelöscht, vorher 30 MB, jetzt 0 MB, gesamte DB 250 MB, jetzt 130 MB.“
+- **Admin → 🧹 Aufräumen** (neues Teil `teile/aufraeumen.js`, nur beim Öffnen geladen): Messwerte, Protokolle, Sicherheitslisten und Sicherungskopien mit Zahl der Einträge, Größe,
+  ältestem Eintrag und Ampel. **☑️ Alle Grünen** hakt nur Gefahrloses an, **⬜ Keine** nimmt alles zurück.
+- **Ampel:** 🟢 gefahrlos (reine Messwerte, alte Sicherungskopien) · 🟡 nur einzeln, mit dem Bestätigungswort „LEEREN“ und einer Sicherung für 30 Tage (**↩️ Zurückholen**) ·
+  ⚪ gesperrt. Alles, was nicht im Register steht – Mitglieder, Nachrichten, Finanzen, Archiv, Dienstpläne, neue Tabellen – ist gesperrt und erscheint nur als Zahl (Regel 11).
+- **Jeder Posten behält die letzten Tage**, die Wächter und Auswertungen brauchen (z. B. Messwerte 7, System-Check 31, fremde Anmeldeversuche 1 Tag).
+- **Danach immer die Auswertung:** je Posten „n Einträge gelöscht · vorher … · jetzt …“ und „Gesamte Datenbank: vorher … · jetzt …“. Sie bleibt als „Letzte Auswertung“ stehen.
+  Kann Platz nicht sofort frei werden, steht das dabei; ist die Größe danach nicht messbar, steht „noch nicht gemessen“ – nie ein Schätzwert.
+- **Ein Kern für KICC und Club App** (Regel 3): Datenbank-Funktion `public.kc_aufraeumen` mit Register `kc_internal.kc_aufraeum_register`; dieselbe Kachel gibt es im KICC.
+  **Server** `aufraeumen_lage`, `aufraeumen_ausfuehren`, `aufraeumen_zurueckholen`: nur Admin, nur geprüfte Kennungen, Nachweis im Protokoll (`admin_aufgeraeumt`, nur Zahlen).
+- Chat-Inhalte werden nie gelesen (KC-CHATS-PRIVAT): Nachrichten-Tabellen stehen nicht im Register; die Kachel zeigt nur Namen, Zeilenzahlen und Größen.
+- Sonst unverändert (Regel 1): „🗄️ Supabase → 🧹 Jetzt aufräumen“ und die nächtlichen Aufräum-Läufe bleiben, wie sie sind.
+
+**Tests:** `tests/aufraeumen.test.mjs` (neu). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.89.0, Server 4.89.0 (die Datenbank-Funktion kann bleiben – ohne Kachel ruft sie niemand auf).
+
 ## 4.89.0 – 2026-12-19 – 🗄️ Dienstwünsche nach der Veranstaltung ablegen: raus aus dem Büro-Eingang, in die Ordner der Mitglieder (KC-CLUB-WUNSCHPLAN-ABLAGE) · App + Server · keine DB-Migration
 
 Wunsch Hansi 18.12.2026: „Im Eingangskorb im Büro liegen Dienstwünsche. Der Weihnachtsmarkt ist vorbei. Nimm sie dort raus und lege sie in die Archivordner der

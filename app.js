@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.89.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.90.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -31,6 +31,7 @@ const TEILE_LISTE = {
   hilfetipp: { einstieg: ["tippSenden", "tippListe"], sri: "sha384-cOxaOEtxAQP/CZRKEEryWTGLYs/TRIWVXRitip1nRotyRzYD9GRoisKEzLGKAbGF" }, // 2.835.0 KC-CLUB-HILFE-TIPPS: Clubleitung – Lösung schicken, Vorlagen, Gesendete Tipps
   magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-3DoQiNsWhedKKp+ZVeL7ecg+j1if9KqXwfqe3hTBStnWRHfqJDQc/txXSy4SkfVh" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
+  aufraeumen: { einstieg: ["aufrStart"], sri: "sha384-Ui07zu3s4tSBIAS10F57zDkuaRTqJoFpzQm/eEvomPufsJxEDW7IxOANCyBeSoX6" }, // 4.90.0 KC-CLUB-AUFRAEUM-KACHEL (KICC-F-118): Admin-Kachel „🧹 Aufräumen“ (nur beim Öffnen)
   anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
   istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-BUnXt0uKhmPIvUkMW7D4r+5rtDbMU4skgOyzIKn25kLZ2daCaqihTprbItjmy5wM" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
@@ -15222,6 +15223,7 @@ function adZustand(id) {
     case "zugang": return gemessen(!r ? null : [m.nieAngemeldet ? "gelb" : "gruen", `${m.mitZugang} von ${m.gesamt} mit Zugang`]);
     case "installiert": return ["keine", "Wer nutzt die App noch im Browser? · antippen"]; // 2.859.0 KC-CLUB-INSTALL-STAND
     case "strom": { const a = STROM.akku; return a ? ["keine", `Akku ${Math.round(a.level * 100)} %${a.charging ? " · lädt" : ""} · antippen`] : ["keine", "antippen"]; } // 2.799.0 KC-CLUB-STROM-UEBERSICHT
+    case "aufraeumen": return typeof aufrLage === "function" ? aufrLage() : ["keine", "Listen, Protokolle, Sicherungen · antippen"]; // 4.90.0 KC-CLUB-AUFRAEUM-KACHEL (Teil erst beim Öffnen geladen)
     case "anbieter": return typeof anbLage === "function" ? anbLage() : ["keine", "Neues & Wartungen · antippen"]; // 2.842.0 KC-CLUB-ANBIETER-NEUES (Teil erst beim Öffnen geladen)
     case "waechter": { if (!WCH.daten) return ["keine", `${WCH_LISTE.length} Wächter · antippen`]; const z = wchZaehlen(); // 2.726.0 KC-CLUB-WAECHTER (Stand vom letzten Öffnen)
       return [z.rot ? "rot" : z.gelb ? "gelb" : "gruen", `${WCH_LISTE.length} Wächter · ${z.gruen} ✅${z.gelb ? ` · ${z.gelb} 🟡` : ""}${z.rot ? ` · ${z.rot} 🔴` : ""}`]; }
@@ -15247,7 +15249,7 @@ const AD_KACHELN = [
   ["neon", "🪞", "Neon-Spiegel", "ueb"], ["backup", "🛟", "Backups", "ueb"], ["b2", "💾", "B2-Backup", "ueb"], ["not", "🚑", "Notbetrieb", "ueb"],
   ["comm", "📨", "Communicator", "dienst"], ["mail", "✉️", "Mail · Brevo", "dienst"], ["push", "🔔", "Push", "dienst"], ["kasse", "🧾", "Kasse · Gateway", "dienst"],
   ["programme", "💻", "KC-Programme", "dienst"], ["rt", "⚡", "Direkte Leitung", "ueb"], ["versionen", "📱", "Versionen", "app"], ["fehler", "🩺", "Fehler", "app"], ["nutzung", "👥", "Nutzung", "app"],
-  ["zugang", "🔑", "Zugänge", "app"], ["wartung", "🛠️", "Wartung", "app"], ["stumm", "📵", "Ohne Benachrichtigungen", "app"], ["meldungen", "🔕", "Meldungen ankreuzen", "app"], ["strom", "🔋", "Stromverbrauch", "app"], ["installiert", "📲", "Installiert?", "app"], ["freigaben", "🚦", "Freigaben", "app"], ["inkognito", "🕶️", "Inkognito", "app"], ["stadt", "🏙️", "Stadt-Termine", "app"], ["anbieter", "📰", "Anbieter", "app"], // 2.842.0 KC-CLUB-ANBIETER-NEUES
+  ["zugang", "🔑", "Zugänge", "app"], ["wartung", "🛠️", "Wartung", "app"], ["stumm", "📵", "Ohne Benachrichtigungen", "app"], ["meldungen", "🔕", "Meldungen ankreuzen", "app"], ["strom", "🔋", "Stromverbrauch", "app"], ["installiert", "📲", "Installiert?", "app"], ["freigaben", "🚦", "Freigaben", "app"], ["inkognito", "🕶️", "Inkognito", "app"], ["stadt", "🏙️", "Stadt-Termine", "app"], ["anbieter", "📰", "Anbieter", "app"], ["aufraeumen", "🧹", "Aufräumen", "app"], // 2.842.0 KC-CLUB-ANBIETER-NEUES · 4.90.0 KC-CLUB-AUFRAEUM-KACHEL
   ...Object.entries(AD_DIENSTE).map(([k, d]) => ["l-" + k, d.sym, d.t, "link"]),
 ];
 KACHELN.admin = AD_KACHELN.map(([id, sym, t, gr]) => ({ id: "ad-" + id, sym, t, nur: () => !!ICH?.admin, aktion: `adBlatt('${id}')`,
@@ -16025,6 +16027,7 @@ function adBlatt(id) {
   if (id === "rt") return rtBlatt(); // KC-CLUB-RT-SPARBREMSE (2.230.0)
   if (id === "waechter") return wchStart(); // 2.726.0 KC-CLUB-WAECHTER
   if (id === "anbieter") return anbStart(); // 2.842.0 KC-CLUB-ANBIETER-NEUES
+  if (id === "aufraeumen") return aufrStart(); // 4.90.0 KC-CLUB-AUFRAEUM-KACHEL
   if (id === "strom") return stromBlatt(); // 2.799.0 KC-CLUB-STROM-UEBERSICHT
   if (id === "installiert") return installStandListe(); // 2.859.0 KC-CLUB-INSTALL-STAND
   AD.offen = id;
@@ -40238,6 +40241,7 @@ const FENSTER_NAMEN = {
   onlineBlatt: "🟢 Gerade online", personenBlatt: "👉 Wer?", prBlatt: "🧪 Probephase", pwTeilBlatt: "📌 Zettel abnehmen", rcAngebotBlatt: "🧳 Reise-Checkliste angeboten",
   rcBlatt: "🧳 Meine Reise-Checkliste", rgAuswBlatt: "📊 Auswertung der Erklär-Videos", rgListeBlatt: "🎬 Erklär-Videos (Liste)", rgsBlatt: "🗣️ Stimme für Videos wählen", rolleBlatt: "🎖️ Rolle/Amt",
   anbBlatt: "📰 Anbieter – Neues & Wartungen", // 2.842.0 KC-CLUB-ANBIETER-NEUES
+  aufrBlatt: "🧹 Aufräumen – Listen, Protokolle, Sicherungen", // 4.90.0 KC-CLUB-AUFRAEUM-KACHEL
   hoeBlatt: "🐿️ Streifenhörnchen", hoeSchenkBlatt: "🎁 Walnüsse verschenken", // KC-CLUB-HOERNCHEN
   gtBlatt: "🌱 Mein Garten", gtTuete: "🎁 Samentütchen", gtClub: "🏡 Club-Garten", gtRezept: "📖 Kräuter-Rezept", gtFoto: "📷 Echtes Blumenfoto", gtFotoAlbum: "🌸 Seltene Blumen", gtAbleger: "🌱 Ableger", gtAblegerWahl: "🌱 Ableger verschenken", // 4.77.0 // KC-CLUB-SAMEN (#84) · KC-CLUB-GARTEN-ERNTE · 4.69.0 KC-CLUB-BLUMEN-FOTOS
   bueKatalogBlatt: "🛒 Büro-Katalog", // 2.840.0 KC-CLUB-BUERO-EINRICHTEN
