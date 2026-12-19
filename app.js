@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.91.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.92.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -24,7 +24,7 @@ const TEILE_LISTE = {
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-VzlglgjT3mFjQW/IA11WMZ4NspdlfZqvS7tNNXrDP63K6agyt16gPMWTGkhbLopd" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
-  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-J9x8FtML3s1bYrK91SdwKuezrd2NwTHNkNN5HDMqzUDqHaS9FrNqTTL9dsEPII55" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
+  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-AvG1BktvQMXI8B+UyDacCAsuGnckJFVCjEbhmXubU77bf7GW3uo0nJZiUoT6OADs" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -3203,7 +3203,7 @@ const HILFE = [
   { id: "club_garten", thema: "privat", sym: "🏡", nur: () => frei("garten"), t: "Club-Garten: Beete, wer hat was, was ist reif", x: "Im <b>🌱 Mein Garten</b> führt <b>🏡 Club-Garten</b> zu den Pflanzen der anderen (wer sie freigegeben hat). Sie stehen nach <b>Beeten</b> geordnet – 🌿 Kräuterbeet, 🍒 Sträucher, 🍎 Obstbäume, 🌸 Blumenwiese und 🎂 Geburtstagsblumen –, jede Art nur einmal mit Anzahl, dazu „✂️ reif“ bzw. „🌸 blüht“ und <b>„⭐ auch bei dir“</b>. Antippen zeigt, wem die Pflanzen gehören, und das Rezept. Oben steht, was gerade erntereif ist. Mit der Auswahl darüber wechselst du: <b>🌿 Alle Beete</b> · <b>✂️ Reif &amp; bald reif</b> · <b>👤 Garten von …</b> (z. B. Annes Garten) · <b>🔎 Wer hat …</b> (eine bestimmte Pflanze).", zeig: () => gartenStart(), seit: "4.66.0" },
   { id: "dp_zeitraum", thema: "termine", sym: "📅", t: "Dienstplan: ganzer Zeitraum auf einmal, volle Uhrzeit im Balken", x: "Im <b>🗓️ Dienstplan</b> (Club → Dienstpläne) blätterst du wochenweise – oder tippst neben „Heute“ auf <b>„📅 Ganzer Zeitraum“</b>: Dann stehen alle Tage des Markts bzw. Plans (z. B. 02.–14.12.) auf einmal da. Nochmal tippen = zurück zur Woche; das Gerät merkt sich deine Wahl. In den Balken steht die Uhrzeit – bei kurzen Diensten gekürzt („11–14“, „14–18½“) oder neben dem Balken. <b>Balken antippen</b> zeigt immer die volle Uhrzeit.", zeig: () => zeige("dienste"), seit: "3.68.0" },
   { id: "restaurant_essen", thema: "termine", sym: "🍽️", t: "Restaurant-Besuch: deine Speisekarte", x: "Vor unserem Restaurant-Besuch (<b>Samstag, 16.01.2027, Panhoffs Tenne</b>) <b>um 18 Uhr</b> zeigt dir die App <b>ab drei Tage vorher</b> einmal <b>deine Speisekarte</b>: was du vorbestellt hast – Vorspeise, Hauptgang und Nachtisch, so wie es auf der Karte des Restaurants steht. Von selbst kommt sie nur einmal je Gerät. Der Termin steht schon vorher oben in der <b>Laufschrift</b> („Essen gehen in Panhoffs Tenne“) – <b>antippen zeigt jederzeit deine Bestellung</b>. In den letzten Tagen steht zusätzlich auf der Startseite die Zeile <b>🍽️ Deine Speisekarte</b>. Stimmt etwas nicht, sag bitte gleich Bescheid.", seit: "4.68.0" },
-  { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. <b>„🎄 Danke, frohe Weihnachten!“</b> schließt sie.", seit: "4.66.0" },
+  { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. <b>„🎄 Danke, frohe Weihnachten!“</b> schließt sie. Vorher – vom 24. bis 28.12. einmal je Gerät – ein funkelnder <b>Weihnachtsbaum</b> für 20 Sekunden (ab 10 Sekunden „Weiter“).", seit: "4.66.0" },
   { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis Heiligabend das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), seit: "3.68.0" },
   { id: "start_danke", thema: "start", sym: "💚", t: "„Danke für deinen Einsatz!“ – Stunden gleich eintragen", x: "Nach einem Sondereinsatz lobt dich die App vielleicht beim nächsten Öffnen und fragt: <i>„Möchtest du deine Stunden und ggf. Kilometer jetzt eintragen?“</i> <b>„⏱️ Ja, Stunden und km eintragen“</b> öffnet Twinkey direkt bei „Sonderstunden melden“ für diesen Einsatz – der Tag ist schon eingetragen; danach bietet Twinkey <b>„🚗 Fahrtkosten / Auslagen erfassen“</b> an. <b>„⏰ Später“</b> fragt beim nächsten Öffnen wieder, <b>„Nein, danke“</b> beendet die Frage. Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.", seit: "3.68.0" },
   // Clubleitung (3.68.0) – Admin-Funktionen stehen nicht in der Hilfe (Wunsch Hansi 29.11.2026)
@@ -19785,15 +19785,51 @@ function wkZeigen(tag, vorschau = false) {
   f.querySelector("[data-w]").onclick = zu;
   if (!vorschau) spur("weihnachtskarte_" + tag);
 }
+// KC-CLUB-WEIHNACHTSBAUM (Wunsch Hansi 19.12.2026: „Am 24.12. beim Start einen superschönen, geschmückten, funkelnden Weihnachtsbaum für 20 Sekunden einblenden
+// und erst danach den Grußspruch … Wer ihn einmal gesehen hat, soll ihn nicht mehr bekommen. Danach noch am 1. und 2. Weihnachtstag und 2 Tage später“ – „nach
+// 10 Sekunden auf Weiter, pro Gerät“). 24.–28.12. (Berliner Zeit): Wer ihn auf diesem Gerät in diesem Jahr noch nicht gesehen hat, bekommt beim Start einmal das
+// Baumbild (von Hansi, mit ChatGPT erstellt) bildschirmfüllend mit Funkeln und Schnee – 20 s, „Weiter“ ab 10 s –, danach am 24.–26.12. die Karte des Tages.
+// Merker je Gerät und Jahr (kein Server). Bild nur an diesen Tagen geladen (nicht im Programmspeicher); kommt es nicht binnen 8 s, gleich die Karte, Baum bleibt offen.
+const WBAUM = { key: "kc_club_weihnachtsbaum", dauer: 20, weiter: 10 };
+function wbTag() { const b = akBerlin(akJetzt()); return b.m === 12 && b.t >= 24 && b.t <= 28; }
+function wbGesehen(j) { try { return localStorage.getItem(WBAUM.key) === String(j); } catch { return true; } }
+function wbZeigen(danach, vorschau = false) {
+  let entschieden = false;
+  const bild = new Image();
+  const ohneBaum = () => { if (entschieden) return; entschieden = true; danach?.(); };
+  const warte = setTimeout(ohneBaum, 8000);
+  bild.onerror = () => { clearTimeout(warte); ohneBaum(); };
+  bild.onload = () => { if (entschieden) return; entschieden = true; clearTimeout(warte); anzeigen(); };
+  bild.src = "weihnachtsbaum.webp";
+  function anzeigen() {
+    if (!vorschau) { try { localStorage.setItem(WBAUM.key, String(akBerlin(akJetzt()).j)); } catch {} spur("weihnachtsbaum"); }
+    const funken = [[50,6],[46,22],[56,27],[41,37],[61,40],[50,47],[34,55],[67,57],[45,64],[58,70],[28,78],[73,79],[50,33],[47,57],[38,85],[63,86]]
+      .map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${(i * .37).toFixed(2)}s"></i>`).join("");
+    const flocken = Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 7.7) % 100}%;width:${2 + (i % 4)}px;height:${2 + (i % 4)}px;animation-duration:${6 + (i % 6)}s;animation-delay:${-((i * .8) % 8)}s"></i>`).join("");
+    const el = document.createElement("div"); el.id = "wbSchicht"; el.className = "wb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Frohe Weihnachten");
+    el.innerHTML = `<div class="wb-schnee" aria-hidden="true">${flocken}</div><button type="button" class="wb-weiter" disabled>Weiter in ${WBAUM.weiter} s</button>
+      <div class="wb-mitte"><div class="wb-rahmen"><img src="weihnachtsbaum.webp" alt="Geschmückter, leuchtender Weihnachtsbaum im Schnee"><div class="wb-funken" aria-hidden="true">${funken}</div></div>
+      <div class="wb-text"><b>Frohe Weihnachten</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
+    document.body.appendChild(el);
+    const knopf = el.querySelector(".wb-weiter"); let rest = WBAUM.weiter, fertig = false;
+    const zu = () => { if (fertig) return; fertig = true; clearInterval(uhr); clearTimeout(ende); el.classList.add("wb-weg"); setTimeout(() => { el.remove(); danach?.(); }, 450); };
+    const uhr = setInterval(() => { if (--rest > 0) { knopf.textContent = `Weiter in ${rest} s`; return; } clearInterval(uhr); knopf.disabled = false; knopf.textContent = "Weiter ›"; }, 1000);
+    const ende = setTimeout(zu, WBAUM.dauer * 1000);
+    knopf.onclick = zu;
+  }
+}
 function weihnachtsKartePruefen() {
   if (!meldungAn("a_advent")) return;
-  const t = wkHeute(); if (!t || !ICH) return;
-  const merk = `${akBerlin(akJetzt()).j}-12-${t}`;
-  try { if (localStorage.getItem("kc_club_weihnachtskarte") === merk) return; } catch { return; }
-  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { WK.offen = true; if (++WK.versuche < 100) setTimeout(weihnachtsKartePruefen, 3000); return; }
+  if (!ICH) return;
+  const b = akBerlin(akJetzt()), t = wkHeute(), merk = `${b.j}-12-${t}`;
+  let karte = false;
+  if (t) try { karte = localStorage.getItem("kc_club_weihnachtskarte") !== merk; } catch { return; }
+  const baum = wbTag() && !wbGesehen(b.j);
+  if (!karte && !baum) return;
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht") || aktuelleAnsicht !== "start") { WK.offen = true; if (++WK.versuche < 100) setTimeout(weihnachtsKartePruefen, 3000); return; }
   WK.offen = false;
-  try { localStorage.setItem("kc_club_weihnachtskarte", merk); } catch {}
-  wkZeigen(t);
+  if (karte) try { localStorage.setItem("kc_club_weihnachtskarte", merk); } catch {}
+  if (baum) wbZeigen(() => { if (karte) wkZeigen(t); }); else wkZeigen(t);
 }
 // KC-CLUB-RESTAURANT-ESSEN (Wunsch Hansi 16.12.2026: „Die gewählten Essen den Mitgliedern zuordnen … und den Mitgliedern an dem Tag des Restaurant-Besuchs
 // nochmals anzeigen“ – „Deine Speisekarte für heute Abend. Mit Logo und dann das Essen auflisten“ – „schon 3 Tage vorher … wenn einmal angesehen, nicht noch
@@ -40289,7 +40325,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

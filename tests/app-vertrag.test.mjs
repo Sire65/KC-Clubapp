@@ -14151,7 +14151,22 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
   assert.ok(/und können wieder spenden\. Das zeigt, dass sich unser Einsatz gelohnt hat/.test(programm) && !/Darauf bin ich stolz/.test(programm) && !/Stunden am Herd/.test(programm), "Texte wie freigegeben");
   assert.ok(/<p class="wk-gruss">Hansi<\/p>/.test(programm) && !/Clubsprecher · Hans-Joachim/.test(programm.slice(programm.indexOf("const WK_TEXTE"), programm.indexOf("function weihnachtsKartePruefen"))), "Unterschrift nur Hansi");
   assert.ok(/function wkHeute\(\) \{ const b = akBerlin\(akJetzt\(\)\); return b\.m === 12 && WK_TEXTE\[b\.t\] \? b\.t : 0; \}/.test(programm), "nur 24.–26.12. nach Berliner Zeit");
-  assert.ok(/localStorage\.getItem\("kc_club_weihnachtskarte"\) === merk/.test(programm) && /if \(!meldungAn\("a_advent"\)\) return;\n  const t = wkHeute\(\)/.test(programm), "einmal je Tag und Gerät, abschaltbar");
+  assert.ok(/karte = localStorage\.getItem\("kc_club_weihnachtskarte"\) !== merk/.test(programm) && /function weihnachtsKartePruefen\(\) \{\n  if \(!meldungAn\("a_advent"\)\) return;/.test(programm) && /if \(karte\) try \{ localStorage\.setItem\("kc_club_weihnachtskarte", merk\); \}/.test(programm), "einmal je Tag und Gerät, abschaltbar");
   assert.ok(/setTimeout\(weihnachtsKartePruefen, 7500\)/.test(programm) && /if \(WK\.offen\) \{ WK\.versuche = 0; setTimeout\(weihnachtsKartePruefen, 1600\); \}/.test(programm), "beim Start und nach Rückkehr zur Startseite");
   assert.ok(/@media \(prefers-reduced-motion: reduce\) \{ \.wk-schnee i \{ animation: none;/.test(ix) && /\.wk-bild \{[^}]*#741521/.test(ix), "Club-Design, Schnee steht bei reduzierter Bewegung");
+}
+// KC-CLUB-WEIHNACHTSBAUM (Hansi 19.12.: funkelnder Baum vor der Karte, 20 s, „Weiter“ ab 10 s, 24.–28.12., einmal je Gerät)
+{
+  const ix = lies("index.html"), wb = programm.slice(programm.indexOf("const WBAUM = "), programm.indexOf("function weihnachtsKartePruefen"));
+  assert.ok(/const WBAUM = \{ key: "kc_club_weihnachtsbaum", dauer: 20, weiter: 10 \};/.test(programm), "20 Sekunden, Weiter ab 10 Sekunden");
+  assert.ok(/function wbTag\(\) \{ const b = akBerlin\(akJetzt\(\)\); return b\.m === 12 && b\.t >= 24 && b\.t <= 28; \}/.test(programm), "nur 24.–28.12. nach Berliner Zeit");
+  assert.ok(/localStorage\.getItem\(WBAUM\.key\) === String\(j\)/.test(wb) && /localStorage\.setItem\(WBAUM\.key, String\(akBerlin\(akJetzt\(\)\)\.j\)\)/.test(wb), "einmal je Gerät und Jahr");
+  assert.ok(wb.indexOf("localStorage.setItem(WBAUM.key") > wb.indexOf("function anzeigen()"), "als gesehen erst, wenn der Baum wirklich erscheint");
+  assert.ok(/const warte = setTimeout\(ohneBaum, 8000\)/.test(wb) && /bild\.onerror = \(\) => \{ clearTimeout\(warte\); ohneBaum\(\); \}/.test(wb), "ohne Bild gleich die Karte");
+  assert.ok(/knopf\.disabled = false/.test(wb) && /<button type="button" class="wb-weiter" disabled>/.test(wb) && /const ende = setTimeout\(zu, WBAUM\.dauer \* 1000\)/.test(wb), "Weiter erst nach 10 s, Ende nach 20 s");
+  assert.ok(/if \(baum\) wbZeigen\(\(\) => \{ if \(karte\) wkZeigen\(t\); \}\); else wkZeigen\(t\);/.test(programm), "erst Baum, dann die Karte des Tages");
+  assert.ok(/const baum = wbTag\(\) && !wbGesehen\(b\.j\);/.test(programm) && /#rgSchicht, #wbSchicht"\)/.test(programm), "wartet auf freie Startseite");
+  { const u = new URL("../weihnachtsbaum.webp", import.meta.url); assert.ok(fs.existsSync(u) && fs.statSync(u).size < 300000, "Baumbild vorhanden und klein"); }
+  assert.ok(!lies("sw.js").includes("weihnachtsbaum.webp"), "Bild nicht im Programmspeicher – nur an den Tagen geladen");
+  assert.ok(/@media \(prefers-reduced-motion: reduce\) \{ \.wb-schnee, \.wb-funken \{ display: none; \}/.test(ix) && /\.wb \{ position: fixed; inset: 0;/.test(ix), "bildschirmfüllend, ruhig bei reduzierter Bewegung");
 }

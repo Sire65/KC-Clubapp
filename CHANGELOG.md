@@ -1,3 +1,16 @@
+## 4.92.0 – 2026-12-19 – 🎄 Funkelnder Weihnachtsbaum vor der Weihnachtskarte (KC-CLUB-WEIHNACHTSBAUM) · nur App
+
+Wunsch Hansi 19.12.2026: „Am 24.12. beim Start einen superschönen, geschmückten, funkelnden Weihnachtsbaum für 20 Sekunden einblenden und erst danach den Grußspruch …
+Wer ihn einmal gesehen hat, soll ihn nicht mehr bekommen. Danach noch am 1. und 2. Weihnachtstag und 2 Tage später noch.“ – „Nach 10 Sekunden auf Weiter, pro Gerät.“
+- **24.–28.12. (Berliner Zeit):** Wer den Baum auf diesem Gerät in diesem Jahr noch nicht gesehen hat, bekommt beim Start einmal das Baumbild bildschirmfüllend –
+  Nachthimmel, Funkelsterne auf dem Baum, fallender Schnee, „Frohe Weihnachten – vom Köcheclub Werne“ und ein goldener Zeitbalken.
+- **20 Sekunden**, **„Weiter“ ab 10 Sekunden** (vorher zählt der Knopf herunter). Danach am 24.–26.12. die bekannte Weihnachtskarte des Tages; am 27./28.12. nur der Baum.
+- **Einmal je Gerät und Jahr** (Merker `kc_club_weihnachtsbaum`, kein Server). Als gesehen gilt er erst, wenn er wirklich erschienen ist.
+- **Bild** `weihnachtsbaum.webp` (von Hansi mit ChatGPT erstellt, 900×1121, 234 KB) wird nur an diesen Tagen geladen, nicht im Programmspeicher. Kommt es nicht binnen
+  8 Sekunden, gleich die Karte – der Baum bleibt dann für den nächsten Start offen.
+- Wartet wie die Karte, bis die Startseite frei ist; abschaltbar mit den Advents-Meldungen; bei reduzierter Bewegung ohne Funkeln und Schnee. Hilfe-Einträge ergänzt.
+- Tests: `tests/app-vertrag.test.mjs` (Block KC-CLUB-WEIHNACHTSBAUM, Karten-Block angepasst).
+
 ## 4.91.0 – 2026-12-19 – 🧹 Admin-Kachel „Aufräumen“: Listen, Protokolle und Sicherungen mit Ampel leeren, danach Auswertung (KC-CLUB-AUFRAEUM-KACHEL, KICC-F-118) · App + Server · DB-Migration `20261219_kicc_f118_aufraeumen.sql` (schon eingespielt)
 
 Wunsch Hansi 19.12.2026: „Kachel Aufräumen. Dort alle Listen, Übersichten, Protokolle, Datenbank-Einträge und Sicherungen auflisten, dahinter Ampelsystem, dann kann ich alle

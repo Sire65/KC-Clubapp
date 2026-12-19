@@ -3850,6 +3850,30 @@
   :root.dunkel .wk-kopf, :root.dunkel .wk-gruss { color: var(--textRot, #ff9fae); }
   .wk-text { margin: 0 0 10px; line-height: 1.5; text-align: left; }
   .wk-gruss { margin: 12px 0 14px; font-style: italic; font-size: 1.15rem; text-align: right; color: #741521; }
+  /* KC-CLUB-WEIHNACHTSBAUM (19.12.2026): bildschirmfüllender Baum vor der Weihnachtskarte – Nachthimmel, Funkeln, Schnee; Schrift Gold/Beige */
+  .wb { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #1d2f63, #070c1f 75%); display: flex; align-items: center; justify-content: center; animation: wb-rein .9s ease-out both; }
+  .wb.wb-weg { animation: wb-raus .45s ease-in both; }
+  @keyframes wb-rein { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes wb-raus { to { opacity: 0; } }
+  .wb-mitte { width: min(100vw, 560px); display: flex; flex-direction: column; align-items: center; }
+  .wb-rahmen { position: relative; width: 100%; aspect-ratio: 900 / 1121; max-height: 74vh; animation: wb-schweb 1.8s ease-out both; }
+  .wb-rahmen img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-mask: linear-gradient(180deg, transparent 0, #000 6%, #000 90%, transparent 100%); mask: linear-gradient(180deg, transparent 0, #000 6%, #000 90%, transparent 100%); }
+  @keyframes wb-schweb { from { opacity: 0; transform: scale(.94) translateY(16px); } to { opacity: 1; transform: none; } }
+  .wb-funken i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: radial-gradient(circle, #fff 0 2px, rgba(255, 240, 190, .8) 3px, transparent 7px); animation: wb-funke 2.4s ease-in-out infinite; }
+  .wb-funken i::before, .wb-funken i::after { content: ""; position: absolute; left: 6px; top: -6px; width: 2px; height: 26px; background: linear-gradient(transparent, #fff, transparent); }
+  .wb-funken i::after { transform: rotate(90deg); }
+  @keyframes wb-funke { 0%, 100% { opacity: 0; transform: scale(.2); } 50% { opacity: 1; transform: scale(1); } }
+  .wb-schnee i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .8; animation: wb-fall linear infinite; }
+  @keyframes wb-fall { to { transform: translate(20px, 105vh); } }
+  .wb-text { margin-top: 10px; text-align: center; font-family: Georgia, "Times New Roman", serif; color: #f6ead6; }
+  .wb-text b { display: block; font-size: clamp(28px, 8vw, 42px); color: #ffe6a8; text-shadow: 0 0 18px rgba(255, 214, 110, .7), 0 2px 6px #000; }
+  .wb-text span { font-size: 15px; }
+  .wb-weiter { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px; z-index: 2; color: #f6ead6; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .35); border-radius: 22px; padding: 10px 16px; font: inherit; font-size: 15px; min-height: 44px; }
+  .wb-weiter:disabled { opacity: .6; }
+  .wb-leiste { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); left: 50%; transform: translateX(-50%); width: min(70vw, 320px); height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+  .wb-leiste i { position: absolute; inset: 0; width: 0; background: linear-gradient(90deg, #c9a24a, #ffe6a8); animation: wb-lauf linear forwards; }
+  @keyframes wb-lauf { to { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .wb-schnee, .wb-funken { display: none; } .wb-rahmen, .wb { animation: none; } }
   /* KC-CLUB-RESTAURANT-ESSEN (16.12.2026): „Deine Speisekarte für heute Abend“ – Logo des Restaurants, darunter die eigene Wahl wie auf einer Speisekarte
      (Gang klein, Gericht groß, Beschreibung darunter). Farben der Karte: Grün #4d6548 / Braun #8a5a36 auf hellem Papier – auch im dunklen Thema hell. */
   .ress-karte { text-align: center; }
@@ -7653,7 +7677,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.91.0" data-v="4.91.0"></script>
+<script src="app.js?v=4.92.0" data-v="4.92.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
