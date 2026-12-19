@@ -1,3 +1,17 @@
+## 4.97.0 – 2026-12-19 – 📰 Clubmagazin Nr. 1: Textänderungen und ohne „Redaktion“ (KC-CLUB-MAGAZIN-OHNE-REDAKTION, KC-CLUB-MAGAZIN-OHNE-ANSCHRIFT) · nur App
+
+Hansi 19.12.2026: Textänderungen für die erste Ausgabe der Club-Küche.
+- **Vorwort:** „Ab jetzt könnte sie jeden Monat erscheinen.“ (statt „erscheint sie jeden Monat“); unter „Euer Hansi“ kein „für die Redaktion der Club-Küche“ mehr;
+  „Und wer Lust hat, mitzumachen: Sprecht mich an!“
+- **Weihnachtsmarkt:** „Familie Zander (Klaus, Bärbel, Dieter, Renate)“; Abschnitt „Neu dabei: der Bilderrechner“ entfernt (Christina-Satz bleibt);
+  „Bei teilweise durchwachsenem Wetter … Nur acht Reklamationen …“; Kasten „Unser Angebot am Stand“ entfernt (erscheint nur noch, wenn Preise eingetragen sind).
+- **Geburtstag Klaus:** „Und alle Clubmitglieder gratulieren nochmals nachträglich ganz herzlich …“; „eine seltene virtuelle Blume“;
+  Kasten „Klaus’ Schoko-Kosmee wächst im virtuellen Club-Garten“.
+- **Ohne „Redaktion“ im Heft (alle Ausgaben):** Inhaltsverzeichnis „Ein paar Zeilen vorweg“, „Rezept des Monats.“, „Herzlichen Glückwunsch von allen Clubmitgliedern!“,
+  Mitmachen-Kasten „sprecht uns … an“, Impressum ohne Zeile „Redaktion“. Beitrag einsenden, Postfach und Admin-Platzhalter unverändert.
+- **Impressum im Heft ohne Anschrift** (c/o Klaus Zander); das Impressum der App bleibt unverändert.
+- Tests: `tests/magazin-nr1.test.mjs` (ohne Preiskasten / mit Preisen weiter Kasten, ohne Anschrift, ohne „Redaktion“).
+
 ## 4.96.0 – 2026-12-19 – 🎵 „Leise rieselt der Schnee“ als Spieluhr beim Weihnachtsbaum (KC-CLUB-WEIHNACHTSBAUM, KC-CLUB-MELODIE) · nur App
 
 Hansi 19.12.2026: „Baue noch eine freie Version von ‚Leise rieselt der Schnee‘ ein beim Tannenbaum.“
