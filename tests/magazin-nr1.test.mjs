@@ -42,3 +42,6 @@ console.log("magazin-nr1: ok");
 // KC-CLUB-MAGAZIN-OHNE-ANSCHRIFT (Hansi 19.12.2026): Impressum im Heft ohne Anschrift (c/o Klaus Zander) – das Impressum der App behält sie
 assert.ok(!teil.includes("<dt>Anschrift</dt>") && !teil.includes("An den 12 Bäumen"), "Magazin-Impressum ohne Anschrift");
 assert.ok(lies("app.js").includes("c/o Klaus Zander"), "App-Impressum unverändert mit Anschrift");
+// KC-CLUB-MAGAZIN-OHNE-REDAKTION (Hansi 19.12.2026): im fertigen Heft lesen Mitglieder nirgends „Redaktion“ (Platzhalter sieht nur der Admin im Entwurf)
+for (const t of ["von der Redaktion", "Zeilen der Redaktion", "sprecht die Redaktion", "in der Redaktion mitzumachen", "<dt>Redaktion</dt>"]) assert.ok(!teil.includes(t), "ohne Redaktion: " + t);
+assert.ok(!JSON.stringify(nr1.vorwort).includes("Redaktion") && !JSON.stringify(nr1.club).includes("Redaktion"), "Nr. 1 Vorwort und Clubseite ohne Redaktion");

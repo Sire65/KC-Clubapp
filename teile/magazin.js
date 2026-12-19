@@ -59,7 +59,7 @@ const MAG_AUSGABEN = {
         "Dann wird es praktisch. Das **Rezept des Monats** – Hähnchen mit Spitzkohl in Schmandsoße – steht in 25 Minuten auf dem Tisch und wärmt an kalten Januartagen. In der **Backstube** warten Feenküsse, die man nicht nur zu Weihnachten backen darf. Der **Küchentipp** kommt diesmal direkt vom Pass: was hilft, wenn die Jus flach schmeckt oder die Beurre blanc bricht. Wer jetzt nickt, weiß: Das ist uns allen schon passiert.",
         "Zum ersten Mal gibt es auch einen **Fortsetzungsroman**. „Hinter dem Pass“ erzählt in zwölf Folgen vom Leben in einer Profiküche. Folge 1 begleitet Lena an ihrem ersten Tag in der „Alten Mühle“. Ich verrate nur so viel: Es bleibt nicht beim Gemüseschneiden.",
         "Und weil Rosenmontag schon am 8. Februar ist, zeigt die **Bastelecke**, wie aus Berlinern mit Partyhütchen eine jecke Bande wird.",
-        "Ein Magazin lebt von seinen Leserinnen und Lesern. Schickt uns Eure Lieblingsrezepte, Fotos vom Clubabend, den besten Küchenwitz oder erzählt im **Porträt**, wie Ihr zum Kochen gekommen seid. Das geht ganz einfach in der App über **„Beitrag einsenden“**. Und wer Lust hat, in der Redaktion mitzumachen: Sprecht mich an!",
+        "Ein Magazin lebt von seinen Leserinnen und Lesern. Schickt uns Eure Lieblingsrezepte, Fotos vom Clubabend, den besten Küchenwitz oder erzählt im **Porträt**, wie Ihr zum Kochen gekommen seid. Das geht ganz einfach in der App über **„Beitrag einsenden“**. Und wer Lust hat, mitzumachen: Sprecht mich an!",
       ] },
     // KC-CLUB-MAGAZIN-AUFBAU (14.12.2026): das Rezept des Monats gehört auf den Titel – statt des Witzes (der steht jetzt „zum Schluss“)
     schlagzeilen: [["📸", "Nachlese: unser Weihnachtsmarkt 2026"], ["🍲", "Rezept des Monats: Hähnchen mit Spitzkohl in Schmandsoße"], ["💡", "Aus der Trickkiste: Jus und Beurre blanc"], ["📖", "Neu: „Hinter dem Pass“ – Fortsetzungsroman, Folge 1"]],
@@ -1114,14 +1114,14 @@ function magSeiten({ termine, rezept }) {
         + (termine == null ? '<p class="hinweis">Die Termine aus dem Kalender konnten gerade nicht geladen werden.</p>'
           : kal.length ? `${fest.length ? "<h4>Im Kalender</h4>" : ""}<ul class="mag-termine">${kal.slice(0, 14).map((x) => `<li><b>${tagText(x)}</b> ${x.sym} ${esc(x.text)}</li>`).join("")}</ul>`
           : fest.length ? "" : `<p class="mag-lead">Im ${mon} steht noch nichts im Kalender.</p>`)
-        + (termine == null ? "" : `<h4>🎂 Geburtstage im ${mon}</h4>${geb.length ? `<ul class="mag-termine">${geb.map((x) => `<li><b>${tagText(x)}</b> ${esc(x.text)}</li>`).join("")}</ul><p class="hinweis">Herzlichen Glückwunsch von der Redaktion!</p>`
+        + (termine == null ? "" : `<h4>🎂 Geburtstage im ${mon}</h4>${geb.length ? `<ul class="mag-termine">${geb.map((x) => `<li><b>${tagText(x)}</b> ${esc(x.text)}</li>`).join("")}</ul><p class="hinweis">Herzlichen Glückwunsch von allen Clubmitgliedern!</p>`
           : `<p class="hinweis">Hier stehen alle, die ihren Geburtstag in der Club-App freigegeben haben.</p>`}`);
       inhalt += magFerienHtml(MAG.jahr, MAG.monat); // KC-CLUB-MAGAZIN-FERIEN
     }
     else if (r.id === "rezept" && rezept) inhalt = `<div class="mag-rezept">${rezept.foto ? `<img class="oa-bild mag-foto" data-anlage="${esc(rezept.foto)}" alt="${esc(rezept.titel)}">` : rezept.bild ? `<img class="mag-foto" src="${esc(rezept.bild)}" alt="${esc(rezept.titel)}" loading="lazy" style="width:100%;border-radius:8px;display:block;margin:0 0 2px">${rezept.bildText ? `<p class="hinweis" style="margin:0 0 8px;font-size:.78rem;font-style:italic">${esc(rezept.bildText)}</p>` : ""}` : rezept.gewaehlt ? '<p class="hinweis mag-leer" style="margin:4px 0 10px;padding:8px 10px;border:1px dashed currentColor;border-radius:10px;text-align:center">📷 <b>Foto folgt</b> – wer es nachkocht: Foto gern an die Redaktion schicken!</p>' : ""}<h3>${esc(rezept.titel)}</h3>
         <p class="hinweis">${esc([rezept.kategorie && rezept.kategorie[0].toUpperCase() + rezept.kategorie.slice(1), rezept.portionen ? rezept.portionen + " Portionen" : "", rezept.dauer ? rezept.dauer + " Minuten" : "", rezept.vonName ? "von " + rezept.vonName : ""].filter(Boolean).join(" · "))}</p>
         ${Array.isArray(rezept.zutaten) && rezept.zutaten.length ? `<h4>Zutaten</h4><ul>${rezept.zutaten.slice(0, 16).map((z) => `<li>${esc(typeof z === "string" ? z : [z.m ?? z.menge, z.e ?? z.einheit, z.n ?? z.name].filter((x) => x !== null && x !== undefined && x !== "").map((x) => typeof x === "number" ? String(x).replace(".", ",") : x).join(" "))}</li>`).join("")}</ul>` : ""}
-        ${rezept.zubereitung ? `<h4>Zubereitung</h4><p>${esc(String(rezept.zubereitung)).slice(0, rezept.gewaehlt ? 2000 : 900).replace(/\n/g, "<br>")}</p>` : ""}${magAllergene(rezept.allergene)}${magDazu(rezept.getraenk)}<p class="hinweis">${rezept.gewaehlt ? (rezept.id ? "🍲 Rezept des Monats – ausgewählt von der Redaktion. Steht auch im Rezeptbuch." : "🍲 Rezept des Monats – ausgewählt von der Redaktion. Ihr habt ein Lieblingsrezept für diesen Monat? Gern über „Beitrag einsenden“.") : "Vorschlag aus dem Rezeptbuch – die Redaktion wählt später das Rezept des Monats."}</p></div>`;
+        ${rezept.zubereitung ? `<h4>Zubereitung</h4><p>${esc(String(rezept.zubereitung)).slice(0, rezept.gewaehlt ? 2000 : 900).replace(/\n/g, "<br>")}</p>` : ""}${magAllergene(rezept.allergene)}${magDazu(rezept.getraenk)}<p class="hinweis">${rezept.gewaehlt ? (rezept.id ? "🍲 Rezept des Monats. Steht auch im Rezeptbuch." : "🍲 Rezept des Monats. Ihr habt ein Lieblingsrezept für diesen Monat? Gern über „Beitrag einsenden“.") : "Vorschlag aus dem Rezeptbuch – die Redaktion wählt später das Rezept des Monats."}</p></div>`;
     else if (heft[r.id]) inhalt = magHeftHtml(r.id, heft[r.id]);
     else inhalt = magPlatz(r.platz || "Hier kommt der Beitrag der Redaktion hin.", r.id);
     if (r.id === "saison") inhalt += magKraut(nr) + magWare(nr); // KC-CLUB-MAGAZIN-KRAEUTER · KC-CLUB-MAGAZIN-WARENKUNDE
@@ -1135,7 +1135,7 @@ function magSeiten({ termine, rezept }) {
     seiten.push({ art: "html", register: r.t, titel: "", html: magRubrikSeite(r, inhalt, sNr), magRubrik: r.id, magSeitenNr: sNr, leer });
   });
   const rubSeiten = seiten.slice(start), vorK = seiten.length;
-  seiten[2] = { art: "html", register: "Inhalt", titel: "", html: magSeite(`<h2 class="mag-h">Inhalt</h2><ol class="mag-inhalt"><li><button type="button" onclick="blGehe(1)"><span class="mag-sym">✒️</span><span><b>Vorwort</b><small>Ein paar Zeilen der Redaktion</small></span><span class="mag-seitenzahl">2</span></button></li>${rubSeiten.map((x, i) => { const r = MAG_RUBRIKEN.find((y) => y.id === x.magRubrik); return `<li><button type="button" onclick="blGehe(${start + i})"><span class="mag-sym">${r.sym}</span><span><b>${esc(r.t)}</b><small>${esc(r.u)}</small></span><span class="mag-seitenzahl">${start + i + 1}</span></button></li>`; }).join("")}
+  seiten[2] = { art: "html", register: "Inhalt", titel: "", html: magSeite(`<h2 class="mag-h">Inhalt</h2><ol class="mag-inhalt"><li><button type="button" onclick="blGehe(1)"><span class="mag-sym">✒️</span><span><b>Vorwort</b><small>Ein paar Zeilen vorweg</small></span><span class="mag-seitenzahl">2</span></button></li>${rubSeiten.map((x, i) => { const r = MAG_RUBRIKEN.find((y) => y.id === x.magRubrik); return `<li><button type="button" onclick="blGehe(${start + i})"><span class="mag-sym">${r.sym}</span><span><b>${esc(r.t)}</b><small>${esc(r.u)}</small></span><span class="mag-seitenzahl">${start + i + 1}</span></button></li>`; }).join("")}
       <li><button type="button" onclick="blGehe(${vorK})"><span class="mag-sym">🔭</span><span><b>Im nächsten Heft</b><small>Was die nächste Ausgabe bringt – und wie Ihr mitmacht</small></span><span class="mag-seitenzahl">${vorK + 1}</span></button></li>
       <li><button type="button" onclick="blGehe(${vorK + 1})"><span class="mag-sym">§</span><span><b>Impressum</b><small>Wer das Magazin macht</small></span><span class="mag-seitenzahl">${vorK + 2}</span></button></li></ol>`, 3) };
   // KC-CLUB-MAGAZIN-PROFI: „Im nächsten Heft“ – Schlagzeilen der nächsten Ausgabe (falls schon festgelegt), Auflösung der Rätsel, Fortsetzung des Romans
@@ -1146,14 +1146,14 @@ function magSeiten({ termine, rezept }) {
     ${vorschau.length ? `<ul class="mag-schlagzeilen mag-vorschau">${vorschau.map(([sym, t]) => `<li><span>${sym}</span> ${esc(t)}</li>`).join("")}</ul>` : ""}${naechstes.schlagzeilen ? "" : magPlatz("Hier kündigt die Redaktion die Themen der nächsten Ausgabe an.")}
     <section class="mag-mitmachen"><small class="mag-marke-klein">✉️ Mitmachen</small><h3>Ein Magazin von Mitgliedern für Mitglieder</h3>
       <p>Lieblingsrezept, Fotos vom Clubabend, ein Kniff aus der Küche, der beste Küchenwitz, eine Erinnerung aus der Clubgeschichte oder Euer Porträt: Schickt es uns!
-      In der Club-App unter <b>Club-Küche → Beitrag einsenden</b> – oder sprecht die Redaktion beim nächsten Treffen an.</p>
+      In der Club-App unter <b>Club-Küche → Beitrag einsenden</b> – oder sprecht uns beim nächsten Treffen an.</p>
       <button type="button" class="knopf klein mag-einsenden" onclick="blZu();magEinsenden('text')">✉️ Beitrag einsenden</button></section>`, vorNr) });
   // Impressum (Angaben aus dem Impressum der App, Redaktion noch offen)
+  // KC-CLUB-MAGAZIN-OHNE-REDAKTION (Wunsch Hansi 19.12.2026 „das mit der Redaktion weg, auch zwischendurch“): Mitglieder lesen im Heft nirgends „Redaktion“
   // KC-CLUB-MAGAZIN-OHNE-ANSCHRIFT (Wunsch Hansi 19.12.2026 „c/o Klaus Zander … auf der letzten Seite rausnehmen“): im Heft keine Anschrift – Impressum der App bleibt
   const I = typeof IMPRESSUM !== "undefined" ? IMPRESSUM : null;
   seiten.push({ art: "html", register: "Impressum", titel: "", html: magSeite(`<h2 class="mag-h">§ Impressum</h2><dl class="mag-impressum">
       <dt>Herausgeber</dt><dd>${esc(I?.anbieter || "Köcheclub Werne")}${I?.rechtsform ? `<br><small>${esc(I.rechtsform)}</small>` : ""}</dd>
-      <dt>Redaktion</dt><dd>${magPlatz("Wird in der nächsten Clubsitzung gefragt: Wer hat Lust, redaktionell mitzuarbeiten?")}</dd>
       <dt>Verantwortlich für den Inhalt</dt><dd>${esc(MAG_VERANTWORTLICH)}</dd>
       ${heft.auflage ? `<dt>Auflage</dt><dd>${esc(heft.auflage)}</dd>` : ""}
       <dt>Erscheinungsweise</dt><dd>monatlich, nur für Mitglieder in der Club-App</dd>
