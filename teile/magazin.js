@@ -1149,10 +1149,10 @@ function magSeiten({ termine, rezept }) {
       In der Club-App unter <b>Club-Küche → Beitrag einsenden</b> – oder sprecht die Redaktion beim nächsten Treffen an.</p>
       <button type="button" class="knopf klein mag-einsenden" onclick="blZu();magEinsenden('text')">✉️ Beitrag einsenden</button></section>`, vorNr) });
   // Impressum (Angaben aus dem Impressum der App, Redaktion noch offen)
+  // KC-CLUB-MAGAZIN-OHNE-ANSCHRIFT (Wunsch Hansi 19.12.2026 „c/o Klaus Zander … auf der letzten Seite rausnehmen“): im Heft keine Anschrift – Impressum der App bleibt
   const I = typeof IMPRESSUM !== "undefined" ? IMPRESSUM : null;
   seiten.push({ art: "html", register: "Impressum", titel: "", html: magSeite(`<h2 class="mag-h">§ Impressum</h2><dl class="mag-impressum">
       <dt>Herausgeber</dt><dd>${esc(I?.anbieter || "Köcheclub Werne")}${I?.rechtsform ? `<br><small>${esc(I.rechtsform)}</small>` : ""}</dd>
-      ${I?.anschrift ? `<dt>Anschrift</dt><dd>${esc(I.anschrift).replace(/\n/g, "<br>")}</dd>` : ""}
       <dt>Redaktion</dt><dd>${magPlatz("Wird in der nächsten Clubsitzung gefragt: Wer hat Lust, redaktionell mitzuarbeiten?")}</dd>
       <dt>Verantwortlich für den Inhalt</dt><dd>${esc(MAG_VERANTWORTLICH)}</dd>
       ${heft.auflage ? `<dt>Auflage</dt><dd>${esc(heft.auflage)}</dd>` : ""}

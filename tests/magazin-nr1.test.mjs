@@ -39,3 +39,6 @@ assert.equal(magHeftHtml("portraet", {}), ""); // 2.878.0: Backstube und Bastele
 // Gestaltung vorhanden
 for (const k of [".mag-spalten", ".mag-kasten", ".mag-bon", ".mag-fakten", ".mag-fotos", ".mag-offen"]) assert.ok(html.includes(k + " "), "CSS " + k);
 console.log("magazin-nr1: ok");
+// KC-CLUB-MAGAZIN-OHNE-ANSCHRIFT (Hansi 19.12.2026): Impressum im Heft ohne Anschrift (c/o Klaus Zander) – das Impressum der App behält sie
+assert.ok(!teil.includes("<dt>Anschrift</dt>") && !teil.includes("An den 12 Bäumen"), "Magazin-Impressum ohne Anschrift");
+assert.ok(lies("app.js").includes("c/o Klaus Zander"), "App-Impressum unverändert mit Anschrift");
