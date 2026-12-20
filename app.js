@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.97.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.98.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -1322,7 +1322,7 @@ function anwendenDesign() {
   const MODUS_ZEICHEN = { auto: ["A", "Automatik"], tag: ["T", "Immer Tag"], nacht: ["N", "Immer Nacht"] }, mz = MODUS_ZEICHEN[DS.modus] || MODUS_ZEICHEN.auto;
   if ($("modusKnopf")) { $("modusKnopf").innerHTML = `${nacht ? "☀️" : "🌙"}<span class="modusbuchstabe" aria-hidden="true">${mz[0]}</span>`;
     $("modusKnopf").title = `Tag/Nacht umschalten – eingestellt: ${mz[1]}`; $("modusKnopf").setAttribute("aria-label", `Tag/Nacht umschalten, eingestellt: ${mz[1]}`); }
-  jzWahlZeigen(); jzDekoWahlZeigen(); $("setFeiertage").checked = einst("feiertage", true); $("setFerien").checked = einst("ferien", true); ferienLaenderZeigen(); /* 2.484.0 KC-CLUB-FERIEN */ $("setGross").checked = $("setGrossE").checked = einst("gross", false); szAnzeigeEinstellung(); $("setAnimiert").checked = einst("animiert", true); regEffektZeigen(); if ($("setKuckuck")) $("setKuckuck").checked = einst("kuckuck", true); suWahlZeigen(); kopfEffektEinstellungen(); schattenEinstellungen(); kachelEckenAnwenden(); vwVorwahlEinstellungen(); /* KC-CLUB-KOPF-EFFEKTE */ tippTonZeigen(); /* KC-CLUB-TIPP-GERAEUSCH */ if ($("setGbVogel")) $("setGbVogel").checked = gbvAn(); /* KC-CLUB-GEBURTSTAG-VOGEL */ if ($("setAdventGesteck")) $("setAdventGesteck").checked = agAn(); /* 2.572.0 KC-CLUB-ADVENTSGESTECK */ if ($("setFee")) $("setFee").checked = einst("fee", true); for (const k of ["kaefer", "klee"]) { const c = $("set" + k[0].toUpperCase() + k.slice(1)); if (c) c.checked = einst(k, true); } /* KC-CLUB-MARIENKAEFER, KC-CLUB-GLUECKSKLEE */ if ($("setHoernchen")) { $("setHoernchen").checked = einst("hoernchen", true); $("hoeZeile").hidden = !frei("hoernchen"); } /* KC-CLUB-HOERNCHEN */ ["kachelStart", "kachelWelle", "kachelWackeln", "kachelAbschied"].forEach((k) => { const c = $("set_" + k); if (c) c.checked = einst(k, true); }); /* 2.566.0 KC-CLUB-KACHEL-EXTRAS */ if ($("setAdvent")) $("setAdvent").checked = akAn(); sendeEffektZeigen(); if ($("setJahreszeit")) $("setJahreszeit").checked = einst("jahreszeit", true); if ($("setEselsohr")) $("setEselsohr").checked = esAn(); if ($("setKachelRueck")) $("setKachelRueck").checked = einst("kachelrueck", true); if ($("setReisswolf")) $("setReisswolf").checked = einst("reisswolf", true); for (const [id, k] of [["setNetzSymbol", "netzSymbol"], ["setNetzBalken", "netzBalken"], ["setPuls", "puls"], ["setNetzBlinken", "netzBlinken"], ["setChatEinklappen", "chatEinklappen"], ["setChatKW", "chatKW"], ["setKomSym", "komSym"], ["setKhFuerDich", "khFuerDich"], ["setKhChips", "khChips"], ["setKhFragen", "khFragen"], ["setKhSprachText", "khSprachText"], ["setKhTermin", "khTermin"]]) if ($(id)) $(id).checked = einst(k, khStandard(k)); if ($("setUhGlied")) $("setUhGlied").value = uhGlied(); /* 2.720.0 KC-CLUB-NACHRICHTEN-GLIEDERUNG */ pinAnzeige(); /* 2.726.0 KC-CLUB-LIEGEN-SCHUTZ */ // 2.429.0 if ($("setWasNeu")) $("setWasNeu").checked = einst("wasNeu2", false); $("setTon").checked = einst("ton", true);
+  jzWahlZeigen(); jzDekoWahlZeigen(); $("setFeiertage").checked = einst("feiertage", true); $("setJwGruss").checked = einst("jwgruss", true); /* KC-CLUB-JAHRESWECHSEL */ $("setFerien").checked = einst("ferien", true); ferienLaenderZeigen(); /* 2.484.0 KC-CLUB-FERIEN */ $("setGross").checked = $("setGrossE").checked = einst("gross", false); szAnzeigeEinstellung(); $("setAnimiert").checked = einst("animiert", true); regEffektZeigen(); if ($("setKuckuck")) $("setKuckuck").checked = einst("kuckuck", true); suWahlZeigen(); kopfEffektEinstellungen(); schattenEinstellungen(); kachelEckenAnwenden(); vwVorwahlEinstellungen(); /* KC-CLUB-KOPF-EFFEKTE */ tippTonZeigen(); /* KC-CLUB-TIPP-GERAEUSCH */ if ($("setGbVogel")) $("setGbVogel").checked = gbvAn(); /* KC-CLUB-GEBURTSTAG-VOGEL */ if ($("setAdventGesteck")) $("setAdventGesteck").checked = agAn(); /* 2.572.0 KC-CLUB-ADVENTSGESTECK */ if ($("setFee")) $("setFee").checked = einst("fee", true); for (const k of ["kaefer", "klee"]) { const c = $("set" + k[0].toUpperCase() + k.slice(1)); if (c) c.checked = einst(k, true); } /* KC-CLUB-MARIENKAEFER, KC-CLUB-GLUECKSKLEE */ if ($("setHoernchen")) { $("setHoernchen").checked = einst("hoernchen", true); $("hoeZeile").hidden = !frei("hoernchen"); } /* KC-CLUB-HOERNCHEN */ ["kachelStart", "kachelWelle", "kachelWackeln", "kachelAbschied"].forEach((k) => { const c = $("set_" + k); if (c) c.checked = einst(k, true); }); /* 2.566.0 KC-CLUB-KACHEL-EXTRAS */ if ($("setAdvent")) $("setAdvent").checked = akAn(); sendeEffektZeigen(); if ($("setJahreszeit")) $("setJahreszeit").checked = einst("jahreszeit", true); if ($("setEselsohr")) $("setEselsohr").checked = esAn(); if ($("setKachelRueck")) $("setKachelRueck").checked = einst("kachelrueck", true); if ($("setReisswolf")) $("setReisswolf").checked = einst("reisswolf", true); for (const [id, k] of [["setNetzSymbol", "netzSymbol"], ["setNetzBalken", "netzBalken"], ["setPuls", "puls"], ["setNetzBlinken", "netzBlinken"], ["setChatEinklappen", "chatEinklappen"], ["setChatKW", "chatKW"], ["setKomSym", "komSym"], ["setKhFuerDich", "khFuerDich"], ["setKhChips", "khChips"], ["setKhFragen", "khFragen"], ["setKhSprachText", "khSprachText"], ["setKhTermin", "khTermin"]]) if ($(id)) $(id).checked = einst(k, khStandard(k)); if ($("setUhGlied")) $("setUhGlied").value = uhGlied(); /* 2.720.0 KC-CLUB-NACHRICHTEN-GLIEDERUNG */ pinAnzeige(); /* 2.726.0 KC-CLUB-LIEGEN-SCHUTZ */ // 2.429.0 if ($("setWasNeu")) $("setWasNeu").checked = einst("wasNeu2", false); $("setTon").checked = einst("ton", true);
   designWahlZeigen();
   try { $("setEselsohr").checked = esAn(); $("setBwEinladung").checked = !bwEinStand().aus; $("setKachelVorschlag").checked = !nuStand().aus; kaAuswahlZeigen(); } catch (e) { /* 2.314.0: vor dem Aufbau der Rückseite noch nicht da */ }
   try { themaSchriftAnwenden(); } catch {} // 2.333.0 KC-CLUB-THEMEN-SCHRIFT
@@ -3217,6 +3217,7 @@ const HILFE = [
   { id: "restaurant_essen", thema: "termine", sym: "🍽️", t: "Restaurant-Besuch: deine Speisekarte", x: "Vor unserem Restaurant-Besuch (<b>Samstag, 16.01.2027, Panhoffs Tenne</b>) <b>um 18 Uhr</b> zeigt dir die App <b>ab drei Tage vorher</b> einmal <b>deine Speisekarte</b>: was du vorbestellt hast – Vorspeise, Hauptgang und Nachtisch, so wie es auf der Karte des Restaurants steht. Von selbst kommt sie nur einmal je Gerät. Der Termin steht schon vorher oben in der <b>Laufschrift</b> („Essen gehen in Panhoffs Tenne“) – <b>antippen zeigt jederzeit deine Bestellung</b>. In den letzten Tagen steht zusätzlich auf der Startseite die Zeile <b>🍽️ Deine Speisekarte</b>. Stimmt etwas nicht, sag bitte gleich Bescheid.", seit: "4.68.0" },
   { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. <b>„🎄 Danke, frohe Weihnachten!“</b> schließt sie. Vorher – vom 24. bis 28.12. einmal je Gerät – ein funkelnder <b>Weihnachtsbaum</b> für 20 Sekunden (ab 8 Sekunden „Weiter“), danach die Karte.", seit: "4.66.0" },
   { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis Heiligabend das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), seit: "3.68.0" },
+  { id: "jahreswechsel_gruss", thema: "darstellung", sym: "🎆", t: "Silvester- und Neujahrsgruß", x: "Öffnest du die App am <b>31.12.</b>, bekommst du einmal einen „Guten Rutsch“-Spruch – ab 23 Uhr mit Countdown, und ist die App um Mitternacht offen, wechselt die Karte von selbst zu Neujahr. Am <b>1.1.</b> kommt „🎆 Frohes neues Jahr“ mit ein paar aufbauenden Worten; wer am 1.1. nicht drin war, bekommt ihn bis zum <b>6.1.</b> nachträglich. Mit <b>🔊 Vorlesen</b> liest das Handy den Gruß vor, mit <b>📤 Teilen</b> kannst du den Spruch in den Clubchat legen oder z. B. per WhatsApp verschicken – gesendet wird erst, wenn du selbst auf ➤ tippst. Die App merkt sich nur auf deinem Handy, dass du den Gruß gesehen hast. Ausschalten: ⚙️ → ✨ Effekte → „🎆 Silvester- und Neujahrsgruß“ (dort auch ▶ Vorschau).", zeig: () => einstiegHin("effekte", "setJwGruss"), seit: "4.98.0" }, // KC-CLUB-JAHRESWECHSEL
   { id: "start_danke", thema: "start", sym: "💚", t: "„Danke für deinen Einsatz!“ – Stunden gleich eintragen", x: "Nach einem Sondereinsatz lobt dich die App vielleicht beim nächsten Öffnen und fragt: <i>„Möchtest du deine Stunden und ggf. Kilometer jetzt eintragen?“</i> <b>„⏱️ Ja, Stunden und km eintragen“</b> öffnet Twinkey direkt bei „Sonderstunden melden“ für diesen Einsatz – der Tag ist schon eingetragen; danach bietet Twinkey <b>„🚗 Fahrtkosten / Auslagen erfassen“</b> an. <b>„⏰ Später“</b> fragt beim nächsten Öffnen wieder, <b>„Nein, danke“</b> beendet die Frage. Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.", seit: "3.68.0" },
   // Clubleitung (3.68.0) – Admin-Funktionen stehen nicht in der Hilfe (Wunsch Hansi 29.11.2026)
   { id: "tu_aendern", thema: "termine", sym: "✏️", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Terminfindung ändern (Clubleitung)", x: "Bei einer offenen Terminfindung: <b>„✏️ Ändern“</b>. Titel, Art (👥 Sitzungen / 🎪 Veranstaltung), Ort, Beschreibung, Frist – und die <b>Terminvorschläge</b>: Datum oder Uhrzeit verschieben (die Kreuze bleiben stehen), mit <b>✕</b> streichen (die Kreuze gehen mit weg, bleiben aber in der Sicherung) oder <b>＋</b> dazunehmen; mindestens 2 Vorschläge bleiben. Auf Wunsch <b>„📣 Alle benachrichtigen“</b>.", zeig: () => zeige("termine"), seit: "3.68.0" },
@@ -19875,6 +19876,145 @@ function weihnachtsKartePruefen() {
   if (karte) try { localStorage.setItem("kc_club_weihnachtskarte", merk); } catch {}
   if (baum) wbZeigen(() => { if (karte) wkZeigen(t); else if (!t) wkZeigen(b.t); }); else wkZeigen(t);
 }
+// ---------- 4.98.0 KC-CLUB-JAHRESWECHSEL (Hansi 20.12.2026: „Wer sich Silvester einloggt, soll einen Spruch für einen guten Rutsch bekommen und am Neujahrstag
+// den Spruch ‚Frohes neues Jahr‘ … und ein paar aufbauende Worte“ – Konzept KICC docs/club-app-jahreswechsel/KONZEPT.md, freigegeben 20.12.2026: Neujahr bis 6.1.,
+// Unterschrift „Dein Köcheclub Werne“, Spruch teilen, Sprüche unverändert). 31.12. „Guten Rutsch“ (ab 23 Uhr Countdown in der Karte, um 0 Uhr wechselt sie live
+// zu Neujahr), 1.1. „Frohes neues Jahr“ + aufbauende Worte, 2.–6.1. „Nachträglich …“ nur, wer den Neujahrsgruß noch nicht gesehen hat. Berliner Zeit mit
+// Server-Uhr (akJetzt). Ein Spruch je Mitglied und Tag (gleich bei jedem Öffnen). Merker je Gerät, kein Server, keine Spur: niemand sieht, wer den Gruß gelesen
+// oder geteilt hat. Teilen: Clubchat (Text steht im Eingabefeld, das Mitglied sendet selbst) oder Teilen-Menü des Handys (sonst kopieren).
+// Abschaltbar: ⚙️ → ✨ Effekte → „🎆 Silvester- und Neujahrsgruß“ (je Gerät) und Admin-Meldungen „a_advent“ (wie die Weihnachtskarte).
+const JW = { versuche: 0, offen: false, karte: null, mitternacht: null };
+const jwAn = () => einst("jwgruss", true);
+// [persönlich, zum Teilen] – {V} = Vorname, {J} = neues Jahr, {Z} = Club-Spruch (KC_CD.zeile). Persönliche Texte wörtlich wie freigegeben.
+const JW_SILVESTER = [
+  ["Hallo {V}! 🥂 Das Jahr ist fast gar – jetzt nur noch kurz ruhen lassen. Komm gut rüber und rutsch gut ins neue Jahr!", "Das Jahr ist fast gar – jetzt nur noch kurz ruhen lassen. Kommt gut rüber und rutscht gut ins neue Jahr! 🥂"],
+  ["Letzter Gang des Jahres, {V}! Wir wünschen dir einen guten Rutsch – und dass du mit einem Lächeln ins neue Jahr stolperst. 🎉", "Letzter Gang des Jahres! Ich wünsche euch einen guten Rutsch – und dass ihr mit einem Lächeln ins neue Jahr stolpert. 🎉"],
+  ["Rezept für heute Nacht: eine Prise Ruhe, ein Schuss Freude und gute Leute drumherum. Guten Rutsch, {V}!", "Rezept für heute Nacht: eine Prise Ruhe, ein Schuss Freude und gute Leute drumherum. Guten Rutsch euch allen! 🥂"],
+  ["Danke, dass du dieses Jahr dabei warst, {V}! Ob am Herd, am Stand oder im Chat – ohne dich wär's nur halb so lecker. Guten Rutsch!", "Danke, dass ihr dieses Jahr dabei wart! Ob am Herd, am Stand oder im Chat – ohne euch wär's nur halb so lecker. Guten Rutsch! 🥂"],
+  ["Der Kochlöffel hat Feierabend. 🥄 Genieß den Abend, pass gut auf dich auf und rutsch gut rüber, {V}!", "Der Kochlöffel hat Feierabend. 🥄 Genießt den Abend, passt gut auf euch auf und rutscht gut rüber!"],
+  ["Bevor die Uhr zwölf schlägt: Schön, dass es dich gibt, {V}. Einen guten Rutsch vom ganzen Köcheclub!", "Bevor die Uhr zwölf schlägt: Schön, dass es euch gibt. Einen guten Rutsch euch allen! 🥂"],
+];
+const JW_NEUJAHR = [
+  ["{J} ist wie ein frisches, leeres Schneidebrett. Was du drauflegst, bestimmst du – und wir sind an deiner Seite.", "{J} ist wie ein frisches, leeres Schneidebrett. Was wir drauflegen, bestimmen wir selbst – und wir sind füreinander da."],
+  ["Nicht jedes Rezept gelingt beim ersten Mal. Aber mit Geduld, guten Zutaten und Freunden wird es am Ende richtig gut. Auf ein starkes Jahr!", "Nicht jedes Rezept gelingt beim ersten Mal. Aber mit Geduld, guten Zutaten und Freunden wird es am Ende richtig gut. Auf ein starkes Jahr!"],
+  ["Du musst das neue Jahr nicht perfekt machen. Es reicht, wenn du es mit Herz machst – so wie du kochst.", "Wir müssen das neue Jahr nicht perfekt machen. Es reicht, wenn wir es mit Herz machen – so wie wir kochen."],
+  ["{Z}: Das bleibt auch {J} unser Rezept. Schön, dass du dazugehörst!", "{Z}: Das bleibt auch {J} unser Rezept. Schön, dass ihr dazugehört!"], // {Z} = Club-Spruch aus KC_CD.zeile (steht nur dort)
+  ["Kleine Schritte zählen auch. Eine Zwiebel nach der anderen – und plötzlich steht ein ganzes Menü auf dem Tisch.", "Kleine Schritte zählen auch. Eine Zwiebel nach der anderen – und plötzlich steht ein ganzes Menü auf dem Tisch."],
+  ["Was auch kommt: Du bist nicht allein. Im Köcheclub ist immer ein Platz am Tisch für dich frei.", "Was auch kommt: Niemand ist allein. Im Köcheclub ist immer ein Platz am Tisch frei."],
+  ["Möge dein Jahr gut gewürzt sein: viel Freude, eine Prise Mut – und Sorgen höchstens messerspitzenweise.", "Möge euer Jahr gut gewürzt sein: viel Freude, eine Prise Mut – und Sorgen höchstens messerspitzenweise."],
+];
+const JW_KOPF = { silvester: ["Guten Rutsch ins neue Jahr! 🥂", "🥂 Danke, dir auch!"], neujahr: ["Frohes neues Jahr, {V}! 🎆", "🎉 Danke, dir auch!"], nachtraeglich: ["Nachträglich ein frohes neues Jahr, {V}! 🎆", "🎉 Danke, dir auch!"] };
+const JW_TEIL_KOPF = { neujahr: "Frohes neues Jahr euch allen! 🎆", nachtraeglich: "Nachträglich ein frohes neues Jahr euch allen! 🎆" };
+// Berliner Uhrzeit in Teilen (j, m, t, h, min, s)
+function jwTeile(d = akJetzt()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" })
+    .formatToParts(d).map((x) => [x.type, x.value]));
+  return { j: +p.year, m: +p.month, t: +p.day, h: +p.hour % 24, min: +p.minute, s: +p.second };
+}
+function jwPhase(b) { return b.m === 12 && b.t === 31 ? "silvester" : b.m === 1 && b.t === 1 ? "neujahr" : b.m === 1 && b.t >= 2 && b.t <= 6 ? "nachtraeglich" : null; }
+const jwNeuesJahr = (b) => (b.m === 12 ? b.j + 1 : b.j);
+// Silvester-Merker = altes Jahr, Neujahrs-Merker = neues Jahr (gilt auch für „nachträglich“)
+const jwSchluessel = (ph) => (ph === "silvester" ? "kc_club_jw_silvester" : "kc_club_jw_neujahr");
+const jwMerkWert = (ph, b) => String(ph === "silvester" ? b.j : jwNeuesJahr(b));
+function jwGesehen(ph, b) { try { return localStorage.getItem(jwSchluessel(ph)) === jwMerkWert(ph, b); } catch { return true; } }
+function jwMerken(ph, b) { try { localStorage.setItem(jwSchluessel(ph), jwMerkWert(ph, b)); } catch {} }
+// fester Spruch je Mitglied und Tag (kein Speichern nötig)
+function jwNr(n, tag, wer = ICH?.person_id) { let h = 7; for (const c of String(wer || "") + "|" + tag) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; }
+// Vorname einsetzen; ohne Vorname „Hallo du!“ bzw. Anrede weglassen
+function jwName(t, vn) { return vn ? t.replaceAll("{V}", vn) : t.replace(/Hallo \{V\}!/g, "Hallo du!").replace(/, \{V\}/g, ""); }
+function jwText(ph, b, vn = ICH?.vorname || "") {
+  const liste = ph === "silvester" ? JW_SILVESTER : JW_NEUJAHR, tag = `${b.j}-${b.m}-${b.t}`, [eigen, teilen] = liste[jwNr(liste.length, tag)], J = String(jwNeuesJahr(b));
+  return { kopf: jwName(JW_KOPF[ph][0], vn), knopf: JW_KOPF[ph][1], text: jwName(eigen, vn).replaceAll("{J}", J).replaceAll("{Z}", KC_CD.zeile),
+    teilen: (JW_TEIL_KOPF[ph] ? JW_TEIL_KOPF[ph] + "\n" : "") + teilen.replaceAll("{J}", J).replaceAll("{Z}", KC_CD.zeile) };
+}
+// Countdown ab 23 Uhr am 31.12.: Sekunden bis Mitternacht (Berlin), sonst null
+function jwRest(b) { if (!(b.m === 12 && b.t === 31 && b.h === 23)) return null; return (59 - b.min) * 60 + (60 - b.s); }
+function jwRestText(b) {
+  const r = jwRest(b); if (r === null) return "";
+  return r > 60 ? `⏳ Noch ${Math.ceil(r / 60)} Minuten bis ${b.j + 1}` : `⏳ Noch ${r} ${r === 1 ? "Sekunde" : "Sekunden"} bis ${b.j + 1}!`;
+}
+function jwPruefen() {
+  if (!meldungAn("a_advent")) return; // wie die Weihnachtskarte (KC-CLUB-MELDUNGEN)
+  if (!jwAn() || !ICH) return;
+  const b = jwTeile(), ph = jwPhase(b);
+  jwMitternachtStellen(b);
+  if (!ph || jwGesehen(ph, b) || JW.karte?.isConnected) return;
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht") || aktuelleAnsicht !== "start") { JW.offen = true; if (++JW.versuche < 100) setTimeout(jwPruefen, 3000); return; }
+  JW.offen = false;
+  jwZeigen(ph);
+}
+// App bleibt über Mitternacht offen (Karte schon zu) → um 0:00 kommt der Neujahrsgruß von selbst
+function jwMitternachtStellen(b) {
+  if (JW.mitternacht || !(b.m === 12 && b.t === 31)) return;
+  const ms = ((23 - b.h) * 3600 + (59 - b.min) * 60 + (60 - b.s)) * 1000 + 1500;
+  JW.mitternacht = setTimeout(() => { JW.mitternacht = null; JW.versuche = 0; jwPruefen(); }, ms);
+}
+// Karte zeigen. vorschau: "silvester" | "countdown" | "neujahr" | "nachtraeglich" – zählt nicht als gesehen (Uhr der Vorschau startet bei Countdown 23:59:50)
+function jwZeigen(ph, vorschau = null) {
+  const heute = jwTeile(), altJ = heute.m === 1 ? heute.j - 1 : heute.j, start = Date.now(), uhr0 = Date.UTC(altJ, 11, 31, 22, 59, 50); // 23:59:50 Berliner Winterzeit
+  const fest = { silvester: { j: altJ, m: 12, t: 31 }, neujahr: { j: altJ + 1, m: 1, t: 1 }, nachtraeglich: { j: altJ + 1, m: 1, t: 3 } };
+  const jetzt = () => vorschau === "countdown" ? jwTeile(new Date(uhr0 + Date.now() - start)) : vorschau ? { ...fest[vorschau], h: 10, min: 0, s: 0 } : jwTeile();
+  let f, zeit, gezeigt = null; const zu = () => { clearInterval(zeit); f?.remove(); if (JW.karte === f) JW.karte = null; };
+  f = dlgOeffnen(`<div class="jw-karte vorlese-karte" aria-live="polite"></div>`, zu); JW.karte = f;
+  const fuellen = (p, b) => {
+    gezeigt = p; if (!vorschau) jwMerken(p, b);
+    const k = jwText(p, b), sil = p === "silvester";
+    const deko = sil ? Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 13 + 5) % 96}%;top:${(i * 29 + 7) % 84}%;animation-delay:${((i * 0.43) % 2.4).toFixed(2)}s">${i % 3 ? "✦" : "✨"}</i>`).join("")
+      : Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 9.1 + 2) % 98}%;background:${["#ffd54a", "#ff6b6b", "#7ee0a1", "#7cc4ff", "#f3e9dc"][i % 5]};animation-delay:${-((i * 0.37) % 3).toFixed(2)}s;animation-duration:${2.6 + (i % 4) * 0.5}s"></i>`).join("");
+    const muetzen = sil ? `<img src="kc-kochmuetze-weiss.webp" alt="" class="jw-muetze"><span class="jw-sym">🥂</span>`
+      : [0, 1, 2].map((i) => `<img src="kc-kochmuetze-weiss.webp" alt="" class="jw-muetze jw-huepf" style="animation-delay:${i * 0.22}s">`).join("");
+    f.querySelector(".jw-karte").innerHTML = `<div class="jw-bild ${sil ? "jw-nacht" : "jw-fest"}" aria-hidden="true"><div class="${sil ? "jw-funkeln" : "jw-konfetti"}">${deko}</div>${muetzen}</div>
+      <h3 class="jw-kopf">${esc(k.kopf)}</h3><p class="jw-text">${esc(k.text)}</p><p class="jw-rest" ${sil ? "" : "hidden"}></p><p class="jw-gruss">Dein Köcheclub Werne</p>
+      ${vorschau ? `<p class="hinweis" style="text-align:center">Vorschau – zählt nicht als gesehen</p>` : ""}
+      <div class="jw-neben">${VORLESE_KNOPF}<button type="button" class="knopf klein" data-w="teilen">📤 Teilen</button></div>
+      <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">${esc(k.knopf)}</button></div>`;
+    f.querySelector('[data-w="ok"]').onclick = zu;
+    f.querySelector('[data-w="teilen"]').onclick = () => jwTeilen(k.teilen, zu);
+    ticken();
+  };
+  const ticken = () => {
+    if (!f.isConnected) return clearInterval(zeit);
+    const b = jetzt(), p = jwPhase(b);
+    if (gezeigt === "silvester" && p === "neujahr") { vorlesenStopp(); return fuellen("neujahr", b); } // 0:00 – live zu Neujahr
+    const r = f.querySelector(".jw-rest"); if (r && gezeigt === "silvester") { const t = jwRestText(b); if (r.textContent !== t) r.textContent = t; r.hidden = !t; }
+  };
+  fuellen(ph === "countdown" ? "silvester" : ph, jetzt());
+  zeit = setInterval(ticken, 1000);
+  return f;
+}
+// 📤 Teilen: Clubchat (nur vorbelegen, Mitglied sendet selbst) oder Teilen-Menü des Handys / kopieren
+function jwTeilen(text, karteZu) {
+  let f; const zu = () => f?.remove();
+  const chat = zugang() === "mitglied";
+  f = dlgOeffnen(`<h3 class="dlg-kopf">📤 Spruch teilen</h3><p class="dlg-text" style="white-space:pre-line">${esc(text)}</p>
+    <p class="hinweis">Die App schickt nichts von selbst – du entscheidest, ob und wo der Spruch hingeht.</p>
+    <div class="knoepfe" style="flex-direction:column">${chat ? `<button class="knopf haupt" data-w="chat">💬 Im Clubchat an alle</button>` : ""}<button class="knopf${chat ? "" : " haupt"}" data-w="woanders">📲 Woanders teilen (WhatsApp, SMS …)</button><button class="knopf" data-w="zu">Zurück</button></div>`, zu);
+  f.querySelector('[data-w="zu"]').onclick = zu;
+  f.querySelector('[data-w="woanders"]').onclick = async () => {
+    try { if (navigator.share) { await navigator.share({ text }); zu(); return; } } catch (e) { if (e?.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(text); zu(); melde("📋 Spruch kopiert ✔ – jetzt dort einfügen, wo du ihn haben möchtest"); } catch { melde("Kopieren ging leider nicht.", true); }
+  };
+  f.querySelector('[data-w="chat"]')?.addEventListener("click", async () => { zu(); karteZu?.(); await jwInDenClubchat(text); });
+}
+async function jwInDenClubchat(text) {
+  try {
+    await neueNachricht(); empfWahl = { personen: [], aemter: [], alle: true, vorstand: false }; empfListe(); neuWeiter();
+    await new Promise((r) => setTimeout(r, 600));
+    textVorbelegen(text); $("text")?.dispatchEvent(new Event("input")); $("text")?.focus();
+    melde("💬 Der Spruch steht im Clubchat bereit – zum Senden auf ➤ tippen");
+  } catch (e) { meldeFehler(e); }
+}
+// ▶ Vorschau (⚙️ → ✨ Effekte): alle Karten jederzeit ansehen, auch den Wechsel um Mitternacht – zählt nicht als gesehen
+function jwVorschau() {
+  let f; const zu = () => f?.remove();
+  const wahl = [["silvester", "🥂 Silvester (31.12.)"], ["countdown", "⏳ Silvester kurz vor Mitternacht"], ["neujahr", "🎆 Neujahr (1.1.)"], ["nachtraeglich", "🎆 Nachträglich (2.–6.1.)"]];
+  f = dlgOeffnen(`<h3 class="dlg-kopf">🎆 Vorschau Silvester und Neujahr</h3><p class="hinweis" style="margin:0 0 12px">So sehen es die Mitglieder. „Kurz vor Mitternacht“ zeigt den Countdown und den Wechsel um 0 Uhr. Die Vorschau zählt nicht – der Gruß kommt am Tag trotzdem.</p>
+    <div class="knoepfe" style="flex-direction:column">${wahl.map(([k, t]) => `<button class="knopf" data-jwv="${k}">${t}</button>`).join("")}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
+  f.querySelectorAll("[data-jwv]").forEach((b) => { b.onclick = () => { zu(); jwZeigen(b.dataset.jwv, b.dataset.jwv); }; });
+  f.querySelector('[data-w="zu"]').onclick = zu;
+}
+// Handy war im Hintergrund (Zeitgeber schlafen) → beim Zurückkommen nachsehen
+document.addEventListener("visibilitychange", () => { try { if (document.visibilityState === "visible" && jwPhase(jwTeile())) { JW.versuche = 0; setTimeout(jwPruefen, 2000); } } catch {} });
 // KC-CLUB-RESTAURANT-ESSEN (Wunsch Hansi 16.12.2026: „Die gewählten Essen den Mitgliedern zuordnen … und den Mitgliedern an dem Tag des Restaurant-Besuchs
 // nochmals anzeigen“ – „Deine Speisekarte für heute Abend. Mit Logo und dann das Essen auflisten“ – „schon 3 Tage vorher … wenn einmal angesehen, nicht noch
 // mal zeigen, aber nochmals aufrufen sollte möglich sein“). Vom 13. bis 16.01.2027 (Berliner Zeit) beim ersten Start einmal die eigene Speisekarte für
@@ -20071,7 +20211,7 @@ async function neuLadenRoh(vonHand) {
     if (!ONL.timer) nachUpdatePruefen(begruesst);
     if (!ONL.timer) { onlinePing(); onlineTakt(); pushAktivPruefen(); herzStarten(); const a = /#anklopfen=([0-9a-f-]{36})/.exec(START_HASH || ""); if (a) anklopfenAusLink(a[1]); const c = /#anruf=([0-9a-f-]{36})/.exec(START_HASH || ""); if (c) { ONL.erledigt.add("r" + c[1]); anrufEingehend(c[1]); } }
     if (!PW.startGeprueft) { PW.startGeprueft = true; pwStart(begruesst); }
-    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-WEIHNACHTSKARTE */ setTimeout(weihnachtsKartePruefen, 7500); setTimeout(restaurantEssenPruefen, 7800); /* KC-CLUB-RESTAURANT-ESSEN */ /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
+    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-WEIHNACHTSKARTE */ setTimeout(weihnachtsKartePruefen, 7500); setTimeout(jwPruefen, 7700); /* KC-CLUB-JAHRESWECHSEL */ setTimeout(restaurantEssenPruefen, 7800); /* KC-CLUB-RESTAURANT-ESSEN */ /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
     if (!begruesst) ustPruefen(); // KC-CLUB-UNTERSTUETZUNG (2.85.0): einmal fragen, wie viel Hilfe gewünscht ist
     designUebernehmen(INIT.einstellungen?.design); infoFelderAktualisieren(); infoStartUebernehmen(INIT.einstellungen?.infofeld); ansichtInfo();
     VB.wartung = INIT.wartung || null; VB.server = INIT.server || null; vbCommSetzen(INIT.communicator || null);
@@ -20466,6 +20606,7 @@ function zeige(v, ausHistorie) {
   if (v === "start") neuLaden();
   if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {}
   if (v === "start") try { if (WK.offen) { WK.versuche = 0; setTimeout(weihnachtsKartePruefen, 1600); } } catch {} // KC-CLUB-WEIHNACHTSKARTE
+  if (v === "start") try { if (JW.offen) { JW.versuche = 0; setTimeout(jwPruefen, 1800); } } catch {} // KC-CLUB-JAHRESWECHSEL
   if (v === "start") try { if (RESS.offen) { RESS.versuche = 0; setTimeout(restaurantEssenPruefen, 1700); } } catch {} // KC-CLUB-RESTAURANT-ESSEN
   // 3.69.0 KC-CLUB-START-NACHHOLEN (Hansi 29.11.: „Ja bauen“): Start-Hinweis (ungelesen/Dank) und Film-Hinweis, die auf die Startseite gewartet haben,
   // kommen beim Zurückkommen auf die Startseite – nicht erst beim nächsten App-Start (vorher nach 1 bzw. 5 Min. aufgegeben)

@@ -106,7 +106,7 @@ const app = programmText();
 assert.ok(/\["meldungen", "🔕", "Meldungen ankreuzen", "app"\]/.test(app), "Admin-Kachel fehlt");
 assert.ok(/case "meldungen":/.test(app) && /api\("meldungen_laden"\)/.test(app) && /api\("meldungen_speichern"/.test(app), "Tabelle lädt/speichert");
 assert.ok(/const meldungAn = \(id\) =>/.test(app), "meldungAn fehlt");
-const sperre = { a_gruss: ["snPruefen"], a_advent: ["adventGrussPruefen", "akFensterPruefen"], a_begruessung: ["begruessungPruefen"], a_notfall: ["alarmPruefen", "expressPruefen"],
+const sperre = { a_gruss: ["snPruefen"], a_advent: ["adventGrussPruefen", "akFensterPruefen", "jwPruefen"], a_begruessung: ["begruessungPruefen"], a_notfall: ["alarmPruefen", "expressPruefen"],
   a_sicherheit: ["neuesGeraetFragen"], a_ungelesen: ["startHinweisPruefen", "wasNeuZeigen"], a_tipps: ["tippDesTages"], a_hilfe: ["rgHinweisZeigen", "filmHinweisPruefen", "ustPruefen", "einstiegPruefen", "einrichtenEinmal", "ansichtPruefen", "einwOffen"],
   a_neu: ["nachUpdatePruefen"], a_pinnwand: ["pwErinnern"], a_rueckfragen: ["irLaden", "astNachInit", "aeBittePruefen", "eingangHinweisPruefen", "dankeHinweis"], a_push: ["pushPruefen"],
   a_einladungen: ["spEinladung", "gartenTagPruefen", "gbVorschlagPruefen", "geburtstagPruefen"], a_infoleiste: ["ilMeldungen"], a_karte: ["gkNachfragePruefen"], a_bewegung: ["bwEinladungPruefen"], a_vorschlag: ["nuVorschlagPruefen"] };

@@ -1,3 +1,21 @@
+## 4.98.0 – 2026-12-20 – 🎆 Silvester- und Neujahrsgruß (KC-CLUB-JAHRESWECHSEL) · nur App
+
+Hansi 20.12.2026: „Wer sich Silvester einloggt, soll einen Spruch für einen guten Rutsch bekommen und am Neujahrstag den Spruch ‚Frohes neues Jahr‘ … und ein paar
+aufbauende Worte.“ Konzept freigegeben (KICC `docs/club-app-jahreswechsel/KONZEPT.md`): Neujahr bis 6.1., Unterschrift „Dein Köcheclub Werne“, Spruch teilen, Sprüche unverändert.
+- **31.12.:** beim ersten Öffnen eine Karte (Nachthimmel mit funkelnden Sternen, Kochmütze, 🥂) mit einem von 6 „Guten Rutsch“-Sprüchen und dem Vornamen.
+  **Ab 23 Uhr Countdown** („⏳ Noch 42 Minuten bis 2027“, in der letzten Minute sekundengenau); ist die Karte um **0 Uhr** offen, wechselt sie **live zu Neujahr**.
+  Bleibt die App über Mitternacht offen (Karte schon zu), kommt der Neujahrsgruß von selbst.
+- **1.1.:** „Frohes neues Jahr, …! 🎆“ mit einem von 7 aufbauenden Texten (Konfetti, hüpfende Kochmützen). **2.–6.1.:** „Nachträglich ein frohes neues Jahr“ – nur, wer den Neujahrsgruß noch nicht gesehen hat.
+- Ein Spruch je Mitglied und Tag (gleich bei jedem Öffnen), ohne Vornamen „Hallo du!“ bzw. ohne Anrede. Berliner Zeit mit Server-Uhr. Das Jahr wird berechnet – läuft jedes Jahr wieder.
+- **🔊 Vorlesen** und **📤 Teilen:** „💬 Im Clubchat an alle“ (nur Mitglieder; der Spruch steht als Entwurf im Eingabefeld, gesendet wird erst mit ➤) oder
+  „📲 Woanders teilen“ (Teilen-Menü des Handys, sonst kopieren). Geteilt wird eine Fassung ohne eigenen Vornamen, mit „euch“.
+- Kein Server, keine Datenbank, keine Spur: Merker nur auf dem Gerät (`kc_club_jw_silvester`, `kc_club_jw_neujahr`). Kein Knall-Feuerwerk; „Bewegung reduzieren“ = ruhig.
+- **Abschalten:** ⚙️ → ✨ Effekte → „🎆 Silvester- und Neujahrsgruß“ (je Gerät, mit **▶ Vorschau** aller Karten inkl. Countdown und Wechsel um Mitternacht – zählt nicht als gesehen);
+  zusätzlich über die Admin-Meldungen „🕯️ Adventsgruß …“ (`a_advent`, wie die Weihnachtskarte – ohne neue Zeile, darum ohne Server-Update). Hilfethema „Silvester- und Neujahrsgruß“.
+- Wartet wie die Weihnachtskarte, bis die Startseite frei ist.
+- Tests: neu `tests/jahreswechsel.test.mjs` (Zeitregeln inkl. andere Zeitzone, Countdown, Merker, Texte, Teilen ohne Senden, Sperren), `tests/meldungen.test.mjs` (Sperre `jwPruefen`).
+  Sichtprüfung im abgeschirmten Browser (31.12. 23:59 → 0:00 Wechsel, Teilen, Clubchat-Entwurf, 3.1. Nachtmodus, Schalter aus, 30.12./7.1. nichts, Vorschau).
+
 ## 4.97.0 – 2026-12-19 – 📰 Clubmagazin Nr. 1: Textänderungen und ohne „Redaktion“ (KC-CLUB-MAGAZIN-OHNE-REDAKTION, KC-CLUB-MAGAZIN-OHNE-ANSCHRIFT) · nur App
 
 Hansi 19.12.2026: Textänderungen für die erste Ausgabe der Club-Küche.

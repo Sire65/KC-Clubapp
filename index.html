@@ -3850,6 +3850,29 @@
   :root.dunkel .wk-kopf, :root.dunkel .wk-gruss { color: var(--textRot, #ff9fae); }
   .wk-text { margin: 0 0 10px; line-height: 1.5; text-align: left; }
   .wk-gruss { margin: 12px 0 14px; font-style: italic; font-size: 1.15rem; text-align: right; color: #741521; }
+  /* 4.98.0 KC-CLUB-JAHRESWECHSEL: Silvester (Nachthimmel, funkelnde Sterne) und Neujahr (Konfetti, hüpfende Kochmützen) – ohne Knall-Feuerwerk; „Bewegung reduzieren“ = ruhig */
+  .jw-karte { text-align: center; }
+  .jw-bild { position: relative; overflow: hidden; height: 128px; margin: -4px -4px 14px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .jw-nacht { background: radial-gradient(circle at 50% 35%, #2b3f78, #18234a 60%, #0b1230); }
+  .jw-fest { background: radial-gradient(circle at 50% 40%, #8e1d2b, #741521 60%, #4d0d16); }
+  .jw-muetze { width: 58px; position: relative; z-index: 1; }
+  .jw-fest .jw-muetze { width: 50px; }
+  .jw-sym { font-size: 2.4rem; position: relative; z-index: 1; }
+  .jw-funkeln i { position: absolute; color: #ffe08a; font-style: normal; font-size: .85rem; animation: jw-funkeln 2.4s ease-in-out infinite; }
+  @keyframes jw-funkeln { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.15); } }
+  .jw-konfetti i { position: absolute; top: -10px; width: 7px; height: 11px; border-radius: 2px; opacity: .9; animation: jw-fall linear infinite; }
+  @keyframes jw-fall { to { transform: translateY(150px) rotate(320deg); } }
+  .jw-huepf { animation: jw-huepf 1.1s ease-in-out infinite; }
+  @keyframes jw-huepf { 0%, 100% { transform: translateY(6px); } 50% { transform: translateY(-10px) rotate(-6deg); } }
+  @media (prefers-reduced-motion: reduce) { .jw-funkeln i, .jw-huepf { animation: none; opacity: .8; } .jw-konfetti i { animation: none; } .jw-konfetti i:nth-child(odd) { top: 16px; } .jw-konfetti i:nth-child(even) { top: 96px; } }
+  .jw-kopf { margin: 0 0 10px; font-size: 1.3rem; color: #741521; }
+  .jw-text { margin: 0 0 10px; line-height: 1.5; text-align: left; }
+  .jw-rest { margin: 4px 0 6px; font-weight: 800; color: #18234a; font-variant-numeric: tabular-nums; }
+  .jw-gruss { margin: 12px 0 10px; font-style: italic; font-size: 1.15rem; text-align: right; color: #741521; }
+  :root.dunkel .jw-kopf, :root.dunkel .jw-gruss { color: var(--textRot, #ff9fae); }
+  :root.dunkel .jw-rest { color: #ffe08a; }
+  .jw-neben { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 0 0 10px; }
+  .jw-neben .vorlese-knopf { float: none; margin: 0; }
   /* KC-CLUB-WEIHNACHTSBAUM (19.12.2026): bildschirmfüllender Baum vor der Weihnachtskarte – Nachthimmel, Funkeln, Schnee; Schrift Gold/Beige */
   .wb { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #1d2f63, #070c1f 75%); display: flex; align-items: center; justify-content: center; animation: wb-rein .9s ease-out both; }
   .wb.wb-weg { animation: wb-raus .45s ease-in both; }
@@ -7234,6 +7257,7 @@
       <!-- 2.508.0 KC-CLUB-GEBURTSTAG-VOGEL -->
       <div class="schalter"><div><b>🎁 Geburtstags-Vogel</b><div class="hinweis">Hast du Geburtstag, fliegt ein Vogel eine Runde im Kopf (mit „Happy Birthday“-Lied, wenn Töne an sind) und bringt ein Geschenk – es platzt unten, ein Blumenstrauß und „Happy Birthday“ erscheinen. Höchstens einmal pro Stunde. <button type="button" class="knopf klein" onclick="gbvVorschau()">▶ Vorschau</button></div></div><input type="checkbox" id="setGbVogel" onchange="einstellung('gbvogel', this.checked)"></div>
       <div class="schalter"><div><b>🕯️ Adventsgesteck</b><div class="hinweis">Vom 1. Advent bis Heiligabend oben rechts im Kopf: kleines Gesteck mit Tannengrün, zwei roten Kugeln und einem Tannenzapfen – je Adventssonntag brennt eine Kerze mehr. <button type="button" class="knopf klein" onclick="agVorschau()">▶ Vorschau</button></div></div><input type="checkbox" id="setAdventGesteck" onchange="einstellung('adventgesteck', this.checked); setTimeout(() => agZeigen(), 50)"></div> <!-- 2.572.0 KC-CLUB-ADVENTSGESTECK -->
+      <div class="schalter"><div><b>🎆 Silvester- und Neujahrsgruß</b><div class="hinweis">Am 31.12. ein „Guten Rutsch“-Spruch (ab 23 Uhr mit Countdown), am 1.1. „Frohes neues Jahr“ mit ein paar aufbauenden Worten – wer am 1.1. nicht drin war, bis 6.1. nachträglich. Einmal je Tag, gilt für dieses Gerät. <button type="button" class="knopf klein" onclick="jwVorschau()">▶ Vorschau</button></div></div><input type="checkbox" id="setJwGruss" aria-label="Silvester- und Neujahrsgruß an oder aus" onchange="einstellung('jwgruss', this.checked)"></div> <!-- 4.98.0 KC-CLUB-JAHRESWECHSEL -->
       <div class="schalter"><div><b>🍂 Jahreszeiten im Kopf</b><div class="hinweis">Herbstlaub bleibt unten liegen, bis ein Windstoß es wegweht – Schnee ebenso, jedes 3. Mal wird ein lachender Schneemann daraus. Im Frühling wachsen Gras und Blumen, im Sommer eine Sonnenblume. Feuerwerk zu Silvester.</div></div><input type="checkbox" id="setJahreszeit" onchange="jahreszeitUmschalten(this.checked)"></div>
       <details class="abh-klappe" data-abh="setJahreszeit"><summary>🍂 Szenen: Jahreszeit wählen &amp; Vorschau</summary> <!-- 2.478.0 KC-CLUB-EINST-KLAPPEN: klappt mit dem Häkchen darüber auf -->
         <div class="schalter" style="display:block"><div><b>📅 Welche Jahreszeit?</b><div class="hinweis" id="jzWahlInfo"></div></div><div class="reg-effekt-wahl" id="jzWahl"></div></div> <!-- 2.273.0 KC-CLUB-JAHRESZEIT-AUTOMATIK --> <!-- 2.172.0 KC-CLUB-EFFEKTE-2, 2.247.0 KC-CLUB-JAHRESZEIT-BUEHNE -->
@@ -7687,7 +7711,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.97.0" data-v="4.97.0"></script>
+<script src="app.js?v=4.98.0" data-v="4.98.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
