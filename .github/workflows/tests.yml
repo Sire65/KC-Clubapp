@@ -116,6 +116,7 @@ jobs:
       - run: node tests/stand-pruefregister.test.mjs
       - run: node tests/fehlerkatalog.test.mjs
       - run: node tests/fremdfehler.test.mjs
+      - run: node tests/speicher-ursache.test.mjs # 4.99.0 KC-CLUB-SPEICHER-URSACHE
       - run: node tests/lastwaechter-arbeitszeit.test.mjs
       - run: node tests/online-jede-anfrage.test.mjs
       - run: node tests/online-geraet-ipad.test.mjs

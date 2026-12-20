@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.98.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.99.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -41708,7 +41708,8 @@ async function zugangHilfe(weg, knopf) {
 function ohneLinkTipp() {
   const k = $("ohneLinkTipp"); if (!k) return;
   const ua = navigator.userAgent, privat = window.KCFP && window.KCFP.speicherOk === false;
-  const t = privat ? "🕶️ <b>Privater Modus:</b> Hier merkt sich das Handy nichts – auch nicht deinen Link. Bitte die App im normalen Browser-Fenster öffnen."
+  // KC-CLUB-SPEICHER-URSACHE (4.99.0, Fund 20.12.2026 Chrome/Android 10: Speicher gesperrt + „denied permission to use Service Worker“ = Cookies blockiert, nicht Inkognito)
+  const t = privat ? "🍪 <b>Cookies gesperrt oder Privater Modus:</b> Hier darf sich die App nichts merken – auch nicht deinen Link. Bitte in den Browser-Einstellungen unter Website-Einstellungen → Cookies <b>sire65.github.io</b> erlauben bzw. die App im normalen (nicht privaten) Fenster öffnen."
     : FP_IOS && zhStartSymbol() ? "📱 <b>iPhone:</b> Das Symbol auf dem Home-Bildschirm kennt deinen Link nicht. So geht's: den Link aus WhatsApp oder Mail in <b>Safari</b> öffnen → unten <b>Teilen □↑ → „Zum Home-Bildschirm“</b>. Schneller: unten den <b>6-stelligen Code</b> eingeben."
     : /SamsungBrowser/.test(ua) ? "📱 <b>Samsung-Browser „Internet“:</b> Hier bist du nicht angemeldet – vermutlich hast du die App sonst in <b>Chrome</b>. Nimm das Köcheclub-Symbol aus Chrome oder öffne deinen Link hier einmal."
     // KC-CLUB-ZUGANG-HILFE-PC (26.10.2026, Fall Hansi: am PC plötzlich ohne Link – der Browser hatte seine gespeicherten Daten gelöscht)
@@ -41739,8 +41740,8 @@ const FP_HINWEISE = [
     titel: "🌐 Tipp: Chrome nehmen", text: () => `Du nutzt gerade <b>${fpBrowser()}</b>. Am zuverlässigsten läuft die Club-App auf Android in <b>Google Chrome</b> (oder Samsung Internet).`,
     schritte: ["„🔗 Meinen Link kopieren“ tippen", "Chrome öffnen, Link oben einfügen", "Menü ⋮ → <b>„App installieren“</b>"], link: true },
   { id: "privat", wenn: () => window.KCFP && !KCFP.speicherOk,
-    titel: "🔒 Privater Modus erkannt", text: () => "Dein Browser läuft im <b>privaten Modus</b>. Dann vergisst die App beim Schließen alles – auch deinen Zugang – und du musst jedes Mal neu starten.",
-    schritte: ["Privates Fenster schließen", "Deinen persönlichen Link in einem <b>normalen</b> Fenster öffnen"], link: true },
+    titel: "🔒 Speicher gesperrt", text: () => "Dein Browser lässt die App <b>nichts speichern</b> – meist sind <b>Cookies blockiert</b> oder er läuft im <b>privaten Modus</b>. Dann vergisst die App beim Schließen alles – auch deinen Zugang – und du musst jedes Mal neu starten.",
+    schritte: ["Chrome: ⋮ → Einstellungen → Website-Einstellungen → <b>Cookies</b> → <b>sire65.github.io</b> erlauben (oder Cookies allgemein zulassen)", "Privates Fenster? Dann schließen und ein <b>normales</b> Fenster nehmen", "Deinen persönlichen Link dort neu öffnen"], link: true }, // KC-CLUB-SPEICHER-URSACHE 4.99.0
   { id: "mehrfach", wenn: () => (window.KCFP?.mehrfach || 0) >= 3, installieren: () => installNoetig(),
     titel: "🤔 Klappt etwas nicht?", text: () => "Du hast die App gerade mehrmals hintereinander geöffnet. Falls etwas hakt, hilft meistens einer dieser Schritte:",
     schritte: () => [...(installNoetig() ? ["📲 <b>Die Club-App einmal installieren</b> – dann startet sie schneller, bleibt angemeldet und Benachrichtigungen kommen zuverlässig (Knopf unten)"] : []), !navigator.onLine ? "📶 <b>Internet ist gerade aus</b> – WLAN oder mobile Daten einschalten" : "📶 Internet prüfen – WLAN oder mobile Daten an?",
@@ -41852,7 +41853,7 @@ const FP_ARTEN = {
   start_kaputt: ["💥", "App startet gar nicht", "Browser zu alt oder falscher Browser – Mitglied anrufen"],
   start_langsam: ["🐢", "Start langsam", "schwaches Netz"],
   mehrfachstart: ["🔁", "Mehrmals kurz hintereinander geöffnet", "Zeichen für „geht nicht auf“ – Hilfe wurde angeboten"],
-  speicher: ["🔒", "Speicher gesperrt (privater Modus)", "App vergisst den Zugang – normal öffnen"],
+  speicher: ["🔒", "Speicher gesperrt (Cookies blockiert oder privater Modus)", "App vergisst den Zugang – Cookies für sire65.github.io erlauben bzw. normal öffnen"], // KC-CLUB-SPEICHER-URSACHE 4.99.0
   startzeit: ["⏱️", "Startzeit", "Abschnitte des Starts (nur Messung)"],
   schutz: ["🛡️", "Schutzschild hat etwas gesperrt", "Art und Adresse stehen im Eintrag – an Claude weitergeben, falls dadurch etwas nicht ging"], // 2.723.0 KC-CLUB-SCHUTZSCHILD
   alte_version: ["🕰️", "Alte App-Version", "„Jetzt aktualisieren“ wurde angeboten"],
@@ -41863,7 +41864,7 @@ const FP_ARTEN = {
   umgebung: ["📱", "Gerät & Browser", ""],
   ohne_link: ["🔑", "Ohne persönlichen Link geöffnet", "Link neu schicken"],
   link_ungueltig: ["🔑", "Link ungültig", "neuen Link schicken"],
-  sw: ["💾", "Offline-Speicher nicht eingerichtet", "privater Modus oder sehr alter Browser"],
+  sw: ["💾", "Offline-Speicher nicht eingerichtet", "„denied permission“ = Cookies/Website-Daten blockiert; sonst privater Modus oder sehr alter Browser"], // KC-CLUB-SPEICHER-URSACHE 4.99.0
   hinweis: ["💡", "Hilfe-Hinweis gezeigt", ""],
   link_kopiert: ["🔗", "Link kopiert (für Safari/Chrome)", ""],
   hilferuf: ["🆘", "PROBLEM GEMELDET", "bitte melden"],

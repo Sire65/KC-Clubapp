@@ -1,3 +1,15 @@
+## 4.99.0 – 2026-12-20 – 🍪 Speicher gesperrt: Cookies als Ursache (KC-CLUB-SPEICHER-URSACHE) · nur App + Katalog-Texte
+
+Fund 20.12.2026 im Fehlerprotokoll (anonymes Gerät, Chrome · Android 10, v4.41.0): gleichzeitig KC-F-013 „Speicher gesperrt (privater Modus)“, KC-F-017
+„Failed to register a ServiceWorker … The user denied permission to use Service Worker“ und KC-F-015 „Ohne persönlichen Link“. Diese Chrome-Meldung kommt, wenn
+**Cookies/Website-Daten blockiert** sind – im Inkognito-Fenster von Chrome laufen Speicher und Service Worker. Die Ursache „privater Modus“ führte in die falsche Richtung.
+- **Fehlerprotokoll:** KC-F-013 heißt jetzt „Speicher gesperrt (Cookies blockiert oder privater Modus)“; KC-F-017 erklärt „denied permission“ = Cookies blockiert.
+- **Startmeldung:** meldet der Browser `navigator.cookieEnabled === false`, steht „Cookies/Website-Daten im Browser blockiert“ im Eintrag (sonst „Cookies blockiert oder privater Modus?“).
+- **Hilfe fürs Mitglied** (ohne Link geöffnet, Hinweis „🔒 Speicher gesperrt“): nennt Cookies und privaten Modus, mit Weg in Chrome (⋮ → Einstellungen → Website-Einstellungen → Cookies → sire65.github.io erlauben).
+- **Fehlerkatalog** (Migration `20261220_kc_fehler_speicher_cookies.sql`): neue Ursache/Lösung für KC-F-013, KC-F-017 und Hinweis bei KC-F-015 („zuerst Cookies erlauben, sonst ist der Link wieder vergessen“) –
+  nur, solange die Texte noch im Originalzustand sind; von Hansi geänderte Texte bleiben. Keine neue Tabelle, Rechte unverändert.
+- Tests: neu `tests/speicher-ursache.test.mjs`.
+
 ## 4.98.0 – 2026-12-20 – 🎆 Silvester- und Neujahrsgruß (KC-CLUB-JAHRESWECHSEL) · nur App
 
 Hansi 20.12.2026: „Wer sich Silvester einloggt, soll einen Spruch für einen guten Rutsch bekommen und am Neujahrstag den Spruch ‚Frohes neues Jahr‘ … und ein paar
