@@ -22,8 +22,10 @@ assert.ok(/onclick="magDrucken\(\$\{nr\}\)"/.test(m) && /\$\{adm \? `<button cla
 assert.ok(/magazin: \{ ablegen: \{ register: \["Club-Magazin", "Club-Küche", "Sonstiges"\]/.test(app) && /bauen: \(o, p\) => magDruck\(p\)/.test(app), "Druckart magazin");
 assert.ok(/replace\(\/<button\[\\s\\S\]\*\?<\\\/button>\/g, ""\)/.test(m), "keine Knöpfe im Ausdruck");
 assert.ok(/id="druckVorschauAblegen" onclick="druckAblegen\(\)">🗄️ In meinem Ordner ablegen<\/button>/.test(html) && /\$\("druckVorschauAblegen"\)\?\.classList\.toggle\("versteckt", !DRUCKARTEN\[DRUCK\.art\]\?\.ablegen\)/.test(app), "Ablegen-Knopf nur bei passender Druckart");
-assert.ok(/async function druckAblegen\(\) \{/.test(app) && /api\("archiv_hochladen", \{ ordner_id: o\.id, register, titel: DRUCK\.titel/.test(app), "Ablegen im eigenen Ordner");
+// KC-CLUB-MAGAZIN-TEILEN (4.100.0): der eigene Ordner ist jetzt der gemeinsame Baustein pdfInMeinenOrdner (Druckvorschau und „📤 Teilen“)
+assert.ok(/async function druckAblegen\(\) \{/.test(app) && /await pdfInMeinenOrdner\(druckPdfBlob, \{ titel: DRUCK\.titel \|\| "Ausdruck", name: druckDateiName\(\), register: cfg\.register, stichworte: cfg\.stichworte \}\)/.test(app)
+  && /api\("archiv_hochladen", \{ ordner_id: o\.id, register, titel, datum: heute/.test(app), "Ablegen im eigenen Ordner");
 // Startnachricht: vorbereiteter Text, Hinweis solange nur Admin
 assert.ok(/await snStart\(\); const t = \$\("snText"\); if \(t\) \{ t\.value = text;/.test(m) && /if \(nurTest\("magazin"\) && !\(await frage\(/.test(m), "Startnachricht vorbereitet");
-assert.ok(/"magArchiv", "magDruck"\]/.test(app), "Einstiege");
+assert.ok(/"magArchiv", "magDruck", "magTeilen"\]/.test(app), "Einstiege (4.100.0 mit magTeilen)");
 console.log("magazin-archiv: ok");

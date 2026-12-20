@@ -1,3 +1,25 @@
+## 4.100.0 – 2026-12-20 – 📤 Club-Küche teilen: das fertige A5-Heft als PDF (KC-CLUB-MAGAZIN-TEILEN) · nur App
+
+Hansi 20.12.2026: „Kannst du bauen in Club App, dass man ein Club Magazin teilen kann. Dann soll es als fertige A5 Version geteilt werden als PDF, als Email senden, speichern etc.“
+Konzept freigegeben (KICC `docs/club-app-magazin-teilen/KONZEPT.md`): Weitergabe nach außen mit Hinweis, Knopf an drei Stellen, Termine bleiben drin, Text wie vorgeschlagen,
+A4-Knopf umbenannt, Entwürfe für Admin/Redaktion mit Aufdruck.
+- **Knopf „📤 Teilen“** im Club-Küche-Menü, oben in der Leseansicht und auf jeder Kachel unter „📚 Alle Ausgaben“. Geteilt wird das **A5-Heft** aus dem vorhandenen Heftsatz
+  (gleiche Seiten wie „📖 Als Heft drucken“ → „Heft A5“), Dateiname z. B. `Club-Kueche_Nr1_Januar_2027_A5.pdf`, PDF mit Titel und Verfasser „Köcheclub Werne“.
+- **Wege** (nur die, die das Gerät kann; am PC „🖨️ Drucken“ oben, am Handy „📲 Teilen“): ✉️ Per E-Mail senden (Teilen-Menü → eigenes Mail-Programm, mit Betreff und Text;
+  ohne Datei-Teilen: PDF speichern + Mail-Programm mit Text, Hinweis zum Anhängen), 📲 Teilen, 💾 Speichern, 💬 In der Club-App senden (Neue Nachricht mit Anlage, gesendet
+  wird erst mit ➤), 🗄️ In meinem Ordner ablegen, 🖨️ Drucken. **Kein eigener Mailversand** – kostenlos, der Club sieht nicht, wem jemand das Heft schickt; nichts wird gezählt.
+- **Datenschutz-Hinweis** im Fenster: „Im Heft stehen Namen und Fotos von Mitgliedern – bitte nur privat weitergeben, nicht öffentlich posten.“
+- **Schnell beim zweiten Mal:** fertige Hefte bleiben auf dem Gerät (Cache `kcclub-magazin-heft`, höchstens 3; Schlüssel Nr. + App-Version + Prüfsumme von Heft und Terminen –
+  ändert sich etwas, wird neu gesetzt). Ohne Netz: das gespeicherte Heft, sonst klare Meldung statt halbem Heft. „🧹 Gespeicherte Hefte löschen“ im Fenster; „Abmelden“ löscht sie mit.
+- **Dateigröße:** Teilen-Fassung mit JPEG 0,7 (Copyshop-Fassung unverändert 0,88) – Nr. 1 (52 Seiten): 6,7 MB statt 7,9 MB; über 8 MB Hinweis „für E-Mail vielleicht zu groß“.
+- **Entwürfe** (nur Admin/Redaktion): „ENTWURF“ quer auf jeder Seite, `_ENTWURF` im Dateinamen. Mitglieder teilen nur Erschienenes (sonst die neueste Ausgabe).
+- **Archiv-Kachel:** „🖨️ Drucken / Teilen“ heißt jetzt **„🖨️ A4 drucken“** (Funktion unverändert). „📖 Als Heft drucken“ bleibt wie bisher.
+- Kern: `pdfAusCanvas(…, opt)` mit optionaler Qualität/Titel/Verfasser (ohne Angabe wie bisher), `pdfInMeinenOrdner` als gemeinsamer Baustein für Druckvorschau und Teilen,
+  `blOeffnen(…, aktion)` für einen Knopf oben in der Blätter-Leiste. Hilfethema „📤 Club-Küche teilen: das fertige Heft als PDF“.
+- Tests: neu `tests/magazin-teilen.test.mjs` (T1–T17 des Konzepts, PDF-Angaben); angepasst `app-vertrag`, `magazin-heft`, `magazin-archiv`, `druck-seitenwechsel`
+  (neuer optionaler Parameter, gemeinsamer Ordner-Baustein, Einstieg). Sichtprüfung im abgeschirmten Browser (Handy und PC: Menü, Teilen-Fenster, Leseansicht, Archiv;
+  erster Satz 2,5–3,7 s, zweites Mal ~20 ms aus dem Speicher). Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.99.0.
+
 ## 4.99.0 – 2026-12-20 – 🍪 Speicher gesperrt: Cookies als Ursache (KC-CLUB-SPEICHER-URSACHE) · nur App + Katalog-Texte
 
 Fund 20.12.2026 im Fehlerprotokoll (anonymes Gerät, Chrome · Android 10, v4.41.0): gleichzeitig KC-F-013 „Speicher gesperrt (privater Modus)“, KC-F-017

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.99.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.100.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -29,7 +29,7 @@ const TEILE_LISTE = {
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
   hilfetipp: { einstieg: ["tippSenden", "tippListe"], sri: "sha384-cOxaOEtxAQP/CZRKEEryWTGLYs/TRIWVXRitip1nRotyRzYD9GRoisKEzLGKAbGF" }, // 2.835.0 KC-CLUB-HILFE-TIPPS: Clubleitung – Lösung schicken, Vorlagen, Gesendete Tipps
-  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck"], sri: "sha384-BNtU7gFaJnV+q+3h3Ezihf2+SYo1PYZgtPatiykYwAnKdHTtZ+k5R6w5zf+a0D/J" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
+  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck", "magTeilen"], sri: "sha384-FLnyBAwfA9TJEHvzjyo3Q5VDgG7zCQCYVvPrhcof0gQBYopywpm/pfhu18no81PR" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   aufraeumen: { einstieg: ["aufrStart"], sri: "sha384-C2sg579yIhSNh79NnWTcZXroaYYlOYc6JupICsdN/ORxEnL595fajg0TFGu1x8sV" }, // 4.91.0 KC-CLUB-AUFRAEUM-KACHEL (KICC-F-118): Admin-Kachel „🧹 Aufräumen“ (nur beim Öffnen)
   anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
@@ -3228,6 +3228,8 @@ const HILFE = [
   { id: "gehen_fehlt", thema: "termine", sym: "🕓", nur: () => frei("ist_rueckfrage"), t: "Schon Feierabend? Wenn das Gehen noch fehlt", x: "Bist du seit mindestens einer Stunde zum Dienst eingebucht und hast noch kein Gehen, steht auf der Startseite die Karte <b>„Du bist seit … eingebucht“</b> – „Schon Feierabend? Deine Gehen-Buchung fehlt noch – hier eintragen“. Antippen: <b>„✅ Jetzt gegangen (…)“</b> trägt die Uhrzeit von jetzt ein, <b>„✏️ Andere Uhrzeit“</b> eine frühere, <b>„🙋 Bin noch da“</b> fragt später noch einmal. Steht dort „⏳ Dein Gehen … ist gebucht, aber noch nicht übertragen“, musst du nichts tun – die Kasse schickt es nach. Hast du zweimal Kommen gebucht (z. B. an zwei Kassen), zählt das erste; den Rest bereinigt der Planer.", zeig: () => mdStart(), seit: "4.66.0" },
   { id: "karte_danke", thema: "club", sym: "🙏", t: "Deine Karte vom Club: ansehen und Danke sagen", x: "Hat der Club für dich eine <b>gemeinsame Geburtstagskarte</b> unterschrieben, bekommst du sie an deinem Geburtstag als Nachricht mit dem Knopf <b>„💌 Deine Geburtstagskarte öffnen“</b> – auch der Geburtstags-Vogel öffnet sie (<b>„Karte öffnen“</b>). Im Fenster <b>„💌 Deine Karte vom Köcheclub“</b> siehst du alle, die unterschrieben haben. Mit <b>„🙏 Danke an alle sagen“</b> bedankst du dich: Die App schlägt einen Spruch vor (<b>„🔀 Anderer Vorschlag“</b> – oder du schreibst selbst, bis 300 Zeichen), <b>„🙏 Danke senden“</b> schickt ihn als Nachricht an alle, die unterschrieben haben. Das geht einmal je Karte, danach steht dort „✅ Dein Dank ist verschickt.“ Ist der Club-Garten für dich freigegeben, steht auf der Karte auch <b>„🎁 Dein Geburtstagsgeschenk: seltene Blume aussuchen“</b>. Hast du eine Karte <b>gestartet oder unterschrieben</b>, öffnet derselbe Knopf in deinem Chat die verschickte Karte zum <b>Ansehen</b> (30 Tage lang) – bedanken kann sich nur, wer sie bekommen hat.", seit: "4.66.0" },
   { id: "club_kueche", thema: "club", sym: "📰", nur: () => frei("magazin"), t: "Club-Küche: unser Magazin lesen und mitmachen", x: "Die Kachel <b>„📰 Club-Küche“</b> öffnet das Magazin des Köcheclubs. <b>„📖 Ausgabe lesen“</b> zeigt das aktuelle Heft zum Blättern – Clubleben, Rezepte mit Allergenen und dem Tipp <b>„🍷 Dazu passt“</b>, Menschen aus dem Club, Unterhaltung und der Roman in Fortsetzungen. <b>„📚 Alle Ausgaben“</b> holt frühere Hefte, <b>„📖 Als Heft drucken (Broschüre)“</b> macht daraus ein Heft zum Falten – druckst du selbst, zeigen zwei Striche mit dem Wort „Klammer“ außen auf dem Umschlag, wo die Heftklammern hingehören. Die Termine aus dem Club-Kalender stehen von selbst im Heft. Es ist ein Magazin von Mitgliedern für Mitglieder: Mit <b>„✉️ Beitrag einsenden“</b> schickst du ein Rezept, ein Foto oder eine Geschichte an die Redaktion; unter <b>„📬 Meine Beiträge“</b> siehst du, was daraus geworden ist.", zeig: () => magMenue(), seit: "4.66.0" },
+  // KC-CLUB-MAGAZIN-TEILEN
+  { id: "club_kueche_teilen", thema: "club", sym: "📤", nur: () => frei("magazin"), t: "Club-Küche teilen: das fertige Heft als PDF", x: "Die Club-Küche kannst du als <b>fertiges A5-Heft (PDF)</b> weitergeben: in der Kachel <b>„📰 Club-Küche“</b> auf <b>„📤 Teilen“</b> tippen – oder oben in der Leseansicht bzw. unter <b>„📚 Alle Ausgaben“</b> auf der Ausgabe. Die App setzt das Heft (beim ersten Mal etwa eine Minute, danach sofort) und zeigt dir die Wege: <b>✉️ Per E-Mail senden</b> (aus deinem eigenen Mail-Programm – am PC wird die PDF gespeichert und du hängst sie an), <b>📲 Teilen</b> (WhatsApp, Signal …), <b>💾 Speichern</b>, <b>💬 In der Club-App senden</b> (du wählst die Empfänger, gesendet wird erst mit ➤), <b>🗄️ In meinem Ordner ablegen</b> und <b>🖨️ Drucken</b>. Familie und Freunde dürfen das Heft gern bekommen – aber weil Namen und Fotos von Mitgliedern darin stehen, bitte nur privat weitergeben und nicht öffentlich posten. Die A4-Fassung druckst du weiter mit <b>„🖨️ A4 drucken“</b>, das Heft zum Falten mit <b>„📖 Als Heft drucken“</b>.", zeig: () => magMenue(), seit: "4.100.0" },
   // Clubleitung (4.66.0)
   { id: "mitgliederliste_kfz", thema: "club", sym: "📇", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Mitgliederliste drucken – auch mit Kennzeichen (Clubleitung)", x: "Die Liste aller Mitglieder druckst du im Büro unter <b>🖨️ Drucker → 📇 Mitgliederliste</b>: Art antippen, prüfen, drucken. <b>„📋 Alle Daten“</b> bringt Telefon, E-Mail und Anschrift auf eine A4-Seite quer; <b>„🚙 Alle Daten + KFZ“</b> zeigt zusätzlich das Kennzeichen, das ein Mitglied unter Meins → 🚗 Fahrten &amp; Abrechnung → 🅿️ Parken eingetragen hat (leer, wenn keins eingetragen ist). Die Liste füllt die ganze Seite in gut lesbarer Schrift.", seit: "4.66.0" },
   { id: "anfahrt_km", thema: "club", sym: "🚗", nur: () => !!(ICH?.vorstand || ICH?.admin), t: "Anfahrt zum Markt: echte Kilometer eintragen (Clubleitung)", x: "Die App schätzt die Anfahrt eines Mitglieds zum Markt aus der Postleitzahl (Luftlinie). Stimmt das nicht, öffnest du das Mitglied und tippst in der Zeile <b>„🚗 Anfahrt zum Markt Werne“</b> auf <b>„✏️ km“</b>: die echte Strecke für <b>einen Weg</b> eintragen, so wie mit dem Auto gefahren. Leer lassen = wieder schätzen. Das Mitglied sieht bei sich dann „… km Fahrt (eingetragen)“.", seit: "4.66.0" },
@@ -25670,6 +25672,7 @@ async function geraetAbmelden() {
   try { sessionStorage.clear(); } catch {}
   try { await caches.delete("kcclub-geteilt"); } catch {}
   try { await caches.delete("kcclub-anhaenge"); } catch {} // 2.977.0 KC-CLUB-ANHANG-MERKEN: gemerkte Anlagen/Fotos dieses Geräts mit löschen
+  try { await caches.delete("kcclub-magazin-heft"); } catch {} // KC-CLUB-MAGAZIN-TEILEN: fürs Teilen aufgehobene Hefte
   location.replace(location.pathname);
 }
 // 2.352.0 KC-CLUB-GERAETE-ABMELDEN (Sicherheits-Abgleich): Handy verloren oder gestohlen? Dieses Gerät bekommt einen neuen Schlüssel,
@@ -35512,15 +35515,16 @@ function druckVorschauZu() { $("druckVorschau").classList.add("versteckt"); $("d
   const danach = DRUCK?.danach; if (danach) { DRUCK.danach = null; setTimeout(danach, 250); } } // 2.526.0: z. B. Ablage-Frage nach dem Erstattungsantrag
 // ---------- 2.526.0 KC-CLUB-DRUCK-PDF: „📄 PDF“ in jeder Druckvorschau – echtes A4-PDF (mehrseitig) aus der Druckseite. html2canvas liegt in lib/,
 // das PDF baut die App selbst (wie bei den Schildern) – nichts geht an fremde Dienste. Teilen, wo das Handy es kann, sonst herunterladen.
-function pdfAusCanvas(c, quer, seiten = null, masse = null) { // seiten: fertige Seiten-Bilder (KC-CLUB-DRUCK-SEITENWECHSEL) – sonst wie bisher in A4-Stücke schneiden
+function pdfAusCanvas(c, quer, seiten = null, masse = null, opt = {}) { // seiten: fertige Seiten-Bilder (KC-CLUB-DRUCK-SEITENWECHSEL) – sonst wie bisher in A4-Stücke schneiden
   // masse: [Breite, Höhe] in Punkt für andere Formate (KC-CLUB-MAGAZIN-HEFT: A5) – ohne Angabe wie bisher A4
+  // opt (KC-CLUB-MAGAZIN-TEILEN): { qualitaet (JPEG, sonst 0.88), titel, autor (PDF-Dokumentangaben) } – ohne Angabe genau wie bisher
   const pw = masse ? masse[0] : quer ? 841.89 : 595.28, ph = masse ? masse[1] : quer ? 595.28 : 841.89, seiteH = Math.round(c.width * ph / pw);
   const n = seiten ? seiten.length : Math.max(1, Math.ceil((c.height - seiteH * 0.03) / seiteH)), bilder = [];
   for (let i = 0; i < n; i++) {
     let s = seiten?.[i];
     if (!s) { s = document.createElement("canvas"); s.width = c.width; s.height = seiteH; const g = s.getContext("2d");
       g.fillStyle = "#fff"; g.fillRect(0, 0, s.width, s.height); g.drawImage(c, 0, -i * seiteH); }
-    bilder.push(Uint8Array.from(atob(s.toDataURL("image/jpeg", 0.88).split(",")[1]), (z) => z.charCodeAt(0)));
+    bilder.push(Uint8Array.from(atob(s.toDataURL("image/jpeg", opt.qualitaet || 0.88).split(",")[1]), (z) => z.charCodeAt(0)));
   }
   const enc = new TextEncoder(), teile = [], off = []; let len = 0;
   const add = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; teile.push(b); len += b.length; };
@@ -35533,8 +35537,11 @@ function pdfAusCanvas(c, quer, seiten = null, masse = null) { // seiten: fertige
     obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
     obj(p + 1, `<< /Length ${inhalt.length} >>`, inhalt);
     obj(p + 2, `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${seiteH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg); });
-  const anzahl = 3 + n * 3, xref = len;
-  add(`xref\n0 ${anzahl}\n0000000000 65535 f \n${Array.from({ length: anzahl - 1 }, (_, k) => String(off[k + 1]).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${anzahl} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  // Dokumentangaben als UTF-16BE (Umlaute), eigenes Objekt hinter den Seiten
+  const u16 = (t) => "<FEFF" + [...String(t)].map((z) => { const k = z.codePointAt(0); return k > 0xffff ? "003F" : k.toString(16).toUpperCase().padStart(4, "0"); }).join("") + ">";
+  const info = opt.titel || opt.autor ? 3 + n * 3 : 0; if (info) obj(info, `<< ${opt.titel ? `/Title ${u16(opt.titel)} ` : ""}${opt.autor ? `/Author ${u16(opt.autor)} ` : ""}/Producer (Club-App) >>`);
+  const anzahl = 3 + n * 3 + (info ? 1 : 0), xref = len;
+  add(`xref\n0 ${anzahl}\n0000000000 65535 f \n${Array.from({ length: anzahl - 1 }, (_, k) => String(off[k + 1]).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${anzahl} /Root 1 0 R${info ? ` /Info ${info} 0 R` : ""} >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(teile, { type: "application/pdf" });
 }
 // ---------- KC-CLUB-DRUCK-SEITENWECHSEL (27.10.2026, Fund Hansi „Die Seiten sind nicht gut – auf Seite 2 muss ein Kopf mit Logo und Datum und
@@ -35666,17 +35673,21 @@ async function druckAblegen() {
     finally { if (k) { k.disabled = false; k.textContent = druckAblegenText(); } }
     return;
   }
-  try {
-    const ar = await api("archiv_liste", {}, { warten: true });
-    const jahr = +heuteIso().slice(0, 4), o = (ar.ordner || []).filter((x) => x.besitzer && x.eigen).sort((x, y) => (y.jahr === jahr) - (x.jahr === jahr) || y.jahr - x.jahr)[0];
-    if (!o) throw new Error("Dein persönlicher Ordner ist nicht verfügbar (liegt er im Papierkorb?).");
-    const reg = o.register?.length ? o.register : (ar.register || ["Sonstiges"]), register = (cfg.register || []).find((r) => reg.includes(r)) || reg[0];
-    const blob = await druckPdfBlob(), heute = heuteIso();
-    await api("archiv_hochladen", { ordner_id: o.id, register, titel: DRUCK.titel || "Ausdruck", datum: heute, stichworte: cfg.stichworte || "", name: druckDateiName(), mime: "application/pdf", daten: base64(await blob.arrayBuffer()) }, { warten: true });
-    if (typeof AR !== "undefined") AR.daten = null;
-    melde(`🗄️ Liegt in deinem Ordner ${o.jahr} (Register „${register}“)`);
-  } catch (e) { meldeFehler(e); }
+  try { await pdfInMeinenOrdner(druckPdfBlob, { titel: DRUCK.titel || "Ausdruck", name: druckDateiName(), register: cfg.register, stichworte: cfg.stichworte }); }
+  catch (e) { meldeFehler(e); }
   finally { if (k) { k.disabled = false; k.textContent = druckAblegenText(); } }
+}
+// PDF in den eigenen Ordner (neuester Jahrgang zuerst), Register: erstes passendes aus der Vorschlagsliste, sonst das erste des Ordners.
+// pdf: Blob/File oder Funktion, die ihn liefert (erst nach dem Ordner-Check erzeugen). Gemeinsam für Druckvorschau und „📤 Teilen“ der Club-Küche (KC-CLUB-MAGAZIN-TEILEN).
+async function pdfInMeinenOrdner(pdf, { titel, name, register: vorschlag = [], stichworte = "" }) {
+  const ar = await api("archiv_liste", {}, { warten: true });
+  const jahr = +heuteIso().slice(0, 4), o = (ar.ordner || []).filter((x) => x.besitzer && x.eigen).sort((x, y) => (y.jahr === jahr) - (x.jahr === jahr) || y.jahr - x.jahr)[0];
+  if (!o) throw new Error("Dein persönlicher Ordner ist nicht verfügbar (liegt er im Papierkorb?).");
+  const reg = o.register?.length ? o.register : (ar.register || ["Sonstiges"]), register = (vorschlag || []).find((r) => reg.includes(r)) || reg[0];
+  const blob = typeof pdf === "function" ? await pdf() : pdf, heute = heuteIso();
+  await api("archiv_hochladen", { ordner_id: o.id, register, titel, datum: heute, stichworte: stichworte || "", name, mime: "application/pdf", daten: base64(await blob.arrayBuffer()) }, { warten: true });
+  if (typeof AR !== "undefined") AR.daten = null;
+  melde(`🗄️ Liegt in deinem Ordner ${o.jahr} (Register „${register}“)`);
 }
 async function anlageInNeueNachricht(liste) { // hochgeladene Anlagen [{ r, name }] → „Neue Nachricht“ mit Empfängerwahl (Druckvorschau und Teilen an sich selbst)
   anlagen = [...anlagen.filter((a) => !a.laedt), ...liste.map(({ r, name }) => ({ id: r.id, name: r.name || name, laedt: false }))]; EINMAL = false;
@@ -39062,8 +39073,9 @@ function blAlbum() {
   const a = FA?.album; if (!a || !FA.fotos.length) return;
   blOeffnen(a.name, FA.fotos.map((f) => ({ art: "foto", id: f.id, url: f.vorschau, titel: f.thema || "", datum: f.datum, beschreibung: f.beschreibung || "" })), []);
 }
-function blOeffnen(titel, seiten, register) {
+function blOeffnen(titel, seiten, register, aktion = null) { // aktion { text, onclick } (KC-CLUB-MAGAZIN-TEILEN): eigener Knopf oben in der Leiste
   BL.titel = titel; BL.seiten = seiten; BL.i = 0; BL.offen = true; BL.lauf++;
+  const ak = $("blAktion"); if (ak) { ak.innerHTML = ""; if (aktion?.text) { const b = document.createElement("button"); b.className = "knopf klein"; b.textContent = aktion.text; b.setAttribute("onclick", aktion.onclick); ak.appendChild(b); } }
   BL.farben = Object.fromEntries(register.map((r, i) => [r, AR_FARBEN[i % AR_FARBEN.length]]));
   $("blaettern").classList.remove("versteckt"); document.body.style.overflow = "hidden"; blZoomSetzen(blZoomLesen()); // KC-CLUB-BLAETTERN-ZOOM
   history.pushState({ ...(history.state || {}), blaettern: true }, "", location.href);
@@ -39072,6 +39084,7 @@ function blOeffnen(titel, seiten, register) {
 function blZu(ausHistorie) {
   if (!BL.offen) return;
   BL.offen = false; BL.lauf++; BL.seiten = []; $("blaettern").classList.add("versteckt"); $("blBuehne").innerHTML = ""; document.body.style.overflow = "";
+  const ak = $("blAktion"); if (ak) ak.innerHTML = "";
   if (!ausHistorie && history.state?.blaettern) { BL.zurueck = true; history.back(); }
 }
 function blSeiteHtml(s) {
@@ -40450,7 +40463,7 @@ const FENSTER_NAMEN = {
   alarmVorschau: "🚨 Notfall-Probe", ampelInfo: "🚦 Die Ampel", angebotInfo: "🎁 Angebot ansehen", anlAnsehBlatt: "📎 Anhang", anlBlatt: "📄 Anhang",
   anlLinkBlatt: "📄 Anhang (Link)", anlageBlatt: "📎 Anlage hinzufügen", ansichtBlatt: "👓 Ansicht wählen", arMenue: "🗄️ Archiv: Dokument", arWegBlatt: "🗑️ Dokument entfernen",
   arWohinBlatt: "🗄️ Dokument ablegen", asBlatt: "⚠️ Die App läuft nicht rund", fkBlatt: "🧊 Fehler mit Ursache und Lösung",atArchivBlatt: "🗄️ Aus dem Archiv dazulegen", schArchivBlatt: "🖨️ Druckpaket: aus dem Archiv", tlArchivBlatt: "🔴 Live: Unterlage aus dem Archiv", atBlatt: "💼 Aktentasche packen", atDruckBlatt: "🖨️ Was soll gedruckt werden?",
-  atDruckSchrittBlatt: "🖨️ Drucken Schritt für Schritt", atFreiBlatt: "📤 Freigeben – in den Eingangskorb", prInfoBlatt: "📣 Protokoll: Info an Mitglieder", stromBlatt: "🔋 Stromverbrauch", rechnerBlatt: "🧮 Tischrechner", magMenueBlatt: "📰 Club-Küche", magArchivBlatt: "📚 Alle Ausgaben der Club-Küche", magHeftBlatt: "📖 Club-Küche als Heft drucken", magEinBlatt: "✉️ Beitrag für die Club-Küche", magMeineBlatt: "📬 Meine Beiträge", magPostBlatt: "📥 Redaktions-Postfach", installStandBlatt: "📲 Wer nutzt die App wie?", tippBlatt: "💡 Tipp", tippMeineBlatt: "💡 Meine Tipps", tippSendBlatt: "💡 Lösung schicken", tippListeBlatt: "💡 Gesendete Tipps", tippAnlBlatt: "📚 Anleitung dazulegen", anleitungBlatt: "📚 Anleitungen", anleitungWgBlatt: "📤 Anleitung weitergeben", atListe: "💼 Aktentasche: Inhalt", atMenue: "💼 Aktentasche: Unterlage", avBlatt: "🧑‍🍳 Mein Bild",
+  atDruckSchrittBlatt: "🖨️ Drucken Schritt für Schritt", atFreiBlatt: "📤 Freigeben – in den Eingangskorb", prInfoBlatt: "📣 Protokoll: Info an Mitglieder", stromBlatt: "🔋 Stromverbrauch", rechnerBlatt: "🧮 Tischrechner", magMenueBlatt: "📰 Club-Küche", magArchivBlatt: "📚 Alle Ausgaben der Club-Küche", magHeftBlatt: "📖 Club-Küche als Heft drucken", magTeilenBlatt: "📤 Club-Küche teilen", magEinBlatt: "✉️ Beitrag für die Club-Küche", magMeineBlatt: "📬 Meine Beiträge", magPostBlatt: "📥 Redaktions-Postfach", installStandBlatt: "📲 Wer nutzt die App wie?", tippBlatt: "💡 Tipp", tippMeineBlatt: "💡 Meine Tipps", tippSendBlatt: "💡 Lösung schicken", tippListeBlatt: "💡 Gesendete Tipps", tippAnlBlatt: "📚 Anleitung dazulegen", anleitungBlatt: "📚 Anleitungen", anleitungWgBlatt: "📤 Anleitung weitergeben", atListe: "💼 Aktentasche: Inhalt", atMenue: "💼 Aktentasche: Unterlage", avBlatt: "🧑‍🍳 Mein Bild",
   avGrossBlatt: "🧑‍🍳 Mein Bild groß", avKombiBlatt: "ⓘ Wie viele Figuren möglich sind", avbBlatt: "🧩 Figur zusammenstellen", avfBlatt: "📷 Dein Foto", begruessungBlatt: "👋 Begrüßung",
   bestandInfo: "📦 Bestand ansehen", bfBlatt: "📸 Dein Bildschirmfoto", boInfo: "🔁 Börse: ansehen", bsBlatt: "📝 Bericht", buAufgabeBlatt: "🗓️ Sitzungs-Aufgabe (Frage beim Start)",
   buDruckerBlatt: "🖨️ Was möchtest du drucken?", buEinBlatt: "📥 Büro: Eingangskorb-Posten", buEinladung: "📨 Büro: Einladung/Erinnerung/Änderung senden", buFest: "🎂 Büro: Geburtstag/Jubiläum", buFuellerBlatt: "✒️ Was möchtest du schreiben?",
