@@ -1080,7 +1080,9 @@ async function magStart(jahr, monat) {
   melde("📰 Das Magazin wird zusammengestellt …");
   const { termine, rezept } = await magDaten();
   const seiten = magSeiten({ termine, rezept });
-  blOeffnen(`📰 Club-Küche Nr. ${magNummer(MAG.jahr, MAG.monat)} · ${MAG_MONATE[MAG.monat - 1]} ${MAG.jahr}`, seiten, ["Titel", "Vorwort", "Inhalt", ...MAG_RUBRIKEN.map((r) => r.t), "Vorschau", "Impressum"]);
+  const nr = magNummer(MAG.jahr, MAG.monat); // KC-CLUB-MAGAZIN-TEILEN: „📤 Teilen“ oben in der Leseansicht
+  blOeffnen(`📰 Club-Küche Nr. ${nr} · ${MAG_MONATE[MAG.monat - 1]} ${MAG.jahr}`, seiten, ["Titel", "Vorwort", "Inhalt", ...MAG_RUBRIKEN.map((r) => r.t), "Vorschau", "Impressum"],
+    { text: "📤 Teilen", onclick: `magTeilen(${nr})` });
 }
 function magSeiten({ termine, rezept }) {
   const nr = magNummer(MAG.jahr, MAG.monat), mon = `${MAG_MONATE[MAG.monat - 1]} ${MAG.jahr}`;
@@ -1205,6 +1207,7 @@ function magMenue() {
   blattAuf("magMenueBlatt", `<h3 style="margin:0">📰 Club-Küche</h3><p class="hinweis" style="margin:2px 0 10px">Das Magazin des Köcheclubs – Ausgabe Nr. ${nr}${nurTest("magazin") ? " · 🔒 Entwurf, nur für dich" : ""}</p>
     <div class="knoepfe" style="flex-direction:column;align-items:stretch">
       <button class="knopf haupt" style="min-height:52px" onclick="fensterZu($('magMenueBlatt'));magStart()">📖 Ausgabe lesen</button>
+      <button class="knopf" style="min-height:48px" onclick="fensterZu($('magMenueBlatt'));magTeilen(${nr})">📤 Teilen</button>
       <button class="knopf" style="min-height:48px" onclick="fensterZu($('magMenueBlatt'));magArchiv()">📚 Alle Ausgaben</button>
       <button class="knopf" style="min-height:48px" onclick="fensterZu($('magMenueBlatt'));magHeft(${nr})">📖 Als Heft drucken (Broschüre)</button>
       <button class="knopf" style="min-height:48px" onclick="fensterZu($('magMenueBlatt'));magEinsenden()">✉️ Beitrag einsenden</button>
@@ -1227,7 +1230,8 @@ function magArchiv() {
     const stand = da ? "📰 erschienen" : gefuellt ? `🔒 Entwurf${heft.erscheint ? " · erscheint " + esc(fTagDp.format(new Date(heft.erscheint + "T12:00:00Z"))) : ""}` : "✍️ in Vorbereitung";
     return `<div class="karte mag-archiv-k" style="display:flex;flex-direction:column;gap:3px"><b>Nr. ${nr} · ${MAG_MONATE[m - 1]} ${j}</b><small>${stand}</small>${heft.schlagzeilen ? `<small>${esc(heft.schlagzeilen[0][1])}</small>` : ""}
       <div class="knoepfe" style="margin-top:6px"><button class="knopf klein haupt" onclick="fensterZu($('magArchivBlatt'));magStart(${j}, ${m})">📖 Lesen</button>
-        <button class="knopf klein" onclick="magDrucken(${nr})" title="Drucken, als PDF teilen, in der Club-App senden oder im Ordner ablegen">🖨️ Drucken / Teilen</button>
+        <button class="knopf klein" onclick="magTeilen(${nr})" title="Als fertiges A5-Heft (PDF) per E-Mail senden, teilen, speichern, in der Club-App senden, ablegen oder drucken">📤 Teilen</button>
+        <button class="knopf klein" onclick="magDrucken(${nr})" title="A4-Fassung: drucken, als PDF speichern, in der Club-App senden oder im Ordner ablegen">🖨️ A4 drucken</button>
         <button class="knopf klein" onclick="fensterZu($('magArchivBlatt'));magHeft(${nr})" title="Als A5-Heft zum Falten und Klammern">📖 Als Heft</button>
         ${adm ? `<button class="knopf klein" onclick="magStartnachricht(${nr})" title="Allen Mitgliedern als Startnachricht ankündigen">📣 Startnachricht</button>` : ""}</div></div>`;
   };
@@ -1276,7 +1280,7 @@ function magHeft(nr) {
       <li>Seitenzahl ist immer durch 4 teilbar – freie Seiten werden „Notizen & eigene Rezepte“.</li></ul></details>
     <div class="knoepfe"><button class="knopf" onclick="fensterZu($('magHeftBlatt'))">Schließen</button></div>`);
 }
-const magHeftStand = (t) => { const el = $("magHeftStand"); if (el) el.textContent = t; };
+const magHeftStand = (t) => { for (const id of ["magHeftStand", "magTeilenStand"]) { const el = $(id); if (el) el.textContent = t; } }; // KC-CLUB-MAGAZIN-TEILEN: auch im Teilen-Fenster
 async function magDatenUrl(src) { const b = await (await fetch(src, { signal: zeitSignal(20000) })).blob(); return await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); }
 async function magHeftBild(html, css, ohneHintergrund) { // eine A5-Seite (CSS-Pixel MAGH.b × MAGH.h) → Canvas in Druckauflösung
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${MAGH.W}" height="${MAGH.H}" viewBox="0 0 ${MAGH.b} ${MAGH.h}"><foreignObject x="0" y="0" width="${MAGH.b}" height="${MAGH.h}"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${MAGH.b}px;height:${MAGH.h}px;overflow:hidden;background:${ohneHintergrund ? "transparent" : "#fff"}"><style>${magXml(css)}</style>${html}</div></foreignObject></svg>`;
@@ -1306,10 +1310,10 @@ function magHeftUmbruch(atome, a, ende) { // Seitenende ab a: höchstens eine Se
   }
   return y;
 }
-async function magHeftSeiten(nr) {
+async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDaten() (KC-CLUB-MAGAZIN-TEILEN) – sonst selbst holen
   const [j, m] = magJahrMonat(nr); [MAG.jahr, MAG.monat] = [j, m]; const mon = `${MAG_MONATE[m - 1]} ${j}`;
   magHeftStand("Inhalte werden zusammengestellt …");
-  const alle = magSeiten(await magDaten());
+  const alle = magSeiten(daten || await magDaten());
   const nurPlatz = (x) => { if (x.leer) return true; const t = document.createElement("div"); t.innerHTML = x.html; t.querySelectorAll(".mag-platz, .mag-kopf, .mag-fuss, .mag-h, .mag-unterzeile").forEach((e) => e.remove()); return !t.textContent.trim() && !t.querySelector("img, .mag-roman-bild, .mag-kw"); };
   const titel = alle.find((x) => x.register === "Titel"), fluss = alle.filter((x) => x.register !== "Titel" && (x.register === "Inhalt" || !nurPlatz(x)));
   const NEU = new Set(["Vorwort", "Inhalt", "Fortsetzungsroman", "Rätsel-Ecke"]);
@@ -1455,6 +1459,144 @@ function magHeftDrucken() { // KC-CLUB-HEFT-PC-DRUCK-3 (Fund Hansi 12.11.2026: �
       <button class="knopf klein haupt" onclick="document.getElementById('magHeftAnsicht')?.remove()">✕ Schließen</button></div>
     <iframe title="Heft als PDF" src="${MAGHP.url}" style="flex:1;width:100%;border:0;border-radius:8px;background:#fff"></iframe>`;
   document.body.appendChild(d);
+}
+// ---------- KC-CLUB-MAGAZIN-TEILEN (Wunsch Hansi 20.12.2026 „ein Club-Magazin teilen … als fertige A5-Version als PDF, als E-Mail senden, speichern“;
+// Konzept KICC docs/club-app-magazin-teilen/KONZEPT.md, freigegeben 20.12.2026) ----------
+// Ein Knopf „📤 Teilen“ (Menü, Leseansicht, Archiv-Kachel): die App setzt das A5-Heft mit dem vorhandenen Heftsatz (magHeftSeiten → pdfAusCanvas, kein
+// zweiter PDF-Erzeuger) und bietet die Wege aus MAG_TEILEN_WEGE an – nur die, die das Gerät kann. Kein eigener Mailversand (kostenlos, und der Club sieht
+// nicht, wem jemand das Heft schickt): die Mail geht aus dem eigenen Postfach. Nichts wird gezählt oder gemeldet.
+// Zwischenspeicher nur auf diesem Gerät (Cache „kcclub-magazin-heft“, höchstens 3 Hefte): Schlüssel Nr. + App-Version + Prüfsumme des Inhalts – ändert sich
+// das Heft, die Termine oder die App, wird neu gesetzt (kein Mischstand). Ohne Netz: das gespeicherte Heft dieser Version, sonst eine klare Meldung.
+// Entwürfe nur für Admin/Redaktion: „ENTWURF“ quer auf jeder Seite und „_ENTWURF“ im Dateinamen.
+const MAGT = { nr: 0, datei: null, seiten: 0, titelbild: "", lauf: 0 };
+const MAGT_CACHE = "kcclub-magazin-heft", MAGT_MAX = 3, MAGT_GROSS = 8 * 1024 * 1024, MAGT_QUALITAET = 0.7;
+const MAGT_HINWEIS = "Im Heft stehen Namen und Fotos von Mitgliedern – bitte nur privat weitergeben, nicht öffentlich posten.";
+const MAGT_TEXT = "Hallo! Anbei die neue Club-Küche, das Magazin des Köcheclubs Werne (A5-Heft als PDF). Viel Spaß beim Lesen!";
+const magTeilenBetreff = (nr) => { const [j, m] = magJahrMonat(nr); return `Club-Küche Nr. ${nr} – ${MAG_MONATE[m - 1]} ${j}`; };
+const magTeilenEntwurf = (nr) => !magErschienen(nr);
+const magTeilenDarf = (nr) => magErschienen(nr) || istMagRedaktion();
+const magOhneUmlaut = (t) => String(t).replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss");
+const magTeilenName = (nr) => { const [j, m] = magJahrMonat(nr); return `Club-Kueche_Nr${nr}_${magOhneUmlaut(MAG_MONATE[m - 1])}_${j}_A5${magTeilenEntwurf(nr) ? "_ENTWURF" : ""}.pdf`; };
+const magPruefsumme = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const magKannDateiTeilen = (d) => { try { return !!navigator.canShare?.({ files: [d] }); } catch { return false; } };
+// Wege (Registry): kann(datei) → Knopf erscheint; pc/handy = Reihenfolge (am PC „Drucken“ oben, am Handy „Teilen“)
+const MAG_TEILEN_WEGE = [
+  { id: "drucken", sym: "🖨️", t: "Drucken", pc: 0, handy: 5, kann: (d) => magAmPC() || magKannDateiTeilen(d), los: (d, nr) => magTeilenDrucken(d, nr) },
+  { id: "mail", sym: "✉️", t: "Per E-Mail senden", pc: 1, handy: 1, kann: () => true, los: (d, nr) => magTeilenMail(d, nr) },
+  { id: "teilen", sym: "📲", t: "Teilen (WhatsApp, Signal …)", pc: 2, handy: 0, kann: (d) => magKannDateiTeilen(d), los: (d, nr) => magTeilenMenue(d, nr) },
+  { id: "speichern", sym: "💾", t: "Speichern", pc: 3, handy: 2, kann: () => true, los: (d) => magHeftSpeichern(d) },
+  { id: "app", sym: "💬", t: "In der Club-App senden", pc: 4, handy: 3, kann: () => !!ICH, los: (d) => magTeilenInApp(d) },
+  { id: "ordner", sym: "🗄️", t: "In meinem Ordner ablegen", pc: 5, handy: 4, kann: () => !!ICH, los: (d, nr) => magTeilenAblegen(d, nr) },
+];
+async function magTeilen(nr) {
+  if (!frei("magazin")) return melde("Das Club-Magazin ist noch nicht freigegeben.", true);
+  if (!magTeilenDarf(nr)) { // wie beim Lesen: noch nicht erschienen → die neueste erschienene Ausgabe
+    const n = magNeueste(); if (!n) return melde(`📰 Die erste Ausgabe der Club-Küche erscheint im ${MAG_MONATE[MAG_START.monat - 1]} ${MAG_START.jahr}.`);
+    melde("📰 Diese Ausgabe ist noch nicht erschienen – geteilt wird die neueste."); nr = n;
+  }
+  const [j, m] = magJahrMonat(nr), lauf = ++MAGT.lauf; MAGT.datei = null;
+  blattAuf("magTeilenBlatt", `<h3 style="margin:0">📤 Club-Küche Nr. ${nr} teilen</h3>
+    <p class="hinweis" style="margin:2px 0 10px">${MAG_MONATE[m - 1]} ${j} · Heft A5 als PDF${magTeilenEntwurf(nr) ? " · 🔒 Entwurf (mit Aufdruck „ENTWURF“)" : ""}</p>
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+      <div id="magTeilenTitel" aria-hidden="true" style="width:72px;aspect-ratio:419.53/595.28;flex:none;border:1px solid #d8cfc8;border-radius:4px;background:#fff center/cover no-repeat"></div>
+      <div id="magTeilenStand" class="hinweis" aria-live="polite">Das Heft wird Seite für Seite gesetzt – beim ersten Mal dauert das am Handy etwa eine Minute.</div></div>
+    <div class="knoepfe" id="magTeilenKnoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf" style="min-height:52px" disabled>⏳ Heft wird gesetzt …</button></div>
+    <p class="hinweis" style="margin:10px 0 0">ℹ️ ${MAGT_HINWEIS}</p>
+    <div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('magTeilenBlatt'))">Schließen</button>
+      <button class="knopf klein" onclick="magTeilenVergessen()" title="Fertige Hefte, die die App auf diesem Gerät für schnelles Teilen aufhebt">🧹 Gespeicherte Hefte löschen</button></div>`);
+  try {
+    const r = await magTeilenDateiHolen(nr); if (lauf !== MAGT.lauf) return;
+    Object.assign(MAGT, { nr, ...r }); magTeilenZeigen();
+  } catch (e) {
+    if (lauf !== MAGT.lauf) return;
+    const st = $("magTeilenStand"); if (st) st.textContent = "";
+    const kn = $("magTeilenKnoepfe"); if (kn) kn.innerHTML = `<button class="knopf haupt" style="min-height:52px" onclick="magTeilen(${nr})">📤 Nochmal versuchen</button>`;
+    meldeFehler(e);
+  }
+}
+function magTeilenZeigen() {
+  const kn = $("magTeilenKnoepfe"), d = MAGT.datei; if (!kn || !d) return;
+  const pc = magAmPC(), mb = (d.size / 1048576).toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  const st = $("magTeilenStand"); if (st) st.textContent = `✅ Fertig · ${MAGT.seiten} Seiten A5 · ${mb} MB`;
+  const tb = $("magTeilenTitel"); if (tb && MAGT.titelbild) tb.style.backgroundImage = `url("${MAGT.titelbild}")`;
+  const wege = MAG_TEILEN_WEGE.filter((w) => w.kann(d)).sort((a, b) => (pc ? a.pc - b.pc : a.handy - b.handy));
+  kn.innerHTML = (d.size > MAGT_GROSS ? `<p class="hinweis" style="margin:0 0 6px">⚠️ Das Heft ist ${mb} MB groß – für eine E-Mail vielleicht zu groß. Besser 📲 Teilen oder 💬 In der Club-App senden.</p>` : "")
+    + wege.map((w, i) => `<button class="knopf${i ? "" : " haupt"}" style="min-height:${i ? 48 : 52}px" onclick="magTeilenWeg('${w.id}', this)">${w.sym} ${w.t}</button>`).join("");
+}
+async function magTeilenWeg(id, knopf) { // ohne await davor: Teilen braucht den frischen Tipp (sonst „NotAllowedError“)
+  const w = MAG_TEILEN_WEGE.find((x) => x.id === id), d = MAGT.datei; if (!w || !d) return;
+  const warten = (id === "app" || id === "ordner") && knopf, alt = knopf?.textContent;
+  if (warten) { knopf.disabled = true; knopf.textContent = "⏳ Einen Moment …"; }
+  try { await w.los(d, MAGT.nr); } catch (e) { if (e?.name !== "AbortError") meldeFehler(e); }
+  finally { if (warten) { knopf.disabled = false; knopf.textContent = alt; } }
+}
+function magTeilenMenue(d, nr) { return teilenMitRueckfall({ files: [d], title: magTeilenBetreff(nr), text: MAGT_TEXT }); }
+async function magTeilenMail(d, nr) { // Handy (und PC, wenn der Browser Dateien teilen kann): Teilen-Menü → Mail-Programm; sonst speichern + Mail-Programm mit Text
+  if (magKannDateiTeilen(d)) return magTeilenMenue(d, nr);
+  magHeftSpeichern(d);
+  setTimeout(() => { location.href = `mailto:?subject=${encodeURIComponent(magTeilenBetreff(nr))}&body=${encodeURIComponent(MAGT_TEXT)}`; }, 400);
+  melde("📎 Die PDF liegt in Downloads – im Mail-Programm bitte als Anhang dazulegen (Büroklammer)");
+}
+function magTeilenDrucken(d, nr) { // PC: große PDF-Ansicht mit Drucker-Symbol (wie „Als Heft“); Handy: Teilen-Menü → „Drucken“
+  if (!magAmPC()) return magTeilenMenue(d, nr);
+  if (MAGHP.url) URL.revokeObjectURL(MAGHP.url);
+  MAGHP.datei = d; MAGHP.url = URL.createObjectURL(d); magHeftDrucken();
+}
+async function magTeilenInApp(d) { // vorhandener Weg wie in der Druckvorschau: hochladen wie ein Chat-Anhang → „Neue Nachricht“, gesendet wird erst mit ➤
+  const r = await anlageHochladen(d);
+  fensterZu($("magTeilenBlatt")); if (typeof BL !== "undefined" && BL.offen) blZu();
+  await anlageInNeueNachricht([{ r, name: d.name }]);
+}
+async function magTeilenAblegen(d, nr) {
+  const cfg = DRUCKARTEN.magazin?.ablegen || {};
+  await pdfInMeinenOrdner(d, { titel: magTeilenBetreff(nr).replace(" – ", " · "), name: d.name, register: cfg.register, stichworte: cfg.stichworte });
+}
+function magEntwurfStempel(c) { // „ENTWURF“ quer über die Seite (nur Entwürfe, nur Admin/Redaktion)
+  const g = c.getContext("2d"); g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(-Math.atan2(c.height, c.width));
+  g.font = `800 ${Math.round(c.width * 0.17)}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "rgba(116,21,33,.16)"; g.fillText("ENTWURF", 0, 0); g.restore();
+}
+function magTitelBild(c) { // kleines Titelbild fürs Teilen-Fenster
+  const k = document.createElement("canvas"); k.width = 160; k.height = Math.round(160 * c.height / c.width);
+  k.getContext("2d").drawImage(c, 0, 0, k.width, k.height); return k.toDataURL("image/jpeg", 0.75);
+}
+async function magTeilenDateiHolen(nr) {
+  [MAG.jahr, MAG.monat] = magJahrMonat(nr);
+  const name = magTeilenName(nr), basis = `/${MAGT_CACHE}/${nr}?v=${APP_VERSION}`;
+  const c = await caches.open(MAGT_CACHE).catch(() => null);
+  magHeftStand("Inhalte werden zusammengestellt …");
+  const daten = await magDaten();
+  if (!daten.termine) { // Termine nicht geladen (meist ohne Netz): kein halbes Heft – das gespeicherte dieser Version nehmen, sonst Meldung
+    const k = c && (await c.keys()).filter((r) => r.url.includes(basis + "&h=") && !r.url.includes("&teil=")).pop();
+    const r = k && (await magTeilenAusSpeicher(c, k.url, name)); if (r) return r;
+    throw new Error("Das Heft konnte nicht vollständig geladen werden (kein Netz?) – bitte mit Internet nochmal versuchen.");
+  }
+  const schluessel = `${basis}&h=${magPruefsumme(JSON.stringify({ heft: MAG_AUSGABEN[nr] || {}, daten, admin: !!ICH?.admin, entwurf: magTeilenEntwurf(nr) }))}`;
+  const gemerkt = c && (await magTeilenAusSpeicher(c, schluessel, name).catch(() => null)); if (gemerkt) return gemerkt;
+  const seiten = await magHeftSeiten(nr, daten);
+  if (magTeilenEntwurf(nr)) seiten.forEach(magEntwurfStempel);
+  magHeftStand("Die PDF wird geschrieben …");
+  const blob = pdfAusCanvas(seiten[0], false, seiten, [419.53, 595.28], { qualitaet: MAGT_QUALITAET, titel: magTeilenBetreff(nr).replace(" – ", " · "), autor: "Köcheclub Werne" });
+  const titelbild = magTitelBild(seiten[0]);
+  if (c) await magTeilenMerken(c, nr, schluessel, blob, titelbild, seiten.length).catch(() => {});
+  return { datei: new File([blob], name, { type: "application/pdf" }), seiten: seiten.length, titelbild };
+}
+async function magTeilenAusSpeicher(c, schluessel, name) {
+  const r = await c.match(schluessel); if (!r) return null;
+  const t = await c.match(schluessel + "&teil=titel");
+  return { datei: new File([await r.blob()], name, { type: "application/pdf" }), seiten: +r.headers.get("x-seiten") || 0, titelbild: t ? await t.text() : "" };
+}
+async function magTeilenMerken(c, nr, schluessel, blob, titelbild, n) {
+  const pfad = (k) => new URL(k.url).pathname.replace(/^.*?(\/kcclub-magazin-heft\/)/, "$1");
+  for (const k of await c.keys()) if (pfad(k) === `/${MAGT_CACHE}/${nr}`) await c.delete(k); // ältere Stände dieser Ausgabe
+  await c.put(schluessel, new Response(blob, { headers: { "content-type": "application/pdf", "x-seiten": String(n) } }));
+  await c.put(schluessel + "&teil=titel", new Response(titelbild, { headers: { "content-type": "text/plain" } }));
+  const hefte = [...new Set((await c.keys()).map(pfad))]; // Reihenfolge = Einfügen → älteste zuerst
+  for (const p of hefte.slice(0, Math.max(0, hefte.length - MAGT_MAX))) for (const k of await c.keys()) if (pfad(k) === p) await c.delete(k);
+}
+async function magTeilenVergessen() {
+  try { await caches.delete(MAGT_CACHE); } catch {}
+  melde("🧹 Gespeicherte Hefte auf diesem Gerät gelöscht – beim nächsten Teilen wird neu gesetzt");
 }
 // PC = kein Handy/Tablet: kein „Mobile/Android/iPhone/iPad“ und kein iPad im Desktop-Modus (Macintosh mit Touch)
 const magAmPC = () => !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") && !(/Macintosh/.test(navigator.userAgent || "") && (navigator.maxTouchPoints || 0) > 1);

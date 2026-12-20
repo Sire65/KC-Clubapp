@@ -28,7 +28,7 @@ assert.ok(seiten.includes('".mag-kw input, .mag-fb-marke, .mag-fb .mag-fb-liste,
 assert.ok(!/<img(?![^>]*\/>)[^>]*>/.test(stueck("async function magHeftSeiten", "// Heftreihenfolge").replace(/\$\{[^}]*\}/g, "")), "Bilder im SVG als XML geschlossen (<img … />)");
 const heft = stueck("// ---------- KC-CLUB-MAGAZIN-HEFT", "// Admin: Startnachricht");
 assert.ok(!/https?:\/\/(?!www\.w3\.org\/)/.test(heft) && heft.includes("pdfAusCanvas(seiten[0], false, seiten, [419.53, 595.28])") && heft.includes("pdfAusCanvas(boegen[0], true, boegen)"), "PDF von der App selbst, A5 und A4 quer");
-assert.ok(/function pdfAusCanvas\(c, quer, seiten = null, masse = null\)/.test(app) && app.includes("const pw = masse ? masse[0] : quer ? 841.89 : 595.28, ph = masse ? masse[1] : quer ? 595.28 : 841.89"), "pdfAusCanvas: A4 wie bisher, A5 nur auf Wunsch");
+assert.ok(/function pdfAusCanvas\(c, quer, seiten = null, masse = null(, opt = \{\})?\)/.test(app) && app.includes("const pw = masse ? masse[0] : quer ? 841.89 : 595.28, ph = masse ? masse[1] : quer ? 595.28 : 841.89"), "pdfAusCanvas: A4 wie bisher, A5 nur auf Wunsch");
 assert.ok(teil.includes('<span class="mag-nur-druck">Kreise sie in Bild B ein!</span>') && html.includes(".mag-nur-druck { display: none; }"), "Druck-Hinweis nur auf Papier");
 assert.ok(seiten.includes('fluss[i - 1]?.register === "Inhalt" ? " neu"') && seiten.includes(".hs .mag-roman-bild.fehlt { display: none"), "Inhaltsverzeichnis allein; fehlende Zeichnungen nicht auf Papier");
 // KC-CLUB-HEFT-KLAMMERMARKEN: Klammerposition außen auf dem Umschlag – bei jedem Heft an derselben Stelle (feste mm, unabhängig von Inhalt/Seitenzahl)
