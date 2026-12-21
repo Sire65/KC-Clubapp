@@ -1,3 +1,16 @@
+## 4.110.0 – 2026-12-21 – ⏳ Abstimmung zu einem Zeitpunkt freischalten (KC-CLUB-ABSTIMMUNG-ZEITPUNKT) · App + Server + Datenbank
+
+Hansi 21.12.2026: „Bau das ein: eine Abstimmung zu einem Zeitpunkt freischalten.“
+- **Neues Feld „Freischalten ab (freiwillig)“** beim Anlegen einer Abstimmung (Datum + Uhrzeit, vorbelegt 00:01). Leer = sofort wie bisher.
+  Vorerst nur bei einzelnen Abstimmungen, nicht bei „Mehrere Fragen“.
+- **Status „geplant“:** bis zum Zeitpunkt sehen die Abstimmung nur, wer sie angelegt hat, und die Clubleitung – im neuen Abschnitt **„⏳ Geplante Abstimmungen“**
+  („⏳ ab Do., 24.12., 00:01 Uhr“). Startseite, Zähler, Erinnerungen, Kalender und Türchen 24 zeigen sie erst danach. Abstimmen geht erst danach.
+- **Freischalten** im Minuten-Lauf des Club-Servers (geplant_faellig); Push/Mail (falls „Teilnehmer benachrichtigen“) erst beim Freischalten.
+  Knopf **„▶️ Jetzt freischalten“** für Ersteller und Clubleitung. Frist muss nach dem Freischalten liegen; höchstens ein Jahr im Voraus.
+- **Datenbank:** Migration `20261221_kc_club_abstimmung_zeitpunkt.sql` (Spalten `sichtbar_ab`, `freigabe_push`, Status „geplant“ nur für Abstimmungen mit Zeitpunkt,
+  Bedingung im Zeitplan `kc-club-geplant-minute`) – Probelauf mit DB-Test 122 grün, am 21.12. vorab eingespielt.
+- Tests: `tests/abstimmung-zeitpunkt.test.mjs`, Browser-Test `tools/abstimmung-zeitpunkt/az-browser.mjs`, `tools/db-test/122_abstimmung_zeitpunkt_test.sql`.
+
 ## 4.109.0 – 2026-12-21 – 🏛️ Club-Küche Nr. 1: Titelfoto Altes Rathaus – farbig in der App, als Bleistiftzeichnung im Heft (KC-CLUB-MAGAZIN-TITELFOTO-1) · nur App
 
 Hansi 21.12.2026: „Als Titelfoto könnte das Hintergrundbild von der TV-Präsentation, das Rathaus, sein. Mit kleiner Unterschrift. Altes Rathaus und
