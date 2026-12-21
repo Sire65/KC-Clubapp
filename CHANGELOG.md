@@ -1,3 +1,16 @@
+## 4.107.0 – 2026-12-21 – 📸 Club-Küche Nr. 1: Fotos von 1991 im Porträt und „Aus dem Archiv“ (KC-CLUB-MAGAZIN-FOTOS-1991) · nur App
+
+Hansi 21.12.2026: „Such raus und bau ein. Das einzelne bei ‚Wer kocht da‘. Die anderen unter Archiv. Hochzeit von Hansi und Birgit. 1991 im August.
+Die Mitglieder vom Köcheclub.“ Aus den geschickten, aufbereiteten Fotos je Motiv das klarste ausgewählt:
+- **Mitglied im Porträt:** Foto „Hansi in jungen Jahren – mit Kochjacke und hoher Mütze“ (`magazin/portraet/nr01-hansi-jung.webp`), statt „Foto folgt“.
+- **Aus dem Archiv** (neu in Nr. 1): „Vor 35 Jahren – Hochzeit von Hansi und Birgit“, August 1991, mit zwei Gruppenbildern der Clubmitglieder in Kochjacke
+  (`magazin/archiv/nr01-hochzeit-hansi-birgit-1/2.webp`). Namen nach Hansi unter dem ersten Bild („Von links: Reinhilde, Marianne, Fridbert, Ralf, Walburga,
+  Wilfried, Roland und Heinz †“ – echtes Kreuz für den verstorbenen Heinz), im Text: „Auf den Fotos fehlen Klaus und Dieter Zander.“ Sonst nichts dazuerfunden.
+- Fotos werden ganz gezeigt (`magBildGanz`, nicht beschnitten – Gruppenbilder verloren sonst Köpfe und Füße), mit Bildzeile; Berichte können jetzt Fotos haben (`bilder`).
+- Heftsatz: Rubrikenüberschrift bleibt immer beim ersten Artikel – stand „Aus dem Archiv“ sonst allein unten auf der Seite (`KC-CLUB-HEFT-THEMEN`).
+- Tests: neu `tests/magazin-fotos-1991.test.mjs`, `tests/heft-themen.test.mjs` ergänzt. Sichtprüfung im abgeschirmten Browser (ganzes Heft, 52 Seiten).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.106.0.
+
 ## 4.106.0 – 2026-12-21 – 📱 Nicht in zwei Browsern + echter Hinweis-Titel in den Wegen (KC-CLUB-BROWSER-SONST, KC-CLUB-SPUR-HINWEIS-ART) · App + Server
 
 Hansi 21.12.2026 nach der Klärung von Mariannes Verlauf (iPhone, im Browser – mal Chrome, mal Safari über einen Link; Fehlerprotokoll „unauffällig, 1× geöffnet“):

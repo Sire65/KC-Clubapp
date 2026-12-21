@@ -35,7 +35,8 @@ entwurf.slice(3, -2).forEach((s, i) => assert.ok(inhalt.includes(`onclick="blGeh
 const mm = lade(false, "2027-01-02"); Object.assign(mm.MAG, { jahr: 2027, monat: 1 });
 const fertig = mm.magSeiten({ termine: [], rezept: null });
 const regs = fertig.map((s) => s.register);
-for (const t of ["Spenden & Engagement", "Nachgekocht", "Aus dem Archiv"]) assert.ok(!regs.includes(t), "leere Rubrik nicht im fertigen Heft: " + t);
+for (const t of ["Spenden & Engagement", "Nachgekocht"]) assert.ok(!regs.includes(t), "leere Rubrik nicht im fertigen Heft: " + t);
+assert.ok(regs.includes("Aus dem Archiv"), "Archiv hat seit 4.107.0 einen Beitrag (Hochzeit 1991)");
 assert.ok(regs.includes("Aus dem Club"), "Rubrik mit Inhalt erscheint");
 assert.ok(fertig.every((s) => !s.leer), "keine leere Seite im fertigen Heft");
 assert.ok(fertig.slice(1).every((s) => s.html.includes("mag-seite mag-fertig")) && !fertig[0].html.includes("Titelfoto – wählt die Redaktion"), "Klasse mag-fertig auf allen Seiten, kein Titelfoto-Hinweis");

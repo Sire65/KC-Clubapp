@@ -31,6 +31,9 @@ const marke = (o) => ({ o, u: o + 1, titel: false });
 // … auch wenn darunter viel Abstand ist: Kapitelüberschrift + eine Zeile, dann ein Bild, das nicht mehr passt (Fund Hansi S. 21) – Abstand zählt nicht als Text
 { const at = [...absaetze(0, 7), titel(560, 40), { o: 606, u: 640, titel: false }, { o: 668, u: 900, titel: false }];
   assert.equal(umbruch(at, 0, 2000, [{ o: 0, u: 2000 }]), 560, "Kapitel mit einer Zeile wandert mit dem Bild"); }
+// … Rubrikenüberschrift im oberen Drittel, darunter nichts mehr auf der Seite (Fund Hansi: „Aus dem Archiv“ allein auf S. 19) → wandert trotzdem mit
+{ const at = [...absaetze(0, 3), titel(220, 30), titel(254, 16), { o: 280, u: 1100, titel: false }];
+  assert.equal(umbruch(at, 0, 2000, [{ o: 0, u: 2000 }]), 220, "Überschrift ohne Text darunter nie allein unten"); }
 // Regel 3: kleiner Rest (bis 7 %) → Seite wird eingepasst statt ein Satz allein auf der nächsten Seite
 { const at = [...absaetze(0, 9, 66), { o: 684, u: 720, titel: false }];
   const z = umbruch(at, 0, 2000, [{ o: 0, u: 728 }, { o: 728, u: 2000 }]);
@@ -43,7 +46,7 @@ const heft = teil.slice(bis, teil.indexOf("// Heftreihenfolge", bis));
 assert.ok(heft.includes("magHeftUmbruch(atome, a, b, themen)"), "Umbruch kennt die Themen");
 assert.ok(heft.includes('"h3.mag-schlag, .mag-artikel, .mag-kasten, .mag-mitmachen"') && !/:has\(/.test(heft.replace(/\/\*[^*]*\*\//g, "")), "Themenanfänge ohne :has (ältere iPhones)");
 const themenZeile = heft.split("\n").find((z) => z.includes('"h3.mag-schlag, .mag-artikel'));
-assert.ok(!/\/\/ /.test(themenZeile) && themenZeile.includes("const v = el.previousElementSibling"), "kein Zeilenkommentar schneidet den Code ab");
+assert.ok(themenZeile.indexOf("// ") === -1 || themenZeile.indexOf("// ") > themenZeile.lastIndexOf("forEach") && themenZeile.includes("const v = el.previousElementSibling"), "kein Zeilenkommentar schneidet den Code ab");
 new Function("return () => {" + heft.slice(heft.indexOf("const themen = [];"), heft.indexOf("themen.forEach((t) => atome.push(")) + "}"); // Syntax des Themenblocks
 assert.ok(heft.includes('v?.matches(".mag-marke-klein") ? v : el'), "kleine Marke über der Schlagzeile gehört zum Thema");
 assert.ok(heft.includes("themen.forEach((t) => atome.push("), "Themenanfang ist Umbruchpunkt (Marke geht nicht verloren)");

@@ -83,7 +83,8 @@ const MAG_AUSGABEN = {
       vorspann: "Wie ich zum Kochen kam: von Mutters Sonntagsküche über die Lehre im Wildpark bis in den Köcheclub Werne.",
       fakten: [["Lehrbeginn", "1978"], ["1. Lehrjahr", "115 DM"], ["Im Köcheclub seit", "1991"]],
       leibgericht: "Frikadellen mit Rahmwirsing und Salzkartoffeln – wie bei Mutter am Sonntag",
-      foto: null, bild: null,
+      // KC-CLUB-MAGAZIN-FOTOS-1991 (Hansi 21.12.2026: „Das einzelne bei wer kocht da“): Foto aus jungen Jahren, digital aufbereitet von Hansi geschickt
+      foto: null, bild: "magazin/portraet/nr01-hansi-jung.webp", bildText: "Hansi in jungen Jahren – mit Kochjacke und hoher Mütze",
       abschnitte: [
         ["Sonntags bei uns zu Hause", "Ich bin mit fünf Geschwistern aufgewachsen. Da musste unsere Mutter immer eine Menge kochen, um die ganze Familie satt zu bekommen. Besonders gern erinnere ich mich an die Sonntage, wenn es **Frikadellen mit Rahmwirsing und Salzkartoffeln** gab."],
         ["", "Meine Mutter rollte die ganzen Frikadellen, schnitt den großen Wirsingkopf klein und schälte einen ganzen Beutel Kartoffeln. Für den Rahmwirsing briet sie Zwiebel- und Bauchspeckwürfel an. Das roch so gut! Der Duft zog durch die ganze Wohnung, und die große Pfanne war randvoll mit Frikadellen. Ich habe dabei gern zugeschaut – und noch heute weiß ich, wie lecker das geschmeckt hat."],
@@ -94,6 +95,17 @@ const MAG_AUSGABEN = {
         ["Und dann kam der Köcheclub", "Seit 1991 gehöre ich dem Köcheclub Werne an. Und wieder war es Fred Köhling: Er rief mich an und fragte, ob ich nicht zum ersten Treffen kommen wolle. Seitdem bin ich dabei."],
       ],
     },
+    // KC-CLUB-MAGAZIN-FOTOS-1991 (Hansi 21.12.2026: „Die anderen unter Archiv. Hochzeit von Hansi und Birgit. 1991 im August. Die Mitglieder vom Köcheclub“).
+    // Fotos von Hansi geschickt (digital aufbereitet). Nichts dazuerfunden: keine Namen, kein Ort – nur, was Hansi geschrieben hat.
+    archiv: { beitraege: [
+      { marke: "Vor 35 Jahren", titel: "Hochzeit von Hansi und Birgit", vorspann: "August 1991: Hansi und Birgit heiraten – und die Mitglieder des Köcheclubs sind dabei, ganz stilecht in Kochjacke.",
+        // Namen von Hansi (21.12.2026). Er schrieb „von rechts nach links“ – die Reihenfolge passt aber nur von links gelesen zum Bild (links zwei Frauen:
+        // Reinhilde, Marianne; Walburga in der Mitte). Heinz ist verstorben: echtes Kreuz † (Wunsch Hansi „Mach ein richtiges Kreuz dahinter“).
+        bilder: [{ bild: "magazin/archiv/nr01-hochzeit-hansi-birgit-1.webp", text: "Von links: Reinhilde, Marianne, Fridbert, Ralf, Walburga, Wilfried, Roland und Heinz †" },
+          { bild: "magazin/archiv/nr01-hochzeit-hansi-birgit-2.webp", text: "Noch ein Gruppenbild vom selben Tag" }],
+        abschnitte: [["", "Im **August 1991** haben **Hansi und Birgit** geheiratet. Mit dabei waren die Mitglieder des Köcheclubs Werne – in weißer Kochjacke, wie es sich für einen Köcheclub gehört. Auf den Fotos fehlen **Klaus und Dieter Zander**. Für Hansi war es ein besonderes Jahr: 1991 ist er auch dem Köcheclub beigetreten."]],
+        kasten: { marke: "Habt Ihr auch alte Fotos?", text: "Erinnerungen aus der Clubgeschichte gern über „Beitrag einsenden“ – wir bringen sie in der Rubrik „Aus dem Archiv“." } },
+    ] },
     // KC-CLUB-MAGAZIN-WM-NACHLESE (Hansi 07.12.2026: Stichpunkte → Text „Rückblick Weihnachtsmarkt“, „Baue den Text schon mal in das Magazin … erste Ausgabe“;
     // „Der Text ist erst der Anfang. Weitere Sachen folgen noch“). **fett** und *kursiv* erlaubt (magInline). Offene Zahlen bleiben sichtbare Platzhalter.
     rueckblick: {
@@ -568,6 +580,8 @@ const MAG_AUSGABEN = {
 // dahinter stehen“): Fachbegriffe bekommen beim ersten Vorkommen je Heftseite eine kurze Erklärung in Klammern – am Bildschirm und im gedruckten Heft.
 // Nicht im Roman (dort erklären die Figuren), nicht im Küchenlatein (das erklärt selbst), nicht in Rätseln, Terminen, Links. Überschriften bleiben frei;
 // steht direkt dahinter schon eine Erklärung („Julienne (…)“, „Julienne: …“, „Julienne – …“), kommt keine zweite dazu.
+// KC-CLUB-MAGAZIN-FOTOS-1991: Foto ganz zeigen (nicht beschneiden – Gruppenfotos verlieren sonst Köpfe und Füße), Hochformat höchstens „hoch“ px, mit Bildzeile
+const magBildGanz = (src, alt, text, hoch = 0) => `<figure class="mag-bild-ganz" style="margin:6px 0 12px;break-inside:avoid"><img src="${esc(src)}" alt="${esc(alt || "")}" loading="lazy" style="display:block;width:auto;max-width:100%;height:auto;${hoch ? `max-height:${hoch}px;` : "max-height:none;"}margin:0 auto;border-radius:6px">${text ? `<figcaption style="text-align:center;margin-top:4px"><small><i>${esc(text)}</i></small></figcaption>` : ""}</figure>`;
 const MAG_ERKL_OHNE = new Set(["roman", "latein", "raetsel", "termine", "links", "portraet", "rueckblick", "witz"]);
 const MAG_ERKL = [
   ["Mise en place", "alles vorbereitet und griffbereit, bevor gekocht wird"], ["Brunoise", "sehr kleine Würfel von 1–2 mm, etwa aus Karotte, Sellerie, Lauch oder Zwiebel"], ["Julienne", "feine Streifen"],
@@ -637,7 +651,7 @@ function magHeftHtml(id, x) {
     ${magPlatz(x.zeigtHer || "Zeigt her eure Masken! Fotos und eigene Bastelideen gern über „Beitrag einsenden“.", "hobby")}`;
   // KC-CLUB-MAGAZIN-PORTRAET: Mitglied im Porträt – Foto (Anlage oder Bild) oder sichtbarer Platz „Foto folgt“; leer ohne Titel
   if (id === "portraet") return !x.titel ? "" : `<small class="mag-marke-klein">${esc(x.marke || "Mitglied im Porträt")}</small><h3 class="mag-schlag">${esc(x.titel)}</h3><p class="mag-lead">${esc(x.vorspann)}</p>
-    ${x.foto ? `<img class="oa-bild mag-foto" data-anlage="${esc(x.foto)}" alt="${esc(x.name)}">` : x.bild ? `<img class="mag-foto" src="${esc(x.bild)}" alt="${esc(x.name)}">` : `<div class="mag-fotos mag-leer"><figure><div class="mag-foto-platz">📷</div><figcaption>${esc(x.name)} – Foto folgt</figcaption></figure></div>`}
+    ${x.foto ? `<img class="oa-bild mag-foto" data-anlage="${esc(x.foto)}" alt="${esc(x.name)}">` : x.bild ? magBildGanz(x.bild, x.name, x.bildText, 340) : `<div class="mag-fotos mag-leer"><figure><div class="mag-foto-platz">📷</div><figcaption>${esc(x.name)} – Foto folgt</figcaption></figure></div>`}
     ${x.fakten ? `<div class="mag-fakten">${x.fakten.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
     <div class="mag-spalten">${x.abschnitte.map(([h, t]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${magInline(t)}</p>`).join("")}</div>
     ${x.leibgericht ? `<section class="mag-kasten"><small class="mag-marke-klein">Leibgericht</small><p>${esc(x.leibgericht)}</p></section>` : ""}
@@ -654,6 +668,7 @@ function magHeftHtml(id, x) {
   if (["club", "spenden", "archiv", "nachgekocht"].includes(id)) return !Array.isArray(x?.beitraege) || !x.beitraege.length ? "" : x.beitraege.map((b, i) => `<section class="mag-artikel mag-bericht"${i ? ' style="border-top:1px solid #e6dacb;padding-top:14px;margin-top:18px"' : ""}>
     ${b.marke ? `<small class="mag-marke-klein">${esc(b.marke)}</small>` : ""}<h3 class="mag-schlag">${esc(b.titel)}</h3>${b.vorspann ? `<p class="mag-lead">${esc(b.vorspann)}</p>` : ""}
     ${b.fakten ? `<div class="mag-fakten">${b.fakten.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
+    ${(b.bilder || []).map((f) => magBildGanz(f.bild, f.text || b.titel, f.text)).join("")}
     ${(b.abschnitte || []).map(([h, t]) => `${h ? `<h4>${esc(h)}</h4>` : ""}<p>${magInline(t)}</p>`).join("")}
     ${b.kasten ? `<section class="mag-kasten"><small class="mag-marke-klein">${esc(b.kasten.marke)}</small><p>${esc(b.kasten.text)}</p></section>` : ""}</section>`).join("")
     + magPlatz(MAG_RUBRIKEN.find((r) => r.id === id)?.platz || "", id);
@@ -1327,7 +1342,8 @@ function magHeftUmbruch(atome, a, ende, themen = []) { // Seitenende ab a: höch
   if (neu) return neu.o; // Regel 1: neues Thema auf die nächste Seite
   const titelRegel = () => { for (let i = 0; i < 6; i++) { // Regel 2 – auch mehrere Überschriften hintereinander
     const t = atome.filter((x) => x.titel && x.o >= a && x.u <= y + 0.5).sort((p, q) => q.u - p.u)[0];
-    if (!t || t.o <= a + MAGH.ch * 0.3 || magHeftText(atome, t.u, y) >= MAGH_REGEL.nachTitel) break; y = t.o; } };
+    if (!t || t.o <= a + 1) break; const text = magHeftText(atome, t.u, y);
+    if (text >= MAGH_REGEL.nachTitel || (text > 0 && t.o <= a + MAGH.ch * 0.3)) break; y = t.o; } }; // gar nichts darunter → Überschrift immer mit
   titelRegel();
   const th = themen.find((t) => t.o < y - 0.5 && t.u > y + 0.5);
   if (th && th.u - y < MAGH_REGEL.rest) { // Regel 3: kein kurzer Rest allein – einen Absatz mehr mitnehmen, wenn oben genug vom Thema bleibt
@@ -1394,7 +1410,7 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
     const themen = [];
     sek.forEach((s) => { if (!s.reg) return; const starts = [s.o];
       [...s.e.querySelectorAll("h3.mag-schlag, .mag-artikel, .mag-kasten, .mag-mitmachen")].filter((el) => !el.matches(".mag-kasten") || el.querySelector("h3")).forEach((el) => { /* Kasten nur mit Schlagzeile (ohne :has – ältere iPhones) */ const v = el.previousElementSibling, o = pos(v?.matches(".mag-marke-klein") ? v : el).o;
-        if (o - s.o > 90 && !starts.some((q) => Math.abs(q - o) < 30)) starts.push(o); });
+        if (o - s.o > 90 && magHeftText(atome, s.o, o) >= 20 && !starts.some((q) => Math.abs(q - o) < 30)) starts.push(o); }); // nur Überschriften davor → gehört zum Rubrikanfang
       starts.sort((p, q) => p - q).forEach((o, i) => themen.push({ o, u: i + 1 < starts.length ? starts[i + 1] : s.u - 18 })); });
     themen.forEach((t) => atome.push({ o: t.o, u: t.o + 1, titel: false })); // Rubrik- und Themenanfang sind gute Umbruchpunkte
     const ende = sek[sek.length - 1].u, grenzen = [...sek.filter((s, i) => i && s.neu).map((s) => s.o), ende];
