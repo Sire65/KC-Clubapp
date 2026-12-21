@@ -763,7 +763,16 @@ const magLateinHtml = (x) => `<section class="mag-artikel mag-latein"><h3 class=
 const MAGR = (() => { try { return JSON.parse(localStorage.getItem("kc_club_mag_raetsel") || "{}") || {}; } catch { return {}; } })();
 const MAGK = { dir: "A" };
 const magRMerken = () => { try { localStorage.setItem("kc_club_mag_raetsel", JSON.stringify(MAGR)); } catch {} };
-const magRStand = (nr) => MAGR[nr] || (MAGR[nr] = { gef: [], kw: {} });
+// KC-CLUB-MAGAZIN-RAETSEL-LEER (Hansi 21.12.2026 „Das darf bei den Mitgliedern nicht passieren … das Kreuzworträtsel darf nicht gelöst sein“): für Druck/PDF
+// (MAGK.leer) immer ein leerer Stand – der eigene Stand dieses Geräts (gefundene Fehler, Auflösen, Buchstaben) kommt nie aufs Papier oder in geteilte Dateien.
+const magRStand = (nr) => MAGK.leer ? { gef: [], kw: {} } : MAGR[nr] || (MAGR[nr] = { gef: [], kw: {} });
+async function magRVonVorn(nr) { // eigenen Stand dieser Ausgabe auf diesem Gerät löschen – Rätsel wieder ungelöst
+  if (!(await frage("Rätsel dieser Ausgabe auf diesem Gerät wieder leeren? Gefundene Fehler und eingetragene Buchstaben werden gelöscht."))) return;
+  delete MAGR[nr]; magRMerken(); magRaetselSeiteNeu(nr);
+  const k = (BL.seiten || []).findIndex((s) => s.magRubrik === "raetsel"), neu = k >= 0 && BL.seiten[k].html;
+  const box = document.querySelector(`.mag-fb[data-nr="${nr}"], .mag-kw[data-nr="${nr}"]`)?.closest(".mag-seite"); if (box && neu) box.outerHTML = neu;
+  melde("↺ Rätsel geleert – viel Spaß beim Lösen!");
+}
 const magRDaten = (nr) => (MAG_AUSGABEN[nr] || {}).raetsel || {};
 function magFbHtml(f, nr, loesung) {
   const st = magRStand(nr), gef = loesung ? f.fehler.map((_, i) => i) : st.gef.filter((i) => f.fehler[i]);
@@ -873,6 +882,7 @@ function magRaetselHtml(x, nr) {
   let h = "";
   if (x.fehlerbild) h += `<section class="mag-artikel"><h3 class="mag-schlag">🔍 ${esc(x.fehlerbild.titel)}</h3><p class="mag-lead">Bild B unterscheidet sich an genau ${x.fehlerbild.fehler.length} Stellen von Bild A. <span class="mag-nur-bildschirm">Fehler einfach im Bild antippen.</span><span class="mag-nur-druck">Kreise sie in Bild B ein!</span></p>${magFbHtml(x.fehlerbild, nr)}</section>`;
   if (x.kreuzwort) h += `<section class="mag-artikel"><h3 class="mag-schlag">✏️ Kreuzworträtsel: ${esc(x.kreuzwort.titel)}</h3>${magKwHtml(x.kreuzwort, nr)}</section>`;
+  if ((x.fehlerbild || x.kreuzwort) && !MAGK.leer && (MAGR[nr]?.gef?.length || Object.keys(MAGR[nr]?.kw || {}).length)) h += `<p class="mag-nur-bildschirm"><button type="button" class="knopf klein" onclick="magRVonVorn(${nr})">↺ Rätsel von vorn</button> <small class="hinweis">Dein Stand gilt nur auf diesem Gerät.</small></p>`;
   if (x.fehlerbild || x.kreuzwort) h += `<p class="hinweis">Die Auflösung steht im nächsten Heft. Noch mehr Rätsel: auf der Rückseite der App (Eselsohr) unter 🧩 Rätsel.</p>`;
   else h += magPlatz("Neue Rätsel für diese Ausgabe – ein Fehlerbild und ein Kreuzworträtsel – wählt die Redaktion.", "raetsel");
   const a = x.aufloesung && magRDaten(x.aufloesung);
@@ -1273,7 +1283,8 @@ async function magDrucken(nr) {
 function magDruck(p) { // DRUCKARTEN.magazin.bauen – alle Seiten außer Titelblatt und Inhaltsverzeichnis, je Rubrik eine neue Seite, ohne Knöpfe
   [MAG.jahr, MAG.monat] = magJahrMonat(p.nr);
   const stil = [...document.styleSheets].flatMap((sh) => { try { return [...sh.cssRules].map((r) => r.cssText); } catch { return []; } }).filter((t) => /\.mag-/.test(t) && !/^@media/.test(t)).join("\n");
-  const seiten = magSeiten({ termine: p.termine, rezept: p.rezept }).filter((x) => x.register !== "Titel" && x.register !== "Inhalt" && !x.leer)
+  MAGK.leer = true; let roh; try { roh = magSeiten({ termine: p.termine, rezept: p.rezept }); } finally { MAGK.leer = false; } // KC-CLUB-MAGAZIN-RAETSEL-LEER
+  const seiten = roh.filter((x) => x.register !== "Titel" && x.register !== "Inhalt" && !x.leer)
     .map((x, i) => `<section class="mag-druckseite"${i ? ' style="break-before:page;page-break-before:always"' : ""}>${x.html.replace(/<button[\s\S]*?<\/button>/g, "").replace(/<div class="mag-entwurf">[\s\S]*?<\/div>/g, "")}</section>`).join("");
   return { titel: `Club-Küche Nr. ${p.nr} · ${MAG_MONATE[MAG.monat - 1]} ${MAG.jahr}`, unter: "Das Magazin des Köcheclubs Werne", fuss: "Club-Küche",
     html: `<style>${stil} #druck .mag-seite{min-height:0} #druck .mag-platz, #druck .mag-offen, #druck .mag-leer{display:none}</style>${seiten}` };

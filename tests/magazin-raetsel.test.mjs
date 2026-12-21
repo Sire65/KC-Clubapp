@@ -68,3 +68,25 @@ assert.ok(rz.includes('blDoppel() !== $("blBuehne").classList.contains("doppel")
 assert.ok(/\.mag-fb-stand \.knopf, \.mag-kw \.knopf \{ background: #741521; color: #fff;/.test(html), "Rätsel-Knöpfe lesbar: Weinrot mit weißer Schrift");
 assert.ok(!/\|\|=/.test(teil));
 console.log("magazin-raetsel: ok");
+
+// KC-CLUB-MAGAZIN-RAETSEL-LEER (Hansi 21.12.2026): eigener gelöster Stand eines Geräts nie in Druck/PDF; „Rätsel von vorn“
+{
+  const teilL = fs.readFileSync(new URL("../teile/magazin.js", import.meta.url), "utf8");
+  const escL = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const kw1 = {}; ["0,7", "1,7", "2,0"].forEach((k) => { kw1[k] = "X"; });
+  const gespeichert = JSON.stringify({ 1: { gef: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], kw: kw1 } });
+  globalThis.document = { styleSheets: [] };
+  const L = new Function("esc", "jsArg", "heuteIso", "fTagDp", "ICH", "IMPRESSUM", "localStorage", teilL + "; return { magSeiten, magDruck, MAG, MAGK };")(
+    escL, JSON.stringify, () => "2027-01-02", { format: (d) => d.toISOString().slice(0, 10) }, { admin: false }, { anbieter: "x" },
+    { getItem: (k) => (k === "kc_club_mag_raetsel" ? gespeichert : null), setItem: () => {} });
+  Object.assign(L.MAG, { jahr: 2027, monat: 1 });
+  const schirm = L.magSeiten({ termine: [], rezept: null }).find((x) => x.magRubrik === "raetsel").html;
+  assert.ok(schirm.includes("mag-fb-marke") && schirm.includes('value="X"'), "Bildschirm: eigener Stand dieses Geräts bleibt");
+  assert.ok(schirm.includes("magRVonVorn(1)"), "Knopf „Rätsel von vorn“ bei eigenem Stand");
+  const druck = L.magDruck({ nr: 1, termine: [], rezept: null }).html;
+  assert.ok(druck.includes("Finde die 10 Fehler") && druck.includes("mag-kw-gitter"), "Druck enthält die Rätsel");
+  assert.ok(!druck.includes("mag-fb-marke") && !/<ol class="mag-fb-liste">/.test(druck.split("mag-aufloesung")[0]) && !druck.includes('value="X"'), "Druck: keine Kreise, keine Lösungsliste, keine Buchstaben");
+  assert.equal(L.MAGK.leer, false, "Leer-Schalter nach dem Druck wieder aus");
+  delete globalThis.document;
+}
+console.log("✓ Rätsel im Druck immer leer, „von vorn“ möglich");
