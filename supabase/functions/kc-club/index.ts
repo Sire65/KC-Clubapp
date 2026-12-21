@@ -8312,6 +8312,47 @@ function abstimmungFrist(roh: unknown) {
   if (frist && (isNaN(frist.getTime()) || frist.getTime() < Date.now())) throw new Fehler("Die Frist liegt in der Vergangenheit.");
   return frist;
 }
+// KC-CLUB-ABSTIMMUNG-ZEITPUNKT (Wunsch Hansi 21.12.2026 „Abstimmung zu einem Zeitpunkt freischalten“): Abstimmung mit „Freischalten ab“ bekommt den Status
+// „geplant“ – bis dahin sehen sie nur, wer sie angelegt hat, und die Clubleitung; alle Stellen, die nur offene Abstimmungen zeigen (Start, Zähler, Erinnerungen,
+// Türchen 24 …), lassen sie von selbst weg. Der Minuten-Lauf (geplant_faellig) setzt sie zur Zeit auf „offen“ und benachrichtigt erst dann (falls gewünscht).
+const ABSTIMMUNG_PLAN_MAX_TAGE = 366;
+function abstimmungFreigabe(roh: unknown, frist: Date | null) {
+  if (!roh) return null;
+  const ab = new Date(String(roh));
+  if (isNaN(ab.getTime())) throw new Fehler("Bitte einen gültigen Zeitpunkt zum Freischalten angeben.");
+  if (ab.getTime() <= Date.now() + 60000) return null; // jetzt oder vorbei → gleich offen
+  if (ab.getTime() > Date.now() + ABSTIMMUNG_PLAN_MAX_TAGE * 86400000) throw new Fehler("Freischalten geht höchstens ein Jahr im Voraus.");
+  if (frist && frist.getTime() <= ab.getTime()) throw new Fehler("Die Frist muss nach dem Freischalten liegen.");
+  return ab;
+}
+// Nachricht „neue Abstimmung“ – eine Stelle für sofort und für geplant (beim Freischalten)
+function abstimmungNachricht(v: any) {
+  const fristText = v.frist ? ` Abstimmen bis ${wann(v.frist)}.` : "";
+  return {
+    titel: "🗳️ Abstimmung: " + v.titel, kurz: `Bitte in der App abstimmen.${fristText}`,
+    betreff: `Köcheclub Werne – Abstimmung: ${v.titel}`,
+    text: `Hallo,\n\nes gibt eine neue Abstimmung${v.geheim ? " (geheim)" : ""}${v.ziel_text ? ` (nur für: ${v.ziel_text})` : ""}:\n\n🗳️ ${v.titel}${v.beschreibung ? "\n\n" + v.beschreibung : ""}\n\nAntworten: ${(v.optionen ?? []).join(" / ")}${fristText ? "\n" + fristText.trim() : ""}\n\nAbstimmen in der Köcheclub-App: ${APP_URL}#vorschlaege\n\nViele Grüße\nKöcheclub Werne`,
+    url: APP_URL + "#vorschlaege",
+  };
+}
+async function abstimmungFreischalten(v: any, von: string | null) {
+  const { data: hit } = await db.from("kc_club_vorschlaege").update({ status: "offen", sichtbar_ab: jetzt(), freigabe_push: false })
+    .eq("id", v.id).eq("status", "geplant").select("id"); // nur einmal (zwei Läufe gleichzeitig → einer gewinnt)
+  if (!hit?.length) return null;
+  let versand = null;
+  if (v.freigabe_push) {
+    const ziel = v.ziel_ids ?? (await sammelEmpfaenger()).map((x) => x.person_id);
+    versand = await senden("club_vorschlag", ziel.filter((id: string) => id !== v.erstellt_von), abstimmungNachricht(v), `club-vorschlag:${v.id}`);
+  }
+  await protokoll(von ?? v.erstellt_von, "vorschlag_freigeschaltet", { vorschlag: v.id, geplant: v.sichtbar_ab, von: von ? "hand" : "zeitplan", versand });
+  return { versand };
+}
+async function abstimmungFreigabeLauf() {
+  const { data } = await db.from("kc_club_vorschlaege").select("*").eq("status", "geplant").lte("sichtbar_ab", jetzt()).limit(50);
+  let n = 0;
+  for (const v of data ?? []) { try { if (await abstimmungFreischalten(v, null)) n++; } catch (e) { console.error("abstimmung freischalten", v.id, String(e)); } }
+  return { freigeschaltet: n };
+}
 // KC-CLUB-ABSTIMMUNG-ZIEL (2.23.73, Wunsch Hansi): Abstimmung an alle, eine Gruppe oder eine Auswahl – nur aktive Mitglieder, ich immer dabei
 async function abstimmungZiel(p: any, ich: Ich) {
   if (!p.ziel || typeof p.ziel !== "object" || (p.ziel.art !== "gruppe" && p.ziel.art !== "auswahl")) return { zielIds: null as string[] | null, zielText: null as string | null };
@@ -8398,7 +8439,8 @@ async function vorschlaegeListe(ich: Ich) {
     db.from("kc_club_vorschlaege").select("*").neq("status", "offen").order("abgeschlossen_am", { ascending: false, nullsFirst: false }).limit(200), // 2.833.0 KC-CLUB-VORSCHLAG-ERLEDIGT: ganzes Jahr, nach Sitzung eingeklappt (vorher 30)
   ]);
   // KC-CLUB-ABSTIMMUNG-ZIEL (2.23.73): Abstimmungen nur für die Zielgruppe (Admin sieht alle)
-  const alle = [...(offen ?? []), ...(fertig ?? [])].filter((v: any) => !v.ziel_ids || v.ziel_ids.includes(ich.person_id) || v.erstellt_von === ich.person_id || ich.admin);
+  const alle = [...(offen ?? []), ...(fertig ?? [])].filter((v: any) => !v.ziel_ids || v.ziel_ids.includes(ich.person_id) || v.erstellt_von === ich.person_id || ich.admin)
+    .filter((v: any) => v.status !== "geplant" || v.erstellt_von === ich.person_id || ich.vorstand); // KC-CLUB-ABSTIMMUNG-ZEITPUNKT: geplante nur für Ersteller und Leitung
   const ids = alle.map((v: any) => v.id);
   const tids = [...new Set(alle.map((v: any) => v.treffen_id).filter(Boolean))];
   const leer = { data: [] as any[] };
@@ -8428,6 +8470,8 @@ async function vorschlaegeListe(ich: Ich) {
       gegenZu: v.gegen_zu ?? null, // KC-CLUB-GEGENVORSCHLAG: erster Vorschlag der Gruppe
       ...(v.art === "spende" ? { spenden: v.spenden ?? [], summe: spendenSumme(v.spenden) } : {}),
       status: v.status, frist: v.frist, erstellt_am: v.erstellt_am, abgeschlossen_am: v.abgeschlossen_am,
+      sichtbarAb: v.status === "geplant" ? v.sichtbar_ab : null, freigabePush: v.status === "geplant" ? !!v.freigabe_push : null, // KC-CLUB-ABSTIMMUNG-ZEITPUNKT
+      darfFreischalten: v.status === "geplant" && (ich.vorstand || eigener),
       von: { person_id: v.erstellt_von, name: leute.get(v.erstellt_von)?.display_name || v.erstellt_von, vorname: vorname(leute.get(v.erstellt_von) ?? null) || null }, // 2.692.0 KC-CLUB-VORSCHLAG-VON: Rufname für „Vorschlag von Hansi“
       treffen: t ? { id: t.id, titel: t.titel, beginn: t.beginn } : null, sitzungSpaeter: t ? null : v.sitzung_nr ?? null, // 2.527.0
       behandeltIn: v.behandelt_in ?? null, // 2.833.0 KC-CLUB-VORSCHLAG-ERLEDIGT: in welchem Protokoll behandelt (Knopf „📄 Im Protokoll“)
@@ -12174,9 +12218,10 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       const wecker = await weckerFaelligLauf().catch((e) => ({ fehler: String(e) })); // 2.640.0 KC-CLUB-UHR-WECKER
       const zusage = await maErinnernLauf().catch((e) => ({ fehler: String(e) })); // KC-CLUB-MAIL-ZUSAGE-2: Erinnerung bei „Vielleicht“
       const tausch = await dtDp3MeldenLauf().catch((e) => ({ fehler: String(e) })); // 4.5.0 KC-CLUB-DIENST-TAUSCH-DP3-ENTSCHEIDEN
+      const freigabe = await abstimmungFreigabeLauf().catch((e) => ({ fehler: String(e) })); // KC-CLUB-ABSTIMMUNG-ZEITPUNKT
       // 2.851.0 KC-CLUB-OFFLINE-PUSH – sparsam (Hansi: „kostet das wieder Datenbank? Da müssen wir sparen“): nur jede 5. Minute → 288 kleine Abfragen am Tag
       const offline = new Date().getUTCMinutes() % OFFLINE_TAKT_MIN === 0 ? await offlinePushLauf().catch((e) => ({ fehler: String(e) })) : null;
-      return json({ ok: true, ...lauf, warteschlange, wecker, offline, zusage, tausch });
+      return json({ ok: true, ...lauf, freigabe, warteschlange, wecker, offline, zusage, tausch });
     }
     // ----- Zeitplaner: Erinnerung am Vortag (ab 9 Uhr) an alle, die nicht abgesagt haben -----
     if (a === "wartung") {
@@ -14145,6 +14190,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (optionen.length < 2 || optionen.length > 8) throw new Fehler("Bitte 2 bis 8 Antworten angeben.");
         }
         const frist = abstimmungFrist(p.frist);
+        const freigabe = art === "abstimmung" ? abstimmungFreigabe(p.sichtbar_ab, frist) : null; // KC-CLUB-ABSTIMMUNG-ZEITPUNKT
         const { zielIds, zielText } = art === "abstimmung" ? await abstimmungZiel(p, ich) : { zielIds: null, zielText: null };
         // KC-CLUB-GEGENVORSCHLAG (Wunschliste #93): zu einem offenen Thema – bis zu GEGEN_MAX in einer Gruppe, jedes Mitglied darf; Termin wie der erste
         const gegen = p.gegen_zu ? await gegenGruppePruefen(art, String(p.gegen_zu)) : null;
@@ -14158,6 +14204,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const { data: v, error } = await db.from("kc_club_vorschlaege").insert({ ziel_ids: zielIds, ziel_text: zielText,
           art, titel, beschreibung: txt(p.beschreibung, 2000) || null, optionen, geheim: art === "abstimmung" && !!p.geheim, spenden,
           treffen_id: p.treffen_id ? String(p.treffen_id) : null, frist: art === "abstimmung" && frist ? frist.toISOString() : null, erstellt_von: ich.person_id,
+          ...(freigabe ? { status: "geplant", sichtbar_ab: freigabe.toISOString(), freigabe_push: p.benachrichtigen !== false } : {}), // KC-CLUB-ABSTIMMUNG-ZEITPUNKT
           ...(!p.treffen_id && sitzungNrPruefen(p.sitzung_nr) ? { sitzung_nr: sitzungNrPruefen(p.sitzung_nr), sitzung_ab: jetzt() } : {}), // 2.527.0 KC-CLUB-VORSCHLAG-SPAETER
           ...(schluss.danach ? schluss.danach.felder : {}), ...(schluss.dringend ? { dringend: schluss.dringend } : {}),
           ...(gegen ? { gegen_zu: gegen.wurzel, treffen_id: gegen.z.treffen_id ?? null, sitzung_nr: gegen.z.sitzung_nr ?? null, sitzung_ab: gegen.z.sitzung_ab ?? null } : {}), // KC-CLUB-GEGENVORSCHLAG
@@ -14166,7 +14213,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         await objAnlagenSetzen(ich, "vorschlag", v.id, p.anlagen); // 2.448.0 KC-CLUB-OBJEKT-ANLAGEN (z. B. Skizze, Flyer des Spendenempfängers)
         // Abstimmung → alle; Themenvorschlag → Clubsprecher/Kassenwart (Recht „Organisation“)
         let versand = null;
-        if (p.benachrichtigen !== false) {
+        if (p.benachrichtigen !== false && !freigabe) { // geplant: Nachricht erst beim Freischalten
           const ziel = art === "abstimmung" ? (zielIds ?? (await sammelEmpfaenger()).map((x) => x.person_id))
             : await leitungIds(); // KC-CLUB-EINGANGSKORB (2.23.6): Clubsprecher, Kassenwart UND Admin
           const fristText = v.frist ? ` Abstimmen bis ${wann(v.frist)}.` : "";
@@ -14176,12 +14223,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             betreff: `Köcheclub Werne – dringender Vorschlag nach Anmeldeschluss: ${titel}`,
             text: `Hallo,\n\n${ich.name} hat nach dem Anmeldeschluss (${wann(anmeldeschluss(schluss.sitzung.beginn).toISOString())}) einen dringenden Vorschlag für die Sitzung ${schluss.sitzung.titel} am ${wann(schluss.sitzung.beginn)} eingereicht:\n\n❗ ${titel}${spText}${v.beschreibung ? "\n\n" + v.beschreibung : ""}\n\nBitte in der App entscheiden: als dringenden TOP aufnehmen oder ablehnen (dann kommt er auf die nächste Sitzung). Es reicht, wenn einer von euch entscheidet.\n\nKöcheclub-App: ${APP_URL}#vorschlaege\n\nViele Grüße\nKöcheclub-App`,
             url: APP_URL + "#vorschlaege",
-          } : art === "abstimmung" ? {
-            titel: "🗳️ Abstimmung: " + titel, kurz: `Bitte in der App abstimmen.${fristText}`,
-            betreff: `Köcheclub Werne – Abstimmung: ${titel}`,
-            text: `Hallo,\n\nes gibt eine neue Abstimmung${v.geheim ? " (geheim)" : ""}${zielText ? ` (nur für: ${zielText})` : ""}:\n\n🗳️ ${titel}${v.beschreibung ? "\n\n" + v.beschreibung : ""}\n\nAntworten: ${optionen.join(" / ")}${fristText ? "\n" + fristText.trim() : ""}\n\nAbstimmen in der Köcheclub-App: ${APP_URL}#vorschlaege\n\nViele Grüße\nKöcheclub Werne`,
-            url: APP_URL + "#vorschlaege",
-          } : gegen ? { // KC-CLUB-GEGENVORSCHLAG: nur an die Leitung wie jeder Themenvorschlag – keine Push an die Unterstützer (Hansi 15.11.)
+          } : art === "abstimmung" ? { ...abstimmungNachricht(v) } : gegen ? { // KC-CLUB-GEGENVORSCHLAG: nur an die Leitung wie jeder Themenvorschlag – keine Push an die Unterstützer (Hansi 15.11.)
             titel: "↔️ Gegenvorschlag", kurz: `${ich.name}: ${titel} – zu „${gegen.wurzelTitel}“`,
             betreff: `Köcheclub Werne – Gegenvorschlag: ${titel}`,
             text: `Hallo,\n\n${ich.name} macht einen Gegenvorschlag zu „${gegen.wurzelTitel}“:\n\n↔️ ${titel}${v.beschreibung ? "\n\n" + v.beschreibung : ""}\n\nDie Mitglieder können jetzt einen der Vorschläge unterstützen.\n\nAnsehen in der Köcheclub-App: ${APP_URL}#vorschlaege\n\nViele Grüße\nKöcheclub Werne`,
@@ -14409,6 +14451,15 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         return json({ ok: true, anlagen });
       }
 
+      // KC-CLUB-ABSTIMMUNG-ZEITPUNKT: geplante Abstimmung sofort freischalten (Ersteller oder Clubleitung)
+      case "vorschlag_freischalten": {
+        const { data: v } = await db.from("kc_club_vorschlaege").select("*").eq("id", String(p.id || "")).maybeSingle();
+        if (!v) throw new Fehler("Abstimmung nicht gefunden.", 404);
+        if (v.status !== "geplant") throw new Fehler("Diese Abstimmung ist schon freigeschaltet.", 409);
+        if (!ich.vorstand && v.erstellt_von !== ich.person_id) throw new Fehler("Freischalten darf, wer sie angelegt hat, oder die Clubleitung.", 403);
+        const r = await abstimmungFreischalten(v, ich.person_id);
+        return json({ ok: true, versand: r?.versand ?? null });
+      }
       case "vorschlag_loeschen": {
         const { data: v } = await db.from("kc_club_vorschlaege").select("*").eq("id", String(p.id || "")).maybeSingle();
         if (!v) throw new Fehler("Vorschlag nicht gefunden.", 404);
@@ -17933,7 +17984,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           pTreffenThemen,
           db.from("kc_dp_plan_published").select("work_date,start_time,end_time,area").eq("org_id", ORG).eq("status", "published")
             .eq("person_id", ich.person_id).gte("work_date", von).lte("work_date", bis).order("work_date").order("start_time"),
-          db.from("kc_club_vorschlaege").select("id,titel,frist,status").eq("art", "abstimmung").neq("status", "zurueckgezogen").gte("frist", zeitraum.von).lt("frist", zeitraum.bis),
+          db.from("kc_club_vorschlaege").select("id,titel,frist,status").eq("art", "abstimmung").in("status", ["offen", "abgeschlossen"]).gte("frist", zeitraum.von).lt("frist", zeitraum.bis), // KC-CLUB-ABSTIMMUNG-ZEITPUNKT: ohne geplante
           geburtstageSichtbar(ich),
           aktionenRoh(),
           terminanfragenListe(ich, zeitraum), // KC-CLUB-TERMINANFRAGE (0.92.0)

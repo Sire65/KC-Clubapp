@@ -1,0 +1,6 @@
+offen_sieht_geplant=f
+faellig_vorher=f
+faellig_nachher=t
+freigeschaltet=1
+zeitplan=t
+thema_geplant=abgewiesen

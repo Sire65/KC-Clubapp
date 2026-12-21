@@ -21386,10 +21386,12 @@ async function vorschlaegeLaden() {
     // Abstimmungen mit mehreren Fragen erscheinen als eine Kachel (bei der ersten Frage); offen, solange noch eine Frage offen ist
     const paketOffen = (v) => VS_PAKETE.get(v.paket.id).some((x) => x.status === "offen");
     const sichtbar = vorschlaege.filter((v) => !v.paket || v === VS_PAKETE.get(v.paket.id)[0]);
-    const offen = sichtbar.filter((v) => (v.paket ? paketOffen(v) : v.status === "offen")), fertig = sichtbar.filter((v) => !offen.includes(v));
+    const geplant = sichtbar.filter((v) => v.status === "geplant"); // KC-CLUB-ABSTIMMUNG-ZEITPUNKT: nur Ersteller und Clubleitung bekommen sie
+    const offen = sichtbar.filter((v) => (v.paket ? paketOffen(v) : v.status === "offen")), fertig = sichtbar.filter((v) => !offen.includes(v) && !geplant.includes(v));
     const abst = offen.filter((v) => v.art === "abstimmung"), themen = offen.filter((v) => v.art === "thema"), spenden = offen.filter((v) => v.art === "spende");
     $("vorschlagListe").innerHTML =
       (abst.length ? `<div class="abschnitt"><h3>🗳️ Abstimmungen</h3></div><div class="mini-kacheln">${abst.map(vorschlagKachel).join("")}</div>` : "")
+      + (geplant.length ? `<div class="abschnitt"><h3>⏳ Geplante Abstimmungen</h3></div><p class="hinweis" style="margin:0 0 6px">Nur für dich und die Clubleitung sichtbar – die Mitglieder sehen sie ab dem Zeitpunkt.</p><div class="mini-kacheln">${geplant.map(vorschlagKachel).join("")}</div>` : "")
       + (spenden.length ? `<div class="abschnitt"><h3>💝 Spendenprojekte für die nächste Sitzung</h3></div><div class="mini-kacheln">${spenden.map(spendeKachel).join("")}</div>` : "")
       + `<div class="abschnitt"><h3>💡 Themen für die nächste Sitzung</h3></div>`
       + (themen.length ? `<div class="mini-kacheln">${vsGegenKacheln(themen)}</div>` : '<div class="karte hinweis">Noch keine Themen. Tippe oben auf „＋ Neu“, um etwas vorzuschlagen.</div>') // KC-CLUB-GEGENVORSCHLAG
@@ -21427,7 +21429,8 @@ function balken(v) {
 function vorschlagKarte(v) {
   const offen = v.status === "offen";
   const kopf = `${v.art === "abstimmung" ?`<span class="marke">🗳️ Abstimmung</span> <span class="marke">${v.geheim ? "🔒 geheim" : "👁️ offen"}</span>` : v.art === "spende" ? '<span class="marke">💝 Spende</span>' : '<span class="marke">💡 Thema</span>'}
-    ${v.status === "abgeschlossen" ? ' <span class="marke gruen">✔ erledigt</span>' : v.status === "zurueckgezogen" ? ' <span class="marke rot">zurückgezogen</span>' : ""}
+    ${v.status === "abgeschlossen" ? ' <span class="marke gruen">✔ erledigt</span>' : v.status === "zurueckgezogen" ? ' <span class="marke rot">zurückgezogen</span>'
+      : v.status === "geplant" ? ` <span class="marke gelb">⏳ wird am ${esc(wann(v.sichtbarAb))} freigeschaltet${v.freigabePush ? " · mit Benachrichtigung" : ""}</span>` : ""}
     ${offen && v.frist ? ` <span class="marke gelb">⏳ bis ${esc(wann(v.frist))}</span>` : ""} ${vsDringendMarke(v)}`;
   const unter = (offen && v.dringend?.stand === "offen" && ICH?.vorstand ? `<div class="karte vs-dringend"><b>❗ Nach dem Anmeldeschluss eingereicht</b><br><small class="hinweis">Noch auf diese Sitzung nehmen? Es reicht, wenn einer aus der Leitung entscheidet.</small>
     <div class="knoepfe"><button class="knopf haupt" onclick="vsDringend('${esc(v.id)}', 'aufnehmen')">✅ Als dringenden TOP aufnehmen</button><button class="knopf" onclick="vsDringend('${esc(v.id)}', 'ablehnen')">📅 Ablehnen – nächste Sitzung</button></div></div>` : "")
@@ -21445,6 +21448,7 @@ function vorschlagKarte(v) {
       + balken(v);
   }
   const knoepfe = [
+    v.darfFreischalten ? `<button class="knopf klein haupt" onclick="vorschlagFreischalten('${esc(v.id)}')">▶️ Jetzt freischalten</button>` : "", // KC-CLUB-ABSTIMMUNG-ZEITPUNKT
     v.darfAbschliessen ? `<button class="knopf klein" onclick="vorschlagStatus('${v.id}','abgeschlossen','${v.art}')">${v.art === "abstimmung" ? "🏁 Abstimmung beenden" : "✔ Erledigt / in Tagesordnung"}</button>` : "",
     v.darfBearbeiten ? `<button class="knopf klein" onclick="vorschlagBearbeiten('${v.id}')">✏️ Bearbeiten</button>` : "", // KC-CLUB-VORSCHLAG-BEARBEITEN
     v.darfZurueckziehen ? `<button class="knopf klein" onclick="vorschlagStatus('${v.id}','zurueckgezogen')">Zurückziehen</button>` : "",
@@ -21463,7 +21467,7 @@ function vorschlagText(v) {
   const art = v.art === "abstimmung" ? "Abstimmung" : v.art === "spende" ? "Spendenprojekt" : "Thema / Vorschlag";
   const z = [`Köcheclub Werne – ${art}`, "", v.titel, "", `Eingereicht von ${v.von?.name || "?"} am ${zeitKurz(v.erstellt_am)} Uhr`];
   if (v.treffen?.titel) z.push(`Für: ${v.treffen.titel}`);
-  z.push(`Stand: ${v.status === "abgeschlossen" ? "erledigt" : v.status === "zurueckgezogen" ? "zurückgezogen" : "offen"}${v.frist && v.status === "offen" ? ` (bis ${wann(v.frist)})` : ""}`);
+  z.push(`Stand: ${v.status === "abgeschlossen" ? "erledigt" : v.status === "zurueckgezogen" ? "zurückgezogen" : v.status === "geplant" ? `geplant ab ${wann(v.sichtbarAb)}` : "offen"}${v.frist && v.status === "offen" ? ` (bis ${wann(v.frist)})` : ""}`);
   if (v.beschreibung) z.push("", v.beschreibung);
   if (v.art === "spende" && (v.spenden || []).length) z.push("", "Spenden:", ...v.spenden.map((x) => `• ${x.empfaenger || "Spende"}${x.betrag ? ": " + spEuro(Number(x.betrag)) : ""}`));
   if (v.ergebnis) {
@@ -21548,13 +21552,21 @@ function vorschlagKachel(v) {
   if (v.art === "spende" && v.status === "offen") return spendeKachel(v);
   const offen = v.status === "offen", e = v.ergebnis?.[0]?.anzahl || 0;
   const sym = v.art === "abstimmung" ? "🗳️" : v.art === "spende" ? "💝" : "💡";
-  const lage = !offen ? (v.status === "abgeschlossen" ? '<span class="marke gruen">✔ erledigt</span>' : '<span class="marke rot">zurückgezogen</span>')
+  const lage = v.status === "geplant" ? `<span class="marke gelb">⏳ ab ${esc(wann(v.sichtbarAb))}</span>` // KC-CLUB-ABSTIMMUNG-ZEITPUNKT
+    : !offen ? (v.status === "abgeschlossen" ? '<span class="marke gruen">✔ erledigt</span>' : '<span class="marke rot">zurückgezogen</span>')
     : v.art === "abstimmung" ? (v.meine || v.abgestimmt ? '<span class="marke gruen">✔ Du hast abgestimmt</span>' : '<span class="marke gelb">👉 Stimme fehlt</span>') : "";
   const zahl = (v.art === "abstimmung" ? `🗳️ ${v.stimmen ?? 0} von ${v.berechtigt ?? "?"}` : `👍 ${e}${v.meine ? " · auch von dir" : ""}`) + (v.ziel ? ` · 🔐 ${v.ziel}` : ""); // KC-CLUB-ABSTIMMUNG-ZIEL
   const spaeter = offen && !v.treffen && v.sitzungSpaeter ? `<span class="marke">📅 ${VS_SITZ[v.sitzungSpaeter - 1]} Sitzung</span>` : ""; // 2.527.0 KC-CLUB-VORSCHLAG-SPAETER
   return `<button class="mini-kachel${offen && v.art === "abstimmung" && !(v.meine || v.abgestimmt) ? " mk-offen" : ""}" onclick="vorschlagInfo('${v.id}')"><span class="mk-sym">${sym}</span>
     <span class="mk-titel">${esc(v.titel)}</span><span class="mk-von">${vsVon(v)}</span>${lage}${spaeter}${vsDringendMarke(v)}<span class="mk-unter">${zahl}</span>
     ${offen && v.frist ? `<span class="mk-unter">⏳ bis ${esc(wann(v.frist))}</span>` : ""}${vsAnlagenZahl(v)}</button>`;
+}
+// KC-CLUB-ABSTIMMUNG-ZEITPUNKT: geplante Abstimmung sofort freischalten
+async function vorschlagFreischalten(id) {
+  const v = VORSCHLAG_MAP.get(id); if (!v) return;
+  if (!(await frage(`▶️ „${v.titel}“ jetzt freischalten?\n\nDie Mitglieder sehen die Abstimmung dann sofort${v.freigabePush ? " und werden benachrichtigt" : ""}.`, { ja: "▶️ Jetzt freischalten" }))) return;
+  try { const r = await api("vorschlag_freischalten", { id }, { warten: true }); melde(r.versand ? `▶️ Freigeschaltet – ${r.versand.gesendet} benachrichtigt` : "▶️ Freigeschaltet"); vorschlaegeLaden(); }
+  catch (e) { meldeFehler(e); }
 }
 function vorschlagInfo(id) {
   const v = VORSCHLAG_MAP.get(id);
@@ -21965,6 +21977,8 @@ function vorschlagForm(art, paket, gegen) {
     ${vfArt === "abstimmung" ? `
       <label class="schalter"><span><b>🔒 Geheime Abstimmung</b><br><small class="hinweis">Niemand sieht, wer wie gestimmt hat; Ergebnis erst am Ende</small></span><input type="checkbox" id="vfGeheim"></label>
       <div class="zwei"><label class="feld">Abstimmen bis (freiwillig)<input id="vfFristDatum" type="date"></label><label class="feld">Uhrzeit<input id="vfFristZeit" type="time" value="20:00"></label></div>
+      ${pk ? "" : `<div class="zwei"><label class="feld">Freischalten ab (freiwillig)<input id="vfAbDatum" type="date"></label><label class="feld">Uhrzeit<input id="vfAbZeit" type="time" value="00:01"></label></div>
+      <p class="hinweis" style="margin:-4px 0 8px">⏳ Leer = sofort. Sonst sehen die Mitglieder die Abstimmung erst ab diesem Zeitpunkt – bis dahin nur du und die Clubleitung. Benachrichtigt wird erst beim Freischalten.</p>`}
       <div class="feld"><b>An wen?</b><div id="vfZiel"></div></div>` : ""}
     ${oaFeld("vf")}
     <label class="schalter"><span>${vfArt === "abstimmung" ? "Teilnehmer benachrichtigen (Push/Mail)" : "Clubsprecher & Kassenwart benachrichtigen"}</span><input type="checkbox" id="vfInfo" checked></label>
@@ -22042,6 +22056,13 @@ async function vorschlagSpeichern(knopf) {
     if (!pk) daten.optionen = $("vfOptionen").value.split("\n").map((x) => x.trim()).filter(Boolean);
     daten.geheim = $("vfGeheim").checked;
     if ($("vfFristDatum").value) daten.frist = new Date(taZeitpunkt($("vfFristDatum").value, $("vfFristZeit").value || "20:00")).toISOString();
+    if (!pk && $("vfAbDatum")?.value) { // KC-CLUB-ABSTIMMUNG-ZEITPUNKT
+      const ab = new Date(taZeitpunkt($("vfAbDatum").value, $("vfAbZeit").value || "00:01"));
+      if (ab.getTime() > Date.now() + 60000) {
+        if (daten.frist && new Date(daten.frist) <= ab) return melde("Die Frist muss nach dem Freischalten liegen.", true);
+        daten.sichtbar_ab = ab.toISOString();
+      }
+    }
     // KC-CLUB-ABSTIMMUNG-ZIEL (2.23.73)
     if (VF_ZIEL.art === "gruppe") { const g = MG_GRUPPEN.find((x) => x.id === VF_ZIEL.gruppe); if (!g) return melde("Bitte eine Gruppe antippen.", true); daten.ziel = { art: "gruppe", name: g.gruppe.name, ids: g.personen }; }
     if (VF_ZIEL.art === "auswahl") { if (!VF_ZIEL.ids.length) return melde("Bitte Mitglieder auswählen.", true); daten.ziel = { art: "auswahl", ids: VF_ZIEL.ids }; }
@@ -22057,6 +22078,7 @@ async function vorschlagSpeichern(knopf) {
       if (pk) VF_PK = [];
       if (daten.gegen_zu) { VF_GEGEN = null; melde("↔️ Gegenvorschlag gespeichert – die Mitglieder können jetzt einen der Vorschläge unterstützen"); await vorschlaegeLaden(); const z = VORSCHLAG_MAP.get(daten.gegen_zu); return z ? vorschlagGegenInfo(vsGegenKey(z)) : undefined; } // KC-CLUB-GEGENVORSCHLAG
       melde(r.dringend ? "❗ Dringend eingereicht – Clubsprecher, Kassenwart oder Admin entscheiden" : r.verschoben ? `📅 Anmeldeschluss vorbei – dein Vorschlag kommt auf ${r.verschoben}`
+        : daten.sichtbar_ab ? `⏳ Geplant – wird am ${wann(daten.sichtbar_ab)} freigeschaltet` // KC-CLUB-ABSTIMMUNG-ZEITPUNKT
         : r.versand ? `Gespeichert – ${r.versand.gesendet} benachrichtigt` : "Gespeichert"); vorschlaegeLaden();
     } catch (e) { meldeFehler(e); }
   });

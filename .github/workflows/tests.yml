@@ -310,6 +310,7 @@ jobs:
       - run: node tests/advent-preise.test.mjs
       - run: node tests/advent-letzte.test.mjs
       - run: node tests/garten-virtuell.test.mjs
+      - run: node tests/abstimmung-zeitpunkt.test.mjs  # KC-CLUB-ABSTIMMUNG-ZEITPUNKT
       - run: node tests/wunschplan-ablage.test.mjs  # 4.89.0 KC-CLUB-WUNSCHPLAN-ABLAGE
       - run: node tests/wunschplan-pdf.test.mjs  # 4.90.0 KC-CLUB-WUNSCHPLAN-PDF
       - run: node tests/balken-zeit.test.mjs
