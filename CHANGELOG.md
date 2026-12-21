@@ -1,3 +1,11 @@
+## 4.112.0 – 2026-12-21 – 🧩 Club-Küche: Rätsel im Druck immer leer, „Rätsel von vorn“ (KC-CLUB-MAGAZIN-RAETSEL-LEER)
+
+Hansi 21.12.2026: „Im Heft werden die 10 Fehler angezeigt. Das darf bei den Mitgliedern nicht passieren und auch das Kreuzworträtsel darf nicht gelöst sein.“
+- Der Rätsel-Stand (gefundene Fehler, „Auflösen“, Buchstaben) gilt nur auf dem eigenen Gerät – Mitglieder sehen die Rätsel ungelöst.
+- **Fehler behoben:** „🖨️ A4 drucken“ (auch PDF / in der Club-App senden) übernahm den Stand des Geräts. Jetzt immer leer (wie schon Heft A5 und Teilen).
+- **Neu:** Knopf „↺ Rätsel von vorn“ (nur wenn auf dem Gerät schon etwas gelöst ist) leert die Rätsel der Ausgabe nach Rückfrage.
+- Test: `tests/magazin-raetsel.test.mjs` erweitert.
+
 ## 4.111.0 – 2026-12-21 – 📰 Club-Küche Nr. 1: Textänderungen (KC-CLUB-MAGAZIN-TERMIN-ZUSATZ · KC-CLUB-MAGAZIN-PORTRAET-WER · KC-CLUB-MAGAZIN-OHNE-HELFENDE)
 
 Hansi 21.12.2026, gesammelte Textänderungen für Ausgabe 1:
