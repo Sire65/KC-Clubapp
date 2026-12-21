@@ -1277,6 +1277,7 @@ function magHeft(nr) {
       <li><b>Copyshop:</b> „Heft A5“ mitnehmen und „A5-Broschüre mit Rückendrahtheftung“ sagen.</li>
       <li><b>Selbst drucken:</b> „Druckbögen A4 quer“ <b>beidseitig</b> drucken, Wenden <b>an der kurzen Kante</b>. Blätter in der Reihenfolge lassen, alle zusammen in der Mitte falten, zwei Klammern in den Falz – genau auf die beiden Markierungen „Klammer“ außen auf dem Umschlag (Heftgerät mit langem Arm oder Klammern von außen durchstecken und innen umbiegen).</li>
       <li><b>Am PC:</b> nach dem Erstellen „🖨️ PDF anzeigen und drucken“ (dort oben rechts das Drucker-Symbol) – oder die PDF im neuen Tab öffnen bzw. speichern und von dort drucken. <b>Am Handy:</b> im Teilen-Menü „Drucken“ wählen oder die Datei an den PC schicken.</li>
+      <li><b>Umschlag auf festem Papier:</b> erst „📘 Nur Umschlag“ auf festes Papier (z. B. 200 g) drucken – dickes Papier oft über den Einzelblatteinzug, dann erst Vorderseite, Stapel an der kurzen Kante wenden, Rückseite. Danach „📄 Nur Innenteil“ auf normales Papier (80 g), bei mehreren Exemplaren „Sortieren“ an. Jeden Innenteil-Stapel in einen Umschlag legen, Umschlag vor dem Falten mit Lineal und stumpfem Messerrücken vorrillen.</li>
       <li>Seitenzahl ist immer durch 4 teilbar – freie Seiten werden „Notizen & eigene Rezepte“.</li></ul></details>
     <div class="knoepfe"><button class="knopf" onclick="fensterZu($('magHeftBlatt'))">Schließen</button></div>`);
 }
@@ -1451,14 +1452,20 @@ async function magHeftBauen(nr) {
     const seiten = await magHeftSeiten(nr); MAGH.cache = { nr, seiten };
     magHeftStand(`✅ Fertig: ${seiten.length} Seiten A5 = ${seiten.length / 4} Blätter A4. Jetzt auswählen:`);
     if (kn) kn.innerHTML = `<button class="knopf haupt" style="min-height:52px" onclick="magHeftPdf(${nr}, 'a5')">📄 Heft A5 – für den Copyshop</button>
-      <button class="knopf" style="min-height:52px" onclick="magHeftPdf(${nr}, 'boegen')">🖨️ Druckbögen A4 quer – selbst drucken</button>`;
+      <button class="knopf" style="min-height:52px" onclick="magHeftPdf(${nr}, 'boegen')">🖨️ Druckbögen A4 quer – selbst drucken</button>
+      <div style="display:flex;gap:8px"><button class="knopf" style="min-height:52px;flex:1" onclick="magHeftPdf(${nr}, 'umschlag')">📘 Nur Umschlag</button>
+      <button class="knopf" style="min-height:52px;flex:1" onclick="magHeftPdf(${nr}, 'innen')">📄 Nur Innenteil</button></div>
+      <p class="hinweis" style="margin:2px 0 0">Umschlag und Innenteil getrennt – z. B. Umschlag auf festes Papier (200 g), Innenteil auf normales (80 g).</p>`;
   } catch (e) { magHeftStand(""); if (kn) kn.innerHTML = `<button class="knopf haupt" onclick="magHeftBauen(${nr})">📖 Nochmal versuchen</button>`; meldeFehler(e); }
 }
 async function magHeftPdf(nr, art) { // frischer Tipp → Teilen klappt (sonst Download)
   const seiten = MAGH.cache?.nr === nr ? MAGH.cache.seiten : null; if (!seiten) return magHeftBauen(nr);
-  const boegen = art === "boegen" ? magHeftBoegen(seiten) : null;
+  // KC-CLUB-HEFT-UMSCHLAG-GETRENNT (Wunsch Hansi 21.12.2026 „Bau einen Knopf nur Umschlag drucken und nur Innenteil drucken“): Umschlag = äußerster Bogen
+  // (Titel, Seite 2, vorletzte Seite, Rückseite), Innenteil = alle anderen Bögen – so kann der Umschlag auf festes Papier und der Innenteil auf normales.
+  const alle = art === "a5" ? null : magHeftBoegen(seiten), boegen = !alle ? null : art === "umschlag" ? alle.slice(0, 2) : art === "innen" ? alle.slice(2) : alle;
   const blob = boegen ? pdfAusCanvas(boegen[0], true, boegen) : pdfAusCanvas(seiten[0], false, seiten, [419.53, 595.28]);
-  const name = `Club-Kueche_Nr${nr}_${boegen ? "Druckboegen_A4_quer" : "Heft_A5"}.pdf`, datei = new File([blob], name, { type: "application/pdf" });
+  const teil = { umschlag: "Druckboegen_Umschlag", innen: "Druckboegen_Innenteil" }[art] || (boegen ? "Druckboegen_A4_quer" : "Heft_A5");
+  const name = `Club-Kueche_Nr${nr}_${teil}.pdf`, datei = new File([blob], name, { type: "application/pdf" });
   // KC-CLUB-HEFT-PC-DRUCK-2 (Fund Hansi 12.11.2026 „der Ausdruck klappt nicht, es ist nur eine Seite rausgekommen am PC“): der vorab geöffnete Tab zeigte
   // „⏳ Die PDF wird erstellt …“ und lud die PDF erst danach – kam die nicht an (Browser/Erweiterung) oder wurde vorher gedruckt, kam genau diese eine Seite heraus.
   // Jetzt am PC: kein Tab vorab, sondern drei Knöpfe im Heft-Fenster, erst wenn die fertige PDF da ist – Drucken (PDF im unsichtbaren Rahmen, Druckfenster
@@ -1475,8 +1482,11 @@ const MAGHP = { url: null, datei: null };
 function magHeftPcAktionen(nr, art, datei, nSeiten, nBoegen) {
   if (MAGHP.url) URL.revokeObjectURL(MAGHP.url);
   MAGHP.datei = datei; MAGHP.url = URL.createObjectURL(datei);
-  const bo = art === "boegen", kn = $("magHeftKnoepfe"); if (!kn) return magHeftSpeichern(datei);
-  kn.innerHTML = `<p class="hinweis" style="margin:0 0 6px">✅ ${bo ? `Druckbögen fertig: ${nBoegen} Druckseiten A4 quer = ${nBoegen / 2} Blätter beidseitig (${nSeiten} Heftseiten)` : `Heft A5 fertig: ${nSeiten} Seiten`}.
+  const bo = art !== "a5", kn = $("magHeftKnoepfe"); if (!kn) return magHeftSpeichern(datei);
+  const was = art === "umschlag" ? `Umschlag fertig: 1 Blatt pro Heft (2 Druckseiten A4 quer) – z. B. auf festes Papier (200 g)`
+    : art === "innen" ? `Innenteil fertig: ${nBoegen / 2} Blätter pro Heft (${nBoegen} Druckseiten A4 quer) – bei mehreren Exemplaren <b>„Sortieren“</b> einschalten`
+    : bo ? `Druckbögen fertig: ${nBoegen} Druckseiten A4 quer = ${nBoegen / 2} Blätter beidseitig (${nSeiten} Heftseiten)` : `Heft A5 fertig: ${nSeiten} Seiten`;
+  kn.innerHTML = `<p class="hinweis" style="margin:0 0 6px">✅ ${was}.
       Im Druckfenster: <b>Seiten: Alle</b>${bo ? ", <b>beidseitig</b>, Wenden an der <b>kurzen Kante</b>, Format <b>A4 quer</b>, Größe <b>100 % / tatsächliche Größe</b>" : ""}.</p>
     <button class="knopf haupt" style="min-height:52px" onclick="magHeftDrucken()">🖨️ PDF anzeigen und drucken</button>
     <a class="knopf" style="min-height:48px;display:flex;align-items:center;justify-content:center;text-decoration:none" href="${MAGHP.url}" target="_blank" rel="noopener">🔎 PDF in neuem Tab öffnen</a>

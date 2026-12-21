@@ -1,3 +1,12 @@
+## 4.105.0 – 2026-12-21 – 📖 Club-Küche als Heft: „Nur Umschlag“ und „Nur Innenteil“ drucken (KC-CLUB-HEFT-UMSCHLAG-GETRENNT) · nur App
+
+Wunsch Hansi 21.12.2026: „Bau einen Knopf nur Umschlag drucken und nur Innenteil drucken“ (Umschlag auf 200 g, innen 80 g, 30 Exemplare). Im Fenster
+„📖 Als Heft drucken“ nach dem Erstellen zwei neue Knöpfe neben „Druckbögen A4 quer“:
+- **📘 Nur Umschlag:** der äußere Bogen (Rückseite + Titel mit Klammermarken, innen Seite 2 und vorletzte Seite) – 2 Druckseiten, Datei `…_Druckboegen_Umschlag.pdf`.
+- **📄 Nur Innenteil:** alle übrigen Bögen (Nr. 1: 11 Blatt = 22 Druckseiten), Datei `…_Druckboegen_Innenteil.pdf`; Hinweis „Sortieren“ bei mehreren Exemplaren.
+- „So wird es ein Heft“ erklärt den Ablauf (dickes Papier über Einzelblatteinzug, Umschlag vorrillen). Bisherige Knöpfe unverändert.
+- Tests: neu `tests/heft-umschlag.test.mjs`. Sichtprüfung im abgeschirmten Browser (Knöpfe am Handy, beide PDFs). Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.104.0.
+
 ## 4.104.0 – 2026-12-21 – ↩️ Zurück-Taste: die App fliegt nicht mehr raus (KC-CLUB-ZURUECK-AUSSTIEG) · nur App
 
 Hansi 21.12.2026 zu Mariannes Verlauf (Besuch 1 endet im Archiv, Besuch 2 beginnt 07:12 mit „🩺 Hilfe: die App läuft nicht rund“ = mehrmals hintereinander geöffnet):
