@@ -1,3 +1,9 @@
+## 4.103.0 – 2026-12-21 – 📖 Club-Küche als Heft: Kapitelüberschrift nicht mit einer Zeile unten (KC-CLUB-HEFT-THEMEN) · nur App
+
+Fund Hansi 21.12.2026 im Probeheft 4.102.0, Seite 21: „Ein Morgen voller Erwartungen“ stand mit nur einer Zeile unten, das Mühlenbild darunter rutschte auf
+Seite 22. Die Drei-Zeilen-Regel zählte den Abstand vor dem Bild als Text. Jetzt zählt nur echte Textzeilen (`magHeftText`) – die Kapitelüberschrift geht mit
+dem Bild auf die nächste Seite. Test ergänzt in `tests/heft-themen.test.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.102.0.
+
 ## 4.102.0 – 2026-12-21 – 📖 Club-Küche als Heft: Satz wie im Profimagazin (KC-CLUB-HEFT-THEMEN) · nur App
 
 Wunsch Hansi 21.12.2026 nach 4.101.0: „Neues Thema muss auf der Folgeseite beginnen, wenn nur wenig Platz ist. Nicht Überschrift und 2 Sätze auf eine Seite und dann auf

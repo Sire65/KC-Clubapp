@@ -28,6 +28,9 @@ const marke = (o) => ({ o, u: o + 1, titel: false });
 // Regel 2: Zwischenüberschrift mit nur einer Zeile darunter wandert mit
 { const at = [...absaetze(0, 8), titel(580), { o: 610, u: 640, titel: false }, { o: 645, u: 760, titel: false }];
   assert.equal(umbruch(at, 0, 2000, [{ o: 0, u: 2000 }]), 580, "Überschrift nicht allein unten"); }
+// … auch wenn darunter viel Abstand ist: Kapitelüberschrift + eine Zeile, dann ein Bild, das nicht mehr passt (Fund Hansi S. 21) – Abstand zählt nicht als Text
+{ const at = [...absaetze(0, 7), titel(560, 40), { o: 606, u: 640, titel: false }, { o: 668, u: 900, titel: false }];
+  assert.equal(umbruch(at, 0, 2000, [{ o: 0, u: 2000 }]), 560, "Kapitel mit einer Zeile wandert mit dem Bild"); }
 // Regel 3: kleiner Rest (bis 7 %) → Seite wird eingepasst statt ein Satz allein auf der nächsten Seite
 { const at = [...absaetze(0, 9, 66), { o: 684, u: 720, titel: false }];
   const z = umbruch(at, 0, 2000, [{ o: 0, u: 728 }, { o: 728, u: 2000 }]);

@@ -1305,7 +1305,13 @@ function magHeftRahmen(c, nr, seite, mon) { // Kopfzeile und Seitenzahl außen (
 // 2. Unter einer Zwischenüberschrift stehen unten auf der Seite mindestens drei Zeilen – sonst wandert die Überschrift mit auf die nächste Seite.
 // 3. Ein Thema endet nicht mit ein, zwei Zeilen allein oben auf der nächsten Seite: Steht nur ein kleiner Rest über (bis 7 % der Seite), wird die Seite
 //    minimal enger gesetzt („Einpassen“, Schrift höchstens 7 % kleiner) – sonst geht ein Absatz mehr mit hinüber, wenn oben genug vom Thema stehen bleibt.
-const MAGH_REGEL = { themaFrei: 0.5, nachTitel: 52, rest: 90, einpassen: 1.07 };
+const MAGH_REGEL = { themaFrei: 0.5, nachTitel: 54, rest: 90, einpassen: 1.07 };
+// Wie viel Text steht zwischen y1 und y2? Nur Zeilen zählen, keine Abstände (Fund Hansi 21.12.2026, S. 21: Kapitelüberschrift + eine Zeile, das Bild darunter
+// rutschte weiter – der Abstand vor dem Bild zählte als „Text“). Verschachtelte Atome (Absatz im Kasten) zählen einmal.
+function magHeftText(atome, y1, y2) {
+  const st = atome.filter((x) => !x.titel && x.u - x.o > 2 && x.o >= y1 - 0.5 && x.u <= y2 + 0.5).sort((p, q) => p.o - q.o);
+  let summe = 0, bis = y1; for (const x of st) { const o = Math.max(x.o, bis); if (x.u > o) { summe += x.u - o; bis = x.u; } } return summe;
+}
 function magHeftUmbruch(atome, a, ende, themen = []) { // Seitenende ab a: höchstens eine Seite (eingepasst etwas mehr), nie in einem Atom, Satzregeln oben
   const max = a + MAGH.ch; if (ende <= max) return ende;
   const sauber = (y) => !atome.some((x) => x.o < y - 0.5 && x.u > y + 0.5), weit = a + MAGH.ch * MAGH_REGEL.einpassen;
@@ -1320,7 +1326,7 @@ function magHeftUmbruch(atome, a, ende, themen = []) { // Seitenende ab a: höch
   if (neu) return neu.o; // Regel 1: neues Thema auf die nächste Seite
   const titelRegel = () => { for (let i = 0; i < 6; i++) { // Regel 2 – auch mehrere Überschriften hintereinander
     const t = atome.filter((x) => x.titel && x.o >= a && x.u <= y + 0.5).sort((p, q) => q.u - p.u)[0];
-    if (!t || t.o <= a + MAGH.ch * 0.3 || y - t.u >= MAGH_REGEL.nachTitel) break; y = t.o; } };
+    if (!t || t.o <= a + MAGH.ch * 0.3 || magHeftText(atome, t.u, y) >= MAGH_REGEL.nachTitel) break; y = t.o; } };
   titelRegel();
   const th = themen.find((t) => t.o < y - 0.5 && t.u > y + 0.5);
   if (th && th.u - y < MAGH_REGEL.rest) { // Regel 3: kein kurzer Rest allein – einen Absatz mehr mitnehmen, wenn oben genug vom Thema bleibt
