@@ -169,6 +169,7 @@ jobs:
       # KC-CLUB-FILM-ZURUECK (2.895.0)
       - run: node tests/film-zurueck.test.mjs
       - run: node tests/fenster-verlauf.test.mjs  # 3.94.0 KC-CLUB-FENSTER-VERLAUF: Zurück verlässt die App nicht mehr
+      - run: node tests/browser-sonst.test.mjs  # 4.106.0 KC-CLUB-SPUR-HINWEIS-ART + KC-CLUB-BROWSER-SONST
       # KC-CLUB-PRUEFUNG-1104 (2.848.0): doppelte Fenster-Kennungen, Kontrast
       - run: node tests/pruefung-1104.test.mjs
       # KC-CLUB-LEITUNG-MESSUNG + KC-CLUB-UPDATE-NUR-GEAENDERT (2.863.0)

@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.91.0";
+const SERVER_VERSION = "4.106.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -1666,6 +1666,12 @@ async function zuletztDaMap(ich: Ich, ids: string[]) {
 // KC-CLUB-ONLINE-SPARSAM: eigenes Fenster höchstens alle FENSTER_SCHREIB_MS neu schreiben. KC-CLUB-START-SPARSAM-2: 30 → 75 s – die App meldet sich alle 60 s,
 // mit 30 s wurde also JEDES Mal geschrieben, jetzt jedes 2. Mal. Ältester Stand ≈ 75 + 60 s < FENSTER_SEK (180 s): der zweite Browser wird weiter erkannt.
 const FENSTER_SEK = 180, FENSTER_SCHREIB_MS = 75000;
+// 4.106.0 KC-CLUB-BROWSER-SONST (Hansi 21.12.2026 zu Mariannes Verlauf: iPhone, mal Chrome, mal Safari): Einträge 14 Tage behalten (vorher 1 Std., höchstens 6 bleiben),
+// damit die App sagen kann „sonst in Chrome“. Alle anderen Leser filtern selbst nach Zeit (FENSTER_SEK, FZ.netzMin) – für sie ändert sich nichts.
+// Gleiches Gerät = gleiche System-FAMILIE: Browser melden die Version verschieden (Fund: Chrome „iOS 26.1“, Safari „iOS ?“; Chrome auf Android friert „Android 10“ ein) –
+// mit genauem Vergleich wurde Mariannes zweiter Browser nie erkannt.
+const FENSTER_BEHALTEN_MS = 14 * 86400000;
+const sysFamilie = (s: unknown) => String(s ?? "").replace(/\s+[\d.?]+$/, "").trim().toLowerCase();
 // 2.477.0 KC-CLUB-ONLINE-GERAET (Wunsch Hansi „nur für Admin sagen: Klaus ist vom PC, Tablet oder Handy online“): Gerät aus der Browser-Kennung
 // (User-Agent) bzw. dem Hinweis der App (g). Nur der Admin bekommt es zu sehen/hören (Online-Liste, Push-Titel). Gespeichert wird nur handy/tablet/pc.
 const GERAETE = new Set(["handy", "tablet", "pc"]);
@@ -1698,14 +1704,19 @@ async function fensterAbgleich(ich: Ich, f: any, req: Request, vorab?: { wert: a
   const netz = (await sha256("kc-netz:" + (req.headers.get("x-forwarded-for") || "").split(",")[0].trim())).slice(0, 16), t = Date.now();
   const { data } = vorab !== undefined ? { data: vorab } : await db.from("kc_club_person_einstellung").select("wert").eq("person_id", ich.person_id).eq("schluessel", "fenster").maybeSingle();
   const roh = Array.isArray((data?.wert as any)?.liste) ? (data!.wert as any).liste : [];
-  const alt = roh.filter((x: any) => x && x.i !== i && t - Number(x.t) < 3600000);
-  const anders = alt.filter((x: any) => x.n === netz && x.s === sy && t - Number(x.t) < FENSTER_SEK * 1000).sort((x: any, y: any) => y.t - x.t)[0];
+  const alt = roh.filter((x: any) => x && x.i !== i && t - Number(x.t) < FENSTER_BEHALTEN_MS);
+  const gleichesGeraet = (x: any) => sysFamilie(x.s) === sysFamilie(sy) && (!g || !x.g || x.g === g);
+  const anders = alt.filter((x: any) => x.n === netz && gleichesGeraet(x) && t - Number(x.t) < FENSTER_SEK * 1000).sort((x: any, y: any) => y.t - x.t)[0];
+  // KC-CLUB-BROWSER-SONST: zuletzt auf diesem Gerät in einem anderen Browser (oder als App-Icon), nicht gleichzeitig – nur mit bekannter Geräteart (sonst zu unsicher)
+  const sonstX = anders || ap ? null : alt.filter((x: any) => g && x.g === g && gleichesGeraet(x) && (x.b !== b || (x.a || 0) === 1)).sort((x: any, y: any) => y.t - x.t)[0];
+  const sonst: { browserSonst?: { i: string; b: string; vorTage: number; a?: 1 } } = sonstX ? { browserSonst: { i: sonstX.i, b: sonstX.b, vorTage: Math.floor((t - Number(sonstX.t)) / 86400000), ...(sonstX.a === 1 ? { a: 1 } : {}) } } : {};
   const liste = [{ i, b, s: sy, n: netz, t, ...(g ? { g } : {}), ...(ap ? { a: 1 } : {}) }, ...alt].slice(0, 6);
   // KC-CLUB-ONLINE-SPARSAM: dasselbe Fenster hat sich vor < FENSTER_SCHREIB_MS schon gleich gemeldet → nicht neu schreiben (andere prüfen mit FENSTER_SEK = 180 s)
   const ich0 = roh.find((x: any) => x && x.i === i);
-  if (ich0 && ich0.b === b && ich0.s === sy && ich0.n === netz && (ich0.g || "") === (g || "") && (ich0.a || 0) === ap && t - Number(ich0.t) < FENSTER_SCHREIB_MS && t >= Number(ich0.t)) return anders ? { i: anders.i, b: anders.b, vorSek: Math.round((t - Number(anders.t)) / 1000), ...(anders.a === 1 ? { a: 1 } : {}) } : null;
+  const erg = anders ? { i: anders.i, b: anders.b, vorSek: Math.round((t - Number(anders.t)) / 1000), ...(anders.a === 1 ? { a: 1 } : {}) } : null;
+  if (ich0 && ich0.b === b && ich0.s === sy && ich0.n === netz && (ich0.g || "") === (g || "") && (ich0.a || 0) === ap && t - Number(ich0.t) < FENSTER_SCHREIB_MS && t >= Number(ich0.t)) return { anders: erg, ...sonst };
   await db.from("kc_club_person_einstellung").upsert({ person_id: ich.person_id, schluessel: "fenster", wert: { liste }, geaendert_am: jetzt() }, { onConflict: "person_id,schluessel" });
-  return anders ? { i: anders.i, b: anders.b, vorSek: Math.round((t - Number(anders.t)) / 1000), ...(anders.a === 1 ? { a: 1 } : {}) } : null;
+  return { anders: erg, ...sonst };
 }
 // ---------- KC-CLUB-FP-UEBERWACHUNG (1.58.0, Wunsch Hansi): Fehlerprotokoll einstufen, leeren, überwachen ----------
 // Eine Regel für die Einstufung (Server liefert sie der App mit): 🔴 schwer – sofort Push an den Admin; 🟡 Hinweis; ⚪ Info.
@@ -20042,7 +20053,7 @@ Köcheclub-App`,
         const geraetMap = new Map<string, string>();
         if (ich.admin) for (const id of on) { const l = (einst.get("fenster")?.get(id)?.liste || []).filter((y: any) => y && GERAETE.has(y.g) && Date.now() - Number(y.t) < FENSTER_SEK * 1000).sort((a: any, b: any) => b.t - a.t);
           if (l[0]) geraetMap.set(id, l[0].g); }
-        return json({ fensterAnders, liveTermin: liveT ? { id: liveT.id, stand: liveT.geaendert_am } : null, zeigen, verpasst: verp.map((x: any) => ({ id: x.id, von: wer(x.von), art: x.art, zeit: x.erstellt_am })), online: [...on, ...adminVersteckt].map((id) => ({ ...wer(id), ...(adminVersteckt.includes(id) ? { verborgen: true } : {}), klopfbar: !adminVersteckt.includes(id) && klopfbar.get(id) !== false, ...(seitMap.has(id) ? { seitSek: seitMap.get(id) } : {}), ...(geraetMap.has(id) ? { geraet: geraetMap.get(id) } : {}) })), klopfen: (anMich ?? []).map((x: any) => ({ id: x.id, von: wer(x.von), zeit: x.erstellt_am, art: x.art })),
+        return json({ fensterAnders: fensterAnders?.anders ?? null, ...(fensterAnders?.browserSonst ? { browserSonst: fensterAnders.browserSonst } : {}), liveTermin: liveT ? { id: liveT.id, stand: liveT.geaendert_am } : null, zeigen, verpasst: verp.map((x: any) => ({ id: x.id, von: wer(x.von), art: x.art, zeit: x.erstellt_am })), online: [...on, ...adminVersteckt].map((id) => ({ ...wer(id), ...(adminVersteckt.includes(id) ? { verborgen: true } : {}), klopfbar: !adminVersteckt.includes(id) && klopfbar.get(id) !== false, ...(seitMap.has(id) ? { seitSek: seitMap.get(id) } : {}), ...(geraetMap.has(id) ? { geraet: geraetMap.get(id) } : {}) })), klopfen: (anMich ?? []).map((x: any) => ({ id: x.id, von: wer(x.von), zeit: x.erstellt_am, art: x.art })),
           klopfAntworten: (anMich ?? []).length ? Object.entries(KLOPF_ANTWORTEN).map(([id, text]) => ({ id, text })) : undefined,
           antworten: (vonMir ?? []).map((x: any) => ({ id: x.id, an: wer(x.an), status: x.status, thread: x.thread_id, antwort: x.antwort ?? null, art: x.art, ...(pushStand.has(x.id) ? { push: pushStand.get(x.id) } : {}) })),
           ...(kVerp.length ? { klopfVerpasst: kVerp.map((x: any) => ({ id: x.id, von: wer(x.von), zeit: x.zeit })) } : {}),

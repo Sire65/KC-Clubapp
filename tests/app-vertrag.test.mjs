@@ -10986,7 +10986,7 @@ function BW_LOB_ANZAHL(b) { const m = /const BW_LOB = \[([\s\S]*?)\];/.exec(b); 
   const srv = lies("supabase/functions/kc-club/index.ts");
   assert.ok(/new BroadcastChannel\("kc_club_fenster"\)/.test(html) && /function zweiFensterMelden\(\)/.test(html) && /function fensterSchlafen\(selbst\)/.test(html) && /fensterStart\(\); \/\/ KC-CLUB-ZWEI-FENSTER/.test(html), "gleicher Browser: Funkkanal, Meldung, anderes Fenster schläft");
   assert.ok(/await api\("online", \{ fenster: fensterKennung\(\)(, \.\.\.installStandMelden\(\))? \}\)/.test(html) && /if \(r\.fensterAnders\) zweiBrowserMelden\(r\.fensterAnders\)/.test(html) && /data-w="anderes">📲 Das ist ein anderes Gerät/.test(html), "anderer Browser: Meldung mit „anderes Gerät“");
-  assert.ok(/async function fensterAbgleich\(ich: Ich, f: any, req: Request(, vorab\?: \{ wert: any \} \| null)?\)/.test(srv) && /x\.n === netz && x\.s === sy && t - Number\(x\.t\) < FENSTER_SEK \* 1000/.test(srv) && /return json\(\{ fensterAnders, /.test(srv), "Server: gleiche Person, gleiches Netz, gleiches System, andere Kennung");
+  assert.ok(/async function fensterAbgleich\(ich: Ich, f: any, req: Request(, vorab\?: \{ wert: any \} \| null)?\)/.test(srv) && /x\.n === netz && (x\.s === sy|gleichesGeraet\(x\)) && t - Number\(x\.t\) < FENSTER_SEK \* 1000/.test(srv) && /return json\(\{ fensterAnders(, | ?: fensterAnders\?\.anders \?\? null)/.test(srv) /* 4.106.0 KC-CLUB-BROWSER-SONST: System-Familie (tests/browser-sonst.test.mjs) */, "Server: gleiche Person, gleiches Netz, gleiches System, andere Kennung");
 }
 
 // KC-CLUB-SONG (Wunsch Hansi): Club-Song mit Melodie und Karaoke

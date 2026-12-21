@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.105.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.106.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -5169,6 +5169,8 @@ let ONL = { zeigen: true, ids: new Set(), liste: [], erledigt: new Set(), wartet
 // 2.477.0 KC-CLUB-ONLINE-GERAET: Geräteart als Hinweis für den Server (iPad gibt sich als Mac aus → Berührung zählt); der Admin hört „… am Handy/Tablet/PC“
 function fpGeraet() {
   const ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0;
+  // 4.106.0 KC-CLUB-BROWSER-SONST (Mariannes iPhone, Safari meldete „iOS ?“): ein iPhone mit „Desktop-Website anfordern“ gibt sich als Mac aus – kleiner Bildschirm = Handy
+  if (/Macintosh/.test(ua) && tp > 1 && Math.min(screen.width, screen.height) < 600) return "handy";
   if (/iPad|Tablet|Kindle|Silk\//i.test(ua) || (/Macintosh/.test(ua) && tp > 1)) return "tablet";
   if (/iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(ua)) return "handy";
   if (/Android/i.test(ua)) return "tablet";
@@ -5225,6 +5227,27 @@ function zweiBrowserMelden(a) {
   f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { f.remove(); merken(b.dataset.w === "anderes" ? "anderes" : String(Date.now() + 3600000));
     if (b.dataset.w === "anderes") melde("👍 Alles klar – dafür frage ich nicht mehr."); }));
 }
+// KC-CLUB-BROWSER-SONST (4.106.0, Hansi 21.12.2026 zu Mariannes Verlauf – iPhone, mal Chrome, mal Safari, mal über einen Link: „Hinweisen, nicht in 2 verschiedenen
+// Browsern öffnen“): Der Server kennt die Browser der letzten 14 Tage je Person (Fenster-Abgleich). War dasselbe Gerät (gleiches System, gleiche Geräteart) zuletzt
+// in einem ANDEREN Browser oder als App-Icon unterwegs, kommt einmal der Hinweis, immer denselben Weg zu nehmen – am besten installiert. Gleichzeitig offen
+// meldet weiter zweiBrowserMelden. Je anderem Browser höchstens alle 7 Tage; „Das ist ein anderes Gerät“ → nie wieder (gleicher Merker wie KC-CLUB-ZWEI-BROWSER).
+function browserSonstMelden(a) {
+  if (!a?.i || fensterIstApp() || document.querySelector(FENSTER_OFFEN) || $("dlgBrowserSonst")) return; // als App-Icon: genau richtig; offenes Fenster: beim nächsten Abgleich
+  const g = zweiBrowserGemerkt(), w = g[a.i], s = g["s:" + a.i]; if (w === "anderes" || (s && Date.now() < Number(s))) return;
+  const merken = (wert) => { try { localStorage.setItem("kc_club_zwei_browser", JSON.stringify({ ...zweiBrowserGemerkt(), ...wert })); } catch (e) { /* ohne Speicher fragt sie eben nochmal */ } };
+  merken({ ["s:" + a.i]: String(Date.now() + 7 * 86400000) });
+  const dort = a.b && a.b !== "unbekannt" ? esc(a.b) : "einem anderen Browser", hier = esc(fpBrowser()), wann = a.vorTage < 1 ? "heute" : a.vorTage < 2 ? "gestern" : `vor ${a.vorTage} Tagen`;
+  const text = a.a === 1
+    ? `Auf diesem Handy ist die Club-App als <b>App-Icon</b> installiert (zuletzt ${wann} benutzt). Dieses Fenster ist zusätzlich ein Browser-Tab in <b>${hier}</b>.<br><b>Bitte die Club-App nur noch über das Icon öffnen.</b> Links aus Mail, WhatsApp oder Benachrichtigungen öffnen sonst jedes Mal den Browser – dann gibt es die App doppelt, und „Zurück“ führt aus der App heraus.`
+    : `Du hast die Club-App auf diesem Gerät ${wann} in <b>${dort}</b> benutzt – jetzt bist du in <b>${hier}</b>. Für die App ist jeder Browser wie ein eigenes Gerät: eigene Einstellungen, Benachrichtigungen nur in einem, und „Zurück“ führt schnell aus der App heraus.<br><b>Bitte immer denselben Weg nehmen</b> – am besten die Club-App einmal installieren, dann öffnest du sie immer über die Kochmütze.`;
+  const inst = !a.a && installNoetig();
+  const f = dlgOeffnen(`<div id="dlgBrowserSonst"></div><h3 class="dlg-kopf">📱 Bitte nicht in zwei Browsern</h3><p class="dlg-text">${text}</p>
+    <div class="dlg-knoepfe">${inst ? '<button class="knopf haupt" data-w="inst">📲 Jetzt installieren</button>' : ""}<button class="knopf${inst ? "" : " haupt"}" data-w="ok">👍 Verstanden</button><button class="knopf" data-w="anderes">📲 Das ist ein anderes Gerät</button></div>`, () => f.remove());
+  spur("fenster", "dlgBrowserSonst");
+  f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { f.remove();
+    if (b.dataset.w === "anderes") { merken({ [a.i]: "anderes" }); melde("👍 Alles klar – dafür frage ich nicht mehr."); }
+    else if (b.dataset.w === "inst") installJetzt(); }));
+}
 async function onlinePing(opt) {
   if (!KEY || !ICH || ruht()) return; // KC-CLUB-SCHLAFMODUS
   // 18.11.2026 KC-CLUB-LEITUNG-SPARSAM: beim 10-Min.-Sicherheitsabgleich auslassen, wenn laut Anwesenheit außer diesem Gerät niemand da ist
@@ -5233,6 +5256,7 @@ async function onlinePing(opt) {
   try {
     const r = await api("online", { fenster: fensterKennung(), ...installStandMelden() }); // 2.859.0 KC-CLUB-INSTALL-STAND
     if (r.fensterAnders) zweiBrowserMelden(r.fensterAnders); // KC-CLUB-ZWEI-BROWSER
+    else if (r.browserSonst) browserSonstMelden(r.browserSonst); // 4.106.0 KC-CLUB-BROWSER-SONST
     const vorher = [...ONL.ids].sort().join(); // KC-CLUB-ONLINE-EINE-QUELLE (2.24.18)
     ONL.zeigen = r.zeigen; ONL.liste = r.online || []; ONL.ids = new Set(ONL.liste.map((x) => x.person_id)); ONL.stand = ONL.echt = Date.now();
     ONL.gs = r.gespraeche || []; ONL.gsAnonym = r.gespraecheAnonym || 0; // KC-CLUB-GESPRAECHE
@@ -40488,7 +40512,7 @@ const FENSTER_NAMEN = {
   // 2.794.0 KC-CLUB-FENSTER-NAMEN-NACHTRAG (Fund Hansi 31.10.: in den Wegen stand „Fenster: „niFenster““) – Fenster, die nicht über blattAuf entstehen
   niFenster: "ℹ️ Nachricht-Info: gelesen/zugestellt", naMenue: "💬 Nachricht: Menü", naLoeschen: "🗑️ Nachricht löschen?", wlFenster: "↪️ Nachricht weiterleiten",
   pwFenster: "📌 Pinnwand-Hinweis", ansFenster: "🗣️ Sprachansagen", geFenster: "📱 Meine Geräte mit Push", rsFenster: "🖍️ Tippfehler rot unterstreichen",
-  ptLoeschFenster: "🗑️ Termin aus einer Reihe löschen", stFenster: "📍 Standort teilen", arFenster: "🗄️ Archiv: Ordner anlegen/ändern", fpFenster: "🩺 Hilfe: die App läuft nicht rund",
+  ptLoeschFenster: "🗑️ Termin aus einer Reihe löschen", stFenster: "📍 Standort teilen", arFenster: "🗄️ Archiv: Ordner anlegen/ändern", fpFenster: "🩺 Hilfe-Hinweis (Art vor 4.106.0 nicht gemerkt)", dlgBrowserSonst: "📱 Hinweis: nicht in zwei Browsern",
   abBlatt: "📼 Mein Anrufbeantworter", ttBlatt: "🔬 Internet-Tiefentest", wchBlatt: "🛡️ Wächter", wchInfoBlatt: "🛡️ Wächter: Einzelheiten", wuBlatt: "📝 Wunschliste",
   stadtBlatt: "🏙️ Termine der Stadt Werne", uaBlatt: "🙋 Unterstützung bei der Club-App", treffenInfo: "📅 Termin-Details", ugBlatt: "📭 Noch nicht gelesen", snAdmin: "📣 Startnachricht schreiben",
   ltBlatt: "🔴 Live-Abstimmung", aeBlatt: "✏️ Meine Daten haben sich geändert", aeEingBlatt: "📬 Änderungen der Mitglieder", ausweisBlatt: "🪪 Mitgliedsausweis", fdkAbgabeBlatt: "🃏 Fang den Koch: Abgabe",
@@ -40614,6 +40638,7 @@ try {
 function spurMitName(w, k) {
   try {
     if (w === "fenster") { const fee = /^(feeBlatt|kaeferBlatt|kleeBlatt):(\d+)$/.exec(k || ""); if (fee) { const s = { feeBlatt: FEE_SPRUECHE, kaeferBlatt: KAEFER_SPRUECHE, kleeBlatt: KLEE_SPRUECHE }[fee[1]][Number(fee[2])]; return s ? `${FENSTER_NAMEN[fee[1]]}: „${s}“` : FENSTER_NAMEN[fee[1]]; } } // 2.855.0 KC-CLUB-SPUR-FEE
+    if (w === "fenster") { const fp = /^fpFenster:([a-z_]+)$/.exec(k || ""); if (fp) { const h = FP_HINWEISE.find((x) => x.id === fp[1]); return "🩺 Hilfe-Hinweis: " + (h ? h.titel : fp[1]); } } // 4.106.0 KC-CLUB-SPUR-HINWEIS-ART
     if (w === "fenster") return FENSTER_NAMEN[k] || `„${k}“`; // ohne Namen: die Kennung (der Vertragstest meldet das)
     if (w === "hz_kapitel") { const t = HILFE_THEMEN.find((x) => x.id === k); return t ? `${t.sym} ${t.t}` : k; }
     if (w === "hz_frage") return NZ_NAMEN[k] || k;
@@ -40717,7 +40742,7 @@ function spuGruppen(z, weit) {
   const g = { seiten: [], fenster: [], hilfe: [], videos: {}, filme: {}, taten: [], sonst: [] };
   for (const [key, n] of Object.entries(z || {})) {
     const [w, k] = key.split("|");
-    if (w === "fenster") { const name = spurMitName(w, (/^(feeBlatt|kaeferBlatt|kleeBlatt):/.exec(k || "") || [])[1] || k), da = g.fenster.find((x) => x[0] === name); if (da) da[1] += n; else g.fenster.push([name, n]); } // KC-CLUB-SPUR-FEE: alle Sprüche zählen als ein Fenster „🧚 Die Fee“
+    if (w === "fenster") { const name = spurMitName(w, /^fpFenster:/.test(k || "") ? k : (/^(feeBlatt|kaeferBlatt|kleeBlatt):/.exec(k || "") || [])[1] || k), da = g.fenster.find((x) => x[0] === name); if (da) da[1] += n; else g.fenster.push([name, n]); } // KC-CLUB-SPUR-FEE: alle Sprüche zählen als ein Fenster „🧚 Die Fee“
     else if (/^hz_/.test(w)) g.hilfe.push([spurZeile({ w, k }), n]);
     else if (/^(rg|film)_(start|ende|ab)$/.test(w) && k) { const ziel = w.startsWith("rg") ? g.videos : g.filme, v = (ziel[k] = ziel[k] || { name: spurMitName(w, k), start: 0, ende: 0, ab: 0, weit: "" });
       if (/_start$/.test(w)) v.start += n; else if (/_ende$/.test(w)) v.ende += n; else { v.ab += n; v.weit = weit?.[key] || v.weit; } }
@@ -41851,6 +41876,10 @@ function fpHinweisPruefen() {
     ${h.hilfeInstall ? `<button class="knopf" onclick="installHilfeAnfragen()">🙋 Hilfe beim Installieren</button>` : ""}
     ${h.melden ? `<button class="knopf" onclick="document.getElementById('fpFenster').remove();fpProblemMelden()">🆘 Problem melden</button>` : ""}
     <button class="knopf" onclick="document.getElementById('fpFenster').remove()">${h.id === "installieren" ? "Später" : "Verstanden"}</button></div>`;
+  // KC-CLUB-SPUR-HINWEIS-ART (4.106.0, Hansi 21.12.2026 zu Mariannes Verlauf: „bau den echten Hinweis-Titel im Verlauf ein“): alle Hilfe-Hinweise standen in den
+  // Wegen als „🩺 Hilfe: die App läuft nicht rund“ – auch die bloße Einladung zum Installieren, das sah nach einem Problem aus. Jetzt „fpFenster:<Art>“ (nur Kennung,
+  // kein Text – der Server nimmt nur Kennungen), die Wege-Ansicht zeigt den echten Titel (spurMitName).
+  f.dataset.spurSelbst = "1"; spur("fenster", "fpFenster:" + h.id);
   document.body.appendChild(f);
 }
 async function fpLinkKopieren() {

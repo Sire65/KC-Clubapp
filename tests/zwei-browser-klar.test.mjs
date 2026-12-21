@@ -18,5 +18,7 @@ assert.ok(/data-w="anderes">📲 Das ist ein anderes Gerät/.test(fn), "„ander
 const ab = srv.slice(srv.indexOf("async function fensterAbgleich("), srv.indexOf("// ---------- KC-CLUB-FP-UEBERWACHUNG"));
 assert.ok(/const ap = f\.a === 1 \? 1 : 0;/.test(ab) && /\.\.\.\(ap \? \{ a: 1 \} : \{\}\) \}, \.\.\.alt\]/.test(ab), "Server merkt a je Fenster");
 assert.ok(/\(ich0\.a \|\| 0\) === ap/.test(ab), "Wechsel Icon/Browser wird neu geschrieben");
-assert.equal((ab.match(/\.\.\.\(anders\.a === 1 \? \{ a: 1 \} : \{\}\) \} : null;/g) || []).length, 2, "beide Rückgaben melden a");
+// 4.106.0 KC-CLUB-BROWSER-SONST: das Ergebnis wird einmal gebaut (erg) und von beiden Rückgaben geliefert
+assert.equal((ab.match(/\.\.\.\(anders\.a === 1 \? \{ a: 1 \} : \{\}\) \} : null;/g) || []).length, 1, "Ergebnis meldet a");
+assert.equal((ab.match(/return \{ anders: erg, \.\.\.sonst \};/g) || []).length, 2, "beide Rückgaben liefern es");
 console.log("zwei-browser-klar: ok");

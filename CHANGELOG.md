@@ -1,3 +1,20 @@
+## 4.106.0 – 2026-12-21 – 📱 Nicht in zwei Browsern + echter Hinweis-Titel in den Wegen (KC-CLUB-BROWSER-SONST, KC-CLUB-SPUR-HINWEIS-ART) · App + Server
+
+Hansi 21.12.2026 nach der Klärung von Mariannes Verlauf (iPhone, im Browser – mal Chrome, mal Safari über einen Link; Fehlerprotokoll „unauffällig, 1× geöffnet“):
+„Ja, bau den echten Hinweis-Titel im Verlauf ein und auch Hinweisen, nicht in 2 verschiedenen Browsern öffnen.“
+- **Echter Hinweis-Titel (KC-CLUB-SPUR-HINWEIS-ART):** Alle Hilfe-Hinweise standen in den Wegen als „🩺 Hilfe: die App läuft nicht rund“ – bei Marianne war es nur die
+  Einladung zum Installieren. Jetzt meldet das Fenster seine Art als Kennung (`fpFenster:installieren` …, kein Text), die Wege zeigen z. B.
+  „🩺 Hilfe-Hinweis: 📲 Mach die Club-App zu einer echten App“. Ältere Einträge: „🩺 Hilfe-Hinweis (Art vor 4.106.0 nicht gemerkt)“.
+- **Nicht in zwei Browsern (KC-CLUB-BROWSER-SONST):** War dasselbe Gerät in den letzten 14 Tagen in einem anderen Browser (oder als App-Icon) unterwegs, kommt einmal der
+  Hinweis „📱 Bitte nicht in zwei Browsern“ – mit „📲 Jetzt installieren“ (wenn nötig), „👍 Verstanden“ und „📲 Das ist ein anderes Gerät“ (dann nie wieder).
+  Höchstens alle 7 Tage je anderem Browser, nie als App-Icon, nie über einem offenen Fenster. Gleichzeitig offen meldet weiter KC-CLUB-ZWEI-BROWSER.
+- **Fehler im vorhandenen Zwei-Browser-Kern behoben:** gleiches Gerät wurde am genauen System samt Version erkannt – Chrome meldet auf dem iPhone „iOS 26.1“, Safari „iOS ?“,
+  Chrome auf Android friert „Android 10“ ein. Mariannes zweiter Browser wurde deshalb nie erkannt. Jetzt zählt die System-Familie (iOS/Android) plus Geräteart.
+  Dazu: ein iPhone mit „Desktop-Website anfordern“ (gibt sich als Mac aus) zählt als Handy, nicht als Tablet.
+- Server: Fenster-Einträge 14 Tage statt 1 Std. behalten (weiter höchstens 6 je Person; alle anderen Leser filtern selbst nach Zeit), Online-Antwort zusätzlich `browserSonst`.
+  Server-Version 4.106.0.
+- Tests: neu `tests/browser-sonst.test.mjs`; `tests/app-vertrag.test.mjs`, `tests/zwei-browser-klar.test.mjs` angepasst. Sichtprüfung im abgeschirmten Browser.
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.105.0 / Server 4.91.0.
 ## 4.105.0 – 2026-12-21 – 📖 Club-Küche als Heft: „Nur Umschlag“ und „Nur Innenteil“ drucken (KC-CLUB-HEFT-UMSCHLAG-GETRENNT) · nur App
 
 Wunsch Hansi 21.12.2026: „Bau einen Knopf nur Umschlag drucken und nur Innenteil drucken“ (Umschlag auf 200 g, innen 80 g, 30 Exemplare). Im Fenster
