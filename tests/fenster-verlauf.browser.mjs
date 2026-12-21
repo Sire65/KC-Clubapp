@@ -7,7 +7,10 @@
 //   5. ‹ (zurueck()) mit offenem Fenster geht eine Ansicht zurück, ohne Fenster-Eintrag übrig zu lassen,
 //   6. aus einem Fenster heraus in eine andere Ansicht gewechselt → Zurück überspringt den alten Fenster-Eintrag (kein Leer-Schritt),
 //   7. Druck-/Kontoauszug-Vorschau (ganzseitig, ohne .blatt): Zurück schließt nur die Vorschau (KC-CLUB-VOLLFENSTER-ZURUECK, 4.46.0),
-//   8. alle übrigen Vollfenster (App-Kamera, Anruf, Einmal-Foto, Live-Bild, Rose, Büro-Pause, Heft-PDF) genauso.
+//   8. alle übrigen Vollfenster (App-Kamera, Anruf, Einmal-Foto, Live-Bild, Rose, Büro-Pause, Heft-PDF, Film, Dienstwünsche) genauso,
+//   9. KC-CLUB-ZURUECK-AUSSTIEG (4.104.0): Fenster, das OHNE Antippen aufgeht (Adventsgruß, Hilfe-Hinweis) → kein Verlaufseintrag (Android überspränge ihn
+//      samt Startseite und Basis = App weg), sondern ein CloseWatcher; dessen „Zurück“ schließt nur das Fenster, ‹ ebenso,
+//  10. gesperrtes neues Fenster (extOeffnen) → die App bleibt, Knopf „↗ Jetzt öffnen“ statt die App im selben Fenster zu ersetzen.
 // Braucht Playwright mit Chromium. Läuft eigenständig: node tests/fenster-verlauf.browser.mjs
 import http from "node:http";
 import fs from "node:fs";
@@ -60,7 +63,10 @@ try {
   await seite.evaluate(() => document.querySelectorAll(".blatt:not(.versteckt)").forEach(fensterZu));
   await seite.waitForTimeout(300);
   const stand = () => seite.evaluate(() => ({ s: history.state || {}, n: history.length, offen: document.querySelectorAll(".blatt:not(.versteckt)").length, ansicht: aktuelleAnsicht }));
+  // Playwrights evaluate zählt als Antippen (userGesture) – so öffnet der Test Fenster „mit Tipp“. „Ohne Antippen“ (Punkt 9): ohneTipp
   const oeffne = async (id) => { await seite.evaluate((i) => blattAuf(i, `<p>Testfenster ${i}</p><button class="knopf" id="${i}Zu" onclick="fensterZu($('${i}'))">Schließen</button>`), id); await seite.waitForTimeout(100); };
+  // ohne Antippen: der Code läuft erst, wenn die Aktivierung des letzten evaluate abgeklungen ist (Chrome: 5 s) – wie ein Fenster, das von selbst aufgeht
+  const ohneTipp = async (code) => { await seite.evaluate((c) => setTimeout(() => (0, eval)(c), 5600), code); await seite.waitForTimeout(6000); };
   const zurueckTaste = async () => { await seite.goBack({ waitUntil: "commit" }).catch(() => {}); await seite.waitForTimeout(400); };
 
   // 1. + 2. Startseite: Fenster öffnen → eigener Eintrag; Zurück → Fenster zu, nichts neu angelegt
@@ -141,6 +147,9 @@ try {
     { n: "Rose", auf: async () => { await teilLaden("szenen"); roseZeigen("Anna", null); }, offen: () => !!$("roseSchicht") },
     { n: "Büro-Pause", auf: async () => { await teilLaden("buero"); buPause(); }, offen: () => !!$("buSchoner") },
     { n: "Heft-PDF", auf: async () => { await teilLaden("magazin"); MAGHP.url = "about:blank"; magHeftDrucken(); }, offen: () => !!$("magHeftAnsicht") },
+    // 4.104.0 KC-CLUB-ZURUECK-AUSSTIEG: vorher legte die Zurück-Steuerung für Film und Dienstwünsche im popstate einen Eintrag neu an (Android übersprang ihn)
+    { n: "Film", auf: () => { FILME.length && filmZeigen(FILME[0].id); }, offen: () => !!$("filmSchicht") },
+    { n: "Dienstwünsche", auf: () => { dwOeffnen(); }, offen: () => !!$("dwFenster") },
   ];
   for (const [i, f] of FAELLE.entries()) {
     await seite.evaluate(() => zeige("einstellungen")); await seite.waitForTimeout(400);
@@ -157,7 +166,43 @@ try {
     if (f.danach) await seite.evaluate(`(${f.danach})()`);
     await seite.evaluate(() => document.querySelectorAll(".blatt:not(.versteckt)").forEach(fensterZu)); await seite.waitForTimeout(300);
   }
+
+  // 9. KC-CLUB-ZURUECK-AUSSTIEG: Fenster geht OHNE Antippen auf (wie der Adventsgruß beim Start) → kein Eintrag, sondern CloseWatcher
+  await seite.evaluate(() => { window.bwEinladungPruefen = () => {}; zeige("start"); }); // die Bewegungs-Einladung käme im Test sonst immer wieder
+  // Start-Hinweise, die von selbst nacheinander aufgehen (Gruß, Einladung …), abwarten und schließen, bis 3 s lang keiner mehr kommt
+  for (let i = 0, ruhig = 0; i < 12 && ruhig < 2; i++) {
+    await seite.waitForTimeout(1500);
+    ruhig = (await seite.evaluate(() => { const o = [...document.querySelectorAll(FENSTER_ZURUECK)]; o.forEach(fensterZu); return o.length; })) ? 0 : ruhig + 1;
+  }
+  const v9 = await stand();
+  await ohneTipp('blattAuf("fvAuto", "<p>Von selbst aufgegangen</p>")');
+  const n9 = await seite.evaluate(() => ({ s: history.state || {}, n: history.length, waechter: !!FV.waechter, offen: !!$("fvAuto") }));
+  if (!n9.offen) melde("9: Testfenster nicht offen");
+  if (n9.s.fenster || n9.n !== v9.n) melde(`9: Fenster ohne Antippen hat einen Verlaufseintrag angelegt (${JSON.stringify(n9.s)}, Länge ${v9.n} → ${n9.n}) – Android überspränge ihn`);
+  if (!n9.waechter) melde("9: kein CloseWatcher für das Fenster ohne Antippen");
+  await seite.evaluate(() => FV.waechter?.requestClose ? FV.waechter.requestClose() : FV.waechter?.close()); await seite.waitForTimeout(400); // = Android-Zurück
+  const z9 = await seite.evaluate(() => ({ s: history.state || {}, n: history.length, waechter: !!FV.waechter, offen: !!$("fvAuto"), ansicht: aktuelleAnsicht }));
+  if (z9.offen) melde("9: Zurück (CloseWatcher) hat das Fenster nicht geschlossen");
+  if (z9.ansicht !== "start" || z9.s.v !== "start" || z9.n !== v9.n || z9.waechter) melde(`9: nach Zurück nicht sauber auf der Startseite (${JSON.stringify(z9.s)}, ${z9.ansicht}, Länge ${z9.n})`);
+  // ✕ schließt → Wächter weg
+  await ohneTipp('blattAuf("fvAuto2", "<p>Von selbst</p>")');
+  await seite.evaluate(() => fensterZu($("fvAuto2"))); await seite.waitForTimeout(300);
+  if (await seite.evaluate(() => !!FV.waechter)) melde("9: ✕ ließ den CloseWatcher stehen");
+  // ‹ mit Fenster ohne Eintrag: Fenster zu, eine Ansicht zurück, nichts neu angelegt
+  await seite.evaluate(() => zeige("einstellungen")); await seite.waitForTimeout(400);
+  const v9b = await stand();
+  await ohneTipp('blattAuf("fvAuto3", "<p>Von selbst</p>")');
+  await seite.evaluate(() => zurueck("start")); await seite.waitForTimeout(600);
+  const z9b = await seite.evaluate(() => ({ s: history.state || {}, n: history.length, offen: !!$("fvAuto3"), ansicht: aktuelleAnsicht }));
+  if (z9b.offen || z9b.ansicht !== "start" || z9b.s.v !== "start" || z9b.s.fenster) melde(`9: ‹ mit Fenster ohne Eintrag nicht sauber zurück (${JSON.stringify(z9b.s)}, ${z9b.ansicht})`);
+  if (z9b.n !== v9b.n) melde(`9: ‹ hat einen Eintrag angelegt (${v9b.n} → ${z9b.n})`);
+
+  // 10. gesperrtes neues Fenster → App bleibt, „↗ Jetzt öffnen“
+  const url10 = seite.url();
+  await seite.evaluate(() => { window.__open = window.open; window.open = () => null; extOeffnen("https://example.invalid/test.pdf"); window.open = window.__open; }); await seite.waitForTimeout(400);
+  if (seite.url() !== url10) melde("10: extOeffnen hat die App verlassen (" + seite.url() + ")");
+  else if (!(await seite.evaluate(() => !!document.querySelector("#anlLinkBlatt a[target=_blank]")))) melde("10: kein Knopf „↗ Jetzt öffnen“");
   await ctx.close();
 } finally { await browser.close(); server.close(); }
 if (fehler.length) { console.error("❌ Fenster-Verlauf (Browser): " + fehler.length + " Fund(e)\n" + fehler.join("\n")); process.exit(1); }
-console.log("OK – Fenster-Verlauf (Browser): eigener Eintrag je Fenster, Zurück legt nichts neu an, ✕ räumt auf, Startseite bleibt geschützt, Druckvorschau und alle Vollfenster schließen mit Zurück.");
+console.log("OK – Fenster-Verlauf (Browser): eigener Eintrag je Fenster, Zurück legt nichts neu an, ✕ räumt auf, Startseite bleibt geschützt, Druckvorschau und alle Vollfenster schließen mit Zurück, Fenster ohne Antippen per CloseWatcher, gesperrtes Fenster verlässt die App nicht.");

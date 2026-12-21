@@ -1,3 +1,24 @@
+## 4.104.0 – 2026-12-21 – ↩️ Zurück-Taste: die App fliegt nicht mehr raus (KC-CLUB-ZURUECK-AUSSTIEG) · nur App
+
+Hansi 21.12.2026 zu Mariannes Verlauf (Besuch 1 endet im Archiv, Besuch 2 beginnt 07:12 mit „🩺 Hilfe: die App läuft nicht rund“ = mehrmals hintereinander geöffnet):
+„Warum geht sie immer wieder rein? Gibt es Stellen, wo der Zurück-Pfeil das Programm zwischendurch verlässt? Prüfe das gesamte Programm und sichere dagegen ab.“
+Gesamtprüfung aller Verlaufs- und Ausstiegsstellen (pushState/popstate, Fenster, Vollfenster, window.open, Links) – drei Ursachen gefunden und an der Quelle behoben:
+- **Fenster, die von selbst aufgehen** (Adventskalender-Gruß, Hilfe-Hinweis, Weihnachtskarte, Einladungen …): Android/Chrome überspringt beim Zurück jeden
+  Verlaufseintrag, der angelegt wurde, bevor man irgendwo hingetippt hat – samt dem Eintrag darunter. Wer nach dem Öffnen gleich „Zurück“ drückt, um den Gruß
+  zu schließen, landete außerhalb der App, öffnete sie neu, wieder Gruß, wieder raus … Jetzt bekommen solche Fenster keinen Verlaufseintrag, sondern einen
+  **CloseWatcher** (die Schnittstelle, mit der Android die Zurück-Taste auch ohne Antippen einmal an die Seite gibt): Zurück schließt nur das Fenster.
+  Fenster, die mit einem Tipp aufgehen, behalten ihren eigenen Eintrag (3.94.0). Ohne CloseWatcher (ältere Browser) bleibt alles wie bisher.
+- **Datei/Link in gesperrtem Fenster:** `extOeffnen` öffnete die Datei im selben Fenster, wenn Android das neue Fenster sperrte (passiert, wenn vorher auf den
+  Server gewartet wird – z. B. Datei im 🗄️ Archiv, Video speichern, Kalender eintragen). Damit war die Club-App weg; „Zurück“ startete sie neu (neuer Besuch).
+  Jetzt erscheint „↗ Jetzt öffnen“ (wie bei Chat-Anlagen) – die App bleibt stehen.
+- **Film und Dienstwünsche** legten beim Zurück im popstate einen Eintrag neu an (ohne Antippen – Android übersprang ihn beim nächsten Zurück, auf der Startseite
+  war die App dann ohne „Nochmal Zurück“-Hinweis weg). Beide sind jetzt Vollfenster mit eigenem Eintrag (wie Druckvorschau, 4.46.0); Zurück bei den
+  Dienstwünschen prüft weiter auf Ungespeichertes und die Fertig-Pflicht.
+- Archiv: Ordner-Eintrag mit Tiefe, „‹“ in der Archiv-Übersicht geht im Verlauf zurück (vorher neuer Eintrag – Handy-Zurück öffnete danach wieder das Archiv).
+- Tests: `tests/fenster-verlauf.browser.mjs` (neu: Film, Dienstwünsche, Fenster ohne Antippen per CloseWatcher, gesperrtes Fenster – mit 4.103.0 sechs Funde,
+  jetzt grün), `tests/fenster-verlauf.test.mjs`, `tests/film-zurueck.test.mjs`, `tests/app-vertrag.test.mjs`, `tests/eingabe-ruhe.test.mjs` angepasst.
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.103.0.
+
 ## 4.103.0 – 2026-12-21 – 📖 Club-Küche als Heft: Kapitelüberschrift nicht mit einer Zeile unten (KC-CLUB-HEFT-THEMEN) · nur App
 
 Fund Hansi 21.12.2026 im Probeheft 4.102.0, Seite 21: „Ein Morgen voller Erwartungen“ stand mit nur einer Zeile unten, das Mühlenbild darunter rutschte auf

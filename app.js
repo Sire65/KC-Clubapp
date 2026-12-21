@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.103.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.104.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -2422,6 +2422,9 @@ function filmZeigen(id) {
   let lang = false; v.ontimeupdate = () => { if (!lang && (v.currentTime || 0) >= FILM_KURZ_S) { lang = true; filmMerken(f.id, "angesehen"); } };
   s.querySelector("[data-zu]").onclick = () => { ende(false); if (!lang) filmMerken(f.id, "kurz"); zu(); };
   FILM_ZU = () => s.querySelector("[data-zu]")?.click(); // KC-CLUB-FILM-ZURUECK: Zurück-Taste = ✕
+  // KC-CLUB-ZURUECK-AUSSTIEG (4.104.0): der Film ist ein Vollfenster wie die Druckvorschau – eigener Verlaufseintrag beim Öffnen. Vorher legte „Zurück“ den
+  // Eintrag darunter im popstate neu an (ohne Antippen) – Android übersprang ihn beim nächsten Zurück, auf der Startseite war die App dann weg.
+  s.dataset.vollfenster = ""; s._zu = FILM_ZU;
   v.onended = () => { ende(true); filmMerken(f.id, "ende"); zu(); melde(`🎬 Film zu Ende – du findest ihn jederzeit ${f.wo || "im Büro oben unter 🎬 Film"}.`); };
   v.onerror = () => melde("⚠️ Der Film lässt sich gerade nicht laden – bitte Internet prüfen und nochmal versuchen.", true);
   v.play?.()?.catch(() => {}); // falls das Handy Autoplay sperrt: Abspielen über ▶ in der Leiste
@@ -10233,7 +10236,7 @@ const DW_LB = { geoeffnet: false };
 function dwLaufbandAuf() { DW_LB.geoeffnet = true; spur("dw_laufband"); dwOeffnen(); setTimeout(() => ilZeigen?.(), 300); }
 function dwOeffnen() {
   if (document.getElementById("dwFenster")) return;
-  const f = document.createElement("div"); f.id = "dwFenster"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.setAttribute("aria-label", "Dienstwünsche");
+  const f = document.createElement("div"); f.id = "dwFenster"; f.dataset.vollfenster = "dwZurueck"; /* KC-CLUB-ZURUECK-AUSSTIEG 4.104.0: Zurück = „‹ Zurück“ (mit Prüfung), eigener Eintrag */ f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.setAttribute("aria-label", "Dienstwünsche");
   f.style.cssText = "position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;background:#fff8ee";
   // 2.23.29 (Hansi: „Drucker-Symbol reingequetscht“): geordnete Knöpfe. 2.312.0 KC-CLUB-DW-KOMPAKT (Hansi nach der Eingabe mit Christina:
   // „man muss den Bildschirm runterschieben, weil oben zu viele Sachen stehen“): alles in EINER Reihe, der Sperrzeit-Tipp ist zugeklappt
@@ -10559,7 +10562,11 @@ async function dokTeilen() {
   dokExtern(); // Teilen geht hier nicht → PDF-Betrachter (dort drucken/speichern)
 }
 // ohne „noopener“-Option (sonst liefert window.open immer null); Rückverweis danach selbst kappen
-function extOeffnen(url) { const w = window.open(url, "_blank"); if (w) w.opener = null; else location.href = url; } // Popup gesperrt → im selben Fenster
+// KC-CLUB-ZURUECK-AUSSTIEG (4.104.0, Hansi 21.12.2026 zu Mariannes Verlauf: „Gibt es Stellen, wo der Zurück-Pfeil das Programm verlässt?“): ist das neue
+// Fenster gesperrt (Android sperrt es, wenn vorher auf den Server gewartet wurde – z. B. Datei im Archiv, Video speichern), NICHT mehr im selben Fenster
+// öffnen – das ersetzte die Club-App durch die Datei, „Zurück“ startete die App neu (neuer Besuch, „Hilfe: die App läuft nicht rund“). Jetzt kommt der
+// Knopf „↗ Jetzt öffnen“ (echter Link in neuem Fenster, den man selbst antippt) – die App bleibt stehen.
+function extOeffnen(url, name) { const w = window.open(url, "_blank"); if (w) w.opener = null; else anlageLinkZeigen(url, name || "Datei"); }
 // KC-CLUB-PROGRAMME (0.83.0, Wunsch Hansi): freigegebene KC-Programme als Kacheln – Registry, neue Programme nur hier eintragen
 const PROGRAMME = [
   { id: "kasse-schulung", sym: "🧾", t: "Kassen-Schulung", u: "Bilderrechner interaktiv üben", url: "https://sire65.github.io/Kasse/schulung/" },
@@ -20784,7 +20791,30 @@ document.addEventListener("keydown", (e) => {
 // Basis-Eintrag übersprungen und die App ohne „Nochmal Zurück“-Hinweis weg. Jetzt nimmt „Zurück“ nur den Fenster-Eintrag weg, nichts wird neu angelegt.
 // Wird das Fenster anders geschlossen (✕, daneben, Speichern, Escape), geht der Fenster-Eintrag still mit weg. Kein zweiter Mechanismus:
 // popstate/zurueck() unten bleiben die eine Zurück-Steuerung; das alte Neu-Anlegen bleibt nur als Rückfall (Fenster ohne eigenen Eintrag, z. B. im Rundgang).
-const FV = { zurueck: false, danach: null, plan: false };
+// KC-CLUB-ZURUECK-AUSSTIEG (4.104.0, Hansi 21.12.2026 zu Mariannes Verlauf: „Warum geht sie immer wieder rein? … damit man nicht mit Zurück immer raus fliegt“):
+// Android/Chrome überspringt beim Zurück jeden Verlaufseintrag, der angelegt wurde, OHNE dass vorher auf die Seite getippt wurde – und markiert dabei den
+// Eintrag darunter gleich mit. Geht ein Fenster von selbst auf (Adventskalender-Gruß, Hilfe-Hinweis, Weihnachtskarte …), bevor jemand etwas antippt,
+// sprang „Zurück“ deshalb über Fenster, Startseite und Basis hinweg aus der App (Marianne: neu öffnen → Gruß → Zurück → raus → neu öffnen …).
+// Darum: Fenster, die ohne Antippen aufgehen, bekommen keinen Verlaufseintrag, sondern einen CloseWatcher – die Schnittstelle, mit der Android die
+// Zurück-Taste genau einmal an die Seite gibt, auch ohne Antippen. Fenster, die mit einem Tipp aufgehen, behalten ihren eigenen Eintrag wie bisher.
+// Ohne CloseWatcher (ältere Browser) bleibt alles wie bisher. Weiterhin EINE Steuerung: Zurück-Taste, ‹ und Escape schließen über fensterAlleZu.
+const FV = { zurueck: false, danach: null, plan: false, waechter: null };
+const fvOhneAntippen = () => typeof CloseWatcher === "function" && !!navigator.userActivation && !navigator.userActivation.isActive;
+function fvWaechterWeg() { const w = FV.waechter; FV.waechter = null; try { w?.destroy(); } catch {} }
+function fvWaechterAn() {
+  if (FV.waechter) return;
+  try {
+    const w = new CloseWatcher();
+    w.onclose = () => { if (FV.waechter !== w) return; FV.waechter = null; const offen = [...document.querySelectorAll(FENSTER_ZURUECK)]; if (offen.length) fensterAlleZu(offen); };
+    FV.waechter = w;
+  } catch {}
+}
+// Zurück schließt alle offenen Fenster – Fenster mit Eingaben nicht wortlos (2.425.0): eine Frage, oberstes zuerst
+function fensterAlleZu(offen) {
+  const getippt = offen.filter(blattGeaendert);
+  if (getippt.length) { offen.filter((x) => !getippt.includes(x)).forEach(fensterZu); fensterZuFragen(getippt[getippt.length - 1]); }
+  else offen.forEach(fensterZu);
+}
 function fvPruefen() {
   FV.plan = false;
   if (FV.zurueck) return; // ein stilles „Zurück“ läuft noch – danach wird neu geprüft
@@ -20793,7 +20823,11 @@ function fvPruefen() {
   if ($("app")?.classList.contains("versteckt")) return;
   try { if (RG.an) return; } catch {} // der Rundgang führt Fenster nur vor
   const offen = !!document.querySelector(FENSTER_ZURUECK);
-  if (offen && !s.fenster) history.pushState({ ...s, fenster: 1 }, "", location.href);
+  if (!offen) fvWaechterWeg();
+  if (offen && !s.fenster) {
+    if (fvOhneAntippen()) { fvWaechterAn(); if (FV.waechter) return; } // KC-CLUB-ZURUECK-AUSSTIEG: ohne Antippen kein Eintrag (Android überspränge ihn)
+    fvWaechterWeg(); history.pushState({ ...s, fenster: 1 }, "", location.href);
+  }
   else if (!offen && s.fenster) { FV.zurueck = true; history.back(); }
 }
 const fvPlanen = () => { if (FV.plan) return; FV.plan = true; queueMicrotask(fvPruefen); }; // im selben Antipp-Moment (Mikrotask), nicht später
@@ -20804,6 +20838,8 @@ let letztesZurueck = 0;
 // KC-CLUB-ZURUECK-KNOPF (1.98.0, Gesamtprüfung: „‹ legte einen neuen Verlaufseintrag an – Handy-Zurück öffnete die verlassene
 // Ansicht wieder“): ‹ geht im Verlauf zurück, wenn es eine vorige App-Ansicht gibt (Tiefe im Verlaufseintrag), sonst zur Zielansicht
 function zurueck(ziel) {
+  // KC-CLUB-ZURUECK-AUSSTIEG: Fenster ohne eigenen Eintrag (CloseWatcher) gleich hier schließen – sonst legte die Zurück-Steuerung den Eintrag neu an
+  if (FV.waechter) { fvWaechterWeg(); document.querySelectorAll(FENSTER_ZURUECK).forEach(fensterZu); }
   // KC-CLUB-FENSTER-VERLAUF: liegt oben noch ein Fenster-Eintrag, ihn erst still wegnehmen, dann wie gewohnt eine Ansicht zurück
   if (history.state?.fenster && !FV.zurueck) { document.querySelectorAll(FENSTER_ZURUECK).forEach(fensterZu); FV.zurueck = true; FV.danach = () => zurueck(ziel); history.back(); return; }
   if ((history.state?.tiefe || 0) > 1) history.back(); else zeige(ziel || "start");
@@ -20811,7 +20847,7 @@ function zurueck(ziel) {
 window.addEventListener("popstate", (e) => {
   // KC-CLUB-FENSTER-VERLAUF: stilles „Zurück“ (Fenster mit ✕ o. Ä. geschlossen) – nur den Stand übernehmen, nichts anzeigen
   if (FV.zurueck) { FV.zurueck = false; VERLAUF.state = e.state; VERLAUF.url = location.href; const d = FV.danach; FV.danach = null; if (d) d(); else fvPlanen(); return; }
-  if (FILM_ZU && $("filmSchicht")) { FILM_ZU(); if (VERLAUF.state) history.pushState(VERLAUF.state, "", VERLAUF.url); return; } // 2.895.0 KC-CLUB-FILM-ZURUECK: zuerst nur den Film schließen
+  // 2.895.0 KC-CLUB-FILM-ZURUECK: Zurück schließt zuerst nur den Film – seit 4.104.0 (KC-CLUB-ZURUECK-AUSSTIEG) als Vollfenster unten bei den Fenstern
   if (RG.an) rundgangEnde(true); // KC-CLUB-RUNDGANG: „Zurück“ beendet den Rundgang
   if (BL.zurueck) { BL.zurueck = false; return; } // KC-CLUB-BLAETTERN: mit ✕ geschlossen
   if (BL.offen) { blZu(true); return; } // „Zurück“ schließt zuerst das Blättern
@@ -20824,15 +20860,13 @@ window.addEventListener("popstate", (e) => {
   // (Rückfrage = „Abbrechen“) und die Ansicht bleibt stehen – vorher verschwand die Ansicht samt angefangener Eingabe
   const offen = [...document.querySelectorAll(FENSTER_ZURUECK)];
   if (offen.length && VERLAUF.state) {
-    const getippt = offen.filter(blattGeaendert); // 2.425.0: Fenster mit Eingaben nicht wortlos schließen
-    if (getippt.length) { offen.filter((x) => !getippt.includes(x)).forEach(fensterZu); fensterZuFragen(getippt[getippt.length - 1]); } // eine Frage, oberstes zuerst
-    else offen.forEach(fensterZu);
+    fvWaechterWeg(); fensterAlleZu(offen); // 2.425.0: Fenster mit Eingaben nicht wortlos schließen
     // KC-CLUB-FENSTER-VERLAUF: hatte das Fenster einen eigenen Eintrag, ist „Zurück“ damit erledigt – nichts neu anlegen (Android überspränge ihn)
     if (VERLAUF.state.fenster) { VERLAUF.state = e.state; VERLAUF.url = location.href; return; }
     history.pushState(VERLAUF.state, "", VERLAUF.url); return; // Rückfall: Fenster ohne eigenen Eintrag
   }
-  // 2.631.0 KC-CLUB-DW-UNGESPEICHERT: Zurück-Taste bei offenen Dienstwünschen = wie „‹ Zurück“ (mit Prüfung auf Ungespeichertes)
-  if ($("dwFenster") && !$("dwFenster").inert && VERLAUF.state) { history.pushState(VERLAUF.state, "", VERLAUF.url); dwZurueck(); return; }
+  // 2.631.0 KC-CLUB-DW-UNGESPEICHERT: Zurück-Taste bei offenen Dienstwünschen = wie „‹ Zurück“ (mit Prüfung auf Ungespeichertes) – seit 4.104.0
+  // (KC-CLUB-ZURUECK-AUSSTIEG) als Vollfenster (data-vollfenster="dwZurueck") oben bei den Fenstern, mit eigenem Eintrag statt Neu-Anlegen im popstate
   VERLAUF.state = e.state; VERLAUF.url = location.href;
   const s = e.state || {};
   // 2.481.0 KC-CLUB-ZURUECK-SITZUNG: Eintrag eines früheren Starts → Startseite zeigen und weiter zurück (so schließt sich die App wie angekündigt)
@@ -39245,13 +39279,13 @@ function arFreiRegister(o, nurHochladen) {
 function arOrdnerOeffnen(id) {
   if (AR.daten?.ordner?.find((o) => o.id === id)?.art === "chronik") nzZaehlen("chronik"); // KC-CLUB-NUTZUNG-BEREICHE
   AR.ordner = id; AR.register = ""; AR.suche = ""; AR.ordnerSuche = ""; AR.spruch = false;
-  history.pushState({ v: "archiv", id }, "", location.pathname + "#archiv");
+  history.pushState({ v: "archiv", id, tiefe: (history.state?.tiefe || 1) + 1 }, "", location.pathname + "#archiv"); // 4.104.0 KC-CLUB-ZURUECK-AUSSTIEG: mit Tiefe wie jede Ansicht
   arZeigen(); window.scrollTo(0, 0);
 }
 function arZurueck() {
   if (AR.korb) { AR.korb = false; return arZeigen(); }
   if (AR.ordner) { if (history.state?.v === "archiv" && history.state?.id) history.back(); else { AR.ordner = null; arZeigen(); } return; }
-  zeige("start");
+  zurueck("start"); // 4.104.0 KC-CLUB-ZURUECK-AUSSTIEG: ‹ geht im Verlauf zurück (vorher neuer Eintrag – Handy-Zurück öffnete danach wieder das Archiv)
 }
 function arOrdnerAktuell() { return arAlleOrdner().find((o) => o.id === AR.ordner); }
 function arEintraege(o) {
