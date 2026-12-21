@@ -1,3 +1,15 @@
+## 4.109.0 – 2026-12-21 – 🏛️ Club-Küche Nr. 1: Titelfoto Altes Rathaus – farbig in der App, als Bleistiftzeichnung im Heft (KC-CLUB-MAGAZIN-TITELFOTO-1) · nur App
+
+Hansi 21.12.2026: „Als Titelfoto könnte das Hintergrundbild von der TV-Präsentation, das Rathaus, sein. Mit kleiner Unterschrift. Altes Rathaus und
+St. Christophorus, KI-generiert.“ – „So wie es ist, braucht es viel Tinte“ → drei Entwürfe → „C mit noch glätten und optimieren und in der App mit Originalfoto“.
+- **Bild:** Hintergrund der Weihnachtsmarkt-TV-Präsentation (`rathaus-werne-weihnachtsmarkt-v2.jpg`), Ausschnitt mit Rathaus und Kirchturm, 1000 × 800.
+- **App:** farbiges Original (`magazin/titel/nr01-rathaus-werne.webp`). **Heft/PDF/Druck:** Bleistiftzeichnung mit goldenen Lichtern
+  (`…-zeichnung.webp`, Linien per Kantenfilter, Pflaster ausgedünnt, ohne Lichthöfe) – ca. 23 % Tinte statt ca. 70 %.
+- Bildzeile klein: „Altes Rathaus und St. Christophorus – KI-generiert“. Neues Feld `titelbildDruck` je Ausgabe (ohne: wie bisher ein Bild für beides).
+- Fehler an der Quelle behoben: `.bl-inhalt img { display: block }` war stärker als `.mag-nur-druck` – Druckbilder erschienen sonst auch in der App.
+- Tests: neu `tests/magazin-titelfoto-1.test.mjs`. Sichtprüfung im abgeschirmten Browser (Heft 52 Seiten, App-Titel).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.108.0.
+
 ## 4.108.0 – 2026-12-21 – 🖨️ Club-Küche-Umschlag: dezente Klammermarken, gleicher Doppelrahmen vorne und hinten und Archiv-Bildzeile (KC-CLUB-HEFT-KLAMMER-DEZENT, KC-CLUB-HEFT-TITELRAHMEN) · nur App
 
 Hansi 21.12.2026 (Foto vom gedruckten Umschlag): „Mache hinten die beiden Wörter Klammer weg. Und die angedeutete Klammer in leichtem Grau.

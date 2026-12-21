@@ -39,6 +39,10 @@ const MAG_RUBRIKEN = [
 // Platzhalter für die Redaktion. Offene Angaben (Zahlen, Zitate, Fotos) als { platz: "…" } – nie erfundene Ergebnisse eintragen.
 const MAG_AUSGABEN = {
   1: {
+    // KC-CLUB-MAGAZIN-TITELFOTO-1 (Hansi 21.12.2026: „Als Titelfoto … das Hintergrundbild von der TV-Präsentation, das Rathaus. Mit kleiner Unterschrift. Altes Rathaus
+    // und St. Christophorus, KI-generiert“ – „C mit noch glätten und optimieren und in der App mit Originalfoto“): App farbig, Heft/Druck als tintensparende Bleistiftzeichnung.
+    titelbild: "magazin/titel/nr01-rathaus-werne.webp", titelbildDruck: "magazin/titel/nr01-rathaus-werne-zeichnung.webp",
+    titelbildText: "Altes Rathaus und St. Christophorus – KI-generiert",
     // KC-CLUB-MAGAZIN-TERMINE (Wunsch Hansi 11.11.2026 „Bei Termine im Januar: voraussichtliches Clubessen (Termin und Ort wird noch abgestimmt),
     // Nachbesprechung Weihnachtsmarkt, nächste Clubsitzung, Geburtstage Mitglieder im Januar“). Feste Einträge stehen vor den Kalenderterminen;
     // die Geburtstage kommen automatisch aus dem Kalender (nur wer seinen Geburtstag in der App freigegeben hat).
@@ -1109,7 +1113,7 @@ function magSeiten({ termine, rezept }) {
   seiten.push({ art: "html", register: "Titel", titel: "", html: `<div class="mag-titel">
     <div class="mag-titel-kopf"><span class="mag-ueber">Köcheclub Werne</span><span class="mag-marke">CLUB-KÜCHE</span><span class="mag-unter">Das Magazin des Köcheclubs Werne</span>
       <span class="mag-ausgabe">Ausgabe Nr. ${nr} · ${mon}</span></div>
-    ${heft.titelbild ? `<figure class="mag-titelfoto mag-titelfoto-echt"><img src="${esc(heft.titelbild)}" alt="${esc(heft.titelbildText || "Titelfoto")}">${heft.titelbildText ? `<figcaption>${esc(heft.titelbildText)}</figcaption>` : ""}</figure>`
+    ${heft.titelbild ? `<figure class="mag-titelfoto mag-titelfoto-echt">${heft.titelbildDruck ? `<img class="mag-nur-bildschirm" src="${esc(heft.titelbild)}" alt="${esc(heft.titelbildText || "Titelfoto")}"><img class="mag-nur-druck" src="${esc(heft.titelbildDruck)}" alt="${esc(heft.titelbildText || "Titelfoto")}">` : `<img src="${esc(heft.titelbild)}" alt="${esc(heft.titelbildText || "Titelfoto")}">`}${heft.titelbildText ? `<figcaption>${esc(heft.titelbildText)}</figcaption>` : ""}</figure>`
       : `<div class="mag-titelfoto" role="img" aria-label="Titelfoto (Platzhalter)"><img src="kc-kochmuetze-weinrot.webp" alt="">${MAG.fertig ? "" : "<small>Titelfoto – wählt die Redaktion</small>"}</div>`}
     <ul class="mag-schlagzeilen">${schlag.map((r, i) => `<li><span>${r.sym}</span> ${!i && heft.schlagzeilen ? `<div><small class="mag-titelthema">Titelthema</small>${esc(r.t)}</div>` : esc(r.t)}</li>`).join("")}</ul>
     <div class="mag-motto">Genuss · Handwerk · Geschichten · Gemeinschaft</div>
