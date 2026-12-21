@@ -56,7 +56,7 @@ assert.ok(l0 > 0 && l1 > l0 && LUPE.length > 500, "Lupe-Block KC-CLUB-HILFE-4820
 const ohneHilfe = programm.replace(HILFE, "").replace(FAQ, "").replace(LUPE, "");
 for (const k of ["🧾 Kontoauszug einfach", "🔍 Kontoauszug erweitert", "Einfach – nur deine Stunden", "Erweitert – mit Wunsch, Soll und Buchungen", "💬 Gratulieren", "🎂 Ich möchte auch gratulieren",
   "Deine Geburtstagsblume blüht im Eselsohr", "🌸 Ansehen", "🎁 Ja, verschenken", "⏰ Später", "🙂 Nein, danke", "👥 An alle", "🎁 Verschenken", "🌱 Ableger verschenken", "🌱 Ein Geschenk für dich!",
-  "🌱 Einpflanzen", "🌱 Ja, einpflanzen", "🌱 Ablegerbeet", "Ableger von ", "hat deinen Ableger eingepflanzt", "Druckbögen A4 quer", "So wird es ein Heft", "Markierungen „Klammer“", "Im Kalender"])
+  "🌱 Einpflanzen", "🌱 Ja, einpflanzen", "🌱 Ablegerbeet", "Ableger von ", "hat deinen Ableger eingepflanzt", "Druckbögen A4 quer", "So wird es ein Heft", "hellgrauen Klammermarken", "Im Kalender"])
   assert.ok(ohneHilfe.includes(k), "Beschriftung steht im Programm: " + k);
 
 // --- Twinkey ---

@@ -20,5 +20,7 @@ const h = magBildGanz("a.webp", "Alt", "Zeile <b>", 340);
 assert.ok(/max-height:340px/.test(h) && /height:auto/.test(h) && !/object-fit:cover/.test(h) && /<figcaption[^>]*><small><i>Zeile &lt;b><\/i>/.test(h));
 assert.ok(/max-height:none/.test(magBildGanz("a.webp", "", "")) && !/figcaption/.test(magBildGanz("a.webp", "", "")));
 assert.ok(teil.includes('text: "Von links: Reinhilde, Marianne, Fridbert, Ralf, Walburga, Wilfried, Roland und Heinz †"'), "Namen mit echtem Kreuz (U+2020)");
-assert.ok(teil.includes("Auf den Fotos fehlen **Klaus und Dieter Zander**."), "wer fehlt");
+assert.ok(teil.includes("Auf dem ersten Foto fehlen **Klaus und Dieter Zander** – auf dem zweiten ist Dieter dabei."), "wer fehlt");
+// 4.108.0 (Hansi: „schreibe beim zweiten Foto noch dazu, dass Dieter Zander nun auch auf dem Bild ist. Klaus Zander fotografiert wahrscheinlich gerade“)
+assert.ok(teil.includes("jetzt ist auch Dieter Zander mit auf dem Bild. Klaus Zander fotografiert wahrscheinlich gerade."), "Bildzeile zweites Foto");
 console.log("magazin-fotos-1991: ok");

@@ -31,4 +31,12 @@ assert.ok(teil.includes(`onclick="magHeftPdf(\${nr}, 'umschlag')">📘 Nur Umsch
 assert.ok(/<b>Umschlag auf festem Papier:<\/b>/.test(teil), "Erklärung „So wird es ein Heft“");
 // Klammermarken nur auf dem ersten (äußeren) Bogen – der steckt in „Nur Umschlag“
 assert.ok(/if \(!boegen\.length\) magHeftKlammerMarken/.test(teil));
+// 4.108.0 (Hansi: „Mache hinten die beiden Wörter Klammer weg. Und die angedeutete Klammer in leichtem Grau“): keine Beschriftung, hellgrau
+const klammer = stueck("function magHeftKlammerMarken(", "async function magHeftBauen");
+assert.ok(!/fillText/.test(klammer) && !/#741521/.test(klammer), "Klammermarken ohne Wort „Klammer“ und nicht weinrot");
+assert.ok(/farbe: "#bdb5af"/.test(teil) && /g\.strokeStyle = k\.farbe/.test(klammer), "Klammermarken hellgrau");
+// KC-CLUB-HEFT-TITELRAHMEN: Titel-Doppelrahmen wie Rückseite (14/19 px), Platzhalter nie auf Papier
+assert.ok(/\.hs-titel \.mag-titel::before \{ inset: 14px; border-width: 1\.5px; \} \.hs-titel \.mag-titel::after \{ inset: 19px; border-width: \.6px; \}/.test(teil), "Titelrahmen = Rückseitenrahmen");
+assert.ok(/\.rueck::before \{ content: ""; position: absolute; inset: 14px; border: 1\.5px solid #c9a44c; \} \.rueck::after \{ content: ""; position: absolute; inset: 19px; border: \.6px solid #c9a44c; \}/.test(teil), "Rückseite unverändert");
+assert.ok(/\.hs-titel \.mag-titelfoto small \{ display: none; \}/.test(teil), "Platzhalter-Hinweis nicht im Heft");
 console.log("heft-umschlag: ok");

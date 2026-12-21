@@ -102,8 +102,8 @@ const MAG_AUSGABEN = {
         // Namen von Hansi (21.12.2026). Er schrieb „von rechts nach links“ – die Reihenfolge passt aber nur von links gelesen zum Bild (links zwei Frauen:
         // Reinhilde, Marianne; Walburga in der Mitte). Heinz ist verstorben: echtes Kreuz † (Wunsch Hansi „Mach ein richtiges Kreuz dahinter“).
         bilder: [{ bild: "magazin/archiv/nr01-hochzeit-hansi-birgit-1.webp", text: "Von links: Reinhilde, Marianne, Fridbert, Ralf, Walburga, Wilfried, Roland und Heinz †" },
-          { bild: "magazin/archiv/nr01-hochzeit-hansi-birgit-2.webp", text: "Noch ein Gruppenbild vom selben Tag" }],
-        abschnitte: [["", "Im **August 1991** haben **Hansi und Birgit** geheiratet. Mit dabei waren die Mitglieder des Köcheclubs Werne – in weißer Kochjacke, wie es sich für einen Köcheclub gehört. Auf den Fotos fehlen **Klaus und Dieter Zander**. Für Hansi war es ein besonderes Jahr: 1991 ist er auch dem Köcheclub beigetreten."]],
+          { bild: "magazin/archiv/nr01-hochzeit-hansi-birgit-2.webp", text: "Noch ein Gruppenbild vom selben Tag – jetzt ist auch Dieter Zander mit auf dem Bild. Klaus Zander fotografiert wahrscheinlich gerade." }],
+        abschnitte: [["", "Im **August 1991** haben **Hansi und Birgit** geheiratet. Mit dabei waren die Mitglieder des Köcheclubs Werne – in weißer Kochjacke, wie es sich für einen Köcheclub gehört. Auf dem ersten Foto fehlen **Klaus und Dieter Zander** – auf dem zweiten ist Dieter dabei. Für Hansi war es ein besonderes Jahr: 1991 ist er auch dem Köcheclub beigetreten."]],
         kasten: { marke: "Habt Ihr auch alte Fotos?", text: "Erinnerungen aus der Clubgeschichte gern über „Beitrag einsenden“ – wir bringen sie in der Rubrik „Aus dem Archiv“." } },
     ] },
     // KC-CLUB-MAGAZIN-WM-NACHLESE (Hansi 07.12.2026: Stichpunkte → Text „Rückblick Weihnachtsmarkt“, „Baue den Text schon mal in das Magazin … erste Ausgabe“;
@@ -1290,7 +1290,7 @@ function magHeft(nr) {
     <div class="knoepfe" id="magHeftKnoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" style="min-height:52px" onclick="magHeftBauen(${nr})">📖 Heft erstellen</button></div>
     <details style="margin-top:10px"><summary><b>So wird es ein Heft</b></summary><ul style="margin:6px 0 0;padding-left:1.2em;line-height:1.5">
       <li><b>Copyshop:</b> „Heft A5“ mitnehmen und „A5-Broschüre mit Rückendrahtheftung“ sagen.</li>
-      <li><b>Selbst drucken:</b> „Druckbögen A4 quer“ <b>beidseitig</b> drucken, Wenden <b>an der kurzen Kante</b>. Blätter in der Reihenfolge lassen, alle zusammen in der Mitte falten, zwei Klammern in den Falz – genau auf die beiden Markierungen „Klammer“ außen auf dem Umschlag (Heftgerät mit langem Arm oder Klammern von außen durchstecken und innen umbiegen).</li>
+      <li><b>Selbst drucken:</b> „Druckbögen A4 quer“ <b>beidseitig</b> drucken, Wenden <b>an der kurzen Kante</b>. Blätter in der Reihenfolge lassen, alle zusammen in der Mitte falten, zwei Klammern in den Falz – genau auf die beiden hellgrauen Klammermarken außen auf dem Umschlag (Heftgerät mit langem Arm oder Klammern von außen durchstecken und innen umbiegen).</li>
       <li><b>Am PC:</b> nach dem Erstellen „🖨️ PDF anzeigen und drucken“ (dort oben rechts das Drucker-Symbol) – oder die PDF im neuen Tab öffnen bzw. speichern und von dort drucken. <b>Am Handy:</b> im Teilen-Menü „Drucken“ wählen oder die Datei an den PC schicken.</li>
       <li><b>Umschlag auf festem Papier:</b> erst „📘 Nur Umschlag“ auf festes Papier (z. B. 200 g) drucken – dickes Papier oft über den Einzelblatteinzug, dann erst Vorderseite, Stapel an der kurzen Kante wenden, Rückseite. Danach „📄 Nur Innenteil“ auf normales Papier (80 g), bei mehreren Exemplaren „Sortieren“ an. Jeden Innenteil-Stapel in einen Umschlag legen, Umschlag vor dem Falten mit Lineal und stumpfem Messerrücken vorrillen.</li>
       <li>Seitenzahl ist immer durch 4 teilbar – freie Seiten werden „Notizen & eigene Rezepte“.</li></ul></details>
@@ -1385,6 +1385,8 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
     .hs .mag-fb-liste { columns: 2; font-size: 11px; } .hs .mag-foto { max-height: 200px; } .hs .mag-bon { transform: none; }
     .hs .mag-nur-druck { display: inline !important; } .hs .mag-platz, .hs .mag-nur-bildschirm, .hs .mag-roman-bild.fehlt { display: none !important; }
     .hs-titel .mag-titel { width: ${MAGH.b}px; height: ${MAGH.h}px; box-sizing: border-box; border-radius: 0; padding: 26px 24px; }
+    .hs-titel .mag-titel::before { inset: 14px; border-width: 1.5px; } .hs-titel .mag-titel::after { inset: 19px; border-width: .6px; } .hs-titel .mag-titel { padding: 32px 30px; } /* 4.108.0 KC-CLUB-HEFT-TITELRAHMEN: Doppelrahmen wie auf der Rückseite (14/19 px), weiter weg vom Druckrand */
+    .hs-titel .mag-titelfoto small { display: none; } /* Platzhalter-Hinweis nur in der App, nie auf Papier */
     .mag-heft-inhalt li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 1px 0; border-bottom: 1px dotted #c9b8a6; }
     .notiz h2 { font: 700 17px Georgia, "Times New Roman", serif; color: #741521; margin: 0 0 6px; } .notiz-zeile { height: 27px; border-bottom: 0.6px solid #c9b8a6; }
     .rueck { position: relative; width: ${MAGH.b}px; height: ${MAGH.h}px; display: grid; place-items: center; text-align: center; background: #fff; color: #741521; font-family: Georgia, "Times New Roman", serif; }
@@ -1449,16 +1451,16 @@ function magHeftBoegen(seiten) { // A5-Seiten → A4-quer-Bögen in Heftreihenfo
 // KC-CLUB-HEFT-KLAMMERMARKEN (Wunsch Hansi 17.12.2026: „auf den Umschlag von hinten jeweils oben und unten genau in der Mitte die Position, wo die Heftklammern
 // eingedrückt werden müssen, damit alle an der gleichen Position sind“): nur auf den Druckbögen A4 quer (selbst drucken), nicht im A5-Heft für den Copyshop.
 // Auf dem Falz: kurze Falzmarken an Ober- und Unterkante, dazu zwei Klammermarken (12 mm lang wie eine Büroklammer 24/6, mit Endstrichen) bei ¼ und ¾ der Höhe
-// = 52,5 mm von oben bzw. unten – symmetrisch, so sitzen die Klammern in jedem Heft an derselben Stelle. Beschriftung klein auf der Rückseite (links vom Falz).
-const MAGH_KLAMMER = { lang: 12, quer: 4, falz: 6, schrift: 2.6, text: 6.5 }; // mm – Endstriche ±2 mm und Text ab 6,5 mm bleiben frei vom Goldrahmen (3,7–5 mm vom Falz)
+// = 52,5 mm von oben bzw. unten – symmetrisch, so sitzen die Klammern in jedem Heft an derselben Stelle.
+// 4.108.0 (KC-CLUB-HEFT-KLAMMER-DEZENT, Hansi: „Mache hinten die beiden Wörter Klammer weg. Und die angedeutete Klammer in leichtem Grau“): ohne Beschriftung, hellgrau.
+const MAGH_KLAMMER = { lang: 12, quer: 4, falz: 6, farbe: "#bdb5af" }; // mm – Endstriche ±2 mm bleiben frei vom Goldrahmen (3,7–5 mm vom Falz)
 function magHeftKlammerMarken(g, x, H) {
   const mm = H / 210, k = MAGH_KLAMMER; g.save(); g.lineCap = "round";
   g.strokeStyle = "#9a8a7f"; g.lineWidth = 0.25 * mm; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, k.falz * mm); g.moveTo(x, H - k.falz * mm); g.lineTo(x, H); g.stroke();
-  g.strokeStyle = "#741521"; g.fillStyle = "#741521"; g.lineWidth = 0.35 * mm; g.font = `${k.schrift * mm}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`; g.textAlign = "right"; g.textBaseline = "middle";
+  g.strokeStyle = k.farbe; g.lineWidth = 0.3 * mm;
   for (const y of [H / 4, H * 3 / 4]) {
     const a = y - k.lang / 2 * mm, b = y + k.lang / 2 * mm;
     g.beginPath(); g.moveTo(x, a); g.lineTo(x, b); g.moveTo(x - k.quer / 2 * mm, a); g.lineTo(x + k.quer / 2 * mm, a); g.moveTo(x - k.quer / 2 * mm, b); g.lineTo(x + k.quer / 2 * mm, b); g.stroke();
-    g.fillText("Klammer", x - k.text * mm, y);
   }
   g.restore();
 }

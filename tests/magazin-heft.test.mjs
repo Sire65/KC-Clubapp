@@ -35,13 +35,16 @@ assert.ok(seiten.includes('fluss[i - 1]?.register === "Inhalt" ? " neu"') && sei
 const K = new Function(stueck("const MAGH_KLAMMER", "async function magHeftBauen") + "; return { MAGH_KLAMMER, magHeftKlammerMarken };")();
 const zeichne = (x, H) => { const st = []; const g = { save() {}, restore() {}, beginPath() {}, stroke() {}, moveTo(a, b) { st.push(["m", a, b]); }, lineTo(a, b) { st.push(["l", a, b]); }, fillText(t, a, b) { st.push(["t", a, b, t]); } }; K.magHeftKlammerMarken(g, x, H); return st; };
 for (const H of [1584, 2480]) { const mm = H / 210, st = zeichne(H * 297 / 210 / 2, H), x = H * 297 / 210 / 2;
-  const texte = st.filter((e) => e[0] === "t"); assert.equal(texte.length, 2, "zwei Klammermarken");
-  assert.ok(Math.abs(texte[0][2] / mm - 52.5) < 0.01 && Math.abs(texte[1][2] / mm - 157.5) < 0.01, "Klammern 52,5 mm von oben und unten, symmetrisch");
-  assert.ok(st.filter((e) => e[0] !== "t").every((e) => Math.abs(e[1] - x) <= K.MAGH_KLAMMER.quer / 2 * mm + 1e-6), "alle Striche mittig auf dem Falz");
-  assert.ok(texte.every((e) => x - e[1] >= 5.5 * mm) && K.MAGH_KLAMMER.quer / 2 < 3.7, "Beschriftung und Endstriche frei vom Goldrahmen"); }
+  // 4.108.0 (KC-CLUB-HEFT-KLAMMER-DEZENT): ohne Beschriftung – Mitte der Klammerstriche (je 12 mm, mit Endstrichen) bei 52,5 mm / 157,5 mm
+  assert.equal(st.filter((e) => e[0] === "t").length, 0, "kein Wort „Klammer“ mehr");
+  const mitten = []; for (let i = 0; i + 1 < st.length; i++) if (st[i][0] === "m" && st[i + 1][0] === "l" && st[i][1] === x && st[i + 1][1] === x && Math.abs(st[i + 1][2] - st[i][2] - K.MAGH_KLAMMER.lang * mm) < 1e-6) mitten.push((st[i][2] + st[i + 1][2]) / 2);
+  assert.equal(mitten.length, 2, "zwei Klammermarken");
+  assert.ok(Math.abs(mitten[0] / mm - 52.5) < 0.01 && Math.abs(mitten[1] / mm - 157.5) < 0.01, "Klammern 52,5 mm von oben und unten, symmetrisch");
+  assert.ok(st.every((e) => Math.abs(e[1] - x) <= K.MAGH_KLAMMER.quer / 2 * mm + 1e-6), "alle Striche mittig auf dem Falz");
+  assert.ok(K.MAGH_KLAMMER.quer / 2 < 3.7, "Endstriche frei vom Goldrahmen"); }
 assert.deepEqual(zeichne(500, 1584).map((e) => e.slice(0, 3).map((v) => typeof v === "number" ? +(v - (e[1] === v ? 500 : 0)).toFixed(3) : v)), zeichne(900, 1584).map((e) => e.slice(0, 3).map((v) => typeof v === "number" ? +(v - (e[1] === v ? 900 : 0)).toFixed(3) : v)), "gleiche Marken, egal wo der Falz liegt");
 const boegenFn = stueck("function magHeftBoegen", "// KC-CLUB-HEFT-KLAMMERMARKEN");
 assert.ok(boegenFn.includes("if (!boegen.length) magHeftKlammerMarken(g, rand + w, H);"), "nur auf der Außenseite des ersten Bogens (Rückseite + Titel), auf dem Falz");
-assert.ok(teil.includes("genau auf die beiden Markierungen „Klammer“"), "Anleitung nennt die Markierungen");
+assert.ok(teil.includes("genau auf die beiden hellgrauen Klammermarken"), "Anleitung nennt die Markierungen");
 assert.ok(!/\|\|=/.test(teil));
 console.log("magazin-heft: ok");

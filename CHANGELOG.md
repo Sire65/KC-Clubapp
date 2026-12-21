@@ -1,3 +1,17 @@
+## 4.108.0 – 2026-12-21 – 🖨️ Club-Küche-Umschlag: dezente Klammermarken, gleicher Doppelrahmen vorne und hinten und Archiv-Bildzeile (KC-CLUB-HEFT-KLAMMER-DEZENT, KC-CLUB-HEFT-TITELRAHMEN) · nur App
+
+Hansi 21.12.2026 (Foto vom gedruckten Umschlag): „Mache hinten die beiden Wörter Klammer weg. Und die angedeutete Klammer in leichtem Grau.
+Auf der Titelseite ist nicht konsequent der Doppelrahmen drauf.“
+- **Klammermarken** auf dem äußeren Druckbogen: ohne das Wort „Klammer“, hellgrau (`#bdb5af`) statt weinrot. Lage unverändert (¼ und ¾ der Höhe, 12 mm).
+- **Titelseite im Heft:** Doppelrahmen jetzt genau wie auf der Rückseite (14/19 px statt 10/14 px vom Rand). Der äußere Strich lag mit 10 px (≈ 2,6 mm)
+  im Randbereich, den viele Drucker nicht bedrucken – darum war er auf Papier nur stellenweise da. Innenabstand entsprechend etwas größer.
+- **Platzhalter „Titelfoto – wählt die Redaktion“** erscheint nur noch in der App, nie im Heft/PDF.
+- **Aus dem Archiv** (Hansi: „von links stimmt; schreibe beim zweiten Foto noch dazu, dass Dieter Zander nun auch auf dem Bild ist. Klaus Zander fotografiert
+  wahrscheinlich gerade“): Bildzeile des zweiten Fotos ergänzt, Text: „Auf dem ersten Foto fehlen Klaus und Dieter Zander – auf dem zweiten ist Dieter dabei.“
+- Hilfetexte (Hilfe „Club-Küche“, Frage „Wo kommen die Klammern hin?“, Anleitung „So wird es ein Heft“) sprechen jetzt von „hellgrauen Klammermarken“.
+- Tests: `tests/heft-umschlag.test.mjs` ergänzt, `tests/magazin-heft.test.mjs` und `tests/hilfe-4820.test.mjs` angepasst. Sichtprüfung im abgeschirmten Browser (Heft 52 Seiten, Umschlag-PDF).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.107.0.
+
 ## 4.107.0 – 2026-12-21 – 📸 Club-Küche Nr. 1: Fotos von 1991 im Porträt und „Aus dem Archiv“ (KC-CLUB-MAGAZIN-FOTOS-1991) · nur App
 
 Hansi 21.12.2026: „Such raus und bau ein. Das einzelne bei ‚Wer kocht da‘. Die anderen unter Archiv. Hochzeit von Hansi und Birgit. 1991 im August.
