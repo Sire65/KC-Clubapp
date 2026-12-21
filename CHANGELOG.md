@@ -1,3 +1,15 @@
+## 4.111.0 – 2026-12-21 – 📰 Club-Küche Nr. 1: Textänderungen (KC-CLUB-MAGAZIN-TERMIN-ZUSATZ · KC-CLUB-MAGAZIN-PORTRAET-WER · KC-CLUB-MAGAZIN-OHNE-HELFENDE)
+
+Hansi 21.12.2026, gesammelte Textänderungen für Ausgabe 1:
+- Vorwort: „Grünkohl und Sauerkraut aus dem Kessel, Eierpunsch, Glühwein, Feuerzangenbowle – …“
+- „Diese **Nachlese** ist unser Dankeschön …“
+- „Nur acht dokumentierte Reklamationen … – und das waren hauptsächlich Temperaturprobleme bei den Getränken – …“
+- **Termine:** unter „Essen in Panhoffs Tenne, Stockum“ (16.01.) die Zeile „Wer Mitfahrgelegenheiten anbietet, kann in der Club-App eingesehen werden.“
+  Neu: `termine_zusatz` je Ausgabe (Tag + Teil des Titels); der Termin selbst kommt weiter aus dem Kalender.
+- **Porträt:** Unterzeile „Wer kocht da eigentlich? In dieser Ausgabe: Hansi“ (Name aus dem Porträt der Ausgabe); „Küchenchef aus dem Krankenhaus Werne“.
+- **Rückblick:** offene Angabe „Helfende ✍️ __“ entfernt.
+- Tests: `tests/magazin-aufbau.test.mjs`, `tests/magazin-nr1.test.mjs` erweitert.
+
 ## 4.110.0 – 2026-12-21 – ⏳ Abstimmung zu einem Zeitpunkt freischalten (KC-CLUB-ABSTIMMUNG-ZEITPUNKT) · App + Server + Datenbank
 
 Hansi 21.12.2026: „Bau das ein: eine Abstimmung zu einem Zeitpunkt freischalten.“
