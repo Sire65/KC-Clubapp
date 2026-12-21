@@ -46,6 +46,8 @@ const MAG_AUSGABEN = {
     // KC-CLUB-MAGAZIN-TERMINE (Wunsch Hansi 11.11.2026 „Bei Termine im Januar: voraussichtliches Clubessen (Termin und Ort wird noch abgestimmt),
     // Nachbesprechung Weihnachtsmarkt, nächste Clubsitzung, Geburtstage Mitglieder im Januar“). Feste Einträge stehen vor den Kalenderterminen;
     // die Geburtstage kommen automatisch aus dem Kalender (nur wer seinen Geburtstag in der App freigegeben hat).
+    // KC-CLUB-MAGAZIN-TERMIN-ZUSATZ (Hansi 21.12.2026): kleine Zeile unter einem Kalendertermin (Tag + Teil des Titels), der Termin selbst kommt weiter aus dem Kalender
+    termine_zusatz: [{ tag: "2027-01-16", titel: "Panhoffs Tenne", info: "Wer Mitfahrgelegenheiten anbietet, kann in der Club-App eingesehen werden." }],
     termine_fest: [
       // Hansi 17.12.2026: Nachbesprechung „findet nicht mehr statt“. Das Weihnachtsessen (16.01.2027, Panhoffs Tenne) steht im Kalender und kommt von dort
       // unter „Im Kalender“ – nicht doppelt von Hand (KC-CLUB-MAGAZIN-TERMINE-EINFACH)
@@ -1131,9 +1133,10 @@ function magSeiten({ termine, rezept }) {
       const fest = ((MAG_AUSGABEN[magNummer(MAG.jahr, MAG.monat)] || {}).termine_fest || []).filter((x) => x.info || !MAG_FEIERTAGE.some(([t, n]) => n === x.text && t.slice(0, 7) === `${MAG.jahr}-${String(MAG.monat).padStart(2, "0")}`)) // Feiertage stehen unten in der Ferien-/Feiertagsliste, mon = MAG_MONATE[MAG.monat - 1];
       const tagText = (x) => `${esc(fTagDp.format(new Date(x.tag + "T12:00:00Z")))}${x.zeit ? ", " + esc(x.zeit) : ""}`;
       const kal = (termine || []).filter((x) => !x.geburtstag), geb = (termine || []).filter((x) => x.geburtstag);
+      const zusatz = (x) => ((MAG_AUSGABEN[magNummer(MAG.jahr, MAG.monat)] || {}).termine_zusatz || []).find((z) => z.tag === x.tag && String(x.text || "").includes(z.titel))?.info; // KC-CLUB-MAGAZIN-TERMIN-ZUSATZ
       inhalt = (fest.length ? `<ul class="mag-termine">${fest.map((x) => `<li><b>${esc(x.sym)} ${esc(x.text)}</b> – ${esc(x.wann)}${x.info ? `<br><small>${esc(x.info)}</small>` : ""}</li>`).join("")}</ul>` : "")
         + (termine == null ? '<p class="hinweis">Die Termine aus dem Kalender konnten gerade nicht geladen werden.</p>'
-          : kal.length ? `${fest.length ? "<h4>Im Kalender</h4>" : ""}<ul class="mag-termine">${kal.slice(0, 14).map((x) => `<li><b>${tagText(x)}</b> ${x.sym} ${esc(x.text)}</li>`).join("")}</ul>`
+          : kal.length ? `${fest.length ? "<h4>Im Kalender</h4>" : ""}<ul class="mag-termine">${kal.slice(0, 14).map((x) => `<li><b>${tagText(x)}</b> ${x.sym} ${esc(x.text)}${zusatz(x) ? `<br><small>${esc(zusatz(x))}</small>` : ""}</li>`).join("")}</ul>`
           : fest.length ? "" : `<p class="mag-lead">Im ${mon} steht noch nichts im Kalender.</p>`)
         + (termine == null ? "" : `<h4>🎂 Geburtstage im ${mon}</h4>${geb.length ? `<ul class="mag-termine">${geb.map((x) => `<li><b>${tagText(x)}</b> ${esc(x.text)}</li>`).join("")}</ul><p class="hinweis">Herzlichen Glückwunsch von allen Clubmitgliedern!</p>`
           : `<p class="hinweis">Hier stehen alle, die ihren Geburtstag in der Club-App freigegeben haben.</p>`}`);
@@ -1153,7 +1156,8 @@ function magSeiten({ termine, rezept }) {
     const leer = r.id === "rezept" ? !rezept : !r.auto && !heft[r.id] && r.id !== "tipp" && r.id !== "hobby";
     if (leer && MAG.fertig) return;
     const sNr = seiten.length + 1;
-    seiten.push({ art: "html", register: r.t, titel: "", html: magRubrikSeite(r, inhalt, sNr), magRubrik: r.id, magSeitenNr: sNr, leer });
+    // KC-CLUB-MAGAZIN-PORTRAET-WER (Hansi 21.12.2026: „Wer kocht da eigentlich? … in dieser Ausgabe: Hansi“): Name aus dem Porträt der Ausgabe in der Unterzeile
+    seiten.push({ art: "html", register: r.t, titel: "", html: magRubrikSeite(r.id === "portraet" && heft.portraet?.name ? { ...r, u: `${r.u} In dieser Ausgabe: ${heft.portraet.name}` } : r, inhalt, sNr), magRubrik: r.id, magSeitenNr: sNr, leer });
   });
   const rubSeiten = seiten.slice(start), vorK = seiten.length;
   seiten[2] = { art: "html", register: "Inhalt", titel: "", html: magSeite(`<h2 class="mag-h">Inhalt</h2><ol class="mag-inhalt"><li><button type="button" onclick="blGehe(1)"><span class="mag-sym">✒️</span><span><b>Vorwort</b><small>Ein paar Zeilen vorweg</small></span><span class="mag-seitenzahl">2</span></button></li>${rubSeiten.map((x, i) => { const r = MAG_RUBRIKEN.find((y) => y.id === x.magRubrik); return `<li><button type="button" onclick="blGehe(${start + i})"><span class="mag-sym">${r.sym}</span><span><b>${esc(r.t)}</b><small>${esc(r.u)}</small></span><span class="mag-seitenzahl">${start + i + 1}</span></button></li>`; }).join("")}

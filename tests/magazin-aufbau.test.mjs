@@ -76,3 +76,15 @@ assert.ok(club.includes("17. Dezember 2026") && club.includes("Klaus") && club.i
 assert.ok(club.includes("Club-Garten ansehen") && club.includes("Mein Garten"), "Hinweis auf den Club-Garten in der App");
 assert.ok(fertig.findIndex((s) => s.register === "Aus dem Club") === fertig.findIndex((s) => s.register === "Rückblick") + 1, "Aus dem Club direkt nach dem Rückblick");
 console.log("magazin-aufbau: alle Prüfungen bestanden");
+
+// KC-CLUB-MAGAZIN-TERMIN-ZUSATZ · KC-CLUB-MAGAZIN-PORTRAET-WER (Hansi 21.12.2026)
+{
+  const z = lade(false, "2027-01-02"); Object.assign(z.MAG, { jahr: 2027, monat: 1 });
+  const s = z.magSeiten({ termine: [{ tag: "2027-01-16", zeit: "18:00", sym: "📅", text: "Essen in Panhoffs Tenne, Stockum" }], rezept: null });
+  const t = s.find((x) => x.magRubrik === "termine").html;
+  assert.ok(t.includes("Essen in Panhoffs Tenne, Stockum<br><small>Wer Mitfahrgelegenheiten anbietet"), "Zusatzzeile unter dem Tenne-Termin");
+  assert.equal((t.match(/Mitfahrgelegenheiten/g) || []).length, 1, "Zusatz genau einmal");
+  const p = s.find((x) => x.magRubrik === "portraet").html;
+  assert.ok(p.includes("Wer kocht da eigentlich? In dieser Ausgabe: Hansi"), "Porträt-Unterzeile nennt das Mitglied der Ausgabe");
+}
+console.log("✓ Termin-Zusatz und Porträt-Unterzeile");
