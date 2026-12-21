@@ -1338,12 +1338,12 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
     .hs { display: flow-root; padding: 0 0 18px; } .hs .mag-seite { min-height: 0; display: block; } .hs .mag-rumpf { padding: 0; }
     .hs .mag-h { font-size: 21px; margin-top: 0; } .hs .mag-unterzeile { font-size: 11.5px; margin-bottom: 8px; } .hs .mag-lead { font-size: 13px; }
     .hs .mag-roman-reihe { font-size: 25px; } .hs .mag-roman-text { font-size: 12.5px; line-height: 1.5; text-align: justify; hyphens: auto; } .hs .mag-roman-bild { max-width: 100%; }
-    .hs .mag-spalten { columns: 2; column-gap: 16px; } .hs .mag-fb-bilder { grid-template-columns: 1fr; justify-items: center; gap: 8px; } .hs .mag-fb-bild { width: 74%; } .hs .mag-kw-gitter { max-width: 100%; }
+    .hs .mag-spalten { columns: 2; column-gap: 16px; } .hs .mag-spalten.heft-einspaltig { columns: 1; } .hs .mag-fb-bilder { grid-template-columns: 1fr; justify-items: center; gap: 8px; } .hs .mag-fb-bild { width: 74%; } .hs .mag-kw-gitter { max-width: 100%; }
     .hs .mag-kw-fragen { grid-template-columns: 1fr 1fr; font-size: 11px; } .hs .mag-kw-fragen ol { font-size: 11px; line-height: 1.35; }
     .hs .mag-fb-liste { columns: 2; font-size: 11px; } .hs .mag-foto { max-height: 200px; } .hs .mag-bon { transform: none; }
     .hs .mag-nur-druck { display: inline !important; } .hs .mag-platz, .hs .mag-nur-bildschirm, .hs .mag-roman-bild.fehlt { display: none !important; }
     .hs-titel .mag-titel { width: ${MAGH.b}px; height: ${MAGH.h}px; box-sizing: border-box; border-radius: 0; padding: 26px 24px; }
-    .mag-heft-inhalt li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dotted #c9b8a6; }
+    .mag-heft-inhalt li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 1px 0; border-bottom: 1px dotted #c9b8a6; }
     .notiz h2 { font: 700 17px Georgia, "Times New Roman", serif; color: #741521; margin: 0 0 6px; } .notiz-zeile { height: 27px; border-bottom: 0.6px solid #c9b8a6; }
     .rueck { position: relative; width: ${MAGH.b}px; height: ${MAGH.h}px; display: grid; place-items: center; text-align: center; background: #fff; color: #741521; font-family: Georgia, "Times New Roman", serif; }
     .rueck::before { content: ""; position: absolute; inset: 14px; border: 1.5px solid #c9a44c; } .rueck::after { content: ""; position: absolute; inset: 19px; border: .6px solid #c9a44c; }`;
@@ -1356,9 +1356,14 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
     const doc = ifr.contentDocument, heft = doc.querySelector(".heft");
     await Promise.all([...doc.images].map((i) => i.decode?.().catch(() => {})));
     const titelEl = heft.querySelector(".hs-titel"); titelEl.remove(); // das Titelblatt ist eine eigene, randlose Seite
+    // KC-CLUB-HEFT-SPALTEN (Fund Hansi 21.12.2026 „Überschrift der Nachlese, dann ganz viel Platz, erst auf der nächsten Seite geht es weiter“): ein langer
+    // Zweispalter lässt sich nicht sauber auf zwei Seiten verteilen – als ganzer Block rutschte er auf die nächste Seite (leere halbe Seite), war er höher
+    // als eine Seite, wurde er quer durch beide Spalten geschnitten (Lesereihenfolge falsch, Zeilen am Schnitt verloren). Darum im Heft: Zweispalter, die
+    // höher als ein Drittel Seite sind, laufen einspaltig – dann bricht die Seite sauber zwischen Absätzen. Kurze Zweispalter bleiben zweispaltig.
+    heft.querySelectorAll(".mag-spalten").forEach((e) => { if (e.getBoundingClientRect().height > MAGH.ch / 3) e.classList.add("heft-einspaltig"); });
     const oben0 = heft.getBoundingClientRect().top, pos = (e) => { const r = e.getBoundingClientRect(); return { o: r.top - oben0, u: r.bottom - oben0 }; };
     const sek = [...heft.querySelectorAll(":scope > .hs")].map((e) => ({ e, reg: e.dataset.reg, neu: e.classList.contains("neu"), ...pos(e) }));
-    const atome = [...heft.querySelectorAll(MAGH_ATOM)].map((e) => ({ ...pos(e), titel: e.matches(MAGH_TITEL) })).filter((x) => x.u - x.o > 1 && x.u - x.o < MAGH.ch * 0.92);
+    const atome = [...heft.querySelectorAll(MAGH_ATOM)].filter((e) => !e.classList.contains("heft-einspaltig")).map((e) => ({ ...pos(e), titel: e.matches(MAGH_TITEL) })).filter((x) => x.u - x.o > 1 && x.u - x.o < MAGH.ch * 0.92);
     sek.forEach((s) => { if (s.reg) atome.push({ o: s.o, u: s.o + 1, titel: false }); }); // Rubrikanfang ist ein guter Umbruchpunkt
     const ende = sek[sek.length - 1].u, grenzen = [...sek.filter((s, i) => i && s.neu).map((s) => s.o), ende];
     const seiten = []; let a = 0;
@@ -1467,7 +1472,7 @@ function magHeftDrucken() { // KC-CLUB-HEFT-PC-DRUCK-3 (Fund Hansi 12.11.2026: �
 // nicht, wem jemand das Heft schickt): die Mail geht aus dem eigenen Postfach. Nichts wird gezählt oder gemeldet.
 // Zwischenspeicher nur auf diesem Gerät (Cache „kcclub-magazin-heft“, höchstens 3 Hefte): Schlüssel Nr. + App-Version + Prüfsumme des Inhalts – ändert sich
 // das Heft, die Termine oder die App, wird neu gesetzt (kein Mischstand). Ohne Netz: das gespeicherte Heft dieser Version, sonst eine klare Meldung.
-// Entwürfe nur für Admin/Redaktion: „ENTWURF“ quer auf jeder Seite und „_ENTWURF“ im Dateinamen.
+// Entwürfe nur für Admin/Redaktion: „_ENTWURF“ im Dateinamen (KC-CLUB-MAGAZIN-TEILEN-OHNE-STEMPEL, Hansi 21.12.2026: kein Aufdruck auf den Seiten).
 const MAGT = { nr: 0, datei: null, seiten: 0, titelbild: "", lauf: 0 };
 const MAGT_CACHE = "kcclub-magazin-heft", MAGT_MAX = 3, MAGT_GROSS = 8 * 1024 * 1024, MAGT_QUALITAET = 0.7;
 const MAGT_HINWEIS = "Im Heft stehen Namen und Fotos von Mitgliedern – bitte nur privat weitergeben, nicht öffentlich posten.";
@@ -1496,7 +1501,7 @@ async function magTeilen(nr) {
   }
   const [j, m] = magJahrMonat(nr), lauf = ++MAGT.lauf; MAGT.datei = null;
   blattAuf("magTeilenBlatt", `<h3 style="margin:0">📤 Club-Küche Nr. ${nr} teilen</h3>
-    <p class="hinweis" style="margin:2px 0 10px">${MAG_MONATE[m - 1]} ${j} · Heft A5 als PDF${magTeilenEntwurf(nr) ? " · 🔒 Entwurf (mit Aufdruck „ENTWURF“)" : ""}</p>
+    <p class="hinweis" style="margin:2px 0 10px">${MAG_MONATE[m - 1]} ${j} · Heft A5 als PDF${magTeilenEntwurf(nr) ? " · 🔒 Entwurf („_ENTWURF“ im Dateinamen)" : ""}</p>
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
       <div id="magTeilenTitel" aria-hidden="true" style="width:72px;aspect-ratio:419.53/595.28;flex:none;border:1px solid #d8cfc8;border-radius:4px;background:#fff center/cover no-repeat"></div>
       <div id="magTeilenStand" class="hinweis" aria-live="polite">Das Heft wird Seite für Seite gesetzt – beim ersten Mal dauert das am Handy etwa eine Minute.</div></div>
@@ -1551,11 +1556,6 @@ async function magTeilenAblegen(d, nr) {
   const cfg = DRUCKARTEN.magazin?.ablegen || {};
   await pdfInMeinenOrdner(d, { titel: magTeilenBetreff(nr).replace(" – ", " · "), name: d.name, register: cfg.register, stichworte: cfg.stichworte });
 }
-function magEntwurfStempel(c) { // „ENTWURF“ quer über die Seite (nur Entwürfe, nur Admin/Redaktion)
-  const g = c.getContext("2d"); g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(-Math.atan2(c.height, c.width));
-  g.font = `800 ${Math.round(c.width * 0.17)}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillStyle = "rgba(116,21,33,.16)"; g.fillText("ENTWURF", 0, 0); g.restore();
-}
 function magTitelBild(c) { // kleines Titelbild fürs Teilen-Fenster
   const k = document.createElement("canvas"); k.width = 160; k.height = Math.round(160 * c.height / c.width);
   k.getContext("2d").drawImage(c, 0, 0, k.width, k.height); return k.toDataURL("image/jpeg", 0.75);
@@ -1574,7 +1574,6 @@ async function magTeilenDateiHolen(nr) {
   const schluessel = `${basis}&h=${magPruefsumme(JSON.stringify({ heft: MAG_AUSGABEN[nr] || {}, daten, admin: !!ICH?.admin, entwurf: magTeilenEntwurf(nr) }))}`;
   const gemerkt = c && (await magTeilenAusSpeicher(c, schluessel, name).catch(() => null)); if (gemerkt) return gemerkt;
   const seiten = await magHeftSeiten(nr, daten);
-  if (magTeilenEntwurf(nr)) seiten.forEach(magEntwurfStempel);
   magHeftStand("Die PDF wird geschrieben …");
   const blob = pdfAusCanvas(seiten[0], false, seiten, [419.53, 595.28], { qualitaet: MAGT_QUALITAET, titel: magTeilenBetreff(nr).replace(" – ", " · "), autor: "Köcheclub Werne" });
   const titelbild = magTitelBild(seiten[0]);

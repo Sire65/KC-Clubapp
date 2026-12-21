@@ -1,3 +1,18 @@
+## 4.101.0 – 2026-12-21 – 📖 Club-Küche als Heft: saubere Seiten, Entwurf ohne Aufdruck (KC-CLUB-HEFT-SPALTEN, KC-CLUB-MAGAZIN-TEILEN-OHNE-STEMPEL) · nur App
+
+Fund Hansi 21.12.2026 beim ersten echten Teilen (Nr. 1 per Gmail): „Entwurf steht als Wasserzeichen drin und die Seitenaufteilung ist nicht gut. Die Überschrift der Nachlese
+ist da, dann ganz viel Platz, erst auf der nächsten Seite geht es weiter.“ Ursache im gemeinsamen Heftsatz (gilt auch für „📖 Als Heft drucken“):
+- **Lange Zweispalter:** Ein zweispaltiger Text ließ sich nicht auf zwei Seiten verteilen – als ganzer Block rutschte er auf die nächste Seite (halbe Seite leer),
+  war er höher als eine Seite, wurde er quer durch beide Spalten geschnitten (Lesereihenfolge links–links–rechts–rechts, Zeilen am Schnitt verloren, z. B. „Andrea …“,
+  „Marianne …“ in der Nachlese). Jetzt laufen Zweispalter, die höher als ein Drittel Seite sind, im Heft **einspaltig** – die Seite bricht sauber zwischen Absätzen.
+  Kurze Zweispalter (Kniff, Küchenlatein) bleiben zweispaltig. Bildschirm-Ansicht unverändert.
+- **Inhaltsverzeichnis** enger gesetzt – passt wieder auf eine Seite (vorher stand „Impressum“ allein auf Seite 4).
+- Nr. 1 als Heft: 48 statt 52 Seiten, 6,6 MB.
+- **Entwurf ohne Aufdruck** (Wunsch Hansi 21.12.2026, Variante b): beim Teilen eines Entwurfs kein „ENTWURF“ mehr quer über die Seiten, nur `_ENTWURF` im Dateinamen
+  und der Hinweis im Teilen-Fenster. Mitglieder teilen weiterhin nur erschienene Ausgaben.
+- Tests: neu `tests/heft-spalten.test.mjs`; `tests/magazin-teilen.test.mjs` (T5 ohne Aufdruck). Sichtprüfung im abgeschirmten Browser (Seiten 2–7 von Nr. 1).
+  Update-Hinweis für Mitglieder: „Kleine Systemanpassung“. Rückweg: App 4.100.0.
+
 ## 4.100.0 – 2026-12-20 – 📤 Club-Küche teilen: das fertige A5-Heft als PDF (KC-CLUB-MAGAZIN-TEILEN) · nur App
 
 Hansi 20.12.2026: „Kannst du bauen in Club App, dass man ein Club Magazin teilen kann. Dann soll es als fertige A5 Version geteilt werden als PDF, als Email senden, speichern etc.“

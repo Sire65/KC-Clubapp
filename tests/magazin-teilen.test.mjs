@@ -96,19 +96,14 @@ assert.ok(u.log.includes("setzen:2") && u.log.some((x) => /noch nicht erschienen
 u = umgebung({ erschienen: [] }); await u.magTeilen(1);
 assert.ok(!u.log.includes("blatt:magTeilenBlatt") && u.log.some((x) => /erste Ausgabe der Club-Küche erscheint/.test(x)), "T4: nichts erschienen");
 
-// T5: Entwurf nur Admin/Redaktion, mit Aufdruck und _ENTWURF
+// T5: Entwurf nur Admin/Redaktion, _ENTWURF im Dateinamen – ohne Aufdruck auf den Seiten (KC-CLUB-MAGAZIN-TEILEN-OHNE-STEMPEL, Hansi 21.12.2026)
 for (const rolle of [{ admin: true }, { redaktion: true }]) {
   u = umgebung({ ...rolle, erschienen: [1] });
   await u.magTeilen(4);
   assert.equal(u.MAGT.datei.name, "Club-Kueche_Nr4_Maerz_2027_A5_ENTWURF.pdf", "T5: _ENTWURF im Namen");
-  assert.ok(u.log.includes("setzen:4") && u.el.magTeilenBlatt.html.includes("Entwurf (mit Aufdruck „ENTWURF“)"), "T5: Entwurf gesetzt, Hinweis im Fenster");
+  assert.ok(u.log.includes("setzen:4") && u.el.magTeilenBlatt.html.includes("Entwurf („_ENTWURF“ im Dateinamen)"), "T5: Entwurf gesetzt, Hinweis im Fenster");
 }
-{ // Aufdruck auf jeder Seite
-  const f = new Function("c", stueck(teil, "function magEntwurfStempel(c) {", "\n}\n").replace("function magEntwurfStempel(c) {", "") + "\n");
-  const c = { width: 1120, height: 1580, texte: [] }; c.getContext = () => ({ save() {}, restore() {}, translate() {}, rotate() {}, fillText: (t) => c.texte.push(t) });
-  f(c); assert.deepEqual(c.texte, ["ENTWURF"], "T5: Aufdruck");
-  assert.ok(/if \(magTeilenEntwurf\(nr\)\) seiten\.forEach\(magEntwurfStempel\);/.test(code), "T5: auf allen Seiten");
-}
+assert.ok(!/magEntwurfStempel|fillText\("ENTWURF"/.test(code), "T5: kein Aufdruck auf den Seiten");
 
 // T6: Handy kann Dateien teilen → ✉️/📲 öffnen das Teilen-Menü mit PDF, Betreff und Text; Teilen zuerst
 u = umgebung(); await u.magTeilen(3);

@@ -185,6 +185,7 @@ jobs:
       - run: node tests/spar-kurz.test.mjs
       - run: node tests/heft-pc-druck.test.mjs
       - run: node tests/magazin-teilen.test.mjs  # 4.100.0 KC-CLUB-MAGAZIN-TEILEN
+      - run: node tests/heft-spalten.test.mjs  # 4.101.0 KC-CLUB-HEFT-SPALTEN
       - run: node tests/kopf-ecke.test.mjs
       - run: node tests/advent-nikolaus-foto.test.mjs
       - run: node tests/advent-serveruhr.test.mjs
