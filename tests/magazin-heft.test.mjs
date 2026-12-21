@@ -13,7 +13,7 @@ assert.deepEqual(magHeftReihenfolge(8), [[8, 1], [2, 7], [6, 3], [4, 5]]);
 for (const n of [4, 12, 36, 40, 64]) { const r = magHeftReihenfolge(n).flat(); assert.equal(r.length, n); assert.deepEqual([...r].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1), "jede Seite genau einmal: " + n);
   magHeftReihenfolge(n).forEach(([l, rr], i) => assert.equal(l + rr, n + 1, "gegenüberliegende Seiten ergeben gefaltet n+1")); }
 // Umbruch: nie in einem Block, Überschrift nicht allein unten, zu große Blöcke hart schneiden
-const U = new Function(stueck("const MAGH = {", "const magXml") + stueck("function magHeftUmbruch", "async function magHeftSeiten") + "; return { MAGH, magHeftUmbruch };")();
+const U = new Function(stueck("const MAGH = {", "const magXml") + stueck("const MAGH_REGEL", "async function magHeftSeiten") + "; return { MAGH, magHeftUmbruch };")();
 const ch = U.MAGH.ch;
 assert.equal(U.magHeftUmbruch([], 0, 100), 100, "passt auf eine Seite");
 assert.equal(U.magHeftUmbruch([{ o: ch - 20, u: ch + 20, titel: false }], 0, ch * 3), ch - 20, "Absatz nicht zerteilt");

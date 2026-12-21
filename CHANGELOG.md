@@ -1,3 +1,18 @@
+## 4.102.0 – 2026-12-21 – 📖 Club-Küche als Heft: Satz wie im Profimagazin (KC-CLUB-HEFT-THEMEN) · nur App
+
+Wunsch Hansi 21.12.2026 nach 4.101.0: „Neues Thema muss auf der Folgeseite beginnen, wenn nur wenig Platz ist. Nicht Überschrift und 2 Sätze auf eine Seite und dann auf
+Folgeseite weiter. Nur ab 1/2 Seite Platz auf der gleichen Seite anzeigen. Check nochmal das ganze Heft und bau es gut, übersichtlich, trotzdem platzsparend auf.“
+Satzregeln im gemeinsamen Heftsatz (Teilen und „📖 Als Heft drucken“):
+- **Themen:** Rubrik oder Artikel mit Schlagzeile (samt kleiner Marke darüber) beginnt nur dann auf der laufenden Seite, wenn es ganz darauf passt oder mindestens
+  eine halbe Seite frei ist – sonst oben auf der nächsten Seite.
+- **Zwischenüberschriften** stehen unten nie mit weniger als drei Zeilen darunter.
+- **Kein Rest allein:** Steht von einem Thema nur ein kleiner Rest über (bis 7 % der Seite), wird die Seite minimal enger gesetzt („Einpassen“) – vorher stand z. B.
+  „Erst vorbereiten, dann kochen.“ allein auf Seite 17. Sonst geht ein Absatz mehr mit hinüber, wenn oben genug vom Thema stehen bleibt.
+- **Angeschnittene Kästen behoben:** Seiten wurden ohne Sprache Deutsch gezeichnet, gemessen aber mit – andere Silbentrennung, Kästen unten angeschnitten
+  (Trickkiste/„Schon gewusst?“). Jetzt beide mit `lang="de"`.
+- Nr. 1 ganz durchgesehen (48 Seiten): Aus dem Club, Termine, Rezept, Backstube, Saisonkalender, Küchentipp, Küchenlatein, Porträt beginnen sauber.
+- Tests: neu `tests/heft-themen.test.mjs`. Sichtprüfung im abgeschirmten Browser (alle Seiten von Nr. 1). Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.101.0.
+
 ## 4.101.0 – 2026-12-21 – 📖 Club-Küche als Heft: saubere Seiten, Entwurf ohne Aufdruck (KC-CLUB-HEFT-SPALTEN, KC-CLUB-MAGAZIN-TEILEN-OHNE-STEMPEL) · nur App
 
 Fund Hansi 21.12.2026 beim ersten echten Teilen (Nr. 1 per Gmail): „Entwurf steht als Wasserzeichen drin und die Seitenaufteilung ist nicht gut. Die Überschrift der Nachlese

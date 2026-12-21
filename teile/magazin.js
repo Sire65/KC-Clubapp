@@ -1283,7 +1283,7 @@ function magHeft(nr) {
 const magHeftStand = (t) => { for (const id of ["magHeftStand", "magTeilenStand"]) { const el = $(id); if (el) el.textContent = t; } }; // KC-CLUB-MAGAZIN-TEILEN: auch im Teilen-Fenster
 async function magDatenUrl(src) { const b = await (await fetch(src, { signal: zeitSignal(20000) })).blob(); return await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); }
 async function magHeftBild(html, css, ohneHintergrund) { // eine A5-Seite (CSS-Pixel MAGH.b × MAGH.h) → Canvas in Druckauflösung
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${MAGH.W}" height="${MAGH.H}" viewBox="0 0 ${MAGH.b} ${MAGH.h}"><foreignObject x="0" y="0" width="${MAGH.b}" height="${MAGH.h}"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${MAGH.b}px;height:${MAGH.h}px;overflow:hidden;background:${ohneHintergrund ? "transparent" : "#fff"}"><style>${magXml(css)}</style>${html}</div></foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${MAGH.W}" height="${MAGH.H}" viewBox="0 0 ${MAGH.b} ${MAGH.h}"><foreignObject x="0" y="0" width="${MAGH.b}" height="${MAGH.h}"><div xmlns="http://www.w3.org/1999/xhtml" lang="de" style="position:relative;width:${MAGH.b}px;height:${MAGH.h}px;overflow:hidden;background:${ohneHintergrund ? "transparent" : "#fff"}"><style>${magXml(css)}</style>${html}</div></foreignObject></svg>`;
   const bild = await new Promise((ok, fehler) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => fehler(new Error("Eine Heftseite konnte nicht gezeichnet werden.")); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
   const c = document.createElement("canvas"); c.width = MAGH.W; c.height = MAGH.H; const g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bild, 0, 0, c.width, c.height); return c;
@@ -1299,14 +1299,33 @@ function magHeftRahmen(c, nr, seite, mon) { // Kopfzeile und Seitenzahl außen (
   g.fillStyle = "#9a8a7f"; g.font = "italic 8px Georgia, 'Times New Roman', serif"; g.textAlign = "center"; g.fillText("Köcheclub Werne", MAGH.b / 2, MAGH.h - 22);
   g.restore();
 }
-function magHeftUmbruch(atome, a, ende) { // Seitenende ab a: höchstens eine Seite, nie in einem Atom, Überschrift nicht allein unten
+// KC-CLUB-HEFT-THEMEN (Wunsch Hansi 21.12.2026 „Neues Thema muss auf der Folgeseite beginnen, wenn nur wenig Platz ist. Nicht Überschrift und 2 Sätze
+// auf eine Seite … Nur ab 1/2 Seite Platz auf der gleichen Seite anzeigen … wie ein Profimagazin“): Satzregeln wie in einer Zeitschrift –
+// 1. Ein Thema (Rubrik oder Artikel mit Schlagzeile) beginnt nur dann auf der laufenden Seite, wenn es ganz darauf passt oder mindestens eine halbe Seite frei ist.
+// 2. Unter einer Zwischenüberschrift stehen unten auf der Seite mindestens drei Zeilen – sonst wandert die Überschrift mit auf die nächste Seite.
+// 3. Ein Thema endet nicht mit ein, zwei Zeilen allein oben auf der nächsten Seite: Steht nur ein kleiner Rest über (bis 7 % der Seite), wird die Seite
+//    minimal enger gesetzt („Einpassen“, Schrift höchstens 7 % kleiner) – sonst geht ein Absatz mehr mit hinüber, wenn oben genug vom Thema stehen bleibt.
+const MAGH_REGEL = { themaFrei: 0.5, nachTitel: 52, rest: 90, einpassen: 1.07 };
+function magHeftUmbruch(atome, a, ende, themen = []) { // Seitenende ab a: höchstens eine Seite (eingepasst etwas mehr), nie in einem Atom, Satzregeln oben
   const max = a + MAGH.ch; if (ende <= max) return ende;
+  const sauber = (y) => !atome.some((x) => x.o < y - 0.5 && x.u > y + 0.5), weit = a + MAGH.ch * MAGH_REGEL.einpassen;
+  if (ende <= weit) return ende; // Rest bis zur nächsten neuen Seite passt eingepasst noch drauf
   let y = max;
   for (let i = 0; i < 400; i++) { const s = atome.find((x) => x.o < y - 0.5 && x.u > y + 0.5); if (!s) break; y = s.o; }
   if (y <= a + MAGH.ch * 0.25) return max; // ein Block höher als eine Seite – dann eben hart schneiden
-  for (let i = 0; i < 6; i++) { // Überschrift + Unterzeile + Zwischentitel nicht allein unten stehen lassen – auch mehrere hintereinander
-    const letzte = atome.filter((x) => x.u <= y + 0.5 && x.o >= a && x.u - x.o > 2).sort((p, q) => q.u - p.u)[0];
-    if (!letzte?.titel || letzte.o <= a + MAGH.ch * 0.3) break; y = letzte.o;
+  const th0 = themen.find((t) => t.o < max - 0.5 && t.u > max + 0.5);
+  if (th0 && th0.u <= weit && th0.o > a + 0.5 && sauber(th0.u)) return th0.u; // Regel 3: Thema eingepasst zu Ende (begann auf dieser Seite)
+  if (th0 && th0.u <= weit && th0.o <= a + 0.5 && sauber(th0.u)) return th0.u; // … oder läuft von vorn herüber
+  const neu = themen.find((t) => t.o > a + MAGH.ch * MAGH_REGEL.themaFrei + 0.5 && t.o < y - 0.5 && t.u > y + 0.5);
+  if (neu) return neu.o; // Regel 1: neues Thema auf die nächste Seite
+  const titelRegel = () => { for (let i = 0; i < 6; i++) { // Regel 2 – auch mehrere Überschriften hintereinander
+    const t = atome.filter((x) => x.titel && x.o >= a && x.u <= y + 0.5).sort((p, q) => q.u - p.u)[0];
+    if (!t || t.o <= a + MAGH.ch * 0.3 || y - t.u >= MAGH_REGEL.nachTitel) break; y = t.o; } };
+  titelRegel();
+  const th = themen.find((t) => t.o < y - 0.5 && t.u > y + 0.5);
+  if (th && th.u - y < MAGH_REGEL.rest) { // Regel 3: kein kurzer Rest allein – einen Absatz mehr mitnehmen, wenn oben genug vom Thema bleibt
+    const v = atome.filter((x) => x.u <= y + 0.5 && x.o < y - 2 && x.o > a + MAGH.ch * 0.5 && x.o - th.o > MAGH.ch * 0.3 && sauber(x.o)).sort((p, q) => q.o - p.o)[0];
+    if (v) { y = v.o; titelRegel(); }
   }
   return y;
 }
@@ -1364,10 +1383,16 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
     const oben0 = heft.getBoundingClientRect().top, pos = (e) => { const r = e.getBoundingClientRect(); return { o: r.top - oben0, u: r.bottom - oben0 }; };
     const sek = [...heft.querySelectorAll(":scope > .hs")].map((e) => ({ e, reg: e.dataset.reg, neu: e.classList.contains("neu"), ...pos(e) }));
     const atome = [...heft.querySelectorAll(MAGH_ATOM)].filter((e) => !e.classList.contains("heft-einspaltig")).map((e) => ({ ...pos(e), titel: e.matches(MAGH_TITEL) })).filter((x) => x.u - x.o > 1 && x.u - x.o < MAGH.ch * 0.92);
-    sek.forEach((s) => { if (s.reg) atome.push({ o: s.o, u: s.o + 1, titel: false }); }); // Rubrikanfang ist ein guter Umbruchpunkt
+    // Themen (KC-CLUB-HEFT-THEMEN): jede Rubrik, darin jeder Artikel mit Schlagzeile (samt kleiner Marke darüber) – bis zum nächsten Thema bzw. Rubrikende
+    const themen = [];
+    sek.forEach((s) => { if (!s.reg) return; const starts = [s.o];
+      [...s.e.querySelectorAll("h3.mag-schlag, .mag-artikel, .mag-kasten, .mag-mitmachen")].filter((el) => !el.matches(".mag-kasten") || el.querySelector("h3")).forEach((el) => { /* Kasten nur mit Schlagzeile (ohne :has – ältere iPhones) */ const v = el.previousElementSibling, o = pos(v?.matches(".mag-marke-klein") ? v : el).o;
+        if (o - s.o > 90 && !starts.some((q) => Math.abs(q - o) < 30)) starts.push(o); });
+      starts.sort((p, q) => p - q).forEach((o, i) => themen.push({ o, u: i + 1 < starts.length ? starts[i + 1] : s.u - 18 })); });
+    themen.forEach((t) => atome.push({ o: t.o, u: t.o + 1, titel: false })); // Rubrik- und Themenanfang sind gute Umbruchpunkte
     const ende = sek[sek.length - 1].u, grenzen = [...sek.filter((s, i) => i && s.neu).map((s) => s.o), ende];
     const seiten = []; let a = 0;
-    for (const b of grenzen) { while (b - a > 4) { const z = magHeftUmbruch(atome, a, b); seiten.push([a, z]); const weiter = atome.filter((x) => x.o >= z - 0.5).sort((p, q) => p.o - q.o)[0]; a = Math.min(b, Math.max(z, weiter && weiter.o < b ? weiter.o : z)); } a = b; }
+    for (const b of grenzen) { while (b - a > 4) { const z = magHeftUmbruch(atome, a, b, themen); seiten.push([a, z]); const weiter = atome.filter((x) => x.o >= z - 0.5).sort((p, q) => p.o - q.o)[0]; a = Math.min(b, Math.max(z, weiter && weiter.o < b ? weiter.o : z)); } a = b; }
     // Seitenzahlen fürs Inhaltsverzeichnis (Seite 1 = Titel)
     const zahlen = {}; sek.forEach((s) => { const i = seiten.findIndex(([y1, y2]) => s.o < y2 - 0.5); if (s.reg && s.reg !== "Inhalt") zahlen[s.reg] = i + 2; });
     const inh = sek.find((s) => s.reg === "Inhalt"); if (inh) inh.e.innerHTML = inhaltHtml(zahlen);
@@ -1377,7 +1402,8 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
     for (let i = 0; i < seiten.length; i++) {
       const [y1, y2] = seiten[i], teile = sek.filter((s) => s.u > y1 + 0.5 && s.o < y2 - 0.5);
       magHeftStand(`Seite ${i + 2} von ${gesamt} wird gezeichnet …`);
-      const html = `<div class="heft" style="position:absolute;left:${MAGH.seite}px;top:${MAGH.oben}px;height:${(y2 - y1).toFixed(1)}px;overflow:hidden">${teile.map((s) => `<div style="position:absolute;left:0;top:${(s.o - y1).toFixed(1)}px;width:${MAGH.cb}px">${xml.serializeToString(s.e)}</div>`).join("")}</div>`;
+      const f = Math.min(1, MAGH.ch / (y2 - y1)), eng = f < 0.999 ? `;transform:scale(${f.toFixed(4)});transform-origin:top center` : ""; // eingepasste Seite
+      const html = `<div class="heft" style="position:absolute;left:${MAGH.seite}px;top:${MAGH.oben}px;height:${(y2 - y1).toFixed(1)}px;overflow:hidden${eng}">${teile.map((s) => `<div style="position:absolute;left:0;top:${(s.o - y1).toFixed(1)}px;width:${MAGH.cb}px">${xml.serializeToString(s.e)}</div>`).join("")}</div>`;
       const c = await magHeftBild(html, css); magHeftRahmen(c, nr, i + 2, mon); bilder.push(c);
     }
     for (let i = 0; i < notizen; i++) { const c = await magHeftBild(`<div class="heft" style="position:absolute;left:${MAGH.seite}px;top:${MAGH.oben}px"><section class="hs notiz"><h2>Notizen &amp; eigene Rezepte</h2>${'<div class="notiz-zeile"></div>'.repeat(Math.floor((MAGH.ch - 40) / 27))}</section></div>`, css); magHeftRahmen(c, nr, bilder.length + 1, mon); bilder.push(c); }
