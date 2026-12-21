@@ -45,7 +45,7 @@ assert.ok(fertig[2].html.includes(`onclick="blGehe(${vorK})"`) && fertig[2].html
 assert.ok(fertig[vorK].html.includes("mag-mitmachen") && fertig[vorK].html.includes("Beitrag einsenden"), "ein Mitmachen-Kasten statt vieler Platzhalter");
 assert.ok(/\.mag-fertig \.mag-platz, \.mag-fertig \.mag-offen, \.mag-fertig \.mag-leer \{ display: none/.test(html), "CSS blendet Plätze im fertigen Heft aus");
 const rb = fertig.find((s) => s.register === "Rückblick").html;
-assert.ok(/<div class="mag-leer"><small>Helfende/.test(rb) && rb.includes('mag-zitat mag-leer') && rb.includes('<div class="mag-leer"><h4 class="mag-h4">📸 Impressionen'), "offene Angaben im Rückblick als mag-leer");
+assert.ok(!/<small>Helfende/.test(rb) && rb.includes('mag-zitat mag-leer') && rb.includes('<div class="mag-leer"><h4 class="mag-h4">📸 Impressionen'), "offene Angaben im Rückblick als mag-leer (Helfende seit 21.12.2026 raus)");
 
 // 4. Druck: offene Angaben und leere Rubriken nie auf Papier
 assert.ok(teil.includes('#druck .mag-platz, #druck .mag-offen, #druck .mag-leer{display:none}') && teil.includes('x.register !== "Inhalt" && !x.leer'), "A4-Druck");

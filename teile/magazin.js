@@ -116,7 +116,8 @@ const MAG_AUSGABEN = {
     // „Der Text ist erst der Anfang. Weitere Sachen folgen noch“). **fett** und *kursiv* erlaubt (magInline). Offene Zahlen bleiben sichtbare Platzhalter.
     rueckblick: {
       titel: "Zwei Hütten, eine Tonne Grünkohl und ganz viel Herz", vorspann: "Weihnachtsmarkt Werne vom 4. bis 13. Dezember 2026: Rückblick auf unseren Stand – und ein großes Dankeschön.",
-      fakten: [["Zeitraum", "04.–13.12."], ["Grünkohl", "1 Tonne"], ["Sauerkraut", "260 Liter"], ["Mettendchen", "1.800"], ["Helfende", null]],
+      // KC-CLUB-MAGAZIN-OHNE-HELFENDE (Hansi 21.12.2026): offene Angabe „Helfende ✍️“ raus
+      fakten: [["Zeitraum", "04.–13.12."], ["Grünkohl", "1 Tonne"], ["Sauerkraut", "260 Liter"], ["Mettendchen", "1.800"]],
       abschnitte: [
         ["", "Er ist schon wieder vorbei, unser Weihnachtsmarkt. Und wie jedes Jahr zeigt sich erst im Rückblick, wie viele Hände nötig waren, damit an der Hütte alles lief.", null],
         ["", "Los ging es, wie es sich für einen Köcheclub gehört: Ein paar Tage vor dem Markt saßen wir bei **Reinhilde** zusammen. Bei leckeren Plätzchen und kleinen Köstlichkeiten haben wir den Dienstplan besprochen und verabschiedet. Danke für die Gastfreundschaft! Einige Tage vor der Eröffnung liefen dann die umfangreichen Vorbereitungen an.", null],

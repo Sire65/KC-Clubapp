@@ -18,7 +18,7 @@ assert.ok(rb.includes("04.–13.12.") && rb.includes("Impressionen"), "Eckdaten,
 assert.ok(!nr1.rueckblick.angebot && !rb.includes("Angebot am Stand") && !rb.includes("Grünkohleintopf"), "Nr. 1 ohne Preiskasten");
 const rbPreise = magHeftHtml("rueckblick", { ...nr1.rueckblick, angebot: [["Grünkohleintopf", "5,50"]] });
 assert.ok(rbPreise.includes("Unser Angebot am Stand") && rbPreise.includes("Grünkohleintopf") && rbPreise.includes("5,50 €"), "Preiskasten erscheint, wenn Preise eingetragen sind");
-assert.ok(nr1.rueckblick.fakten.some(([, v]) => v == null) && rb.includes("✍️ __") && rb.includes('class="mag-offen"'), "offene Zahlen sichtbar als Platzhalter");
+assert.ok(nr1.rueckblick.fakten.every(([, v]) => v != null) && !/<small>Helfende/.test(rb), "keine offenen Zahlen mehr im Rückblick (Helfende raus, Hansi 21.12.2026)");
 assert.ok(rb.includes("Einverständnis"), "Fotos nur mit Einverständnis");
 assert.ok(rb.includes("eine Tonne Grünkohl") && rb.includes("<b>Reinhilde</b>") && rb.includes("<i>Vorweg gesagt") && !rb.includes("**"), "Weihnachtsmarkt-Nachlese 2026 (Hansi 07.12.) mit fett/kursiv");
 assert.ok(rb.includes("<b>Fred</b> drückte uns aus der Eifel") && rb.includes("Einige Tage vor der Eröffnung"), "Nachlese: Fred aus der Eifel, einige Tage Vorbereitung (Hansi 11.12.)");
@@ -45,3 +45,6 @@ assert.ok(lies("app.js").includes("c/o Klaus Zander"), "App-Impressum unverände
 // KC-CLUB-MAGAZIN-OHNE-REDAKTION (Hansi 19.12.2026): im fertigen Heft lesen Mitglieder nirgends „Redaktion“ (Platzhalter sieht nur der Admin im Entwurf)
 for (const t of ["von der Redaktion", "Zeilen der Redaktion", "sprecht die Redaktion", "in der Redaktion mitzumachen", "<dt>Redaktion</dt>"]) assert.ok(!teil.includes(t), "ohne Redaktion: " + t);
 assert.ok(!JSON.stringify(nr1.vorwort).includes("Redaktion") && !JSON.stringify(nr1.club).includes("Redaktion"), "Nr. 1 Vorwort und Clubseite ohne Redaktion");
+// KC-CLUB-MAGAZIN-OHNE-HELFENDE (Hansi 21.12.2026)
+assert.ok(!/\["Helfende"/.test(fs.readFileSync(new URL("../teile/magazin.js", import.meta.url), "utf8")), "kein offenes Feld „Helfende“ im Rückblick");
+console.log("✓ ohne Helfende-Feld");
