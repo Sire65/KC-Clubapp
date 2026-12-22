@@ -61,7 +61,7 @@ const MAG_AUSGABEN = {
     erscheint: "2027-01-01", // KC-CLUB-MAGAZIN-ARCHIV: ab diesem Tag für Mitglieder (sobald „magazin“ für alle freigegeben ist); vorher Entwurf, nur Admin
     // KC-CLUB-MAGAZIN-VORWORT (Wunsch Hansi 07.11.2026 „ein Vorwort wie Chefredakteure in jeder Ausgabe“, fester Platz nach dem Titelblatt). **fett** erlaubt.
     auflage: "Erstausgabe – 30 Stück", // Hansi 10.12.2026
-    vorwort: { anrede: "Liebe Köchinnen und Köche, liebe Mitglieder,", gruss: "Viel Freude beim Blättern, Lesen und Nachkochen – und ein gutes, genussvolles Jahr 2027!", name: "Euer Hansi",
+    vorwort: { anrede: "Liebe Köcheclub-Familie,", gruss: "Viel Freude beim Blättern, Lesen und Nachkochen – und ein gutes, genussvolles Jahr 2027!", name: "Euer Hansi",
       absaetze: [
         "was Ihr gerade in der Hand haltet bzw. auch in der Club-App findet, ist eine Premiere: die erste Ausgabe der **Club-Küche**, unseres eigenen Magazins. Ab jetzt könnte sie jeden Monat erscheinen.",
         "Den Anfang macht ein Blick zurück. Zehn Tage Weihnachtsmarkt mitten in Werne: Grünkohl und Sauerkraut aus dem Kessel, Eierpunsch, Glühwein, Feuerzangenbowle – und vor allem viele Hände, die vorbereitet, gekocht, gereinigt und den Standdienst gemacht haben. Und die Nachbereitung nicht zu vergessen! Diese **Nachlese** ist unser Dankeschön an alle, die dabei waren, auch hinter den Kulissen.",

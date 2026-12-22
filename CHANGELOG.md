@@ -1,3 +1,9 @@
+## 4.132.0 – 2026-12-22 – ✒️ Club-Küche Nr. 1: neue Anrede im Vorwort
+
+Hansi 22.12.2026: „Schreibe im Vorwort eine andere Begrüßung.“
+- Vorwort beginnt jetzt mit „Liebe Köcheclub-Familie,“ (statt „Liebe Köchinnen und Köche, liebe Mitglieder,“).
+- Test: `tests/magazin-archiv.test.mjs` angepasst.
+
 ## 4.131.0 – 2026-12-22 – 🎄 Weihnachtsgruß: „Clubmitglied“ und „Jemand außerhalb“ pulsieren abwechselnd (KC-CLUB-WEIHNACHTSGRUSS-PULS) · nur App
 
 Hansi 22.12.2026 (Bildschirmfoto Schritt 1): „Lass die beiden Buttons abwechselnd pulsieren, bis einer geklickt wird.“
