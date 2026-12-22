@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.127.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.128.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19978,7 +19978,7 @@ function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text,
 async function wgStart() {
   if (!wgOffen()) return melde("🎄 Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", true);
   // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: nichts vorbelegt, schritt = wie weit freigegeben (1 Für wen · 2 Karte · 3 Überschrift · 4 Gruß · 5 Rest)
-  WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, absender: wgAbsenderMerk() };
+  WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, absender: wgAbsenderMerk(), spaeter: false, wann: wgWannVorschlag() };
   try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
   // 4.121.0 Fund Hansi 22.12.2026 (rote Meldung beim Öffnen aus der Laufschrift): Mitgliederliste war noch nicht geladen → erst holen
   if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
@@ -19992,7 +19992,10 @@ async function wgStart() {
     <label class="feld" style="margin:0">Wer grüßt? – z. B. „Hansi und Birgit“<input id="wgAbs" type="text" maxlength="40" placeholder="Dein Vorname" oninput="WG.absender=this.value;wgVorschau()"></label>
     <div id="wgIntern"><div class="wg-schritt">6. An wen?</div><div class="wg-chips" id="wgAn"></div>
     <input id="wgSuche" type="search" placeholder="🔍 Name suchen …" oninput="wgEmpf()" style="margin:6px 0"><div class="ta-liste wahlliste" id="wgListe" style="max-height:30vh;overflow:auto"></div>
-    <div class="hinweis" id="wgWer" style="margin:6px 0"></div></div>
+    <div class="hinweis" id="wgWer" style="margin:6px 0"></div>
+    <div class="wg-schritt">7. Wann senden?</div><div class="wg-chips" id="wgWannWahl"></div>
+    <div id="wgWannFeld" class="versteckt"><label class="feld" style="margin:6px 0 0">Tag und Uhrzeit<input id="wgWann" type="datetime-local" oninput="WG.wann=this.value;wgWannZeigen()"></label>
+      <div class="hinweis" id="wgWannText" style="margin:4px 0 0"></div></div></div>
     <div id="wgExtern" class="versteckt"><div class="wg-schritt">6. Weitergeben</div><p class="hinweis" style="margin:0 0 6px">Die Karte wird ein Bild. Mit „📤 Karte teilen“ schickst du sie z. B. per WhatsApp – den Empfänger suchst du dort aus deinen Kontakten aus.</p>
       <p class="hinweis" style="margin:0 0 6px">Per E-Mail? Am sichersten: die Karte als Bild speichern und in der E-Mail wie ein Foto anhängen.</p>
       <button type="button" class="knopf klein" onclick="wgSpeichern()">⬇️ Als Bild speichern</button></div>
@@ -20014,6 +20017,21 @@ function wgWeiter(n, zielId) {
 // 4.127.0 KC-CLUB-WEIHNACHTSGRUSS-SPRUCH-AENDERN (Hansi 22.12.2026: „dass man den vorgefertigten Text ins Textfeld übernehmen kann zum Abändern, dann muss
 // man nicht alles neu schreiben“): der angetippte Spruch steht sofort im Textfeld und lässt sich dort ändern
 function wgSpruch(gruppe, i) { const t = WG_SPRUECHE[gruppe][i]; WG.text = t; WG.eigen = t; $("wgEigen").value = t; wgWeiter(5, "wgEigenFeld"); }
+// 4.128.0 KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi 22.12.2026: „Ist es möglich, die Weihnachtskarten zeitgesteuert zu versenden? Dann kann ich heute
+// vorbereiten und morgen versenden“ → „Ja bauen“): Karten an Mitglieder sofort oder zu Tag und Uhrzeit; der Server verschickt sie dann von selbst.
+// Nach außen (Teilen) geht das nicht – das Teilen-Menü braucht einen Tipp.
+const wgLokal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+function wgWannVorschlag() { const d = new Date(akJetzt()); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return wgLokal(d); } // morgen 8 Uhr
+const wgWannText = (iso) => new Date(iso).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr";
+function wgWannZeigen() {
+  if (!$("wgWannWahl")) return;
+  $("wgWannWahl").innerHTML = [[false, "📨 Sofort"], [true, "🕒 Später"]].map(([e, n]) => `<button type="button" class="knopf klein${WG.spaeter === e ? " haupt" : ""}" onclick="WG.spaeter=${e};wgZeichnen()" aria-pressed="${WG.spaeter === e}">${n}</button>`).join("");
+  $("wgWannFeld").classList.toggle("versteckt", !WG.spaeter);
+  const feld = $("wgWann"); if (feld.value !== WG.wann) feld.value = WG.wann;
+  feld.min = wgLokal(new Date(akJetzt().getTime() + 5 * 60000));
+  const d = new Date(WG.wann), ok = WG.wann && !Number.isNaN(d.getTime()) && d.getTime() > akJetzt().getTime() + 2 * 60000;
+  $("wgWannText").textContent = !WG.spaeter ? "" : ok ? `Die Karte geht am ${wgWannText(d)} von selbst raus – die App muss dafür nicht offen sein. Möglich bis 01.01.` : "Bitte einen Zeitpunkt in der Zukunft wählen.";
+}
 function wgEigenGetippt() { if (WG.eigen.trim() && WG.schritt < 5) { WG.schritt = 5; wgZeichnen(); } else wgVorschau(); }
 // 4.123.0 KC-CLUB-WEIHNACHTSGRUSS-ABSENDER (Hansi 22.12.2026: „Absender frei gestalten, z. B. Hansi und Birgit“): Unterschrift frei wählbar, das Gerät merkt sie sich
 function wgAbsenderMerk() { try { return localStorage.getItem("kc_club_wg_absender") || ICH?.vorname || ICH?.name || ""; } catch { return ICH?.vorname || ICH?.name || ""; } }
@@ -20024,7 +20042,8 @@ function wgZeichnen() {
   // 4.122.0 KC-CLUB-WEIHNACHTSGRUSS-EXTERN: zuerst wählen – Clubmitglied (in der App) oder jemand außerhalb (Karte als Bild teilen)
   $("wgWohin").innerHTML = [[false, "👥 Clubmitglied"], [true, "🌍 Jemand außerhalb"]].map(([e, n]) => `<button type="button" class="knopf klein${WG.extern === e ? " haupt" : ""}" onclick="WG.extern=${e};wgWeiter(2)" aria-pressed="${WG.extern === e}">${n}</button>`).join("");
   $("wgIntern").classList.toggle("versteckt", WG.extern === true); $("wgExtern").classList.toggle("versteckt", WG.extern !== true);
-  $("wgKnopf").textContent = WG.extern ? "📤 Karte teilen" : "🎄 Gruß senden";
+  $("wgKnopf").textContent = WG.extern ? "📤 Karte teilen" : WG.spaeter ? "🕒 Gruß einplanen" : "🎄 Gruß senden";
+  wgWannZeigen();
   $("wgVorlagen").innerHTML = WG_VORLAGEN.map((v) => `<button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)" aria-pressed="${WG.vorlage === v.id}">
     ${wgKarteHtml({ vorlage: v.id, titel: v.id === "text" ? "✉️" : "" }, { klein: true })}<span>${esc(v.name)}</span></button>`).join("");
   $("wgTitel").innerHTML = WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
@@ -20056,13 +20075,18 @@ function wgText() { return (WG.eigen || "").trim() || WG.text; }
 function wgVorschau() { if ($("wgVorschau")) $("wgVorschau").innerHTML = WG.schritt < 5 ? "" : wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }); }
 async function wgSenden() {
   if (WG.schritt < 5 || !WG.vorlage || !WG.titel) return melde("Bitte erst Karte, Überschrift und Gruß auswählen.", true);
-  if (!WG.alle && !WG.personen.length && !WG.gruppen.length) return melde("Bitte unter „4. An wen?“ auswählen, wer den Gruß bekommt.", true);
+  if (!WG.alle && !WG.personen.length && !WG.gruppen.length) return melde("Bitte unter „6. An wen?“ auswählen, wer den Gruß bekommt.", true);
   if (!wgText()) return melde("Bitte einen Gruß wählen oder schreiben.", true);
-  if (WG.alle && !(await frage("Den Gruß an alle Mitglieder senden? (Ein Gruß an alle geht einmal am Tag.)"))) return;
+  let wann = null;
+  if (WG.spaeter) { wann = new Date(WG.wann); if (!WG.wann || Number.isNaN(wann.getTime()) || wann.getTime() < akJetzt().getTime() + 2 * 60000) return melde("Bitte unter „7. Wann senden?“ einen Zeitpunkt in der Zukunft wählen.", true); }
+  if (WG.alle && !(await frage(wann ? `Den Gruß am ${wgWannText(wann)} an alle Mitglieder senden? (Ein Gruß an alle geht einmal am Tag.)` : "Den Gruß an alle Mitglieder senden? (Ein Gruß an alle geht einmal am Tag.)"))) return;
   try {
-    const r = await api("wg_senden", { vorlage: WG.vorlage, titel: WG.titel, text: wgText(), absender: wgVon(), an: { alle: WG.alle, personen: WG.personen, gruppen: WG.gruppen } }, { warten: true });
-    fensterZu($("wgBlatt")); WG = null; konfetti?.();
-    melde(`🎄 Dein Weihnachtsgruß ist unterwegs – an ${r.empfaenger === 1 ? "1 Mitglied" : r.empfaenger + " Mitglieder"}!`);
+    const r = await api("wg_senden", { vorlage: WG.vorlage, titel: WG.titel, text: wgText(), absender: wgVon(), an: { alle: WG.alle, personen: WG.personen, gruppen: WG.gruppen }, ...(wann ? { wann: wann.toISOString() } : {}) }, { warten: true });
+    fensterZu($("wgBlatt")); WG = null;
+    const wer = r.empfaenger === 1 ? "1 Mitglied" : r.empfaenger + " Mitglieder";
+    if (r.wann) return melde(`🕒 Eingeplant: Dein Weihnachtsgruß geht am ${wgWannText(r.wann)} an ${wer}. Unter „📬 Meine Weihnachtspost“ kannst du ihn noch löschen.`);
+    konfetti?.();
+    melde(`🎄 Dein Weihnachtsgruß ist unterwegs – an ${wer}!`);
   } catch (e) { meldeFehler(e); }
 }
 // 4.122.0 KC-CLUB-WEIHNACHTSGRUSS-EXTERN (Hansi 22.12.2026: „Weihnachtskarte auch an Externe senden, die nicht zum Club gehören … per Mail oder WhatsApp
@@ -20133,13 +20157,18 @@ async function wgTeilen() {
 // Empfangen: „📬 Meine Weihnachtspost“ – erhaltene Karten groß ansehen, 🙏 Danke, 🎄 Zurückgrüßen; darunter die eigenen gesendeten Grüße
 async function wgPostZeigen(startId) {
   let d; try { d = await api("wg_liste", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
-  const er = d.erhalten || [], ge = d.gesendet || [];
+  const er = d.erhalten || [], ge = d.gesendet || [], gp = d.geplant || [];
   const f = blattAuf("wgPost", `<h3 style="margin:0 0 6px">📬 Meine Weihnachtspost</h3>
     ${er.length ? `<div class="wg-post">${er.map((g) => `<button type="button" class="wg-postkarte${g.neu ? " neu" : ""}" data-wg="${esc(g.id)}">${wgKarteHtml(g, { klein: true })}<span>${g.neu ? "🆕 " : ""}von <b>${esc(g.von)}</b></span></button>`).join("")}</div>`
       : '<p class="hinweis">Noch keine Weihnachtspost – vielleicht schickst du den ersten Gruß? 🎄</p>'}
+    ${gp.length ? `<h4 style="margin:14px 0 6px">🕒 Geplant</h4>${gp.map((x) => `<div class="hinweis" style="margin:0 0 6px;display:flex;gap:8px;align-items:center"><span style="flex:1">🕒 <b>${esc(wgWannText(x.wann))}</b> – „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}</span><button type="button" class="knopf klein" data-wgweg="${esc(x.sendung)}">🗑️ Löschen</button></div>`).join("")}` : ""}
     ${ge.length ? `<h4 style="margin:14px 0 6px">Von dir gesendet</h4>${ge.map((x) => `<div class="hinweis" style="margin:0 0 4px">🎄 „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}${x.danke.length ? ` · 🙏 ${esc(x.danke.join(", "))}` : ""}</div>`).join("")}` : ""}
     <div class="knoepfe" style="margin-top:10px">${d.offen ? '<button class="knopf haupt" onclick="fensterZu($(\'wgPost\'));wgStart()">🎄 Gruß senden</button>' : ""}<button class="knopf" onclick="fensterZu($('wgPost'))">Schließen</button></div>`);
   f.querySelectorAll("[data-wg]").forEach((b) => { b.onclick = () => wgEinzeln(er.find((g) => g.id === b.dataset.wg)); });
+  f.querySelectorAll("[data-wgweg]").forEach((b) => { b.onclick = async () => {
+    if (!(await frage("Diesen geplanten Gruß löschen? Er wird dann nicht verschickt."))) return;
+    try { await api("wg_geplant_loeschen", { sendung: b.dataset.wgweg }, { warten: true }); melde("🗑️ Geplanter Gruß gelöscht"); wgPostZeigen(); } catch (e) { meldeFehler(e); }
+  }; });
   const neu = er.filter((g) => g.neu).map((g) => g.id);
   if (neu.length) { api("wg_gesehen", { ids: neu }, { still: true }).catch(() => {}); if (INIT?.weihnachtspost) INIT.weihnachtspost.erhalten.forEach((g) => { if (neu.includes(g.id)) g.neu = false; }); try { ilZeigen(); } catch {} }
   const s = startId ? er.find((g) => g.id === startId) : null; if (s) wgEinzeln(s);

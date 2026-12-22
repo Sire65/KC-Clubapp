@@ -16,7 +16,7 @@ assert.ok(/if \(m === 12 && t >= 15\) return j;\n  if \(m === 1 && t === 1\) ret
 assert.ok(/if \(ich\.zugang !== "mitglied"\) throw new Fehler/.test(s), "nur Mitglieder");
 assert.ok(/if \(alle\) \(await sammelEmpfaenger\(\)\)\.forEach/.test(s) && /await binTeilnehmer\(gruppe, ich\.person_id\)/.test(s) && /ids\.delete\(ich\.person_id\)/.test(s), "alle, Gruppen (nur eigene), nicht an mich");
 assert.ok(/aktiv\.has\(id\)/.test(s) && /\.slice\(0, WG_MAX_EMPF\)/.test(s), "nur aktive Mitglieder, Obergrenze");
-assert.ok(/if \(alle && !ich\.admin\)/.test(s) && /berlinTag\(new Date\(x\.zeit\)\) === berlinTag\(new Date\(\)\)/.test(s) && /"wg_an_alle"/.test(s), "ein Gruß an alle je Tag");
+assert.ok(/if \(alle && !ich\.admin\)/.test(s) && /berlinTag\(new Date\(x\.zeit\)\) === zielTag/.test(s) && /"wg_an_alle"/.test(s), "ein Gruß an alle je Tag");
 assert.ok(/sendenGewaehlt\("club_nachricht", ziel, \["push"\], \{ titel: `🎄 Weihnachtspost von \$\{vn\}`/.test(s) && /url: `\$\{APP_URL\}#wg`/.test(s), "Push mit Link zur Weihnachtspost");
 assert.ok(/protokoll\(ich\.person_id, alle \? "wg_an_alle" : "wg_gesendet", \{ empfaenger: ziel\.length, versand \}\)/.test(s), "Protokoll ohne Namen und Text");
 assert.ok(/\.eq\("an", ich\.person_id\)\.in\("id", ids\)/.test(s) && /\.eq\("id", String\(p\.id \|\| ""\)\)\.eq\("an", ich\.person_id\)/.test(s), "gesehen/danke nur für eigene Grüße");
@@ -27,7 +27,7 @@ for (const [, pfad] of app.matchAll(/(?:bild|klein): "(weihnachtskarten\/[^"]+)"
 assert.ok((app.match(/\{ id: "[a-z]+", name: "[^"]+", bild: "weihnachtskarten\//g) || []).length >= 11, "Hansis Bilder als Karten");
 assert.ok(/const WG_ALT = \{ kugeln: "glanz", sterne: "wald", winter: "aquarell" \}/.test(app), "alte Vorlagen zeigen weiter ein Bild");
 assert.ok(/const WG_SPRUECHE = \{\n  herzlich: \[/.test(app) && /lustig: \[/.test(app) && /kurz: \[/.test(app), "Sprüche in drei Gruppen");
-assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \} \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
+assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
 assert.ok(/for \(const g of \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.slice\(0, 4\)\) add\(\{ id: "wg:" \+ g\.id/.test(app), "Laufschrift: nur die eigenen erhaltenen Grüße");
 assert.ok(/\{ id: "weihnachtsgruss", sym: "🎄", t: "Weihnachtsgrüße"/.test(app) && /aktion: "wgStart\(\)", nur: \(\) => wgOffen\(\)/.test(app), "Kachel nur im Zeitraum");
 assert.ok(/function wgOffen\(\) \{ const b = akBerlin\(akJetzt\(\)\); return \(b\.m === 12 && b\.t >= 15\) \|\| \(b\.m === 1 && b\.t === 1\); \}/.test(app), "App: gleicher Zeitraum");
@@ -52,7 +52,7 @@ console.log("weihnachtsgruss 4.122 ok");
   const srvA = lies("supabase/functions/kc-club/index.ts");
   const migA = lies("supabase/migrations/20261222_kc_club_weihnachtsgruss_absender.sql");
   assert.ok(/add column if not exists absender text check \(absender is null or char_length\(absender\) <= 40\)/.test(migA), "Spalte absender, höchstens 40 Zeichen");
-  assert.ok(/const absender = txt\(p\.absender, 40\) \|\| null;/.test(srvA) && /vorlage, titel, text, absender \}\)/.test(srvA), "Server kürzt und speichert die Unterschrift");
+  assert.ok(/const absender = txt\(p\.absender, 40\) \|\| null;/.test(srvA) && /vorlage, titel, text, absender,/.test(srvA), "Server kürzt und speichert die Unterschrift");
   assert.ok(/von: vorname\(leute\.get\(g\.von\)\) \|\| "Ein Mitglied", von_id: g\.von, absender: g\.absender \|\| ""/.test(srvA), "Server: echter Vorname bleibt, Unterschrift zusätzlich");
   assert.ok(/id="wgAbs" type="text" maxlength="40"/.test(app) && /absender: wgVon\(\), an:/.test(app) && /wgKarteHtml\(\{ \.\.\.g, von: g\.absender \|\| g\.von \}\)/.test(app), "App: Feld Unterschrift, wird gesendet und auf der Karte gezeigt");
 }
@@ -77,3 +77,17 @@ console.log("weihnachtsgruss 4.126 ok");
 // 4.127.0 KC-CLUB-WEIHNACHTSGRUSS-SPRUCH-AENDERN: angetippter Spruch steht im Textfeld und lässt sich ändern
 assert.ok(/function wgSpruch\(gruppe, i\) \{ const t = WG_SPRUECHE\[gruppe\]\[i\]; WG\.text = t; WG\.eigen = t; \$\("wgEigen"\)\.value = t; wgWeiter\(5, "wgEigenFeld"\); \}/.test(app) && /onclick="wgSpruch\('\$\{WG\.gruppe\}', \$\{i\}\)"/.test(app), "Spruch wandert ins Textfeld");
 console.log("weihnachtsgruss 4.127 ok");
+// 4.128.0 KC-CLUB-WEIHNACHTSGRUSS-GEPLANT: Karten an Mitglieder sofort oder zu Tag und Uhrzeit; der Server verschickt zur Zeit
+{
+  const srvG = lies("supabase/functions/kc-club/index.ts"), migG = lies("supabase/migrations/20261222_kc_club_weihnachtsgruss_geplant.sql");
+  assert.ok(/add column if not exists sichtbar_ab timestamptz/.test(migG) && /add column if not exists push_offen boolean not null default false/.test(migG) && /kc_club_weihnachtsgruss where push_offen and sichtbar_ab <= now\(\)/.test(migG), "DB: Spalten und Zeitplan-Bedingung");
+  assert.ok(/const wgSichtbar = \(\) => `sichtbar_ab\.is\.null,sichtbar_ab\.lte\.\$\{new Date\(\)\.toISOString\(\)\}`;/.test(srvG) && (srvG.match(/\.or\(wgSichtbar\(\)\)/g) || []).length >= 4, "Empfänger sehen geplante Karten erst ab dem Zeitpunkt (Start, Liste, gesehen, Danke)");
+  assert.ok(/if \(wann\.getTime\(\) < Date\.now\(\) \+ 2 \* 60000\) throw new Fehler/.test(srvG) && /if \(wgSaison\(wann\) !== saison\) throw new Fehler/.test(srvG), "Zeitpunkt: Zukunft und im Zeitraum");
+  assert.ok(/\.\.\.\(wann \? \{ sichtbar_ab: wann\.toISOString\(\), push_offen: true \} : \{\}\)/.test(srvG) && /if \(wann\) \{ await protokoll\(ich\.person_id, "wg_geplant"/.test(srvG), "geplant: gespeichert, keine Mitteilung jetzt");
+  assert.ok(/async function wgGeplantLauf\(\)[\s\S]{0,900}update\(\{ push_offen: false \}\)[\s\S]{0,500}sendenGewaehlt\("club_nachricht", x\.an, \["push"\]/.test(srvG) && /const wg = await wgGeplantLauf\(\)/.test(srvG), "Zeitplan: erst abhaken, dann Mitteilung");
+  assert.ok(/berlinTag\(new Date\(x\.sichtbar_ab\)\) === zielTag/.test(srvG), "ein Gruß an alle je Tag zählt für den Sendetag");
+  assert.ok(/if \(a === "wg_geplant_loeschen"\)[\s\S]{0,500}\.eq\("von", ich\.person_id\)\.eq\("sendung", sendung\)\.eq\("push_offen", true\)\.gt\("sichtbar_ab"/.test(srvG), "löschen: nur eigene, noch nicht verschickte");
+  assert.ok(/\[\[false, "📨 Sofort"\], \[true, "🕒 Später"\]\]/.test(app) && /id="wgWann" type="datetime-local"/.test(app) && /\.\.\.\(wann \? \{ wann: wann\.toISOString\(\) \} : \{\}\)/.test(app), "App: Sofort/Später mit Tag und Uhrzeit");
+  assert.ok(/data-wgweg="\$\{esc\(x\.sendung\)\}">🗑️ Löschen/.test(app) && /api\("wg_geplant_loeschen", \{ sendung: b\.dataset\.wgweg \}/.test(app), "App: geplante Grüße ansehen und löschen");
+}
+console.log("weihnachtsgruss 4.128 ok");

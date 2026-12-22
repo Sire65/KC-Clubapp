@@ -101,7 +101,7 @@ const r = { id: "T1", von_person: "KC-P-W", an_person: "KC-P-C", status: "uebern
 const aktion = server.slice(server.indexOf('case "dienst_tausch_aktion": {'), server.indexOf('case "dienst_heute": {'));
 assert.ok(/await dtMelden\((r|rJetzt), aktion, an, \(set\.grund as string \| null\) \?\? null, ich\.person_id, t\);/.test(aktion), "Club-App nutzt dieselbe Stelle (4.7.0: rJetzt = Teil-Zeiten)");
 assert.ok(!aktion.includes("planerIds = await adminIds()"), "nicht mehr nur Admins");
-assert.ok(server.includes("const tausch = await dtDp3MeldenLauf().catch(") && server.includes("zusage, tausch });"), "Minuten-Lauf");
+assert.ok(server.includes("const tausch = await dtDp3MeldenLauf().catch(") && server.includes("zusage, tausch, wg });"), "Minuten-Lauf");
 const mig = lies("supabase/migrations/20261204_kc_dp_dienst_tausch_entscheiden.sql");
 assert.ok(mig.includes("entschieden_quelle = 'dp3', gemeldet_am = null") && mig.includes("where entschieden_quelle = ''dp3'' and gemeldet_am is null"), "Migration markiert und weckt den Zeitplan");
 assert.ok(lies(".github/workflows/tests.yml").includes("node tests/dienst-tausch-melden.test.mjs"), "läuft in der CI");

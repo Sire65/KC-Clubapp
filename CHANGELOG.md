@@ -1,3 +1,16 @@
+## 4.128.0 – 2026-12-22 – 🎄 Weihnachtsgruß zeitgesteuert: heute vorbereiten, später von selbst verschicken (KC-CLUB-WEIHNACHTSGRUSS-GEPLANT) · App + Server + Datenbank
+
+Hansi 22.12.2026: „Ist es möglich, die Weihnachtskarten zeitgesteuert zu versenden? Dann kann ich heute vorbereiten und morgen versenden“ → „Ja bauen und einspielen“.
+- **App:** Bei Karten an Clubmitglieder neuer Schritt „7. Wann senden?“ – „📨 Sofort“ oder „🕒 Später“ mit Tag und Uhrzeit (Vorschlag: morgen 8 Uhr, möglich
+  bis 01.01.). Knopf heißt dann „🕒 Gruß einplanen“. Unter „📬 Meine Weihnachtspost“ steht die Liste „🕒 Geplant“ mit „🗑️ Löschen“.
+  Karten nach außen (Teilen) lassen sich nicht einplanen – das Teilen-Menü braucht einen Tipp.
+- **Server:** `wg_senden` nimmt `wann`; die Karte wird sofort gespeichert, der Empfänger sieht sie aber erst ab dem Zeitpunkt (Start, Liste, gesehen, Danke).
+  Der Minuten-Zeitplan (`geplant_faellig` → `wgGeplantLauf`) verschickt die Mitteilung zur Zeit. „Ein Gruß an alle je Tag“ zählt für den Sendetag.
+  Neu `wg_geplant_loeschen` (nur eigene, noch nicht verschickte Karten).
+- **Datenbank:** Spalten `sichtbar_ab`, `push_offen` (Migration `20261222_kc_club_weihnachtsgruss_geplant.sql`); die Bedingung des Zeitplans
+  „kc-club-geplant-minute“ wurde um geplante Weihnachtsgrüße ergänzt (nur angehängt). Rückweg steht in der Migration.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert; Sichtprüfung im abgeschirmten Browser. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.127.0.
+
 ## Ohne neue App-Version – 2026-12-22 – 🔒 Einspielen nur, wenn außer dem Admin niemand in der App ist (KC-EINSPIELEN-NUR-ADMIN) · Server + Werkzeug
 
 Hansi 22.12.2026: „Beim Einspielen von Updates darf keiner drin sein außer ich als Admin.“
