@@ -6,7 +6,7 @@ const m = fs.readFileSync("teile/magazin.js", "utf8"), app = fs.readFileSync("ap
 assert.ok(/register: "Vorwort", titel: "", html: magSeite\(`<h2 class="mag-h"><span>✒️<\/span> Vorwort<\/h2>\$\{heft\.vorwort \? magVorwortHtml\(heft\.vorwort\) : magPlatz\(/.test(m), "Vorwort-Seite");
 assert.ok(m.indexOf('register: "Vorwort"') < m.indexOf('register: "Inhalt"') && /const start = 3; \/\/ 0 Titel, 1 Vorwort, 2 Inhalt/.test(m) && /onclick="blGehe\(1\)"><span class="mag-sym">✒️/.test(m), "Reihenfolge Titel, Vorwort, Inhalt");
 assert.ok(/\["Titel", "Vorwort", "Inhalt", \.\.\.MAG_RUBRIKEN/.test(m), "Register im Blättern");
-assert.ok(/vorwort: \{ anrede: "Liebe Köchinnen und Köche, liebe Mitglieder,"/.test(m) && /name: "Euer Hansi"/.test(m), "Vorwort Nr. 1");
+assert.ok(/vorwort: \{ anrede: "Liebe Köcheclub-Familie,"/.test(m) && /name: "Euer Hansi"/.test(m), "Vorwort Nr. 1");
 assert.ok(!/Vorstand/.test(m.slice(m.indexOf("vorwort: {"), m.indexOf("schlagzeilen:"))), "kein „Vorstand“");
 assert.ok(/const magFett = \(t\) => esc\(t\)\.replace/.test(m), "Vorwort nur als Text (escaped)");
 // Erscheinen: Mitglieder nur Erschienenes, Admin alles
