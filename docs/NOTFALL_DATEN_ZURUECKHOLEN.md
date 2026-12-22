@@ -87,6 +87,33 @@ Darum legt der GitHub-Ablauf **„Notfall – Zweitkopie“** jeden Montag um 05
 - In der Club-App zeigt Admin → 🧯 Notfall das Lämpchen „📦 Zweitkopie (Cloudflare)“.
 - Werkzeug: `tools/notfall/zweitkopie.mjs`, das in den Modi `packen` und `pruefen` läuft.
 
+## Tägliche Kopie bei Backblaze B2 (KC-CORE-NOTFALL-B2, KICC-F-099)
+
+**Stand 22.12.2026: gebaut, aber noch aus.** Der Ablauf „Notfall – B2-Kopie“ wird übersprungen, solange die Repository-Variable `KC_B2_BUCKET` fehlt.
+
+- Täglich 07:23 UTC (GitHub startet oft später): neueste Sicherung **mit bestandenem Restore-Test**, sie **bleibt verschlüsselt**.
+- Ablage: `taeglich/JJJJ-MM-TT/` und der erste Satz jedes Monats zusätzlich unter `monat/JJJJ-MM/`.
+- Danach zurücklesen: Prüfsumme, **alle** Tabellen entschlüsseln, Löschschutz vorhanden, Speichermenge. Sonst rot, GitHub schickt eine Fehlermail.
+- Kosten: rund 8 MB je Satz (21.12.2026), also etwa 0,3 GB. Ab 2 GB Warnung, ab 4 GB wird nichts mehr abgelegt.
+- Der Ablauf löscht nie. Aufräumen macht die Lifecycle-Regel des Buckets.
+
+### Einrichten (einmalig)
+1. B2: privater Bucket in **EU Central** mit **Object Lock**, Standard-Dauer **30 Tage**.
+2. Lifecycle-Regeln: `taeglich/` nach 31 Tagen verbergen, 1 Tag später löschen; `monat/` nach 184 Tagen verbergen, 1 Tag später löschen.
+3. Application Key **nur für diesen Bucket**, Lesen und Schreiben. Am besten ohne `deleteFiles`; mit `bypassGovernance` wird die Prüfung rot.
+4. GitHub → Settings → Secrets and variables → Actions:
+   - Secrets: `KC_B2_KEY_ID`, `KC_B2_APP_KEY`
+   - Variables: `KC_B2_ENDPOINT` (z. B. `https://s3.eu-central-003.backblazeb2.com`), **zuletzt** `KC_B2_BUCKET` (schaltet ein)
+5. Actions → „Notfall – B2-Kopie“ → Run workflow. Grün = Kopie liegt dort und ist lesbar.
+
+Abschalten: Variable `KC_B2_BUCKET` löschen.
+
+### Zurückholen (auch wenn Supabase **und** Neon weg sind)
+1. Leere Postgres-Datenbank bereitstellen, Verbindung als Secret `KC_NOTFALL_ZIEL_URL` hinterlegen.
+2. „Notfall – B2-Kopie“ → Run workflow: `modus` = `wiederherstellen`, `satz` = Tag oder leer, `bestaetigen` = `JA`.
+3. Ergebnis im eigenen Schema `notfall_b2_JJJJMMTT` (je Tabelle eine Spalte `zeile`). Bestehende Tabellen bleiben unberührt.
+4. Danach das Secret wieder löschen.
+
 ## Technik
 
 | Teil | Wert |
