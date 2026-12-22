@@ -8,10 +8,15 @@ const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8")
 const teil = lies("teile/magazin.js");
 const daten = new Function("esc", teil.slice(teil.indexOf("const MAG_START"), teil.indexOf("// Bausteine für die Heftseiten")) + "; return { MAG_AUSGABEN };")((t) => String(t));
 const fest = daten.MAG_AUSGABEN[1].termine_fest;
-assert.deepEqual(fest.map((x) => x.text), ["Nachbesprechung Weihnachtsmarkt", "Nächstes Clubtreffen"], "Weihnachtsessen kommt aus dem Kalender, nicht doppelt");
-assert.ok(fest[1].wann === "Fr., 26. Februar 2027, 18 Uhr" && fest[1].info === "In der Hütte bei Anne.", "Clubtreffen 26.02.2027 in Heft 1");
+assert.deepEqual(fest.map((x) => x.text), ["Nächstes Clubtreffen"], "Weihnachtsessen und Nachbesprechung kommen aus dem Kalender, nicht doppelt");
+assert.ok(fest[0].wann === "Fr., 26. Februar 2027, 18 Uhr" && fest[0].info === "In der Hütte bei Anne.", "Clubtreffen 26.02.2027 in Heft 1");
 assert.ok(!daten.MAG_AUSGABEN[2].termine_fest.some((x) => x.text === "Clubtreffen"), "Clubtreffen in Heft 2 kommt aus dem Kalender, nicht doppelt");
-assert.ok(fest[0].wann === "entfällt" && /findet nicht mehr statt/.test(fest[0].info), "Nachbesprechung entfällt");
+// KC-CLUB-MAGAZIN-NACHBESPRECHUNG-STADTMARKETING (Hansi 22.12.2026): Nachbesprechung des Stadtmarketings am 20.01.2027 steht im Club-Kalender
+// (Zu-/Absage + Mitfahrt) und erscheint unter „Im Kalender“ mit Hinweis; das frühere „entfällt“ ist weg
+assert.ok(!fest.some((x) => x.wann === "entfällt"), "kein „entfällt“ mehr");
+const zus = daten.MAG_AUSGABEN[1].termine_zusatz.find((z) => z.tag === "2027-01-20");
+assert.ok(zus && zus.titel === "Nachbesprechung Weihnachtsmarkt" && /Stadtmarketings Werne/.test(zus.info) && /zu- oder absagen/.test(zus.info) && /Mitfahrgelegenheiten/.test(zus.info), "Hinweis zur Nachbesprechung");
+assert.ok("Nachbesprechung Weihnachtsmarkt (Stadtmarketing Werne) · Stadthaus Werne (Foyer)".includes(zus.titel), "Hinweis passt zum Kalendertitel");
 // magTermine
 const quelle = teil.slice(teil.indexOf("function magTermine"), teil.indexOf("async function magDaten"));
 const berlinIso = (iso) => iso.slice(0, 10), fZeit = { format: (d) => d.toISOString().slice(11, 16) };

@@ -47,11 +47,14 @@ const MAG_AUSGABEN = {
     // Nachbesprechung Weihnachtsmarkt, nächste Clubsitzung, Geburtstage Mitglieder im Januar“). Feste Einträge stehen vor den Kalenderterminen;
     // die Geburtstage kommen automatisch aus dem Kalender (nur wer seinen Geburtstag in der App freigegeben hat).
     // KC-CLUB-MAGAZIN-TERMIN-ZUSATZ (Hansi 21.12.2026): kleine Zeile unter einem Kalendertermin (Tag + Teil des Titels), der Termin selbst kommt weiter aus dem Kalender
-    termine_zusatz: [{ tag: "2027-01-16", titel: "Panhoffs Tenne", info: "Wer Mitfahrgelegenheiten anbietet, kann in der Club-App eingesehen werden." }],
+    termine_zusatz: [{ tag: "2027-01-16", titel: "Panhoffs Tenne", info: "Wer Mitfahrgelegenheiten anbietet, kann in der Club-App eingesehen werden." },
+      // KC-CLUB-MAGAZIN-NACHBESPRECHUNG-STADTMARKETING (Hansi 22.12.2026, Einladung des Stadtmarketings: „20. Januar um 10:00 Uhr im Stadthaus Werne (Foyer)“ –
+      // „unter Termine einen Eintrag … den Termin auch in den Clubkalender für alle eintragen und Umfrage machen … ja, nein, vielleicht und Mitfahrgelegenheit“):
+      // steht im Club-Kalender (Zu-/Absage + Mitfahrt) und kommt von dort unter „Im Kalender“, hier nur der Hinweis dazu
+      { tag: "2027-01-20", titel: "Nachbesprechung Weihnachtsmarkt", info: "Einladung des Stadtmarketings Werne. Bitte in der Club-App zu- oder absagen – dort gibt es auch Mitfahrgelegenheiten." }],
     termine_fest: [
-      // Hansi 17.12.2026: Nachbesprechung „findet nicht mehr statt“. Das Weihnachtsessen (16.01.2027, Panhoffs Tenne) steht im Kalender und kommt von dort
-      // unter „Im Kalender“ – nicht doppelt von Hand (KC-CLUB-MAGAZIN-TERMINE-EINFACH)
-      { sym: "🎄", text: "Nachbesprechung Weihnachtsmarkt", wann: "entfällt", info: "Die Nachbesprechung findet nicht mehr statt." },
+      // Hansi 17.12.2026: die eigene Nachbesprechung „findet nicht mehr statt“ – ersetzt (22.12.2026) durch die Nachbesprechung des Stadtmarketings am 20.01.2027,
+      // die wie das Weihnachtsessen (16.01.2027, Panhoffs Tenne) im Kalender steht und von dort unter „Im Kalender“ kommt – nicht doppelt von Hand (KC-CLUB-MAGAZIN-TERMINE-EINFACH)
       // Hansi 17.12.2026: „Der nächste Clubtreffen ist am 26.02.26, 18.00 Uhr in der Hütte bei Anne“ (26.02.2026 liegt zurück → Fr., 26.02.2027)
       { sym: "📋", text: "Nächstes Clubtreffen", wann: "Fr., 26. Februar 2027, 18 Uhr", info: "In der Hütte bei Anne." },
     ],

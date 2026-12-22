@@ -1,3 +1,16 @@
+## 4.114.0 – 2026-12-22 – 📅 Club-Küche Nr. 1: Nachbesprechung Weihnachtsmarkt mit dem Stadtmarketing am 20.01.2027 (KC-CLUB-MAGAZIN-NACHBESPRECHUNG-STADTMARKETING) · nur App
+
+Hansi 22.12.2026 (Einladung des Stadtmarketings: „20. Januar um 10:00 Uhr im Stadthaus Werne (Foyer) … gemeinsame Nachbesprechung“): „Unter Termine einen
+Eintrag in das Clubmagazin machen, Nachbesprechung Weihnachtsmarkt Stadtmarketing Werne. Den Termin auch in den Clubkalender für alle eintragen und Umfrage
+machen, wer ist dabei mit ja, nein, vielleicht und Mitfahrgelegenheit.“
+- **Club-Kalender** (Daten, keine App-Änderung): Termin „Nachbesprechung Weihnachtsmarkt (Stadtmarketing Werne)“, Mi., 20.01.2027, 10:00 Uhr, Stadthaus Werne (Foyer),
+  als Termin mit Zu-/Absage (✅ Ich komme · ❓ Vielleicht · ❌ Kann nicht) und Mitfahrgelegenheit, in der Laufschrift. Direkt eingetragen (Protokoll
+  `treffen_angelegt`), dadurch ohne Push-/Mail-Einladung beim Anlegen; Erinnerung und Nachfrage laufen wie bei jedem Termin.
+- **Heft Nr. 1, Termine:** der Termin kommt aus dem Kalender unter „Im Kalender“, mit Hinweis „Einladung des Stadtmarketings Werne. Bitte in der Club-App zu-
+  oder absagen – dort gibt es auch Mitfahrgelegenheiten.“ Der alte Eintrag „Nachbesprechung Weihnachtsmarkt – entfällt“ ist entfernt.
+- Tests: `tests/magazin-termine.test.mjs` angepasst. Sichtprüfung im abgeschirmten Browser (Heft 52 Seiten, Termine-Seite mit nachgestelltem Kalender).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.113.0 (Kalendertermin bleibt).
+
 ## 4.113.0 – 2026-12-22 – 🎵 Geburtstagslied nicht mehr jeden Tag (KC-CLUB-GBV-LIED-EINMAL) · 📷 Echtes Blumenfoto im Club-Garten (KC-CLUB-GARTEN-FOTO-ALLE) · nur App · keine DB-Migration
 
 Wunsch Hansi 22.12.2026: Das Geburtstagslied kam noch Tage nach dem Geburtstag jeden Morgen.
