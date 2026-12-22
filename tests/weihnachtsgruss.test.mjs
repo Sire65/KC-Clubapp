@@ -105,3 +105,16 @@ assert.ok(/\$\{WG\.extern === null \? " wg-puls" \+ \(e \? " wg-puls2" : ""\) : 
 { const h = lies("index.html");
   assert.ok(/@keyframes wgPuls/.test(h) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(h) && /:root\.ohne-anim \.wg-puls \{ animation: none; \}/.test(h) && /prefers-reduced-motion: reduce\) \{ \.wg-puls \{ animation: none; \}/.test(h), "abwechselnd; Bewegung aus → kein Pulsieren"); }
 console.log("weihnachtsgruss 4.131 ok");
+// 4.133.0 KC-CLUB-WEIHNACHTSWAND: Karten „an alle“ hängen an einer gemeinsamen Wand; Karten an Einzelne nie; geplante erst ab ihrem Zeitpunkt
+{
+  const srvW = lies("supabase/functions/kc-club/index.ts"), h = lies("index.html");
+  const w = srvW.slice(srvW.indexOf('if (a === "wg_wand") {'), srvW.indexOf('if (a === "wg_gesehen") {'));
+  assert.ok(w.length > 200 && /\.eq\("an_alle", true\)\.or\(wgSichtbar\(\)\)/.test(w), "Server: nur Karten an alle, geplante erst ab Zeitpunkt");
+  assert.ok(/\.select\("id,sendung,von,an,erstellt,sichtbar_ab,gesehen_am,danke_am"\)/.test(w) && /\.select\("id,vorlage,titel,text,absender"\)\.in\("id", liste\.map\(\(k\) => k\.erste\)\)/.test(w), "Server sparsam: Texte nur einmal je Karte");
+  assert.ok(/danke: k\.danke, id: k\.meine, bedankt: k\.bedankt, neu: k\.neu, eigen: k\.von === ich\.person_id/.test(w) && !/danke_namen|dankeVon/.test(w), "Danke nur als Zahl");
+  assert.ok(/case "wg_wand": \{/.test(srvW), "Aktion angemeldet (Mitglieder und Aushilfen)");
+  assert.ok(/async function wgWandZeigen\(\)[\s\S]{0,200}api\("wg_wand"/.test(app) && /blattAuf\("wgWand"/.test(app) && /wgWand: "🎄 Weihnachtswand"/.test(app), "App: Fenster Weihnachtswand");
+  assert.ok(/add\(\{ id: "wg:wand", stufe: "weiss", sym: "🎄", t: "Weihnachtswand ansehen"[^}]*auf: "wgWandZeigen\(\)" \}\)/.test(app) && /onclick="wgWandZeigen\(\)">🎄 Weihnachtswand<\/button>/.test(app), "App: Zugang über Laufschrift und Knöpfe");
+  assert.ok(/\.wgw \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/.test(h) && /:root\.ohne-anim \.wgw-kette i \{ animation: none; \}/.test(h), "Darstellung: zwei Spalten, Lichterkette ruhig bei Bewegung aus");
+}
+console.log("weihnachtsgruss 4.133 ok");

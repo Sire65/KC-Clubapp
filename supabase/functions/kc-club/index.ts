@@ -15291,7 +15291,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       // Mitglieder informieren (bei Leid nur nach Absprache mit der Familie) – optional mit „Wer kommt mit?“ (Abordnung)
       // 2.967.0 KC-CLUB-GK-GEMEINSAM (Wunsch Hansi 16.11.2026 „Baue noch die gemeinsame Karte“): Clubleitung startet, alle unterschreiben mit einem Tipp,
       // die beschenkte Person sieht nichts (weder Liste noch Push). Nur Vornamen auf der Karte. Senden in den Chat macht der Starter in der App (Bild + ➤).
-      case "wg_senden": case "wg_liste": case "wg_gesehen": case "wg_danke": case "wg_geplant_loeschen": { // KC-CLUB-WEIHNACHTSGRUSS
+      case "wg_senden": case "wg_liste": case "wg_gesehen": case "wg_danke": case "wg_geplant_loeschen": case "wg_wand": { // KC-CLUB-WEIHNACHTSGRUSS
         // KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN (Hansi 22.12.2026: 4.129.0 „Kannst du die beiden Aushilfen noch dazu packen?“ – 4.130.0 „Lass Aushilfen auch
         // Weihnachtsgrüße schicken“): Aushilfen bekommen und senden Weihnachtspost wie Mitglieder. Unverändert: ein Gruß „an alle“ geht nicht AN Aushilfen
         // (KC-CLUB-SAMMELVERSAND-OHNE-AUSHILFEN) – sie werden einzeln gewählt. Gäste bleiben draußen.
@@ -15311,6 +15311,28 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, absender: g.absender || "", alle: g.an_alle, vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.sichtbar_ab || g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
             gesendet: [...gesendet.values()].filter((x) => !x.wann).map((x) => ({ ...x, anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })),
             geplant: [...gesendet.values()].filter((x) => x.wann).sort((a, b) => String(a.wann).localeCompare(String(b.wann))).map((x) => ({ ...x, danke: [], anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })) });
+        }
+        // 4.133.0 KC-CLUB-WEIHNACHTSWAND (Hansi 22.12.2026: „Weihnachtswand dieses Jahr noch bauen und einspielen“): alle Karten, die „an alle“ gegangen
+        // sind, hängen für Mitglieder und Aushilfen an einer gemeinsamen Wand. Karten an Einzelne/Gruppen nie; geplante erst ab ihrem Zeitpunkt.
+        // Sparsam: erst nur Kennungen (ohne Texte), dann je Karte EINE Zeile mit dem Inhalt. Danke: nur die Zahl, keine Namen.
+        if (a === "wg_wand") {
+          const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
+          const { data: zeilen, error } = await db.from("kc_club_weihnachtsgruss").select("id,sendung,von,an,erstellt,sichtbar_ab,gesehen_am,danke_am")
+            .eq("saison", saison).eq("an_alle", true).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(5000);
+          if (error) throw new Fehler("Die Weihnachtswand lädt gerade nicht – bitte gleich nochmal.", 500);
+          const karten = new Map<string, any>();
+          for (const z of zeilen ?? []) {
+            const k = karten.get(z.sendung) || { sendung: z.sendung, erste: z.id, von: z.von, zeit: z.sichtbar_ab || z.erstellt, danke: 0, meine: null as string | null, bedankt: false, neu: false };
+            if (z.danke_am) k.danke++;
+            if (z.an === ich.person_id) { k.meine = z.id; k.bedankt = !!z.danke_am; k.neu = !z.gesehen_am; }
+            karten.set(z.sendung, k);
+          }
+          const liste = [...karten.values()].sort((x, y) => String(y.zeit).localeCompare(String(x.zeit))).slice(0, 60);
+          const { data: inhalte } = liste.length ? await db.from("kc_club_weihnachtsgruss").select("id,vorlage,titel,text,absender").in("id", liste.map((k) => k.erste)) : { data: [] as any[] };
+          const inhalt = new Map((inhalte ?? []).map((x: any) => [x.id, x])), leute = await personen(liste.map((k) => k.von));
+          return json({ ok: true, offen: wgSaison() != null, saison, karten: liste.filter((k) => inhalt.has(k.erste)).map((k) => { const x: any = inhalt.get(k.erste);
+            return { sendung: k.sendung, von: vorname(leute.get(k.von)) || "Ein Mitglied", absender: x.absender || "", vorlage: x.vorlage, titel: x.titel, text: x.text, zeit: k.zeit,
+              danke: k.danke, id: k.meine, bedankt: k.bedankt, neu: k.neu, eigen: k.von === ich.person_id }; }) });
         }
         if (a === "wg_gesehen") {
           const ids = (Array.isArray(p.ids) ? p.ids : [p.id]).map(String).filter(Boolean).slice(0, 200);

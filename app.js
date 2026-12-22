@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.132.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.133.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18352,6 +18352,7 @@ function ilMeldungen() {
   // 🔴 bitte erledigen (fertig = Text der grünen Bestätigung, wenn es erledigt ist)
   // KC-CLUB-WEIHNACHTSGRUSS: Grüße nur beim Empfänger (an alle, Gruppe oder einzeln) – neue zuerst, höchstens 4
   // Hansi 22.12.2026: „In der Laufschrift soll erscheinen: Weihnachtsgrüße verschicken! Hier klicken. Und dann direkt dahin führen – sonst weiß keiner, dass es möglich ist.“
+  if (typeof wgOffen === "function" && wgOffen() && ICH?.zugang !== "gast") add({ id: "wg:wand", stufe: "weiss", sym: "🎄", t: "Weihnachtswand ansehen", u: "Alle Karten, die an den ganzen Club gegangen sind", auf: "wgWandZeigen()" }); // 4.133.0 KC-CLUB-WEIHNACHTSWAND
   if (typeof wgOffen === "function" && wgOffen() && ICH?.zugang !== "gast") add({ id: "wg:senden", stufe: "gold", sym: "🎄", t: "Weihnachtsgrüße verschicken!", u: "Hier klicken – Karte aussuchen und an alle, Gruppen oder Einzelne senden", auf: "wgStart()" });
   for (const g of (INIT?.weihnachtspost?.erhalten || []).slice(0, 4)) add({ id: "wg:" + g.id, stufe: g.neu ? "gruen" : "weiss", sym: "🎄", t: `${g.von} wünscht dir frohe Weihnachten`, u: g.neu ? "Antippen und Karte ansehen" : "Deine Weihnachtspost ansehen", auf: `wgPostZeigen('${esc(g.id)}')` });
   if (INIT?.eingangskorb > 0) add({ id: "eingang", stufe: "rot", sym: "📥", t: `Eingangskorb: ${anz(INIT.eingangskorb, "Dokument", "Dokumente")} für dich`, u: "Ansehen und ins Archiv übernehmen – oder ablehnen", auf: "eingangOeffnen()", fertig: "Eingangskorb erledigt – alles einsortiert" });
@@ -20003,7 +20004,7 @@ async function wgStart() {
       <button type="button" class="knopf klein" onclick="wgSpeichern()">⬇️ Als Bild speichern</button></div>
     <div class="wg-schritt">Vorschau</div><div id="wgVorschau"></div>
     <div class="knoepfe" style="margin-top:10px"><button class="knopf haupt" id="wgKnopf" onclick="wgAbsenden(this)">🎄 Gruß senden</button></div></div>
-    <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgBlatt'))">Schließen</button></div>`);
+    <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="wgWandZeigen()">🎄 Weihnachtswand</button><button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgBlatt'))">Schließen</button></div>`);
   $("wgAbs").value = WG.absender;
   wgZeichnen();
 }
@@ -20165,7 +20166,7 @@ async function wgPostZeigen(startId) {
       : '<p class="hinweis">Noch keine Weihnachtspost – vielleicht schickst du den ersten Gruß? 🎄</p>'}
     ${gp.length ? `<h4 style="margin:14px 0 6px">🕒 Geplant</h4>${gp.map((x) => `<div class="hinweis" style="margin:0 0 6px;display:flex;gap:8px;align-items:center"><span style="flex:1">🕒 <b>${esc(wgWannText(x.wann))}</b> – „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}</span><button type="button" class="knopf klein" data-wgweg="${esc(x.sendung)}">🗑️ Löschen</button></div>`).join("")}` : ""}
     ${ge.length ? `<h4 style="margin:14px 0 6px">Von dir gesendet</h4>${ge.map((x) => `<div class="hinweis" style="margin:0 0 4px">🎄 „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}${x.danke.length ? ` · 🙏 ${esc(x.danke.join(", "))}` : ""}</div>`).join("")}` : ""}
-    <div class="knoepfe" style="margin-top:10px">${d.offen ? '<button class="knopf haupt" onclick="fensterZu($(\'wgPost\'));wgStart()">🎄 Gruß senden</button>' : ""}<button class="knopf" onclick="fensterZu($('wgPost'))">Schließen</button></div>`);
+    <div class="knoepfe" style="margin-top:10px">${d.offen ? '<button class="knopf haupt" onclick="fensterZu($(\'wgPost\'));wgStart()">🎄 Gruß senden</button>' : ""}<button class="knopf" onclick="wgWandZeigen()">🎄 Weihnachtswand</button><button class="knopf" onclick="fensterZu($('wgPost'))">Schließen</button></div>`);
   f.querySelectorAll("[data-wg]").forEach((b) => { b.onclick = () => wgEinzeln(er.find((g) => g.id === b.dataset.wg)); });
   f.querySelectorAll("[data-wgweg]").forEach((b) => { b.onclick = async () => {
     if (!(await frage("Diesen geplanten Gruß löschen? Er wird dann nicht verschickt."))) return;
@@ -20185,6 +20186,33 @@ function wgEinzeln(g) {
   if (dk) dk.onclick = async () => { try { await api("wg_danke", { id: g.id }, { warten: true }); g.danke = true; zu(); melde(`🙏 ${g.von} bekommt dein Danke`); } catch (e) { meldeFehler(e); } };
   const zr = f.querySelector('[data-w="zurueck"]');
   if (zr) zr.onclick = async () => { zu(); fensterZu($("wgPost")); await wgStart(); if (WG && g.von_id) { WG.extern = false; WG.personen = [g.von_id]; wgWeiter(2); } };
+}
+// 4.133.0 KC-CLUB-WEIHNACHTSWAND (Hansi 22.12.2026, nach Entwurfsbild: „Weihnachtswand dieses Jahr noch bauen und einspielen“): alle Karten „an alle“
+// hängen an einer gemeinsamen Wand – zum Stöbern, ohne Mitteilungen und ohne Antwort-Faden. Die persönliche Weihnachtspost bleibt, wie sie ist;
+// Karten an Einzelne/Gruppen hängen nie hier. Danke: nur die Zahl. Antippen = Karte groß (dort „🙏 Danke sagen“, wenn die Karte auch an mich ging).
+async function wgWandZeigen() {
+  let d; try { d = await api("wg_wand", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
+  const karten = d.karten || [], dreh = [-1.6, 1.4, 1, -1.2, 1.8, -0.8];
+  const lichter = ["#ffd76e", "#ff6b6b", "#7ee08a", "#6fc3ff"], kette = Array.from({ length: 11 }, (_, i) => `<i style="left:${4 + i * 9}%;top:${(2 + Math.sin(i / 10 * Math.PI) * 10).toFixed(1)}px;color:${lichter[i % 4]};animation-delay:${(i * .27).toFixed(2)}s"></i>`).join("");
+  const f = blattAuf("wgWand", `<h3 style="margin:0 0 4px">🎄 Weihnachtswand</h3><p class="hinweis" style="margin:0 0 6px">Hier hängen alle Karten, die an den ganzen Club gegangen sind – zum Stöbern für alle.</p>
+    <div class="wgw-kette" aria-hidden="true">${kette}</div>
+    ${karten.length ? `<div class="wgw">${karten.map((k, i) => `<button type="button" class="wgw-karte" data-wgw="${esc(k.sendung)}" style="transform:rotate(${dreh[i % dreh.length]}deg)">${k.neu ? '<span class="wgw-neu">neu</span>' : ""}
+      ${wgKarteHtml({ vorlage: k.vorlage, titel: k.titel, text: k.text, von: k.absender || k.von }).replace('class="wgk"', 'class="wgk wgw-k"')}
+      <span class="wgw-fuss"><span>${k.eigen ? "von dir" : k.bedankt ? "🙏 bedankt" : k.id ? "🙏 Danke" : "von " + esc(k.von)}</span><b>${k.danke} ♥</b></span></button>`).join("")}</div>`
+      : '<p class="hinweis" style="margin:14px 0">Noch hängt keine Karte hier – häng die erste auf: einen Gruß „an alle Mitglieder“ senden. 🎄</p>'}
+    <div class="knoepfe" style="margin-top:12px">${d.offen && !wgNurEmpfang() ? '<button class="knopf haupt" onclick="fensterZu($(\'wgWand\'));wgStart()">🎄 Selbst eine Karte aufhängen</button>' : ""}<button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgWand'))">Schließen</button></div>
+    <p class="hinweis" style="margin:8px 0 0;text-align:center">Karten an Einzelne bleiben privat und hängen nicht hier.</p>`);
+  f.querySelectorAll("[data-wgw]").forEach((b) => { b.onclick = () => wgWandKarte(karten.find((k) => k.sendung === b.dataset.wgw)); });
+  spur("weihnachtswand");
+}
+function wgWandKarte(k) {
+  if (!k) return;
+  let f; const zu = () => f?.remove();
+  f = dlgOeffnen(`${wgKarteHtml({ vorlage: k.vorlage, titel: k.titel, text: k.text, von: k.absender || k.von })}<p class="hinweis" style="margin:0 0 8px;text-align:center">${k.eigen ? "Deine Karte" : "von " + esc(k.von)} · ${k.danke} ♥ Danke</p>
+    <div class="dlg-knoepfe" style="flex-wrap:wrap">${k.id && !k.bedankt && !k.eigen ? '<button class="knopf haupt" data-w="danke">🙏 Danke sagen</button>' : k.bedankt ? '<span class="hinweis">🙏 Danke gesagt</span>' : ""}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
+  f.querySelector('[data-w="zu"]').onclick = zu;
+  const dk = f.querySelector('[data-w="danke"]');
+  if (dk) dk.onclick = async () => { try { await api("wg_danke", { id: k.id }, { warten: true }); zu(); melde(`🙏 ${k.von} bekommt dein Danke`); wgWandZeigen(); } catch (e) { meldeFehler(e); } };
 }
 // Beim Start: neue Weihnachtspost einmal anbieten (wartet wie die Weihnachtskarte, bis die Startseite frei ist – nach Baum und Karte)
 const WGP = { versuche: 0 };
@@ -40880,7 +40908,7 @@ const FENSTER_NAMEN = {
   expressBlatt: "🏎️ Express-Sendung", externBlatt: "🌐 Externer Inhalt", faAlbenKorb: "🗑️ Gelöschte Alben", faAlbumBlatt: "📸 Foto in welches Album?", faAlbumForm: "📸 Album anlegen/ändern",
   fdkFrageBlatt: "🧪 Hygienekontrolle", fdkKarteBlatt: "🃏 Fang den Koch: Karte", fdkRegelBlatt: "📖 So geht Fang den Koch", feeBlatt: "🧚 Die Fee", kaeferBlatt: "🐞 Der Marienkäfer", kleeBlatt: "🍀 Der Glücksklee", fiBlatt: "🏋️ Fit bleiben",
   flAng: "✏️ Angaben ändern", flInfo: "📣 Mitglieder informieren", ggBlatt: "🎂 Meine Geburtstagsgrüße", ggWahlBlatt: "🎂 Geburtstagsgruß wählen", gmFenster: "⭐ Gemerkte Nachrichten",
-  gpBlatt: "⏰ Geplante Nachricht", gpMenue: "⏰ Geplante Nachricht", hbBlatt: "🎂 Geburtstagsgruß", wgBlatt: "🎄 Weihnachtsgruß senden", wgPost: "📬 Meine Weihnachtspost", herzBlatt: "❤️ Lebenszeichen", hilfeInfo: "🙋 Hilfe-Aufruf ansehen",
+  gpBlatt: "⏰ Geplante Nachricht", gpMenue: "⏰ Geplante Nachricht", hbBlatt: "🎂 Geburtstagsgruß", wgBlatt: "🎄 Weihnachtsgruß senden", wgPost: "📬 Meine Weihnachtspost", wgWand: "🎄 Weihnachtswand", herzBlatt: "❤️ Lebenszeichen", hilfeInfo: "🙋 Hilfe-Aufruf ansehen",
   hzBewBlatt: "📊 Bewertungen der Hilfen", ilLesenBlatt: "📰 Info-Feld: Meldung gelesen", ivBlatt: "🗂️ Inhaltsverzeichnis", kaBlatt: "📵 Wen herausnehmen?", kalWahlBlatt: "📅 Kalender wählen",
   karteBlatt: "🗺️ Karte", kcCodeBlatt: "🔢 Code für ein anderes Gerät", kcIosBlatt: "📲 iPhone: Kochmütze auf den Home-Bildschirm", keksBlatt: "🥠 Glückskeks", klopfBlatt: "👋 Es klopft",
   klopfWarten: "👋 Anklopfen – warten", konfWahlBlatt: "📞 Konferenz: wen dazu", kwFenster: "👤 Kontakt teilen", leihInfo: "🔧 Leihen: ansehen", leihNein: "❌ Ablehnen – warum?",
@@ -40924,7 +40952,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",
