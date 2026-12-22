@@ -8,8 +8,10 @@
 #      von 20 auf 23:50 Uhr verlegt – App-Starts 14 Tage: 20 Uhr ≈ 2,1/Tag, 23 Uhr ≈ 0,3, 0 Uhr ≈ 0,1. Nicht 23:00: der Neon-Spiegel läuft
 #      22:05–22:45 UTC (Winter 23:05–23:45 Uhr). Im Sommer (00:05–00:45 Uhr) wartet die Ruhe-Prüfung unten die Spiegelung ab.
 #      Ausnahme: Hansi hat ausdrücklich „einspielen“ gesagt → im Commit-Text „[Hansi: einspielen]“ (oder Run workflow, art = hansi).
-#   2. Ruhe: nicht während Spiegelung/Datensicherung und nicht, wenn mehr als 2 in der App sind – dann alle 5 Min. neu prüfen,
+#   2. Ruhe: nicht während Spiegelung/Datensicherung und nicht, solange außer dem Admin jemand in der App ist – dann alle 5 Min. neu prüfen,
 #      höchstens 60 Min.; danach Abbruch (Hansi fragen, dann „Run workflow“).
+#      KC-EINSPIELEN-NUR-ADMIN (Wunsch Hansi 22.12.2026 „Beim Einspielen von Updates darf keiner drin sein außer ich als Admin“ – vorher: höchstens 2).
+#      Der Server liefert dafür „ohneAdmin“; kennt er das noch nicht (alter Server), gilt übergangsweise die alte Grenze (höchstens 2 insgesamt).
 #   Notfall (Sicherheit, App für Mitglieder unbenutzbar, Datensicherung kaputt): „[Notfall]“ im Commit-Text (art = notfall) – ohne Warten,
 #   vorher kurze Rückmeldung an Hansi (AGENTS.md).
 #   Ändert der Push weder version.json noch den Server (z. B. nur Werkzeuge/Doku), startet keine App neu → nichts abzuwarten.
@@ -101,27 +103,32 @@ im_fenster() { # Spiegel :05–:45 um 4/13/22 UTC (seit 15.11.2026), Neon-Nachts
   return 1
 }
 
-wie_viele() { # Zahl der Personen in der App (nur Zahl); leer = Server antwortet nicht
-  if [ -n "${EINSPIEL_DRIN:-}" ]; then echo "$EINSPIEL_DRIN"; return; fi
+wie_viele() { # „<Zahl> <Grenze>“: Personen in der App ohne Admin (Grenze 0) – alter Server: alle (Grenze 2); leer = Server antwortet nicht
+  if [ -n "${EINSPIEL_DRIN:-}" ]; then echo "$EINSPIEL_DRIN 0"; return; fi
   [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] && return
   local token antwort
   token=$(curl -sS -m 15 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=kc-einspielen" | jq -r .value)
   antwort=$(curl -sS -m 20 -X POST "https://ptblnpiroqftcvlsrhac.supabase.co/functions/v1/kc-club" -H "content-type: application/json" \
     -H "Authorization: Bearer $token" -d '{"action":"einspielen_ruhe"}')
-  echo "$antwort" | jq -r '.drin // empty' 2>/dev/null
+  echo "$antwort" | jq -r 'if .ohneAdmin != null then "\(.ohneAdmin) 0" elif .drin != null then "\(.drin) 2" else empty end' 2>/dev/null
 }
 
 for ((i = 1; i <= runden; i++)); do
   if im_fenster; then
     echo "Runde $i: Spiegelung/Datensicherung läuft gerade – warte $takt s."
   else
-    n=$(wie_viele)
-    if [ -z "$n" ]; then
+    read -r n grenze <<< "$(wie_viele)"
+    if [ -z "${n:-}" ]; then
       echo "::warning::Anzahl in der App nicht abrufbar (Server antwortet nicht oder kennt die Frage noch nicht) – es wird eingespielt."
       exit 0
     fi
-    if [ "$n" -le 2 ]; then echo "Runde $i: $n in der App – ruhig genug, es wird eingespielt."; exit 0; fi
-    echo "Runde $i: $n in der App (mehr als 2) – warte $takt s."
+    if [ "$grenze" = 0 ]; then
+      if [ "$n" -le 0 ]; then echo "Runde $i: außer dem Admin niemand in der App – es wird eingespielt."; exit 0; fi
+      echo "Runde $i: $n in der App (ohne Admin) – warte $takt s."
+    else
+      if [ "$n" -le "$grenze" ]; then echo "Runde $i: $n in der App (alter Server, Grenze $grenze) – ruhig genug, es wird eingespielt."; exit 0; fi
+      echo "Runde $i: $n in der App (mehr als $grenze) – warte $takt s."
+    fi
   fi
   [ "$i" -lt "$runden" ] && sleep "$takt"
 done

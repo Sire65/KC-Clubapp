@@ -5656,7 +5656,10 @@ async function einspielenRuhe(req: Request) {
   const { data, error } = await db.from("kc_club_zugang").select("person_id").eq("aktiv", true)
     .gt("zuletzt_gesehen", new Date(Date.now() - 3 * 60000).toISOString()).limit(1000);
   if (error) return json({ error: "nicht lesbar" }, 500);
-  return json({ ok: true, drin: new Set((data || []).map((z: any) => z.person_id)).size });
+  // KC-EINSPIELEN-NUR-ADMIN (Wunsch Hansi 22.12.2026: „Beim Einspielen von Updates darf keiner drin sein außer ich als Admin“): zusätzlich die Zahl
+  // ohne Admins – danach richtet sich tools/einspielen-ruhe.sh (0 = ruhig). Weiter nur Zahlen, keine Namen.
+  const alle = [...new Set((data || []).map((z: any) => z.person_id))], admins = new Set(await adminIds().catch(() => []));
+  return json({ ok: true, drin: new Set(alle).size, ohneAdmin: alle.filter((id) => !admins.has(id)).length });
 }
 async function notfallNeustart(req: Request, p: any) {
   const waechter = await neustartWaechter(req), admin = waechter ? null : await neustartAdmin(req).catch(() => null);

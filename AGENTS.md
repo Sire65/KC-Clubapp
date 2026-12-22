@@ -71,7 +71,8 @@ direkt vor dem Wartungsfenster, also kurz bevor die Version bei den Mitgliedern 
 - neue App-/Server-Version nur **11:45–13:00 und 23:50–00:30 Uhr** (deutsche Zeit), sonst roter Ablauf und nichts geht raus –
   außer `[Hansi: einspielen]` oder `[Notfall]` im **Titel** (erste Zeile) des Commits (bzw. „Run workflow“ mit art = hansi/notfall) –
   im übrigen Text wirken die Kennungen nicht (Fund 13.11.2026: eine bloße Erwähnung von „[Notfall]“ hatte alle Prüfungen übersprungen),
-- Spiegelung/Sicherung oder **mehr als 2 in der App** → alle 5 Min. neu prüfen, höchstens 60 Min., dann roter Ablauf (Hansi fragen,
+- Spiegelung/Sicherung oder **außer dem Admin jemand in der App** (KC-EINSPIELEN-NUR-ADMIN, 22.12.2026, Wunsch Hansi „Beim Einspielen von Updates
+  darf keiner drin sein außer ich als Admin“ – vorher: mehr als 2) → alle 5 Min. neu prüfen, höchstens 60 Min., dann roter Ablauf (Hansi fragen,
   danach „Run workflow“ für **beide** Abläufe, sonst passen App und Server nicht zusammen); `[Notfall]` wartet nicht,
 - gezählt vom Club-Server (Aktion `einspielen_ruhe`, nur die Zahl, nur für die GitHub-Abläufe); Pushes ohne neue `version.json` (Werkzeuge, Doku) warten nicht.
 - **Abstand (KC-EINSPIELEN-ABSTAND, 13.11.2026, Wunsch Hansi nach 2.943.0 und 2.944.0 innerhalb von 7 Min.):** höchstens **eine Version je 15 Minuten** –
@@ -90,8 +91,9 @@ Die eigene Prüfung jeder Sitzung vor dem Push bleibt:
      vorher 4/10/16/22 UTC: die Datenbank brach am 15.11. um 16:16 UTC mitten in der Welle ab),
    - Neon-Nachtsicherung: **0:35–1:00**, FRA-Sicherung: **1:00–3:00**.
    Fällt ein Termin hinein (z. B. Sommerzeit: 0:05–0:45 Uhr Berlin = 22:05–22:45 UTC Spiegel – der Abendtermin wartet ihn ab; Winter 23:50 Uhr = 22:50 UTC – frei), danach einspielen.
-2. **Nicht, wenn mehr als 2 Mitglieder in der App sind:**
-   `select count(*) from kc_club_zugang where zuletzt_gesehen > now() - interval '3 minutes';` (nur lesen) – Ergebnis **> 2** → warten,
+2. **Nicht, solange außer dem Admin jemand in der App ist** (KC-EINSPIELEN-NUR-ADMIN, 22.12.2026):
+   `select count(distinct person_id) from kc_club_zugang where aktiv and zuletzt_gesehen > now() - interval '3 minutes' and person_id not in (select person_id from kc_club_rollen where ist_admin);`
+   (nur lesen) – Ergebnis **> 0** → warten,
    alle 10 Minuten neu prüfen, höchstens 60 Minuten; danach Hansi fragen (nicht ungefragt trotzdem einspielen).
 3. Echte Notfälle (Sicherheit, App für Mitglieder unbenutzbar, Datensicherung kaputt) dürfen nach kurzer Rückmeldung an Hansi trotzdem sofort (`[Notfall]`).
 4. Die Prüfung nutzt nur die eigene Tabelle `kc_club_zugang` – keine Supabase-Protokolle durchsuchen (KC-SPARSAM-PROTOKOLLE).

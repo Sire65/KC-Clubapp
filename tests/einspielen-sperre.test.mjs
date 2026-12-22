@@ -20,8 +20,8 @@ for (const [n, y] of [["Seite", seite], ["Server", srv]]) {
 assert.ok(/git diff --quiet "\$VORHER" HEAD -- version\.json && neu=nein/.test(seite), "Seite: ohne neue Version kein Warten");
 // Skript wirklich ausführen (mit Testwerten, ohne Netz)
 const lauf = (args, env) => spawnSync("bash", [wurzel + "tools/einspielen-ruhe.sh", ...args], { env: { PATH: process.env.PATH, EINSPIEL_TAKT: "0", EINSPIEL_RUNDEN: "3", ...env }, encoding: "utf8" }).status;
-const ruhig = { EINSPIEL_UTC: "1900", EINSPIEL_DRIN: "2" };
-assert.equal(lauf(["termin", "ja"], { ...ruhig, EINSPIEL_UHR: "2355" }), 0, "23:55 Uhr, 2 drin → einspielen");
+const ruhig = { EINSPIEL_UTC: "1900", EINSPIEL_DRIN: "0" }; // KC-EINSPIELEN-NUR-ADMIN: Zahl ohne Admin, nur 0 ist ruhig
+assert.equal(lauf(["termin", "ja"], { ...ruhig, EINSPIEL_UHR: "2355" }), 0, "23:55 Uhr, außer dem Admin niemand drin → einspielen");
 assert.equal(lauf(["termin", "ja"], { ...ruhig, EINSPIEL_UHR: "0020" }), 0, "00:20 Uhr (Abendtermin über Mitternacht) → einspielen");
 assert.equal(lauf(["termin", "ja"], { ...ruhig, EINSPIEL_UHR: "2000" }), 1, "KC-EINSPIELEN-ABENDTERMIN: 20 Uhr ist kein Termin mehr");
 assert.equal(lauf(["termin", "ja"], { ...ruhig, EINSPIEL_UHR: "2300" }), 1, "23:00 → nein (Spiegel)");
@@ -72,3 +72,12 @@ console.log("einspielen-sperre: alle Prüfungen bestanden");
   assert.ok(skript.includes('[ "$v" != "$vor" ] && [ "$v" != "$meine" ]'), "nur Läufe mit anderer, neuer Version zählen");
   assert.ok(/KC-EINSPIELEN-EINE-VERSION/.test(agents), "Regel steht in AGENTS.md"); }
 console.log("einspielen-sperre (eine Version je Termin): ok");
+// KC-EINSPIELEN-NUR-ADMIN (22.12.2026, Wunsch Hansi „Beim Einspielen von Updates darf keiner drin sein außer ich als Admin“)
+assert.equal(lauf(["hansi", "ja"], { EINSPIEL_UTC: "1716", EINSPIEL_DRIN: "1" }), 1, "1 Mitglied (ohne Admin) drin → warten, dann Abbruch");
+assert.equal(lauf(["hansi", "ja"], { EINSPIEL_UTC: "1716", EINSPIEL_DRIN: "0" }), 0, "nur der Admin drin → einspielen");
+assert.equal(lauf(["notfall", "ja"], { EINSPIEL_UTC: "1716", EINSPIEL_DRIN: "5" }), 0, "Notfall wartet weiter nicht");
+assert.ok(/ohneAdmin: alle\.filter\(\(id\) => !admins\.has\(id\)\)\.length/.test(server) && /admins = new Set\(await adminIds\(\)/.test(server), "Server zählt ohne Admins");
+{ const sk = fs.readFileSync(wurzel + "tools/einspielen-ruhe.sh", "utf8");
+  assert.ok(/if \.ohneAdmin != null then "\\\(\.ohneAdmin\) 0" elif \.drin != null then "\\\(\.drin\) 2"/.test(sk), "Skript: ohneAdmin mit Grenze 0, alter Server mit Grenze 2");
+  assert.ok(/außer .{0,10}Admin/.test(agents) && /KC-EINSPIELEN-NUR-ADMIN/.test(agents), "Regel in AGENTS.md"); }
+console.log("einspielen-sperre: nur Admin ok");

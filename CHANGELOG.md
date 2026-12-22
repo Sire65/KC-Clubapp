@@ -1,9 +1,19 @@
+## Ohne neue App-Version – 2026-12-22 – 🔒 Einspielen nur, wenn außer dem Admin niemand in der App ist (KC-EINSPIELEN-NUR-ADMIN) · Server + Werkzeug
+
+Hansi 22.12.2026: „Beim Einspielen von Updates darf keiner drin sein außer ich als Admin.“
+- Die Sperre vor
+  dem Einspielen wartet jetzt, solange außer dem Admin jemand in der App ist (vorher: mehr als 2). Server `einspielen_ruhe` liefert dazu `ohneAdmin`,
+  `tools/einspielen-ruhe.sh` richtet sich danach (alter Server: übergangsweise alte Grenze). Weiter alle 5 Min. prüfen, höchstens 60 Min., dann roter
+  Ablauf; `[Notfall]` wartet nicht. AGENTS.md und `tests/einspielen-sperre.test.mjs` angepasst. Für Mitglieder ändert sich nichts.
+  Keine neue App-Version: die Apps starten nicht neu. Rückweg: Grenze in `tools/einspielen-ruhe.sh` zurückstellen.
+
 ## 4.127.0 – 2026-12-22 – 🎄 Weihnachtsgruß: vorgefertigter Spruch steht im Textfeld und lässt sich ändern (KC-CLUB-WEIHNACHTSGRUSS-SPRUCH-AENDERN) · nur App
 
 Hansi 22.12.2026: „Baue noch um, dass man den vorgefertigten Text ins Textfeld übernehmen kann zum Abändern, dann muss man nicht alles neu schreiben.“
 - **App:** Ein angetippter Spruch wird sofort ins Textfeld „Dein Gruß“ übernommen (3 Zeilen) und kann dort geändert werden; die Anzeige springt zum
   Textfeld, Unterschrift und Empfänger stehen direkt darunter. Ganz selbst schreiben geht weiter. Die Vorschau zeigt immer den Text aus dem Feld.
 - Tests: `tests/weihnachtsgruss.test.mjs` erweitert; Sichtprüfung im abgeschirmten Browser. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.126.0.
+
 
 ## 4.126.0 – 2026-12-22 – 🎄 Weihnachtsgruß: Schritt für Schritt, spätere Schritte ausgegraut; Teilen-Hinweis verständlicher (KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE) · nur App
 
