@@ -1,3 +1,10 @@
+## 4.119.0 – 2026-12-22 – 🎄 Laufschrift: „Weihnachtsgrüße verschicken! Hier klicken“ (KC-CLUB-WEIHNACHTSGRUSS) · nur App
+
+Hansi 22.12.2026: „In der Laufschrift soll erscheinen: Weihnachtsgrüße verschicken! Hier klicken. Und dann direkt dahin führen – sonst weiß keiner, dass es möglich ist.“
+- Vom 15.12. bis 01.01. für alle Mitglieder: goldene Meldung **„🎄 Weihnachtsgrüße verschicken!“** – „Hier klicken – Karte aussuchen und an alle, Gruppen oder Einzelne
+  senden“; ein Tipp öffnet direkt „🎄 Weihnachtsgruß senden“.
+- Weihnachtspost und diese Meldung laufen auch bei ausgeschalteter Info-Leiste (wie Advent und Geburtstage).
+
 ## 4.118.0 – 2026-12-22 – 🎄 Weihnachtsgrüße: 14 neue Kartenbilder von Hansi (KC-CLUB-WEIHNACHTSGRUSS) · nur App
 
 Hansi 22.12.2026: „Hier die Bilder für die Weihnachtsgrüße“ (mit ChatGPT erstellt, gehören dem Club).

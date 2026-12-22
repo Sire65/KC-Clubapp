@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.118.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.119.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18339,6 +18339,8 @@ function ilMeldungen() {
   const anz = (n, ein, mehr) => `${n} ${n === 1 ? ein : mehr}`;
   // 🔴 bitte erledigen (fertig = Text der grünen Bestätigung, wenn es erledigt ist)
   // KC-CLUB-WEIHNACHTSGRUSS: Grüße nur beim Empfänger (an alle, Gruppe oder einzeln) – neue zuerst, höchstens 4
+  // Hansi 22.12.2026: „In der Laufschrift soll erscheinen: Weihnachtsgrüße verschicken! Hier klicken. Und dann direkt dahin führen – sonst weiß keiner, dass es möglich ist.“
+  if (typeof wgOffen === "function" && wgOffen() && ICH?.zugang !== "aushilfe" && ICH?.zugang !== "gast") add({ id: "wg:senden", stufe: "gold", sym: "🎄", t: "Weihnachtsgrüße verschicken!", u: "Hier klicken – Karte aussuchen und an alle, Gruppen oder Einzelne senden", auf: "wgStart()" });
   for (const g of (INIT?.weihnachtspost?.erhalten || []).slice(0, 4)) add({ id: "wg:" + g.id, stufe: g.neu ? "gruen" : "weiss", sym: "🎄", t: `${g.von} wünscht dir frohe Weihnachten`, u: g.neu ? "Antippen und Karte ansehen" : "Deine Weihnachtspost ansehen", auf: `wgPostZeigen('${esc(g.id)}')` });
   if (INIT?.eingangskorb > 0) add({ id: "eingang", stufe: "rot", sym: "📥", t: `Eingangskorb: ${anz(INIT.eingangskorb, "Dokument", "Dokumente")} für dich`, u: "Ansehen und ins Archiv übernehmen – oder ablehnen", auf: "eingangOeffnen()", fertig: "Eingangskorb erledigt – alles einsortiert" });
   for (const a of INIT?.terminanfragenOffen || []) add({ id: "anfrage:" + a.id, stufe: "rot", sym: "📨", t: `${a.von} fragt an: ${a.anlass}`, u: "Bitte antworten", auf: `taZeigen('${esc(a.id)}')`, fertig: `Terminanfrage von ${a.von} beantwortet` });
@@ -18452,7 +18454,7 @@ function ilMeldungen() {
   let folge = [...rot, ...rest];
   if (rot.length && rest.length > 2) { folge = [...rot]; rest.forEach((m, i) => { folge.push(m); if (i % 2 === 1) folge.push(rot[(i >> 1) % rot.length]); }); }
   IL.alle = [tf, ...sichtbar.filter((m) => m.id !== tf.id)]; // KC-CLUB-LAUFBAND-LISTE: die Rollliste zeigt alle (nach Wichtigkeit), nicht nur die 7 im Laufband
-  const bleibt = (m) => /^(advent|gk|geb):/.test(String(m.id)); // 4.73.0: Geburtstage laufen auch bei ausgeschalteter Info-Leiste // 4.24.0 KC-CLUB-GK-MELDUNG: die offene gemeinsame Karte läuft auch bei ausgeschalteter Info-Leiste durch
+  const bleibt = (m) => /^(advent|gk|geb|wg):/.test(String(m.id)); // KC-CLUB-WEIHNACHTSGRUSS: Weihnachtspost und „verschicken“ laufen auch bei ausgeschalteter Info-Leiste; // 4.73.0: Geburtstage laufen auch bei ausgeschalteter Info-Leiste // 4.24.0 KC-CLUB-GK-MELDUNG: die offene gemeinsame Karte läuft auch bei ausgeschalteter Info-Leiste durch
   if (nurAdvent) { IL.alle = IL.alle.filter(bleibt); return folge.filter(bleibt); } // 4.17.0 KC-CLUB-MELDUNGEN
   return tf.stufe === "rot" ? folge : [tf, ...folge]; // das Treffen steht immer vorn; ist die Antwort offen, kommt es als rote Meldung zwischendurch wieder
 }

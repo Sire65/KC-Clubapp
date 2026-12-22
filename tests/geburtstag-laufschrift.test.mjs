@@ -10,7 +10,7 @@ assert.ok(/stufe: "gold"/.test(z), "gelb statt weiß");
 assert.ok(/knoepfe: \[\["💬 Gratulieren", `gratulieren\('\$\{esc\(g\.person_id\)\}', true\)`\]\]/.test(z), "Knopf Gratulieren");
 assert.ok(/String\(m\.id\)\.startsWith\("geb:"\) \|\| l\.indexOf\(m\) < 7\)/.test(app), "fällt nie hinter die 7");
 assert.ok(/const gb = rest\.filter\(\(m\) => String\(m\.id\)\.startsWith\("geb:"\)\)/.test(app), "nach vorn sortiert");
-assert.ok(/const bleibt = \(m\) => \/\^\(advent\|gk\|geb\):\//.test(app), "auch bei ausgeschalteter Info-Leiste");
+assert.ok(/const bleibt = \(m\) => \/\^\(advent\|gk\|geb(?:\|[a-z]+)*\):\//.test(app), "auch bei ausgeschalteter Info-Leiste"); // 4.119.0: + wg (Weihnachtspost)
 assert.ok(/id: "geburtstag_laufband"/.test(app), "Hilfe-Eintrag");
 // Sortierung nachspielen
 const zeile = app.split("\n").find((l) => l.includes("const gb = rest.filter"));
