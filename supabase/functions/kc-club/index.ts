@@ -5520,19 +5520,21 @@ async function treffenListe(ich: Ich, nurNaechstes = false, zeitraum?: { von: st
       meine: tn.find((x: any) => x.person_id === ich.person_id)?.antwort ?? null,
       mitfahrten: mitfahrten.get(t.id) ?? [], mitfahrtSuche: suche.get(t.id) ?? [],
       link: t.link ?? null, imLaufband: !!t.im_laufband, anlagen: anl.get(t.id) ?? [], // 2.461.0 KC-CLUB-TERMIN-LINK-PROSPEKT
+      zusageErfragen: t.art === "veranstaltung" && !!t.zusage_erfragen, // 4.116.0 KC-CLUB-VERANSTALTUNG-ZUSAGE
     };
   });
 }
 function treffenText(t: any, gastgeber: string, anlass: "neu" | "geaendert" | "abgesagt") {
   const ort = t.ort || (gastgeber ? `bei ${gastgeber}` : "");
   const va = t.art === "veranstaltung"; // Veranstaltung (Aufbau, Markt …): keine Einladung, keine Zu-/Absage
+  const zu = !va || !!t.zusage_erfragen; // 4.116.0 KC-CLUB-VERANSTALTUNG-ZUSAGE: Veranstaltung mit Zu-/Absage bittet auch um Antwort
   const kopf = anlass === "abgesagt" ? (va ? "dieser Termin fällt leider aus:" : "das Köcheclub-Treffen fällt leider aus:") : anlass === "geaendert" ? (va ? "dieser Termin hat sich geändert:" : "das Köcheclub-Treffen hat sich geändert:") : (va ? "neuer Termin im Köcheclub:" : "hiermit lade ich dich herzlich zum Köcheclub-Treffen ein:");
   return {
     betreff: `Köcheclub Werne – ${anlass === "abgesagt" ? "abgesagt: " : anlass === "geaendert" ? "geändert: " : ""}${t.titel}, ${wann(t.beginn)}`,
     titel: anlass === "abgesagt" ? "❌ Treffen abgesagt" : "📅 " + t.titel,
-    kurz: `${wann(t.beginn)}${ort ? " – " + ort : ""}${anlass === "abgesagt" ? " fällt aus." : va ? "" : ". Bitte in der App zu- oder absagen."}`,
+    kurz: `${wann(t.beginn)}${ort ? " – " + ort : ""}${anlass === "abgesagt" ? " fällt aus." : !zu ? "" : ". Bitte in der App zu- oder absagen."}`,
     text: ["Hallo,", "", kopf, "", `📅 ${wann(t.beginn, true)}`, ort ? `📍 ${ort}` : "", t.beschreibung ? "\n" + t.beschreibung : "", "",
-      anlass === "abgesagt" ? "" : va ? `Alle Termine in der Köcheclub-App: ${APP_URL}#termine` : `Bitte sag in der Köcheclub-App zu oder ab: ${APP_URL}#termine`, "", "Viele Grüße", "Köcheclub Werne"]
+      anlass === "abgesagt" ? "" : !zu ? `Alle Termine in der Köcheclub-App: ${APP_URL}#termine` : `Bitte sag in der Köcheclub-App zu oder ab: ${APP_URL}#termine`, "", "Viele Grüße", "Köcheclub Werne"]
       .filter((z, i, a) => !(z === "" && a[i - 1] === "")).join("\n"),
     url: APP_URL + "#termine",
   };
@@ -13417,7 +13419,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const zeile = { titel, beginn: beginn.toISOString(), ende: p.ende ? isoZeitOderFehler(p.ende, "Ende") : null, ort: txt(p.ort, 200) || null,
           gastgeber_person_id: p.gastgeber_person_id ? String(p.gastgeber_person_id) : null, beschreibung: txt(p.beschreibung, 2000) || null, geaendert_am: jetzt(),
           art: p.art === "veranstaltung" ? "veranstaltung" : "treffen", ganztaegig: p.art === "veranstaltung" && !!p.ganztaegig,
-          link: terminLink(p.link), im_laufband: !!p.im_laufband }; // 2.461.0 KC-CLUB-TERMIN-LINK-PROSPEKT
+          link: terminLink(p.link), im_laufband: !!p.im_laufband, // 2.461.0 KC-CLUB-TERMIN-LINK-PROSPEKT
+          zusage_erfragen: p.art === "veranstaltung" && !!p.zusage_erfragen }; // 4.116.0 KC-CLUB-VERANSTALTUNG-ZUSAGE: Veranstaltung mit ✅/❓/❌ (Sitzungen haben es immer)
         if (zeile.ende && zeile.ende < zeile.beginn) throw new Fehler("Das Ende liegt vor dem Beginn.");
         let t: any, anlass: "neu" | "geaendert" = "neu";
         // KC-CLUB-WIEDERHOLUNG (1.1.0): neue Terminreihe = viele einzelne Treffen (jedes mit eigenen Zu-/Absagen), EINE Sammel-Einladung

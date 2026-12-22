@@ -170,7 +170,7 @@ assert.ok(/\.filter\(\(id\) => id !== m\.person_id && mitApp\.has\(id\)\)/.test(
 assert.ok(/kc_club_geburtstag_hinweis"\)\.upsert/.test(server), "Doppelversand-Sperre Geburtstag fehlt");
 assert.ok(/h\.startsWith\("#gratulieren="\)\) gratulieren\(/.test(html), "Sprung „gratulieren“ aus dem Push fehlt");
 assert.ok(/\.eq\("art", "treffen"\)\.is\("erinnerung_gesendet_am", null\)/.test(server), "Vortags-Erinnerung nur für Club-Treffen");
-assert.ok(/offen && !va \? `<div class="antworten">/.test(html), "Veranstaltungen ohne Zu-/Absage");
+assert.ok(/offen && zu \? `<div class="antworten">/.test(html) && /const zu = !va \|\| !!t\.zusageErfragen;/.test(html), "Veranstaltungen ohne Zu-/Absage (außer „Zu- und Absage erfragen“, 4.116.0)");
 assert.ok(/t\.art === "veranstaltung" \? tag >= von && tag <= bis/.test(html), "Mehrtägige Veranstaltungen im Kalender fehlen");
 const mig8 = lies("supabase/migrations/20260928_kc_club_v08_geburtstag_push_veranstaltung.sql");
 for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_beide", "club_geburtstag_mail"]) assert.ok(mig8.includes(`'${k}'`), `Regel ${k} fehlt`);

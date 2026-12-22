@@ -1,3 +1,20 @@
+## 4.116.0 – 2026-12-22 – 🎪 Veranstaltungen mit Zu- und Absage; Nachbesprechung ist kein Clubtreffen mehr (KC-CLUB-VERANSTALTUNG-ZUSAGE) · App + Server + Datenbank
+
+Hansi 22.12.2026: „Nachbesprechung ist ein Stadtmarketing-Termin für alle Marktbeschicker. Clubtreffen ist ein interner Termin nur für Clubmitglieder.“ –
+Vorschlag (Veranstaltung mit Schalter „Zu- und Absage erfragen“) → „Ja, so bauen und einspielen“. Dazu: „Beachte, wer in den Nachrichten schon ‚ich kann
+nicht‘ geschrieben hat, so wie Karla – kann unter Veranstaltungen schon als Absage eingestellt sein.“
+- **Datenbank:** Migration `20261222_kc_club_veranstaltung_zusage.sql` – Spalte `kc_club_treffen.zusage_erfragen` (Standard aus, RLS an). Vorab eingespielt;
+  der Neon-Spiegel ergänzt die Spalte selbst (KC-SPIEGEL-AUTO).
+- **Termin anlegen/ändern:** bei „🎪 Veranstaltung“ neuer Schalter „✅ Zu- und Absage erfragen“. Dann ✅ Ich komme · ❓ Vielleicht · ❌ Kann nicht wie bei
+  Sitzungen (Karte, Terminkachel, Teilnehmerliste zum Drucken); Mitfahren geht bei Veranstaltungen weiter ohne Zusage. Einladung: „Bitte in der App zu- oder
+  absagen“, nicht „Köcheclub-Treffen“. Bestehende Veranstaltungen bleiben ohne Zu-/Absage.
+- Sitzungs-Logik unverändert (nächstes Clubtreffen, Erinnerung/Nachfrage, Protokoll-Vorschlag nur `art = 'treffen'`).
+- **Daten:** „Nachbesprechung Weihnachtsmarkt (Stadtmarketing Werne)“, 20.01.2027 – von Sitzung auf Veranstaltung mit Zu-/Absage umgestellt (keine Antworten
+  gingen verloren, es waren keine gespeichert). Karlas Absage nach Hansis Angabe eingetragen (Protokoll `treffen_antwort_vertretung`). Nachrichteninhalte wurden
+  dafür nicht gelesen (Regel 19). Nächstes Clubtreffen ist damit wieder die Sitzung am 26.02.2027.
+- Tests: neu `tests/veranstaltung-zusage.test.mjs`. Sichtprüfung im abgeschirmten Browser (Terminliste, Termin-Karte mit Knöpfen, Namen, Mitfahren).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.115.0 (Spalte kann bleiben).
+
 ## 4.115.0 – 2026-12-22 – 📅 Startseite: Zahl auf der Termine-Kachel pulsiert, Club-Termine in der rechten Kachel (KC-CLUB-TERMINE-ZAHL-PULS, KC-CLUB-COUNTDOWN-CLUBTERMINE) · App + Server
 
 Hansi 22.12.2026: „Wenn in der Terminkachel eine Zahl drinsteht, dann soll die Zahl pulsieren. Und in der rechten Terminkachel sollen die Januar-Termine wie

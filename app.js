@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.115.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.116.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -21158,14 +21158,14 @@ function zeitText(t) {
 }
 function treffenKachel(t, vorbei) {
   TREFFEN_IDX.set(t.id, t);
-  const va = t.art === "veranstaltung", ab = t.status === "abgesagt", offen = t.status === "geplant" && !vorbei;
+  const va = t.art === "veranstaltung", ab = t.status === "abgesagt", offen = t.status === "geplant" && !vorbei, zu = !va || !!t.zusageErfragen; // 4.116.0 KC-CLUB-VERANSTALTUNG-ZUSAGE
   const ort = t.ort || (t.gastgeber ? "bei " + t.gastgeber.name : "");
-  const meine = va || ab || !offen ? "" : t.meine === "ja" ? `<span class="marke gruen">✅ ${VT.fuer ? esc(VT.fuer.vorname || VT.fuer.name) + " kommt" : "Du kommst"}</span>` : t.meine === "vielleicht" ? '<span class="marke gelb">❓ Vielleicht</span>'
+  const meine = !zu || ab || !offen ? "" : t.meine === "ja" ? `<span class="marke gruen">✅ ${VT.fuer ? esc(VT.fuer.vorname || VT.fuer.name) + " kommt" : "Du kommst"}</span>` : t.meine === "vielleicht" ? '<span class="marke gelb">❓ Vielleicht</span>'
     : t.meine === "nein" ? '<span class="marke rot">❌ Kann nicht</span>' : '<span class="marke gelb">👉 Antwort fehlt</span>';
   const frei = (t.mitfahrten || []).reduce((n, m) => n + (m.eigen ? 0 : m.frei || 0), 0);
   return `<button class="mini-kachel tr-kachel${va ? " tr-va" : ""}${ab ? " tr-ab" : ""}" onclick="treffenInfo('${t.id}', ${!!vorbei})"><span class="mk-sym">${ab ? "🚫" : va ? "🎪" : "🍽️"}</span>
     <span class="mk-titel">${esc(t.titel)}</span><span class="mk-unter">🗓️ ${esc(zeitText(t))}</span>${ort ? `<span class="mk-unter">📍 ${esc(ort)}</span>` : ""}
-    ${ab ? '<span class="marke rot">abgesagt</span>' : meine}${!va && !ab ? `<span class="mk-unter">✅ ${t.ja} · ❓ ${t.vielleicht} · ❌ ${t.nein}</span>` : ""}${offen && frei ? `<span class="mk-unter">🚗 ${frei} ${frei === 1 ? "Platz" : "Plätze"} frei</span>` : ""}</button>`;
+    ${ab ? '<span class="marke rot">abgesagt</span>' : meine}${zu && !ab ? `<span class="mk-unter">✅ ${t.ja} · ❓ ${t.vielleicht} · ❌ ${t.nein}</span>` : ""}${offen && frei ? `<span class="mk-unter">🚗 ${frei} ${frei === 1 ? "Platz" : "Plätze"} frei</span>` : ""}</button>`;
 }
 function treffenInfo(id, vorbei) {
   const t = TREFFEN_IDX.get(id); if (!t) { document.getElementById("treffenInfo")?.remove(); return; }
@@ -21180,19 +21180,20 @@ function treffenKarte(t, vorbei) {
   TREFFEN_IDX.set(t.id, t);
   const ort = t.ort || (t.gastgeber ? "bei " + t.gastgeber.name : "");
   const liste = (a, sym) => t.teilnahme.filter((x) => x.antwort === a).map((x) => esc(x.name) + (x.notiz ? ` <i class="hinweis">(${esc(x.notiz)})</i>` : "")).join(", ");
-  const va = t.art === "veranstaltung"; // Veranstaltung: ohne Zu-/Absage
+  const va = t.art === "veranstaltung"; // Veranstaltung: ohne Zu-/Absage …
+  const zu = !va || !!t.zusageErfragen; // … außer „Zu- und Absage erfragen“ ist an (4.116.0 KC-CLUB-VERANSTALTUNG-ZUSAGE, Wunsch Hansi 22.12.2026)
   const offen = t.status === "geplant" && !vorbei;
-  const bearbeiten = { id: t.id, titel: t.titel, beginn: t.beginn, ende: t.ende, ort: t.ort, beschreibung: t.beschreibung, gastgeber: t.gastgeber?.person_id || "", art: t.art, ganztaegig: t.ganztaegig, link: t.link || "", imLaufband: !!t.imLaufband };
+  const bearbeiten = { id: t.id, titel: t.titel, beginn: t.beginn, ende: t.ende, ort: t.ort, beschreibung: t.beschreibung, gastgeber: t.gastgeber?.person_id || "", art: t.art, ganztaegig: t.ganztaegig, zusageErfragen: !!t.zusageErfragen, link: t.link || "", imLaufband: !!t.imLaufband };
   return `<div class="karte treffen"${va ? ' style="border-left:6px solid var(--gruen)"' : ""}>
     ${t.status === "abgesagt" ? '<span class="marke rot">❌ abgesagt</span> ' : ""}${va ? '<span class="marke gruen">🎪 Veranstaltung</span>' : ""}
     ${druckKnopf(`druckStarten('treffen','${t.id}')`, "klein")}<div class="wann">${esc(t.titel)}</div><div>${esc(zeitText(t))}${ort ? " · 📍 " + esc(ort) : ""}</div>
     ${t.beschreibung ? `<p class="hinweis" style="white-space:pre-wrap">${esc(t.beschreibung)}</p>` : ""}
     ${/^https:\/\//.test(t.link || "") ? `<div class="knoepfe"><a class="knopf klein" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">🌐 Webseite ansehen ↗</a></div>` : ""}${oaAnzeige(t.anlagen)}<!-- 2.461.0 KC-CLUB-TERMIN-LINK-PROSPEKT -->
-    ${offen && !va ? `<div class="antworten">
+    ${offen && zu ? `<div class="antworten">
       <button class="ja ${t.meine === "ja" ? "an" : ""}" onclick="antwort('${t.id}','ja')">✅ Ich komme</button>
       <button class="vielleicht ${t.meine === "vielleicht" ? "an" : ""}" onclick="antwort('${t.id}','vielleicht')">❓ Vielleicht</button>
       <button class="nein ${t.meine === "nein" ? "an" : ""}" onclick="antwort('${t.id}','nein')">❌ Kann nicht</button></div>${t.meine ? '<p class="hinweis" style="margin:4px 0 0;text-align:center">Nochmal auf deine Antwort tippen = zurücknehmen</p>' : ""}` : ""}
-    ${va ? "" : `<div class="namen">
+    ${!zu ? "" : `<div class="namen">
       <span class="marke gruen">✅ ${t.ja}</span> <span class="marke gelb">❓ ${t.vielleicht}</span> <span class="marke rot">❌ ${t.nein}</span>
       ${t.ja ? `<div>✅ ${liste("ja")}</div>` : ""}${t.vielleicht ? `<div>❓ ${liste("vielleicht")}</div>` : ""}${t.nein ? `<div>❌ ${liste("nein")}</div>` : ""}
     </div>`}
@@ -21299,6 +21300,7 @@ async function treffenForm(t) {
     <div class="zwei"><label class="feld">Datum<input id="tfDatum" type="date" value="${datum}"></label><label class="feld">von<input id="tfZeit" type="time" value="${zeit}"></label></div>
     <div class="zwei"><label class="feld">bis Datum (mehrtägig)<input id="tfBisDatum" type="date" value="${bisDatum}"></label><label class="feld">bis Uhrzeit<input id="tfBisZeit" type="time" value="${bisZeit}"></label></div>
     <label class="schalter" id="tfGanzZeile"><span>Ganztägig (ohne Uhrzeit)</span><input type="checkbox" id="tfGanz" ${ganz ? "checked" : ""}></label>
+    <label class="schalter" id="tfZusageZeile"><span><b>✅ Zu- und Absage erfragen</b><br><small class="hinweis">Wer ist dabei? Alle können mit Ich komme, Vielleicht oder Kann nicht antworten (wie bei Sitzungen)</small></span><input type="checkbox" id="tfZusage" ${t?.zusageErfragen ? "checked" : ""}></label>
     <label class="feld" id="tfGastZeile">Gastgeber<select id="tfGast"><option value="">– niemand –</option>${MITGLIEDER.map((m) => `<option value="${m.person_id}" ${t?.gastgeber === m.person_id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>
     ${comboFeld("tfOrt", "Ort", [...ORT_VORSCHLAEGE, ...TR_ORTE], t?.ort || "", "🏠 beim Gastgeber / noch offen", "✏️ Anderer Ort …", "z. B. Grillhütte am See")}
     ${t?.id ? "" : wdhFelder("tf", "keine", "", true) + `<p class="hinweis" style="margin:0">🔁 Eine Terminreihe legt jeden Termin einzeln an (eigene Zu-/Absagen). Die Mitglieder bekommen eine Sammel-Einladung.</p>`}
@@ -21319,6 +21321,7 @@ function tfArtWahl(art, start) {
   document.querySelectorAll("#treffenForm .artwahl .knopf").forEach((k) => k.classList.toggle("haupt", k.dataset.art === art));
   $("tfGastZeile").classList.toggle("versteckt", art !== "treffen");
   $("tfGanzZeile").classList.toggle("versteckt", art !== "veranstaltung");
+  $("tfZusageZeile")?.classList.toggle("versteckt", art !== "veranstaltung"); // 4.116.0 KC-CLUB-VERANSTALTUNG-ZUSAGE: nur bei Veranstaltungen (Sitzungen fragen immer)
   if (!start && !$("treffenForm").dataset.aendern) $("tfInfo").checked = art === "treffen"; // 2.627.0: beim Ändern setzt der Art-Wechsel den Haken nicht
 }
 // Doppel-Tipp-Sperre: Knopf ist gesperrt, bis der Server geantwortet hat (sonst entstehen doppelte Einträge)
@@ -21344,6 +21347,7 @@ async function treffenSpeichern(id, knopf) {
       const r = await api("treffen_speichern", { id: id || undefined, art, ganztaegig: ganz, titel: $("tfTitel").value, beginn: beginn.toISOString(), ende: ende ? ende.toISOString() : null,
         gastgeber_person_id: art === "treffen" ? $("tfGast").value || null : null, ort: $("tfOrt").value, beschreibung: $("tfBeschr").value, benachrichtigen: $("tfInfo").checked,
         link: $("tfLink").value.trim(), im_laufband: $("tfLauf").checked, anlagen: oaIds("tf"), // 2.461.0 KC-CLUB-TERMIN-LINK-PROSPEKT
+        zusage_erfragen: art === "veranstaltung" && !!$("tfZusage")?.checked, // 4.116.0 KC-CLUB-VERANSTALTUNG-ZUSAGE
         ...(!id && $("tfWdh") && $("tfWdh").value !== "keine" ? { wiederholung: $("tfWdh").value, wiederholung_bis: $("tfWdhBis").value || null } : {}) });
       oaLeeren("tf");
       if (r.anzahl) { $("treffenForm").classList.add("versteckt"); melde(`🔁 Terminreihe mit ${r.anzahl} Terminen angelegt${r.versand ? ` – ${r.versand.gesendet} Mitglieder benachrichtigt` : ""}`); treffenLaden(); return; }
@@ -35939,7 +35943,7 @@ async function druckTodo(o) {
 async function druckTreffen(id) {
   const t = TREFFEN_IDX.get(id); if (!t) throw new Error("Termin nicht gefunden.");
   if (!MITGLIEDER) await mitgliederHolen();
-  const ort = t.ort || (t.gastgeber ? "bei " + t.gastgeber.name : ""), va = t.art === "veranstaltung";
+  const ort = t.ort || (t.gastgeber ? "bei " + t.gastgeber.name : ""), va = t.art === "veranstaltung" && !t.zusageErfragen; // 4.116.0: mit Zu-/Absage wie eine Sitzung
   const antwort = { ja: "✅ kommt", vielleicht: "❓ vielleicht", nein: "❌ kann nicht" };
   const tn = new Map(t.teilnahme.map((x) => [x.person_id, x]));
   // KC-CLUB-PASSIV (2.784.0): Passive nur, wenn sie geantwortet haben

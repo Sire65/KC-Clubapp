@@ -192,6 +192,7 @@ jobs:
       - run: node tests/magazin-fotos-1991.test.mjs  # 4.107.0 KC-CLUB-MAGAZIN-FOTOS-1991
       - run: node tests/magazin-titelfoto-1.test.mjs  # 4.109.0 KC-CLUB-MAGAZIN-TITELFOTO-1
       - run: node tests/countdown-clubtermine.test.mjs  # 4.115.0 KC-CLUB-COUNTDOWN-CLUBTERMINE
+      - run: node tests/veranstaltung-zusage.test.mjs  # 4.116.0 KC-CLUB-VERANSTALTUNG-ZUSAGE
       - run: node tests/kopf-ecke.test.mjs
       - run: node tests/advent-nikolaus-foto.test.mjs
       - run: node tests/advent-serveruhr.test.mjs
