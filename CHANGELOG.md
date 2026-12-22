@@ -1,3 +1,9 @@
+## 4.131.0 – 2026-12-22 – 🎄 Weihnachtsgruß: „Clubmitglied“ und „Jemand außerhalb“ pulsieren abwechselnd (KC-CLUB-WEIHNACHTSGRUSS-PULS) · nur App
+
+Hansi 22.12.2026 (Bildschirmfoto Schritt 1): „Lass die beiden Buttons abwechselnd pulsieren, bis einer geklickt wird.“
+- **App:** Solange bei „1. Für wen?“ nichts gewählt ist, pulsieren beide Knöpfe golden im Wechsel (2 s, um 1 s versetzt). Nach der Wahl hört es auf.
+  Ruhemodus hält es an; „Bewegung aus“/„Bewegung reduzieren“ → kein Pulsieren, nur goldener Rand.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert; im abgeschirmten Browser geprüft. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.130.0.
 ## Ohne neue App-Version – 2026-12-22 – 🧯 Tägliche Sicherungskopie bei Backblaze B2 vorbereitet (KC-CORE-NOTFALL-B2, KICC-F-099) · Werkzeug
 
 Hansi 22.12.2026: „Kannst du das bauen mit B2?“

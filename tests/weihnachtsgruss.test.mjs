@@ -100,3 +100,8 @@ console.log("weihnachtsgruss 4.128 ok");
   assert.ok(/if \(alle\) \(await sammelEmpfaenger\(\)\)\.forEach/.test(srvH), "an alle bleibt ohne Aushilfen");
 }
 console.log("weihnachtsgruss 4.130 ok");
+// 4.131.0 KC-CLUB-WEIHNACHTSGRUSS-PULS: „Clubmitglied“ und „Jemand außerhalb“ pulsieren abwechselnd, bis gewählt ist
+assert.ok(/\$\{WG\.extern === null \? " wg-puls" \+ \(e \? " wg-puls2" : ""\) : ""\}/.test(app), "pulsiert nur, solange nichts gewählt ist");
+{ const h = lies("index.html");
+  assert.ok(/@keyframes wgPuls/.test(h) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(h) && /:root\.ohne-anim \.wg-puls \{ animation: none; \}/.test(h) && /prefers-reduced-motion: reduce\) \{ \.wg-puls \{ animation: none; \}/.test(h), "abwechselnd; Bewegung aus → kein Pulsieren"); }
+console.log("weihnachtsgruss 4.131 ok");
