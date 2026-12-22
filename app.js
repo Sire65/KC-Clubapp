@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.129.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.130.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18352,7 +18352,7 @@ function ilMeldungen() {
   // 🔴 bitte erledigen (fertig = Text der grünen Bestätigung, wenn es erledigt ist)
   // KC-CLUB-WEIHNACHTSGRUSS: Grüße nur beim Empfänger (an alle, Gruppe oder einzeln) – neue zuerst, höchstens 4
   // Hansi 22.12.2026: „In der Laufschrift soll erscheinen: Weihnachtsgrüße verschicken! Hier klicken. Und dann direkt dahin führen – sonst weiß keiner, dass es möglich ist.“
-  if (typeof wgOffen === "function" && wgOffen() && ICH?.zugang !== "aushilfe" && ICH?.zugang !== "gast") add({ id: "wg:senden", stufe: "gold", sym: "🎄", t: "Weihnachtsgrüße verschicken!", u: "Hier klicken – Karte aussuchen und an alle, Gruppen oder Einzelne senden", auf: "wgStart()" });
+  if (typeof wgOffen === "function" && wgOffen() && ICH?.zugang !== "gast") add({ id: "wg:senden", stufe: "gold", sym: "🎄", t: "Weihnachtsgrüße verschicken!", u: "Hier klicken – Karte aussuchen und an alle, Gruppen oder Einzelne senden", auf: "wgStart()" });
   for (const g of (INIT?.weihnachtspost?.erhalten || []).slice(0, 4)) add({ id: "wg:" + g.id, stufe: g.neu ? "gruen" : "weiss", sym: "🎄", t: `${g.von} wünscht dir frohe Weihnachten`, u: g.neu ? "Antippen und Karte ansehen" : "Deine Weihnachtspost ansehen", auf: `wgPostZeigen('${esc(g.id)}')` });
   if (INIT?.eingangskorb > 0) add({ id: "eingang", stufe: "rot", sym: "📥", t: `Eingangskorb: ${anz(INIT.eingangskorb, "Dokument", "Dokumente")} für dich`, u: "Ansehen und ins Archiv übernehmen – oder ablehnen", auf: "eingangOeffnen()", fertig: "Eingangskorb erledigt – alles einsortiert" });
   for (const a of INIT?.terminanfragenOffen || []) add({ id: "anfrage:" + a.id, stufe: "rot", sym: "📨", t: `${a.von} fragt an: ${a.anlass}`, u: "Bitte antworten", auf: `taZeigen('${esc(a.id)}')`, fertig: `Terminanfrage von ${a.von} beantwortet` });
@@ -19975,7 +19975,7 @@ function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text,
     : `<div class="wgk-bild wgk-nurtext"><div class="wgk-tanne" aria-hidden="true">🎄</div><div class="wgk-titel">${esc(g.titel)}</div></div>`;
   return `<div class="wgk${klein ? " wgk-klein" : ""}">${bild}${klein ? "" : `<div class="wgk-text">${esc(g.text)}</div>${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}`}</div>`;
 }
-const wgNurEmpfang = () => ICH?.zugang === "aushilfe" || ICH?.zugang === "gast"; // 4.129.0: Aushilfen bekommen Weihnachtspost, senden können Mitglieder
+const wgNurEmpfang = () => ICH?.zugang === "gast"; // 4.130.0 (Hansi: „Lass Aushilfen auch Weihnachtsgrüße schicken“): nur Gäste senden nicht
 async function wgStart() {
   if (!wgOffen()) return melde("🎄 Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", true);
   if (wgNurEmpfang()) return wgPostZeigen();

@@ -2239,7 +2239,7 @@
   :root.kc-ruhe #raster > .kachel[data-id="termine"] > .zahl { animation-play-state: paused; }
   :root.ohne-anim #raster > .kachel[data-id="termine"] > .zahl { animation: none; }
   @media (prefers-reduced-motion: reduce) { #raster > .kachel[data-id="termine"] > .zahl { animation: none; } }
-  /* 4.129.0 KC-CLUB-TERMINE-BALD (Hansi 22.12.2026 „4 Tage gelb, 2 Tage rot“): Termin in ≤ 4 Tagen gelb, in ≤ 2 Tagen rot und schneller */
+  /* 4.130.0 KC-CLUB-TERMINE-BALD (Hansi 22.12.2026 „4 Tage gelb, 2 Tage rot“): Termin in ≤ 4 Tagen gelb, in ≤ 2 Tagen rot und schneller */
   #raster > .kachel[data-id="termine"] > .zahl.tb-gelb { background: #f5c400; color: #3a2a00; }
   #raster > .kachel[data-id="termine"] > .zahl.tb-rot { background: #e3241b; color: #fff; box-shadow: 0 0 0 3px #e3241b55, 0 1px 3px #0003; animation-duration: .9s; }
   :root.ohne-anim .kachel.pw-neu, :root.ohne-anim .kachel.pw-neu .zahl { animation: none; }
@@ -3935,7 +3935,7 @@
   .wg-vorlage.an { border-color: #d9a93a; background: rgba(217, 169, 58, .12); }
   .wg-vorlage > span { display: block; margin-top: 3px; }
   .wg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .wg-teil-ziel { scroll-margin-top: 64px; } .wg-teil { scroll-margin-top: 64px; transition: opacity .25s; } .wg-teil.wg-grau { opacity: .32; filter: grayscale(1); pointer-events: none; user-select: none; } /* 4.129.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE */
+  .wg-teil-ziel { scroll-margin-top: 64px; } .wg-teil { scroll-margin-top: 64px; transition: opacity .25s; } .wg-teil.wg-grau { opacity: .32; filter: grayscale(1); pointer-events: none; user-select: none; } /* 4.130.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE */
   .wg-sprueche { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
   .wg-spruch { text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linie, #ccc); background: var(--karte, #fff); color: inherit; font: inherit; font-size: .95rem; cursor: pointer; }
   .wg-spruch.an { border: 2px solid #d9a93a; background: rgba(217, 169, 58, .12); }
@@ -7749,7 +7749,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.129.0" data-v="4.129.0"></script>
+<script src="app.js?v=4.130.0" data-v="4.130.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
