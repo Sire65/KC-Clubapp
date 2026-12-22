@@ -1,3 +1,12 @@
+## 4.118.0 – 2026-12-22 – 🎄 Weihnachtsgrüße: 14 neue Kartenbilder von Hansi (KC-CLUB-WEIHNACHTSGRUSS) · nur App
+
+Hansi 22.12.2026: „Hier die Bilder für die Weihnachtsgrüße“ (mit ChatGPT erstellt, gehören dem Club).
+- **Neue Karten:** Winterhaus, Kerzen am Fenster, Rotkehlchen, Laterne (Hansi: „noch 4 gefühlvolle“), Am Kamin, Weihnachtskugeln, Fachwerkdorf, Marktplatz im Schnee, Winterwald, Festtafel, Gänsebraten, Weihnachtsbäckerei, Aquarell-Tanne, Silvester –
+  dazu weiter Leuchtender Baum, Kerzenschein und „Nur Wünsche“. Bilder 960×720 (WebP, je 80–155 KB), für die Auswahl kleine Vorschaubilder (280×210, je ~10 KB).
+- Die gezeichneten Vorlagen Kugeln, Sternennacht und Bunter Tannenbaum sind durch Hansis Bilder ersetzt; schon gesendete Grüße zeigen das passende neue Bild.
+- **Beim Start** (Hansi: „Du hast Weihnachtspost von x oder von mehreren Mitgliedern. Jetzt ansehen?“): erst die Frage „🎄📬 Du hast Weihnachtspost von Anna!“ (zwei Namen: „von Anna und Bernd“, mehr: „von 3 Mitgliedern“) mit **📬 Jetzt ansehen** / **Später**.
+- Auswahl- und Postansicht: gleich breite Spalten.
+
 ## 4.117.0 – 2026-12-22 – 🎄 Weihnachtsgrüße senden: Karte oder Gruß an alle, Einzelne oder Gruppen (KC-CLUB-WEIHNACHTSGRUSS) · App + Server · DB-Migration `20261222_kc_club_weihnachtsgruss.sql` (schon eingespielt)
 
 Wunsch Hansi 22.12.2026: „Weihnachtskarte bzw. Gruß versenden. Jedes Mitglied kann Weihnachtskarte oder nur Wünsche versenden. Auswahl von Kartenvorlagen, Spruch

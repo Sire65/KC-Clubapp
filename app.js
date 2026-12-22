@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.117.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.118.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19920,14 +19920,26 @@ function wbZeigen(danach, vorschau = false) {
 // „jeder darf an alle senden, Laufschrift einzelne Grüße auch, aber nur für den einzelnen Empfänger, Zeitraum 15.12. bis 01.01., ein Gruß an alle pro Tag
 // ist OK, Sprüche OK, eine gute Kartenauswahl“). Vorlagen = Bilder des Clubs (gezeichnet bzw. von Hansi mit ChatGPT) – keine fremden Karten.
 // Neue Vorlage = Datei in weihnachtskarten/ + Eintrag hier. Server: wg_senden / wg_liste / wg_gesehen / wg_danke.
-const WG_VORLAGEN = [
-  { id: "baum", name: "Leuchtender Baum", bild: "weihnachtsbaum.webp", pos: "50% 30%" },
-  { id: "kugeln", name: "Weihnachtskugeln", bild: "weihnachtskarten/kugeln.svg" },
-  { id: "kerzen", name: "Kerzenschein", bild: "weihnachtskarten/kerzen.svg" },
-  { id: "sterne", name: "Sternennacht", bild: "weihnachtskarten/sterne.svg" },
-  { id: "winter", name: "Bunter Tannenbaum", bild: "weihnachtskarten/winter.svg" },
+const WG_VORLAGEN = [ // 4.118.0: Bilder von Hansi (mit ChatGPT erstellt, 22.12.2026), klein = Vorschau für die Auswahl
+  { id: "baum", name: "Leuchtender Baum", bild: "weihnachtsbaum.webp", klein: "weihnachtskarten/klein/baum.webp", pos: "50% 30%" },
+  { id: "haus", name: "Winterhaus", bild: "weihnachtskarten/haus.webp", klein: "weihnachtskarten/klein/haus.webp" },
+  { id: "fenster", name: "Kerzen am Fenster", bild: "weihnachtskarten/fenster.webp", klein: "weihnachtskarten/klein/fenster.webp" },
+  { id: "rotkehlchen", name: "Rotkehlchen", bild: "weihnachtskarten/rotkehlchen.webp", klein: "weihnachtskarten/klein/rotkehlchen.webp" },
+  { id: "laterne", name: "Laterne", bild: "weihnachtskarten/laterne.webp", klein: "weihnachtskarten/klein/laterne.webp" },
+  { id: "kamin", name: "Am Kamin", bild: "weihnachtskarten/kamin.webp", klein: "weihnachtskarten/klein/kamin.webp" },
+  { id: "glanz", name: "Weihnachtskugeln", bild: "weihnachtskarten/glanz.webp", klein: "weihnachtskarten/klein/glanz.webp" },
+  { id: "dorf", name: "Fachwerkdorf", bild: "weihnachtskarten/dorf.webp", klein: "weihnachtskarten/klein/dorf.webp" },
+  { id: "marktplatz", name: "Marktplatz im Schnee", bild: "weihnachtskarten/marktplatz.webp", klein: "weihnachtskarten/klein/marktplatz.webp" },
+  { id: "wald", name: "Winterwald", bild: "weihnachtskarten/wald.webp", klein: "weihnachtskarten/klein/wald.webp" },
+  { id: "tafel", name: "Festtafel", bild: "weihnachtskarten/tafel.webp", klein: "weihnachtskarten/klein/tafel.webp" },
+  { id: "festessen", name: "Gänsebraten", bild: "weihnachtskarten/festessen.webp", klein: "weihnachtskarten/klein/festessen.webp" },
+  { id: "baeckerei", name: "Weihnachtsbäckerei", bild: "weihnachtskarten/baeckerei.webp", klein: "weihnachtskarten/klein/baeckerei.webp" },
+  { id: "aquarell", name: "Aquarell-Tanne", bild: "weihnachtskarten/aquarell.webp", klein: "weihnachtskarten/klein/aquarell.webp" },
+  { id: "kerzen", name: "Kerzenschein", bild: "weihnachtskarten/kerzen.svg", klein: "weihnachtskarten/kerzen.svg" },
+  { id: "silvester", name: "Silvester", bild: "weihnachtskarten/silvester.webp", klein: "weihnachtskarten/klein/silvester.webp" },
   { id: "text", name: "Nur Wünsche", bild: "" },
 ];
+const WG_ALT = { kugeln: "glanz", sterne: "wald", winter: "aquarell" }; // 4.117.0-Vorlagen, die ersetzt wurden – schon gesendete Grüße zeigen das neue Bild
 const WG_TITEL = ["Frohe Weihnachten!", "Frohe Weihnachten und ein gutes neues Jahr!", "Frohes Fest!", "Schöne Feiertage!", "Guten Rutsch ins neue Jahr!"];
 const WG_SPRUECHE = {
   herzlich: ["Ich wünsche dir und deinen Liebsten ein friedliches Weihnachtsfest und ein gesundes neues Jahr.", "Schön, dass es dich gibt – frohe Weihnachten und alles Gute für das neue Jahr!",
@@ -19942,10 +19954,10 @@ const WG_SPRUECHE = {
 };
 let WG = null;
 function wgOffen() { const b = akBerlin(akJetzt()); return (b.m === 12 && b.t >= 15) || (b.m === 1 && b.t === 1); }
-const wgVorlage = (id) => WG_VORLAGEN.find((v) => v.id === id) || WG_VORLAGEN[WG_VORLAGEN.length - 1];
+const wgVorlage = (id) => WG_VORLAGEN.find((v) => v.id === (WG_ALT[id] || id)) || WG_VORLAGEN[WG_VORLAGEN.length - 1];
 function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text, von? }
   const v = wgVorlage(g.vorlage);
-  const bild = v.bild ? `<div class="wgk-bild" style="background-image:url('${v.bild}');background-position:${v.pos || "50% 50%"}"><div class="wgk-titel">${esc(g.titel)}</div></div>`
+  const bild = v.bild ? `<div class="wgk-bild" style="background-image:url('${klein && v.klein ? v.klein : v.bild}');background-position:${v.pos || "50% 50%"}"><div class="wgk-titel">${esc(g.titel)}</div></div>`
     : `<div class="wgk-bild wgk-nurtext"><div class="wgk-tanne" aria-hidden="true">🎄</div><div class="wgk-titel">${esc(g.titel)}</div></div>`;
   return `<div class="wgk${klein ? " wgk-klein" : ""}">${bild}${klein ? "" : `<div class="wgk-text">${esc(g.text)}</div>${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}`}</div>`;
 }
@@ -20038,7 +20050,14 @@ function wgPostPruefen() {
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht, #wgPost, #wgBlatt") || aktuelleAnsicht !== "start") { if (++WGP.versuche < 60) setTimeout(wgPostPruefen, 4000); return; }
   const k = `kc_club_wg_gezeigt_${neu[0].id}`;
   try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch {}
-  wgPostZeigen(neu.length === 1 ? neu[0].id : null);
+  // Hansi 22.12.2026: „Wenn jemand eine Karte bekommen hat, schreibe ihm: Du hast Weihnachtspost von x oder von mehreren Mitgliedern. Jetzt ansehen?“
+  const namen = [...new Set(neu.map((g) => g.von))], von = namen.length === 1 ? namen[0] : namen.length === 2 ? `${namen[0]} und ${namen[1]}` : `${namen.length} Mitgliedern`;
+  let f; const zu = () => f?.remove();
+  f = dlgOeffnen(`<div style="text-align:center"><div style="font-size:3rem;line-height:1">🎄📬</div><h3 style="margin:8px 0 4px;color:var(--rot, #741521)">Du hast Weihnachtspost${namen.length > 2 ? " von" : ""}</h3>
+    <p style="margin:0 0 4px;font-size:1.1rem">${namen.length > 2 ? `<b>${esc(von)}</b>!` : `von <b>${esc(von)}</b>!`}</p><p class="hinweis" style="margin:0 0 6px">Jetzt ansehen?</p></div>
+    <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ja">📬 Jetzt ansehen</button><button class="knopf" data-w="spaeter">Später</button></div>`, zu);
+  f.querySelector('[data-w="ja"]').onclick = () => { zu(); wgPostZeigen(neu.length === 1 ? neu[0].id : null); };
+  f.querySelector('[data-w="spaeter"]').onclick = () => { zu(); melde("🎄 Deine Weihnachtspost findest du in der Kachel „🎄 Weihnachtsgrüße“ und in der Laufschrift."); };
 }
 // KC-CLUB-WEIHNACHTSBAUM-VORSCHAU (Hansi 19.12.2026: „Ja, Vorschau für mich einbauen“): Admin-Kachel „🎄 Vorschau Weihnachten“ – Baum und Karten jederzeit
 // ansehen, genau wie am Tag selbst (20 s, „Weiter“ ab 10 s). Zählt nicht als gesehen: kein Merker, keine Spur – der Baum kommt am 24.12. trotzdem.

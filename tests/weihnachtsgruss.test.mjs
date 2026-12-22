@@ -23,7 +23,9 @@ assert.ok(/\.eq\("an", ich\.person_id\)\.in\("id", ids\)/.test(s) && /\.eq\("id"
 assert.ok(/weihnachtspost: await pWg/.test(server) && /async function wgFuerInit\(ich: Ich\)/.test(server), "Start der App bekommt die eigene Post");
 // App: Vorlagen, Sprüche, Empfänger, Laufschrift nur eigene, Kachel nur im Zeitraum
 assert.ok(/const WG_VORLAGEN = \[/.test(app) && /bild: "weihnachtsbaum\.webp"/.test(app) && /id: "text", name: "Nur Wünsche"/.test(app), "Kartenvorlagen inkl. „Nur Wünsche“");
-for (const f of ["kugeln", "kerzen", "sterne", "winter"]) { assert.ok(app.includes(`weihnachtskarten/${f}.svg`)); assert.ok(fs.existsSync(new URL(`../weihnachtskarten/${f}.svg`, import.meta.url)), f); }
+for (const [, pfad] of app.matchAll(/(?:bild|klein): "(weihnachtskarten\/[^"]+)"/g)) assert.ok(fs.existsSync(new URL("../" + pfad, import.meta.url)), pfad);
+assert.ok((app.match(/\{ id: "[a-z]+", name: "[^"]+", bild: "weihnachtskarten\//g) || []).length >= 11, "Hansis Bilder als Karten");
+assert.ok(/const WG_ALT = \{ kugeln: "glanz", sterne: "wald", winter: "aquarell" \}/.test(app), "alte Vorlagen zeigen weiter ein Bild");
 assert.ok(/const WG_SPRUECHE = \{\n  herzlich: \[/.test(app) && /lustig: \[/.test(app) && /kurz: \[/.test(app), "Sprüche in drei Gruppen");
 assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgText\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \} \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
 assert.ok(/for \(const g of \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.slice\(0, 4\)\) add\(\{ id: "wg:" \+ g\.id/.test(app), "Laufschrift: nur die eigenen erhaltenen Grüße");
@@ -31,5 +33,6 @@ assert.ok(/\{ id: "weihnachtsgruss", sym: "🎄", t: "Weihnachtsgrüße"/.test(a
 assert.ok(/function wgOffen\(\) \{ const b = akBerlin\(akJetzt\(\)\); return \(b\.m === 12 && b\.t >= 15\) \|\| \(b\.m === 1 && b\.t === 1\); \}/.test(app), "App: gleicher Zeitraum");
 assert.ok(/else if \(h === "#wg"\) wgPostZeigen\(\);/.test(app) && /setTimeout\(wgPostPruefen, 9500\)/.test(app), "Push-Link und Anzeige beim Start");
 assert.ok(/#wbSchicht, #wgPost, #wgBlatt"\)/.test(app), "wartet auf Weihnachtsbaum und Karte");
+assert.ok(/Du hast Weihnachtspost\$\{namen\.length > 2 \? " von" : ""\}/.test(app) && /`\$\{namen\.length\} Mitgliedern`/.test(app) && /📬 Jetzt ansehen/.test(app) && /data-w="spaeter">Später/.test(app), "fragt erst: Du hast Weihnachtspost von … – Jetzt ansehen?");
 assert.ok(/\.wgk \{/.test(ix) && /\.wgk-titel \{/.test(ix), "Aussehen vorhanden");
 console.log("weihnachtsgruss: ok");
