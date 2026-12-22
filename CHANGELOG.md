@@ -6,6 +6,14 @@ Hansi 22.12.2026: „Kannst du das bauen mit B2?“
 - Der Notfall-Tresor gibt den Zugang zusätzlich an diesen Ablauf heraus. Backup-Worker, Datenbank und App unverändert.
 - Tests: `tests/notfall-b2-kopie.test.mjs`. Rückweg: Variable `KC_B2_BUCKET` löschen bzw. Ablauf entfernen.
 
+## 4.130.0 – 2026-12-22 – 🎄 Aushilfen können auch Weihnachtsgrüße senden (KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN) · App + Server
+
+Hansi 22.12.2026: „Lass Aushilfen auch Weihnachtsgrüße schicken.“
+- **Server:** alle Weihnachtsgruß-Aktionen (senden, einplanen, löschen, Liste, Danke) für Mitglieder und Aushilfen; Gäste weiter nicht.
+  Unverändert: ein Gruß „an alle“ geht nicht AN Aushilfen (KC-CLUB-SAMMELVERSAND-OHNE-AUSHILFEN) – sie werden einzeln gewählt.
+- **App:** Aushilfen sehen „Weihnachtsgrüße verschicken!“ in der Laufschrift, das Sende-Fenster und „Zurückgrüßen“.
+- Tests: `tests/weihnachtsgruss.test.mjs` angepasst. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.129.0.
+
 ## 4.129.0 – 2026-12-22 – 🎄 Weihnachtspost auch für Aushilfen: bekommen, ansehen, Danke sagen (KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN) · App + Server
 
 Hansi 22.12.2026 (geplanter Gruß an alle = 14 Empfänger, die 2 Aushilfen fehlen): „Kannst du die beiden Aushilfen noch dazu packen?“ Fund dabei:
