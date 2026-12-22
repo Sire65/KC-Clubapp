@@ -48,4 +48,19 @@ assert.equal(gbvTageNach("02-29", "2027-02-28"), 0, "29.02. im Nicht-Schaltjahr 
 assert.ok(/\.eq\("status", "gesendet"\)\.eq\("fuer_person_id", ich\.person_id\)/.test(server), "Liste meine: nur verschickte");
 assert.ok(/darfSenden: !meine &&/.test(server), "eigene Karte kann man nicht (noch einmal) verschicken");
 assert.ok(/fuer: k\.fuer_person_id, fuerName/.test(server), "gkOffen nennt, für wen");
+
+// 4.113.0 KC-CLUB-GBV-LIED-EINMAL: Lied am Geburtstag immer, danach höchstens einmal nachträglich
+const liedTeil = stueck("function gbvLiedDran(", "async function gbvFlug(");
+const geraet = () => { const ls = new Map(); return (heute, tage, pid = "P-KLAUS") => new Function("heuteIso", "ICH", "localStorage", liedTeil + "; return gbvLiedDran;")(
+  () => heute, { person_id: pid }, { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v) })(tage); };
+let lied = geraet();
+assert.deepEqual([lied("2026-12-17", 0), lied("2026-12-17", 0)], [true, true], "am Geburtstag immer mit Lied");
+assert.deepEqual([1, 2, 3, 4, 5].map((t) => lied(`2026-12-${17 + t}`, t)), [false, false, false, false, false], "am Geburtstag gehört → danach ohne Lied");
+assert.equal(lied("2026-12-19", 2, "P-ANNE"), true, "gilt je Mitglied"); assert.equal(lied("2027-12-18", 1), true, "nächstes Jahr wieder");
+lied = geraet();
+assert.deepEqual([lied("2026-12-19", 2), lied("2026-12-19", 2), lied("2026-12-20", 3)], [true, false, false], "erst später geöffnet → einmal nachträglich");
+lied = geraet(); assert.deepEqual([lied("2027-01-01", 2), lied("2027-01-02", 3)], [true, false], "über Silvester derselbe Geburtstag");
+assert.equal(new Function("heuteIso", "ICH", "localStorage", liedTeil + "; return gbvLiedDran(3);")(() => "2026-12-20", { person_id: "P" }, { getItem() { throw 1; } }), false, "ohne Speicher lieber still");
+assert.ok(/if \(einst\("ton", true\) && gbvLiedDran\(nachTagen\)\) hbSpielen\(0\.12, 0\.45\);/.test(app), "Vogel fragt vor dem Lied (Töne aus = nicht als gehört gemerkt)");
+assert.ok(/if \(einst\("ton", true\)\) gbvLiedDran\(0\);/.test(app), "Ständchen am Geburtstag zählt als gehört");
 console.log("gbv-karte: ok");

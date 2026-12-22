@@ -12583,7 +12583,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   const g = html.slice(html.indexOf("const GBV_F = "), html.indexOf("function gbvVorschau()"));
   assert.ok(/const GBV_F = 1\.55;/.test(g) && /width="\$\{90 \* GBV_F\}"/.test(g), "Vogel gut anderthalbmal so groß");
   assert.ok(/const T_REIN = 3000, T_KREIS = 3600, T_RAUS = 3000/.test(g) && /Math\.PI \* 2/.test(g), "langsamer, eine Runde im Kreis");
-  assert.ok(/if \(einst\("ton", true\)\) hbSpielen\(0\.12, 0\.45\);/.test(g) && /function hbSpielen\(laut = 0\.22, schlag = 0\.42\)/.test(html), "Ständchen (vorhandene Melodie) leiser als Begleitlied – nur wenn Töne an");
+  assert.ok(/if \(einst\("ton", true\) && gbvLiedDran\(nachTagen\)\) hbSpielen\(0\.12, 0\.45\);/.test(g) && /function hbSpielen\(laut = 0\.22, schlag = 0\.42\)/.test(html), "Ständchen (vorhandene Melodie) leiser als Begleitlied – nur wenn Töne an, 4.113.0: nach dem Geburtstag höchstens einmal");
 }
 // 2.554.0 KC-CLUB-PINNWAND-TEIL-AB (Wunsch Hansi „Zettel abnehmen – aber nur für die, die schon gelesen haben; für die anderen hängen lassen“)
 {

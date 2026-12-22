@@ -351,7 +351,7 @@ function gtGebBuehne(f, p, name = "") {
 }
 // 4.69.0 KC-CLUB-BLUMEN-FOTOS (Wunsch Hansi 16.12.2026 „Gibt es echte Fotos von den seltenen Blumen? … fest in der App unter Fotos, nur für mich“ –
 // „damit das morgen bei Klaus schon klappt“): je Geburtstagsblume ein echtes Foto (Wikimedia Commons, freie Lizenz) fest in der App (lib/blumen/<art>.jpg),
-// nur beim Antippen geladen, keine Abfrage. Admin: Album „🌸 Seltene Blumen“ unter Fotos; Geburtstagskind: „📷 Echtes Foto“ an der eigenen Geburtstagsblume.
+// nur beim Antippen geladen, keine Abfrage. Admin: Album „🌸 Seltene Blumen“ unter Fotos; „📷 Echtes Foto“ an der eigenen Geburtstagsblume und (4.113.0) an allen im Club-Garten.
 // Nennung von Fotograf und Lizenz immer unter dem Foto (Lizenzpflicht).
 const GT_FOTOS = {
   edelweiss: { datei: "Alpen_Edelweiß,_Leontopodium_alpinum_2.JPG", von: "Friedrich Böhringer", lizenz: "CC BY-SA 2.5" }, himalayamohn: { datei: "Himalayan_blue_poppy_in_a_Scottish_garden.jpg", von: "DeFacto", lizenz: "CC BY-SA 4.0" },
@@ -364,6 +364,8 @@ const GT_FOTOS = {
   jadewein: { datei: "Strongylodon_macrobotrys,_Bagong_Silang,_Los_Baños,_Laguna,_Philippines_1.jpg", von: "andrewholle (iNaturalist)", lizenz: "CC0" },
 }; // Fotograf und Lizenz laut Wikimedia-Commons-Dateiseite (geprüft 16.12.2026)
 const gtFotoDa = (art) => !!GT_FOTOS[art];
+// 4.113.0 KC-CLUB-GARTEN-FOTO-ALLE (Wunsch Hansi 22.12.2026): echtes Foto auch im Club-Garten, an den Geburtstagsblumen (und Ablegern) aller Mitglieder
+const gtFotoKnopf = (art) => gtFotoDa(art) ? `<button type="button" class="knopf klein" onclick="gtEchtesFoto('${esc(art)}')">📷 Echtes Foto</button>` : "";
 function gtFotoNennung(art) { const f = GT_FOTOS[art]; return f ? `📷 Foto: ${esc(f.von)} · ${esc(f.lizenz)} · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.datei)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>` : ""; }
 function gtEchtesFoto(art) {
   const a = gtArt(art), f = GT_FOTOS[art]; if (!a || !f) return; gtStil();
@@ -432,13 +434,13 @@ function gtClubZeigen() {
   // eine Zeile je Art: Bild in der größten Stufe, Anzahl, erntereif, aufklappbar mit Namen
   const artZeile = (art, liste, offen = false) => { const a = gtArt(art), st = Math.max(...liste.map((x) => x.l.stufe)), nr = liste.filter((x) => x.l.stufe === 4).length;
     return `<details class="gt-art"${offen ? " open" : ""}><summary>${gtSvg(art, st)}<span><b>${a.sym} ${esc(a.t)} ×${liste.length}</b>${a.gruppe === "geburtstag" ? '<small class="gt-geb-zeile">🎂 Geburtstagsblume</small>' : ""}${nr ? `<small>${a.gruppe === "blumen" || a.gruppe === "geburtstag" ? `🌸 ${nr} blüh${nr === 1 ? "t" : "en"}` : `✂️ ${nr} reif`}</small>` : ""}${liste.some((x) => x.b.ich) ? "<small>⭐ auch bei dir</small>" : ""}</span></summary>
-      <p class="hinweis">${wer(liste)}</p>${nr && GT_REZEPTE[art] ? `<button type="button" class="knopf klein" onclick="gtRezept('${art}')">📖 ${esc(GT_REZEPTE[art].t)}</button>` : ""}</details>`; };
+      <p class="hinweis">${wer(liste)}</p>${nr && GT_REZEPTE[art] ? `<button type="button" class="knopf klein" onclick="gtRezept('${art}')">📖 ${esc(GT_REZEPTE[art].t)}</button>` : ""}${gtFotoKnopf(art)}</details>`; };
   const nachArt = (liste) => { const m = new Map(); for (const x of liste) { if (!m.has(x.p.art)) m.set(x.p.art, []); m.get(x.p.art).push(x); } return m; };
   let inhalt = "";
   if (!alle.length) inhalt = '<p class="hinweis">Noch hat niemand seine Pflanzen in den Club-Garten gestellt.</p>';
   else if (cf.modus === "person") {
     const meine = alle.filter((x) => x.b.name === cf.wert);
-    inhalt = meine.length ? `<div class="gt-wiese">${meine.map((x) => `<div class="gt-karte klein${x.l.a.gruppe === "geburtstag" ? (x.p.ableger ? " gt-ableger" : " gt-geb") : ""}">${gtSvg(x.p.art, x.l.stufe, x.l.haengt, false, !!x.p.ableger)}<b>${x.l.a.sym} ${esc(x.l.a.t)}</b>${gtGebZeile(x.p, x.l.a)}<small>${esc(x.l.text)}</small>${x.l.stufe === 4 && GT_REZEPTE[x.p.art] ? `<button type="button" class="knopf klein" onclick="gtRezept('${x.p.art}')">📖 Rezept</button>` : ""}</div>`).join("")}</div>` : '<p class="hinweis">Keine freigegebenen Pflanzen.</p>';
+    inhalt = meine.length ? `<div class="gt-wiese">${meine.map((x) => `<div class="gt-karte klein${x.l.a.gruppe === "geburtstag" ? (x.p.ableger ? " gt-ableger" : " gt-geb") : ""}">${gtSvg(x.p.art, x.l.stufe, x.l.haengt, false, !!x.p.ableger)}<b>${x.l.a.sym} ${esc(x.l.a.t)}</b>${gtGebZeile(x.p, x.l.a)}<small>${esc(x.l.text)}</small>${x.l.stufe === 4 && GT_REZEPTE[x.p.art] ? `<button type="button" class="knopf klein" onclick="gtRezept('${x.p.art}')">📖 Rezept</button>` : ""}${gtFotoKnopf(x.p.art)}</div>`).join("")}</div>` : '<p class="hinweis">Keine freigegebenen Pflanzen.</p>';
   } else if (cf.modus === "art") {
     const liste = alle.filter((x) => x.p.art === cf.wert);
     inhalt = liste.length ? artZeile(cf.wert, liste, true) : '<p class="hinweis">Diese Pflanze wächst gerade bei niemandem.</p>';
