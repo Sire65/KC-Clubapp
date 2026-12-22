@@ -1,3 +1,13 @@
+## 4.123.0 – 2026-12-22 – 🎄 Weihnachtsgruß: Unterschrift frei wählbar, z. B. „Hansi und Birgit“ (KC-CLUB-WEIHNACHTSGRUSS-ABSENDER) · App + Server + Datenbank
+
+Hansi 22.12.2026: „Mach auch, dass man den Absender frei gestalten kann, z. B. Hansi und Birgit usw.“
+- **App:** Neues Feld „Unterschrift (Absender)“ im Fenster „Weihnachtsgruß senden“ (höchstens 40 Zeichen, vorbelegt mit dem Vornamen, das Gerät merkt
+  sich die letzte Unterschrift). Gilt für Karten an Mitglieder und für geteilte Karten nach außen. Vorschau zeigt sie sofort.
+- **Server/Datenbank:** neue Spalte `absender` (Migration `20261222_kc_club_weihnachtsgruss_absender.sql`); `wg_senden` speichert sie, `wg_liste` liefert sie.
+  Wer wirklich gesendet hat, bleibt sichtbar: Liste, Mitteilung und „Du hast Weihnachtspost von …“ nennen weiter den echten Vornamen – die Unterschrift
+  steht nur auf der Karte.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.122.0; Spalte kann bleiben.
+
 ## 4.122.0 – 2026-12-22 – 🎄 Weihnachtskarte auch an Menschen außerhalb des Clubs: als Bild teilen (KC-CLUB-WEIHNACHTSGRUSS-EXTERN) · nur App
 
 Hansi 22.12.2026: „Prüfe, ob man eine Weihnachtskarte auch per Mail an Externe senden kann, die nicht zum Club gehören. Erst auswählen Clubmitglied oder

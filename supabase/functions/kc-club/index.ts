@@ -15272,7 +15272,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (a === "wg_liste") {
           const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
           const [er, ge] = await Promise.all([
-            db.from("kc_club_weihnachtsgruss").select("id,von,an_alle,vorlage,titel,text,erstellt,gesehen_am,danke_am").eq("an", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(200),
+            db.from("kc_club_weihnachtsgruss").select("id,von,absender,an_alle,vorlage,titel,text,erstellt,gesehen_am,danke_am").eq("an", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(200),
             db.from("kc_club_weihnachtsgruss").select("sendung,an,an_alle,vorlage,titel,text,erstellt,danke_am").eq("von", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(2000)]);
           const leute = await personen([...(er.data ?? []).map((g: any) => g.von), ...(ge.data ?? []).map((g: any) => g.an)]);
           const gesendet = new Map<string, any>();
@@ -15281,7 +15281,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             x.an.push(vorname(leute.get(g.an)) || "?"); if (g.danke_am) x.danke.push(vorname(leute.get(g.an)) || "?"); gesendet.set(g.sendung, x);
           }
           return json({ ok: true, offen: wgSaison() != null, saison,
-            erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, alle: g.an_alle, vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
+            erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, absender: g.absender || "", alle: g.an_alle, vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
             gesendet: [...gesendet.values()].map((x) => ({ ...x, anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })) });
         }
         if (a === "wg_gesehen") {
@@ -15303,6 +15303,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (saison == null) throw new Fehler("Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", 409);
         const vorlage = /^[a-z0-9]{2,20}$/.test(String(p.vorlage || "")) ? String(p.vorlage) : "";
         const titel = txt(p.titel, 80), text = txt(p.text, 400);
+        const absender = txt(p.absender, 40) || null; // KC-CLUB-WEIHNACHTSGRUSS-ABSENDER: freie Unterschrift auf der Karte („Hansi und Birgit“); gesendet hat weiter „von“
         if (!vorlage) throw new Fehler("Bitte eine Karte wählen.");
         if (!titel || !text) throw new Fehler("Bitte Überschrift und Gruß wählen oder schreiben.");
         const an = p.an ?? {}, alle = an.alle === true;
@@ -15325,7 +15326,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         }
         if (!(await protokollPlatz(ich.person_id, "wg_gesendet", 30))) throw new Fehler("Gerade wurden sehr viele Grüße gesendet – bitte etwas später weiter.", 429);
         const sendung = crypto.randomUUID();
-        const { error } = await db.from("kc_club_weihnachtsgruss").insert(ziel.map((pid) => ({ saison, sendung, von: ich.person_id, an: pid, an_alle: alle, vorlage, titel, text })));
+        const { error } = await db.from("kc_club_weihnachtsgruss").insert(ziel.map((pid) => ({ saison, sendung, von: ich.person_id, an: pid, an_alle: alle, vorlage, titel, text, absender })));
         if (error) throw new Fehler("Der Gruß konnte nicht gesendet werden – bitte noch einmal.", 500);
         const vn = vorname((await personen([ich.person_id])).get(ich.person_id)) || ich.name;
         const versand = await sendenGewaehlt("club_nachricht", ziel, ["push"], { titel: `🎄 Weihnachtspost von ${vn}`, kurz: titel, url: `${APP_URL}#wg` }, `club-wg:${sendung}`).catch(() => null);

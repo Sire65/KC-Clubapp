@@ -27,7 +27,7 @@ for (const [, pfad] of app.matchAll(/(?:bild|klein): "(weihnachtskarten\/[^"]+)"
 assert.ok((app.match(/\{ id: "[a-z]+", name: "[^"]+", bild: "weihnachtskarten\//g) || []).length >= 11, "Hansis Bilder als Karten");
 assert.ok(/const WG_ALT = \{ kugeln: "glanz", sterne: "wald", winter: "aquarell" \}/.test(app), "alte Vorlagen zeigen weiter ein Bild");
 assert.ok(/const WG_SPRUECHE = \{\n  herzlich: \[/.test(app) && /lustig: \[/.test(app) && /kurz: \[/.test(app), "Sprüche in drei Gruppen");
-assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgText\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \} \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
+assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \} \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
 assert.ok(/for \(const g of \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.slice\(0, 4\)\) add\(\{ id: "wg:" \+ g\.id/.test(app), "Laufschrift: nur die eigenen erhaltenen Grüße");
 assert.ok(/\{ id: "weihnachtsgruss", sym: "🎄", t: "Weihnachtsgrüße"/.test(app) && /aktion: "wgStart\(\)", nur: \(\) => wgOffen\(\)/.test(app), "Kachel nur im Zeitraum");
 assert.ok(/function wgOffen\(\) \{ const b = akBerlin\(akJetzt\(\)\); return \(b\.m === 12 && b\.t >= 15\) \|\| \(b\.m === 1 && b\.t === 1\); \}/.test(app), "App: gleicher Zeitraum");
@@ -47,3 +47,13 @@ const teil = app.slice(app.indexOf("async function wgBildBauen"), app.indexOf("/
 assert.ok(/toBlob\([\s\S]*"image\/jpeg"/.test(teil) && /teilenMitRueckfall\(\{ files: \[datei\]/.test(teil) && /a\.download = datei\.name/.test(teil), "Bild bauen, teilen, sonst herunterladen");
 assert.ok(!/api\(/.test(teil) && !/Köcheclub/.test(teil), "extern: kein Server, kein Club-Schriftzug auf dem Bild (Hansi: nur Vorname)");
 console.log("weihnachtsgruss 4.122 ok");
+// 4.123.0 KC-CLUB-WEIHNACHTSGRUSS-ABSENDER: Unterschrift frei wählbar („Hansi und Birgit“) – auf der Karte; wer gesendet hat, bleibt der echte Vorname
+{
+  const srvA = lies("supabase/functions/kc-club/index.ts");
+  const migA = lies("supabase/migrations/20261222_kc_club_weihnachtsgruss_absender.sql");
+  assert.ok(/add column if not exists absender text check \(absender is null or char_length\(absender\) <= 40\)/.test(migA), "Spalte absender, höchstens 40 Zeichen");
+  assert.ok(/const absender = txt\(p\.absender, 40\) \|\| null;/.test(srvA) && /vorlage, titel, text, absender \}\)/.test(srvA), "Server kürzt und speichert die Unterschrift");
+  assert.ok(/von: vorname\(leute\.get\(g\.von\)\) \|\| "Ein Mitglied", von_id: g\.von, absender: g\.absender \|\| ""/.test(srvA), "Server: echter Vorname bleibt, Unterschrift zusätzlich");
+  assert.ok(/id="wgAbs" type="text" maxlength="40"/.test(app) && /absender: wgVon\(\), an:/.test(app) && /wgKarteHtml\(\{ \.\.\.g, von: g\.absender \|\| g\.von \}\)/.test(app), "App: Feld Unterschrift, wird gesendet und auf der Karte gezeigt");
+}
+console.log("weihnachtsgruss 4.123 ok");
