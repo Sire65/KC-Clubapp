@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.123.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.124.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19991,7 +19991,9 @@ async function wgStart() {
     <div id="wgIntern"><div class="wg-schritt">4. An wen?</div><div class="wg-chips" id="wgAn"></div>
     <input id="wgSuche" type="search" placeholder="🔍 Name suchen …" oninput="wgEmpf()" style="margin:6px 0"><div class="ta-liste wahlliste" id="wgListe" style="max-height:30vh;overflow:auto"></div>
     <div class="hinweis" id="wgWer" style="margin:6px 0"></div></div>
-    <div id="wgExtern" class="versteckt"><div class="wg-schritt">4. Teilen</div><p class="hinweis" style="margin:0 0 6px">Die Karte wird ein Bild. Unten auf „📤 Karte teilen“ tippen und dann WhatsApp, E-Mail oder etwas anderes wählen – den Empfänger suchst du dort aus deinen Kontakten aus.</p></div>
+    <div id="wgExtern" class="versteckt"><div class="wg-schritt">4. Teilen</div><p class="hinweis" style="margin:0 0 6px">Die Karte wird ein Bild. Unten auf „📤 Karte teilen“ tippen und dann WhatsApp, E-Mail oder etwas anderes wählen – den Empfänger suchst du dort aus deinen Kontakten aus.</p>
+      <p class="hinweis" style="margin:0 0 6px">Klappt es mit deinem E-Mail-Programm nicht? Dann die Karte als Bild speichern und in der E-Mail wie ein Foto anhängen.</p>
+      <button type="button" class="knopf klein" onclick="wgSpeichern()">⬇️ Als Bild speichern</button></div>
     <div class="wg-schritt">Vorschau</div><div id="wgVorschau"></div>
     <div class="knoepfe" style="margin-top:10px"><button class="knopf haupt" id="wgKnopf" onclick="wgAbsenden(this)">🎄 Gruß senden</button><button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgBlatt'))">Schließen</button></div>`);
   $("wgAbs").value = WG.absender;
@@ -20077,13 +20079,20 @@ async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Bl
   if (g.von) { c.textAlign = "right"; c.fillStyle = "#741521"; c.font = `italic 50px ${schrift}`; c.fillText(g.von, B - rand, BH + 90 + zeilen.length * zh + 30); }
   return await new Promise((ok, nein) => cv.toBlob((b) => (b ? ok(b) : nein(new Error("Das Bild konnte nicht erstellt werden."))), "image/jpeg", .9));
 }
+// 4.124.0 Fund Hansi 22.12.2026 (Outlook: „Der Entwurf ist nicht mehr vorhanden“, WhatsApp ging): Karte auch direkt als Bild speichern – dann in jeder
+// Mail-App wie ein Foto anhängen
+function wgBildLaden(datei) { const u = URL.createObjectURL(datei), a = document.createElement("a"); a.href = u; a.download = datei.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  melde("🎄 Die Karte ist als Bild gespeichert (Downloads) – du kannst sie jetzt in der E-Mail wie ein Foto anhängen."); }
+async function wgSpeichern() {
+  if (!wgText()) return melde("Bitte einen Gruß wählen oder schreiben.", true);
+  try { wgBildLaden(new File([await wgBildBauen({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: wgVon() })], "Weihnachtsgruss.jpg", { type: "image/jpeg" })); } catch (e) { meldeFehler(e); }
+}
 async function wgTeilen() {
   if (!wgText()) return melde("Bitte einen Gruß wählen oder schreiben.", true);
   let datei;
   try { datei = new File([await wgBildBauen({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: wgVon() })], "Weihnachtsgruss.jpg", { type: "image/jpeg" }); } catch (e) { return meldeFehler(e); }
   const teilen = async () => { await teilenMitRueckfall({ files: [datei], title: WG?.titel || "Frohe Weihnachten!" }); melde("🎄 Karte weitergegeben"); };
-  const laden = () => { const u = URL.createObjectURL(datei), a = document.createElement("a"); a.href = u; a.download = datei.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-    melde("🎄 Die Karte ist als Bild gespeichert – du kannst sie jetzt an eine E-Mail anhängen."); };
+  const laden = () => wgBildLaden(datei);
   if (!navigator.canShare?.({ files: [datei] })) return laden();
   try { await teilen(); } catch (e) {
     if (e?.name === "AbortError") return;

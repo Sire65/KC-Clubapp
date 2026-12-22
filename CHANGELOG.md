@@ -1,3 +1,10 @@
+## 4.124.0 – 2026-12-22 – 🎄 Weihnachtskarte nach außen: zusätzlich „⬇️ Als Bild speichern“ (KC-CLUB-WEIHNACHTSGRUSS-EXTERN) · nur App
+
+Fund Hansi 22.12.2026 (Bildschirmfoto): Teilen an Outlook für Android → Anlage hängt dran, aber Outlook meldet „Der Entwurf ist nicht mehr vorhanden“
+und ist nicht erreichbar; per WhatsApp hat es geklappt. Die Meldung kommt aus Outlook – die App kann das nicht beheben, bietet aber einen sicheren Weg.
+- **App:** Bei „🌍 Jemand außerhalb“ gibt es zusätzlich „⬇️ Als Bild speichern“ mit Hinweis: Karte speichern und in der E-Mail wie ein Foto anhängen.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.123.0.
+
 ## 4.123.0 – 2026-12-22 – 🎄 Weihnachtsgruß: Unterschrift frei wählbar, z. B. „Hansi und Birgit“ (KC-CLUB-WEIHNACHTSGRUSS-ABSENDER) · App + Server + Datenbank
 
 Hansi 22.12.2026: „Mach auch, dass man den Absender frei gestalten kann, z. B. Hansi und Birgit usw.“

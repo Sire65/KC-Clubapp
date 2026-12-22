@@ -57,3 +57,6 @@ console.log("weihnachtsgruss 4.122 ok");
   assert.ok(/id="wgAbs" type="text" maxlength="40"/.test(app) && /absender: wgVon\(\), an:/.test(app) && /wgKarteHtml\(\{ \.\.\.g, von: g\.absender \|\| g\.von \}\)/.test(app), "App: Feld Unterschrift, wird gesendet und auf der Karte gezeigt");
 }
 console.log("weihnachtsgruss 4.123 ok");
+// 4.124.0: „⬇️ Als Bild speichern“ – falls das Mail-Programm beim Teilen hakt (Outlook)
+assert.ok(/onclick="wgSpeichern\(\)">⬇️ Als Bild speichern/.test(app) && /async function wgSpeichern\(\)[\s\S]{0,300}wgBildLaden\(new File/.test(app), "Karte als Bild speichern");
+console.log("weihnachtsgruss 4.124 ok");
