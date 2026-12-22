@@ -1,3 +1,13 @@
+## 4.129.0 – 2026-12-22 – 🎄 Weihnachtspost auch für Aushilfen: bekommen, ansehen, Danke sagen (KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN) · App + Server
+
+Hansi 22.12.2026 (geplanter Gruß an alle = 14 Empfänger, die 2 Aushilfen fehlen): „Kannst du die beiden Aushilfen noch dazu packen?“ Fund dabei:
+Aushilfen konnten Weihnachtspost bisher gar nicht öffnen (alles „nur für Mitglieder“) – eine einzeln adressierte Karte hätte eine Mitteilung
+geschickt, die in eine Fehlermeldung führt.
+- **Server:** Aushilfen dürfen `wg_liste`, `wg_gesehen`, `wg_danke`; das Start-Paket liefert ihnen ihre Weihnachtspost. Senden, Einplanen und Löschen
+  bleiben Mitgliedern vorbehalten; „an alle“ geht weiter nicht an Aushilfen (KC-CLUB-SAMMELVERSAND-OHNE-AUSHILFEN) – nur einzeln gewählt.
+- **App:** Aushilfen landen bei „Weihnachtsgrüße“ direkt in „📬 Meine Weihnachtspost“; kein „Gruß senden“/„Zurückgrüßen“.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.128.0.
+
 ## 4.128.0 – 2026-12-22 – 🎄 Weihnachtsgruß zeitgesteuert: heute vorbereiten, später von selbst verschicken (KC-CLUB-WEIHNACHTSGRUSS-GEPLANT) · App + Server + Datenbank
 
 Hansi 22.12.2026: „Ist es möglich, die Weihnachtskarten zeitgesteuert zu versenden? Dann kann ich heute vorbereiten und morgen versenden“ → „Ja bauen und einspielen“.

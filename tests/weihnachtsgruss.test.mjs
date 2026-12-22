@@ -13,7 +13,7 @@ assert.ok(/kc_db_mirror_table_rules/.test(mig) && /kc_neon_resume_tables/.test(m
 const s = server.slice(server.indexOf('case "wg_senden": case "wg_liste"'), server.indexOf('case "gk_gemeinsam_start": case "gk_gemeinsam_liste"'));
 assert.ok(s.length > 1000, "Aktionen vorhanden");
 assert.ok(/if \(m === 12 && t >= 15\) return j;\n  if \(m === 1 && t === 1\) return j - 1;/.test(server), "Zeitraum 15.12. bis 01.01. (deutsche Zeit)");
-assert.ok(/if \(ich\.zugang !== "mitglied"\) throw new Fehler/.test(s), "nur Mitglieder");
+assert.ok(/if \(ich\.zugang !== "mitglied" && !\(wgNurLesen && ich\.zugang === "aushilfe"\)\) throw new Fehler/.test(s), "senden nur Mitglieder (Aushilfen lesen: 4.129.0)");
 assert.ok(/if \(alle\) \(await sammelEmpfaenger\(\)\)\.forEach/.test(s) && /await binTeilnehmer\(gruppe, ich\.person_id\)/.test(s) && /ids\.delete\(ich\.person_id\)/.test(s), "alle, Gruppen (nur eigene), nicht an mich");
 assert.ok(/aktiv\.has\(id\)/.test(s) && /\.slice\(0, WG_MAX_EMPF\)/.test(s), "nur aktive Mitglieder, Obergrenze");
 assert.ok(/if \(alle && !ich\.admin\)/.test(s) && /berlinTag\(new Date\(x\.zeit\)\) === zielTag/.test(s) && /"wg_an_alle"/.test(s), "ein Gruß an alle je Tag");
@@ -91,3 +91,12 @@ console.log("weihnachtsgruss 4.127 ok");
   assert.ok(/data-wgweg="\$\{esc\(x\.sendung\)\}">🗑️ Löschen/.test(app) && /api\("wg_geplant_loeschen", \{ sendung: b\.dataset\.wgweg \}/.test(app), "App: geplante Grüße ansehen und löschen");
 }
 console.log("weihnachtsgruss 4.128 ok");
+// 4.129.0 KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN: Aushilfen können einzeln adressierte Weihnachtspost bekommen, ansehen, Danke sagen – senden nur Mitglieder
+{
+  const srvH = lies("supabase/functions/kc-club/index.ts");
+  assert.ok(/const wgNurLesen = a === "wg_liste" \|\| a === "wg_gesehen" \|\| a === "wg_danke";\n\s+if \(ich\.zugang !== "mitglied" && !\(wgNurLesen && ich\.zugang === "aushilfe"\)\) throw new Fehler/.test(srvH), "Server: Aushilfe nur lesen/Danke");
+  assert.ok(/const pWg = ich\.zugang === "mitglied" \|\| ich\.zugang === "aushilfe" \? wgFuerInit\(ich\)/.test(srvH) && /offen: wgSaison\(\) != null && ich\.zugang === "mitglied"/.test(srvH), "Server: Start-Paket auch für Aushilfen, senden nur Mitglieder");
+  assert.ok(/if \(wgNurEmpfang\(\)\) return wgPostZeigen\(\);/.test(app) && /wgOffen\(\) && !wgNurEmpfang\(\) \? '<button class="knopf" data-w="zurueck">/.test(app), "App: Aushilfe sieht ihre Post, kein Senden");
+  assert.ok(/if \(alle\) \(await sammelEmpfaenger\(\)\)\.forEach/.test(srvH), "an alle bleibt ohne Aushilfen");
+}
+console.log("weihnachtsgruss 4.129 ok");

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.128.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.129.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19975,8 +19975,10 @@ function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text,
     : `<div class="wgk-bild wgk-nurtext"><div class="wgk-tanne" aria-hidden="true">🎄</div><div class="wgk-titel">${esc(g.titel)}</div></div>`;
   return `<div class="wgk${klein ? " wgk-klein" : ""}">${bild}${klein ? "" : `<div class="wgk-text">${esc(g.text)}</div>${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}`}</div>`;
 }
+const wgNurEmpfang = () => ICH?.zugang === "aushilfe" || ICH?.zugang === "gast"; // 4.129.0: Aushilfen bekommen Weihnachtspost, senden können Mitglieder
 async function wgStart() {
   if (!wgOffen()) return melde("🎄 Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", true);
+  if (wgNurEmpfang()) return wgPostZeigen();
   // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: nichts vorbelegt, schritt = wie weit freigegeben (1 Für wen · 2 Karte · 3 Überschrift · 4 Gruß · 5 Rest)
   WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, absender: wgAbsenderMerk(), spaeter: false, wann: wgWannVorschlag() };
   try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
@@ -20177,7 +20179,7 @@ function wgEinzeln(g) {
   if (!g) return;
   let f; const zu = () => f?.remove();
   f = dlgOeffnen(`${wgKarteHtml({ ...g, von: g.absender || g.von })}<div class="dlg-knoepfe" style="flex-wrap:wrap">${g.danke ? '<span class="hinweis">🙏 Danke gesagt</span>' : '<button class="knopf haupt" data-w="danke">🙏 Danke sagen</button>'}
-    ${wgOffen() ? '<button class="knopf" data-w="zurueck">🎄 Zurückgrüßen</button>' : ""}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
+    ${wgOffen() && !wgNurEmpfang() ? '<button class="knopf" data-w="zurueck">🎄 Zurückgrüßen</button>' : ""}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
   f.querySelector('[data-w="zu"]').onclick = zu;
   const dk = f.querySelector('[data-w="danke"]');
   if (dk) dk.onclick = async () => { try { await api("wg_danke", { id: g.id }, { warten: true }); g.danke = true; zu(); melde(`🙏 ${g.von} bekommt dein Danke`); } catch (e) { meldeFehler(e); } };

@@ -13048,7 +13048,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           return kz;
         });
         const pGk = gkOffenFuer(ich).catch((e) => { console.error("gk_offen", String(e)); return []; }); // 2.977.0 KC-CLUB-GK-NACHFRAGE
-        const pWg = ich.zugang === "mitglied" ? wgFuerInit(ich).catch(() => null) : null; // KC-CLUB-WEIHNACHTSGRUSS
+        const pWg = ich.zugang === "mitglied" || ich.zugang === "aushilfe" ? wgFuerInit(ich).catch(() => null) : null; // KC-CLUB-WEIHNACHTSGRUSS
         const pMfLb = mitfahrtLaufband(ich).catch((e) => { console.error("mitfahrt_laufband", String(e)); return []; }); // KC-CLUB-MITFAHRT-LAUFBAND
         const pNotaus = notausLesen(); // KC-NOTAUS
         const pComm = communicatorStatus(ich).catch(() => null), pSos = sosFuerAlle(), pAdmin = adminVorname(), pThema = konfigZeile("thema").then((r) => { const w: any = r.data?.wert; return w?.id ? w : null; }).catch(() => null); // 2.323.0 KC-CLUB-THEMEN
@@ -15292,7 +15292,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       // 2.967.0 KC-CLUB-GK-GEMEINSAM (Wunsch Hansi 16.11.2026 „Baue noch die gemeinsame Karte“): Clubleitung startet, alle unterschreiben mit einem Tipp,
       // die beschenkte Person sieht nichts (weder Liste noch Push). Nur Vornamen auf der Karte. Senden in den Chat macht der Starter in der App (Bild + ➤).
       case "wg_senden": case "wg_liste": case "wg_gesehen": case "wg_danke": case "wg_geplant_loeschen": { // KC-CLUB-WEIHNACHTSGRUSS
-        if (ich.zugang !== "mitglied") throw new Fehler("Weihnachtsgrüße gibt es nur für Mitglieder.", 403);
+        // 4.129.0 KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN (Hansi 22.12.2026: „Kannst du die beiden Aushilfen noch dazu packen?“): Aushilfen können Weihnachtspost
+        // bekommen, ansehen und Danke sagen, wenn jemand sie einzeln auswählt. Senden und „an alle“ bleiben Mitgliedern vorbehalten (KC-CLUB-SAMMELVERSAND-OHNE-AUSHILFEN).
+        const wgNurLesen = a === "wg_liste" || a === "wg_gesehen" || a === "wg_danke";
+        if (ich.zugang !== "mitglied" && !(wgNurLesen && ich.zugang === "aushilfe")) throw new Fehler("Weihnachtsgrüße senden können nur Mitglieder.", 403);
         if (a === "wg_liste") {
           const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
           const [er, ge] = await Promise.all([
@@ -15304,7 +15307,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             const x = gesendet.get(g.sendung) || { sendung: g.sendung, vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.erstellt, wann: g.sichtbar_ab && new Date(g.sichtbar_ab).getTime() > Date.now() ? g.sichtbar_ab : null, alle: g.an_alle, an: [] as string[], danke: [] as string[] };
             x.an.push(vorname(leute.get(g.an)) || "?"); if (g.danke_am) x.danke.push(vorname(leute.get(g.an)) || "?"); gesendet.set(g.sendung, x);
           }
-          return json({ ok: true, offen: wgSaison() != null, saison,
+          return json({ ok: true, offen: wgSaison() != null && ich.zugang === "mitglied", saison,
             erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, absender: g.absender || "", alle: g.an_alle, vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.sichtbar_ab || g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
             gesendet: [...gesendet.values()].filter((x) => !x.wann).map((x) => ({ ...x, anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })),
             geplant: [...gesendet.values()].filter((x) => x.wann).sort((a, b) => String(a.wann).localeCompare(String(b.wann))).map((x) => ({ ...x, danke: [], anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })) });
