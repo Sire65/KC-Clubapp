@@ -70,7 +70,10 @@ console.log("weihnachtsgruss 4.125 ok");
 // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: Schritt für Schritt – nichts vorbelegt, spätere Schritte grau und gesperrt, Auswahl springt weiter
 assert.ok(/WG = \{ schritt: 1, vorlage: "", titel: "",[^}]*extern: null,/.test(app), "Start: nur Schritt 1 frei, nichts vorbelegt");
 assert.ok(/t\.classList\.toggle\("wg-grau", zu\); t\.inert = zu;/.test(app) && /\.wg-teil\.wg-grau \{[^}]*pointer-events: none/.test(lies("index.html")), "spätere Schritte grau und nicht antippbar");
-assert.ok(/onclick="WG\.extern=\$\{e\};wgWeiter\(2\)"/.test(app) && /onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(3\)"/.test(app) && /wgWeiter\(4\)/.test(app) && /wgWeiter\(5\)/.test(app), "jede Auswahl gibt den nächsten Schritt frei");
-assert.ok(/function wgWeiter\(n\) \{[\s\S]{0,400}scrollIntoView/.test(app), "springt zum nächsten Schritt");
+assert.ok(/onclick="WG\.extern=\$\{e\};wgWeiter\(2\)"/.test(app) && /onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(3\)"/.test(app) && /wgWeiter\(4\)/.test(app) && /wgWeiter\(5, "wgEigenFeld"\)/.test(app), "jede Auswahl gibt den nächsten Schritt frei");
+assert.ok(/function wgWeiter\(n, zielId\) \{[\s\S]{0,400}scrollIntoView/.test(app), "springt zum nächsten Schritt");
 assert.ok(/if \(WG\.schritt < 5 \|\| !WG\.vorlage \|\| !WG\.titel\) return melde/.test(app), "Senden erst, wenn alles gewählt ist");
 console.log("weihnachtsgruss 4.126 ok");
+// 4.127.0 KC-CLUB-WEIHNACHTSGRUSS-SPRUCH-AENDERN: angetippter Spruch steht im Textfeld und lässt sich ändern
+assert.ok(/function wgSpruch\(gruppe, i\) \{ const t = WG_SPRUECHE\[gruppe\]\[i\]; WG\.text = t; WG\.eigen = t; \$\("wgEigen"\)\.value = t; wgWeiter\(5, "wgEigenFeld"\); \}/.test(app) && /onclick="wgSpruch\('\$\{WG\.gruppe\}', \$\{i\}\)"/.test(app), "Spruch wandert ins Textfeld");
+console.log("weihnachtsgruss 4.127 ok");

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.126.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.127.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19987,7 +19987,7 @@ async function wgStart() {
     <div class="wg-teil" data-s="2"><div class="wg-schritt">2. Karte</div><div class="wg-vorlagen" id="wgVorlagen"></div></div>
     <div class="wg-teil" data-s="3"><div class="wg-schritt">3. Überschrift</div><div class="wg-chips" id="wgTitel"></div></div>
     <div class="wg-teil" data-s="4"><div class="wg-schritt">4. Gruß</div><div class="wg-chips" id="wgGruppen"></div><div class="wg-sprueche" id="wgSprueche"></div>
-    <label class="feld" style="margin-top:6px">… oder selbst schreiben<textarea id="wgEigen" rows="2" maxlength="400" placeholder="Dein eigener Gruß" oninput="WG.eigen=this.value;wgEigenGetippt()"></textarea></label></div>
+    <label class="feld wg-teil-ziel" id="wgEigenFeld" style="margin-top:6px">Dein Gruß – hier kannst du ihn ändern oder ganz selbst schreiben<textarea id="wgEigen" rows="3" maxlength="400" placeholder="Gruß oben antippen oder hier selbst schreiben" oninput="WG.eigen=this.value;wgEigenGetippt()"></textarea></label></div>
     <div class="wg-teil" data-s="5"><div class="wg-schritt">5. Unterschrift</div>
     <label class="feld" style="margin:0">Wer grüßt? – z. B. „Hansi und Birgit“<input id="wgAbs" type="text" maxlength="40" placeholder="Dein Vorname" oninput="WG.absender=this.value;wgVorschau()"></label>
     <div id="wgIntern"><div class="wg-schritt">6. An wen?</div><div class="wg-chips" id="wgAn"></div>
@@ -20005,12 +20005,15 @@ async function wgStart() {
 // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE (Hansi 22.12.2026: „Step by step die Schritte freigeben, alles, was gerade nicht gebraucht wird, ausgegraut.
 // Und wenn Karte oben gewählt, sofort zum nächsten Schritt springen“): eine Auswahl gibt den nächsten Schritt frei und rollt dorthin. Frühere Schritte
 // bleiben änderbar; was freigegeben ist, bleibt frei.
-function wgWeiter(n) {
+function wgWeiter(n, zielId) {
   if (!WG) return;
   WG.schritt = Math.max(WG.schritt, n); wgZeichnen();
-  const ziel = document.querySelector(`#wgBlatt .wg-teil[data-s="${n}"]`);
+  const ziel = (zielId && $(zielId)) || document.querySelector(`#wgBlatt .wg-teil[data-s="${n}"]`);
   if (ziel) setTimeout(() => { try { ziel.scrollIntoView({ behavior: einst("animiert", true) ? "smooth" : "auto", block: "start" }); } catch { ziel.scrollIntoView(); } }, 60);
 }
+// 4.127.0 KC-CLUB-WEIHNACHTSGRUSS-SPRUCH-AENDERN (Hansi 22.12.2026: „dass man den vorgefertigten Text ins Textfeld übernehmen kann zum Abändern, dann muss
+// man nicht alles neu schreiben“): der angetippte Spruch steht sofort im Textfeld und lässt sich dort ändern
+function wgSpruch(gruppe, i) { const t = WG_SPRUECHE[gruppe][i]; WG.text = t; WG.eigen = t; $("wgEigen").value = t; wgWeiter(5, "wgEigenFeld"); }
 function wgEigenGetippt() { if (WG.eigen.trim() && WG.schritt < 5) { WG.schritt = 5; wgZeichnen(); } else wgVorschau(); }
 // 4.123.0 KC-CLUB-WEIHNACHTSGRUSS-ABSENDER (Hansi 22.12.2026: „Absender frei gestalten, z. B. Hansi und Birgit“): Unterschrift frei wählbar, das Gerät merkt sie sich
 function wgAbsenderMerk() { try { return localStorage.getItem("kc_club_wg_absender") || ICH?.vorname || ICH?.name || ""; } catch { return ICH?.vorname || ICH?.name || ""; } }
@@ -20026,7 +20029,7 @@ function wgZeichnen() {
     ${wgKarteHtml({ vorlage: v.id, titel: v.id === "text" ? "✉️" : "" }, { klein: true })}<span>${esc(v.name)}</span></button>`).join("");
   $("wgTitel").innerHTML = WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
   $("wgGruppen").innerHTML = [["herzlich", "❤️ herzlich"], ["lustig", "😄 lustig"], ["kurz", "✂️ kurz"]].map(([k, n]) => `<button type="button" class="knopf klein${WG.gruppe === k ? " haupt" : ""}" onclick="WG.gruppe='${k}';wgZeichnen()">${n}</button>`).join("");
-  $("wgSprueche").innerHTML = WG_SPRUECHE[WG.gruppe].map((t, i) => `<button type="button" class="wg-spruch${WG.text === t && !WG.eigen.trim() ? " an" : ""}" onclick="WG.text=WG_SPRUECHE['${WG.gruppe}'][${i}];WG.eigen='';$('wgEigen').value='';wgWeiter(5)">${esc(t)}</button>`).join("");
+  $("wgSprueche").innerHTML = WG_SPRUECHE[WG.gruppe].map((t, i) => `<button type="button" class="wg-spruch${wgText() === t ? " an" : ""}" onclick="wgSpruch('${WG.gruppe}', ${i})">${esc(t)}</button>`).join("");
   wgEmpf(); wgVorschau();
 }
 function wgWerText() {

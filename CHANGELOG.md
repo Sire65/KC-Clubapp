@@ -1,3 +1,10 @@
+## 4.127.0 – 2026-12-22 – 🎄 Weihnachtsgruß: vorgefertigter Spruch steht im Textfeld und lässt sich ändern (KC-CLUB-WEIHNACHTSGRUSS-SPRUCH-AENDERN) · nur App
+
+Hansi 22.12.2026: „Baue noch um, dass man den vorgefertigten Text ins Textfeld übernehmen kann zum Abändern, dann muss man nicht alles neu schreiben.“
+- **App:** Ein angetippter Spruch wird sofort ins Textfeld „Dein Gruß“ übernommen (3 Zeilen) und kann dort geändert werden; die Anzeige springt zum
+  Textfeld, Unterschrift und Empfänger stehen direkt darunter. Ganz selbst schreiben geht weiter. Die Vorschau zeigt immer den Text aus dem Feld.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert; Sichtprüfung im abgeschirmten Browser. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.126.0.
+
 ## 4.126.0 – 2026-12-22 – 🎄 Weihnachtsgruß: Schritt für Schritt, spätere Schritte ausgegraut; Teilen-Hinweis verständlicher (KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE) · nur App
 
 Hansi 22.12.2026: „Der Text ist missverständlich: ‚in der anderen App die Nachricht gleich fertig senden‘ – das versteht keiner. Und Step by step die
