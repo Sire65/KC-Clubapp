@@ -1,3 +1,11 @@
+## Ohne neue App-Version – 2026-12-22 – 🧯 Tägliche Sicherungskopie bei Backblaze B2 vorbereitet (KC-CORE-NOTFALL-B2, KICC-F-099) · Werkzeug
+
+Hansi 22.12.2026: „Kannst du das bauen mit B2?“
+- Neuer Ablauf „Notfall – B2-Kopie“: täglich die neueste geprüfte, verschlüsselte Sicherung mit 30 Tagen Löschschutz, zurückgelesen und entschlüsselt.
+  Aus, bis Bucket und Schlüssel hinterlegt sind (`docs/NOTFALL_DATEN_ZURUECKHOLEN.md`). Wiederherstellen in ein eigenes Schema ist eingebaut.
+- Der Notfall-Tresor gibt den Zugang zusätzlich an diesen Ablauf heraus. Backup-Worker, Datenbank und App unverändert.
+- Tests: `tests/notfall-b2-kopie.test.mjs`. Rückweg: Variable `KC_B2_BUCKET` löschen bzw. Ablauf entfernen.
+
 ## 4.129.0 – 2026-12-22 – 🎄 Weihnachtspost auch für Aushilfen: bekommen, ansehen, Danke sagen (KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN) · App + Server
 
 Hansi 22.12.2026 (geplanter Gruß an alle = 14 Empfänger, die 2 Aushilfen fehlen): „Kannst du die beiden Aushilfen noch dazu packen?“ Fund dabei:

@@ -1,0 +1,87 @@
+# KC-CORE-NOTFALL-B2 (KICC-F-099, 22.12.2026, Wunsch Hansi): TÄGLICHE Kopie der neuesten geprüften, VERSCHLÜSSELTEN Tagessicherung
+# bei Backblaze B2 mit Löschschutz (Object Lock, 30 Tage). Ergänzt die wöchentliche Zweitkopie bei Cloudflare.
+#   1. Schlüssel-Kopie + Neon-Zugang aus dem Notfall-Tresor (nur freigegebene Abläufe, GitHub-OIDC; Werte maskiert)
+#   2. neueste Sicherung mit bestandenem Restore-Test packen (bleibt verschlüsselt) → B2
+#   3. zurücklesen, Prüfsumme, alle Tabellen entschlüsseln, Löschschutz und Speichermenge prüfen
+# AUS, solange die Repository-Variable KC_B2_BUCKET fehlt (Lauf wird übersprungen) – Variable löschen = abschalten.
+# Einrichtung: docs/NOTFALL_DATEN_ZURUECKHOLEN.md. Inhalte stehen nie im Protokoll, keine Artefakte.
+name: Notfall – B2-Kopie
+on:
+  schedule:
+    - cron: "23 7 * * *" # nach dem Restore-Test (06:30 UTC)
+  workflow_dispatch:
+    inputs:
+      modus:
+        description: "kopie = ablegen und prüfen · wiederherstellen = Satz in eigenes Schema der Ziel-Datenbank schreiben"
+        type: choice
+        options: [kopie, wiederherstellen]
+        default: kopie
+      satz:
+        description: "Nur wiederherstellen: Tag JJJJ-MM-TT (leer = neuester)"
+        default: ""
+      bestaetigen:
+        description: "Nur wiederherstellen: JA"
+        default: ""
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: notfall-b2-kopie
+  cancel-in-progress: false
+jobs:
+  kopie:
+    if: vars.KC_B2_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TRESOR: https://kc-notfall-tresor.ha-joko.workers.dev
+      KC_B2_BUCKET: ${{ vars.KC_B2_BUCKET }}
+      KC_B2_ENDPOINT: ${{ vars.KC_B2_ENDPOINT }}
+      ART: ${{ inputs.modus || 'kopie' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Werkzeug holen
+        run: npm i --ignore-scripts --no-save --no-audit --no-fund postgres@3.4.5
+      - name: Zugang aus dem Tresor, Sicherung packen
+        run: |
+          set -e
+          token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=kc-notfall-tresor" | jq -r .value)
+          code=$(curl -sS --max-time 30 -X POST "$TRESOR" -H "Authorization: Bearer $token" -o /tmp/t.json -w "%{http_code}" || true)
+          [ "$code" = "200" ] || { rm -f /tmp/t.json; echo "❌ Tresor gibt den Zugang nicht heraus (HTTP $code)"; exit 1; }
+          KC_BACKUP_KEY=$(jq -r .schluessel /tmp/t.json); KC_NEON_URL=$(jq -r .neon /tmp/t.json); rm -f /tmp/t.json
+          echo "::add-mask::$KC_BACKUP_KEY"; echo "::add-mask::$KC_NEON_URL"
+          echo "KC_BACKUP_KEY=$KC_BACKUP_KEY" >> "$GITHUB_ENV"
+          if [ "$ART" = "kopie" ]; then MODUS=packen NUR_GEPRUEFT=1 KC_NEON_URL="$KC_NEON_URL" ZIEL=/tmp/zweitkopie.json.gz node tools/notfall/zweitkopie.mjs; fi
+      - name: Bei B2 ablegen
+        id: ab
+        if: env.ART == 'kopie'
+        env:
+          MODUS: ablegen
+          KC_B2_KEY_ID: ${{ secrets.KC_B2_KEY_ID }}
+          KC_B2_APP_KEY: ${{ secrets.KC_B2_APP_KEY }}
+        run: node tools/notfall/b2-kopie.mjs
+      - name: B2-Kopie prüfen
+        if: env.ART == 'kopie'
+        env:
+          MODUS: pruefen
+          KEY: ${{ steps.ab.outputs.key }}
+          KEY_MONAT: ${{ steps.ab.outputs.monat }}
+          SOLL_SHA: ${{ steps.ab.outputs.sha }}
+          KC_B2_KEY_ID: ${{ secrets.KC_B2_KEY_ID }}
+          KC_B2_APP_KEY: ${{ secrets.KC_B2_APP_KEY }}
+        run: node tools/notfall/b2-kopie.mjs
+      - name: Aus B2 wiederherstellen (eigenes Schema)
+        if: env.ART == 'wiederherstellen'
+        env:
+          MODUS: wiederherstellen
+          SATZ: ${{ inputs.satz }}
+          BESTAETIGEN: ${{ inputs.bestaetigen }}
+          ZIEL_URL: ${{ secrets.KC_NOTFALL_ZIEL_URL }}
+          KC_B2_KEY_ID: ${{ secrets.KC_B2_KEY_ID }}
+          KC_B2_APP_KEY: ${{ secrets.KC_B2_APP_KEY }}
+        run: node tools/notfall/b2-kopie.mjs

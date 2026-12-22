@@ -42,6 +42,7 @@ jobs:
       - run: node tests/fra-verschluesselung.test.mjs
       - run: node tests/fra-teile.test.mjs
       - run: node tests/notfall-tresor.test.mjs
+      - run: node tests/notfall-b2-kopie.test.mjs  # 22.12.2026 KC-CORE-NOTFALL-B2 (KICC-F-099)
       - run: node tests/avatar-rueckwaerts.test.mjs
       - run: node tests/termine-kennung.test.mjs
       - run: node tests/sonderstunden-ohne-einsatz.test.mjs  # 3.81.0 KC-CLUB-SONDERSTUNDEN-OHNE-EINSATZ
