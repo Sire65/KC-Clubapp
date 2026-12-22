@@ -5492,6 +5492,7 @@ async function wlHinweisFuer(ids: string[], gruppe: boolean): Promise<{ name: st
 }
 
 // ---------- Treffen ----------
+const CD_CLUBTERMINE_TAGE = 45; // 4.115.0 KC-CLUB-COUNTDOWN-CLUBTERMINE: so weit voraus zeigt die rechte Startkachel Club-Termine
 async function treffenListe(ich: Ich, nurNaechstes = false, zeitraum?: { von: string; bis: string }) {
   let q = db.from("kc_club_treffen").select("*").order("beginn");
   // Zeitraum: alles, was ihn berührt (auch mehrtägige Veranstaltungen, die vorher beginnen)
@@ -22597,19 +22598,24 @@ Köcheclub Werne`,
       case "countdowns": {
         const heute = berlinTag(new Date());
         const jetztIso = new Date().toISOString(), bisIso = new Date(Date.now() + 150 * 86400000).toISOString();
-        const [akt, geburtstage, { data: vst }, priv] = await Promise.all([aktionenLesen(ich), geburtstageSichtbar(ich),
+        // 4.115.0 KC-CLUB-COUNTDOWN-CLUBTERMINE (Wunsch Hansi 22.12.2026 „in der rechten Terminkachel sollen die Januar-Termine wie Essen gehen,
+        // Nachbesprechung usw. auch angezeigt werden“): alle geplanten Club-Termine (Sitzungen und Veranstaltungen) der nächsten 45 Tage – nur Titel, Beginn, Art
+        const termBis = new Date(Date.now() + CD_CLUBTERMINE_TAGE * 86400000).toISOString(), termAb = new Date(Date.now() - 3 * 3600000).toISOString();
+        const [akt, geburtstage, { data: vst }, priv, { data: ctr }] = await Promise.all([aktionenLesen(ich), geburtstageSichtbar(ich),
           // 2.208.0 (Wunsch Hansi „x Tage bis Weihnachtsmarkt“): kommende Club-Veranstaltungen (nur Titel + Zeitraum) – die App wählt aus
           db.from("kc_club_treffen").select("id,titel,beginn,ende").eq("art", "veranstaltung").eq("status", "geplant").lt("beginn", bisIso)
             .or(`ende.gte.${jetztIso},and(ende.is.null,beginn.gte.${jetztIso})`).order("beginn").limit(40),
           // 2.242.0 KC-CLUB-PRIVAT-STARTSEITE (Wunsch Hansi): eigene private Termine mit Häkchen „Auf der Startseite“ – ab heute 0 Uhr
           // KC-CLUB-RC-PRUEFUNG (20.10.2026): „heute 0 Uhr“ in deutscher Zeit (vorher UTC = 1–2 Uhr nachts)
-          privatListe(ich, berlinZuUtc(Number(heute.slice(0, 4)), Number(heute.slice(5, 7)), Number(heute.slice(8, 10)), 0, 0).toISOString(), bisIso).catch(() => [])]);
+          privatListe(ich, berlinZuUtc(Number(heute.slice(0, 4)), Number(heute.slice(5, 7)), Number(heute.slice(8, 10)), 0, 0).toISOString(), bisIso).catch(() => []),
+          db.from("kc_club_treffen").select("id,titel,beginn,art,ganztaegig").eq("status", "geplant").gte("beginn", termAb).lte("beginn", termBis).order("beginn").limit(12)]);
         const privGesehen = new Set<string>(); // Reihe: nur der nächste Termin
         const privat = (priv as any[]).filter((t: any) => t.startseite && !privGesehen.has(t.id) && privGesehen.add(t.id))
           .slice(0, 5).map((t: any) => ({ id: t.id, titel: txt(t.titel, 120), beginn: t.beginn, ganztaegig: !!t.ganztaegig }));
         const reisen = (akt.aktionen as any[]).filter((a: any) => a.dabei && String(a.bis || a.von) >= heute).map((a: any) => ({ id: a.id, titel: a.titel, veranstalter: a.veranstalter ?? null, von: a.von, bis: a.bis }));
         const veranstaltungen = (vst ?? []).map((t: any) => ({ id: t.id, titel: txt(t.titel, 120), beginn: t.beginn, ende: t.ende ?? null }));
-        return json({ reisen, geburtstage, veranstaltungen, privat });
+        const termine = (ctr ?? []).map((t: any) => ({ id: t.id, titel: txt(t.titel, 120), beginn: t.beginn, art: t.art === "veranstaltung" ? "veranstaltung" : "treffen", ganztaegig: !!t.ganztaegig }));
+        return json({ reisen, geburtstage, veranstaltungen, privat, termine });
       }
 
       // KC-CLUB-WA-LIEBER: der Admin setzt „liest lieber WhatsApp“ für ein Mitglied (für alle, die selten in die Einstellungen schauen)

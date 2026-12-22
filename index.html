@@ -2234,6 +2234,11 @@
   :root.dunkel .kachel.pw-neu { box-shadow: 0 0 0 3px #ff6b5b inset, var(--schatten); }
   @keyframes pwNeuPuls { 0%, 100% { box-shadow: 0 0 0 3px #c0392b inset, 0 0 0 0 rgba(231, 76, 60, .7), var(--schatten); } 60% { box-shadow: 0 0 0 3px #e74c3c inset, 0 0 0 12px rgba(231, 76, 60, 0), var(--schatten); } }
   @keyframes pwNeuZahl { 50% { transform: scale(1.22); } }
+  /* 4.115.0 KC-CLUB-TERMINE-ZAHL-PULS (Wunsch Hansi 22.12.2026 „Wenn in der Terminkachel eine Zahl drinsteht, dann soll die Zahl pulsieren“) */
+  #raster > .kachel[data-id="termine"] > .zahl { animation: pwNeuZahl 1.5s ease-in-out infinite; }
+  :root.kc-ruhe #raster > .kachel[data-id="termine"] > .zahl { animation-play-state: paused; }
+  :root.ohne-anim #raster > .kachel[data-id="termine"] > .zahl { animation: none; }
+  @media (prefers-reduced-motion: reduce) { #raster > .kachel[data-id="termine"] > .zahl { animation: none; } }
   :root.ohne-anim .kachel.pw-neu, :root.ohne-anim .kachel.pw-neu .zahl { animation: none; }
   @media (prefers-reduced-motion: reduce) { .kachel.pw-neu, .kachel.pw-neu .zahl { animation: none; } }
   /* 2.22.14 (Fund Hansi): Zahl oben rechts (neben dem Symbol, im Deko-Kreis) – unten rechts verdeckte sie den Untertitel */
@@ -7712,7 +7717,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.114.0" data-v="4.114.0"></script>
+<script src="app.js?v=4.115.0" data-v="4.115.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

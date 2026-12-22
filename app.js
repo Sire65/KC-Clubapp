@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.114.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.115.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18759,6 +18759,9 @@ const CD_ARTEN = [ // [Schlüssel, Bezeichnung in den Einstellungen, Einträge l
   // 2.208.0 (Wunsch Hansi „x Tage bis Weihnachtsmarkt“): aus den Club-Terminen (Veranstaltung „Weihnachtsmarkt“, ohne Auf-/Abbau);
   // während er läuft: „läuft!“. Weitere Club-Veranstaltungen = weiterer Eintrag in CD_VERANSTALTUNGEN.
   ["markt", "🎄 Weihnachtsmarkt (Club-Termin)", () => cdVeranstaltung(CD_VERANSTALTUNGEN.markt)],
+  // 4.115.0 KC-CLUB-COUNTDOWN-CLUBTERMINE (Wunsch Hansi 22.12.2026 „in der rechten Terminkachel sollen die Januar-Termine wie Essen gehen, Nachbesprechung
+  // usw. auch angezeigt werden“): die nächsten Club-Termine (Sitzungen und Veranstaltungen, 45 Tage voraus) laufen mit – antippen öffnet den Termin
+  ["clubtermine", "📅 Club-Termine der nächsten Wochen (Essen, Besprechungen …)", cdClubtermine],
   // 2.242.0 KC-CLUB-PRIVAT-STARTSEITE (Wunsch Hansi): private Termine mit Häkchen „📌 Auf der Startseite“ (bis zu 5, Reihe = nächster Termin)
   ["privat", "📌 Meine privaten Termine mit Häkchen „Auf der Startseite“", cdPrivat],
   ["weihnachten", "🎄 Weihnachten (ab Oktober)", () => { const h = heuteIso(), t = cdTageBis(h.slice(0, 4) + "-12-24"); const m = +h.slice(5, 7);
@@ -18772,6 +18775,18 @@ const CD_ARTEN = [ // [Schlüssel, Bezeichnung in den Einstellungen, Einträge l
     return t >= 1 && t <= 14 ? { id: "m" + g.person_id, t, zahl: cdNoch(t), text: `🎂 Geb. ${g.vorname || g.name}`, los: () => mitgliedOeffnen(g.person_id) } : null; }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, 3)],
 ];
 const CD_VERANSTALTUNGEN = { markt: { re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung/i, text: "🎄 Weih\u00ADnachts\u00ADmarkt", vorlauf: 120 } };
+const CD_CLUBTERMINE_MAX = 4;
+const cdKurz = (titel) => [...titel].length > 22 ? [...titel].slice(0, 21).join("") + "…" : titel;
+function cdClubtermine() {
+  const naechst = INIT?.naechstesTreffen?.id, m = CD_VERANSTALTUNGEN.markt;
+  return (CD.daten?.termine || []).filter((x) => x.id !== naechst && !(x.art === "veranstaltung" && m.re.test(x.titel) && !m.ohne.test(x.titel))) // nächstes Treffen steht schon vorn, die Veranstaltung Weihnachtsmarkt hat einen eigenen Eintrag (eine „Nachbesprechung Weihnachtsmarkt“ nicht)
+    .map((x) => { const t = cdTageBis(berlinIso(x.beginn)); if (t < 0) return null;
+      const zahl = t === 0 && !x.ganztaegig ? (Date.parse(x.beginn) < Date.now() ? "Jetzt" : fZeit.format(new Date(x.beginn))) : cdNoch(t);
+      return { id: "c" + x.id, zahl, text: `${x.art === "veranstaltung" ? "🎪" : "📅"} ${cdKurz(x.titel)}`, los: () => ilTerminOeffnen(x.id) }; })
+    .filter(Boolean).slice(0, CD_CLUBTERMINE_MAX);
+}
+// 4.115.0: das nächste Treffen heißt „Clubtreffen“, wenn es eins ist – sonst (z. B. „Nachbesprechung Weihnachtsmarkt“) steht sein Titel da
+const cdTreffenText = (t) => !t?.titel || /sitzung|clubtreffen|club-treffen|köcheclub-treffen|clubabend/i.test(t.titel) ? "📅 Club\u00ADtreffen" : "📅 " + cdKurz(t.titel);
 function cdPrivat() {
   return (CD.daten?.privat || []).map((p) => { const tag = berlinIso(p.beginn), t = cdTageBis(tag); if (t < 0) return null;
     const zahl = t === 0 && !p.ganztaegig ? (Date.parse(p.beginn) < Date.now() ? "Jetzt" : fZeit.format(new Date(p.beginn))) : cdNoch(t); // heute: Uhrzeit (Fallblatt 13:42)
@@ -18786,7 +18801,7 @@ function cdVeranstaltung(v) {
 const cdNur = () => einst("cd_nur", false);
 const cdArtAn = (k) => einst("cd_" + k, true);
 function cdListe(bisTreffen) {
-  const t = INIT?.naechstesTreffen, l = [{ id: "t", zahl: String(bisTreffen).replace(/^in (\d+) Tagen$/, "$1 Tage"), text: "📅 Club\u00ADtreffen", los: () => zumTreffen() }]; // 2.203.0: kurz „Clubtreffen · 23 Tage“
+  const t = INIT?.naechstesTreffen, l = [{ id: "t", zahl: String(bisTreffen).replace(/^in (\d+) Tagen$/, "$1 Tage"), text: cdTreffenText(t), los: () => zumTreffen() }]; // 2.203.0: kurz „Clubtreffen · 23 Tage“
   if (cdNur() || (t && cdTageBis(berlinIso(t.beginn)) <= 2)) { // KC-CLUB-TREFFEN-KALENDERTAG: Kalendertage wie oben // nur Treffen (bzw. Treffen steht kurz bevor) …
     if (cdArtAn("privat")) try { l.push(...cdPrivat()); } catch {} // … aber selbst angehakte private Termine laufen immer mit
     return l;
@@ -18849,9 +18864,9 @@ function cdStil(stil) { try { localStorage.setItem("kc_club_cd_stil", stil); } c
 function cdTippen() { const l = cdListe(CD.bisTreffen || ""); (l[CD.i] || l[0]).los(); }
 function cdStart() {
   if (!CD.uhr) CD.uhr = setInterval(cdWeiter, CD_TAKT_MS);
-  if (CD.stand < 0) CD.stand = CD.daten ? cdStandLesen() : 0; // KC-CLUB-LEITUNG-SPARSAM: Stand vom letzten App-Start (ohne Daten im Gerät gleich holen)
+  if (CD.stand < 0) CD.stand = CD.daten?.termine ? cdStandLesen() : 0; // 4.115.0: alter Gerätestand ohne Club-Termine → gleich einmal neu holen // KC-CLUB-LEITUNG-SPARSAM: Stand vom letzten App-Start (ohne Daten im Gerät gleich holen)
   if (!CD.laedt && Date.now() - CD.stand > CD_NEU_MS) { CD.laedt = true; // 2.242.0: auch bei „Nur Clubtreffen“ (angehakte private Termine)
-    setTimeout(() => api("countdowns", {}, { still: true }).then((r) => { CD.daten = { reisen: r.reisen || [], geburtstage: r.geburtstage || [], veranstaltungen: r.veranstaltungen || [], privat: r.privat || [] }; try { localStorage.setItem("kc_club_cd", JSON.stringify(CD.daten)); } catch {} cdStandMerken(Date.now()); cdFrisch(); })
+    setTimeout(() => api("countdowns", {}, { still: true }).then((r) => { CD.daten = { reisen: r.reisen || [], geburtstage: r.geburtstage || [], veranstaltungen: r.veranstaltungen || [], privat: r.privat || [], termine: r.termine || [] }; try { localStorage.setItem("kc_club_cd", JSON.stringify(CD.daten)); } catch {} cdStandMerken(Date.now()); cdFrisch(); })
       .catch(() => { CD.stand = Date.now() - CD_NEU_MS + 600000; }).finally(() => { CD.laedt = false; }), 4000); } // nach dem Start, nicht mittendrin
 }
 function cdWeiter() {

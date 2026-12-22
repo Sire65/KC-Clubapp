@@ -1,3 +1,18 @@
+## 4.115.0 – 2026-12-22 – 📅 Startseite: Zahl auf der Termine-Kachel pulsiert, Club-Termine in der rechten Kachel (KC-CLUB-TERMINE-ZAHL-PULS, KC-CLUB-COUNTDOWN-CLUBTERMINE) · App + Server
+
+Hansi 22.12.2026: „Wenn in der Terminkachel eine Zahl drinsteht, dann soll die Zahl pulsieren. Und in der rechten Terminkachel sollen die Januar-Termine wie
+Essen gehen, Nachbesprechung usw. auch angezeigt werden.“
+- **Termine-Kachel:** die Zahl (offene Terminfindungen/-anfragen) pulsiert wie bei neuen Pinnwand-Zetteln; in Ruhe steht sie still, ohne Effekte bzw. bei
+  „Bewegung reduzieren“ gar nicht.
+- **Rechte kleine Kachel (Countdown):** neuer Eintrag „📅 Club-Termine der nächsten Wochen“ – die nächsten Club-Termine (Sitzungen und Veranstaltungen,
+  45 Tage voraus, höchstens 4) laufen mit, z. B. „🎪 Essen in Panhoffs Tenne · 25 Tage“; antippen öffnet den Termin. Abschaltbar unter ⚙️ wie die anderen.
+  Das nächste Treffen steht weiter vorn und heißt nur „Clubtreffen“, wenn es eins ist – sonst sein Titel („📅 Nachbesprechung Weihn… · 29 Tage“).
+  Weihnachtsmarkt bleibt eigener Eintrag (eine „Nachbesprechung Weihnachtsmarkt“ wird nicht aussortiert).
+- **Server:** Abruf „countdowns“ liefert zusätzlich `termine` (nur Titel, Beginn, Art, ganztägig). Ältere App/Server: ohne Termine wie bisher.
+  Ein alter Gerätestand ohne Termine wird nach dem Update einmal frisch geholt.
+- Tests: neu `tests/countdown-clubtermine.test.mjs`. Sichtprüfung im abgeschirmten Browser (Kachelwechsel, pulsierende Zahl).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.114.0.
+
 ## 4.114.0 – 2026-12-22 – 📅 Club-Küche Nr. 1: Nachbesprechung Weihnachtsmarkt mit dem Stadtmarketing am 20.01.2027 (KC-CLUB-MAGAZIN-NACHBESPRECHUNG-STADTMARKETING) · nur App
 
 Hansi 22.12.2026 (Einladung des Stadtmarketings: „20. Januar um 10:00 Uhr im Stadthaus Werne (Foyer) … gemeinsame Nachbesprechung“): „Unter Termine einen

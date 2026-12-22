@@ -22,7 +22,7 @@ assert.ok((app.match(/KC-CLUB-LEITUNG-SPARSAM/g) || []).length >= 8, "jede Stell
   const kaputt = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); }, removeItem() { throw new Error("gesperrt"); } };
   const g = new Function("localStorage", "ctx", `with (ctx) { ${teil}\nreturn { cdStandLesen, cdStandMerken }; }`)(kaputt, ctx);
   assert.equal(g.cdStandLesen(), 0, "ohne Speicher kein Fehler"); g.cdStandMerken(5); assert.equal(ctx.CD.stand, 5, "Stand trotzdem im Speicher der App");
-  assert.ok(/stand: -1, uhr: null \};/.test(app) && app.includes("if (CD.stand < 0) CD.stand = CD.daten ? cdStandLesen() : 0;"), "erst beim Start gelesen (Zugang ist dann bekannt), ohne gespeicherte Daten gleich holen");
+  assert.ok(/stand: -1, uhr: null \};/.test(app) && app.includes("if (CD.stand < 0) CD.stand = CD.daten?.termine ? cdStandLesen() : 0;"), "erst beim Start gelesen (Zugang ist dann bekannt), ohne gespeicherte Daten (4.115.0: oder ohne Club-Termine) gleich holen");
   assert.ok(app.includes("cdStandMerken(Date.now()); cdFrisch();") && (app.match(/cdStandMerken\(0\)/g) || []).length >= 2, "Erfolg gemerkt, Neu-holen-Stellen löschen den Merker");
   assert.ok(!/CD\.stand = 0/.test(app), "kein Zurücksetzen mehr am Merker vorbei");
 }

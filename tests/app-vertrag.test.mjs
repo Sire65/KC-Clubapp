@@ -2324,7 +2324,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   assert.ok(/onclick="termineNeuWahl\(\)"[^>]*>＋ Neu<\/button>/.test(html) && !/id="neuAnfrageKnopf"/.test(html) && /onclick="hlNeuWahl\(\)">＋ Neu<\/button>/.test(html), "ein ＋ Neu oben rechts");
   assert.ok(/const zeile = prAlsListe\(\) \? protokollZeile : protokollKarte, kl = `mini-kacheln\$\{prAlsListe\(\) \? " prl-ansicht" : ""\}`;/.test(html) && /\(protokolle\.length \? prGruppenHtml\(protokolle\) : ""\)/.test(html) && /data-klappe="pr_aufgaben"/.test(html), "Protokolle als Kacheln oder Liste (2.54.0, 2.799.0 nach Jahren/Monaten), Aufgaben klappbar");
   assert.ok(/data-klappe="tm_umfragen"/.test(html) && /data-klappe="tm_anfragen"/.test(html) && /data-klappe="tm_privat"/.test(html), "Termine-Bereiche klappbar");
-  assert.ok(!/>Zurzeit ist kein Treffen geplant\.</.test(html) && (/<span>Nächster Termin<\/span>\$\{mpfeil\("termin"/.test(html) || /\$\{cdInhalt\(bisTreffen\)\}\$\{mpfeil\("termin"/.test(html) && /text: "📅 Club\\u00ADtreffen"/.test(html)), "Begriffe: Termin / Sitzung / Veranstaltung"); // 2.202.0: Countdown-Kachel
+  assert.ok(!/>Zurzeit ist kein Treffen geplant\.</.test(html) && (/<span>Nächster Termin<\/span>\$\{mpfeil\("termin"/.test(html) || /\$\{cdInhalt\(bisTreffen\)\}\$\{mpfeil\("termin"/.test(html) && /const cdTreffenText = [^\n]*"📅 Club\\u00ADtreffen"/.test(html) && /text: cdTreffenText\(t\)/.test(html)), "Begriffe: Termin / Sitzung / Veranstaltung"); // 2.202.0: Countdown-Kachel; 4.115.0: nur echte Treffen heißen „Clubtreffen“
 }
 
 // 203. 1.46.1: Themen und Abstimmungen als kleine Kacheln (KC-CLUB-VORSCHLAG-KACHELN)
@@ -5644,7 +5644,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.242.0 KC-CLUB-PRIVAT-STARTSEITE (Wunsch Hansi): privater Termin mit Häkchen „📌 Auf der Startseite“ läuft im Countdown (Fallblatt) mit
 {
   assert.ok(/id="ptStart"/.test(html) && /startseite: \$\("ptStart"\)\.checked/.test(html) && /startseite: !!p\.startseite/.test(server), "Häkchen im Formular, Server speichert");
-  assert.ok(/\["privat", "📌 Meine privaten Termine/.test(html) && /privat: r\.privat \|\| \[\]/.test(html) && /return json\(\{ reisen, geburtstage, veranstaltungen, privat \}\)/.test(server), "Countdown-Registry + Server liefert nur eigene");
+  assert.ok(/\["privat", "📌 Meine privaten Termine/.test(html) && /privat: r\.privat \|\| \[\]/.test(html) && /return json\(\{ reisen, geburtstage, veranstaltungen, privat(, termine)? \}\)/.test(server), "Countdown-Registry + Server liefert nur eigene"); // 4.115.0: + Club-Termine
   assert.ok(/t\.startseite && !privGesehen\.has\(t\.id\)/.test(server) && /privatListe\(ich,/.test(server.slice(server.indexOf('case "countdowns"'))), "nur angehakte, Reihe = nächster Termin, nur eigene (privatListe)");
   assert.ok(/selbst angehakte private Termine laufen immer mit/.test(html), "auch bei „Nur Clubtreffen“");
   assert.ok(fs.existsSync(new URL("../supabase/migrations/20261011_kc_club_v2242_privat_startseite.sql", import.meta.url)), "Migration");
@@ -10189,7 +10189,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 // 2.208.0 (Wunsch Hansi: „x Tage bis Weihnachtsmarkt“) – aus den Club-Terminen, Auf-/Abbau zählen nicht
 {
   assert.ok(/\["markt", "🎄 Weihnachtsmarkt \(Club-Termin\)", \(\) => cdVeranstaltung\(CD_VERANSTALTUNGEN\.markt\)\]/.test(html) && /ohne: \/aufbau\|abbau\|nachbereitung\|vorbereitung\/i/.test(html), "Weihnachtsmarkt-Countdown");
-  assert.ok(/\.eq\("art", "veranstaltung"\)\.eq\("status", "geplant"\)/.test(server) && /return json\(\{ reisen, geburtstage, veranstaltungen(?:, privat)? \}\);/.test(server), "Server liefert Veranstaltungen");
+  assert.ok(/\.eq\("art", "veranstaltung"\)\.eq\("status", "geplant"\)/.test(server) && /return json\(\{ reisen, geburtstage, veranstaltungen(?:, privat)?(?:, termine)? \}\);/.test(server), "Server liefert Veranstaltungen"); // 4.115.0: + Club-Termine
 }
 
 // 2.209.0 Gesamtprüfung 5 – Korrekturen
