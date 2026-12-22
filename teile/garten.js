@@ -79,6 +79,11 @@ const GT_REZEPTE = {
     zutaten: ["250 g rote Johannisbeeren", "500 g Quark", "200 g Sahne", "60 g Zucker", "1 Päckchen Vanillezucker", "Saft von ½ Zitrone", "4 Löffelbiskuits (nach Wunsch)"],
     schritte: ["Johannisbeeren waschen und mit einer Gabel von den Rispen streifen. Ein paar schöne Rispen zum Verzieren beiseitelegen.", "Quark mit Zucker, Vanillezucker und Zitronensaft glatt rühren. Sahne steif schlagen und unterheben.", "Abwechselnd Quarkcreme, Beeren und zerbröselte Löffelbiskuits in Schälchen schichten, mit den Rispen verzieren und 30 Minuten kühlen."],
     dazu: "Die Säure der Beeren und die milde Creme passen perfekt zusammen." },
+  // 4.132.0 KC-CLUB-GARTEN-APFELKOMPOTT (Wunsch Hansi 22.12.2026 „wenn beim Apfelbaum die Äpfel reif sind, ein Rezept für ein sehr leckeres Apfelkompott mit Vanillemark“)
+  apfel: { t: "Apfelkompott mit Vanillemark", lust: "ein Apfelkompott mit echtem Vanillemark", fuer: "Für 4 Portionen",
+    zutaten: ["1 kg säuerliche Äpfel (z. B. Boskop oder Elstar)", "1 Vanilleschote", "200 ml naturtrüber Apfelsaft", "50 g Zucker (bei süßen Äpfeln weniger)", "Saft von ½ Zitrone", "nach Wunsch 1 kleine Zimtstange"],
+    schritte: ["Äpfel schälen, vierteln, das Kerngehäuse entfernen und die Viertel in etwa 2 cm große Stücke schneiden. Sofort mit dem Zitronensaft mischen, damit sie hell bleiben.", "Die Vanilleschote längs aufschlitzen und das Mark mit dem Messerrücken herauskratzen.", "Apfelsaft, Zucker, Vanillemark und die ausgekratzte Schote (nach Wunsch mit der Zimtstange) in einem Topf aufkochen.", "Die Apfelstücke dazugeben und zugedeckt bei kleiner Hitze 8–10 Minuten dünsten, bis sie weich sind, aber noch Stücke haben.", "Schote und Zimtstange herausnehmen, abschmecken und lauwarm oder kalt servieren."],
+    dazu: "Schmeckt lauwarm zu Pfannkuchen, Milchreis, Grießbrei oder Vanilleeis – im Kühlschrank hält es sich 3–4 Tage." },
 };
 // Mit allen Kräutern (ab 3 verschiedenen erntereifen Kräutern) – Grüne Kräutersoße nach Frankfurter Art, angepasst an die Gartenkräuter
 const GT_KRAEUTER_ALLE = "gruene", GT_KRAEUTER_MIN = 3;
@@ -224,7 +229,7 @@ function gtHinweis(text, knopf, fn, versuch = 0, gezeigt = null) {
 // KC-CLUB-GARTEN-ERNTE: reife Kräuter je Pflanze nur einmal je Gerät melden – auch nach Urlaub nur ein Sammelhinweis; „Später“ wiederholt nichts
 function gtReifeHinweis(g, lagen = g.pflanzen.map((p) => [p, gtLage(p, g.automatik)])) {
   let gemeldet = []; try { gemeldet = JSON.parse(localStorage.getItem(GT_REIF_MERK) || "[]"); } catch {}
-  const reif = lagen.filter(([p, l]) => (l.a.gruppe === "kraeuter" || l.a.gruppe === "straeucher") && l.stufe === 4 && GT_REZEPTE[p.art] && !gemeldet.includes(p.id));
+  const reif = lagen.filter(([p, l]) => (l.a.gruppe === "kraeuter" || l.a.gruppe === "straeucher" || l.a.gruppe === "baeume") && l.stufe === 4 && GT_REZEPTE[p.art] && !gemeldet.includes(p.id));
   if (!reif.length) return false;
   const merken = () => { try { localStorage.setItem(GT_REIF_MERK, JSON.stringify([...gemeldet, ...reif.map(([p]) => p.id)].slice(-60))); } catch {} };
   if (reif.length === 1) { const [p, l] = reif[0];

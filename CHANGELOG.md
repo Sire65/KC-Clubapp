@@ -1,3 +1,11 @@
+## 4.132.0 – 2026-12-22 – 🍎 Garten: Apfelbaum trägt Äpfel → Rezept „Apfelkompott mit Vanillemark“ (KC-CLUB-GARTEN-APFELKOMPOTT) · nur App
+
+Hansi 22.12.2026: „Baue in den Club-Garten, wenn beim Apfelbaum die Äpfel reif sind, ein Rezept für ein sehr leckeres Apfelkompott mit Vanillemark.“
+- **App:** Der reife Apfelbaum (56 Tage) bekommt das feste Rezept „Apfelkompott mit Vanillemark“ (4 Portionen, echte Vanilleschote) – als Knopf
+  „📖 Rezept ansehen“ an der Pflanze in „Mein Garten“ und im Club-Garten, dazu einmal je Gerät der Hinweis
+  „🍎 Dein Apfelbaum trägt Äpfel! Lust auf ein Apfelkompott mit echtem Vanillemark?“. Zitronen- und Olivenbaum weiter ohne Rezept.
+  Rezept liegt in der App (`teile/garten.js`, `GT_REZEPTE.apfel`) – keine Datenbank, keine Abfrage, Server unverändert. Hilfe-Texte ergänzt.
+- Tests: `tests/garten-ernte.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.131.0.
 ## 4.131.0 – 2026-12-22 – 🎄 Weihnachtsgruß: „Clubmitglied“ und „Jemand außerhalb“ pulsieren abwechselnd (KC-CLUB-WEIHNACHTSGRUSS-PULS) · nur App
 
 Hansi 22.12.2026 (Bildschirmfoto Schritt 1): „Lass die beiden Buttons abwechselnd pulsieren, bis einer geklickt wird.“
