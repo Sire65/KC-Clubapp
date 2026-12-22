@@ -10188,7 +10188,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.208.0 (Wunsch Hansi: „x Tage bis Weihnachtsmarkt“) – aus den Club-Terminen, Auf-/Abbau zählen nicht
 {
-  assert.ok(/\["markt", "🎄 Weihnachtsmarkt \(Club-Termin\)", \(\) => cdVeranstaltung\(CD_VERANSTALTUNGEN\.markt\)\]/.test(html) && /ohne: \/aufbau\|abbau\|nachbereitung\|vorbereitung\/i/.test(html), "Weihnachtsmarkt-Countdown");
+  assert.ok(/\["markt", "🎄 Weihnachtsmarkt \(Club-Termin\)", \(\) => cdVeranstaltung\(CD_VERANSTALTUNGEN\.markt\)\]/.test(html) && /ohne: \/aufbau\|abbau\|nachbereitung\|vorbereitung\|besprechung\/i/.test(html), "Weihnachtsmarkt-Countdown");
   assert.ok(/\.eq\("art", "veranstaltung"\)\.eq\("status", "geplant"\)/.test(server) && /return json\(\{ reisen, geburtstage, veranstaltungen(?:, privat)?(?:, termine)? \}\);/.test(server), "Server liefert Veranstaltungen"); // 4.115.0: + Club-Termine
 }
 
@@ -10446,7 +10446,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 // am Dienst-Tag Fenster beim Start (Gruß, Schicht, Jacke, Wetter-Hinweise) + Push am Morgen; Kleidungs-Hinweise aus dem Wetter
 {
   assert.ok(/const DIENST_KLEIDUNG = \[/.test(server) && /jacke: \(wt: number\) => \(\[6, 0\]\.includes\(wt\) \? "rot" : "weiss"\)/.test(server) /* 3.97.0: nur Sa/So rot */, "Registry: Sa/So rot, sonst weiß");
-  assert.ok(/ohne: \/aufbau\|abbau\|nachbereitung\|vorbereitung\/i/.test(server), "Auf-/Abbau zählt nicht als Markt");
+  assert.ok(/ohne: \/aufbau\|abbau\|nachbereitung\|vorbereitung\|besprechung\/i/.test(server), "Auf-/Abbau zählt nicht als Markt");
   const w = server.slice(server.indexOf("async function dienstWetter("), server.indexOf("async function dienstGruss("));
   assert.ok(/min <= 0\) h\.push\(`🥶 Heute bis \$\{min\} Grad – denk an Handschuhe, Mütze/.test(w) && /denk an den Schirm/.test(w) && /unbekannt: true/.test(w), "Hinweise; ohne Daten ehrlich unbekannt");
   assert.ok(/case "dienst_gruss": \{/.test(server) && /await dienstGrussSenden\(\)\.catch/.test(server) && /`club-dienst-gruss:\$\{pid\}:\$\{tag\}`/.test(server) && /schluessel: "dienst_gruss_gesendet"/.test(server), "Aktion + Push morgens, einmal je Tag");

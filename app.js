@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.125.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.126.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18794,7 +18794,9 @@ const CD_ARTEN = [ // [Schlüssel, Bezeichnung in den Einstellungen, Einträge l
   ["mggeb", "🎂 Geburtstage der Mitglieder (14 Tage vorher)", () => (CD.daten?.geburtstage || []).filter((x) => x.person_id !== ICH?.person_id).map((g) => { const d = cdNaechsterTag(g.md), t = d ? cdTageBis(d) : -1;
     return t >= 1 && t <= 14 ? { id: "m" + g.person_id, t, zahl: cdNoch(t), text: `🎂 Geb. ${g.vorname || g.name}`, los: () => mitgliedOeffnen(g.person_id) } : null; }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, 3)],
 ];
-const CD_VERANSTALTUNGEN = { markt: { re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung/i, text: "🎄 Weih\u00ADnachts\u00ADmarkt", vorlauf: 120 } };
+// 4.126.0 KC-CLUB-MARKT-OHNE-BESPRECHUNG (Fund Hansi 22.12.2026: nach dem Markt stand „Weihnachtsmarkt · 29 Tage“ in der Kachel – gemeint war die
+// „Nachbesprechung Weihnachtsmarkt“ am 20.01.): Vor-/Nachbesprechungen zählen nicht als Markt, sie laufen mit ihrem eigenen Titel bei den Club-Terminen mit
+const CD_VERANSTALTUNGEN = { markt: { re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung|besprechung/i, text: "🎄 Weih\u00ADnachts\u00ADmarkt", vorlauf: 120 } };
 const CD_CLUBTERMINE_MAX = 4;
 const cdKurz = (titel) => [...titel].length > 22 ? [...titel].slice(0, 21).join("") + "…" : titel;
 function cdClubtermine() {

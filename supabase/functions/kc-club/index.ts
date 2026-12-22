@@ -10391,7 +10391,8 @@ async function schulungNachfrageFaellig() {
 // Regeln als Registry: weitere Veranstaltung/Kleiderordnung = weiterer Eintrag. Wochentage: 0 = Sonntag … 6 = Samstag.
 const DIENST_KLEIDUNG = [
   // 3.97.0 KC-CLUB-DP-JACKE (Hansi 02.12.: „Nur Samstag und Sonntag [rot]. Die anderen Tage in weiß.“) – vorher Fr/Sa/So rot
-  { id: "markt", re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung/i, jacke: (wt: number) => ([6, 0].includes(wt) ? "rot" : "weiss") },
+  // 4.126.0 KC-CLUB-MARKT-OHNE-BESPRECHUNG: eine „Nachbesprechung Weihnachtsmarkt“ ist kein Markttag (keine Kochjacken-Erinnerung)
+  { id: "markt", re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung|besprechung/i, jacke: (wt: number) => ([6, 0].includes(wt) ? "rot" : "weiss") },
 ];
 const DG_WIND_KMH = 40; // ab diesen Böen Hinweis „Stand sichern“ (wie Wetter-Hinweis in der App)
 const JACKE_TEXT: Record<string, string> = { rot: "🔴 rote Kochjacke", weiss: "⚪ weiße Kochjacke" };

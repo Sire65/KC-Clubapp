@@ -1,3 +1,15 @@
+## 4.126.0 – 2026-12-22 – 📅 Termin-Kachel: Nachbesprechung zählt nicht mehr als „Weihnachtsmarkt“ (KC-CLUB-MARKT-OHNE-BESPRECHUNG) · App + Server
+
+Hansi 22.12.2026: „Im rechten Kopf-Button Termine steht Weihnachtsmarkt 29. Der Weihnachtsmarkt ist beendet. Wenn das die Nachbesprechung sein soll, dann
+umbenennen und kurz der Name.“ → Vorschlag, die Erkennung zu ändern → „Ja, ändern“.
+- **Ursache:** Der Countdown „🎄 Weihnachtsmarkt“ nahm jede Veranstaltung mit „Weihnachtsmarkt“ im Titel (außer Auf-/Abbau, Vor-/Nachbereitung). Seit 4.116.0
+  ist die „Nachbesprechung Weihnachtsmarkt“ (20.01.2027) eine Veranstaltung – sie galt damit als der Markt.
+- **App + Server:** Ausnahme-Liste um „besprechung“ ergänzt (Vor-/Nachbesprechung). So ein Termin läuft mit seinem eigenen Titel bei den Club-Terminen mit;
+  der Server erinnert an dem Tag auch nicht an die Kochjacke.
+- **Daten (schon erledigt, ohne Version):** Termin heißt jetzt kurz „Markt-Nachbesprechung“ (vorher „Markt-Nachbesprechung (Stadtmarketing)“, in der Kachel
+  abgeschnitten). Ort, Zeit, Zu-/Absagen unverändert.
+- Tests: `tests/countdown-clubtermine.test.mjs` und `tests/app-vertrag.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.125.0.
+
 ## 4.125.0 – 2026-12-22 – 🎄 Weihnachtskarte teilen: vorher Fenster mit den Regeln und dem sicheren Weg (KC-CLUB-WEIHNACHTSGRUSS-TEILEN-SICHER) · nur App
 
 Hansi 22.12.2026: Nach dem Teilen an Outlook blieb dort ein kaputter Entwurf hängen (bei jedem „Neue E-Mail“ Fehlermeldung, erst Konto entfernen half).

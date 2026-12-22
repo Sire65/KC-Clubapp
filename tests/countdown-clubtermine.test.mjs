@@ -18,7 +18,7 @@ const f = (name) => { const i = app.indexOf(name); assert.ok(i >= 0, name); retu
 const quelle = app.slice(app.indexOf("const CD_CLUBTERMINE_MAX"), app.indexOf("function cdPrivat()"));
 const geoeffnet = [];
 const mk = (heute, daten, naechst) => new Function("CD", "INIT", "CD_VERANSTALTUNGEN", "cdTageBis", "berlinIso", "cdNoch", "fZeit", "ilTerminOeffnen",
-  quelle + "; return { cdClubtermine, cdTreffenText };")({ daten }, { naechstesTreffen: naechst }, { markt: { re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung/i } },
+  quelle + "; return { cdClubtermine, cdTreffenText };")({ daten }, { naechstesTreffen: naechst }, { markt: { re: /weihnachtsmarkt/i, ohne: /aufbau|abbau|nachbereitung|vorbereitung|besprechung/i } },
   (iso) => Math.round((Date.parse(iso + "T12:00:00Z") - Date.parse(heute + "T12:00:00Z")) / 86400000), (s) => s.slice(0, 10), (t) => t <= 0 ? "Heute!" : t === 1 ? "Morgen" : `${t} Tage`,
   { format: (d) => d.toISOString().slice(11, 16) }, (id) => geoeffnet.push(id));
 const termine = [{ id: "A", titel: "Essen in Panhoffs Tenne", beginn: "2027-01-16T17:00:00Z", art: "veranstaltung" },
@@ -40,4 +40,13 @@ assert.ok(app.includes("text: cdTreffenText(t), los: () => zumTreffen() }];"));
 assert.ok(html.includes('#raster > .kachel[data-id="termine"] > .zahl { animation: pwNeuZahl 1.5s ease-in-out infinite; }'));
 assert.ok(html.includes(':root.kc-ruhe #raster > .kachel[data-id="termine"] > .zahl { animation-play-state: paused; }') && html.includes(':root.ohne-anim #raster > .kachel[data-id="termine"] > .zahl { animation: none; }')
   && html.includes('@media (prefers-reduced-motion: reduce) { #raster > .kachel[data-id="termine"] > .zahl { animation: none; } }'));
+// 4.126.0 KC-CLUB-MARKT-OHNE-BESPRECHUNG (Fund Hansi 22.12.2026 „Weihnachtsmarkt 29 – der Weihnachtsmarkt ist beendet“): eine Veranstaltung
+// „Nachbesprechung Weihnachtsmarkt“ ist nicht der Markt – sie läuft mit eigenem Titel bei den Club-Terminen mit, App und Server gleich
+const marktApp = app.match(/const CD_VERANSTALTUNGEN = \{ markt: \{ re: (\/.+?\/i), ohne: (\/.+?\/i),/), marktSrv = srv.match(/\{ id: "markt", re: (\/.+?\/i), ohne: (\/.+?\/i),/);
+assert.ok(marktApp && marktSrv && marktApp[2] === marktSrv[2], "App und Server: dieselbe Ausnahme-Liste");
+const istMarkt = (titel) => { const re = new Function("return " + marktApp[1])(), ohne = new Function("return " + marktApp[2])(); return re.test(titel) && !ohne.test(titel); };
+assert.equal(istMarkt("Weihnachtsmarkt"), true); assert.equal(istMarkt("Weihnachtsmarkt Werne"), true);
+for (const t of ["Nachbesprechung Weihnachtsmarkt (Stadtmarketing Werne)", "Vorbesprechung Weihnachtsmarkt", "Aufbau Weihnachtsmarkt (Tag 1)", "Nachbereitung / Abbau Weihnachtsmarkt"]) assert.equal(istMarkt(t), false, t);
+const nb = [{ id: "N", titel: "Nachbesprechung Weihnachtsmarkt (Stadtmarketing Werne)", beginn: "2027-01-20T09:00:00Z", art: "veranstaltung" }];
+assert.deepEqual(mk("2026-12-22", { termine: nb }, null).cdClubtermine().map((x) => [x.text, x.zahl]), [["🎪 Nachbesprechung Weihn…", "29 Tage"]], "Nachbesprechung als Veranstaltung: eigener Titel bei den Club-Terminen");
 console.log("countdown-clubtermine: ok");
