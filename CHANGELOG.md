@@ -1,3 +1,14 @@
+## 4.122.0 – 2026-12-22 – 🎄 Weihnachtskarte auch an Menschen außerhalb des Clubs: als Bild teilen (KC-CLUB-WEIHNACHTSGRUSS-EXTERN) · nur App
+
+Hansi 22.12.2026: „Prüfe, ob man eine Weihnachtskarte auch per Mail an Externe senden kann, die nicht zum Club gehören. Erst auswählen Clubmitglied oder
+extern … oder auch per WhatsApp senden oder alles über Teilen lösen“ → Vorschlag Teilen → „Nur Vorname Absender, bauen“.
+- **App:** Im Fenster „Weihnachtsgruß senden“ zuerst „👥 Clubmitglied“ oder „🌍 Jemand außerhalb“. Außerhalb: Karte, Überschrift und Gruß wie gewohnt,
+  dann „📤 Karte teilen“ – die App zeichnet die Karte als Bild (mit Gruß und Vorname) und öffnet das Teilen-Menü (WhatsApp, E-Mail …). Ohne Teilen-Menü
+  (PC) wird das Bild heruntergeladen. Verlangt das Handy einen frischen Tipp, kommt „Deine Karte ist fertig – Jetzt teilen“.
+- **Server:** nicht beteiligt – keine fremden Adressen, nichts gespeichert, keine Mails vom Club.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert; Sichtprüfung der erzeugten Bilder (Baum, Nur Wünsche, Kerzen). Update-Hinweis: „Kleine
+  Systemanpassung“. Rückweg: App 4.121.0.
+
 ## 4.121.0 – 2026-12-22 – 🎄 Weihnachtsgrüße: Fehler beim Öffnen aus der Laufschrift behoben (KC-CLUB-WEIHNACHTSGRUSS) · nur App
 
 Fund Hansi 22.12.2026 (Bildschirmfoto, rote Meldung „Da hat in der App etwas nicht geklappt“): „Weihnachtsgrüße verschicken!“ aus der Laufschrift geöffnet

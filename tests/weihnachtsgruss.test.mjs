@@ -41,3 +41,9 @@ console.log("weihnachtsgruss: ok");
 assert.ok(/async function wgStart\(\)[\s\S]{0,900}if \(!MITGLIEDER\) try \{ await mitgliederHolen\(\);/.test(app), "wgStart lädt die Mitgliederliste vorher");
 assert.ok(/\(MITGLIEDER \|\| \[\]\)\.filter\(\(m\) => m\.person_id !== ICH\?\.person_id/.test(app), "wgEmpf übersteht fehlende Mitgliederliste");
 console.log("weihnachtsgruss 4.121 ok");
+// 4.122.0 KC-CLUB-WEIHNACHTSGRUSS-EXTERN: Karte an Menschen außerhalb des Clubs – als Bild über das Teilen-Menü, ohne Server, nur Vorname als Absender
+assert.ok(/\[false, "👥 Clubmitglied"\], \[true, "🌍 Jemand außerhalb"\]/.test(app) && /function wgAbsenden\(knopf\) \{ if \(WG\?\.extern\) wgTeilen\(\); else einmal\(knopf, wgSenden\); \}/.test(app), "Auswahl Clubmitglied / außerhalb");
+const teil = app.slice(app.indexOf("async function wgBildBauen"), app.indexOf("// Empfangen: „📬 Meine Weihnachtspost“"));
+assert.ok(/toBlob\([\s\S]*"image\/jpeg"/.test(teil) && /teilenMitRueckfall\(\{ files: \[datei\]/.test(teil) && /a\.download = datei\.name/.test(teil), "Bild bauen, teilen, sonst herunterladen");
+assert.ok(!/api\(/.test(teil) && !/Köcheclub/.test(teil), "extern: kein Server, kein Club-Schriftzug auf dem Bild (Hansi: nur Vorname)");
+console.log("weihnachtsgruss 4.122 ok");
