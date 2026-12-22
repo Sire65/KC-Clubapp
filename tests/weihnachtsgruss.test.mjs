@@ -60,3 +60,10 @@ console.log("weihnachtsgruss 4.123 ok");
 // 4.124.0: „⬇️ Als Bild speichern“ – falls das Mail-Programm beim Teilen hakt (Outlook)
 assert.ok(/onclick="wgSpeichern\(\)">⬇️ Als Bild speichern/.test(app) && /async function wgSpeichern\(\)[\s\S]{0,300}wgBildLaden\(new File/.test(app), "Karte als Bild speichern");
 console.log("weihnachtsgruss 4.124 ok");
+// 4.125.0 KC-CLUB-WEIHNACHTSGRUSS-TEILEN-SICHER: vor dem Teilen-Menü immer das Fenster mit den Regeln und dem sicheren Weg
+{
+  const tl = app.slice(app.indexOf("async function wgTeilen"), app.indexOf("// Empfangen: „📬 Meine Weihnachtspost“"));
+  assert.ok(/gleich fertig senden/.test(tl) && /offen lassen/.test(tl) && /data-w="laden">⬇️ Als Bild speichern/.test(tl), "Regeln und sicherer Weg stehen im Fenster");
+  assert.ok(tl.indexOf("dlgOeffnen(") < tl.indexOf("teilenMitRueckfall(") && (tl.match(/teilenMitRueckfall\(/g) || []).length === 1, "geteilt wird erst nach dem Antippen im Fenster");
+}
+console.log("weihnachtsgruss 4.125 ok");

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.124.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.125.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20091,18 +20091,23 @@ async function wgTeilen() {
   if (!wgText()) return melde("Bitte einen Gruß wählen oder schreiben.", true);
   let datei;
   try { datei = new File([await wgBildBauen({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: wgVon() })], "Weihnachtsgruss.jpg", { type: "image/jpeg" }); } catch (e) { return meldeFehler(e); }
-  const teilen = async () => { await teilenMitRueckfall({ files: [datei], title: WG?.titel || "Frohe Weihnachten!" }); melde("🎄 Karte weitergegeben"); };
   const laden = () => wgBildLaden(datei);
   if (!navigator.canShare?.({ files: [datei] })) return laden();
-  try { await teilen(); } catch (e) {
-    if (e?.name === "AbortError") return;
-    // Das Handy verlangt einen frischen Tipp (das Bild zu zeichnen hat zu lange gedauert) → noch einmal antippen lassen
-    let f; const zu = () => f?.remove();
-    f = dlgOeffnen(`<h3 style="margin:0 0 6px">🎄 Deine Karte ist fertig</h3><div class="dlg-knoepfe" style="flex-wrap:wrap"><button class="knopf haupt" data-w="teilen">📤 Jetzt teilen</button><button class="knopf" data-w="laden">⬇️ Als Bild speichern</button><button class="knopf" data-w="zu">Schließen</button></div>`, zu);
-    f.querySelector('[data-w="teilen"]').onclick = async () => { try { await teilen(); zu(); } catch (x) { if (x?.name !== "AbortError") { zu(); laden(); } } };
-    f.querySelector('[data-w="laden"]').onclick = () => { zu(); laden(); };
-    f.querySelector('[data-w="zu"]').onclick = zu;
-  }
+  // 4.125.0 KC-CLUB-WEIHNACHTSGRUSS-TEILEN-SICHER (Hansi 22.12.2026: Outlook blieb mit kaputtem Entwurf hängen – „das darf auf keinen Fall bei den
+  // Mitgliedern passieren … kannst du das noch absichern“): Die App kann im Teilen-Menü keine App sperren. Deshalb immer erst dieses Fenster – die Karte
+  // ist dann fertig gezeichnet (frischer Tipp fürs Teilen), mit den zwei Regeln: Nachricht drüben gleich fertig senden, Club-App so lange offen lassen;
+  // und der sichere Weg „Als Bild speichern“ steht direkt daneben.
+  let f; const zu = () => f?.remove();
+  f = dlgOeffnen(`<h3 style="margin:0 0 6px">🎄 Deine Karte ist fertig</h3>
+    <p style="margin:0 0 6px"><b>So klappt es sicher:</b></p>
+    <ul style="margin:0 0 8px;padding-left:20px;line-height:1.45"><li>In der anderen App die Nachricht <b>gleich fertig senden</b>.</li><li>Die Club-App so lange <b>offen lassen</b> – erst danach zurückkommen.</li><li><b>E-Mail?</b> Am sichersten: „Als Bild speichern“ und in der E-Mail wie ein Foto anhängen.</li></ul>
+    <div class="dlg-knoepfe" style="flex-wrap:wrap"><button class="knopf haupt" data-w="teilen">📤 Jetzt teilen</button><button class="knopf" data-w="laden">⬇️ Als Bild speichern</button><button class="knopf" data-w="zu">Abbrechen</button></div>`, zu);
+  f.querySelector('[data-w="teilen"]').onclick = async () => {
+    try { await teilenMitRueckfall({ files: [datei], title: WG?.titel || "Frohe Weihnachten!" }); zu(); melde("🎄 Karte weitergegeben"); }
+    catch (x) { if (x?.name !== "AbortError") { zu(); laden(); } }
+  };
+  f.querySelector('[data-w="laden"]').onclick = () => { zu(); laden(); };
+  f.querySelector('[data-w="zu"]').onclick = zu;
 }
 // Empfangen: „📬 Meine Weihnachtspost“ – erhaltene Karten groß ansehen, 🙏 Danke, 🎄 Zurückgrüßen; darunter die eigenen gesendeten Grüße
 async function wgPostZeigen(startId) {

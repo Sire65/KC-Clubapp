@@ -1,3 +1,13 @@
+## 4.125.0 – 2026-12-22 – 🎄 Weihnachtskarte teilen: vorher Fenster mit den Regeln und dem sicheren Weg (KC-CLUB-WEIHNACHTSGRUSS-TEILEN-SICHER) · nur App
+
+Hansi 22.12.2026: Nach dem Teilen an Outlook blieb dort ein kaputter Entwurf hängen (bei jedem „Neue E-Mail“ Fehlermeldung, erst Konto entfernen half).
+„Das darf auf keinen Fall bei den Mitgliedern passieren … kannst du das noch absichern.“ Später ging Outlook direkt – die genaue Ursache ist nicht
+belegt; vermutet: Club-App geschlossen, während der Entwurf in Outlook noch offen war. Die App kann im Teilen-Menü keine App sperren.
+- **App:** „📤 Karte teilen“ zeichnet erst die Karte und zeigt dann immer „🎄 Deine Karte ist fertig“ mit den Regeln (Nachricht gleich fertig senden,
+  Club-App so lange offen lassen, E-Mail am sichersten über „Als Bild speichern“) und den Knöpfen „📤 Jetzt teilen“ / „⬇️ Als Bild speichern“ / Abbrechen.
+  Nebeneffekt: Das Teilen startet immer mit einem frischen Tipp.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.124.0.
+
 ## 4.124.0 – 2026-12-22 – 🎄 Weihnachtskarte nach außen: zusätzlich „⬇️ Als Bild speichern“ (KC-CLUB-WEIHNACHTSGRUSS-EXTERN) · nur App
 
 Fund Hansi 22.12.2026 (Bildschirmfoto): Teilen an Outlook für Android → Anlage hängt dran, aber Outlook meldet „Der Entwurf ist nicht mehr vorhanden“
