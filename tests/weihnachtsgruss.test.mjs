@@ -1,0 +1,35 @@
+// KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026): Weihnachtskarten/-grüße an alle, Einzelne oder Gruppen, 15.12.–01.01., ein Gruß an alle je Tag,
+// Laufschrift nur beim Empfänger. Aufruf: node tests/weihnachtsgruss.test.mjs
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import { programmText } from "./programm.mjs";
+const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const app = programmText(), server = lies("supabase/functions/kc-club/index.ts"), ix = lies("index.html");
+const mig = lies("supabase/migrations/20261222_kc_club_weihnachtsgruss.sql");
+// Datenbank: eigene Tabelle, nur Server, gespiegelt und gesichert
+assert.ok(/create table if not exists public\.kc_club_weihnachtsgruss/.test(mig) && /enable row level security/.test(mig) && /revoke all on public\.kc_club_weihnachtsgruss from public, anon, authenticated/.test(mig), "Tabelle nur für den Server");
+assert.ok(/kc_db_mirror_table_rules/.test(mig) && /kc_neon_resume_tables/.test(mig), "gespiegelt und gesichert");
+// Server: Zeitraum, Empfänger, Grenze, Push, Datenschutz im Protokoll
+const s = server.slice(server.indexOf('case "wg_senden": case "wg_liste"'), server.indexOf('case "gk_gemeinsam_start": case "gk_gemeinsam_liste"'));
+assert.ok(s.length > 1000, "Aktionen vorhanden");
+assert.ok(/if \(m === 12 && t >= 15\) return j;\n  if \(m === 1 && t === 1\) return j - 1;/.test(server), "Zeitraum 15.12. bis 01.01. (deutsche Zeit)");
+assert.ok(/if \(ich\.zugang !== "mitglied"\) throw new Fehler/.test(s), "nur Mitglieder");
+assert.ok(/if \(alle\) \(await sammelEmpfaenger\(\)\)\.forEach/.test(s) && /await binTeilnehmer\(gruppe, ich\.person_id\)/.test(s) && /ids\.delete\(ich\.person_id\)/.test(s), "alle, Gruppen (nur eigene), nicht an mich");
+assert.ok(/aktiv\.has\(id\)/.test(s) && /\.slice\(0, WG_MAX_EMPF\)/.test(s), "nur aktive Mitglieder, Obergrenze");
+assert.ok(/if \(alle && !ich\.admin\)/.test(s) && /berlinTag\(new Date\(x\.zeit\)\) === berlinTag\(new Date\(\)\)/.test(s) && /"wg_an_alle"/.test(s), "ein Gruß an alle je Tag");
+assert.ok(/sendenGewaehlt\("club_nachricht", ziel, \["push"\], \{ titel: `🎄 Weihnachtspost von \$\{vn\}`/.test(s) && /url: `\$\{APP_URL\}#wg`/.test(s), "Push mit Link zur Weihnachtspost");
+assert.ok(/protokoll\(ich\.person_id, alle \? "wg_an_alle" : "wg_gesendet", \{ empfaenger: ziel\.length, versand \}\)/.test(s), "Protokoll ohne Namen und Text");
+assert.ok(/\.eq\("an", ich\.person_id\)\.in\("id", ids\)/.test(s) && /\.eq\("id", String\(p\.id \|\| ""\)\)\.eq\("an", ich\.person_id\)/.test(s), "gesehen/danke nur für eigene Grüße");
+assert.ok(/weihnachtspost: await pWg/.test(server) && /async function wgFuerInit\(ich: Ich\)/.test(server), "Start der App bekommt die eigene Post");
+// App: Vorlagen, Sprüche, Empfänger, Laufschrift nur eigene, Kachel nur im Zeitraum
+assert.ok(/const WG_VORLAGEN = \[/.test(app) && /bild: "weihnachtsbaum\.webp"/.test(app) && /id: "text", name: "Nur Wünsche"/.test(app), "Kartenvorlagen inkl. „Nur Wünsche“");
+for (const f of ["kugeln", "kerzen", "sterne", "winter"]) { assert.ok(app.includes(`weihnachtskarten/${f}.svg`)); assert.ok(fs.existsSync(new URL(`../weihnachtskarten/${f}.svg`, import.meta.url)), f); }
+assert.ok(/const WG_SPRUECHE = \{\n  herzlich: \[/.test(app) && /lustig: \[/.test(app) && /kurz: \[/.test(app), "Sprüche in drei Gruppen");
+assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgText\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \} \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
+assert.ok(/for \(const g of \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.slice\(0, 4\)\) add\(\{ id: "wg:" \+ g\.id/.test(app), "Laufschrift: nur die eigenen erhaltenen Grüße");
+assert.ok(/\{ id: "weihnachtsgruss", sym: "🎄", t: "Weihnachtsgrüße"/.test(app) && /aktion: "wgStart\(\)", nur: \(\) => wgOffen\(\)/.test(app), "Kachel nur im Zeitraum");
+assert.ok(/function wgOffen\(\) \{ const b = akBerlin\(akJetzt\(\)\); return \(b\.m === 12 && b\.t >= 15\) \|\| \(b\.m === 1 && b\.t === 1\); \}/.test(app), "App: gleicher Zeitraum");
+assert.ok(/else if \(h === "#wg"\) wgPostZeigen\(\);/.test(app) && /setTimeout\(wgPostPruefen, 9500\)/.test(app), "Push-Link und Anzeige beim Start");
+assert.ok(/#wbSchicht, #wgPost, #wgBlatt"\)/.test(app), "wartet auf Weihnachtsbaum und Karte");
+assert.ok(/\.wgk \{/.test(ix) && /\.wgk-titel \{/.test(ix), "Aussehen vorhanden");
+console.log("weihnachtsgruss: ok");

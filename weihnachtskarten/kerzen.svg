@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="raum" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#6a1622"/><stop offset=".55" stop-color="#3a0b13"/><stop offset="1" stop-color="#16040a"/></radialGradient>
+    <radialGradient id="schein" r="50%"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset=".35" stop-color="#ffb347" stop-opacity=".35"/><stop offset="1" stop-color="#ff8c2a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="kerze" x1="0" x2="1"><stop offset="0" stop-color="#e8dcc0"/><stop offset=".45" stop-color="#fffaf0"/><stop offset="1" stop-color="#cbbd9c"/></linearGradient>
+    <linearGradient id="kerzeR" x1="0" x2="1"><stop offset="0" stop-color="#7a1424"/><stop offset=".45" stop-color="#b8283e"/><stop offset="1" stop-color="#6a101e"/></linearGradient>
+    <radialGradient id="flamme" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff1a8"/><stop offset=".7" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="zweig" x1="0" x2="1"><stop offset="0" stop-color="#0f4a2c"/><stop offset="1" stop-color="#1f6e43"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#raum)"/>
+  <circle cx="250" cy="250" r="230" fill="url(#schein)"/><circle cx="420" cy="220" r="250" fill="url(#schein)"/><circle cx="590" cy="270" r="220" fill="url(#schein)"/>
+  <g fill="#ffd76a" opacity=".35"><circle cx="80" cy="90" r="18"/><circle cx="720" cy="80" r="24"/><circle cx="660" cy="170" r="12"/><circle cx="130" cy="200" r="14"/><circle cx="760" cy="230" r="16"/></g>
+  <rect x="0" y="470" width="800" height="130" fill="#2a070d"/>
+  <g>
+    <rect x="200" y="300" width="90" height="190" rx="8" fill="url(#kerzeR)"/><ellipse cx="245" cy="300" rx="45" ry="9" fill="#d84a5e"/>
+    <path d="M245 300 L245 285" stroke="#2a1a10" stroke-width="3"/><ellipse cx="245" cy="262" rx="14" ry="30" fill="url(#flamme)"/>
+    <rect x="365" y="240" width="90" height="250" rx="8" fill="url(#kerze)"/><ellipse cx="410" cy="240" rx="45" ry="9" fill="#fffaf0"/>
+    <path d="M410 240 L410 225" stroke="#2a1a10" stroke-width="3"/><ellipse cx="410" cy="200" rx="16" ry="34" fill="url(#flamme)"/>
+    <path d="M395 245 q-4 30 2 55" stroke="#efe4cc" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <rect x="530" y="330" width="80" height="160" rx="8" fill="url(#kerzeR)"/><ellipse cx="570" cy="330" rx="40" ry="8" fill="#d84a5e"/>
+    <path d="M570 330 L570 316" stroke="#2a1a10" stroke-width="3"/><ellipse cx="570" cy="294" rx="13" ry="28" fill="url(#flamme)"/>
+  </g>
+  <g fill="url(#zweig)">
+    <path d="M40 500 C150 470 260 495 340 515 C250 520 140 525 40 520Z"/><path d="M460 515 C560 490 660 480 780 500 C680 520 560 528 460 525Z"/>
+    <path d="M120 495 l-30 -25 M160 492 l-20 -30 M200 498 l-10 -32 M240 503 l5 -30 M560 500 l-10 -30 M600 496 l5 -32 M650 494 l20 -28 M700 494 l30 -25" stroke="#1f6e43" stroke-width="6"/>
+  </g>
+  <g fill="#c41e3a"><circle cx="330" cy="505" r="11"/><circle cx="348" cy="513" r="9"/><circle cx="470" cy="510" r="11"/><circle cx="452" cy="518" r="9"/></g>
+  <g fill="#f2cf6a"><circle cx="110" cy="520" r="14"/><circle cx="700" cy="512" r="16"/></g>
+  <g fill="#fff" opacity=".45"><circle cx="105" cy="514" r="4"/><circle cx="694" cy="506" r="5"/></g>
+</svg>

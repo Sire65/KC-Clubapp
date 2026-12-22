@@ -794,6 +794,22 @@ async function passivIds(): Promise<Set<string>> { return (await nurGezieltStand
 // 2.977.0 KC-CLUB-GK-NACHFRAGE (Wunsch Hansi 18.11.2026): beim Start der App fragen „Möchtest du … auch gute Besserung wünschen?“ – nur offene,
 // noch laufende gemeinsame Karten, die ich noch nicht unterschrieben habe; nie die Karte für mich selbst. Meist keine offene Karte → eine kleine Abfrage.
 // 2.991.0 KC-CLUB-KARTEN-BAUKASTEN: Anlässe der gemeinsamen Karte (gleiche Schlüssel wie KARTEN_ANLAESSE in der App)
+// ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026) ----------
+// Jedes Mitglied sendet Weihnachtskarten oder -grüße an alle, Einzelne oder Gruppen – vom 15.12. bis 01.01. (deutsche Zeit). Ein Gruß „an alle“ je Tag und
+// Mitglied. Eine Zeile je Empfänger; die Laufschrift zeigt Grüße nur dem Empfänger. Push „🎄 Weihnachtspost von …“. Keine Mail (nur in der App).
+const WG_MAX_EMPF = 300;
+function wgSaison(d = new Date()): number | null { // Jahr des Dezembers, wenn heute im Zeitraum liegt – sonst null
+  const [j, m, t] = berlinTag(d).split("-").map(Number);
+  if (m === 12 && t >= 15) return j;
+  if (m === 1 && t === 1) return j - 1;
+  return null;
+}
+async function wgFuerInit(ich: Ich) { // Start der App: die eigenen Grüße der Saison (für Laufschrift und „Du hast Weihnachtspost“)
+  const saison = wgSaison(); if (saison == null) return null;
+  const { data } = await db.from("kc_club_weihnachtsgruss").select("id,von,erstellt,gesehen_am").eq("an", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(60);
+  const leute = await personen((data ?? []).map((g: any) => g.von));
+  return { saison, erhalten: (data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", erstellt: g.erstellt, neu: !g.gesehen_am })) };
+}
 const GK_ANLAESSE: Record<string, { karte: string; sym: string }> = { genesung: { karte: "Genesungskarte", sym: "💐" }, geburtstag: { karte: "Geburtstagskarte", sym: "🎂" },
   glueckwunsch: { karte: "Glückwunschkarte", sym: "🥂" }, danke: { karte: "Dankeskarte", sym: "🙏" }, hochzeit: { karte: "Hochzeitskarte", sym: "💍" },
   geburt: { karte: "Karte zur Geburt", sym: "👶" }, beileid: { karte: "Beileidskarte", sym: "🕯️" } };
@@ -13007,6 +13023,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           return kz;
         });
         const pGk = gkOffenFuer(ich).catch((e) => { console.error("gk_offen", String(e)); return []; }); // 2.977.0 KC-CLUB-GK-NACHFRAGE
+        const pWg = ich.zugang === "mitglied" ? wgFuerInit(ich).catch(() => null) : null; // KC-CLUB-WEIHNACHTSGRUSS
         const pMfLb = mitfahrtLaufband(ich).catch((e) => { console.error("mitfahrt_laufband", String(e)); return []; }); // KC-CLUB-MITFAHRT-LAUFBAND
         const pNotaus = notausLesen(); // KC-NOTAUS
         const pComm = communicatorStatus(ich).catch(() => null), pSos = sosFuerAlle(), pAdmin = adminVorname(), pThema = konfigZeile("thema").then((r) => { const w: any = r.data?.wert; return w?.id ? w : null; }).catch(() => null); // 2.323.0 KC-CLUB-THEMEN
@@ -13232,7 +13249,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage, ableger: await pAbleger, /* 4.77.0 KC-CLUB-GEBBLUME-ABLEGER */ /* 4.24.0 KC-CLUB-GBV-KARTE, 4.25.0 KC-CLUB-GBV-NUR-KIND */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, weihnachtspost: await pWg, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage, ableger: await pAbleger, /* 4.77.0 KC-CLUB-GEBBLUME-ABLEGER */ /* 4.24.0 KC-CLUB-GBV-KARTE, 4.25.0 KC-CLUB-GBV-NUR-KIND */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -15240,6 +15257,71 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       // Mitglieder informieren (bei Leid nur nach Absprache mit der Familie) – optional mit „Wer kommt mit?“ (Abordnung)
       // 2.967.0 KC-CLUB-GK-GEMEINSAM (Wunsch Hansi 16.11.2026 „Baue noch die gemeinsame Karte“): Clubleitung startet, alle unterschreiben mit einem Tipp,
       // die beschenkte Person sieht nichts (weder Liste noch Push). Nur Vornamen auf der Karte. Senden in den Chat macht der Starter in der App (Bild + ➤).
+      case "wg_senden": case "wg_liste": case "wg_gesehen": case "wg_danke": { // KC-CLUB-WEIHNACHTSGRUSS
+        if (ich.zugang !== "mitglied") throw new Fehler("Weihnachtsgrüße gibt es nur für Mitglieder.", 403);
+        if (a === "wg_liste") {
+          const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
+          const [er, ge] = await Promise.all([
+            db.from("kc_club_weihnachtsgruss").select("id,von,an_alle,vorlage,titel,text,erstellt,gesehen_am,danke_am").eq("an", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(200),
+            db.from("kc_club_weihnachtsgruss").select("sendung,an,an_alle,vorlage,titel,text,erstellt,danke_am").eq("von", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(2000)]);
+          const leute = await personen([...(er.data ?? []).map((g: any) => g.von), ...(ge.data ?? []).map((g: any) => g.an)]);
+          const gesendet = new Map<string, any>();
+          for (const g of ge.data ?? []) {
+            const x = gesendet.get(g.sendung) || { vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.erstellt, alle: g.an_alle, an: [] as string[], danke: [] as string[] };
+            x.an.push(vorname(leute.get(g.an)) || "?"); if (g.danke_am) x.danke.push(vorname(leute.get(g.an)) || "?"); gesendet.set(g.sendung, x);
+          }
+          return json({ ok: true, offen: wgSaison() != null, saison,
+            erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, alle: g.an_alle, vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
+            gesendet: [...gesendet.values()].map((x) => ({ ...x, anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })) });
+        }
+        if (a === "wg_gesehen") {
+          const ids = (Array.isArray(p.ids) ? p.ids : [p.id]).map(String).filter(Boolean).slice(0, 200);
+          if (ids.length) await db.from("kc_club_weihnachtsgruss").update({ gesehen_am: new Date().toISOString() }).eq("an", ich.person_id).in("id", ids).is("gesehen_am", null);
+          return json({ ok: true });
+        }
+        if (a === "wg_danke") {
+          const { data: g } = await db.from("kc_club_weihnachtsgruss").select("id,von,danke_am").eq("id", String(p.id || "")).eq("an", ich.person_id).maybeSingle();
+          if (!g) throw new Fehler("Gruß nicht gefunden.", 404);
+          if (g.danke_am) return json({ ok: true, schon: true });
+          await db.from("kc_club_weihnachtsgruss").update({ danke_am: new Date().toISOString(), gesehen_am: new Date().toISOString() }).eq("id", g.id).is("danke_am", null);
+          const vn = vorname((await personen([ich.person_id])).get(ich.person_id)) || ich.name;
+          await sendenGewaehlt("club_nachricht", [g.von], ["push"], { titel: `🙏 ${vn} sagt Danke`, kurz: "für deinen Weihnachtsgruß 🎄", url: `${APP_URL}#wg` }, `club-wg-danke:${g.id}`).catch(() => null);
+          return json({ ok: true });
+        }
+        // wg_senden
+        const saison = wgSaison();
+        if (saison == null) throw new Fehler("Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", 409);
+        const vorlage = /^[a-z0-9]{2,20}$/.test(String(p.vorlage || "")) ? String(p.vorlage) : "";
+        const titel = txt(p.titel, 80), text = txt(p.text, 400);
+        if (!vorlage) throw new Fehler("Bitte eine Karte wählen.");
+        if (!titel || !text) throw new Fehler("Bitte Überschrift und Gruß wählen oder schreiben.");
+        const an = p.an ?? {}, alle = an.alle === true;
+        const ids = new Set<string>((Array.isArray(an.personen) ? an.personen : []).map(String).slice(0, WG_MAX_EMPF));
+        if (alle) (await sammelEmpfaenger()).forEach((m) => ids.add(m.person_id));
+        for (const gruppe of (Array.isArray(an.gruppen) ? an.gruppen : []).map(String).slice(0, 20)) {
+          await binTeilnehmer(gruppe, ich.person_id);
+          const { data: gr } = await db.from("kc_club_gruppen").select("thread_id").eq("thread_id", gruppe).maybeSingle();
+          if (!gr) throw new Fehler("Gruppe nicht gefunden.", 404);
+          const { data: tn } = await db.from("kc_communication_thread_participants").select("person_id").eq("thread_id", gruppe);
+          (tn ?? []).forEach((x: any) => ids.add(String(x.person_id)));
+        }
+        ids.delete(ich.person_id);
+        const aktiv = new Set((await aktiveMitglieder()).map((m) => m.person_id));
+        const ziel = [...ids].filter((id) => aktiv.has(id)).slice(0, WG_MAX_EMPF);
+        if (!ziel.length) throw new Fehler("Bitte mindestens einen Empfänger wählen.");
+        if (alle && !ich.admin) { // ein Gruß „an alle“ je Tag (deutsche Zeit)
+          const { data: heute } = await db.from("kc_club_protokoll").select("zeit").eq("person_id", ich.person_id).eq("aktion", "wg_an_alle").gte("zeit", new Date(Date.now() - 2 * 86400000).toISOString());
+          if ((heute ?? []).some((x: any) => berlinTag(new Date(x.zeit)) === berlinTag(new Date()))) throw new Fehler("Heute hast du schon einen Gruß an alle geschickt – morgen geht es wieder. An Einzelne kannst du weiter senden. 🎄", 429);
+        }
+        if (!(await protokollPlatz(ich.person_id, "wg_gesendet", 30))) throw new Fehler("Gerade wurden sehr viele Grüße gesendet – bitte etwas später weiter.", 429);
+        const sendung = crypto.randomUUID();
+        const { error } = await db.from("kc_club_weihnachtsgruss").insert(ziel.map((pid) => ({ saison, sendung, von: ich.person_id, an: pid, an_alle: alle, vorlage, titel, text })));
+        if (error) throw new Fehler("Der Gruß konnte nicht gesendet werden – bitte noch einmal.", 500);
+        const vn = vorname((await personen([ich.person_id])).get(ich.person_id)) || ich.name;
+        const versand = await sendenGewaehlt("club_nachricht", ziel, ["push"], { titel: `🎄 Weihnachtspost von ${vn}`, kurz: titel, url: `${APP_URL}#wg` }, `club-wg:${sendung}`).catch(() => null);
+        await protokoll(ich.person_id, alle ? "wg_an_alle" : "wg_gesendet", { empfaenger: ziel.length, versand }); // keine Namen, kein Text
+        return json({ ok: true, empfaenger: ziel.length });
+      }
       case "gk_gemeinsam_start": case "gk_gemeinsam_liste": case "gk_unterschreiben": case "gk_gemeinsam_ende": case "gk_erinnern": case "gk_gemeinsam_verlaengern": case "gk_danke": {
         if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Gemeinsame Karten gibt es nur für Mitglieder.", 403);
         const leitung = ich.admin || ich.vorstand;

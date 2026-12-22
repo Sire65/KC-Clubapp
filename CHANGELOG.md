@@ -1,3 +1,19 @@
+## 4.117.0 – 2026-12-22 – 🎄 Weihnachtsgrüße senden: Karte oder Gruß an alle, Einzelne oder Gruppen (KC-CLUB-WEIHNACHTSGRUSS) · App + Server · DB-Migration `20261222_kc_club_weihnachtsgruss.sql` (schon eingespielt)
+
+Wunsch Hansi 22.12.2026: „Weihnachtskarte bzw. Gruß versenden. Jedes Mitglied kann Weihnachtskarte oder nur Wünsche versenden. Auswahl von Kartenvorlagen, Spruch
+auswählen, Empfänger auswählen – alle, nur bestimmte, nur Gruppen – und das in die Laufschrift aufnehmen.“ – „Jeder darf an alle senden, Laufschrift einzelne Grüße
+auch, aber nur für den einzelnen Empfänger, Zeitraum 15.12. bis 01.01., ein Gruß an alle pro Tag ist OK, Sprüche OK, eine gute Kartenauswahl.“
+- **Kachel „🎄 Weihnachtsgrüße“** (nur 15.12.–01.01., nur Mitglieder): 1. Karte wählen (Leuchtender Baum, Weihnachtskugeln, Kerzenschein, Sternennacht, Bunter
+  Tannenbaum – alle vom Club, gezeichnet bzw. Hansis Baumbild – oder „Nur Wünsche“), 2. Überschrift, 3. Gruß (je 7–8 herzlich · lustig · kurz) oder selbst schreiben,
+  4. Empfänger: 👥 Alle, Gruppen aus den Nachrichten, Einzelne (kombinierbar, doppelte nur einmal), Vorschau, 🎄 Senden.
+- **Empfang:** Push „🎄 Weihnachtspost von …“, beim Start „📬 Meine Weihnachtspost“ (wartet hinter Baum und Weihnachtskarte), Karte groß, **🙏 Danke sagen**
+  (Push an den Absender), **🎄 Zurückgrüßen** (Empfänger vorausgewählt). Gesendete Grüße mit Danke-Liste.
+- **Laufschrift:** „🎄 Anna wünscht dir frohe Weihnachten“ – nur beim Empfänger (an alle, über eine Gruppe oder einzeln), höchstens 4, neue zuerst.
+- **Grenzen:** ein Gruß „an alle“ je Mitglied und Tag (deutsche Zeit), höchstens 300 Empfänger je Gruß, 30 Grüße je Stunde. Nur Push, keine Mail.
+- **Datenschutz:** Tabelle `kc_club_weihnachtsgruss` nur für den Server (RLS, keine Rechte für anon/authenticated), gespiegelt und gesichert; Protokoll nur Zahl
+  der Empfänger, keine Namen, kein Text.
+- Tests: `tests/weihnachtsgruss.test.mjs` (neu, in tests.yml).
+
 ## 4.116.0 – 2026-12-22 – 🎪 Veranstaltungen mit Zu- und Absage; Nachbesprechung ist kein Clubtreffen mehr (KC-CLUB-VERANSTALTUNG-ZUSAGE) · App + Server + Datenbank
 
 Hansi 22.12.2026: „Nachbesprechung ist ein Stadtmarketing-Termin für alle Marktbeschicker. Clubtreffen ist ein interner Termin nur für Clubmitglieder.“ –

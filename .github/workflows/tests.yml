@@ -147,6 +147,7 @@ jobs:
       - run: node tests/gk-erinnern.test.mjs
       - run: node tests/gk-aushilfe.test.mjs
       - run: node tests/gk-auto-danke.test.mjs
+      - run: node tests/weihnachtsgruss.test.mjs
       - run: node tests/gk-ansehen.test.mjs  # KC-CLUB-GK-ANSEHEN
       - run: node tests/geburtstagsblume.test.mjs
       - run: node tests/eselsohr-geburtstagsblume.test.mjs

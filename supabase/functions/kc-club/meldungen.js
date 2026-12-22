@@ -77,6 +77,9 @@ export const MELDUNG_ZEILEN = [
   // unterschrieben haben“): gemeinsame Karte als eigene Zeile, Vorschlag Push an. Neue Zeile → gilt ihr Vorschlag, auch wenn die Tabelle schon gespeichert ist.
   { id: "karte_gemeinsam", art: "versand", sym: "💌", t: "Gemeinsame Karte zum Unterschreiben", u: "Beim Start der Karte: „Für Klaus gibt es eine gemeinsame Karte“ – und wenn der Starter an die erinnert, die noch fehlen. Geht nicht an die beschenkte Person.",
     emp: "Empfehlung: Push an", standard: { push: true, mail: false }, kennung: ["club-gk", "club-gk-erinnern"] }, // 4.61.0 KC-CLUB-GK-ERINNERN
+  // KC-CLUB-WEIHNACHTSGRUSS (22.12.2026): Weihnachtspost von Mitglied an Mitglied (15.12.–01.01.) und das Danke darauf – nur Push
+  { id: "weihnachtsgruss", art: "versand", sym: "🎄", t: "Weihnachtspost", u: "„🎄 Weihnachtspost von Anna“ – Karte oder Gruß eines Mitglieds, und „🙏 … sagt Danke“ für deinen Gruß.",
+    emp: "Empfehlung: Push an", standard: { push: true, mail: false }, kennung: ["club-wg", "club-wg-danke"] },
   { id: "aktionen", art: "versand", sym: "🍲", t: "Club-Aktionen", u: "Gemeinschaftsgericht, Clubjahr, Gastgeber, Danke für den Besuch.",
     standard: { push: false, mail: false }, kennung: ["club-gericht", "club-gericht-abgelehnt", "club-clubjahr", "club-gastgeber-", "club-gastgeber-stand", "club-gastgeber-stand-leitung", "club-besuch"] },
   { id: "spiele", art: "versand", sym: "🎲", t: "Spiele und Tippspiel", u: "Einladung, du bist dran, Ergebnis.",

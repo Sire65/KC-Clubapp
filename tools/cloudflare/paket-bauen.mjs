@@ -12,7 +12,7 @@ const OEFFENTLICH = ["index.html", "app.js", "sw.js", "version.json", "verlauf.j
   "teile", "kc-kochmuetze-weinrot.webp", "badge-anruf.png", "badge-muetze.png", "badge-video.png", "kc-traffic-guard-ui.js", "weihnachtsbaum.webp",
   "hahn-ruf.mp3", "kuckuck-ruf.mp3", "simjue-orgel.mp3", "simjue-orgel.webp", "uhr-berlin.mp3", "uhr-bigben-melodie.mp3", "uhr-bigben-schlag.mp3",
   "uhr-carillon-melodie.mp3", "uhr-carillon-schlag.mp3", "uhr-freiburg.mp3", "uhr-kiel.mp3", "uhr-roehren-schlag.mp3", "uhr-standuhr-schlag.mp3",
-  "uhr-standuhr-ticken.mp3", "advent", "avatare", "bilder", "eltern", "film", "magazin", "raetsel", "schriften", "stimmen", "vorlagen"];
+  "uhr-standuhr-ticken.mp3", "advent", "avatare", "bilder", "eltern", "film", "magazin", "raetsel", "schriften", "stimmen", "vorlagen", "weihnachtskarten"]; // KC-CLUB-WEIHNACHTSGRUSS: Kartenvorlagen
 // Bewusst NICHT im Paket. Jeder Eintrag im Hauptordner steht in genau einer der beiden Listen – sonst bricht der Bau ab
 // (so kann eine neue Datei nicht mehr unbemerkt fehlen; Test tests/cloudflare-paket.test.mjs).
 const PRIVAT = ["supabase", "tests", "tools", "docs", "google", "notbetrieb", "notfall-tresor", "AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "README.md",
