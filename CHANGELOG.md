@@ -1,4 +1,4 @@
-## 4.113.0 – 2026-12-22 – 🎵 Geburtstagslied nicht mehr jeden Tag (KC-CLUB-GBV-LIED-EINMAL) · nur App · keine DB-Migration
+## 4.113.0 – 2026-12-22 – 🎵 Geburtstagslied nicht mehr jeden Tag (KC-CLUB-GBV-LIED-EINMAL) · 📷 Echtes Blumenfoto im Club-Garten (KC-CLUB-GARTEN-FOTO-ALLE) · nur App · keine DB-Migration
 
 Wunsch Hansi 22.12.2026: Das Geburtstagslied kam noch Tage nach dem Geburtstag jeden Morgen.
 - **Ursache:** Der Geburtstags-Vogel fliegt am Geburtstag und bis zu 5 Tage danach (KC-CLUB-GBV-NUR-KIND, 4.29.0) – und spielte das Lied jedes Mal mit.
@@ -7,7 +7,13 @@ Wunsch Hansi 22.12.2026: Das Geburtstagslied kam noch Tage nach dem Geburtstag j
 - Gemerkt wird je Gerät: Wer die App auf Handy und Tablet nutzt, kann das Lied nachträglich auf jedem Gerät einmal hören.
 - Hilfe-Texte und Einstellungs-Text angepasst.
 
-**Tests:** `tests/gbv-karte.test.mjs` erweitert. Rückweg: App 4.112.0.
+### Im Bündel 4.113.0: 📷 Echtes Blumenfoto im Club-Garten (KC-CLUB-GARTEN-FOTO-ALLE)
+
+Wunsch Hansi 22.12.2026: Auch bei den Geburtstagsblumen der anderen das Foto der echten Blume ansehen können.
+- Knopf **„📷 Echtes Foto“** im Club-Garten an jeder Geburtstagsblume und jedem Ableger: beim Aufklappen im Beet, unter „🔎 Wer hat …“ und in „👤 Garten von …“.
+- Gleiches Fenster und gleiche Fotos wie im eigenen Garten (Fotograf und Lizenz stehen darunter); geladen wird erst beim Antippen, keine Datenbank-Abfrage.
+
+**Tests:** `tests/gbv-karte.test.mjs`, `tests/blumen-fotos.test.mjs` erweitert. Rückweg: App 4.112.0.
 
 ## 4.112.0 – 2026-12-21 – 🧩 Club-Küche: Rätsel im Druck immer leer, „Rätsel von vorn“ (KC-CLUB-MAGAZIN-RAETSEL-LEER)
 
