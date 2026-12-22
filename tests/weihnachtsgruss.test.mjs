@@ -63,7 +63,14 @@ console.log("weihnachtsgruss 4.124 ok");
 // 4.125.0 KC-CLUB-WEIHNACHTSGRUSS-TEILEN-SICHER: vor dem Teilen-Menü immer das Fenster mit den Regeln und dem sicheren Weg
 {
   const tl = app.slice(app.indexOf("async function wgTeilen"), app.indexOf("// Empfangen: „📬 Meine Weihnachtspost“"));
-  assert.ok(/gleich fertig senden/.test(tl) && /offen lassen/.test(tl) && /data-w="laden">⬇️ Als Bild speichern/.test(tl), "Regeln und sicherer Weg stehen im Fenster");
+  assert.ok(/Die Karte dort <b>abschicken<\/b>/.test(tl) && /nicht schließen/.test(tl) && /data-w="laden">⬇️ Als Bild speichern/.test(tl), "Regeln und sicherer Weg stehen im Fenster");
   assert.ok(tl.indexOf("dlgOeffnen(") < tl.indexOf("teilenMitRueckfall(") && (tl.match(/teilenMitRueckfall\(/g) || []).length === 1, "geteilt wird erst nach dem Antippen im Fenster");
 }
 console.log("weihnachtsgruss 4.125 ok");
+// 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: Schritt für Schritt – nichts vorbelegt, spätere Schritte grau und gesperrt, Auswahl springt weiter
+assert.ok(/WG = \{ schritt: 1, vorlage: "", titel: "",[^}]*extern: null,/.test(app), "Start: nur Schritt 1 frei, nichts vorbelegt");
+assert.ok(/t\.classList\.toggle\("wg-grau", zu\); t\.inert = zu;/.test(app) && /\.wg-teil\.wg-grau \{[^}]*pointer-events: none/.test(lies("index.html")), "spätere Schritte grau und nicht antippbar");
+assert.ok(/onclick="WG\.extern=\$\{e\};wgWeiter\(2\)"/.test(app) && /onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(3\)"/.test(app) && /wgWeiter\(4\)/.test(app) && /wgWeiter\(5\)/.test(app), "jede Auswahl gibt den nächsten Schritt frei");
+assert.ok(/function wgWeiter\(n\) \{[\s\S]{0,400}scrollIntoView/.test(app), "springt zum nächsten Schritt");
+assert.ok(/if \(WG\.schritt < 5 \|\| !WG\.vorlage \|\| !WG\.titel\) return melde/.test(app), "Senden erst, wenn alles gewählt ist");
+console.log("weihnachtsgruss 4.126 ok");

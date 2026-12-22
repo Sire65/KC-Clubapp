@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.125.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.126.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19977,42 +19977,56 @@ function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text,
 }
 async function wgStart() {
   if (!wgOffen()) return melde("🎄 Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", true);
-  WG = { vorlage: "baum", titel: WG_TITEL[0], gruppe: "herzlich", text: WG_SPRUECHE.herzlich[0], eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: false, absender: wgAbsenderMerk() };
+  // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: nichts vorbelegt, schritt = wie weit freigegeben (1 Für wen · 2 Karte · 3 Überschrift · 4 Gruß · 5 Rest)
+  WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, absender: wgAbsenderMerk() };
   try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
   // 4.121.0 Fund Hansi 22.12.2026 (rote Meldung beim Öffnen aus der Laufschrift): Mitgliederliste war noch nicht geladen → erst holen
   if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
-  blattAuf("wgBlatt", `<h3 style="margin:0 0 4px">🎄 Weihnachtsgruß senden</h3><p class="hinweis" style="margin:0 0 10px">Karte wählen, Gruß aussuchen, Empfänger ankreuzen – fertig.</p>
-    <div class="wg-schritt">Für wen?</div><div class="wg-chips" id="wgWohin"></div>
-    <div class="wg-schritt">1. Karte</div><div class="wg-vorlagen" id="wgVorlagen"></div>
-    <div class="wg-schritt">2. Überschrift</div><div class="wg-chips" id="wgTitel"></div>
-    <div class="wg-schritt">3. Gruß</div><div class="wg-chips" id="wgGruppen"></div><div class="wg-sprueche" id="wgSprueche"></div>
-    <label class="feld" style="margin-top:6px">… oder selbst schreiben<textarea id="wgEigen" rows="2" maxlength="400" placeholder="Dein eigener Gruß" oninput="WG.eigen=this.value;wgVorschau()"></textarea></label>
-    <label class="feld" style="margin-top:6px">Unterschrift (Absender) – z. B. „Hansi und Birgit“<input id="wgAbs" type="text" maxlength="40" placeholder="Dein Vorname" oninput="WG.absender=this.value;wgVorschau()"></label>
-    <div id="wgIntern"><div class="wg-schritt">4. An wen?</div><div class="wg-chips" id="wgAn"></div>
+  blattAuf("wgBlatt", `<h3 style="margin:0 0 4px">🎄 Weihnachtsgruß senden</h3><p class="hinweis" style="margin:0 0 10px">Schritt für Schritt – nach jeder Auswahl geht es von selbst weiter.</p>
+    <div class="wg-teil" data-s="1"><div class="wg-schritt">1. Für wen?</div><div class="wg-chips" id="wgWohin"></div></div>
+    <div class="wg-teil" data-s="2"><div class="wg-schritt">2. Karte</div><div class="wg-vorlagen" id="wgVorlagen"></div></div>
+    <div class="wg-teil" data-s="3"><div class="wg-schritt">3. Überschrift</div><div class="wg-chips" id="wgTitel"></div></div>
+    <div class="wg-teil" data-s="4"><div class="wg-schritt">4. Gruß</div><div class="wg-chips" id="wgGruppen"></div><div class="wg-sprueche" id="wgSprueche"></div>
+    <label class="feld" style="margin-top:6px">… oder selbst schreiben<textarea id="wgEigen" rows="2" maxlength="400" placeholder="Dein eigener Gruß" oninput="WG.eigen=this.value;wgEigenGetippt()"></textarea></label></div>
+    <div class="wg-teil" data-s="5"><div class="wg-schritt">5. Unterschrift</div>
+    <label class="feld" style="margin:0">Wer grüßt? – z. B. „Hansi und Birgit“<input id="wgAbs" type="text" maxlength="40" placeholder="Dein Vorname" oninput="WG.absender=this.value;wgVorschau()"></label>
+    <div id="wgIntern"><div class="wg-schritt">6. An wen?</div><div class="wg-chips" id="wgAn"></div>
     <input id="wgSuche" type="search" placeholder="🔍 Name suchen …" oninput="wgEmpf()" style="margin:6px 0"><div class="ta-liste wahlliste" id="wgListe" style="max-height:30vh;overflow:auto"></div>
     <div class="hinweis" id="wgWer" style="margin:6px 0"></div></div>
-    <div id="wgExtern" class="versteckt"><div class="wg-schritt">4. Teilen</div><p class="hinweis" style="margin:0 0 6px">Die Karte wird ein Bild. Unten auf „📤 Karte teilen“ tippen und dann WhatsApp, E-Mail oder etwas anderes wählen – den Empfänger suchst du dort aus deinen Kontakten aus.</p>
-      <p class="hinweis" style="margin:0 0 6px">Klappt es mit deinem E-Mail-Programm nicht? Dann die Karte als Bild speichern und in der E-Mail wie ein Foto anhängen.</p>
+    <div id="wgExtern" class="versteckt"><div class="wg-schritt">6. Weitergeben</div><p class="hinweis" style="margin:0 0 6px">Die Karte wird ein Bild. Mit „📤 Karte teilen“ schickst du sie z. B. per WhatsApp – den Empfänger suchst du dort aus deinen Kontakten aus.</p>
+      <p class="hinweis" style="margin:0 0 6px">Per E-Mail? Am sichersten: die Karte als Bild speichern und in der E-Mail wie ein Foto anhängen.</p>
       <button type="button" class="knopf klein" onclick="wgSpeichern()">⬇️ Als Bild speichern</button></div>
     <div class="wg-schritt">Vorschau</div><div id="wgVorschau"></div>
-    <div class="knoepfe" style="margin-top:10px"><button class="knopf haupt" id="wgKnopf" onclick="wgAbsenden(this)">🎄 Gruß senden</button><button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgBlatt'))">Schließen</button></div>`);
+    <div class="knoepfe" style="margin-top:10px"><button class="knopf haupt" id="wgKnopf" onclick="wgAbsenden(this)">🎄 Gruß senden</button></div></div>
+    <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgBlatt'))">Schließen</button></div>`);
   $("wgAbs").value = WG.absender;
   wgZeichnen();
 }
+// 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE (Hansi 22.12.2026: „Step by step die Schritte freigeben, alles, was gerade nicht gebraucht wird, ausgegraut.
+// Und wenn Karte oben gewählt, sofort zum nächsten Schritt springen“): eine Auswahl gibt den nächsten Schritt frei und rollt dorthin. Frühere Schritte
+// bleiben änderbar; was freigegeben ist, bleibt frei.
+function wgWeiter(n) {
+  if (!WG) return;
+  WG.schritt = Math.max(WG.schritt, n); wgZeichnen();
+  const ziel = document.querySelector(`#wgBlatt .wg-teil[data-s="${n}"]`);
+  if (ziel) setTimeout(() => { try { ziel.scrollIntoView({ behavior: einst("animiert", true) ? "smooth" : "auto", block: "start" }); } catch { ziel.scrollIntoView(); } }, 60);
+}
+function wgEigenGetippt() { if (WG.eigen.trim() && WG.schritt < 5) { WG.schritt = 5; wgZeichnen(); } else wgVorschau(); }
 // 4.123.0 KC-CLUB-WEIHNACHTSGRUSS-ABSENDER (Hansi 22.12.2026: „Absender frei gestalten, z. B. Hansi und Birgit“): Unterschrift frei wählbar, das Gerät merkt sie sich
 function wgAbsenderMerk() { try { return localStorage.getItem("kc_club_wg_absender") || ICH?.vorname || ICH?.name || ""; } catch { return ICH?.vorname || ICH?.name || ""; } }
 function wgVon() { const a = (WG?.absender || "").trim().slice(0, 40); try { if (a) localStorage.setItem("kc_club_wg_absender", a); } catch {} return a || ICH?.vorname || ICH?.name || ""; }
 function wgAbsenden(knopf) { if (WG?.extern) wgTeilen(); else einmal(knopf, wgSenden); }
 function wgZeichnen() {
+  document.querySelectorAll("#wgBlatt .wg-teil").forEach((t) => { const zu = Number(t.dataset.s) > WG.schritt; t.classList.toggle("wg-grau", zu); t.inert = zu; });
   // 4.122.0 KC-CLUB-WEIHNACHTSGRUSS-EXTERN: zuerst wählen – Clubmitglied (in der App) oder jemand außerhalb (Karte als Bild teilen)
-  $("wgWohin").innerHTML = [[false, "👥 Clubmitglied"], [true, "🌍 Jemand außerhalb"]].map(([e, n]) => `<button type="button" class="knopf klein${WG.extern === e ? " haupt" : ""}" onclick="WG.extern=${e};wgZeichnen()" aria-pressed="${WG.extern === e}">${n}</button>`).join("");
-  $("wgIntern").classList.toggle("versteckt", WG.extern); $("wgExtern").classList.toggle("versteckt", !WG.extern);
+  $("wgWohin").innerHTML = [[false, "👥 Clubmitglied"], [true, "🌍 Jemand außerhalb"]].map(([e, n]) => `<button type="button" class="knopf klein${WG.extern === e ? " haupt" : ""}" onclick="WG.extern=${e};wgWeiter(2)" aria-pressed="${WG.extern === e}">${n}</button>`).join("");
+  $("wgIntern").classList.toggle("versteckt", WG.extern === true); $("wgExtern").classList.toggle("versteckt", WG.extern !== true);
   $("wgKnopf").textContent = WG.extern ? "📤 Karte teilen" : "🎄 Gruß senden";
-  $("wgVorlagen").innerHTML = WG_VORLAGEN.map((v) => `<button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgZeichnen()" aria-pressed="${WG.vorlage === v.id}">
+  $("wgVorlagen").innerHTML = WG_VORLAGEN.map((v) => `<button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)" aria-pressed="${WG.vorlage === v.id}">
     ${wgKarteHtml({ vorlage: v.id, titel: v.id === "text" ? "✉️" : "" }, { klein: true })}<span>${esc(v.name)}</span></button>`).join("");
-  $("wgTitel").innerHTML = WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgZeichnen()">${esc(t)}</button>`).join("");
+  $("wgTitel").innerHTML = WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
   $("wgGruppen").innerHTML = [["herzlich", "❤️ herzlich"], ["lustig", "😄 lustig"], ["kurz", "✂️ kurz"]].map(([k, n]) => `<button type="button" class="knopf klein${WG.gruppe === k ? " haupt" : ""}" onclick="WG.gruppe='${k}';wgZeichnen()">${n}</button>`).join("");
-  $("wgSprueche").innerHTML = WG_SPRUECHE[WG.gruppe].map((t, i) => `<button type="button" class="wg-spruch${WG.text === t && !WG.eigen.trim() ? " an" : ""}" onclick="WG.text=WG_SPRUECHE['${WG.gruppe}'][${i}];WG.eigen='';$('wgEigen').value='';wgZeichnen()">${esc(t)}</button>`).join("");
+  $("wgSprueche").innerHTML = WG_SPRUECHE[WG.gruppe].map((t, i) => `<button type="button" class="wg-spruch${WG.text === t && !WG.eigen.trim() ? " an" : ""}" onclick="WG.text=WG_SPRUECHE['${WG.gruppe}'][${i}];WG.eigen='';$('wgEigen').value='';wgWeiter(5)">${esc(t)}</button>`).join("");
   wgEmpf(); wgVorschau();
 }
 function wgWerText() {
@@ -20036,8 +20050,9 @@ function wgEmpf() {
 function wgPerson(pid, an) { WG.personen = an ? [...new Set([...WG.personen, pid])] : WG.personen.filter((x) => x !== pid); wgEmpf(); }
 function wgGruppe(id) { WG.gruppen = WG.gruppen.includes(id) ? WG.gruppen.filter((x) => x !== id) : [...WG.gruppen, id]; wgEmpf(); }
 function wgText() { return (WG.eigen || "").trim() || WG.text; }
-function wgVorschau() { if ($("wgVorschau")) $("wgVorschau").innerHTML = wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }); }
+function wgVorschau() { if ($("wgVorschau")) $("wgVorschau").innerHTML = WG.schritt < 5 ? "" : wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }); }
 async function wgSenden() {
+  if (WG.schritt < 5 || !WG.vorlage || !WG.titel) return melde("Bitte erst Karte, Überschrift und Gruß auswählen.", true);
   if (!WG.alle && !WG.personen.length && !WG.gruppen.length) return melde("Bitte unter „4. An wen?“ auswählen, wer den Gruß bekommt.", true);
   if (!wgText()) return melde("Bitte einen Gruß wählen oder schreiben.", true);
   if (WG.alle && !(await frage("Den Gruß an alle Mitglieder senden? (Ein Gruß an alle geht einmal am Tag.)"))) return;
@@ -20084,10 +20099,12 @@ async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Bl
 function wgBildLaden(datei) { const u = URL.createObjectURL(datei), a = document.createElement("a"); a.href = u; a.download = datei.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
   melde("🎄 Die Karte ist als Bild gespeichert (Downloads) – du kannst sie jetzt in der E-Mail wie ein Foto anhängen."); }
 async function wgSpeichern() {
+  if (!WG.vorlage || !WG.titel) return melde("Bitte erst Karte und Überschrift auswählen.", true);
   if (!wgText()) return melde("Bitte einen Gruß wählen oder schreiben.", true);
   try { wgBildLaden(new File([await wgBildBauen({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: wgVon() })], "Weihnachtsgruss.jpg", { type: "image/jpeg" })); } catch (e) { meldeFehler(e); }
 }
 async function wgTeilen() {
+  if (!WG.vorlage || !WG.titel) return melde("Bitte erst Karte und Überschrift auswählen.", true);
   if (!wgText()) return melde("Bitte einen Gruß wählen oder schreiben.", true);
   let datei;
   try { datei = new File([await wgBildBauen({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: wgVon() })], "Weihnachtsgruss.jpg", { type: "image/jpeg" }); } catch (e) { return meldeFehler(e); }
@@ -20099,8 +20116,9 @@ async function wgTeilen() {
   // und der sichere Weg „Als Bild speichern“ steht direkt daneben.
   let f; const zu = () => f?.remove();
   f = dlgOeffnen(`<h3 style="margin:0 0 6px">🎄 Deine Karte ist fertig</h3>
-    <p style="margin:0 0 6px"><b>So klappt es sicher:</b></p>
-    <ul style="margin:0 0 8px;padding-left:20px;line-height:1.45"><li>In der anderen App die Nachricht <b>gleich fertig senden</b>.</li><li>Die Club-App so lange <b>offen lassen</b> – erst danach zurückkommen.</li><li><b>E-Mail?</b> Am sichersten: „Als Bild speichern“ und in der E-Mail wie ein Foto anhängen.</li></ul>
+    <p style="margin:0 0 6px"><b>So geht es weiter:</b></p>
+    <ol style="margin:0 0 8px;padding-left:22px;line-height:1.5"><li>Unten auf <b>„📤 Jetzt teilen“</b> tippen.</li><li>Zum Beispiel <b>WhatsApp</b> auswählen und dort den Empfänger antippen.</li><li>Die Karte dort <b>abschicken</b>.</li><li>Erst danach zur Club-App zurückkommen – die Club-App bis dahin <b>nicht schließen</b>.</li></ol>
+    <p class="hinweis" style="margin:0 0 8px">📧 Per E-Mail? Am sichersten: „⬇️ Als Bild speichern“ – dann das Bild in der E-Mail wie ein Foto anhängen.</p>
     <div class="dlg-knoepfe" style="flex-wrap:wrap"><button class="knopf haupt" data-w="teilen">📤 Jetzt teilen</button><button class="knopf" data-w="laden">⬇️ Als Bild speichern</button><button class="knopf" data-w="zu">Abbrechen</button></div>`, zu);
   f.querySelector('[data-w="teilen"]').onclick = async () => {
     try { await teilenMitRueckfall({ files: [datei], title: WG?.titel || "Frohe Weihnachten!" }); zu(); melde("🎄 Karte weitergegeben"); }
@@ -20132,7 +20150,7 @@ function wgEinzeln(g) {
   const dk = f.querySelector('[data-w="danke"]');
   if (dk) dk.onclick = async () => { try { await api("wg_danke", { id: g.id }, { warten: true }); g.danke = true; zu(); melde(`🙏 ${g.von} bekommt dein Danke`); } catch (e) { meldeFehler(e); } };
   const zr = f.querySelector('[data-w="zurueck"]');
-  if (zr) zr.onclick = async () => { zu(); fensterZu($("wgPost")); await wgStart(); if (WG && g.von_id) { WG.personen = [g.von_id]; wgEmpf(); } };
+  if (zr) zr.onclick = async () => { zu(); fensterZu($("wgPost")); await wgStart(); if (WG && g.von_id) { WG.extern = false; WG.personen = [g.von_id]; wgWeiter(2); } };
 }
 // Beim Start: neue Weihnachtspost einmal anbieten (wartet wie die Weihnachtskarte, bis die Startseite frei ist – nach Baum und Karte)
 const WGP = { versuche: 0 };

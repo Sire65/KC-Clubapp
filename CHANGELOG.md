@@ -1,3 +1,16 @@
+## 4.126.0 – 2026-12-22 – 🎄 Weihnachtsgruß: Schritt für Schritt, spätere Schritte ausgegraut; Teilen-Hinweis verständlicher (KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE) · nur App
+
+Hansi 22.12.2026: „Der Text ist missverständlich: ‚in der anderen App die Nachricht gleich fertig senden‘ – das versteht keiner. Und Step by step die
+Schritte freigeben, alles, was gerade nicht gebraucht wird, ausgegraut. Und wenn Karte oben gewählt, sofort zum nächsten Schritt springen.“
+- **App:** Das Fenster „Weihnachtsgruß senden“ führt jetzt durch: 1. Für wen? → 2. Karte → 3. Überschrift → 4. Gruß → 5. Unterschrift, 6. An wen? bzw.
+  Weitergeben, Vorschau und Senden. Nichts ist vorbelegt; spätere Schritte sind grau und nicht antippbar. Jede Auswahl gibt den nächsten Schritt frei
+  und rollt dorthin (bei „Bewegung aus“ ohne Gleiten). Frühere Schritte bleiben änderbar. Eigener Gruß getippt → Schritt 5 wird frei.
+  „Zurückgrüßen“ startet direkt mit „Clubmitglied“ und dem Empfänger.
+- **Teilen-Fenster:** nummerierte Anleitung in einfachen Worten (Jetzt teilen → z. B. WhatsApp und Empfänger → abschicken → erst danach zurück, Club-App
+  bis dahin nicht schließen), E-Mail-Tipp darunter.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert; Sichtprüfung im abgeschirmten Browser (Freigabe je Schritt, Springen, Teilen-Fenster).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.125.0.
+
 ## 4.125.0 – 2026-12-22 – 🎄 Weihnachtskarte teilen: vorher Fenster mit den Regeln und dem sicheren Weg (KC-CLUB-WEIHNACHTSGRUSS-TEILEN-SICHER) · nur App
 
 Hansi 22.12.2026: Nach dem Teilen an Outlook blieb dort ein kaputter Entwurf hängen (bei jedem „Neue E-Mail“ Fehlermeldung, erst Konto entfernen half).
