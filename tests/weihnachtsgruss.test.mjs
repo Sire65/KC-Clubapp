@@ -37,3 +37,7 @@ assert.ok(/Du hast Weihnachtspost\$\{namen\.length > 2 \? " von" : ""\}/.test(ap
 assert.ok(/\.wgk \{/.test(ix) && /\.wgk-titel \{/.test(ix), "Aussehen vorhanden");
 assert.ok(/add\(\{ id: "wg:senden", stufe: "gold", sym: "🎄", t: "Weihnachtsgrüße verschicken!", u: "Hier klicken[^"]*", auf: "wgStart\(\)" \}\)/.test(app) && /\/\^\(advent\|gk\|geb\|wg\):\//.test(app), "Laufschrift: Weihnachtsgrüße verschicken! – führt direkt hin");
 console.log("weihnachtsgruss: ok");
+// 4.121.0 Fund Hansi: aus der Laufschrift geöffnet → MITGLIEDER war null → „Cannot read properties of null (reading 'filter')“
+assert.ok(/async function wgStart\(\)[\s\S]{0,900}if \(!MITGLIEDER\) try \{ await mitgliederHolen\(\);/.test(app), "wgStart lädt die Mitgliederliste vorher");
+assert.ok(/\(MITGLIEDER \|\| \[\]\)\.filter\(\(m\) => m\.person_id !== ICH\?\.person_id/.test(app), "wgEmpf übersteht fehlende Mitgliederliste");
+console.log("weihnachtsgruss 4.121 ok");

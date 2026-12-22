@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.120.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.121.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19979,6 +19979,8 @@ async function wgStart() {
   if (!wgOffen()) return melde("🎄 Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", true);
   WG = { vorlage: "baum", titel: WG_TITEL[0], gruppe: "herzlich", text: WG_SPRUECHE.herzlich[0], eigen: "", alle: false, personen: [], gruppen: [], liste: [] };
   try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
+  // 4.121.0 Fund Hansi 22.12.2026 (rote Meldung beim Öffnen aus der Laufschrift): Mitgliederliste war noch nicht geladen → erst holen
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
   blattAuf("wgBlatt", `<h3 style="margin:0 0 4px">🎄 Weihnachtsgruß senden</h3><p class="hinweis" style="margin:0 0 10px">Karte wählen, Gruß aussuchen, Empfänger ankreuzen – fertig.</p>
     <div class="wg-schritt">1. Karte</div><div class="wg-vorlagen" id="wgVorlagen"></div>
     <div class="wg-schritt">2. Überschrift</div><div class="wg-chips" id="wgTitel"></div>
@@ -20013,7 +20015,7 @@ function wgEmpf() {
     + `<button type="button" class="knopf klein" onclick="WG.alle=false;WG.gruppen=[];WG.personen=[];wgEmpf()">✖ Keiner</button>`;
   const q = ($("wgSuche")?.value || "").toLowerCase();
   $("wgListe").innerHTML = WG.alle ? '<p class="hinweis" style="margin:4px">Alle Mitglieder bekommen den Gruß.</p>'
-    : MITGLIEDER.filter((m) => m.person_id !== ICH.person_id && (!q || m.name.toLowerCase().includes(q))).map((m) => `<label${okKl(m, WG.personen.includes(m.person_id))}>
+    : (MITGLIEDER || []).filter((m) => m.person_id !== ICH?.person_id && (!q || m.name.toLowerCase().includes(q))).map((m) => `<label${okKl(m, WG.personen.includes(m.person_id))}>
       <input type="checkbox"${okAttr(m, WG.personen.includes(m.person_id))} ${WG.personen.includes(m.person_id) ? "checked" : ""} onchange="wgPerson('${m.person_id}', this.checked)"><span style="flex:1">${esc(m.name)}${okZusatz(m)}</span></label>`).join("");
   $("wgWer").innerHTML = `An: <b>${esc(wgWerText())}</b>`;
 }

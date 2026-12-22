@@ -1,3 +1,10 @@
+## 4.121.0 – 2026-12-22 – 🎄 Weihnachtsgrüße: Fehler beim Öffnen aus der Laufschrift behoben (KC-CLUB-WEIHNACHTSGRUSS) · nur App
+
+Fund Hansi 22.12.2026 (Bildschirmfoto, rote Meldung „Da hat in der App etwas nicht geklappt“): „Weihnachtsgrüße verschicken!“ aus der Laufschrift geöffnet
+→ Fehlerprotokoll `Cannot read properties of null (reading 'filter')` in `wgEmpf`. Ursache: die Mitgliederliste war beim direkten Öffnen noch nicht geladen.
+- **App:** `wgStart` holt die Mitgliederliste vorher (wie andere Fenster); `wgEmpf` übersteht eine fehlende Liste.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.120.0.
+
 ## 4.120.0 – 2026-12-22 – 📅 Termine-Kachel: Zahl gelb ab 4 Tagen, rot ab 2 Tagen vor einem Club-Termin (KC-CLUB-TERMINE-BALD) · App + Server
 
 Hansi 22.12.2026: „Es soll pulsieren, wenn ein Termin ansteht, egal ob Zusage oder nicht. 34 Tage vorher gelb, 2 Tag vorher rot, um nochmals gezielt daran
