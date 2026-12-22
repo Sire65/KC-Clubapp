@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.119.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.120.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -10761,7 +10761,19 @@ const KACHELN = {
 const KZ_KACHELN = { termine: () => kzZahl("termine", (INIT?.terminfindungOffen?.length || 0) + (INIT?.terminanfragenOffen?.length || 0)), // 2.389.0: + offene Terminanfragen helfen: () => kzZahl("helfen"), buero: () => kzZahl("buero"),
   fotos: () => kzZahl("fotos"), dienste: () => kzZahl("dienste") };
 KZ_KACHELN.schulung_admin = () => kzZahl("schulung"); // KC-CLUB-SCHULUNG-HINWEIS (2.23.68): wartet auf den Admin
+// 4.120.0 KC-CLUB-TERMINE-BALD (Wunsch Hansi 22.12.2026 „Es soll pulsieren, wenn ein Termin ansteht, egal ob Zusage oder nicht. 4 Tage gelb, 2 Tage rot“):
+// Club-Termine ab 4 Tagen vorher zählen auf der Termine-Kachel mit (gelb), ab 2 Tagen rot. „❌ Kann nicht“ → keine Erinnerung für diesen Termin.
+// Sitzungen ohne meine Antwort zählt kz.termine schon (nicht doppelt). Einfache Ansicht: keine Zahlen (wie kzZahl).
+const TB_GELB_TAGE = 4, TB_ROT_TAGE = 2;
+function termineBald() {
+  return (INIT?.termineBald || []).filter((x) => x.meine !== "nein").map((x) => ({ ...x, tage: cdTageBis(berlinIso(x.beginn)) })).filter((x) => x.tage >= 0 && x.tage <= TB_GELB_TAGE);
+}
+const termineBaldZahl = () => (einfach() ? 0 : termineBald().filter((x) => !(x.art === "treffen" && !x.meine)).length);
+const termineBaldStufe = () => { if (einfach()) return ""; const b = termineBald(); return b.some((x) => x.tage <= TB_ROT_TAGE) ? "tb-rot" : b.length ? "tb-gelb" : ""; };
+{ const kzT = KZ_KACHELN.termine; KZ_KACHELN.termine = () => kzT() + termineBaldZahl(); }
+const KZ_KLASSE = { termine: termineBaldStufe };
 for (const k of KACHELN.verein) if (KZ_KACHELN[k.id] && !k.zahl) k.zahl = KZ_KACHELN[k.id];
+for (const k of KACHELN.verein) if (KZ_KLASSE[k.id] && !k.zahlKlasse) k.zahlKlasse = KZ_KLASSE[k.id]; // 4.120.0 KC-CLUB-TERMINE-BALD
 // Kacheln, die für mich gelten (z. B. Protokolle nicht für Aushilfen)
 const kachelnAlle = (r) => KACHELN[r].filter((k) => !k.bald && (!k.nur || k.nur()) && zugangKachel(k.id)); // 2.422.0: + Zugang (Gast/Aushilfe) // 1.99.0 (Wunsch Hansi): „bald“-Kacheln erst zeigen, wenn es sie gibt (Überblick nennt sie weiter)
 // ---------- 2.422.0 KC-CLUB-ZUGANG (Wunsch Hansi „den Zugang für Gäste und Aushilfen einschränken – Nachricht schreiben, SOS, Clubtermine, Spiele“) ----------
@@ -13307,10 +13319,10 @@ function kachelnZeigen() {
   kaKopfPasst();
   $("raster").classList.toggle("nur-aus", nurAus);
   $("raster").innerHTML = (nurAus ? kaSortiert(reg).filter((k) => KA.aus.includes(k.id)) : kacheln(reg)).map((k, i) => {
-    const z = k.zahl ? k.zahl() : 0;
+    const z = k.zahl ? k.zahl() : 0, zk = z && k.zahlKlasse ? k.zahlKlasse() : ""; // 4.120.0 KC-CLUB-TERMINE-BALD: Farbe der Zahl
     const kl = typeof k.klasse === "function" ? k.klasse() : k.klasse; // 2.20.0: Klasse auch berechnet (Lämpchen im Admin-Register)
     return `<button class="kachel${k.bald ? " bald" : ""}${kl ? " " + kl : ""}${k.neuFarbe && z ? " neu-da" : ""}" data-id="${k.id}" onclick="${k.bald ? `melde('„${k.t}“ kommt in einer der nächsten Versionen.')` : k.aktion || `zeige('${k.v}')`}">
-      <div class="sym">${k.sym}</div><b>${esc(k.t)}</b><small>${esc(typeof k.u === "function" ? k.u() : k.u)}</small>${k.bald ? '<span class="zahl">bald</span>' : z ? `<span class="zahl">${z}</span>` : ""}${!k.bald && krAn() && krAktionen(k.id).length ? '<span class="kr-zeichen" role="button" tabindex="0" aria-label="Kachel umdrehen – Schnellaktionen auf der Rückseite" title="Umdrehen: Schnellaktionen">🔄</span>' : ""}${kachelNurTest(k) ? '<span class="k-nurtest" title="Noch nicht veröffentlicht – nur für dich (Admin)" aria-label="Noch nicht veröffentlicht">✕</span>' : ""}</button>`; // 2.849.0 KC-CLUB-KACHEL-DREHZEICHEN · 2.862.0 KC-CLUB-KACHEL-NURTEST
+      <div class="sym">${k.sym}</div><b>${esc(k.t)}</b><small>${esc(typeof k.u === "function" ? k.u() : k.u)}</small>${k.bald ? '<span class="zahl">bald</span>' : z ? `<span class="zahl${zk ? " " + zk : ""}">${z}</span>` : ""}${!k.bald && krAn() && krAktionen(k.id).length ? '<span class="kr-zeichen" role="button" tabindex="0" aria-label="Kachel umdrehen – Schnellaktionen auf der Rückseite" title="Umdrehen: Schnellaktionen">🔄</span>' : ""}${kachelNurTest(k) ? '<span class="k-nurtest" title="Noch nicht veröffentlicht – nur für dich (Admin)" aria-label="Noch nicht veröffentlicht">✕</span>' : ""}</button>`; // 2.849.0 KC-CLUB-KACHEL-DREHZEICHEN · 2.862.0 KC-CLUB-KACHEL-NURTEST
   }).join("");
   zahlenHochzaehlen($("raster"), ".kachel[data-id] > .zahl", (el) => "k:" + el.parentElement.dataset.id); // 2.172.0 KC-CLUB-EFFEKTE-2
   kachelZuletztMarkieren(); // 2.355.0

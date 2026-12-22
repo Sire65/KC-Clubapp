@@ -1,3 +1,16 @@
+## 4.120.0 – 2026-12-22 – 📅 Termine-Kachel: Zahl gelb ab 4 Tagen, rot ab 2 Tagen vor einem Club-Termin (KC-CLUB-TERMINE-BALD) · App + Server
+
+Hansi 22.12.2026: „Es soll pulsieren, wenn ein Termin ansteht, egal ob Zusage oder nicht. 34 Tage vorher gelb, 2 Tag vorher rot, um nochmals gezielt daran
+erinnert zu werden“ → Rückfrage (34 oder 3–4 Tage?) → „4 Tage gelb, 2 Tage rot, so bauen“.
+- **Server:** Start-Antwort hat neu `termineBald` – geplante Sitzungen und Veranstaltungen der nächsten 5 Tage mit meiner Antwort (1 kleine Abfrage,
+  die zweite nur bei Treffern; Fehler → leere Liste).
+- **App:** Club-Termine ab 4 Kalendertagen vorher zählen auf der Termine-Kachel mit, egal ob zugesagt – Zahl **gelb**; ab 2 Tagen vorher (und am Tag selbst)
+  **rot** und schneller pulsierend. Wer „❌ Kann nicht“ angetippt hat, wird für diesen Termin nicht erinnert. Sitzungen ohne Antwort zählen wie bisher
+  (nicht doppelt). Offene Terminfindungen und Terminanfragen zählen weiter mit. Einfache Ansicht: weiter ohne Zahlen. Ruhemodus, „Effekte aus“ und
+  „Bewegung reduzieren“ halten das Pulsieren an (4.115.0).
+- Tests: neu `tests/termine-bald.test.mjs`. Sichtprüfung im abgeschirmten Browser (gelb in 3 Tagen, rot morgen). Update-Hinweis: „Kleine Systemanpassung“.
+  Rückweg: App 4.119.0 (der Server-Eintrag stört alte Apps nicht).
+
 ## 4.119.0 – 2026-12-22 – 🎄 Laufschrift: „Weihnachtsgrüße verschicken! Hier klicken“ (KC-CLUB-WEIHNACHTSGRUSS) · nur App
 
 Hansi 22.12.2026: „In der Laufschrift soll erscheinen: Weihnachtsgrüße verschicken! Hier klicken. Und dann direkt dahin führen – sonst weiß keiner, dass es möglich ist.“
