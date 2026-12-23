@@ -8,7 +8,7 @@ assert.ok(a > 0 && e > a, "Baustein vorhanden");
 const code = app.slice(a, e);
 assert.ok(/setTimeout\(wgPostPruefen, 9500\)[^\n]*setTimeout\(wgFragePruefen, 12500\)/.test(app), "beim Start, nach „Du hast Weihnachtspost“");
 assert.ok(/async function wgStart\(\)[\s\S]{0,1600}\n  wgFrageMerken\(\);/.test(app), "Sende-Fenster geöffnet → nicht mehr fragen");
-assert.ok(/wg_frage: "[^"]+", wg_frage_ja: "[^"]+"/.test(app), "Wege benannt");
+assert.ok(/wg_frage: "[^"]+", wg_frage_ja: "[^"]+", wg_frage_nein: "[^"]+Nein, danke", wg_frage_weg: "[^"]+ohne Antwort geschlossen"/.test(app), "Wege benannt – auch Nein und Wegtippen (4.139.0)");
 
 function welt({ tag = { j: 2026, m: 12, t: 23 }, zugang = "mitglied", ich = true, offenesFenster = false, ansicht = "start", merk = {} } = {}) {
   const w = { fenster: [], gestartet: 0, meldungen: [], spuren: [], warten: 0, merk };
@@ -17,7 +17,7 @@ function welt({ tag = { j: 2026, m: 12, t: 23 }, zugang = "mitglied", ich = true
     code + "return { wgFragePruefen, wgFrageDran, wgFrageGemerkt, wgFrageMerken };");
   const api = f(ich ? { zugang } : null, () => zugang === "gast", () => (tag.m === 12 && tag.t >= 15) || (tag.m === 1 && tag.t === 1), () => tag, () => 0,
     { getItem: (k) => merk[k] ?? null, setItem: (k, v) => { merk[k] = v; } }, { querySelector: () => (offenesFenster ? {} : null) }, ".blatt", ansicht, () => { w.warten++; },
-    (s) => w.spuren.push(s), (html) => { w.fenster.push(html); return { remove() { w.zu = true; }, querySelector: (q) => (knoepfe[q] ||= {}) }; }, () => { w.gestartet++; }, (m) => w.meldungen.push(m));
+    (s) => w.spuren.push(s), (html, beiZu) => { w.fenster.push(html); w.beiZu = beiZu; return { remove() { w.zu = true; }, querySelector: (q) => (knoepfe[q] ||= {}) }; }, () => { w.gestartet++; }, (m) => w.meldungen.push(m));
   return Object.assign(w, api, { tippe: (wahl) => knoepfe[`[data-w="${wahl}"]`].onclick() });
 }
 // heute (23.12.), Mitglied: Frage kommt einmal, „Ja“ führt direkt ins Sende-Fenster
@@ -27,7 +27,11 @@ function welt({ tag = { j: 2026, m: 12, t: 23 }, zugang = "mitglied", ich = true
   w.tippe("ja"); assert.equal(w.gestartet, 1, "Ja → wgStart()"); assert.ok(w.zu); assert.deepEqual(w.spuren, ["wg_frage", "wg_frage_ja"]);
   w.wgFragePruefen(); assert.equal(w.fenster.length, 1, "kein zweites Mal"); }
 // „Nein, danke“: nichts öffnen, kurzer Hinweis, wo es steht
-{ const w = welt(); w.wgFragePruefen(); w.tippe("nein"); assert.equal(w.gestartet, 0); assert.ok(w.zu); assert.ok(/Kachel „🎄 Weihnachtsgrüße“/.test(w.meldungen[0])); }
+{ const w = welt(); w.wgFragePruefen(); w.tippe("nein"); assert.equal(w.gestartet, 0); assert.ok(w.zu); assert.ok(/Kachel „🎄 Weihnachtsgrüße“/.test(w.meldungen[0]));
+  assert.deepEqual(w.spuren, ["wg_frage", "wg_frage_nein"], "4.139.0 KC-CLUB-WEIHNACHTSGRUSS-FRAGE-NEIN: Nein steht in den Wegen"); }
+// 4.139.0: ohne Antwort geschlossen (daneben getippt, Zurück) → eigener Weg, genau einmal; nach einer Antwort kein zweiter Eintrag
+{ const w = welt(); w.wgFragePruefen(); w.beiZu(); w.beiZu(); assert.ok(w.zu); assert.equal(w.gestartet, 0); assert.deepEqual(w.spuren, ["wg_frage", "wg_frage_weg"]); }
+{ const w = welt(); w.wgFragePruefen(); w.tippe("ja"); w.beiZu(); assert.deepEqual(w.spuren, ["wg_frage", "wg_frage_ja"]); }
 // Aushilfe ja; Gast, nicht angemeldet, schon gemerkt: nein
 { const w = welt({ zugang: "aushilfe" }); w.wgFragePruefen(); assert.equal(w.fenster.length, 1); }
 for (const fall of [{ zugang: "gast" }, { ich: false }, { merk: { kc_club_wg_frage: "2026" } }]) { const w = welt(fall); w.wgFragePruefen(); assert.equal(w.fenster.length, 0, JSON.stringify(fall)); }

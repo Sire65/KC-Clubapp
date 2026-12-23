@@ -1,3 +1,11 @@
+## 4.139.0 – 2026-12-23 – 🎄 Frage „Weihnachtskarte versenden?“: auch „Nein“ steht in den Wegen (KC-CLUB-WEIHNACHTSGRUSS-FRAGE-NEIN) · nur App
+
+Hansi 23.12.2026 (Wege eines Mitglieds: nur „Frage beim Start“, danach nichts): „Baue ein, dass auch Nein in den Wegen steht.“
+- **App:** „Nein, danke“ schreibt den Weg „🎄 Frage beim Start: Nein, danke“. Wird das Fenster ohne Antwort geschlossen (daneben getippt, Zurück),
+  steht dort „🎄 Frage beim Start: ohne Antwort geschlossen“. „Ja, Karte aussuchen“ bleibt wie bisher. Je Frage genau ein Antwort-Eintrag.
+- Bleibt nach der Frage jeder Eintrag aus, wurde die App geschlossen, solange das Fenster noch offen war.
+- Tests: `tests/wg-frage.test.mjs` erweitert. Rückweg: App 4.138.0. Update-Hinweis: „Kleine Systemanpassung“.
+
 ## 4.138.0 – 2026-12-23 – 🔍 Weihnachtskarten vergrößern (KC-CLUB-WEIHNACHTSKARTE-ZOOM) · nur App
 
 Hansi 23.12.2026: „Baue ein. In Club-App. In Weihnachtskarten eine Zoom-Funktion.“ – Vorschlag freigegeben mit „Ja, baue ein“.
