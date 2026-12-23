@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.138.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.139.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20400,12 +20400,14 @@ function wgFragePruefen() {
   if (!ICH || wgNurEmpfang() || !wgOffen() || !wgFrageDran() || wgFrageGemerkt()) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht, #wgPost, #wgBlatt") || aktuelleAnsicht !== "start") { if (++WGF.versuche < 60) setTimeout(wgFragePruefen, 4000); return; }
   wgFrageMerken(); spur("wg_frage");
-  let f; const zu = () => f?.remove();
+  // 4.139.0 KC-CLUB-WEIHNACHTSGRUSS-FRAGE-NEIN (Hansi 23.12.2026: „Baue ein, dass auch Nein in den Wegen steht“): auch „Nein, danke“ und das Wegtippen
+  // ohne Antwort (daneben getippt, Zurück) bekommen einen Weg – vorher stand nur das „Ja“ dort, ein fehlender Eintrag war nicht eindeutig.
+  let f, beantwortet = false; const zu = () => { if (!beantwortet) { beantwortet = true; spur("wg_frage_weg"); } f?.remove(); };
   f = dlgOeffnen(`<div style="text-align:center"><div style="font-size:3rem;line-height:1">🎄💌</div><h3 style="margin:8px 0 4px;color:var(--rot, #741521)">Möchtest du eine Weihnachtskarte versenden?</h3>
     <p class="hinweis" style="margin:0 0 6px">Karte aussuchen, Gruß wählen – an alle, an Gruppen oder an Einzelne. Auch an Freunde und Familie außerhalb des Clubs.</p></div>
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ja">🎄 Ja, Karte aussuchen</button><button class="knopf" data-w="nein">Nein, danke</button></div>`, zu);
-  f.querySelector('[data-w="ja"]').onclick = () => { zu(); spur("wg_frage_ja"); wgStart(); };
-  f.querySelector('[data-w="nein"]').onclick = () => { zu(); melde("🎄 Später doch? Die Karten findest du in der Kachel „🎄 Weihnachtsgrüße“ und oben in der Laufschrift."); };
+  f.querySelector('[data-w="ja"]').onclick = () => { beantwortet = true; zu(); spur("wg_frage_ja"); wgStart(); };
+  f.querySelector('[data-w="nein"]').onclick = () => { beantwortet = true; zu(); spur("wg_frage_nein"); melde("🎄 Später doch? Die Karten findest du in der Kachel „🎄 Weihnachtsgrüße“ und oben in der Laufschrift."); };
 }
 // KC-CLUB-WEIHNACHTSBAUM-VORSCHAU (Hansi 19.12.2026: „Ja, Vorschau für mich einbauen“): Admin-Kachel „🎄 Vorschau Weihnachten“ – Baum und Karten jederzeit
 // ansehen, genau wie am Tag selbst (20 s, „Weiter“ ab 10 s). Zählt nicht als gesehen: kein Merker, keine Spur – der Baum kommt am 24.12. trotzdem.
@@ -41132,7 +41134,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtswand: "🎄 Weihnachtswand angesehen", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtswand: "🎄 Weihnachtswand angesehen", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",
