@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.133.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.134.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19995,6 +19995,7 @@ async function wgStart() {
   try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
   // 4.121.0 Fund Hansi 22.12.2026 (rote Meldung beim Öffnen aus der Laufschrift): Mitgliederliste war noch nicht geladen → erst holen
   if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
+  wgFrageMerken(); // KC-CLUB-WEIHNACHTSGRUSS-FRAGE: wer das Sende-Fenster kennt, wird beim Start nicht mehr gefragt
   blattAuf("wgBlatt", `<h3 style="margin:0 0 4px">🎄 Weihnachtsgruß senden</h3><p class="hinweis" style="margin:0 0 10px">Schritt für Schritt – nach jeder Auswahl geht es von selbst weiter.</p>
     <div class="wg-teil" data-s="1"><div class="wg-schritt">1. Für wen?</div><div class="wg-chips" id="wgWohin"></div></div>
     <div class="wg-teil" data-s="2"><div class="wg-schritt">2. Karte</div><div class="wg-vorlagen" id="wgVorlagen"></div></div>
@@ -20240,6 +20241,25 @@ function wgPostPruefen() {
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ja">📬 Jetzt ansehen</button><button class="knopf" data-w="spaeter">Später</button></div>`, zu);
   f.querySelector('[data-w="ja"]').onclick = () => { zu(); wgPostZeigen(neu.length === 1 ? neu[0].id : null); };
   f.querySelector('[data-w="spaeter"]').onclick = () => { zu(); melde("🎄 Deine Weihnachtspost findest du in der Kachel „🎄 Weihnachtsgrüße“ und in der Laufschrift."); };
+}
+// KC-CLUB-WEIHNACHTSGRUSS-FRAGE (Wunsch Hansi 23.12.2026: „Beim Start der Club-App eine Meldung, ob man eine Weihnachtskarte versenden möchte. Wenn ja,
+// dann direkt dort hinführen“): einmal je Gerät und Jahr, vom 15. bis 26.12., für Mitglieder und Aushilfen (Gäste senden nicht). Kommt nach „Du hast
+// Weihnachtspost“ und wartet, solange ein anderes Fenster offen ist. Wer das Sende-Fenster schon selbst geöffnet hat, wird nicht mehr gefragt.
+// Nur App: keine Server-Abfrage, keine Mitteilung.
+const WGF = { versuche: 0 }, WG_FRAGE = "kc_club_wg_frage";
+function wgFrageDran(b = akBerlin(akJetzt())) { return b.m === 12 && b.t >= 15 && b.t <= 26; }
+function wgFrageGemerkt(j = akBerlin(akJetzt()).j) { try { return localStorage.getItem(WG_FRAGE) === String(j); } catch { return true; } } // ohne Gerätespeicher lieber gar nicht fragen als bei jedem Start
+function wgFrageMerken() { try { localStorage.setItem(WG_FRAGE, String(akBerlin(akJetzt()).j)); } catch {} }
+function wgFragePruefen() {
+  if (!ICH || wgNurEmpfang() || !wgOffen() || !wgFrageDran() || wgFrageGemerkt()) return;
+  if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht, #wgPost, #wgBlatt") || aktuelleAnsicht !== "start") { if (++WGF.versuche < 60) setTimeout(wgFragePruefen, 4000); return; }
+  wgFrageMerken(); spur("wg_frage");
+  let f; const zu = () => f?.remove();
+  f = dlgOeffnen(`<div style="text-align:center"><div style="font-size:3rem;line-height:1">🎄💌</div><h3 style="margin:8px 0 4px;color:var(--rot, #741521)">Möchtest du eine Weihnachtskarte versenden?</h3>
+    <p class="hinweis" style="margin:0 0 6px">Karte aussuchen, Gruß wählen – an alle, an Gruppen oder an Einzelne. Auch an Freunde und Familie außerhalb des Clubs.</p></div>
+    <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ja">🎄 Ja, Karte aussuchen</button><button class="knopf" data-w="nein">Nein, danke</button></div>`, zu);
+  f.querySelector('[data-w="ja"]').onclick = () => { zu(); spur("wg_frage_ja"); wgStart(); };
+  f.querySelector('[data-w="nein"]').onclick = () => { zu(); melde("🎄 Später doch? Die Karten findest du in der Kachel „🎄 Weihnachtsgrüße“ und oben in der Laufschrift."); };
 }
 // KC-CLUB-WEIHNACHTSBAUM-VORSCHAU (Hansi 19.12.2026: „Ja, Vorschau für mich einbauen“): Admin-Kachel „🎄 Vorschau Weihnachten“ – Baum und Karten jederzeit
 // ansehen, genau wie am Tag selbst (20 s, „Weiter“ ab 10 s). Zählt nicht als gesehen: kein Merker, keine Spur – der Baum kommt am 24.12. trotzdem.
@@ -20601,7 +20621,7 @@ async function neuLadenRoh(vonHand) {
     if (!ONL.timer) nachUpdatePruefen(begruesst);
     if (!ONL.timer) { onlinePing(); onlineTakt(); pushAktivPruefen(); herzStarten(); const a = /#anklopfen=([0-9a-f-]{36})/.exec(START_HASH || ""); if (a) anklopfenAusLink(a[1]); const c = /#anruf=([0-9a-f-]{36})/.exec(START_HASH || ""); if (c) { ONL.erledigt.add("r" + c[1]); anrufEingehend(c[1]); } }
     if (!PW.startGeprueft) { PW.startGeprueft = true; pwStart(begruesst); }
-    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-WEIHNACHTSKARTE */ setTimeout(weihnachtsKartePruefen, 7500); setTimeout(wgPostPruefen, 9500) /* KC-CLUB-WEIHNACHTSGRUSS */; setTimeout(jwPruefen, 7700); /* KC-CLUB-JAHRESWECHSEL */ setTimeout(restaurantEssenPruefen, 7800); /* KC-CLUB-RESTAURANT-ESSEN */ /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
+    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-WEIHNACHTSKARTE */ setTimeout(weihnachtsKartePruefen, 7500); setTimeout(wgPostPruefen, 9500) /* KC-CLUB-WEIHNACHTSGRUSS */; setTimeout(wgFragePruefen, 12500); /* KC-CLUB-WEIHNACHTSGRUSS-FRAGE */ setTimeout(jwPruefen, 7700); /* KC-CLUB-JAHRESWECHSEL */ setTimeout(restaurantEssenPruefen, 7800); /* KC-CLUB-RESTAURANT-ESSEN */ /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
     if (!begruesst) ustPruefen(); // KC-CLUB-UNTERSTUETZUNG (2.85.0): einmal fragen, wie viel Hilfe gewünscht ist
     designUebernehmen(INIT.einstellungen?.design); infoFelderAktualisieren(); infoStartUebernehmen(INIT.einstellungen?.infofeld); ansichtInfo();
     VB.wartung = INIT.wartung || null; VB.server = INIT.server || null; vbCommSetzen(INIT.communicator || null);
@@ -40964,7 +40984,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtswand: "🎄 Weihnachtswand angesehen", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",
