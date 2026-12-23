@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.135.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.136.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -24,7 +24,7 @@ const TEILE_LISTE = {
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-VzlglgjT3mFjQW/IA11WMZ4NspdlfZqvS7tNNXrDP63K6agyt16gPMWTGkhbLopd" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
-  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-6Vavq6MJwTiVtlGLeq89EI+0pcOQ4sC6wv6440gRfzlbPt4I/MeR+FOLPaStGZxe" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
+  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-2Vmtwg3vWIKAaQOItKfPCkVne283F7CHdGsaMer+kOOxa/45dh6rAOljKKFxiGwf" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -37,7 +37,7 @@ const TEILE_LISTE = {
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-6KIH6+yHGvFSu01AnEyaeydFI6yhS4/uovy00WL6LWgLbvGogihUKFs4Ft+2APyh" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
-  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-aBz4rWWrR6i8TjbO9kscjJdpEp+XEX+j2mV/oOYy9XfF3YRLRuNbCcl1z9amVFpk" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
+  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-Cgs6bt0khD9pT1WxayUXjQzPUPgpGq0v5WQGDwyASf8zHY9C7ns9zndyk7mtjGO8" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-FttjbazkDJVQ2lTdpUul+pOaiJx/6PqXWJ+mERnSgth/ojn4Q8UjvhiTaTm2qKR+" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-ejBTxv+mdDTaJGXk/CjYhrvB3QWl6AlroNGHGLUX9Ghd/ghgK/F6W3+21IK5PnJ8" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   einweg: { einstieg: ["awStart"], sri: "sha384-WJjPeGshJIS3syxHCV9/KnOPW4gXATTQ3k14GFd+JzjwJ/E/rqqlVW51QVEZv+1B" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
@@ -19796,7 +19796,7 @@ function agAdvent(d = new Date()) {
   const y = d.getFullYear(), hl = new Date(y, 11, 24), a4 = new Date(y, 11, 24 - hl.getDay()), a1 = new Date(a4.getFullYear(), 11, a4.getDate() - 21);
   const tag = new Date(y, d.getMonth(), d.getDate());
   if (tag < a1 || tag > hl) return 0;
-  if (tag.getTime() === hl.getTime() && d.getHours() * 60 + d.getMinutes() >= 1) return 0; // 4.135.0 KC-CLUB-KOPF-WEIHNACHTSBAUM: ab 24.12. 00:01 Uhr steht der Baum da
+  if (tag.getTime() === hl.getTime() && d.getHours() * 60 + d.getMinutes() >= 1) return 0; // 4.136.0 KC-CLUB-KOPF-WEIHNACHTSBAUM: ab 24.12. 00:01 Uhr steht der Baum da
   return Math.min(4, 1 + Math.floor((tag - a1) / (7 * 86400000)));
 }
 function agSvg(n) {
@@ -19811,7 +19811,7 @@ function agSvg(n) {
     <radialGradient id="agR" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".55" stop-color="#c0152a"/><stop offset="1" stop-color="#6d0614"/></radialGradient></defs>
     ${gruen}${kerzen}${kugel(14, 66, 7)}${kugel(94, 67, 6.5)}${zapfen}</svg>`;
 }
-// ---------- 4.135.0 KC-CLUB-KOPF-WEIHNACHTSBAUM (Wunsch Hansi 23.12.2026 „Mach diese Nacht um 00.01 den Adventskranz oben aus dem Kopf und mache einen
+// ---------- 4.136.0 KC-CLUB-KOPF-WEIHNACHTSBAUM (Wunsch Hansi 23.12.2026 „Mach diese Nacht um 00.01 den Adventskranz oben aus dem Kopf und mache einen
 // kleinen, geschmückten Weihnachtsbaum dahin mit Lichter und Funkeln“ – „Bis 6.1. ist gut“): vom 24.12. 00:01 Uhr bis 6.1. steht an der Stelle des
 // Gestecks ein kleiner Baum (Stern, Lichterketten, Kugeln, Funkel-Sterne). Nur Grafik + CSS, kein Bild, kein Server. Derselbe Schalter wie das Gesteck.
 // Zeit: deutsche Uhr (Europe/Berlin) – kbJetzt() liefert sie als „Wanduhr“-Datum, damit agAdvent()/kbZeit() mit Tag, Stunde und Minute rechnen können.
@@ -20594,7 +20594,7 @@ function ressLaufbandAuf() {
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">OK</button></div></div>`, zu);
   f.querySelector("[data-w]").onclick = zu;
 }
-function kbVorschau() { zeige("start"); setTimeout(() => { agZeigen("baum"); melde("🎄 So sieht der Weihnachtsbaum aus"); setTimeout(() => agZeigen(), 10000); }, 400); } // 4.135.0 KC-CLUB-KOPF-WEIHNACHTSBAUM
+function kbVorschau() { zeige("start"); setTimeout(() => { agZeigen("baum"); melde("🎄 So sieht der Weihnachtsbaum aus"); setTimeout(() => agZeigen(), 10000); }, 400); } // 4.136.0 KC-CLUB-KOPF-WEIHNACHTSBAUM
 function agVorschau() { zeige("start"); setTimeout(() => { agZeigen(agAdvent() || 4); melde(`🕯️ So sieht es am ${agAdvent() || 4}. Advent aus`); setTimeout(() => agZeigen(), 10000); }, 400); }
 function wichtigZeigen() {
   gbvPruefen(); // KC-CLUB-GEBURTSTAG-VOGEL

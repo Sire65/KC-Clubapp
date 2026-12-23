@@ -1,4 +1,4 @@
-## 4.135.0 – 2026-12-23 – 🎄 Weihnachtsbaum im Kopf ab Heiligabend 00:01 Uhr · Weihnachtsgruß: Tasten pulsieren durchgehend (KC-CLUB-KOPF-WEIHNACHTSBAUM, KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT) · nur App
+## 4.136.0 – 2026-12-23 – 🎄 Weihnachtsbaum im Kopf ab Heiligabend 00:01 Uhr · Weihnachtsgruß: Tasten pulsieren durchgehend (KC-CLUB-KOPF-WEIHNACHTSBAUM, KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT) · nur App
 
 Hansi 23.12.2026: „Mach diese Nacht um 00.01 den Adventskranz oben aus dem Kopf und mache einen kleinen, geschmückten Weihnachtsbaum dahin mit Lichter
 und Funkeln.“ – „Bis 6.1. ist gut, bau es ein.“ und „Eigentlich sollen die beiden Tasten abwechselnd pulsieren.“
@@ -13,7 +13,15 @@ Konzept und Bild: KC-Infrastructure-Control-Center `docs/club-app-weihnachtsbaum
   nach 45 Sekunden ohne Antippen an. Der Schein ist kräftiger (auf hellen Designs war er kaum zu sehen). Aus bleibt es nur bei „Bewegung reduzieren“
   am Handy oder wenn „Animierte Knöpfe“ ausgeschaltet ist.
 - Tests: `tests/kopf-weihnachtsbaum.test.mjs`; Sichtprüfung im abgeschirmten Browser (Zeitwechsel 23:59/00:00/00:01, Live-Wechsel, 27.12., 6.1., 7.1.,
-  Handy 390 und 320 breit; Pulsieren gemessen). Rückweg: 4.134.0. Update-Hinweis: „Kleine Systemanpassung“.
+  Handy 390 und 320 breit; Pulsieren gemessen). Rückweg: 4.135.0. Update-Hinweis: „Kleine Systemanpassung“.
+## 4.135.0 – 2026-12-23 – 🍎 Garten: Apfelbaum trägt Äpfel → Rezept „Apfelkompott mit Vanillemark“ (KC-CLUB-GARTEN-APFELKOMPOTT) · nur App
+
+Hansi 22.12.2026: „Baue in den Club-Garten, wenn beim Apfelbaum die Äpfel reif sind, ein Rezept für ein sehr leckeres Apfelkompott mit Vanillemark.“
+- **App:** Der reife Apfelbaum (56 Tage) bekommt das feste Rezept „Apfelkompott mit Vanillemark“ (4 Portionen, echte Vanilleschote) – als Knopf
+  „📖 Rezept ansehen“ an der Pflanze in „Mein Garten“ und im Club-Garten, dazu einmal je Gerät der Hinweis
+  „🍎 Dein Apfelbaum trägt Äpfel! Lust auf ein Apfelkompott mit echtem Vanillemark?“. Zitronen- und Olivenbaum weiter ohne Rezept.
+  Rezept liegt in der App (`teile/garten.js`, `GT_REZEPTE.apfel`) – keine Datenbank, keine Abfrage, Server unverändert. Hilfe-Texte ergänzt.
+- Tests: `tests/garten-ernte.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.134.0.
 
 ## 4.134.0 – 2026-12-23 – 🎄 Frage beim Start: „Weihnachtskarte versenden?“ · Laufschrift ohne veraltete Tipps (KC-CLUB-WEIHNACHTSGRUSS-FRAGE, KC-CLUB-HILFE-SAISON) · nur App
 

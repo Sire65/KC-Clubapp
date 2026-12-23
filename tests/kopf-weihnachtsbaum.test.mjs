@@ -1,4 +1,4 @@
-// 4.135.0 KC-CLUB-KOPF-WEIHNACHTSBAUM (Wunsch Hansi 23.12.2026): ab 24.12. 00:01 Uhr steht statt des Adventsgestecks ein kleiner geschmückter
+// 4.136.0 KC-CLUB-KOPF-WEIHNACHTSBAUM (Wunsch Hansi 23.12.2026): ab 24.12. 00:01 Uhr steht statt des Adventsgestecks ein kleiner geschmückter
 // Weihnachtsbaum im Kopf, bis 6.1. Aufruf: node tests/kopf-weihnachtsbaum.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -36,6 +36,6 @@ assert.ok(/Adventsgesteck und 🎄 Weihnachtsbaum/.test(ix), "Schalter nennt bei
 // Stil: blockiert nichts, steht still bei „Bewegung reduzieren“ und ohne Animationen
 assert.ok(/\.kb-baum \{ position: absolute;[^}]*pointer-events: none;/.test(ix), "Tippen geht durch den Baum");
 assert.ok(/prefers-reduced-motion: reduce\) \{ \.kb-licht, \.kb-schein, \.kb-funke, \.kb-stern, \.kb-sternschein \{ animation: none; \}/.test(ix) && /:root\.ohne-anim :is\(\.kb-licht, \.kb-schein, \.kb-funke, \.kb-stern, \.kb-sternschein\) \{ animation: none; \}/.test(ix), "ruhig bei „weniger Bewegung“");
-// 4.135.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT: die beiden Tasten pulsieren, bis gewählt ist – keine Pause nach 45 s Ruhe
+// 4.136.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT: die beiden Tasten pulsieren, bis gewählt ist – keine Pause nach 45 s Ruhe
 assert.ok(!/kc-ruhe \.wg-puls/.test(ix) && /\.wg-puls \{ animation: wgPuls 2s ease-in-out infinite;/.test(ix) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(ix), "Pulsieren läuft durch, abwechselnd");
 console.log("kopf-weihnachtsbaum: ok");

@@ -114,3 +114,29 @@ Wunsch Hansi: auch Rezepte für die Sträucher und eines mit allen Kräutern. Di
 | Johannisbeere | Johannisbeer-Quarkspeise | trägt Beeren |
 | Hortensie | – (giftig, nie ein Rezept) | – |
 | ab 3 verschiedenen erntereifen Kräutern | Grüne Kräutersoße aus deinem Garten | Knopf über dem Beet und in der Rezept-Auswahl |
+
+## Ergänzung 22.12.2026 – Apfelbaum (KC-CLUB-GARTEN-APFELKOMPOTT)
+
+Wunsch Hansi: Wenn der Apfelbaum Äpfel trägt, gibt es ein Rezept für Apfelkompott mit Vanillemark. Der Text steht in `teile/garten.js` (`GT_REZEPTE.apfel`).
+Zitronen- und Olivenbaum haben (noch) kein Rezept.
+
+### Apfelkompott mit Vanillemark
+
+**Für 4 Portionen**
+
+- 1 kg säuerliche Äpfel (z. B. Boskop oder Elstar)
+- 1 Vanilleschote
+- 200 ml naturtrüber Apfelsaft
+- 50 g Zucker (bei süßen Äpfeln weniger)
+- Saft von ½ Zitrone
+- nach Wunsch 1 kleine Zimtstange
+
+1. Äpfel schälen, vierteln, das Kerngehäuse entfernen und die Viertel in etwa 2 cm große Stücke schneiden. Sofort mit dem Zitronensaft mischen, damit sie hell bleiben.
+2. Die Vanilleschote längs aufschlitzen und das Mark mit dem Messerrücken herauskratzen.
+3. Apfelsaft, Zucker, Vanillemark und die ausgekratzte Schote (nach Wunsch mit der Zimtstange) in einem Topf aufkochen.
+4. Die Apfelstücke dazugeben und zugedeckt bei kleiner Hitze 8–10 Minuten dünsten, bis sie weich sind, aber noch Stücke haben.
+5. Schote und Zimtstange herausnehmen, abschmecken und lauwarm oder kalt servieren.
+
+**Dazu passen** Pfannkuchen, Milchreis, Grießbrei oder Vanilleeis. Im Kühlschrank hält es sich 3–4 Tage.
+
+Grundlage: übliche Rezepte für Apfelkompott mit Vanilleschote (u. a. lecker.de, REWE Rezepte), Mengen und Text für die Club-App selbst geschrieben.
