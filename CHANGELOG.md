@@ -1,11 +1,25 @@
-## 4.133.0 – 2026-12-22 – 🍎 Garten: Apfelbaum trägt Äpfel → Rezept „Apfelkompott mit Vanillemark“ (KC-CLUB-GARTEN-APFELKOMPOTT) · nur App
+## 4.134.0 – 2026-12-22 – 🍎 Garten: Apfelbaum trägt Äpfel → Rezept „Apfelkompott mit Vanillemark“ (KC-CLUB-GARTEN-APFELKOMPOTT) · nur App
 
 Hansi 22.12.2026: „Baue in den Club-Garten, wenn beim Apfelbaum die Äpfel reif sind, ein Rezept für ein sehr leckeres Apfelkompott mit Vanillemark.“
 - **App:** Der reife Apfelbaum (56 Tage) bekommt das feste Rezept „Apfelkompott mit Vanillemark“ (4 Portionen, echte Vanilleschote) – als Knopf
   „📖 Rezept ansehen“ an der Pflanze in „Mein Garten“ und im Club-Garten, dazu einmal je Gerät der Hinweis
   „🍎 Dein Apfelbaum trägt Äpfel! Lust auf ein Apfelkompott mit echtem Vanillemark?“. Zitronen- und Olivenbaum weiter ohne Rezept.
   Rezept liegt in der App (`teile/garten.js`, `GT_REZEPTE.apfel`) – keine Datenbank, keine Abfrage, Server unverändert. Hilfe-Texte ergänzt.
-- Tests: `tests/garten-ernte.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.132.0.
+- Tests: `tests/garten-ernte.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.133.0.
+
+## 4.133.0 – 2026-12-22 – 🎄 Weihnachtswand: alle Karten „an alle“ hängen gemeinsam an einer Wand (KC-CLUB-WEIHNACHTSWAND) · App + Server
+
+Hansi 22.12.2026: „Geht die Karte an alle in den Chat mit allen oder in jeden Einzelchat?“ → Konzept (eigene Post bleibt, Wand als Ergänzung) → Entwurfsbild →
+„Weihnachtswand dieses Jahr noch bauen und einspielen“.
+- **App:** Neues Fenster „🎄 Weihnachtswand“ – Lichterkette, darunter alle Karten, die an den ganzen Club gegangen sind, wie angepinnt in zwei Spalten
+  (Bild, Überschrift, Gruß, Unterschrift, Zahl der Danke, „neu“). Antippen = Karte groß; „🙏 Danke sagen“, wenn die Karte auch an mich ging.
+  Zugang: Laufschrift „Weihnachtswand ansehen“, Knöpfe im Sende-Fenster und in „Meine Weihnachtspost“. Keine Mitteilungen, kein Antwort-Faden.
+- **Server:** neue Aktion `wg_wand` (Mitglieder und Aushilfen): nur Karten „an alle“, geplante erst ab ihrem Zeitpunkt, höchstens 60 Karten,
+  Danke nur als Zahl. Sparsam: erst Kennungen ohne Texte, dann je Karte eine Zeile mit dem Inhalt.
+- Unverändert: Jeder bekommt die Karte weiter persönlich in „Meine Weihnachtspost“; Karten an Einzelne/Gruppen bleiben privat und hängen nie an der Wand.
+- Entscheidung ohne Rückfrage (so empfohlen): Karten „an alle“ hängen automatisch an der Wand – auch die schon gesendeten.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert; Sichtprüfung im abgeschirmten Browser (Wand, Karte groß). Update-Hinweis: „Kleine Systemanpassung“.
+  Rückweg: App 4.132.0 (die Server-Aktion stört alte Apps nicht).
 
 ## 4.132.0 – 2026-12-22 – ✒️ Club-Küche Nr. 1: neue Anrede im Vorwort
 
