@@ -1,3 +1,12 @@
+## 4.141.0 – 2026-12-23 – 🎄 Beim Start zuerst „Du hast Weihnachtspost“, dann erst „Karte versenden?“ (KC-CLUB-WEIHNACHTSGRUSS-POST-ZUERST) · nur App
+
+Hansi 23.12.2026 (Fall Klaus: bekam beim Start „Möchtest du eine Weihnachtskarte versenden?“, den Hinweis auf seine ungelesene Post aber nicht mehr):
+„Ja, Reihenfolge so festlegen und einspielen.“
+- **App:** Wartet neue, ungeöffnete Weihnachtspost, kommt beim Start nur „Du hast Weihnachtspost von … – Jetzt ansehen?“. Die Frage „Möchtest du eine
+  Weihnachtskarte versenden?“ kommt dann erst bei einem späteren Start – nie zwei Fragen hintereinander; sie gilt dabei nicht als gestellt.
+  Von der Post aus geht es über „🎄 Zurückgrüßen“ / „🎄 Gruß senden“ direkt zum Schreiben. Ohne neue Post bleibt alles wie bisher.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert, `tests/wg-frage.test.mjs` unverändert grün. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.140.0.
+
 ## 4.140.0 – 2026-12-23 – 🔍 Fotos vergrößern: Fotoalbum und Fotos im Chat (KC-CLUB-FOTO-ZOOM) · nur App
 
 Hansi 23.12.2026: „Check mal die Club-App. Wo macht Textzoom und Bilderzoom Sinn?“ → Prüfung (Fotoalbum und Chat-Fotos ohne Zoom) → Konzept →

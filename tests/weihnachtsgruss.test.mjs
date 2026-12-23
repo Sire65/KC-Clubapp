@@ -118,3 +118,7 @@ console.log("weihnachtsgruss 4.131 ok");
   assert.ok(/\.wgw \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/.test(h) && /:root\.ohne-anim \.wgw-kette i \{ animation: none; \}/.test(h), "Darstellung: zwei Spalten, Lichterkette ruhig bei Bewegung aus");
 }
 console.log("weihnachtsgruss 4.133 ok");
+// 4.141.0 KC-CLUB-WEIHNACHTSGRUSS-POST-ZUERST: wartet neue Weihnachtspost, kommt „Du hast Weihnachtspost“ – die Frage „Karte versenden?“ erst bei einem späteren Start
+assert.ok(/const wgPostWartet = \(\) => wgOffen\(\) && \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.some\(\(g\) => g\.neu\);/.test(app), "erkennt neue, ungeöffnete Post");
+assert.ok(/function wgFragePruefen\(\) \{\n[^\n]*wgFrageGemerkt\(\)\) return;\n(\s*\/\/[^\n]*\n)*\s*if \(wgPostWartet\(\)\) return;/.test(app), "Frage „Karte versenden?“ wartet, solange neue Post da ist – ohne die Frage als gestellt zu merken");
+console.log("weihnachtsgruss 4.141 ok");

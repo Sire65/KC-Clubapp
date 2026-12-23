@@ -10,14 +10,14 @@ assert.ok(/setTimeout\(wgPostPruefen, 9500\)[^\n]*setTimeout\(wgFragePruefen, 12
 assert.ok(/async function wgStart\(\)[\s\S]{0,1600}\n  wgFrageMerken\(\);/.test(app), "Sende-Fenster geöffnet → nicht mehr fragen");
 assert.ok(/wg_frage: "[^"]+", wg_frage_ja: "[^"]+", wg_frage_nein: "[^"]+Nein, danke", wg_frage_weg: "[^"]+ohne Antwort geschlossen"/.test(app), "Wege benannt – auch Nein und Wegtippen (4.139.0)");
 
-function welt({ tag = { j: 2026, m: 12, t: 23 }, zugang = "mitglied", ich = true, offenesFenster = false, ansicht = "start", merk = {} } = {}) {
+function welt({ tag = { j: 2026, m: 12, t: 23 }, zugang = "mitglied", ich = true, offenesFenster = false, ansicht = "start", merk = {}, post = false } = {}) {
   const w = { fenster: [], gestartet: 0, meldungen: [], spuren: [], warten: 0, merk };
   const knoepfe = {};
-  const f = new Function("ICH", "wgNurEmpfang", "wgOffen", "akBerlin", "akJetzt", "localStorage", "document", "FENSTER_OFFEN", "aktuelleAnsicht", "setTimeout", "spur", "dlgOeffnen", "wgStart", "melde",
+  const f = new Function("ICH", "wgNurEmpfang", "wgOffen", "akBerlin", "akJetzt", "localStorage", "document", "FENSTER_OFFEN", "aktuelleAnsicht", "setTimeout", "spur", "dlgOeffnen", "wgStart", "melde", "wgPostWartet",
     code + "return { wgFragePruefen, wgFrageDran, wgFrageGemerkt, wgFrageMerken };");
   const api = f(ich ? { zugang } : null, () => zugang === "gast", () => (tag.m === 12 && tag.t >= 15) || (tag.m === 1 && tag.t === 1), () => tag, () => 0,
     { getItem: (k) => merk[k] ?? null, setItem: (k, v) => { merk[k] = v; } }, { querySelector: () => (offenesFenster ? {} : null) }, ".blatt", ansicht, () => { w.warten++; },
-    (s) => w.spuren.push(s), (html, beiZu) => { w.fenster.push(html); w.beiZu = beiZu; return { remove() { w.zu = true; }, querySelector: (q) => (knoepfe[q] ||= {}) }; }, () => { w.gestartet++; }, (m) => w.meldungen.push(m));
+    (s) => w.spuren.push(s), (html, beiZu) => { w.fenster.push(html); w.beiZu = beiZu; return { remove() { w.zu = true; }, querySelector: (q) => (knoepfe[q] ||= {}) }; }, () => { w.gestartet++; }, (m) => w.meldungen.push(m), () => post);
   return Object.assign(w, api, { tippe: (wahl) => knoepfe[`[data-w="${wahl}"]`].onclick() });
 }
 // heute (23.12.), Mitglied: Frage kommt einmal, „Ja“ führt direkt ins Sende-Fenster
@@ -45,3 +45,8 @@ for (const fall of [{ offenesFenster: true }, { ansicht: "nachrichten" }]) { con
 // ohne Gerätespeicher nicht bei jedem Start fragen
 { const w = welt(); const kaputt = new Function("akBerlin", "akJetzt", "localStorage", code + "return wgFrageGemerkt;")(() => ({ j: 2026 }), () => 0, { getItem() { throw new Error("gesperrt"); } }); assert.equal(kaputt(), true); assert.ok(w); }
 console.log("wg-frage: ok");
+// 4.141.0 KC-CLUB-WEIHNACHTSGRUSS-POST-ZUERST: wartet neue Weihnachtspost, kommt die Frage in diesem Start nicht – und gilt nicht als gestellt
+{ const w = welt({ post: true }); w.wgFragePruefen();
+  assert.equal(w.fenster.length, 0, "keine Frage, solange neue Post wartet"); assert.equal(w.merk.kc_club_wg_frage, undefined, "nicht gemerkt – kommt beim nächsten Start"); assert.equal(w.warten, 0, "kein Nachfassen in diesem Start"); }
+{ const merk = {}; welt({ post: true, merk }).wgFragePruefen(); const w = welt({ merk }); w.wgFragePruefen(); assert.equal(w.fenster.length, 1, "Post gelesen → beim nächsten Start kommt die Frage"); }
+console.log("wg-frage: Post zuerst ok");

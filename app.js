@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.140.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.141.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20374,6 +20374,7 @@ function wgWandKarte(k) {
 }
 // Beim Start: neue Weihnachtspost einmal anbieten (wartet wie die Weihnachtskarte, bis die Startseite frei ist – nach Baum und Karte)
 const WGP = { versuche: 0 };
+const wgPostWartet = () => wgOffen() && (INIT?.weihnachtspost?.erhalten || []).some((g) => g.neu); // neue, noch nicht geöffnete Weihnachtspost
 function wgPostPruefen() {
   const neu = (INIT?.weihnachtspost?.erhalten || []).filter((g) => g.neu);
   if (!neu.length || !wgOffen()) return;
@@ -20399,6 +20400,10 @@ function wgFrageGemerkt(j = akBerlin(akJetzt()).j) { try { return localStorage.g
 function wgFrageMerken() { try { localStorage.setItem(WG_FRAGE, String(akBerlin(akJetzt()).j)); } catch {} }
 function wgFragePruefen() {
   if (!ICH || wgNurEmpfang() || !wgOffen() || !wgFrageDran() || wgFrageGemerkt()) return;
+  // 4.141.0 KC-CLUB-WEIHNACHTSGRUSS-POST-ZUERST (Hansi 23.12.2026, Fall Klaus: bekam „Karte versenden?“, den Hinweis auf seine Post aber nicht mehr –
+  // „Ja, Reihenfolge so festlegen“): wartet neue Weihnachtspost, kommt zuerst „Du hast Weihnachtspost“. Die Frage „Karte versenden?“ kommt dann erst
+  // bei einem späteren Start (nicht zwei Fragen hintereinander) – von der Post aus geht es über „Zurückgrüßen“/„Gruß senden“ ohnehin direkt zum Schreiben.
+  if (wgPostWartet()) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht, #wgPost, #wgBlatt") || aktuelleAnsicht !== "start") { if (++WGF.versuche < 60) setTimeout(wgFragePruefen, 4000); return; }
   wgFrageMerken(); spur("wg_frage");
   // 4.139.0 KC-CLUB-WEIHNACHTSGRUSS-FRAGE-NEIN (Hansi 23.12.2026: „Baue ein, dass auch Nein in den Wegen steht“): auch „Nein, danke“ und das Wegtippen
