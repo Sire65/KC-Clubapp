@@ -103,7 +103,7 @@ console.log("weihnachtsgruss 4.130 ok");
 // 4.131.0 KC-CLUB-WEIHNACHTSGRUSS-PULS: „Clubmitglied“ und „Jemand außerhalb“ pulsieren abwechselnd, bis gewählt ist
 assert.ok(/\$\{WG\.extern === null \? " wg-puls" \+ \(e \? " wg-puls2" : ""\) : ""\}/.test(app), "pulsiert nur, solange nichts gewählt ist");
 { const h = lies("index.html");
-  assert.ok(/@keyframes wgPuls/.test(h) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(h) && /:root\.ohne-anim \.wg-puls \{ animation: none; \}/.test(h) && /prefers-reduced-motion: reduce\) \{ \.wg-puls \{ animation: none; \}/.test(h), "abwechselnd; Bewegung aus → kein Pulsieren"); }
+  assert.ok(/@keyframes wgPuls/.test(h) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(h) && /:root\.ohne-anim \.wg-puls \{ animation: none; \}/.test(h) && /prefers-reduced-motion: reduce\) \{ \.wg-puls \{ animation-name: wgPulsRuhig; \} :root\.ohne-anim \.wg-puls \{ animation: none; \} \}/.test(h) && /@keyframes wgPulsRuhig \{[^@]*box-shadow/.test(h) && !/@keyframes wgPulsRuhig \{[^@]*transform/.test(h), "abwechselnd; Bewegung reduzieren → ohne Bewegung, Schein wechselt weiter (4.137.0); Animierte Knöpfe aus → nichts"); }
 console.log("weihnachtsgruss 4.131 ok");
 // 4.133.0 KC-CLUB-WEIHNACHTSWAND: Karten „an alle“ hängen an einer gemeinsamen Wand; Karten an Einzelne nie; geplante erst ab ihrem Zeitpunkt
 {

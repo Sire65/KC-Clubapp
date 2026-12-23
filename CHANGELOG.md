@@ -1,3 +1,12 @@
+## 4.137.0 – 2026-12-23 – 🎄 Weihnachtsgruß: Tasten leuchten abwechselnd auch bei „Bewegung reduzieren“ (KC-CLUB-WEIHNACHTSGRUSS-PULS-IMMER) · nur App
+
+Hansi 23.12.2026 (Bildschirmfoto, neueste Version 4.136.0): „Die Tasten pulsieren nicht?“ Im abgeschirmten Browser pulsieren sie (auch nach 50 s).
+Vermutete Ursache – am Gerät nicht nachgeprüft: sein Handy meldet „Bewegung reduzieren“ (wie am 19.12. beim Weihnachtsbaum), dann war das Pulsieren aus.
+- **App:** Bei „Bewegung reduzieren“ bewegen sich „Clubmitglied“ und „Jemand außerhalb“ nicht, aber der goldene Schein wechselt weiter zwischen beiden,
+  bis gewählt ist. „Animierte Knöpfe“ aus (⚙️ → ✨ Effekte) schaltet es weiterhin ganz ab.
+- Tests: `tests/weihnachtsgruss.test.mjs` angepasst; im abgeschirmten Browser mit „Bewegung reduzieren“ geprüft. Update-Hinweis: „Kleine Systemanpassung“.
+  Rückweg: App 4.136.0.
+
 ## 4.136.0 – 2026-12-23 – 🎄 Weihnachtsbaum im Kopf ab Heiligabend 00:01 Uhr · Weihnachtsgruß: Tasten pulsieren durchgehend (KC-CLUB-KOPF-WEIHNACHTSBAUM, KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT) · nur App
 
 Hansi 23.12.2026: „Mach diese Nacht um 00.01 den Adventskranz oben aus dem Kopf und mache einen kleinen, geschmückten Weihnachtsbaum dahin mit Lichter
