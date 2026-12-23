@@ -1,3 +1,15 @@
+## 4.143.0 – 2026-12-23 – 🎄 Weihnachtskarte: freiwillige Anrede, z. B. „Liebe Birgit“ (KC-CLUB-WEIHNACHTSGRUSS-ANREDE) · nur App
+
+Hansi 23.12.2026: „Baue bei den Weihnachtskarten noch eine Zeile ein, Anrede: Liebe Birgit, sehr geehrter Herr xy, hallo Bernd usw. Wenn da etwas
+eingetragen wird, kommt es automatisch als Anrede in den Text. Pass auf die Reihenfolge auf. Wenn dort nix eingetragen ist, keine Reaktion.“
+- **App:** In Schritt „4. Gruß“ steht oben das Feld „Anrede (freiwillig)“ (höchstens 60 Zeichen). Ist es ausgefüllt, steht die Anrede als eigene Zeile
+  vor dem Gruß – in der Vorschau, auf der gesendeten Karte, an der Weihnachtswand und auf dem geteilten/gespeicherten Bild. Fehlt am Ende ein
+  Satzzeichen, kommt ein Komma dazu („Liebe Birgit“ → „Liebe Birgit,“). Leer = der Gruß bleibt genau wie bisher.
+  Anrede und Gruß zusammen höchstens 400 Zeichen (Hinweis beim Senden).
+- **Server/Datenbank:** unverändert – die Anrede ist Teil des Kartentextes (Zeilenumbruch); die Karte zeigt Zeilenumbrüche jetzt an.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert (Reihenfolge, Komma, leer); Vorschau und Kartenbild im abgeschirmten Browser angesehen.
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.142.0.
+
 ## 4.142.0 – 2026-12-23 – 🎄 Weihnachtsgruß: Überschriften im Dunkelmodus gut lesbar (KC-CLUB-WEIHNACHTSGRUSS-KONTRAST) · nur App
 
 Hansi 23.12.2026 (Bildschirmfoto, dunkles Design): „Kontrast muss besser sein bei dem dunklen Hintergrund – 1. Für wen? 2. Karte usw.“

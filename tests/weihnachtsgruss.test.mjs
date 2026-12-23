@@ -27,7 +27,7 @@ for (const [, pfad] of app.matchAll(/(?:bild|klein): "(weihnachtskarten\/[^"]+)"
 assert.ok((app.match(/\{ id: "[a-z]+", name: "[^"]+", bild: "weihnachtskarten\//g) || []).length >= 11, "Hansis Bilder als Karten");
 assert.ok(/const WG_ALT = \{ kugeln: "glanz", sterne: "wald", winter: "aquarell" \}/.test(app), "alte Vorlagen zeigen weiter ein Bild");
 assert.ok(/const WG_SPRUECHE = \{\n  herzlich: \[/.test(app) && /lustig: \[/.test(app) && /kurz: \[/.test(app), "Sprüche in drei Gruppen");
-assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
+assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgKartenText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
 assert.ok(/for \(const g of \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.slice\(0, 4\)\) add\(\{ id: "wg:" \+ g\.id/.test(app), "Laufschrift: nur die eigenen erhaltenen Grüße");
 assert.ok(/\{ id: "weihnachtsgruss", sym: "🎄", t: "Weihnachtsgrüße"/.test(app) && /aktion: "wgStart\(\)", nur: \(\) => wgOffen\(\)/.test(app), "Kachel nur im Zeitraum");
 assert.ok(/function wgOffen\(\) \{ const b = akBerlin\(akJetzt\(\)\); return \(b\.m === 12 && b\.t >= 15\) \|\| \(b\.m === 1 && b\.t === 1\); \}/.test(app), "App: gleicher Zeitraum");
@@ -127,3 +127,19 @@ console.log("weihnachtsgruss 4.141 ok");
   assert.ok(/:root\.dunkel \.wg-schritt \{ color: #ffd98a; \} :root\.dunkel \.wg-kopf \{ color: #ffd98a !important; \}/.test(h), "Dunkelmodus: helles Gold");
   assert.equal((app.match(/<h3 class="wg-kopf" style="margin:8px 0 4px;color:var\(--rot, #741521\)">/g) || []).length, 2, "beide Start-Fragen tragen die Klasse"); }
 console.log("weihnachtsgruss 4.142 ok");
+// 4.143.0 KC-CLUB-WEIHNACHTSGRUSS-ANREDE: freiwillige Anrede steht als eigene Zeile vor dem Gruß; leer = keine Änderung
+{
+  const stueck = app.slice(app.indexOf("function wgText()"), app.indexOf("function wgVorschau()"));
+  const f = new Function("WG", stueck + "return { wgAnrede, wgKartenText };");
+  const mit = (anrede, text = "Frohe Weihnachten!") => f({ anrede, eigen: "", text });
+  assert.equal(mit("").wgKartenText(), "Frohe Weihnachten!", "leer → Gruß unverändert");
+  assert.equal(mit("   ").wgKartenText(), "Frohe Weihnachten!", "nur Leerzeichen → wie leer");
+  assert.equal(mit("Liebe Birgit").wgKartenText(), "Liebe Birgit,\nFrohe Weihnachten!", "Anrede zuerst, Komma ergänzt, eigene Zeile");
+  assert.equal(mit("Hallo Bernd!").wgKartenText(), "Hallo Bernd!\nFrohe Weihnachten!", "eigenes Satzzeichen bleibt");
+  assert.equal(mit("Sehr geehrter  Herr Meier,").wgAnrede(), "Sehr geehrter Herr Meier,", "doppelte Leerzeichen raus, kein doppeltes Komma");
+  assert.equal(mit("Liebe Birgit", "").wgKartenText(), "", "ohne Gruß keine Karte nur aus Anrede");
+  assert.ok(/id="wgAnrede" type="text" maxlength="60"/.test(app) && (app.match(/text: wgKartenText\(\)/g) || []).length === 4, "Feld da; Vorschau, Senden, Teilen und Speichern nehmen den Text mit Anrede");
+  assert.ok(/\.wgk-text \{[^}]*white-space: pre-line;/.test(lies("index.html")), "Karte zeigt den Zeilenumbruch");
+  assert.ok(/if \(wgKartenText\(\)\.length > 400\) return melde/.test(app), "zusammen höchstens 400 Zeichen");
+}
+console.log("weihnachtsgruss 4.143 ok");
