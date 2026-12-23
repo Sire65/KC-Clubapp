@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.137.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.138.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -3227,6 +3227,7 @@ const HILFE = [
   { id: "club_garten", thema: "privat", sym: "🏡", nur: () => frei("garten"), t: "Club-Garten: Beete, wer hat was, was ist reif", x: "Im <b>🌱 Mein Garten</b> führt <b>🏡 Club-Garten</b> zu den Pflanzen der anderen (wer sie freigegeben hat). Sie stehen nach <b>Beeten</b> geordnet – 🌿 Kräuterbeet, 🍒 Sträucher, 🍎 Obstbäume, 🌸 Blumenwiese und 🎂 Geburtstagsblumen –, jede Art nur einmal mit Anzahl, dazu „✂️ reif“ bzw. „🌸 blüht“ und <b>„⭐ auch bei dir“</b>. Antippen zeigt, wem die Pflanzen gehören, und das Rezept – bei den Geburtstagsblumen mit <b>„📷 Echtes Foto“</b> die echte Blume. Oben steht, was gerade erntereif ist. Mit der Auswahl darüber wechselst du: <b>🌿 Alle Beete</b> · <b>✂️ Reif &amp; bald reif</b> · <b>👤 Garten von …</b> (z. B. Annes Garten) · <b>🔎 Wer hat …</b> (eine bestimmte Pflanze).", zeig: () => gartenStart(), seit: "4.66.0" },
   { id: "dp_zeitraum", thema: "termine", sym: "📅", t: "Dienstplan: ganzer Zeitraum auf einmal, volle Uhrzeit im Balken", x: "Im <b>🗓️ Dienstplan</b> (Club → Dienstpläne) blätterst du wochenweise – oder tippst neben „Heute“ auf <b>„📅 Ganzer Zeitraum“</b>: Dann stehen alle Tage des Markts bzw. Plans (z. B. 02.–14.12.) auf einmal da. Nochmal tippen = zurück zur Woche; das Gerät merkt sich deine Wahl. In den Balken steht die Uhrzeit – bei kurzen Diensten gekürzt („11–14“, „14–18½“) oder neben dem Balken. <b>Balken antippen</b> zeigt immer die volle Uhrzeit.", zeig: () => zeige("dienste"), zeit: ["11-15", "12-15"], seit: "3.68.0" },
   { id: "restaurant_essen", thema: "termine", sym: "🍽️", t: "Restaurant-Besuch: deine Speisekarte", x: "Vor unserem Restaurant-Besuch (<b>Samstag, 16.01.2027, Panhoffs Tenne</b>) <b>um 18 Uhr</b> zeigt dir die App <b>ab drei Tage vorher</b> einmal <b>deine Speisekarte</b>: was du vorbestellt hast – Vorspeise, Hauptgang und Nachtisch, so wie es auf der Karte des Restaurants steht. Von selbst kommt sie nur einmal je Gerät. Der Termin steht schon vorher oben in der <b>Laufschrift</b> („Essen gehen in Panhoffs Tenne“) – <b>antippen zeigt jederzeit deine Bestellung</b>. In den letzten Tagen steht zusätzlich auf der Startseite die Zeile <b>🍽️ Deine Speisekarte</b>. Stimmt etwas nicht, sag bitte gleich Bescheid.", zeit: ["2026-12-16", "2027-01-16"], seit: "4.68.0" },
+  { id: "weihnachtskarte_zoom", thema: "darstellung", sym: "🔍", t: "Weihnachtskarte vergrößern", x: "Eine Weihnachtskarte ist zu klein zum Lesen? <b>Tippe die Karte an</b> (oder auf <b>„🔍 Antippen zum Vergrößern“</b>) – sie öffnet sich groß. Dann <b>zwei Finger auseinanderziehen</b>: die ganze Karte wird größer, mit einem Finger verschiebst du sie. <b>Doppelt tippen</b> springt zwischen normal und groß. Wem die Geste schwerfällt, nimmt unten <b>− / ＋</b>. <b>✕ Schließen</b> oder „Zurück“ am Handy bringt dich zur Karte zurück. Das geht bei erhaltenen Karten in „📬 Meine Weihnachtspost“, an der 🎄 Weihnachtswand, in der Vorschau vor dem Senden und – über die kleine 🔍 in der Ecke – bei der Kartenauswahl.", seit: "4.138.0" },
   { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. <b>„🎄 Danke, frohe Weihnachten!“</b> schließt sie. Vorher – vom 24. bis 28.12. einmal je Gerät – ein funkelnder <b>Weihnachtsbaum</b> für 20 Sekunden (ab 8 Sekunden „Weiter“), danach die Karte.", seit: "4.66.0" },
   { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis zum 23.12. das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ab Heiligabend, 00:01 Uhr, steht dort bis zum 6.1. ein kleiner <b>🎄 Weihnachtsbaum</b> mit blinkenden Lichtern. Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck und 🎄 Weihnachtsbaum“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), zeit: ["11-25", "12-24"], seit: "3.68.0" },
   { id: "jahreswechsel_gruss", thema: "darstellung", sym: "🎆", t: "Silvester- und Neujahrsgruß", x: "Öffnest du die App am <b>31.12.</b>, bekommst du einmal einen „Guten Rutsch“-Spruch – ab 23 Uhr mit Countdown, und ist die App um Mitternacht offen, wechselt die Karte von selbst zu Neujahr. Am <b>1.1.</b> kommt „🎆 Frohes neues Jahr“ mit ein paar aufbauenden Worten; wer am 1.1. nicht drin war, bekommt ihn bis zum <b>6.1.</b> nachträglich. Mit <b>🔊 Vorlesen</b> liest das Handy den Gruß vor, mit <b>📤 Teilen</b> kannst du den Spruch in den Clubchat legen oder z. B. per WhatsApp verschicken – gesendet wird erst, wenn du selbst auf ➤ tippst. Die App merkt sich nur auf deinem Handy, dass du den Gruß gesehen hast. Ausschalten: ⚙️ → ✨ Effekte → „🎆 Silvester- und Neujahrsgruß“ (dort auch ▶ Vorschau).", zeig: () => einstiegHin("effekte", "setJwGruss"), seit: "4.98.0" }, // KC-CLUB-JAHRESWECHSEL
@@ -20036,6 +20037,101 @@ function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text,
     : `<div class="wgk-bild wgk-nurtext"><div class="wgk-tanne" aria-hidden="true">🎄</div><div class="wgk-titel">${esc(g.titel)}</div></div>`;
   return `<div class="wgk${klein ? " wgk-klein" : ""}">${bild}${klein ? "" : `<div class="wgk-text">${esc(g.text)}</div>${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}`}</div>`;
 }
+// 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM (Hansi 23.12.2026: „Baue ein. In Club-App. In Weihnachtskarten eine Zoom-Funktion“ – „Ja, baue ein“):
+// Karte antippen (oder „🔍 Antippen zum Vergrößern“) → Großansicht auf dunklem Grund. Zwei Finger auseinanderziehen = stufenlos bis 4-fach, ein Finger
+// verschiebt, Doppeltipp wechselt 100 % ↔ 250 %, dazu − / ＋ / ✕ für alle, denen die Geste schwerfällt (Mausrad und Tasten + − 0 Esc am Rechner).
+// Vergrößert wird die ganze Karte (Bild, Überschrift, Gruß, Unterschrift). Stellen: empfangene Karte, Karte von der Weihnachtswand, Vorschau vor dem
+// Senden, Kartenauswahl (🔍 in der Ecke – Antippen des Bildes wählt weiter aus). Kein Server, keine Spur, keine neue Datei. Die Großansicht ist kein
+// „.blatt“: Handy-„Zurück“ schließt über einen eigenen CloseWatcher nur sie; ohne CloseWatcher schließt „Zurück“ sie zusammen mit dem Fenster darunter.
+// data-pinch: „Schrift größer ziehen“ (KC-CLUB-SCHRIFT-ZOOM) bleibt hier aus.
+const WGZ = { el: null, s: 1, x: 0, y: 0, min: 1, max: 4, doppelt: 2.5, schritt: 1.5, waechter: null, fokus: null, taste: null };
+const WG_LUPE = '<button type="button" class="wg-lupe" onclick="wgGross(this.previousElementSibling)">🔍 Antippen zum Vergrößern</button>';
+// Stufe und Verschiebung in Grenzen halten: Stufe 1–4; verschieben nur so weit, wie die vergrößerte Karte (kw × kh) über die Bühne (bw × bh) hinausragt
+function wgGrossGrenze(s, x, y, kw, kh, bw, bh) {
+  s = Math.min(WGZ.max, Math.max(WGZ.min, Number(s) || 1));
+  const mx = Math.max(0, (kw * s - bw) / 2), my = Math.max(0, (kh * s - bh) / 2);
+  return { s, x: Math.min(mx, Math.max(-mx, Number(x) || 0)), y: Math.min(my, Math.max(-my, Number(y) || 0)) };
+}
+// Neue Verschiebung, wenn von Stufe s auf Stufe n gezoomt wird und der Punkt c (gemessen ab Bühnenmitte) unter dem Finger bleiben soll
+const wgGrossUm = (s, n, c, v) => c - (c - v) * (n / s);
+function wgGross(quelle) {
+  const html = typeof quelle === "string" ? quelle : quelle?.classList?.contains("wgk") ? quelle.outerHTML : ""; if (!html) return;
+  wgGrossZu();
+  const el = document.createElement("div"); el.id = "wgGross"; el.className = "wgz"; el.dataset.pinch = "";
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Karte vergrößert");
+  el.innerHTML = `<p class="wgz-tipp">Zwei Finger auseinanderziehen oder doppelt tippen</p><div class="wgz-buehne"><div class="wgz-karte">${html}</div></div>
+    <div class="wgz-leiste"><button type="button" data-z="-" aria-label="Kleiner">−</button><span class="wgz-stufe" aria-live="polite">100 %</span><button type="button" data-z="+" aria-label="Größer">＋</button><button type="button" data-z="zu">✕ Schließen</button></div>`;
+  const buehne = el.querySelector(".wgz-buehne"), karte = el.querySelector(".wgz-karte"), stufe = el.querySelector(".wgz-stufe");
+  const minus = el.querySelector('[data-z="-"]'), plus = el.querySelector('[data-z="+"]');
+  const setzen = (s, x, y) => {
+    const g = wgGrossGrenze(s, x, y, karte.offsetWidth, karte.offsetHeight, buehne.clientWidth, buehne.clientHeight);
+    WGZ.s = g.s; WGZ.x = g.x; WGZ.y = g.y;
+    karte.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) scale(${g.s.toFixed(3)})`;
+    stufe.textContent = `${Math.round(g.s * 100)} %`; minus.disabled = g.s <= WGZ.min; plus.disabled = g.s >= WGZ.max; el.classList.toggle("wgz-gross", g.s > 1);
+  };
+  const mitte = () => { const r = buehne.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const zoomen = (neu, px, py) => { // auf Stufe „neu“, der Bildschirmpunkt (px, py) bleibt stehen
+    const [mx, my] = mitte(), n = Math.min(WGZ.max, Math.max(WGZ.min, neu));
+    setzen(n, wgGrossUm(WGZ.s, n, px - mx, WGZ.x), wgGrossUm(WGZ.s, n, py - my, WGZ.y));
+  };
+  const zeiger = new Map(); let start = null, weg = 0, ziel = null, letzterTipp = 0;
+  const punkte = () => [...zeiger.values()];
+  const neuStart = () => {
+    const p = punkte(); el.classList.toggle("wgz-zieht", p.length > 0);
+    start = p.length === 2 ? { d: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1, s: WGZ.s, px: (p[0][0] + p[1][0]) / 2, py: (p[0][1] + p[1][1]) / 2, x: WGZ.x, y: WGZ.y }
+      : p.length === 1 ? { px: p[0][0], py: p[0][1], x: WGZ.x, y: WGZ.y } : null;
+  };
+  buehne.addEventListener("pointerdown", (e) => {
+    if (!zeiger.size) { weg = 0; ziel = e.target; } else weg = 99; // zweiter Finger: kein Tipp mehr
+    zeiger.set(e.pointerId, [e.clientX, e.clientY]); try { buehne.setPointerCapture(e.pointerId); } catch {} neuStart();
+  });
+  buehne.addEventListener("pointermove", (e) => {
+    if (!zeiger.has(e.pointerId) || !start) return;
+    zeiger.set(e.pointerId, [e.clientX, e.clientY]); const p = punkte();
+    if (start.d && p.length === 2) { // auseinanderziehen: der Punkt zwischen den Fingern bleibt unter den Fingern
+      const [mx, my] = mitte(), n = Math.min(WGZ.max, Math.max(WGZ.min, start.s * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) / start.d));
+      const jx = (p[0][0] + p[1][0]) / 2 - mx, jy = (p[0][1] + p[1][1]) / 2 - my;
+      setzen(n, jx - (start.px - mx - start.x) * (n / start.s), jy - (start.py - my - start.y) * (n / start.s));
+    } else if (!start.d && p.length === 1) { // ein Finger: verschieben (nur vergrößert)
+      const dx = p[0][0] - start.px, dy = p[0][1] - start.py; weg = Math.max(weg, Math.hypot(dx, dy));
+      if (WGZ.s > 1) setzen(WGZ.s, start.x + dx, start.y + dy);
+    }
+  });
+  const los = (e) => {
+    if (!zeiger.delete(e.pointerId)) return;
+    if (!zeiger.size && e.type === "pointerup" && weg < 8 && ziel !== buehne) { // Tipp auf die Karte: zweimal kurz hintereinander = 100 % ↔ 250 %
+      const jetzt = Date.now();
+      if (jetzt - letzterTipp < 320) { letzterTipp = 0; zoomen(WGZ.s > 1 ? 1 : WGZ.doppelt, e.clientX, e.clientY); } else letzterTipp = jetzt;
+    }
+    neuStart();
+  };
+  buehne.addEventListener("pointerup", los); buehne.addEventListener("pointercancel", los);
+  buehne.addEventListener("click", () => { if (ziel === buehne && weg < 8) wgGrossZu(); }); // neben die Karte getippt = schließen
+  buehne.addEventListener("wheel", (e) => { e.preventDefault(); zoomen(WGZ.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+  const knopf = (r) => { const [mx, my] = mitte(); zoomen(r > 0 ? WGZ.s * WGZ.schritt : r < 0 ? WGZ.s / WGZ.schritt : 1, mx, my); };
+  minus.onclick = () => knopf(-1); plus.onclick = () => knopf(1); el.querySelector('[data-z="zu"]').onclick = wgGrossZu;
+  WGZ.taste = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); wgGrossZu(); } // nur die Großansicht – das Fenster darunter bleibt offen
+    else if (e.key === "+" || e.key === "=") knopf(1); else if (e.key === "-") knopf(-1); else if (e.key === "0") knopf(0);
+  };
+  document.addEventListener("keydown", WGZ.taste, true);
+  try { if (typeof CloseWatcher === "function") { const w = new CloseWatcher(); w.onclose = () => { if (WGZ.waechter === w) { WGZ.waechter = null; wgGrossZu(); } }; WGZ.waechter = w; } } catch {}
+  WGZ.fokus = document.activeElement; WGZ.el = el; document.body.appendChild(el); setzen(1, 0, 0);
+  try { el.querySelector('[data-z="zu"]').focus({ preventScroll: true }); } catch {}
+}
+function wgGrossZu() {
+  const el = WGZ.el; if (!el) return;
+  WGZ.el = null; const w = WGZ.waechter; WGZ.waechter = null; try { w?.destroy(); } catch {}
+  if (WGZ.taste) document.removeEventListener("keydown", WGZ.taste, true); WGZ.taste = null;
+  el.remove(); const f = WGZ.fokus; WGZ.fokus = null; try { if (f?.isConnected) f.focus({ preventScroll: true }); } catch {}
+}
+// Kartenauswahl (Schritt 2): 🔍 in der Ecke zeigt die Vorlage groß – mit der schon gewählten Überschrift, noch ohne Gruß
+function wgGrossVorlage(id) { wgGross(wgKarteHtml({ vorlage: id, titel: WG?.titel || "", text: "" })); }
+// Karte selbst antippen = Großansicht (empfangene Karte, Wandkarte im Fenster, Vorschau). Nicht: kleine Karten und Karten in Knöpfen (Auswahl, Post, Wand).
+document.addEventListener("click", (e) => {
+  const k = e.target?.closest?.(".wgk"); if (!k || k.classList.contains("wgk-klein") || k.closest("button, #wgGross")) return;
+  wgGross(k);
+});
 const wgNurEmpfang = () => ICH?.zugang === "gast"; // 4.130.0 (Hansi: „Lass Aushilfen auch Weihnachtsgrüße schicken“): nur Gäste senden nicht
 async function wgStart() {
   if (!wgOffen()) return melde("🎄 Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", true);
@@ -20108,8 +20204,8 @@ function wgZeichnen() {
   $("wgIntern").classList.toggle("versteckt", WG.extern === true); $("wgExtern").classList.toggle("versteckt", WG.extern !== true);
   $("wgKnopf").textContent = WG.extern ? "📤 Karte teilen" : WG.spaeter ? "🕒 Gruß einplanen" : "🎄 Gruß senden";
   wgWannZeigen();
-  $("wgVorlagen").innerHTML = WG_VORLAGEN.map((v) => `<button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)" aria-pressed="${WG.vorlage === v.id}">
-    ${wgKarteHtml({ vorlage: v.id, titel: v.id === "text" ? "✉️" : "" }, { klein: true })}<span>${esc(v.name)}</span></button>`).join("");
+  $("wgVorlagen").innerHTML = WG_VORLAGEN.map((v) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)" aria-pressed="${WG.vorlage === v.id}">
+    ${wgKarteHtml({ vorlage: v.id, titel: v.id === "text" ? "✉️" : "" }, { klein: true })}<span>${esc(v.name)}</span></button>${v.bild ? `<button type="button" class="wg-lupe-ecke" onclick="wgGrossVorlage('${v.id}')" aria-label="Karte ${esc(v.name)} vergrößern">🔍</button>` : ""}</div>`).join(""); // 4.138.0: 🔍 = groß ansehen
   $("wgTitel").innerHTML = WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
   $("wgGruppen").innerHTML = [["herzlich", "❤️ herzlich"], ["lustig", "😄 lustig"], ["kurz", "✂️ kurz"]].map(([k, n]) => `<button type="button" class="knopf klein${WG.gruppe === k ? " haupt" : ""}" onclick="WG.gruppe='${k}';wgZeichnen()">${n}</button>`).join("");
   $("wgSprueche").innerHTML = WG_SPRUECHE[WG.gruppe].map((t, i) => `<button type="button" class="wg-spruch${wgText() === t ? " an" : ""}" onclick="wgSpruch('${WG.gruppe}', ${i})">${esc(t)}</button>`).join("");
@@ -20136,7 +20232,7 @@ function wgEmpf() {
 function wgPerson(pid, an) { WG.personen = an ? [...new Set([...WG.personen, pid])] : WG.personen.filter((x) => x !== pid); wgEmpf(); }
 function wgGruppe(id) { WG.gruppen = WG.gruppen.includes(id) ? WG.gruppen.filter((x) => x !== id) : [...WG.gruppen, id]; wgEmpf(); }
 function wgText() { return (WG.eigen || "").trim() || WG.text; }
-function wgVorschau() { if ($("wgVorschau")) $("wgVorschau").innerHTML = WG.schritt < 5 ? "" : wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }); }
+function wgVorschau() { if ($("wgVorschau")) $("wgVorschau").innerHTML = WG.schritt < 5 ? "" : wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }) + WG_LUPE; }
 async function wgSenden() {
   if (WG.schritt < 5 || !WG.vorlage || !WG.titel) return melde("Bitte erst Karte, Überschrift und Gruß auswählen.", true);
   if (!WG.alle && !WG.personen.length && !WG.gruppen.length) return melde("Bitte unter „6. An wen?“ auswählen, wer den Gruß bekommt.", true);
@@ -20240,7 +20336,7 @@ async function wgPostZeigen(startId) {
 function wgEinzeln(g) {
   if (!g) return;
   let f; const zu = () => f?.remove();
-  f = dlgOeffnen(`${wgKarteHtml({ ...g, von: g.absender || g.von })}<div class="dlg-knoepfe" style="flex-wrap:wrap">${g.danke ? '<span class="hinweis">🙏 Danke gesagt</span>' : '<button class="knopf haupt" data-w="danke">🙏 Danke sagen</button>'}
+  f = dlgOeffnen(`${wgKarteHtml({ ...g, von: g.absender || g.von })}${WG_LUPE}<div class="dlg-knoepfe" style="flex-wrap:wrap">${g.danke ? '<span class="hinweis">🙏 Danke gesagt</span>' : '<button class="knopf haupt" data-w="danke">🙏 Danke sagen</button>'}
     ${wgOffen() && !wgNurEmpfang() ? '<button class="knopf" data-w="zurueck">🎄 Zurückgrüßen</button>' : ""}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
   f.querySelector('[data-w="zu"]').onclick = zu;
   const dk = f.querySelector('[data-w="danke"]');
@@ -20269,7 +20365,7 @@ async function wgWandZeigen() {
 function wgWandKarte(k) {
   if (!k) return;
   let f; const zu = () => f?.remove();
-  f = dlgOeffnen(`${wgKarteHtml({ vorlage: k.vorlage, titel: k.titel, text: k.text, von: k.absender || k.von })}<p class="hinweis" style="margin:0 0 8px;text-align:center">${k.eigen ? "Deine Karte" : "von " + esc(k.von)} · ${k.danke} ♥ Danke</p>
+  f = dlgOeffnen(`${wgKarteHtml({ vorlage: k.vorlage, titel: k.titel, text: k.text, von: k.absender || k.von })}${WG_LUPE}<p class="hinweis" style="margin:0 0 8px;text-align:center">${k.eigen ? "Deine Karte" : "von " + esc(k.von)} · ${k.danke} ♥ Danke</p>
     <div class="dlg-knoepfe" style="flex-wrap:wrap">${k.id && !k.bedankt && !k.eigen ? '<button class="knopf haupt" data-w="danke">🙏 Danke sagen</button>' : k.bedankt ? '<span class="hinweis">🙏 Danke gesagt</span>' : ""}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
   f.querySelector('[data-w="zu"]').onclick = zu;
   const dk = f.querySelector('[data-w="danke"]');
@@ -21299,6 +21395,7 @@ function zurueck(ziel) {
 window.addEventListener("popstate", (e) => {
   // KC-CLUB-FENSTER-VERLAUF: stilles „Zurück“ (Fenster mit ✕ o. Ä. geschlossen) – nur den Stand übernehmen, nichts anzeigen
   if (FV.zurueck) { FV.zurueck = false; VERLAUF.state = e.state; VERLAUF.url = location.href; const d = FV.danach; FV.danach = null; if (d) d(); else fvPlanen(); return; }
+  try { wgGrossZu(); } catch {} // 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM: ohne CloseWatcher schließt „Zurück“ die Großansicht zusammen mit dem Fenster darunter
   // 2.895.0 KC-CLUB-FILM-ZURUECK: Zurück schließt zuerst nur den Film – seit 4.104.0 (KC-CLUB-ZURUECK-AUSSTIEG) als Vollfenster unten bei den Fenstern
   if (RG.an) rundgangEnde(true); // KC-CLUB-RUNDGANG: „Zurück“ beendet den Rundgang
   if (BL.zurueck) { BL.zurueck = false; return; } // KC-CLUB-BLAETTERN: mit ✕ geschlossen

@@ -1,3 +1,17 @@
+## 4.138.0 – 2026-12-23 – 🔍 Weihnachtskarten vergrößern (KC-CLUB-WEIHNACHTSKARTE-ZOOM) · nur App
+
+Hansi 23.12.2026: „Baue ein. In Club-App. In Weihnachtskarten eine Zoom-Funktion.“ – Vorschlag freigegeben mit „Ja, baue ein“.
+- **Großansicht:** Karte antippen (oder „🔍 Antippen zum Vergrößern“ darunter) öffnet sie groß auf dunklem Grund. Zwei Finger auseinanderziehen
+  vergrößert stufenlos bis 4-fach, ein Finger verschiebt, Doppeltipp wechselt zwischen 100 % und 250 %. Dazu Knöpfe − / ＋ / ✕ Schließen für alle,
+  denen die Geste schwerfällt; am Rechner Mausrad und Tasten + − 0 Esc. Vergrößert wird die ganze Karte (Bild, Überschrift, Gruß, Unterschrift).
+- **Wo:** erhaltene Karte in „📬 Meine Weihnachtspost“, Karte von der 🎄 Weihnachtswand, Vorschau vor dem Senden; in der Kartenauswahl (Schritt 2)
+  eine kleine 🔍 in der Ecke – Antippen des Bildes wählt die Karte weiter aus. Hansis Feiertagskarte (24.–26.12.) bleibt unverändert.
+- **Zurück am Handy** schließt nur die Großansicht (eigener CloseWatcher); auf Geräten ohne diese Schnittstelle schließt „Zurück“ sie zusammen mit
+  dem Fenster darunter. „Schrift größer ziehen“ ist in der Großansicht aus (`data-pinch`). Bei „Bewegung reduzieren“ ohne Übergang.
+- Kein Server, keine Tabelle, keine Spur, keine neue Datei. Neues Hilfethema „Weihnachtskarte vergrößern“.
+- Tests: `tests/weihnachtskarte-zoom.test.mjs`; Sichtprüfung im abgeschirmten Browser (Handy 390 breit: Antippen, Ziehen mit zwei Fingern, Doppeltipp,
+  Knöpfe, Schließen, Kartenauswahl). Rückweg: App 4.137.0. Update-Hinweis: „Kleine Systemanpassung“.
+
 ## 4.137.0 – 2026-12-23 – 🎄 Weihnachtsgruß: Tasten leuchten abwechselnd auch bei „Bewegung reduzieren“ (KC-CLUB-WEIHNACHTSGRUSS-PULS-IMMER) · nur App
 
 Hansi 23.12.2026 (Bildschirmfoto, neueste Version 4.136.0): „Die Tasten pulsieren nicht?“ Im abgeschirmten Browser pulsieren sie (auch nach 50 s).

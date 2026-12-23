@@ -3944,6 +3944,23 @@
   .wgk-klein { box-shadow: none; border-radius: 10px; }
   .wgk-klein .wgk-titel { font-size: 1rem; margin-bottom: 4px; }
   .wgk-klein .wgk-tanne { font-size: 1.6rem; }
+  /* 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM (Hansi 23.12.2026): Karte antippen → Großansicht; zwei Finger ziehen, Doppeltipp oder − / ＋ */
+  .dlg-innen > .wgk, #wgVorschau > .wgk { cursor: zoom-in; }
+  .wg-lupe { display: block; width: 100%; min-height: 44px; margin: 2px 0; padding: 8px; border: 0; background: none; color: inherit; font: inherit; font-size: .9rem; text-align: center; text-decoration: underline; cursor: pointer; }
+  .wg-vorlage-feld { position: relative; min-width: 0; } .wg-vorlage-feld > .wg-vorlage { display: block; width: 100%; }
+  .wg-lupe-ecke { position: absolute; top: 0; right: 0; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(40, 12, 16, .85) 0 13px, #e6c15a 13px 14.5px, transparent 15px); color: #fff; font-size: .8rem; line-height: 1; cursor: pointer; } /* Tippfläche 40 px, sichtbar nur ein kleiner Kreis – das Bild bleibt frei */
+  .wgz { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; background: #130c0a; color: #f3e9dc; }
+  .wgz-tipp { margin: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 6px; text-align: center; font-size: .92rem; }
+  .wgz-buehne { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: zoom-in; }
+  .wgz-gross .wgz-buehne { cursor: grab; }
+  .wgz-karte { width: min(92vw, 520px); flex: none; transform-origin: 50% 50%; transition: transform .18s ease-out; }
+  .wgz-zieht .wgz-karte, :root.ohne-anim .wgz-karte { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .wgz-karte { transition: none; } }
+  .wgz .wgk-text:empty { display: none; }
+  .wgz-leiste { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .wgz-leiste button { min-width: 52px; min-height: 48px; padding: 0 14px; border: 2px solid #e6c15a; border-radius: 12px; background: #741521; color: #fff; font: inherit; font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+  .wgz-leiste button:disabled { opacity: .45; cursor: default; }
+  .wgz-stufe { min-width: 4.2em; text-align: center; font-variant-numeric: tabular-nums; }
   .wg-schritt { margin: 12px 0 6px; font-weight: 700; color: var(--rot, #741521); }
   .wg-vorlagen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .wg-vorlage { padding: 4px; border: 2px solid transparent; border-radius: 12px; background: none; font: inherit; font-size: .8rem; cursor: pointer; color: inherit; }
@@ -7785,7 +7802,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.137.0" data-v="4.137.0"></script>
+<script src="app.js?v=4.138.0" data-v="4.138.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
