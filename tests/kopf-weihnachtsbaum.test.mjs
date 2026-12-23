@@ -1,0 +1,41 @@
+// 4.135.0 KC-CLUB-KOPF-WEIHNACHTSBAUM (Wunsch Hansi 23.12.2026): ab 24.12. 00:01 Uhr steht statt des Adventsgestecks ein kleiner geschmückter
+// Weihnachtsbaum im Kopf, bis 6.1. Aufruf: node tests/kopf-weihnachtsbaum.test.mjs
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { programmText } from "./programm.mjs";
+
+const app = programmText(), ix = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const stueck = (name) => { const a = app.indexOf(`function ${name}(`); assert.ok(a >= 0, name); return app.slice(a, app.indexOf("\n}\n", a) + 2); };
+const { kbZeit, agAdvent, kbSvg } = new Function("kbJetzt", stueck("kbZeit") + "\n" + stueck("agAdvent") + "\n" + stueck("kbSvg") + "\nreturn { kbZeit, agAdvent, kbSvg };")(() => new Date());
+const t = (s) => new Date(s);
+// Zeitregeln (Wanduhr Deutschland)
+assert.equal(kbZeit(t("2026-12-23T23:59:00")), false, "23.12.: noch kein Baum");
+assert.equal(kbZeit(t("2026-12-24T00:00:59")), false, "24.12. 00:00 Uhr: noch kein Baum");
+assert.equal(kbZeit(t("2026-12-24T00:01:00")), true, "24.12. 00:01 Uhr: Baum");
+assert.equal(kbZeit(t("2026-12-31T12:00:00")), true, "Silvester: Baum");
+assert.equal(kbZeit(t("2027-01-06T23:59:00")), true, "6.1.: Baum");
+assert.equal(kbZeit(t("2027-01-07T00:00:00")), false, "7.1.: Baum weg");
+assert.equal(kbZeit(t("2026-11-29T12:00:00")), false, "Advent: kein Baum");
+// Gesteck endet genau dann, wenn der Baum kommt – nie beides, nie nichts
+assert.equal(agAdvent(t("2026-12-23T23:59:00")), 4, "23.12.: Gesteck mit 4 Kerzen");
+assert.equal(agAdvent(t("2026-12-24T00:00:30")), 4, "24.12. 00:00 Uhr: noch Gesteck");
+assert.equal(agAdvent(t("2026-12-24T00:01:00")), 0, "24.12. 00:01 Uhr: Gesteck weg");
+assert.equal(agAdvent(t("2026-12-24T18:00:00")), 0, "Heiligabend abends: kein Gesteck");
+// Der Baum: Stern, 14 Lichter, 6 Kugeln, 8 Funkel-Sterne – reine Zeichnung, kein Bild
+const svg = kbSvg(84);
+assert.equal((svg.match(/class="kb-licht"/g) || []).length, 14, "14 Lichter");
+assert.equal((svg.match(/class="kb-funke"/g) || []).length, 8, "8 Funkel-Sterne");
+assert.ok(/class="kb-stern"/.test(svg) && (svg.match(/fill="url\(#kb[RO]\)"/g) || []).length === 6 && !/<image|href=/.test(svg), "Stern, 6 Kugeln, kein Bild zum Laden");
+// Anzeige: derselbe Schalter wie das Gesteck, deutsche Zeit, Live-Wechsel, Vorschau
+const z = stueck("agZeigen");
+assert.ok(/vorschau === "baum" \|\| \(!vorschau && agAn\(\) && kbZeit\(d\)\)/.test(z) && /h\.querySelector\("\.kb-baum"\)\?\.remove\(\)/.test(z), "Baum nur mit Schalter an; alter Baum wird entfernt");
+assert.ok(/new Date\(d\.getFullYear\(\), 11, 24, 0, 1, 0\) - d/.test(z) && /KB\.uhr = setTimeout\(\(\) => agZeigen\(\)/.test(z), "offene App wechselt um 00:01 Uhr von selbst");
+assert.ok(/timeZone: "Europe\/Berlin"/.test(stueck("kbJetzt")) && /akJetzt\(\)/.test(stueck("kbJetzt")), "deutsche Zeit, nicht die Handy-Zeitzone");
+assert.ok(/function kbVorschau\(\) \{ zeige\("start"\);/.test(app) && /onclick="kbVorschau\(\)"/.test(ix), "Vorschau-Knopf unter ⚙️");
+assert.ok(/Adventsgesteck und 🎄 Weihnachtsbaum/.test(ix), "Schalter nennt beides");
+// Stil: blockiert nichts, steht still bei „Bewegung reduzieren“ und ohne Animationen
+assert.ok(/\.kb-baum \{ position: absolute;[^}]*pointer-events: none;/.test(ix), "Tippen geht durch den Baum");
+assert.ok(/prefers-reduced-motion: reduce\) \{ \.kb-licht, \.kb-schein, \.kb-funke, \.kb-stern, \.kb-sternschein \{ animation: none; \}/.test(ix) && /:root\.ohne-anim :is\(\.kb-licht, \.kb-schein, \.kb-funke, \.kb-stern, \.kb-sternschein\) \{ animation: none; \}/.test(ix), "ruhig bei „weniger Bewegung“");
+// 4.135.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT: die beiden Tasten pulsieren, bis gewählt ist – keine Pause nach 45 s Ruhe
+assert.ok(!/kc-ruhe \.wg-puls/.test(ix) && /\.wg-puls \{ animation: wgPuls 2s ease-in-out infinite;/.test(ix) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(ix), "Pulsieren läuft durch, abwechselnd");
+console.log("kopf-weihnachtsbaum: ok");

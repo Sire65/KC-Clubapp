@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.134.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.135.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -3228,7 +3228,7 @@ const HILFE = [
   { id: "dp_zeitraum", thema: "termine", sym: "📅", t: "Dienstplan: ganzer Zeitraum auf einmal, volle Uhrzeit im Balken", x: "Im <b>🗓️ Dienstplan</b> (Club → Dienstpläne) blätterst du wochenweise – oder tippst neben „Heute“ auf <b>„📅 Ganzer Zeitraum“</b>: Dann stehen alle Tage des Markts bzw. Plans (z. B. 02.–14.12.) auf einmal da. Nochmal tippen = zurück zur Woche; das Gerät merkt sich deine Wahl. In den Balken steht die Uhrzeit – bei kurzen Diensten gekürzt („11–14“, „14–18½“) oder neben dem Balken. <b>Balken antippen</b> zeigt immer die volle Uhrzeit.", zeig: () => zeige("dienste"), zeit: ["11-15", "12-15"], seit: "3.68.0" },
   { id: "restaurant_essen", thema: "termine", sym: "🍽️", t: "Restaurant-Besuch: deine Speisekarte", x: "Vor unserem Restaurant-Besuch (<b>Samstag, 16.01.2027, Panhoffs Tenne</b>) <b>um 18 Uhr</b> zeigt dir die App <b>ab drei Tage vorher</b> einmal <b>deine Speisekarte</b>: was du vorbestellt hast – Vorspeise, Hauptgang und Nachtisch, so wie es auf der Karte des Restaurants steht. Von selbst kommt sie nur einmal je Gerät. Der Termin steht schon vorher oben in der <b>Laufschrift</b> („Essen gehen in Panhoffs Tenne“) – <b>antippen zeigt jederzeit deine Bestellung</b>. In den letzten Tagen steht zusätzlich auf der Startseite die Zeile <b>🍽️ Deine Speisekarte</b>. Stimmt etwas nicht, sag bitte gleich Bescheid.", zeit: ["2026-12-16", "2027-01-16"], seit: "4.68.0" },
   { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. <b>„🎄 Danke, frohe Weihnachten!“</b> schließt sie. Vorher – vom 24. bis 28.12. einmal je Gerät – ein funkelnder <b>Weihnachtsbaum</b> für 20 Sekunden (ab 8 Sekunden „Weiter“), danach die Karte.", seit: "4.66.0" },
-  { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis Heiligabend das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), zeit: ["11-25", "12-24"], seit: "3.68.0" },
+  { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis zum 23.12. das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ab Heiligabend, 00:01 Uhr, steht dort bis zum 6.1. ein kleiner <b>🎄 Weihnachtsbaum</b> mit blinkenden Lichtern. Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck und 🎄 Weihnachtsbaum“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), zeit: ["11-25", "12-24"], seit: "3.68.0" },
   { id: "jahreswechsel_gruss", thema: "darstellung", sym: "🎆", t: "Silvester- und Neujahrsgruß", x: "Öffnest du die App am <b>31.12.</b>, bekommst du einmal einen „Guten Rutsch“-Spruch – ab 23 Uhr mit Countdown, und ist die App um Mitternacht offen, wechselt die Karte von selbst zu Neujahr. Am <b>1.1.</b> kommt „🎆 Frohes neues Jahr“ mit ein paar aufbauenden Worten; wer am 1.1. nicht drin war, bekommt ihn bis zum <b>6.1.</b> nachträglich. Mit <b>🔊 Vorlesen</b> liest das Handy den Gruß vor, mit <b>📤 Teilen</b> kannst du den Spruch in den Clubchat legen oder z. B. per WhatsApp verschicken – gesendet wird erst, wenn du selbst auf ➤ tippst. Die App merkt sich nur auf deinem Handy, dass du den Gruß gesehen hast. Ausschalten: ⚙️ → ✨ Effekte → „🎆 Silvester- und Neujahrsgruß“ (dort auch ▶ Vorschau).", zeig: () => einstiegHin("effekte", "setJwGruss"), seit: "4.98.0" }, // KC-CLUB-JAHRESWECHSEL
   { id: "start_danke", thema: "start", sym: "💚", t: "„Danke für deinen Einsatz!“ – Stunden gleich eintragen", x: "Nach einem Sondereinsatz lobt dich die App vielleicht beim nächsten Öffnen und fragt: <i>„Möchtest du deine Stunden und ggf. Kilometer jetzt eintragen?“</i> <b>„⏱️ Ja, Stunden und km eintragen“</b> öffnet Twinkey direkt bei „Sonderstunden melden“ für diesen Einsatz – der Tag ist schon eingetragen; danach bietet Twinkey <b>„🚗 Fahrtkosten / Auslagen erfassen“</b> an. <b>„⏰ Später“</b> fragt beim nächsten Öffnen wieder, <b>„Nein, danke“</b> beendet die Frage. Stunden kannst du jederzeit unter 📝 Dienstwünsche → „Sonderstunden melden“ eintragen.", seit: "3.68.0" },
   // Clubleitung (3.68.0) – Admin-Funktionen stehen nicht in der Hilfe (Wunsch Hansi 29.11.2026)
@@ -19796,6 +19796,7 @@ function agAdvent(d = new Date()) {
   const y = d.getFullYear(), hl = new Date(y, 11, 24), a4 = new Date(y, 11, 24 - hl.getDay()), a1 = new Date(a4.getFullYear(), 11, a4.getDate() - 21);
   const tag = new Date(y, d.getMonth(), d.getDate());
   if (tag < a1 || tag > hl) return 0;
+  if (tag.getTime() === hl.getTime() && d.getHours() * 60 + d.getMinutes() >= 1) return 0; // 4.135.0 KC-CLUB-KOPF-WEIHNACHTSBAUM: ab 24.12. 00:01 Uhr steht der Baum da
   return Math.min(4, 1 + Math.floor((tag - a1) / (7 * 86400000)));
 }
 function agSvg(n) {
@@ -19810,12 +19811,61 @@ function agSvg(n) {
     <radialGradient id="agR" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".55" stop-color="#c0152a"/><stop offset="1" stop-color="#6d0614"/></radialGradient></defs>
     ${gruen}${kerzen}${kugel(14, 66, 7)}${kugel(94, 67, 6.5)}${zapfen}</svg>`;
 }
+// ---------- 4.135.0 KC-CLUB-KOPF-WEIHNACHTSBAUM (Wunsch Hansi 23.12.2026 „Mach diese Nacht um 00.01 den Adventskranz oben aus dem Kopf und mache einen
+// kleinen, geschmückten Weihnachtsbaum dahin mit Lichter und Funkeln“ – „Bis 6.1. ist gut“): vom 24.12. 00:01 Uhr bis 6.1. steht an der Stelle des
+// Gestecks ein kleiner Baum (Stern, Lichterketten, Kugeln, Funkel-Sterne). Nur Grafik + CSS, kein Bild, kein Server. Derselbe Schalter wie das Gesteck.
+// Zeit: deutsche Uhr (Europe/Berlin) – kbJetzt() liefert sie als „Wanduhr“-Datum, damit agAdvent()/kbZeit() mit Tag, Stunde und Minute rechnen können.
+const KB = { uhr: 0 };
+function kbJetzt() {
+  try { const [j, m, t, h, min, s] = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(akJetzt()).split(/\D+/).map(Number);
+    return new Date(j, m - 1, t, h, min, s); } catch { return new Date(); }
+}
+function kbZeit(d = kbJetzt()) {
+  const m = d.getMonth(), t = d.getDate();
+  if (m === 0) return t <= 6;
+  return m === 11 && (t > 24 || (t === 24 && d.getHours() * 60 + d.getMinutes() >= 1));
+}
+const kbGruss = (d = kbJetzt()) => d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26; // „Frohe Weihnachten“ nur 24.–26.12.
+function kbSvg(breite = 84) {
+  const stern = (cx, cy, ra, ri) => Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? ri : ra, w = -Math.PI / 2 + i * Math.PI / 5; return `${(cx + r * Math.cos(w)).toFixed(1)},${(cy + r * Math.sin(w)).toFixed(1)}`; }).join(" ");
+  const kugel = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#kb${f})"/><ellipse cx="${x - r * .35}" cy="${y - r * .4}" rx="${r * .34}" ry="${r * .22}" fill="#fff" opacity=".9"/>`;
+  const farben = ["#fff3b0", "#ff6b6b", "#7fd8ff", "#ffd54a"];
+  const licht = ([x, y], i) => `<circle class="kb-schein" cx="${x}" cy="${y}" r="3.6" fill="${farben[i % 4]}" style="animation-delay:-${(i * .43).toFixed(2)}s;animation-duration:${(1.9 + (i % 4) * .4).toFixed(1)}s"/><circle class="kb-licht" cx="${x}" cy="${y}" r="1.9" fill="${farben[i % 4]}" style="animation-delay:-${(i * .43).toFixed(2)}s;animation-duration:${(1.9 + (i % 4) * .4).toFixed(1)}s"/>`;
+  const lichter = [[39, 41], [46, 44], [54, 44], [61, 40], [31, 61], [39, 65], [48, 67], [57, 66], [66, 62], [25, 87], [35, 92], [47, 95], [59, 93], [71, 88]].map(licht).join("");
+  const funke = ([x, y, g], i) => `<path class="kb-funke" d="M${x} ${y - g} L${x + g * .28} ${y - g * .28} L${x + g} ${y} L${x + g * .28} ${y + g * .28} L${x} ${y + g} L${x - g * .28} ${y + g * .28} L${x - g} ${y} L${x - g * .28} ${y - g * .28} Z" fill="#fff8d6" style="animation-delay:-${(i * .61).toFixed(2)}s"/>`;
+  const funken = [[22, 30, 4.5], [80, 34, 5], [10, 66, 4], [90, 70, 4.5], [72, 14, 3.5], [29, 12, 3.5], [86, 98, 3.5], [14, 96, 3.5]].map(funke).join("");
+  return `<svg viewBox="0 0 100 120" width="${breite}" height="${breite * 1.2}" aria-hidden="true"><defs>
+    <linearGradient id="kbG" x1="0" x2="1"><stop offset="0" stop-color="#1f5a2c"/><stop offset=".5" stop-color="#3c9150"/><stop offset="1" stop-color="#1b4f27"/></linearGradient>
+    <radialGradient id="kbR" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ff7b7b"/><stop offset=".55" stop-color="#d0182e"/><stop offset="1" stop-color="#6d0614"/></radialGradient>
+    <radialGradient id="kbO" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff2b0"/><stop offset=".55" stop-color="#e9b534"/><stop offset="1" stop-color="#8a5d10"/></radialGradient>
+    <radialGradient id="kbS"><stop offset="0" stop-color="#fff6c2" stop-opacity=".95"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="50" cy="110" rx="30" ry="5.5" fill="#fff" opacity=".92"/>
+    <rect x="45" y="95" width="10" height="13" rx="1.5" fill="#6b4226"/>
+    <path d="M50 52 L84 97 Q67 91 50 97 Q33 91 16 97 Z" fill="url(#kbG)"/>
+    <path d="M50 32 L76 69 Q63 64 50 69 Q37 64 24 69 Z" fill="url(#kbG)"/>
+    <path d="M50 15 L67 45 Q58 41 50 45 Q42 41 33 45 Z" fill="url(#kbG)"/>
+    <path d="M33 45 Q42 41 50 45 Q58 41 67 45 Q58 43.5 50 47 Q42 43.5 33 45 Z M24 69 Q37 64 50 69 Q63 64 76 69 Q63 67 50 71.5 Q37 67 24 69 Z M16 97 Q33 91 50 97 Q67 91 84 97 Q67 95 50 100 Q33 95 16 97 Z" fill="#fff" opacity=".85"/>
+    <path d="M37 39 Q50 48 63 38 M29 59 Q49 72 69 60 M22 84 Q48 101 75 85" fill="none" stroke="#e9c46a" stroke-width="1" opacity=".8"/>
+    ${kugel(44, 55, 4.2, "R")}${kugel(59, 53, 3.6, "O")}${kugel(36, 79, 4.4, "O")}${kugel(52, 82, 4.6, "R")}${kugel(67, 78, 4, "O")}${kugel(50, 33, 3.2, "R")}
+    ${lichter}
+    <circle class="kb-sternschein" cx="50" cy="13" r="15" fill="url(#kbS)"/>
+    <polygon class="kb-stern" points="${stern(50, 13, 9.5, 4)}" fill="#ffd54a" stroke="#fff3b0" stroke-width=".8"/>
+    ${funken}</svg>`;
+}
 function agZeigen(vorschau) {
   const h = document.querySelector("#v-start .hero"); if (!h) return;
-  h.querySelector(".ag-gesteck")?.remove();
-  const n = vorschau || (agAn() ? agAdvent() : 0); if (!n) return;
+  h.querySelector(".ag-gesteck")?.remove(); h.querySelector(".kb-baum")?.remove(); clearTimeout(KB.uhr);
+  const d = kbJetzt();
+  if (vorschau === "baum" || (!vorschau && agAn() && kbZeit(d))) {
+    h.insertAdjacentHTML("beforeend", `<div class="kb-baum" role="img" aria-label="Geschmückter Weihnachtsbaum mit Lichtern">${kbSvg(84)}${vorschau || kbGruss(d) ? "<small>Frohe Weihnachten</small>" : ""}</div>`);
+    return;
+  }
+  // Live-Wechsel: ist die App um Mitternacht offen, tauscht sie um 00:01 Uhr von selbst (zusätzlich beim Zurückkommen in die App, siehe unten)
+  if (!vorschau && agAn()) { const ms = new Date(d.getFullYear(), 11, 24, 0, 1, 0) - d; if (ms > 0 && ms < 26 * 3600000) KB.uhr = setTimeout(() => agZeigen(), ms + 2000); }
+  const n = vorschau || (agAn() ? agAdvent(d) : 0); if (!n) return;
   h.insertAdjacentHTML("beforeend", `<div class="ag-gesteck" title="${n}. Advent" aria-label="${n}. Advent – ${n === 1 ? "eine Kerze brennt" : n + " Kerzen brennen"}" role="img">${agSvg(n)}<small>${n}. Advent</small></div>`);
 }
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (!document.hidden && typeof ICH !== "undefined" && ICH) agZeigen(); });
 // ---------- 3.63.0 KC-CLUB-ADVENTSGRUSS (Wunsch Hansi 29.11.2026 „Bekommen alle eine Startmeldung zum 1. Advent?“ – „Ja bauen … Wir wünschen dir einen
 // schönen 1. Advent“): an jedem der 4 Adventssonntage beim ersten Start einmal ein kleiner Gruß. Merker je Gerät (kein Server, keine Datenbank-Abfrage).
 // Wartet wie die anderen Start-Fenster, bis die Startseite frei ist (höchstens ~5 Min.), sonst kommt er beim nächsten Start an diesem Sonntag.
@@ -20544,6 +20594,7 @@ function ressLaufbandAuf() {
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">OK</button></div></div>`, zu);
   f.querySelector("[data-w]").onclick = zu;
 }
+function kbVorschau() { zeige("start"); setTimeout(() => { agZeigen("baum"); melde("🎄 So sieht der Weihnachtsbaum aus"); setTimeout(() => agZeigen(), 10000); }, 400); } // 4.135.0 KC-CLUB-KOPF-WEIHNACHTSBAUM
 function agVorschau() { zeige("start"); setTimeout(() => { agZeigen(agAdvent() || 4); melde(`🕯️ So sieht es am ${agAdvent() || 4}. Advent aus`); setTimeout(() => agZeigen(), 10000); }, 400); }
 function wichtigZeigen() {
   gbvPruefen(); // KC-CLUB-GEBURTSTAG-VOGEL

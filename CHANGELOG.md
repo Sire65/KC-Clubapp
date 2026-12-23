@@ -1,3 +1,20 @@
+## 4.135.0 – 2026-12-23 – 🎄 Weihnachtsbaum im Kopf ab Heiligabend 00:01 Uhr · Weihnachtsgruß: Tasten pulsieren durchgehend (KC-CLUB-KOPF-WEIHNACHTSBAUM, KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT) · nur App
+
+Hansi 23.12.2026: „Mach diese Nacht um 00.01 den Adventskranz oben aus dem Kopf und mache einen kleinen, geschmückten Weihnachtsbaum dahin mit Lichter
+und Funkeln.“ – „Bis 6.1. ist gut, bau es ein.“ und „Eigentlich sollen die beiden Tasten abwechselnd pulsieren.“
+Konzept und Bild: KC-Infrastructure-Control-Center `docs/club-app-weihnachtsbaum-kopf/`.
+- **Weihnachtsbaum im Kopf:** Am 24.12. um 00:01 Uhr (deutsche Zeit) verschwindet das Adventsgesteck oben rechts, an derselben Stelle steht bis zum 6.1.
+  ein kleiner geschmückter Baum: goldener Stern, drei Lichterketten mit 14 versetzt blinkenden Lichtern, rote und goldene Kugeln, Funkel-Sterne.
+  Schriftzug „Frohe Weihnachten“ vom 24. bis 26.12. Reine Zeichnung (SVG + CSS), kein Bild, kein Server, keine Datenbank-Abfrage.
+- **Wechsel von selbst:** Ist die App um Mitternacht offen, tauscht sie um 00:01 Uhr ohne Neuladen (Zeitgeber, dazu Prüfung beim Zurückkommen in die App).
+- **Geänderte Regel:** Das Gesteck endet jetzt am 24.12. um 00:01 Uhr (bisher blieb es den ganzen Heiligabend). Der Advents-Gruß entfällt damit am 24.12.
+- **Schalter:** ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck und 🎄 Weihnachtsbaum“ gilt für beides; neuer Knopf „▶ Vorschau Baum“. Hilfetext ergänzt.
+- **Weihnachtsgruß senden:** „Clubmitglied“ und „Jemand außerhalb“ pulsieren jetzt durchgehend, bis eine Taste gewählt ist – bisher hielt das Pulsieren
+  nach 45 Sekunden ohne Antippen an. Der Schein ist kräftiger (auf hellen Designs war er kaum zu sehen). Aus bleibt es nur bei „Bewegung reduzieren“
+  am Handy oder wenn „Animierte Knöpfe“ ausgeschaltet ist.
+- Tests: `tests/kopf-weihnachtsbaum.test.mjs`; Sichtprüfung im abgeschirmten Browser (Zeitwechsel 23:59/00:00/00:01, Live-Wechsel, 27.12., 6.1., 7.1.,
+  Handy 390 und 320 breit; Pulsieren gemessen). Rückweg: 4.134.0. Update-Hinweis: „Kleine Systemanpassung“.
+
 ## 4.134.0 – 2026-12-23 – 🎄 Frage beim Start: „Weihnachtskarte versenden?“ · Laufschrift ohne veraltete Tipps (KC-CLUB-WEIHNACHTSGRUSS-FRAGE, KC-CLUB-HILFE-SAISON) · nur App
 
 Hansi 23.12.2026: „Baue ein beim Start der Club App heute eine Meldung, ob man eine Weihnachtskarte versenden möchte. Wenn ja, dann direkt dort hinführen.“
