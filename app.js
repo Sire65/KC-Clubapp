@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.139.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.140.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -3227,6 +3227,7 @@ const HILFE = [
   { id: "club_garten", thema: "privat", sym: "🏡", nur: () => frei("garten"), t: "Club-Garten: Beete, wer hat was, was ist reif", x: "Im <b>🌱 Mein Garten</b> führt <b>🏡 Club-Garten</b> zu den Pflanzen der anderen (wer sie freigegeben hat). Sie stehen nach <b>Beeten</b> geordnet – 🌿 Kräuterbeet, 🍒 Sträucher, 🍎 Obstbäume, 🌸 Blumenwiese und 🎂 Geburtstagsblumen –, jede Art nur einmal mit Anzahl, dazu „✂️ reif“ bzw. „🌸 blüht“ und <b>„⭐ auch bei dir“</b>. Antippen zeigt, wem die Pflanzen gehören, und das Rezept – bei den Geburtstagsblumen mit <b>„📷 Echtes Foto“</b> die echte Blume. Oben steht, was gerade erntereif ist. Mit der Auswahl darüber wechselst du: <b>🌿 Alle Beete</b> · <b>✂️ Reif &amp; bald reif</b> · <b>👤 Garten von …</b> (z. B. Annes Garten) · <b>🔎 Wer hat …</b> (eine bestimmte Pflanze).", zeig: () => gartenStart(), seit: "4.66.0" },
   { id: "dp_zeitraum", thema: "termine", sym: "📅", t: "Dienstplan: ganzer Zeitraum auf einmal, volle Uhrzeit im Balken", x: "Im <b>🗓️ Dienstplan</b> (Club → Dienstpläne) blätterst du wochenweise – oder tippst neben „Heute“ auf <b>„📅 Ganzer Zeitraum“</b>: Dann stehen alle Tage des Markts bzw. Plans (z. B. 02.–14.12.) auf einmal da. Nochmal tippen = zurück zur Woche; das Gerät merkt sich deine Wahl. In den Balken steht die Uhrzeit – bei kurzen Diensten gekürzt („11–14“, „14–18½“) oder neben dem Balken. <b>Balken antippen</b> zeigt immer die volle Uhrzeit.", zeig: () => zeige("dienste"), zeit: ["11-15", "12-15"], seit: "3.68.0" },
   { id: "restaurant_essen", thema: "termine", sym: "🍽️", t: "Restaurant-Besuch: deine Speisekarte", x: "Vor unserem Restaurant-Besuch (<b>Samstag, 16.01.2027, Panhoffs Tenne</b>) <b>um 18 Uhr</b> zeigt dir die App <b>ab drei Tage vorher</b> einmal <b>deine Speisekarte</b>: was du vorbestellt hast – Vorspeise, Hauptgang und Nachtisch, so wie es auf der Karte des Restaurants steht. Von selbst kommt sie nur einmal je Gerät. Der Termin steht schon vorher oben in der <b>Laufschrift</b> („Essen gehen in Panhoffs Tenne“) – <b>antippen zeigt jederzeit deine Bestellung</b>. In den letzten Tagen steht zusätzlich auf der Startseite die Zeile <b>🍽️ Deine Speisekarte</b>. Stimmt etwas nicht, sag bitte gleich Bescheid.", zeit: ["2026-12-16", "2027-01-16"], seit: "4.68.0" },
+  { id: "foto_zoom", thema: "darstellung", sym: "🔍", t: "Fotos vergrößern", x: "Im <b>Fotoalbum</b> und bei <b>Fotos im Chat</b> kannst du ein Foto groß ziehen: <b>zwei Finger auseinanderziehen</b> macht es größer (bis 4-fach), mit <b>einem Finger</b> verschiebst du den Ausschnitt. <b>Doppelt tippen</b> springt zwischen ganz und groß. Oben rechts stehen <b>−</b> und <b>＋</b> für alle, denen das Ziehen schwerfällt. <b>Zum nächsten Foto wischen</b> geht, wenn das Foto nicht vergrößert ist. Ein Foto im Chat öffnet sich beim Antippen direkt groß; unten stehen <b>Teilen</b> und <b>Speichern</b>.", seit: "4.140.0" },
   { id: "weihnachtskarte_zoom", thema: "darstellung", sym: "🔍", t: "Weihnachtskarte vergrößern", x: "Eine Weihnachtskarte ist zu klein zum Lesen? <b>Tippe die Karte an</b> (oder auf <b>„🔍 Antippen zum Vergrößern“</b>) – sie öffnet sich groß. Dann <b>zwei Finger auseinanderziehen</b>: die ganze Karte wird größer, mit einem Finger verschiebst du sie. <b>Doppelt tippen</b> springt zwischen normal und groß. Wem die Geste schwerfällt, nimmt unten <b>− / ＋</b>. <b>✕ Schließen</b> oder „Zurück“ am Handy bringt dich zur Karte zurück. Das geht bei erhaltenen Karten in „📬 Meine Weihnachtspost“, an der 🎄 Weihnachtswand, in der Vorschau vor dem Senden und – über die kleine 🔍 in der Ecke – bei der Kartenauswahl.", seit: "4.138.0" },
   { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. <b>„🎄 Danke, frohe Weihnachten!“</b> schließt sie. Vorher – vom 24. bis 28.12. einmal je Gerät – ein funkelnder <b>Weihnachtsbaum</b> für 20 Sekunden (ab 8 Sekunden „Weiter“), danach die Karte.", seit: "4.66.0" },
   { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis zum 23.12. das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ab Heiligabend, 00:01 Uhr, steht dort bis zum 6.1. ein kleiner <b>🎄 Weihnachtsbaum</b> mit blinkenden Lichtern. Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck und 🎄 Weihnachtsbaum“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), zeit: ["11-25", "12-24"], seit: "3.68.0" },
@@ -26111,7 +26112,7 @@ function anlMarke(u) {
 function anlTeilOeffnen(id) {
   let a = null; for (const m of NA.nachrichten.values()) { a = (m.anlagen || []).find((x) => x.id === id); if (a) break; }
   if (!a) return;
-  if (anlIstBild(a)) anlageOeffnen(a.id); else anlageAktion(a.id, a.name || "Datei", a.mime || "");
+  anlageAktion(a.id, a.name || (anlIstBild(a) ? "Foto" : "Datei"), a.mime || ""); // 4.140.0: Fotos öffnen sich groß in der App (vorher neues Browser-Fenster)
 }
 // D: alle Anlagen der geladenen Nachrichten (rein), neueste zuerst
 function anlAlleListe(nachrichten, zaehlt) {
@@ -27808,6 +27809,7 @@ let ANL_T = null;
 const MIME_ENDUNG = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "application/pdf": "pdf" };
 const mitEndung = (name, mime) => { const n = String(name || "Datei"), e = MIME_ENDUNG[String(mime || "").toLowerCase()]; return !e || /\.[a-z0-9]{2,5}$/i.test(n) ? n : `${n}.${e}`; };
 function anlageAktion(id, name, mime) {
+  if (/^image\//.test(mime || "")) { api("diagnose", { art: "anlage", daten: { schritt: "angetippt", mime: mime || "" } }).catch(() => {}); return cftAuf(id, name, mime); } // 4.140.0 KC-CLUB-FOTO-ZOOM: Fotos direkt groß in der App
   ANL_T = { id, name, mime, datei: null, fehler: null }; anlGeoeffnetMerken(id); // KC-CLUB-CHAT-ANLAGEN-SICHTBAR
   api("diagnose", { art: "anlage", daten: { schritt: "angetippt", mime: mime || "" } }).catch(() => {}); // 2.166.0: Diagnose „öffnet sich nicht“
   const lauf = ANL_T;
@@ -35066,8 +35068,105 @@ async function fotosHochladen() {
 }
 
 // Großansicht: blättern (‹ › oder wischen), speichern, teilen, ändern, löschen; „Zurück“ schließt nur die Großansicht
+// ---------- 4.140.0 KC-CLUB-FOTO-ZOOM (Hansi 23.12.2026: „Wo macht Textzoom und Bilderzoom Sinn?“ → Konzept Fotoalbum + Chat-Fotos → „Ja, Foto-Zoom so
+// bauen und einspielen“). EIN Zoom-Kern für Fotos (fzAnbringen): zwei Finger auseinanderziehen = größer (bis 4-fach), ein Finger verschiebt den Ausschnitt,
+// Doppeltipp 100 % ↔ 250 %, einmal tippen = beiTipp, waagerecht wischen (nur unvergrößert) = beiWisch, Mausrad am Rechner. Rechnet mit den Grenzen der
+// Weihnachtskarten-Großansicht (wgGrossGrenze / wgGrossUm) – kein zweiter Zoom-Rechner. Genutzt vom Fotoalbum (#fotoBetrachter) und von der neuen
+// Großansicht für Chat-Fotos (#chatFoto). „Schrift größer ziehen“ bleibt auf der Bühne aus (data-pinch).
+function fzAnbringen(buehne, bild, opt = {}) {
+  const st = { s: 1, x: 0, y: 0 };
+  const setzen = (s, x, y) => {
+    const g = wgGrossGrenze(s, x, y, bild.offsetWidth, bild.offsetHeight, buehne.clientWidth, buehne.clientHeight);
+    st.s = g.s; st.x = g.x; st.y = g.y;
+    bild.style.transform = g.s <= 1 ? "" : `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) scale(${g.s.toFixed(3)})`;
+    buehne.classList.toggle("fz-gross", g.s > 1); opt.beiStufe?.(g.s);
+  };
+  const mitte = () => { const r = buehne.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const zoomen = (neu, px, py) => { const [mx, my] = mitte(), n = Math.min(WGZ.max, Math.max(WGZ.min, neu)); setzen(n, wgGrossUm(st.s, n, px - mx, st.x), wgGrossUm(st.s, n, py - my, st.y)); };
+  const zeiger = new Map(); let start = null, weg = 0, mehr = false, tippUhr = 0, letzterTipp = 0, x0 = 0, y0 = 0;
+  const punkte = () => [...zeiger.values()];
+  const neuStart = () => {
+    const p = punkte(); buehne.classList.toggle("fz-zieht", p.length > 0);
+    start = p.length === 2 ? { d: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1, s: st.s, px: (p[0][0] + p[1][0]) / 2, py: (p[0][1] + p[1][1]) / 2, x: st.x, y: st.y }
+      : p.length === 1 ? { px: p[0][0], py: p[0][1], x: st.x, y: st.y } : null;
+  };
+  buehne.addEventListener("pointerdown", (e) => {
+    if (!zeiger.size) { weg = 0; mehr = false; x0 = e.clientX; y0 = e.clientY; } else mehr = true; // zweiter Finger: weder Tipp noch Wisch
+    zeiger.set(e.pointerId, [e.clientX, e.clientY]); try { buehne.setPointerCapture(e.pointerId); } catch {} neuStart();
+  });
+  buehne.addEventListener("pointermove", (e) => {
+    if (!zeiger.has(e.pointerId) || !start) return;
+    zeiger.set(e.pointerId, [e.clientX, e.clientY]); const p = punkte();
+    if (start.d && p.length === 2) {
+      const [mx, my] = mitte(), n = Math.min(WGZ.max, Math.max(WGZ.min, start.s * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) / start.d));
+      const jx = (p[0][0] + p[1][0]) / 2 - mx, jy = (p[0][1] + p[1][1]) / 2 - my;
+      setzen(n, jx - (start.px - mx - start.x) * (n / start.s), jy - (start.py - my - start.y) * (n / start.s));
+    } else if (!start.d && p.length === 1) {
+      const dx = p[0][0] - start.px, dy = p[0][1] - start.py; weg = Math.max(weg, Math.hypot(dx, dy));
+      if (st.s > 1) setzen(st.s, start.x + dx, start.y + dy);
+    }
+  });
+  const los = (e) => {
+    if (!zeiger.delete(e.pointerId)) return;
+    if (!zeiger.size && e.type === "pointerup" && !mehr) {
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (weg < 8) { // Tipp: zweimal kurz hintereinander = 100 % ↔ 250 %; einmal = beiTipp (kurz abwarten, ob ein zweiter folgt)
+        const jetzt = Date.now(); clearTimeout(tippUhr);
+        if (jetzt - letzterTipp < 320) { letzterTipp = 0; zoomen(st.s > 1 ? 1 : WGZ.doppelt, e.clientX, e.clientY); }
+        else { letzterTipp = jetzt; if (opt.beiTipp) tippUhr = setTimeout(() => requestAnimationFrame(() => { if (letzterTipp === jetzt) opt.beiTipp(); }), 330); } // erst nach dem nächsten Bild: ein zweiter Tipp, der bei trägem Gerät noch in der Warteschlange steht, wird vorher verarbeitet
+      } else if (st.s <= 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) opt.beiWisch?.(dx < 0 ? 1 : -1); // blättern nur unvergrößert
+    }
+    neuStart();
+  };
+  buehne.addEventListener("pointerup", los); buehne.addEventListener("pointercancel", los);
+  buehne.addEventListener("wheel", (e) => { e.preventDefault(); zoomen(st.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+  bild.draggable = false; buehne.dataset.pinch = "";
+  return { stufe: () => st.s, zurueck: () => { clearTimeout(tippUhr); letzterTipp = 0; setzen(1, 0, 0); },
+    schritt: (r) => { const [mx, my] = mitte(); zoomen(r > 0 ? st.s * WGZ.schritt : r < 0 ? st.s / WGZ.schritt : 1, mx, my); } };
+}
+// Großansicht für Chat-Fotos (und Fotos an Einträgen wie Pinnwand/Börse, die über anlageAktion kommen): direkt in der App statt im Browser-Fenster.
+// Wischen blättert durch die Fotos des offenen Chats; unten Teilen / Speichern (dieselbe Technik wie das bisherige Fenster: ANL_T + anlageTeilen).
+// Einmal-Fotos kommen hier nie an (eigene Kachel, eigenes Fenster).
+const CFT = { liste: [], i: 0, z: null, uhr: 0 };
+function cftChatFotos() { try { return anlAlleListe(CHAT?.id === chatId ? CHAT.nachrichten : [], anlZaehlt).filter((x) => anlIstBild(x.a)).map((x) => ({ id: x.a.id, name: x.a.name || "Foto", mime: x.a.mime || "" })).reverse(); } catch { return []; } }
+function cftAuf(id, name, mime) {
+  let liste = cftChatFotos(), i = liste.findIndex((f) => f.id === id);
+  if (i < 0) { liste = [{ id, name: name || "Foto", mime: mime || "" }]; i = 0; }
+  CFT.liste = liste;
+  if (!$("chatFoto")) {
+    document.body.insertAdjacentHTML("beforeend", `<div class="fotobetrachter" id="chatFoto" data-vollfenster="cftZu" role="dialog" aria-modal="true" aria-label="Foto groß">
+      <div class="fb-kopf"><button onclick="cftZu()" title="Schließen" aria-label="Schließen">✕</button><span id="cftZaehler"></span><span class="fb-zoom"><button onclick="CFT.z?.schritt(-1)" aria-label="Kleiner">−</button><button onclick="CFT.z?.schritt(1)" aria-label="Größer">＋</button></span></div>
+      <div class="fb-buehne" id="cftBuehne"><img id="cftBild" class="fz-bild" alt="Foto"></div>
+      <button class="fb-pf links" id="cftLinks" onclick="cftBlaettern(-1)" title="Vorheriges Foto" aria-label="Vorheriges Foto">‹</button><button class="fb-pf rechts" id="cftRechts" onclick="cftBlaettern(1)" title="Nächstes Foto" aria-label="Nächstes Foto">›</button>
+      <div class="fb-info"><div class="fb-klein" id="cftName"></div><div class="fb-klein">Zwei Finger auseinanderziehen oder doppelt tippen = größer</div>
+        <div class="knoepfe"><button class="knopf klein" onclick="cftTeilen(false)">📤 Teilen / Weiterleiten</button><button class="knopf klein" onclick="cftTeilen(true)">⬇️ Auf dem Gerät speichern</button></div></div></div>`);
+    CFT.z = fzAnbringen($("cftBuehne"), $("cftBild"), { beiWisch: (r) => cftBlaettern(r) });
+  }
+  cftZeigen(i);
+}
+function cftZeigen(i) {
+  const f = CFT.liste[i]; if (!f || !$("chatFoto")) return;
+  CFT.i = i; CFT.z?.zurueck();
+  const bild = $("cftBild"); bild.removeAttribute("src"); bild.alt = f.name; bild.dataset.anlage = f.id; delete bild.dataset.nochmal; bildLaden(bild);
+  $("cftZaehler").textContent = CFT.liste.length > 1 ? `${i + 1} / ${CFT.liste.length}` : "";
+  $("cftName").textContent = f.name;
+  $("cftLinks").classList.toggle("versteckt", i <= 0); $("cftRechts").classList.toggle("versteckt", i >= CFT.liste.length - 1);
+  anlGeoeffnetMerken(f.id);
+  // fürs Teilen/Speichern die Datei im Hintergrund holen (iPhone braucht sie schon beim Antippen) – erst, wenn das Foto kurz stehen bleibt (nicht beim Durchwischen)
+  const lauf = ANL_T = { id: f.id, name: f.name, mime: f.mime, datei: null, fehler: null, warten: null };
+  clearTimeout(CFT.uhr); CFT.uhr = setTimeout(() => { if (ANL_T === lauf) cftDateiHolen(lauf); }, 700);
+}
+function cftDateiHolen(lauf) {
+  if (!lauf.warten) lauf.warten = anlageAlsDatei({ id: lauf.id, name: lauf.name, mime: lauf.mime }).then((d) => { lauf.datei = new File([d.blob], mitEndung(d.name, d.mime), { type: d.mime || "application/octet-stream" }); }).catch((e) => { lauf.fehler = e; });
+  return lauf.warten;
+}
+function cftTeilen(speichern) { const t = ANL_T; if (!t || !$("chatFoto")) return; cftDateiHolen(t); return anlageTeilen(speichern); }
+function cftBlaettern(r) { const n = CFT.i + r; if (n >= 0 && n < CFT.liste.length) cftZeigen(n); }
+function cftZu() { clearTimeout(CFT.uhr); $("chatFoto")?.remove(); CFT.z = null; CFT.liste = []; }
+document.addEventListener("keydown", (e) => { if (!$("chatFoto")) return; if (e.key === "ArrowLeft") cftBlaettern(-1); else if (e.key === "ArrowRight") cftBlaettern(1); else if (e.key === "+" || e.key === "=") CFT.z?.schritt(1); else if (e.key === "-") CFT.z?.schritt(-1); else if (e.key === "0") CFT.z?.schritt(0); });
+const FB_Z = fzAnbringen($("fbBuehne"), $("fbBild"), { beiTipp: () => fotoDetails(), beiWisch: (r) => fotoBlaettern(r) }); // Fotoalbum: vergrößern, antippen = Details, wischen = blättern
 async function fotoAnsehen(i, blaettern) {
-  faIndex = i;
+  faIndex = i; FB_Z.zurueck();
   const f = FA.fotos[i]; if (!f) return;
   const fb = $("fotoBetrachter");
   if (fb.classList.contains("versteckt")) { fb.classList.remove("versteckt"); history.pushState({ v: "fotos", foto: true }, "", location.pathname + "#fotos"); }
@@ -35122,7 +35221,7 @@ async function fotoOrtEntfernen() {
 function fotoBlaettern(r) { const n = faIndex + r; if (FA && n >= 0 && n < FA.fotos.length) fotoAnsehen(n, true); }
 function fotoSchliessen(ausHistorie) {
   if ($("fotoBetrachter").classList.contains("versteckt")) return;
-  $("fotoBetrachter").classList.add("versteckt"); $("fbBild").src = ""; $("fbDetails").classList.add("versteckt");
+  $("fotoBetrachter").classList.add("versteckt"); $("fbBild").src = ""; $("fbDetails").classList.add("versteckt"); FB_Z.zurueck();
   if (!ausHistorie) { faZurueck = true; history.back(); }
 }
 async function fotoSpeichern() {
@@ -35169,10 +35268,9 @@ async function fotoLoeschen() {
   } catch (e) { meldeFehler(e); }
 }
 (function fotoWischen() {
-  let x0 = null;
-  document.addEventListener("touchstart", (e) => { x0 = e.target.id === "fbBild" ? e.touches[0].clientX : null; }, { passive: true });
-  document.addEventListener("touchend", (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) fotoBlaettern(dx < 0 ? 1 : -1); }, { passive: true });
-  document.addEventListener("keydown", (e) => { if ($("fotoBetrachter").classList.contains("versteckt")) return; if (e.key === "ArrowLeft") fotoBlaettern(-1); if (e.key === "ArrowRight") fotoBlaettern(1); if (e.key === "Escape") fotoSchliessen(); });
+  // 4.140.0 KC-CLUB-FOTO-ZOOM: Wischen erkennt jetzt der Zoom-Kern (FB_Z) – nur unvergrößert, damit Verschieben nicht blättert
+  document.addEventListener("keydown", (e) => { if ($("fotoBetrachter").classList.contains("versteckt")) return; if (e.key === "ArrowLeft") fotoBlaettern(-1); if (e.key === "ArrowRight") fotoBlaettern(1); if (e.key === "Escape") fotoSchliessen();
+    if (e.key === "+" || e.key === "=") FB_Z.schritt(1); else if (e.key === "-") FB_Z.schritt(-1); else if (e.key === "0") FB_Z.schritt(0); });
 })();
 
 // ---------- KC-CLUB-DRUCK (0.53.0): Drucken / als PDF speichern ----------

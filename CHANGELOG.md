@@ -1,3 +1,20 @@
+## 4.140.0 – 2026-12-23 – 🔍 Fotos vergrößern: Fotoalbum und Fotos im Chat (KC-CLUB-FOTO-ZOOM) · nur App
+
+Hansi 23.12.2026: „Check mal die Club-App. Wo macht Textzoom und Bilderzoom Sinn?“ → Prüfung (Fotoalbum und Chat-Fotos ohne Zoom) → Konzept →
+„Ja, Foto-Zoom so bauen und einspielen“.
+- **Ein Zoom-Kern für Fotos** (`fzAnbringen`): zwei Finger auseinanderziehen vergrößert stufenlos bis 4-fach, ein Finger verschiebt den Ausschnitt,
+  Doppeltipp wechselt zwischen 100 % und 250 %, Knöpfe − / ＋ oben rechts, am Rechner Mausrad und Tasten + − 0. Rechnet mit den Grenzen der
+  Weihnachtskarten-Großansicht (4.138.0) – kein zweiter Zoom-Rechner.
+- **Fotoalbum:** Der Betrachter kann jetzt vergrößern. Einmal antippen zeigt weiter die Foto-Details, wischen blättert – aber nur unvergrößert
+  (vergrößert verschiebt der Finger den Ausschnitt). Beim nächsten Foto springt die Größe auf 100 % zurück.
+- **Fotos im Chat:** Antippen öffnet das Foto direkt groß in der App (vorher Zwischenfenster bzw. neues Browser-Fenster). Wischen blättert durch die
+  Fotos dieses Chats; unten „📤 Teilen / Weiterleiten“ und „⬇️ Auf dem Gerät speichern“ (Technik wie bisher). Gilt auch für die Medienübersicht des
+  Chats und für Fotos an Einträgen, die über dasselbe Fenster liefen (z. B. Pinnwand). Andere Dateien (PDF usw.) und Einmal-Fotos bleiben unverändert.
+- „Zurück“ am Handy und Escape schließen nur die Großansicht (Vollfenster). „Schrift größer ziehen“ ist auf dem Foto aus. Kein Server, keine Tabelle.
+- Neues Hilfethema „Fotos vergrößern“. Tests: neu `tests/foto-zoom.test.mjs`; im abgeschirmten Browser mit echten Berührungs-Ereignissen geprüft
+  (wischen, zwei Finger, verschieben, Doppeltipp, Tipp, Knöpfe, Chat-Foto, Zurück). Am echten Handy noch nicht geprüft.
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.139.0.
+
 ## 4.139.0 – 2026-12-23 – 🎄 Frage „Weihnachtskarte versenden?“: auch „Nein“ steht in den Wegen (KC-CLUB-WEIHNACHTSGRUSS-FRAGE-NEIN) · nur App
 
 Hansi 23.12.2026 (Wege eines Mitglieds: nur „Frage beim Start“, danach nichts): „Baue ein, dass auch Nein in den Wegen steht.“
