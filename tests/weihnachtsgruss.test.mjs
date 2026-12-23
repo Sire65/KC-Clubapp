@@ -122,3 +122,8 @@ console.log("weihnachtsgruss 4.133 ok");
 assert.ok(/const wgPostWartet = \(\) => wgOffen\(\) && \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.some\(\(g\) => g\.neu\);/.test(app), "erkennt neue, ungeöffnete Post");
 assert.ok(/function wgFragePruefen\(\) \{\n[^\n]*wgFrageGemerkt\(\)\) return;\n(\s*\/\/[^\n]*\n)*\s*if \(wgPostWartet\(\)\) return;/.test(app), "Frage „Karte versenden?“ wartet, solange neue Post da ist – ohne die Frage als gestellt zu merken");
 console.log("weihnachtsgruss 4.141 ok");
+// 4.142.0 KC-CLUB-WEIHNACHTSGRUSS-KONTRAST: Schritt-Überschriften und Frage-Überschriften im Dunkelmodus hell (vorher Designfarbe dunkel auf dunkel)
+{ const h = lies("index.html");
+  assert.ok(/:root\.dunkel \.wg-schritt \{ color: #ffd98a; \} :root\.dunkel \.wg-kopf \{ color: #ffd98a !important; \}/.test(h), "Dunkelmodus: helles Gold");
+  assert.equal((app.match(/<h3 class="wg-kopf" style="margin:8px 0 4px;color:var\(--rot, #741521\)">/g) || []).length, 2, "beide Start-Fragen tragen die Klasse"); }
+console.log("weihnachtsgruss 4.142 ok");

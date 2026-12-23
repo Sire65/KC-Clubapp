@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.141.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.142.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20384,7 +20384,7 @@ function wgPostPruefen() {
   // Hansi 22.12.2026: „Wenn jemand eine Karte bekommen hat, schreibe ihm: Du hast Weihnachtspost von x oder von mehreren Mitgliedern. Jetzt ansehen?“
   const namen = [...new Set(neu.map((g) => g.von))], von = namen.length === 1 ? namen[0] : namen.length === 2 ? `${namen[0]} und ${namen[1]}` : `${namen.length} Mitgliedern`;
   let f; const zu = () => f?.remove();
-  f = dlgOeffnen(`<div style="text-align:center"><div style="font-size:3rem;line-height:1">🎄📬</div><h3 style="margin:8px 0 4px;color:var(--rot, #741521)">Du hast Weihnachtspost${namen.length > 2 ? " von" : ""}</h3>
+  f = dlgOeffnen(`<div style="text-align:center"><div style="font-size:3rem;line-height:1">🎄📬</div><h3 class="wg-kopf" style="margin:8px 0 4px;color:var(--rot, #741521)">Du hast Weihnachtspost${namen.length > 2 ? " von" : ""}</h3>
     <p style="margin:0 0 4px;font-size:1.1rem">${namen.length > 2 ? `<b>${esc(von)}</b>!` : `von <b>${esc(von)}</b>!`}</p><p class="hinweis" style="margin:0 0 6px">Jetzt ansehen?</p></div>
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ja">📬 Jetzt ansehen</button><button class="knopf" data-w="spaeter">Später</button></div>`, zu);
   f.querySelector('[data-w="ja"]').onclick = () => { zu(); wgPostZeigen(neu.length === 1 ? neu[0].id : null); };
@@ -20409,7 +20409,7 @@ function wgFragePruefen() {
   // 4.139.0 KC-CLUB-WEIHNACHTSGRUSS-FRAGE-NEIN (Hansi 23.12.2026: „Baue ein, dass auch Nein in den Wegen steht“): auch „Nein, danke“ und das Wegtippen
   // ohne Antwort (daneben getippt, Zurück) bekommen einen Weg – vorher stand nur das „Ja“ dort, ein fehlender Eintrag war nicht eindeutig.
   let f, beantwortet = false; const zu = () => { if (!beantwortet) { beantwortet = true; spur("wg_frage_weg"); } f?.remove(); };
-  f = dlgOeffnen(`<div style="text-align:center"><div style="font-size:3rem;line-height:1">🎄💌</div><h3 style="margin:8px 0 4px;color:var(--rot, #741521)">Möchtest du eine Weihnachtskarte versenden?</h3>
+  f = dlgOeffnen(`<div style="text-align:center"><div style="font-size:3rem;line-height:1">🎄💌</div><h3 class="wg-kopf" style="margin:8px 0 4px;color:var(--rot, #741521)">Möchtest du eine Weihnachtskarte versenden?</h3>
     <p class="hinweis" style="margin:0 0 6px">Karte aussuchen, Gruß wählen – an alle, an Gruppen oder an Einzelne. Auch an Freunde und Familie außerhalb des Clubs.</p></div>
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ja">🎄 Ja, Karte aussuchen</button><button class="knopf" data-w="nein">Nein, danke</button></div>`, zu);
   f.querySelector('[data-w="ja"]').onclick = () => { beantwortet = true; zu(); spur("wg_frage_ja"); wgStart(); };

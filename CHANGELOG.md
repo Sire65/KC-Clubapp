@@ -1,3 +1,12 @@
+## 4.142.0 – 2026-12-23 – 🎄 Weihnachtsgruß: Überschriften im Dunkelmodus gut lesbar (KC-CLUB-WEIHNACHTSGRUSS-KONTRAST) · nur App
+
+Hansi 23.12.2026 (Bildschirmfoto, dunkles Design): „Kontrast muss besser sein bei dem dunklen Hintergrund – 1. Für wen? 2. Karte usw.“
+- **Ursache:** Die Schritt-Überschriften nahmen die Designfarbe (`--rot`) – im Dunkelmodus dunkel auf dunkel.
+- **App:** Im Dunkelmodus sind „1. Für wen?“, „2. Karte“ … und die Überschriften der beiden Start-Fragen („Du hast Weihnachtspost“, „Möchtest du eine
+  Weihnachtskarte versenden?“) jetzt helles Gold. Im hellen Modus unverändert.
+- Tests: `tests/weihnachtsgruss.test.mjs` erweitert; im abgeschirmten Browser gemessen (dunkel: helles Gold, hell: wie bisher).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.141.0.
+
 ## 4.141.0 – 2026-12-23 – 🎄 Beim Start zuerst „Du hast Weihnachtspost“, dann erst „Karte versenden?“ (KC-CLUB-WEIHNACHTSGRUSS-POST-ZUERST) · nur App
 
 Hansi 23.12.2026 (Fall Klaus: bekam beim Start „Möchtest du eine Weihnachtskarte versenden?“, den Hinweis auf seine ungelesene Post aber nicht mehr):
