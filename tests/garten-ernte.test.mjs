@@ -87,7 +87,7 @@ G.gtClubWahl("reif"); h8 = blaetter.at(-1)[1];
 assert.ok(/✂️ Erntereif/.test(h8) && /Johannisbeere ×1/.test(h8) && /Johannisbeer-Quarkspeise/.test(h8) && /⏳ Bald reif/.test(h8) && !/Mohn ×/.test(h8), "reif + bald reif, ohne Blumen, mit Rezept");
 G.GT.club = { jetzt: new Date().toISOString(), beete: [] }; G.gtClubWahl("beete"); assert.ok(/Noch hat niemand/.test(blaetter.at(-1)[1]));
 console.log("garten-ernte: ok");
-// 4.134.0 KC-CLUB-GARTEN-APFELKOMPOTT: Apfelbaum trägt Äpfel → Hinweis und Rezept „Apfelkompott mit Vanillemark“; unreif → nichts; Zitrone/Olive weiter ohne Rezept
+// 4.135.0 KC-CLUB-GARTEN-APFELKOMPOTT: Apfelbaum trägt Äpfel → Hinweis und Rezept „Apfelkompott mit Vanillemark“; unreif → nichts; Zitrone/Olive weiter ohne Rezept
 { const r = G.GT_REZEPTE.apfel; assert.ok(r.t === "Apfelkompott mit Vanillemark" && r.fuer && r.zutaten.length >= 4 && r.schritte.length >= 3 && r.zutaten.some((z) => /Vanilleschote/.test(z)) && r.schritte.some((z) => /Mark/.test(z)), "Rezept apfel");
   assert.ok(!G.GT_REZEPTE.zitrone && !G.GT_REZEPTE.olive, "andere Bäume ohne Rezept");
   assert.equal(G.gtReifeHinweis({ automatik: true, pflanzen: [pfl("ap0", "apfel", 30)] }), false, "Apfelbaum noch nicht reif (56 Tage)");

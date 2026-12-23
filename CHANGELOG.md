@@ -1,11 +1,24 @@
-## 4.134.0 – 2026-12-22 – 🍎 Garten: Apfelbaum trägt Äpfel → Rezept „Apfelkompott mit Vanillemark“ (KC-CLUB-GARTEN-APFELKOMPOTT) · nur App
+## 4.135.0 – 2026-12-23 – 🍎 Garten: Apfelbaum trägt Äpfel → Rezept „Apfelkompott mit Vanillemark“ (KC-CLUB-GARTEN-APFELKOMPOTT) · nur App
 
 Hansi 22.12.2026: „Baue in den Club-Garten, wenn beim Apfelbaum die Äpfel reif sind, ein Rezept für ein sehr leckeres Apfelkompott mit Vanillemark.“
 - **App:** Der reife Apfelbaum (56 Tage) bekommt das feste Rezept „Apfelkompott mit Vanillemark“ (4 Portionen, echte Vanilleschote) – als Knopf
   „📖 Rezept ansehen“ an der Pflanze in „Mein Garten“ und im Club-Garten, dazu einmal je Gerät der Hinweis
   „🍎 Dein Apfelbaum trägt Äpfel! Lust auf ein Apfelkompott mit echtem Vanillemark?“. Zitronen- und Olivenbaum weiter ohne Rezept.
   Rezept liegt in der App (`teile/garten.js`, `GT_REZEPTE.apfel`) – keine Datenbank, keine Abfrage, Server unverändert. Hilfe-Texte ergänzt.
-- Tests: `tests/garten-ernte.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.133.0.
+- Tests: `tests/garten-ernte.test.mjs` erweitert. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.134.0.
+
+## 4.134.0 – 2026-12-23 – 🎄 Frage beim Start: „Weihnachtskarte versenden?“ · Laufschrift ohne veraltete Tipps (KC-CLUB-WEIHNACHTSGRUSS-FRAGE, KC-CLUB-HILFE-SAISON) · nur App
+
+Hansi 23.12.2026: „Baue ein beim Start der Club App heute eine Meldung, ob man eine Weihnachtskarte versenden möchte. Wenn ja, dann direkt dort hinführen.“
+und „In der Laufschrift werden Sachen gezeigt, die nicht mehr aktuell sind oder nicht mehr benötigt werden, wie Dienstplanung.“
+- **Frage beim Start:** „🎄💌 Möchtest du eine Weihnachtskarte versenden?“ – „Ja, Karte aussuchen“ öffnet direkt das Sende-Fenster, „Nein, danke“ nennt kurz,
+  wo es steht (Kachel, Laufschrift). Einmal je Gerät und Jahr, 15.–26.12., Mitglieder und Aushilfen (Gäste nicht). Kommt nach „Du hast Weihnachtspost“
+  und wartet, solange ein anderes Fenster offen ist. Wer das Sende-Fenster schon selbst geöffnet hat, wird nicht gefragt. Keine Server-Abfrage, keine Mitteilung.
+- **Laufschrift:** 22 Hilfe-Einträge (Dienstwünsche, Dienstplan/Markt, Sim-Jü, Clubjahr, Advent, Restaurant) haben einen Zeitraum `zeit: [von, bis]`.
+  „💡 Tipp“, „🆕 Neu“ und der Tipp des Tages zeigen sie nur in dieser Zeit; im Hilfe-Zentrum bleiben alle nachlesbar. Zeiträume aus den Terminen 2026
+  abgeleitet (Dienstwünsche 01.09.–30.11., Dienstplan/Markt 15.11.–15.12.) – bei verschobenem Markt anpassen.
+- **Restaurant-Besuch** steht nicht mehr doppelt in der Laufschrift (angekündigter Termin + Restaurant-Meldung) – die Restaurant-Meldung bleibt.
+- Tests: `tests/wg-frage.test.mjs`, `tests/hilfe-saison.test.mjs`. Rückweg: 4.133.0. Update-Hinweis: „Kleine Systemanpassung“.
 
 ## 4.133.0 – 2026-12-22 – 🎄 Weihnachtswand: alle Karten „an alle“ hängen gemeinsam an einer Wand (KC-CLUB-WEIHNACHTSWAND) · App + Server
 

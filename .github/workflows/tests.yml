@@ -155,6 +155,8 @@ jobs:
       - run: node tests/blumen-fotos.test.mjs
       - run: node tests/geburtstag-zettel-0uhr.test.mjs
       - run: node tests/geburtstag-laufschrift.test.mjs
+      - run: node tests/hilfe-saison.test.mjs  # KC-CLUB-HILFE-SAISON
+      - run: node tests/wg-frage.test.mjs  # KC-CLUB-WEIHNACHTSGRUSS-FRAGE
       - run: node tests/sprungknopf-kontrast.test.mjs
       - run: node tests/gebblume-laufschrift.test.mjs
       - run: node tests/gebblume-ableger.test.mjs
