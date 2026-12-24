@@ -449,4 +449,9 @@ jobs:
       - run: node tests/bildschirmfoto-farben.browser.mjs
       - run: node tests/anwesenheit.browser.mjs  # 19.11.2026 KC-CLUB-LEITUNG-SPARSAM: wer ist online / wer ist raus
       - run: node tests/fenster-verlauf.browser.mjs  # 3.94.0 KC-CLUB-FENSTER-VERLAUF: eigener Verlaufseintrag je Fenster
+      # 4.151.0 KC-CLUB-ZURUECK-NACHTIPP: echter Zurück-Knopf des Browsers (Chromes Überspring-Regel) – braucht einen Bildschirm (Xvfb) und xdotool
+      - run: sudo apt-get install -y xvfb xdotool
+      - run: node tests/zurueck-echt.browser.mjs
+        env:
+          KC_ECHT_PFLICHT: "1"
       - run: node tests/dp-blatt-gemessen.browser.mjs  # 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN: jedes Dienstplan-Blatt passt (Android, iPhone, PC), nur einen Tag drucken
