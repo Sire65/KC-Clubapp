@@ -12,7 +12,7 @@ assert.ok(i > 0, "Merker FV für den Fenster-Verlauf");
 const fv = app.slice(i, i + 5400);
 assert.ok(/if \(offen && !s\.fenster\) \{\n[^\n]*\n    fvWaechterWeg\(\); history\.pushState\(\{ \.\.\.s, fenster: 1 \}, "", location\.href\);/.test(fv), "offenes Fenster ohne Eintrag → eigener Eintrag (gleiche Ansicht + fenster: 1)");
 // 4.104.0 KC-CLUB-ZURUECK-AUSSTIEG: ohne Antippen geöffnet → kein Eintrag (Android überspränge ihn samt Eintrag darunter), sondern ein CloseWatcher
-// 4.148.0 KC-CLUB-ZURUECK-NACHTIPP: „ohne Antippen“ ist auch „seit dem letzten Zurück der Taste nichts angetippt“ (isActive bleibt 5 s nach dem letzten Tipp wahr)
+// 4.150.0 KC-CLUB-ZURUECK-NACHTIPP: „ohne Antippen“ ist auch „seit dem letzten Zurück der Taste nichts angetippt“ (isActive bleibt 5 s nach dem letzten Tipp wahr)
 assert.ok(/const fvOhneAntippen = \(\) => \(typeof CloseWatcher === "function" \|\| !!navigator\.userAgentData\) && !!navigator\.userActivation && \(!navigator\.userActivation\.isActive \|\| VERLAUF\.nachZurueck\);/.test(fv), "ohne Antippen erkennen – auch nach Zurück ohne neuen Tipp");
 assert.ok(/if \(fvOhneAntippen\(\)\) \{ fvWaechterAn\(\); return; \}/.test(fv), "ohne Antippen: nie ein Eintrag (CloseWatcher, sonst Rückfall fvVor)");
 assert.ok(/fensterAlleZu\(offen\);\n      fvPlanen\(\); \};/.test(fv), "bleibt nach Zurück ein Fenster stehen (Rückfrage), bekommt es wieder einen Wächter");

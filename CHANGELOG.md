@@ -1,4 +1,4 @@
-## 4.148.0 – 2026-12-24 – ↩️ Zurück-Taste: nach „Zurück“ fliegt die App nicht mehr raus (KC-CLUB-ZURUECK-NACHTIPP) · nur App
+## 4.150.0 – 2026-12-24 – ↩️ Zurück-Taste: nach „Zurück“ fliegt die App nicht mehr raus (KC-CLUB-ZURUECK-NACHTIPP) · nur App
 
 Hansi 24.12.2026 zu Karlas Verlauf (Besuch 1 endet 11:00 im Fenster „🎄 Weihnachtsgruß senden“, Besuch 2 beginnt 11:00 mit „App geöffnet“): „Gibt es noch
 Stellen in der Club-App, wo man rausfliegt oder mit dem Android-Zurück-Pfeil aus dem Programm fliegt? Check nochmal die gesamte App auf solche Stellen.
@@ -26,10 +26,42 @@ Denn bei Mitgliedern im Verlauf sieht das häufig so aus.“
 - Andere Browser (iPhone/Safari, Firefox) kennen die Regel nicht und bleiben unverändert.
 - Nicht geändert, nur aufgefallen: Vor dem allerersten Tipp nach dem Öffnen beendet „Zurück“ auf der Startseite die App ohne den Hinweis „nochmal Zurück“
   (Regel des Browsers, von der Seite aus nicht zu ändern). Im Fenster „Weihnachtsgruß senden“ schließt Zurück das ganze Fenster, nicht einen Schritt.
-- Tests: neu `tests/zurueck-echt.browser.mjs` (echter Zurück-Knopf über Xvfb/xdotool, mit Messprobe, dass die Regel greift – mit 4.147.0 drei Funde „RAUS“,
+- Tests: neu `tests/zurueck-echt.browser.mjs` (echter Zurück-Knopf über Xvfb/xdotool, mit Messprobe, dass die Regel greift – mit dem alten Programm drei Funde „RAUS“,
   jetzt grün; läuft in „Tests“), `tests/fenster-verlauf.browser.mjs` Punkt 11, `tests/fenster-verlauf.test.mjs`, `tests/app-vertrag.test.mjs` angepasst.
   Auf einem echten Android-Handy konnte hier nicht gedrückt werden – der CloseWatcher-Weg ist über `requestClose` und die Regel am PC-Chromium geprüft.
-  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.147.0.
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.149.0.
+## 4.149.0 – 2026-12-24 – 🧚 Weihnachtsbaum: Feenstaub, heller Blitz und Glitzerspur (KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB) · nur App
+
+Hansi 24.12.2026: „Die Fee muss erst von links kommen, einen kurzen Moment vor dem Baum warten, dann gezielt mit ihrem Zauberstab den Baum berühren.
+Dann verteilt sich Feenstaub und ein heller Blitz leuchtet kurz auf und dann ist der Baum festlich beleuchtet und funkelt. Die Fee fliegt wieder raus
+nach rechts und verliert noch glitzernden Feenstaub.“
+- **Ablauf:** Fee kommt von links (0,7 s), wartet vor dem dunklen Baum und sagt „Hallo <Vorname>! ✨“. Dann fliegt sie gezielt an den Baum (3,6 s) und
+  berührt ihn mit dem Zauberstab (4,5 s): 30 Glitzerpunkte Feenstaub verteilen sich von der Stelle über den Baum. Danach (5,2 s) ein kurzer heller
+  Blitz über dem ganzen Bild – und der Baum ist beleuchtet und funkelt, Musik und Gruß beginnen. Bei 8,2 s fliegt die Fee nach rechts hinaus; hinter
+  ihr fällt eine Spur glitzernder Feenstaub herunter.
+- Bei „Bewegung reduzieren“: kein Staub, kein Blitz, keine Spur – die Lichter gehen einfach an. „Weiter“ räumt alles ab.
+- Test: tests/kopf-weihnachtsbaum.test.mjs (Fee-Block erweitert).
+
+## 4.148.0 – 2026-12-24 – 📷 Weihnachtskarte mit eigenem Foto: 4 Rahmen oder ohne Rahmen (KC-CLUB-WEIHNACHTSGRUSS-FOTO) · App + Server
+
+Hansi 24.12.2026: „Kannst du bauen, dass man als Weihnachtsgrußkarte auch selber ein Bild wählen kann oder auch mit gerahmtem Hintergrund, wo man sein
+eigenes Bild einsetzen kann. Beim Selberbauen muss kommen: von Kamera, aus Datei usw.“ – „Stufe 1 so bauen und einspielen, am besten mit Stufe 2 …
+übersichtlich und bedienerfreundlich“ – „Chat GPT hat noch welche gebaut“ (4 Rahmenbilder) – „nach Auswahl von ‚an wen‘ erst noch Zwischenschritt mit
+Vorlage oder eigenes Bild abfragen … bei Auswahl eigenes Bild die 4 Rahmen anbieten oder ohne Rahmen“.
+- **Zwischenschritt unter „2. Karte“:** erst „🖼️ Fertige Karte“ oder „📷 Eigenes Foto“ (beide Knöpfe pulsieren abwechselnd, bis gewählt ist). Fertige
+  Karte → die bekannten Karten. Eigenes Foto → die 4 Rahmen von Hansi (Winterwald, Winterdorf, Rot und Gold, Gold und Tanne) oder „Ohne Rahmen“.
+- **Foto-Fenster:** 1. Foto wählen – drei große Knöpfe „Foto aufnehmen“, „Aus der Galerie“, „Aus Dateien“. 2. Rahmen (lässt sich dort noch wechseln).
+  3. Foto zurechtrücken – mit dem Finger verschieben, mit zwei Fingern oder dem Regler (− ＋) vergrößern. „✅ Foto übernehmen“. Das Foto wird gleich
+  verkleinert (höchstens 1600 Bildpunkte) und bleibt auf dem Gerät.
+- **Die Karte:** Überschrift oben, Foto im Rahmen, Gruß und Unterschrift unten – als EIN Bild gezeichnet (bei langem Gruß wächst die Karte nach unten).
+  Die Vorschau zeigt genau diese Karte. „Ohne Rahmen“: das Foto groß als Kartenbild, wie bei den fertigen Karten.
+- **Stufe 1 (nach außen):** „📤 Karte teilen“ und „⬇️ Als Bild speichern“ geben die Foto-Karte weiter – ohne Server.
+- **Stufe 2 (an Mitglieder):** erst beim Senden wird das fertige Kartenbild hochgeladen und an die Sendung gehängt (auch bei „Später senden“). Sehen
+  dürfen es: Absender, Empfänger ab Sendezeit. **Weihnachtswand nur mit Haken** („Karte auch an die Weihnachtswand hängen“, nur bei „Alle Mitglieder“,
+  Standard: aus). Geplante Karte löschen nimmt das Bild mit. **Ab 15.01. löscht der Server die Kartenbilder** – die Karte bleibt als Text-Karte.
+- Vorhandenes genutzt: Anlagen-Ablage (anlage_hochladen, Objekt-Anlagen, bildLaden), Karten-Großansicht, Schritt-für-Schritt-Fenster. Datenbank:
+  Anlagen-Art „weihnachtsgruss“, Spalte ohne_wand (Migration 20261224).
+- Test: tests/weihnachtsgruss-foto.test.mjs.
 
 ## 4.147.0 – 2026-12-24 – 🧚 Weihnachtsbaum: die Fee zündet die Lichter an und grüßt mit Namen (KC-CLUB-WEIHNACHTSBAUM-FEE) · nur App
 

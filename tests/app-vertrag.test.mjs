@@ -3153,7 +3153,7 @@ assert.ok(/HL\.infoNach = f\.id; melde\(r\.benachrichtigt \? "💾 Gespeichert �
   assert.ok(!/<button class="zurueck" onclick="zeige\(/.test(html), "kein ‹ legt mehr einen neuen Eintrag an");
   assert.equal((html.match(/<button class="zurueck"[^>]*>‹<\/button>/g) || []).filter((b) => !/aria-label=/.test(b)).length, 0, "‹ ohne aria-label");
   assert.ok(/history\.pushState\(\{ v: "start", tiefe: 1 \}/.test(html) && /pushState\(\{ \.\.\.st, tiefe: tiefe \+ 1 \}/.test(html), "Tiefe im Verlauf");
-  assert.ok(/if \(offen\.length && VERLAUF\.state\) \{/.test(html) && /f\.dataset\.dyn = "1"; f\._zu = beiZu;/.test(html) && /fvVor\(\); return;/.test(html), "Zurück schließt nur das Fenster"); // 4.148.0 KC-CLUB-ZURUECK-NACHTIPP: Rückfall ohne neuen Eintrag
+  assert.ok(/if \(offen\.length && VERLAUF\.state\) \{/.test(html) && /f\.dataset\.dyn = "1"; f\._zu = beiZu;/.test(html) && /fvVor\(\); return;/.test(html), "Zurück schließt nur das Fenster"); // 4.150.0 KC-CLUB-ZURUECK-NACHTIPP: Rückfall ohne neuen Eintrag
   assert.ok(/function frageVerb\(text\)/.test(html) && /gefahr \? frageVerb\(text\) : "✅ Ja"/.test(html) && /f\.querySelector\(gefahr \? "\[data-w='0'\]"/.test(html), "sprechender Gefahr-Knopf, Fokus Abbrechen");
   assert.ok(/<h2>💬 Nachrichten<\/h2>/.test(html) && !/Vereinsarchiv|Vereinsordner/.test(html) && /"🤖 Clubleben"/.test(html), "Begriffe");
   assert.ok(/:root\.gross \.fuss-leiste button \{ font-size: 10px;/.test(html) && /\.knopf\.klein \{ min-height: (?:40|44)px; \}/.test(html), "große Schrift / Tippflächen");

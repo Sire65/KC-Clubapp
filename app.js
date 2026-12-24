@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.148.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.150.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -1034,7 +1034,7 @@ function impressumZeigen() {
 }
 // KC-CLUB-ZURUECK-FENSTER (1.98.0): zuletzt gesetzter Verlaufseintrag (für „Zurück schließt nur das Fenster“)
 const VERLAUF = { state: null, url: "", eigen: 0, nachZurueck: false };
-// KC-CLUB-ZURUECK-NACHTIPP (4.148.0, Hansi 24.12.2026 zu Karlas Verlauf: „Gibt es noch Stellen, wo man rausfliegt …? Check nochmal die gesamte App“):
+// KC-CLUB-ZURUECK-NACHTIPP (4.150.0, Hansi 24.12.2026 zu Karlas Verlauf: „Gibt es noch Stellen, wo man rausfliegt …? Check nochmal die gesamte App“):
 // Im echten Chrome nachgemessen (Zurück-Knopf des Browsers, tests/zurueck-echt.browser.mjs): Nach einem „Zurück“ der Taste zählt für Chrome/Android
 // erst wieder ein NEUER Tipp. Legt die App vorher einen Verlaufseintrag an (Hinweis-Fenster geht auf der Startseite von selbst auf, Rückfrage
 // „Eingabe verwerfen?“, Sprung in eine andere Ansicht), überspringt das nächste „Zurück“ ALLE Einträge der App – man ist draußen, auch mitten aus einem
@@ -20018,11 +20018,17 @@ function wbZeigen(danach, vorschau = false) {
     // Hallo Dieter, berührt mit ihrem Zauberstab den Baum und dann gehen alle Lichter an und es funkelt. Und unten erscheint der Spruch Frohe Weihnachten
     // Dieter“): der Baum steht zuerst dunkel da (Klasse wb-aus), die Fee der App (FEE_SVG) fliegt herein, grüßt mit Vornamen, berührt den Baum –
     // dann gehen Lichter, Funkeln und Musik an und der Gruß mit Vornamen erscheint. „Weiter“ und die 20 Sekunden bleiben wie bisher.
+    // 4.149.0 KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB (Hansi 24.12.2026: „Die Fee muss erst von links kommen, einen kurzen Moment vor dem Baum warten, dann gezielt
+    // mit ihrem Zauberstab den Baum berühren. Dann verteilt sich Feenstaub und ein heller Blitz leuchtet kurz auf und dann ist der Baum festlich beleuchtet
+    // und funkelt. Die Fee fliegt wieder raus nach rechts und verliert noch glitzernden Feenstaub“): Feenstaub = 30 Glitzerpunkte, die sich von der
+    // berührten Stelle über den Baum verteilen; beim Wegfliegen fällt eine Glitzerspur hinter der Fee herunter.
+    const staub = Array.from({ length: 30 }, (_, i) => { const w = teil(i * .618034) * Math.PI * 2, r = 60 + teil(i * .37 + .2) * 170, g = 4 + (i % 4) * 2;
+      return `<i style="--dx:${(Math.cos(w) * r).toFixed(0)}px;--dy:${(Math.sin(w) * r * .9 + 70).toFixed(0)}px;width:${g}px;height:${g}px;animation-delay:${(teil(i * .29) * .25).toFixed(2)}s"></i>`; }).join("");
     const vn = String(ICH?.vorname || String(ICH?.name || "").split(" ")[0] || "").trim();
     const el = document.createElement("div"); el.id = "wbSchicht"; el.className = "wb wb-aus"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Frohe Weihnachten");
     el.innerHTML = `<div class="wb-schnee" aria-hidden="true">${flocken}</div><button type="button" class="wb-weiter" disabled>Weiter in ${WBAUM.weiter} s</button>
       <div class="wb-mitte"><div class="wb-rahmen"><img src="weihnachtsbaum.webp" alt="Geschmückter, leuchtender Weihnachtsbaum im Schnee"><div class="wb-funken" aria-hidden="true">${lichter}${funken}</div>
-        <div class="wb-blitz" aria-hidden="true"></div><div class="fee wb-fee" aria-hidden="true">${typeof FEE_SVG === "string" ? FEE_SVG : ""}<div class="wb-blase">Hallo${vn ? " " + esc(vn) : ""}! ✨</div></div></div>
+        <div class="wb-staub" aria-hidden="true">${staub}</div><div class="wb-blitz" aria-hidden="true"></div><div class="wb-hell" aria-hidden="true"></div><div class="fee wb-fee" aria-hidden="true">${typeof FEE_SVG === "string" ? FEE_SVG : ""}<div class="wb-blase">Hallo${vn ? " " + esc(vn) : ""}! ✨</div></div></div>
       <div class="wb-text"><b>Frohe Weihnachten${vn ? ", " + esc(vn) : ""}!</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
     document.body.appendChild(el);
     // Musik: „Leise rieselt der Schnee“ als Spieluhr. Ton aus (⚙️) oder Handy lässt keinen Ton ohne Antippen zu → Knopf „🔊 Musik“ zum Antippen.
@@ -20032,19 +20038,31 @@ function wbZeigen(danach, vorschau = false) {
     const musikAn = () => { lied = melodieSpielen(WB_LIED, { laut: 0.2, schlag: 0.6, klang: "spieluhr", begleitung: WB_BASS }); musikZeigen(); };
     musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch {} musikAn(); } };
     musikZeigen();
-    // Ablauf der Fee: herein (0,7 s) → „Hallo …“ → zum Baum (3,6 s) → Berührung (4,5 s): Lichter, Funkeln, Musik, Gruß → Fee fliegt davon (8 s)
+    // Ablauf der Fee: von links herein (0,7 s) → wartet vor dem Baum und sagt „Hallo …“ → fliegt gezielt an den Baum (3,6 s) → Zauberstab berührt ihn
+    // (4,5 s): Feenstaub verteilt sich → heller Blitz (5,2 s): Lichter, Funkeln, Musik, Gruß → Fee fliegt nach rechts hinaus und verliert Feenstaub (8,2 s)
     const fee = el.querySelector(".wb-fee"), uhren = [], spaeter = (ms, f) => uhren.push(setTimeout(() => { if (!fertig) f(); }, ms));
     const anzuenden = () => {
       el.classList.remove("wb-aus"); el.classList.add("wb-an"); fee?.classList.add("lacht");
       if (!lied) { if (einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } }
     };
-    spaeter(700, () => fee?.classList.add("da")); spaeter(3600, () => fee?.classList.add("zaubert")); spaeter(4500, anzuenden); spaeter(8000, () => fee?.classList.add("weg"));
+    spaeter(700, () => fee?.classList.add("da")); spaeter(3600, () => fee?.classList.add("zaubert")); spaeter(4500, () => el.classList.add("wb-staubt")); spaeter(5200, anzuenden);
+    const ruhig = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+    spaeter(8200, () => { // hinaus nach rechts – hinter der Fee fällt glitzernder Feenstaub
+      fee?.classList.add("weg"); const rahmen = el.querySelector(".wb-rahmen"); if (!fee || !rahmen || ruhig()) return;
+      let n = 0; const spur = setInterval(() => {
+        if (fertig || ++n > 26 || !fee.isConnected) return clearInterval(spur);
+        const f = fee.getBoundingClientRect(), r = rahmen.getBoundingClientRect(), p = document.createElement("i"), g = 4 + (n % 3) * 2;
+        p.className = "wb-spur"; p.style.cssText = `left:${(f.left - r.left + f.width * (.25 + Math.random() * .4)).toFixed(0)}px;top:${(f.top - r.top + f.height * (.45 + Math.random() * .4)).toFixed(0)}px;width:${g}px;height:${g}px`;
+        rahmen.appendChild(p); setTimeout(() => p.remove(), 1500);
+      }, 65);
+      uhren.push(spur);
+    });
     const knopf = el.querySelector(".wb-weiter"); let rest = WBAUM.weiter, fertig = false;
     const zu = () => { if (fertig) return; fertig = true; uhren.forEach(clearTimeout); clearInterval(uhr); clearTimeout(ende); el.classList.add("wb-weg"); setTimeout(() => { el.remove(); danach?.(); }, 450); };
     const uhr = setInterval(() => { if (--rest > 0) { knopf.textContent = `Weiter in ${rest} s`; return; } clearInterval(uhr); knopf.disabled = false; knopf.textContent = "Weiter ›"; knopf.classList.add("wb-bereit"); }, 1000);
     const ende = setTimeout(zu, WBAUM.dauer * 1000);
     knopf.onclick = zu;
-    // KC-CLUB-ZURUECK-NACHTIPP (4.148.0): Der Baum gehört zur Zurück-Steuerung (wie Film und Rose). Vorher hatte er keine – wer beim Start während des
+    // KC-CLUB-ZURUECK-NACHTIPP (4.150.0): Der Baum gehört zur Zurück-Steuerung (wie Film und Rose). Vorher hatte er keine – wer beim Start während des
     // Baums „Zurück“ drückte, war ohne Hinweis aus der App. Jetzt: Zurück = „Weiter“, sobald „Weiter“ frei ist (8 s, Wunsch Hansi); davor bleibt der Baum.
     el.dataset.vollfenster = ""; el._zu = () => { if (knopf.disabled) melde(`🎄 Gleich geht es weiter – noch ${rest} s`); else zu(); };
   }
@@ -20090,6 +20108,8 @@ let WG = null;
 function wgOffen() { const b = akBerlin(akJetzt()); return (b.m === 12 && b.t >= 15) || (b.m === 1 && b.t === 1); }
 const wgVorlage = (id) => WG_VORLAGEN.find((v) => v.id === (WG_ALT[id] || id)) || WG_VORLAGEN[WG_VORLAGEN.length - 1];
 function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text, von? }
+  // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: Karte mit eigenem Foto = ein fertiges Kartenbild (Überschrift, Gruß, Unterschrift stehen im Bild). Ohne Bild (nach der Saison gelöscht): Text-Karte
+  if (g.vorlage === "foto" && g.bild) return `<div class="wgk wgk-foto${klein ? " wgk-klein" : ""}"><img data-anlage="${esc(g.bild)}" src="${WGF_LEER}" alt="Weihnachtskarte mit Foto: ${esc(g.titel || "")}" onload="wgFotoLaden(this)"></div>`;
   const v = wgVorlage(g.vorlage);
   const bild = v.bild ? `<div class="wgk-bild" style="background-image:url('${klein && v.klein ? v.klein : v.bild}');background-position:${v.pos || "50% 50%"}"><div class="wgk-titel">${esc(g.titel)}</div></div>`
     : `<div class="wgk-bild wgk-nurtext"><div class="wgk-tanne" aria-hidden="true">🎄</div><div class="wgk-titel">${esc(g.titel)}</div></div>`;
@@ -20195,14 +20215,14 @@ async function wgStart() {
   if (!wgOffen()) return melde("🎄 Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", true);
   if (wgNurEmpfang()) return wgPostZeigen();
   // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: nichts vorbelegt, schritt = wie weit freigegeben (1 Für wen · 2 Karte · 3 Überschrift · 4 Gruß · 5 Rest)
-  WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, anrede: "", absender: wgAbsenderMerk(), spaeter: false, wannGewaehlt: false, wann: wgWannVorschlag() };
+  WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, art: "", foto: null, wand: false, anrede: "", absender: wgAbsenderMerk(), spaeter: false, wannGewaehlt: false, wann: wgWannVorschlag() };
   try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
   // 4.121.0 Fund Hansi 22.12.2026 (rote Meldung beim Öffnen aus der Laufschrift): Mitgliederliste war noch nicht geladen → erst holen
   if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
   wgFrageMerken(); // KC-CLUB-WEIHNACHTSGRUSS-FRAGE: wer das Sende-Fenster kennt, wird beim Start nicht mehr gefragt
   blattAuf("wgBlatt", `<h3 style="margin:0 0 4px">🎄 Weihnachtsgruß senden</h3><p class="hinweis" style="margin:0 0 10px">Schritt für Schritt – nach jeder Auswahl geht es von selbst weiter.</p>
     <div class="wg-teil" data-s="1"><div class="wg-schritt" data-wd="1">1. Für wen?</div><div class="wg-chips" id="wgWohin"></div></div>
-    <div class="wg-teil" data-s="2"><div class="wg-schritt" data-wd="2">2. Karte</div><div class="wg-vorlagen" id="wgVorlagen"></div></div>
+    <div class="wg-teil" data-s="2"><div class="wg-schritt" data-wd="2">2. Karte</div><div class="wg-chips" id="wgArt" style="margin-bottom:8px"></div><div class="wg-vorlagen" id="wgVorlagen"></div></div>
     <div class="wg-teil" data-s="3"><div class="wg-schritt" data-wd="3">3. Überschrift</div><div class="wg-chips" id="wgTitel"></div></div>
     <div class="wg-teil" data-s="4"><div class="wg-schritt" data-wd="4">4. Gruß</div>
     <label class="feld" style="margin:0 0 8px">Anrede (freiwillig) – z. B. „Liebe Birgit“, „Hallo Bernd“, „Sehr geehrter Herr …“<input id="wgAnrede" type="text" maxlength="60" placeholder="Leer lassen = keine Anrede" oninput="WG.anrede=this.value;wgVorschau()"></label>
@@ -20213,6 +20233,7 @@ async function wgStart() {
     <div id="wgIntern"><div class="wg-schritt" data-wd="6">6. An wen?</div><div class="wg-chips" id="wgAn"></div>
     <input id="wgSuche" type="search" placeholder="🔍 Name suchen …" oninput="wgEmpf()" style="margin:6px 0"><div class="ta-liste wahlliste" id="wgListe" style="max-height:30vh;overflow:auto"></div>
     <div class="hinweis" id="wgWer" style="margin:6px 0"></div>
+    <label class="wg-haken versteckt" id="wgWandFeld"><input type="checkbox" id="wgWandHaken" onchange="WG.wand=this.checked"><span>Karte auch an die 🎄 Weihnachtswand hängen – dort sehen alle Mitglieder dein Foto</span></label>
     <div class="wg-schritt" data-wd="7">7. Wann senden?</div><div class="wg-chips" id="wgWannWahl"></div>
     <div id="wgWannFeld" class="versteckt"><label class="feld" style="margin:6px 0 0">Tag und Uhrzeit<input id="wgWann" type="datetime-local" oninput="WG.wann=this.value;wgWannZeigen()"></label>
       <div class="hinweis" id="wgWannText" style="margin:4px 0 0"></div></div></div>
@@ -20289,7 +20310,13 @@ function wgZeichnen() {
   $("wgIntern").classList.toggle("versteckt", WG.extern === true); $("wgExtern").classList.toggle("versteckt", WG.extern !== true);
   $("wgKnopf").textContent = WG.extern ? "📤 Karte teilen" : WG.spaeter ? "🕒 Gruß einplanen" : "🎄 Gruß senden";
   wgWannZeigen();
-  $("wgVorlagen").innerHTML = WG_VORLAGEN.map((v) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)" aria-pressed="${WG.vorlage === v.id}">
+  // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO (Hansi 24.12.2026: „Zwischenschritt mit Vorlage oder eigenes Bild abfragen … bei Auswahl eigenes Bild die 4 Rahmen
+  // anbieten oder ohne Rahmen“): erst die Art wählen (pulsiert abwechselnd, bis gewählt), dann fertige Karten ODER die Rahmen für das eigene Foto
+  $("wgArt").innerHTML = [["vorlage", "🖼️ Fertige Karte"], ["foto", "📷 Eigenes Foto"]].map(([k, n], i) => `<button type="button" class="knopf klein${WG.art === k ? " haupt" : ""}${!WG.art && WG.schritt >= 2 ? " wg-puls" + (i ? " wg-puls2" : "") : ""}" onclick="wgArt('${k}')" aria-pressed="${WG.art === k}">${n}</button>`).join("");
+  $("wgVorlagen").innerHTML = !WG.art ? "" : WG.art === "foto" ? `<p class="hinweis wgf-zeile">${WG.foto ? "✅ Dein Foto ist eingesetzt. Zum Ändern einen Rahmen antippen." : "Rahmen antippen – danach wählst du dein Foto (Kamera, Galerie oder Dateien)."}</p>`
+    + WGF_RAHMEN.map((r) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === "foto" && WG.foto?.stil === r.id ? " an" : ""}" onclick="wgFotoAuf('${r.id}')" aria-pressed="${WG.vorlage === "foto" && WG.foto?.stil === r.id}"><img class="wgf-rahmenbild" src="${r.klein}" alt="" loading="lazy"><span>${esc(r.name)}</span></button></div>`).join("")
+    + `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === "foto" && WG.foto?.stil === "voll" ? " an" : ""}" onclick="wgFotoAuf('voll')" aria-pressed="${WG.vorlage === "foto" && WG.foto?.stil === "voll"}"><i class="wgf-ohne wgf-rahmenbild" aria-hidden="true">🖼️</i><span>Ohne Rahmen</span></button></div>`
+    : WG_VORLAGEN.map((v) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)" aria-pressed="${WG.vorlage === v.id}">
     ${wgKarteHtml({ vorlage: v.id, titel: v.id === "text" ? "✉️" : "" }, { klein: true })}<span>${esc(v.name)}</span></button>${v.bild ? `<button type="button" class="wg-lupe-ecke" onclick="wgGrossVorlage('${v.id}')" aria-label="Karte ${esc(v.name)} vergrößern">🔍</button>` : ""}</div>`).join(""); // 4.138.0: 🔍 = groß ansehen
   $("wgTitel").innerHTML = WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
   $("wgGruppen").innerHTML = [["herzlich", "❤️ herzlich"], ["lustig", "😄 lustig"], ["kurz", "✂️ kurz"]].map(([k, n]) => `<button type="button" class="knopf klein${WG.gruppe === k ? " haupt" : ""}" onclick="WG.gruppe='${k}';wgZeichnen()">${n}</button>`).join("");
@@ -20313,6 +20340,7 @@ function wgEmpf() {
     : (MITGLIEDER || []).filter((m) => m.person_id !== ICH?.person_id && (!q || m.name.toLowerCase().includes(q))).map((m) => `<label${okKl(m, WG.personen.includes(m.person_id))}>
       <input type="checkbox"${okAttr(m, WG.personen.includes(m.person_id))} ${WG.personen.includes(m.person_id) ? "checked" : ""} onchange="wgPerson('${m.person_id}', this.checked)"><span style="flex:1">${esc(m.name)}${okZusatz(m)}</span></label>`).join("");
   $("wgWer").innerHTML = `An: <b>${esc(wgWerText())}</b>`;
+  $("wgWandFeld")?.classList.toggle("versteckt", !(WG.vorlage === "foto" && WG.alle)); // 4.148.0: Foto-Karte an alle → Weihnachtswand nur mit Haken
   wgDranZeigen(); // 4.144.0: Empfänger gewählt oder wieder herausgenommen
 }
 function wgPerson(pid, an) { WG.personen = an ? [...new Set([...WG.personen, pid])] : WG.personen.filter((x) => x !== pid); wgEmpf(); }
@@ -20323,7 +20351,7 @@ function wgText() { return (WG.eigen || "").trim() || WG.text; }
 // die Anrede steht als eigene Zeile VOR dem Gruß; fehlt am Ende ein Satzzeichen, kommt ein Komma dazu. Leer = der Gruß bleibt, wie er ist.
 function wgAnrede() { const a = (WG?.anrede || "").replace(/\s+/g, " ").trim().slice(0, 60); return !a ? "" : /[,.!?:;…]$/.test(a) ? a : a + ","; }
 function wgKartenText() { const a = wgAnrede(), t = wgText(); return a && t ? `${a}\n${t}` : t; }
-function wgVorschau() { wgDranZeigen(); if ($("wgVorschau")) $("wgVorschau").innerHTML = WG.schritt < 5 ? "" : wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgKartenText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }) + WG_LUPE; }
+function wgVorschau() { wgDranZeigen(); if (WG.vorlage === "foto" && WG.foto && WG.schritt >= 5 && $("wgVorschau")) return wgFotoVorschau(); if ($("wgVorschau")) $("wgVorschau").innerHTML = WG.schritt < 5 ? "" : wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgKartenText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }) + WG_LUPE; }
 async function wgSenden() {
   if (WG.schritt < 5 || !WG.vorlage || !WG.titel) return melde("Bitte erst Karte, Überschrift und Gruß auswählen.", true);
   if (!WG.alle && !WG.personen.length && !WG.gruppen.length) return melde("Bitte unter „6. An wen?“ auswählen, wer den Gruß bekommt.", true);
@@ -20333,7 +20361,13 @@ async function wgSenden() {
   if (WG.spaeter) { wann = new Date(WG.wann); if (!WG.wann || Number.isNaN(wann.getTime()) || wann.getTime() < akJetzt().getTime() + 2 * 60000) return melde("Bitte unter „7. Wann senden?“ einen Zeitpunkt in der Zukunft wählen.", true); }
   if (WG.alle && !(await frage(wann ? `Den Gruß am ${wgWannText(wann)} an alle Mitglieder senden? (Ein Gruß an alle geht einmal am Tag.)` : "Den Gruß an alle Mitglieder senden? (Ein Gruß an alle geht einmal am Tag.)"))) return;
   try {
-    const r = await api("wg_senden", { vorlage: WG.vorlage, titel: WG.titel, text: wgKartenText(), absender: wgVon(), an: { alle: WG.alle, personen: WG.personen, gruppen: WG.gruppen }, ...(wann ? { wann: wann.toISOString() } : {}) }, { warten: true });
+    let bild = null; // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: das fertige Kartenbild erst jetzt hochladen – vorher bleibt das Foto auf dem Gerät
+    if (WG.vorlage === "foto") {
+      if (!WG.foto) return melde("Bitte unter „2. Karte“ erst ein Foto wählen.", true);
+      const karte = await wgBildBauen({ vorlage: "foto", titel: WG.titel, text: wgKartenText(), von: wgVon() });
+      bild = (await api("anlage_hochladen", { name: "Weihnachtskarte.jpg", mime: "image/jpeg", daten: base64(await karte.arrayBuffer()) }, { warten: true })).id;
+    }
+    const r = await api("wg_senden", { vorlage: WG.vorlage, titel: WG.titel, text: wgKartenText(), absender: wgVon(), an: { alle: WG.alle, personen: WG.personen, gruppen: WG.gruppen }, ...(wann ? { wann: wann.toISOString() } : {}), ...(bild ? { bild, wand: WG.alle && WG.wand === true } : {}) }, { warten: true });
     fensterZu($("wgBlatt")); WG = null;
     const wer = r.empfaenger === 1 ? "1 Mitglied" : r.empfaenger + " Mitglieder";
     if (r.wann) return melde(`🕒 Eingeplant: Dein Weihnachtsgruß geht am ${wgWannText(r.wann)} an ${wer}. Unter „📬 Meine Weihnachtspost“ kannst du ihn noch löschen.`);
@@ -20352,7 +20386,11 @@ function wgUmbruch(c, text, breit) {
 async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Blob (1080 breit)
   const v = wgVorlage(g.vorlage), B = 1080, BH = 810, rand = 70, schrift = 'Georgia, "Times New Roman", serif';
   let bild = null;
-  if (v.bild) { bild = new Image(); bild.src = v.bild; await bild.decode(); }
+  if (g.vorlage === "foto") { // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: eigenes Foto – im Rahmen (eigene Zeichnung der Karte) oder groß als Kartenbild
+    const f = g.foto || WG?.foto; if (!f?.bild) throw new Error("Bitte erst ein Foto wählen.");
+    if (wgfRahmen(f.stil)) return wgFotoKarteBauen({ ...g, foto: f });
+    bild = wgfZuschnitt(f, B, BH);
+  } else if (v.bild) { bild = new Image(); bild.src = v.bild; await bild.decode(); }
   const cv = document.createElement("canvas"), c = cv.getContext("2d");
   c.font = `46px ${schrift}`; const zeilen = wgUmbruch(c, g.text, B - 2 * rand), zh = 66;
   cv.width = B; cv.height = BH + 60 + zeilen.length * zh + (g.von ? 100 : 30) + 20;
@@ -20372,6 +20410,153 @@ async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Bl
   c.fillStyle = "#3a1a12"; c.font = `46px ${schrift}`; zeilen.forEach((z, i) => c.fillText(z, B / 2, BH + 90 + i * zh));
   if (g.von) { c.textAlign = "right"; c.fillStyle = "#741521"; c.font = `italic 50px ${schrift}`; c.fillText(g.von, B - rand, BH + 90 + zeilen.length * zh + 30); }
   return await new Promise((ok, nein) => cv.toBlob((b) => (b ? ok(b) : nein(new Error("Das Bild konnte nicht erstellt werden."))), "image/jpeg", .9));
+}
+// 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO (Hansi 24.12.2026: „dass man als Weihnachtsgrußkarte auch selber ein Bild wählen kann oder auch mit gerahmtem
+// Hintergrund, wo man sein eigenes Bild einsetzen kann. Beim Selberbauen muss kommen: von Kamera, aus Datei usw.“ – „Stufe 1 so bauen … am besten mit
+// Stufe 2 … übersichtlich und bedienerfreundlich“; die vier Rahmen hat Hansi mit ChatGPT erstellt): unter „2. Karte“ die Kachel „📷 Mit eigenem Foto“ →
+// ein Fenster mit drei Schritten: 1 Foto wählen (Kamera · Galerie · Dateien), 2 Rahmen wählen (4 Rahmen oder „ohne Rahmen“), 3 Foto zurechtrücken
+// (Finger schiebt, zwei Finger oder Regler vergrößern). Das Foto bleibt auf dem Gerät; erst beim Senden/Teilen wird die fertige Karte als EIN Bild gebaut.
+// An Mitglieder: das Kartenbild wird hochgeladen und hängt an der Sendung (Server prüft, wer es sehen darf). Weihnachtswand nur mit Haken.
+// Nach der Weihnachtszeit (ab 15.01.) löscht der Server die Kartenbilder.
+const WGF_LEER = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+const WGF_RAHMEN = [ // Lage des Foto-Ausschnitts im Rahmenbild (1024 × 1536); uy = Mitte der Überschrift, ub = ihre Breite, ty = erste Textzeile, tb = Textbreite
+  { id: "winter", name: "Winterwald", bild: "weihnachtskarten/rahmen/winter.webp", klein: "weihnachtskarten/rahmen/klein/winter.webp", form: "rund", cx: 503, cy: 722, rx: 286, ry: 375, uy: 170, ub: 900, ty: 1310, tb: 860, titel: "#c8202e", kontur: "#ffffff", text: "#1d2f5c", unter: "#b3141f", grund: "255,255,255", rand: "#f1cf7a" },
+  { id: "dorf", name: "Winterdorf", bild: "weihnachtskarten/rahmen/dorf.webp", klein: "weihnachtskarten/rahmen/klein/dorf.webp", form: "rund", cx: 497, cy: 758, rx: 294, ry: 390, uy: 185, ub: 760, ty: 1262, tb: 860, titel: "#c8202e", kontur: "#ffffff", text: "#1d2f5c", unter: "#b3141f", grund: "240,244,252", rand: "#e3e7ee" },
+  { id: "rot", name: "Rot und Gold", bild: "weihnachtskarten/rahmen/rot.webp", klein: "weihnachtskarten/rahmen/klein/rot.webp", form: "eck", ecke: 62, cx: 512, cy: 790, rx: 310, ry: 396, uy: 215, ub: 520, ty: 1268, tb: 600, titel: "#ffe6a8", kontur: "#3d060c", text: "#ffeccc", unter: "#ffd76a", grund: "84,8,16", rand: "#e2b65a" },
+  { id: "gold", name: "Gold und Tanne", bild: "weihnachtskarten/rahmen/gold.webp", klein: "weihnachtskarten/rahmen/klein/gold.webp", form: "rund", cx: 497, cy: 779, rx: 368, ry: 370, uy: 215, ub: 600, ty: 1252, tb: 620, titel: "#8e1d2b", kontur: "#fff6e0", text: "#4a3312", unter: "#8e1d2b", grund: "244,232,210", rand: "#e2b65a" },
+];
+const wgfRahmen = (id) => WGF_RAHMEN.find((r) => r.id === id) || null; // „voll“ (ohne Rahmen) → null
+const WGF_BILDER = {};
+function wgfRahmenBild(r) { return WGF_BILDER[r.id] || (WGF_BILDER[r.id] = (async () => { const b = new Image(); b.src = r.bild; await b.decode(); return b; })().catch((e) => { delete WGF_BILDER[r.id]; throw e; })); }
+// Ausschnitt des Fotos (Quell-Rechteck): Seitenverhältnis des Rahmen-Lochs (ohne Rahmen 4:3), z = Vergrößerung 1–4, cx/cy = Mitte (0–1), immer im Bild
+function wgfAusschnitt(f) {
+  const r = wgfRahmen(f.stil), a = r ? r.rx / r.ry : 4 / 3, iw = f.bild.width, ih = f.bild.height;
+  const z = Math.min(4, Math.max(1, Number(f.z) || 1)), sw = Math.min(iw, ih * a) / z, sh = sw / a;
+  const sx = Math.min(iw - sw, Math.max(0, f.cx * iw - sw / 2)), sy = Math.min(ih - sh, Math.max(0, f.cy * ih - sh / 2));
+  return { sx, sy, sw, sh };
+}
+function wgfZuschnitt(f, b, h) { const cv = document.createElement("canvas"); cv.width = b; cv.height = h; const a = wgfAusschnitt(f); cv.getContext("2d").drawImage(f.bild, a.sx, a.sy, a.sw, a.sh, 0, 0, b, h); return cv; }
+function wgfPfad(c, r, d = 0) { c.beginPath(); if (r.form === "eck" && c.roundRect) c.roundRect(r.cx - r.rx - d, r.cy - r.ry - d, (r.rx + d) * 2, (r.ry + d) * 2, r.ecke + d); else if (r.form === "eck") c.rect(r.cx - r.rx - d, r.cy - r.ry - d, (r.rx + d) * 2, (r.ry + d) * 2); else c.ellipse(r.cx, r.cy, r.rx + d, r.ry + d, 0, 0, 7); }
+function wgfMalen(c, r, rb, f) { // Rahmenbild, darin das Foto, feine Linie am Rand des Ausschnitts
+  c.drawImage(rb, 0, 0, 1024, 1536);
+  c.save(); wgfPfad(c, r); c.clip(); const a = wgfAusschnitt(f); c.drawImage(f.bild, a.sx, a.sy, a.sw, a.sh, r.cx - r.rx, r.cy - r.ry, r.rx * 2, r.ry * 2); c.restore();
+  c.lineWidth = 4; c.strokeStyle = r.rand; wgfPfad(c, r, -1); c.stroke();
+}
+async function wgFotoKarteBauen(g) { // g = { titel, text, von, foto } → JPEG-Blob (1024 breit, Hochformat; bei langem Gruß wächst die Karte nach unten)
+  const f = g.foto, r = wgfRahmen(f.stil), rb = await wgfRahmenBild(r), B = 1024, H0 = 1536;
+  const schreib = '"Brush Script MT", "Segoe Script", "Lucida Handwriting", "Apple Chancery", cursive', serif = 'Georgia, "Times New Roman", serif';
+  const cv = document.createElement("canvas"), c = cv.getContext("2d");
+  c.font = `italic 40px ${serif}`; const zeilen = g.text ? wgUmbruch(c, g.text, r.tb) : [], zh = 54;
+  const H = Math.max(H0, r.ty + zeilen.length * zh + (g.von ? 130 : 30));
+  cv.width = B; cv.height = H; c.fillStyle = `rgb(${r.grund})`; c.fillRect(0, 0, B, H);
+  wgfMalen(c, r, rb, f);
+  if (H > H0) { const v = c.createLinearGradient(0, H0 - 200, 0, H0); v.addColorStop(0, `rgba(${r.grund},0)`); v.addColorStop(1, `rgb(${r.grund})`); c.fillStyle = v; c.fillRect(0, H0 - 200, B, 200); }
+  c.textAlign = "center"; c.lineJoin = "round";
+  let tg = 112; c.font = `italic 700 ${tg}px ${schreib}`; let tz = wgUmbruch(c, g.titel || "Frohe Weihnachten", r.ub);
+  while ((tz.length > 2 || tz.some((t) => c.measureText(t).width > r.ub)) && tg > 44) { tg -= 6; c.font = `italic 700 ${tg}px ${schreib}`; tz = wgUmbruch(c, g.titel || "Frohe Weihnachten", r.ub); }
+  const th = tg * 1.05, y0 = r.uy - ((tz.length - 1) * th) / 2 + tg * .32;
+  tz.forEach((t, i) => { const y = y0 + i * th; c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 14; c.shadowOffsetY = 5; c.strokeStyle = r.kontur; c.lineWidth = tg * .1; c.strokeText(t, B / 2, y);
+    c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0; c.fillStyle = r.titel; c.fillText(t, B / 2, y); });
+  c.fillStyle = r.text; c.font = `italic 40px ${serif}`; zeilen.forEach((t, i) => c.fillText(t, B / 2, r.ty + i * zh));
+  if (g.von) { let ug = 84; c.font = `italic 700 ${ug}px ${schreib}`; while (c.measureText(g.von).width > r.tb && ug > 40) { ug -= 6; c.font = `italic 700 ${ug}px ${schreib}`; }
+    c.fillStyle = r.unter; c.fillText(g.von, B / 2, r.ty + zeilen.length * zh + 58); }
+  return await new Promise((ok, nein) => cv.toBlob((b) => (b ? ok(b) : nein(new Error("Das Bild konnte nicht erstellt werden."))), "image/jpeg", .88));
+}
+// Empfangene Foto-Karte: das Bild kommt über einen kurz gültigen Link (wie alle Anlagen); der Platzhalter löst das Laden aus – auch in der Großansicht
+function wgFotoLaden(img) { if (img.getAttribute("src") === WGF_LEER && img.dataset.anlage) bildLaden(img); }
+// Vorschau im Sende-Fenster: die echte Karte, kurz nach der letzten Änderung neu gezeichnet
+function wgFotoVorschau() {
+  const feld = $("wgVorschau"); if (!feld) return;
+  if (!$("wgFotoVs")) feld.innerHTML = `<div class="wgk wgk-foto"><img id="wgFotoVs" src="${WGF_LEER}" alt="Vorschau: deine Karte mit Foto"></div>${WG_LUPE}`;
+  clearTimeout(WG.vsUhr);
+  WG.vsUhr = setTimeout(async () => {
+    const fuer = WG; if (!fuer?.foto) return;
+    try { const u = URL.createObjectURL(await wgBildBauen({ vorlage: "foto", titel: fuer.titel, text: wgKartenText(), von: (fuer.absender || "").trim() || ICH?.vorname || ICH?.name || "" }));
+      if (WG !== fuer || !$("wgFotoVs")) return URL.revokeObjectURL(u);
+      $("wgFotoVs").src = u; if (fuer.vsUrl) { const alt = fuer.vsUrl; setTimeout(() => URL.revokeObjectURL(alt), 30000); } fuer.vsUrl = u;
+    } catch (e) { console.warn("wg foto vorschau", e); }
+  }, 300);
+}
+let WGFE = null; // Entwurf im Foto-Fenster: { bild (Canvas, höchstens 1600 breit/hoch), stil ("winter" … oder "voll"), z, cx, cy }
+function wgArt(k) { if (!WG) return; WG.art = k; if (k === "vorlage" && WG.vorlage === "foto") WG.vorlage = ""; else if (k === "foto" && WG.foto) WG.vorlage = "foto"; else if (k === "foto") WG.vorlage = ""; wgZeichnen(); }
+function wgFotoAuf(stil) {
+  if (!WG) return;
+  WGFE = WG.foto ? { bild: WG.foto.bild, stil: WG.foto.stil, z: WG.foto.z, cx: WG.foto.cx, cy: WG.foto.cy } : { bild: null, stil: "winter", z: 1, cx: .5, cy: .5 };
+  if (stil === "voll" || wgfRahmen(stil)) WGFE.stil = stil;
+  blattAuf("wgFotoBlatt", `<h3 style="margin:0 0 4px">📷 Karte mit eigenem Foto</h3><p class="hinweis" style="margin:0 0 8px">Erst das Foto wählen, dann zurechtrücken – den Rahmen kannst du hier noch wechseln.</p>
+    <div class="wg-schritt">1. Foto wählen</div>
+    <div class="wgf-quellen"><button type="button" class="knopf wgf-quelle" onclick="$('wgfKamera').click()"><b aria-hidden="true">📷</b>Foto aufnehmen</button>
+      <button type="button" class="knopf wgf-quelle" onclick="$('wgfGalerie').click()"><b aria-hidden="true">🖼️</b>Aus der Galerie</button>
+      <button type="button" class="knopf wgf-quelle" onclick="$('wgfDatei').click()"><b aria-hidden="true">📁</b>Aus Dateien</button></div>
+    <input id="wgfKamera" class="versteckt" type="file" accept="image/*" capture="environment" onchange="wgFotoDatei(this)"><input id="wgfGalerie" class="versteckt" type="file" accept="image/*" onchange="wgFotoDatei(this)"><input id="wgfDatei" class="versteckt" type="file" onchange="wgFotoDatei(this)">
+    <p class="hinweis" style="margin:6px 0 0">Dein Foto bleibt auf deinem Gerät, bis du die Karte sendest oder teilst.</p>
+    <div id="wgfRest" class="versteckt">
+      <div class="wg-schritt">2. Rahmen</div><div class="wgf-rahmen" id="wgfRahmen"></div>
+      <div class="wg-schritt">3. Foto zurechtrücken</div><p class="hinweis" style="margin:0 0 6px">Mit dem Finger verschieben. Größer oder kleiner: mit zwei Fingern oder mit dem Regler.</p>
+      <div class="wgf-buehne" data-pinch><canvas id="wgfBild" width="1024" height="1536" aria-label="Dein Foto im Rahmen – verschieben und vergrößern"></canvas></div>
+      <div class="wgf-regler"><button type="button" class="knopf klein" onclick="wgfZoom(-.2)" aria-label="Foto kleiner">−</button><input id="wgfZ" type="range" min="1" max="4" step="0.01" value="1" oninput="wgfZoom(0, this.value)" aria-label="Foto größer oder kleiner"><button type="button" class="knopf klein" onclick="wgfZoom(.2)" aria-label="Foto größer">＋</button></div>
+      <div class="knoepfe" style="margin-top:10px"><button class="knopf haupt" onclick="wgFotoNehmen()">✅ Foto übernehmen</button></div></div>
+    <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="fensterZu($('wgFotoBlatt'))">Abbrechen</button></div>`);
+  wgfGesten($("wgfBild"));
+  if (WGFE.bild) wgfZeigen();
+}
+async function wgFotoDatei(feld) {
+  const d = feld.files?.[0]; feld.value = ""; if (!d || !WGFE) return;
+  if (d.type && !d.type.startsWith("image/")) return melde("Das ist kein Bild – bitte ein Foto wählen.", true);
+  try {
+    let q; try { q = await createImageBitmap(d); } catch { q = new Image(); const u = URL.createObjectURL(d); q.src = u; try { await q.decode(); } finally { setTimeout(() => URL.revokeObjectURL(u), 5000); } }
+    const qb = q.width || q.naturalWidth, qh = q.height || q.naturalHeight; if (!qb || !qh) throw new Error("leer");
+    const m = Math.min(1, 1600 / Math.max(qb, qh)), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(qb * m)); cv.height = Math.max(1, Math.round(qh * m)); // gleich verkleinern – spart Speicher
+    cv.getContext("2d").drawImage(q, 0, 0, cv.width, cv.height); q.close?.();
+    if (!WGFE) return;
+    Object.assign(WGFE, { bild: cv, z: 1, cx: .5, cy: .5 }); wgfZeigen();
+    setTimeout(() => { try { $("wgfRest")?.scrollIntoView({ behavior: einst("animiert", true) ? "smooth" : "auto", block: "start" }); } catch {} }, 80);
+  } catch { melde("Dieses Bild lässt sich hier nicht öffnen – bitte ein anderes Foto wählen (z. B. JPG oder PNG).", true); }
+}
+function wgfZeigen() {
+  if (!WGFE?.bild || !$("wgfRest")) return;
+  $("wgfRest").classList.remove("versteckt");
+  $("wgfRahmen").innerHTML = WGF_RAHMEN.map((r) => `<button type="button" class="wg-vorlage${WGFE.stil === r.id ? " an" : ""}" onclick="wgfStil('${r.id}')" aria-pressed="${WGFE.stil === r.id}"><img src="${r.klein}" alt="" loading="lazy"><span>${esc(r.name)}</span></button>`).join("")
+    + `<button type="button" class="wg-vorlage${WGFE.stil === "voll" ? " an" : ""}" onclick="wgfStil('voll')" aria-pressed="${WGFE.stil === "voll"}"><i class="wgf-ohne" aria-hidden="true">🖼️</i><span>Ohne Rahmen</span></button>`;
+  wgfFassen(); wgfNeu();
+}
+function wgfStil(id) { if (!WGFE) return; WGFE.stil = id; wgfZeigen(); }
+function wgfFassen() { // Mitte in den erlaubten Bereich holen, Regler nachführen
+  if (!WGFE?.bild) return; WGFE.z = Math.min(4, Math.max(1, Number(WGFE.z) || 1));
+  const a = wgfAusschnitt(WGFE); WGFE.cx = (a.sx + a.sw / 2) / WGFE.bild.width; WGFE.cy = (a.sy + a.sh / 2) / WGFE.bild.height;
+  const z = $("wgfZ"); if (z && Math.abs(Number(z.value) - WGFE.z) > .005) z.value = String(WGFE.z);
+}
+function wgfZoom(schritt, wert) { if (!WGFE?.bild) return; WGFE.z = wert != null ? Number(wert) : WGFE.z + schritt; wgfFassen(); wgfNeu(); }
+function wgfNeu() { if (!WGFE || WGFE.raf) return; WGFE.raf = requestAnimationFrame(() => { if (WGFE) { WGFE.raf = 0; wgfZeichnen(); } }); }
+async function wgfZeichnen() {
+  const cv = $("wgfBild"), f = WGFE; if (!cv || !f?.bild) return;
+  const r = wgfRahmen(f.stil); cv.parentElement.classList.toggle("wgf-quer", !r);
+  if (!r) { if (cv.width !== 1080) { cv.width = 1080; cv.height = 810; } const a = wgfAusschnitt(f); cv.getContext("2d").drawImage(f.bild, a.sx, a.sy, a.sw, a.sh, 0, 0, 1080, 810); return; }
+  let rb; try { rb = await wgfRahmenBild(r); } catch { return melde("Der Rahmen lädt gerade nicht – bitte Internet prüfen und noch einmal antippen.", true); }
+  if (WGFE !== f || f.stil !== r.id) return;
+  if (cv.width !== 1024) { cv.width = 1024; cv.height = 1536; }
+  wgfMalen(cv.getContext("2d"), r, rb, f);
+}
+function wgfGesten(cv) { // ein Finger schiebt das Foto, zwei Finger vergrößern (Mausrad am Rechner)
+  const P = new Map(); let abst = 0;
+  const jePixel = () => { const r = wgfRahmen(WGFE.stil), a = wgfAusschnitt(WGFE), br = cv.getBoundingClientRect(); return (cv.width / (br.width || 1)) * (a.sw / (r ? r.rx * 2 : cv.width)); }; // Foto-Bildpunkte je Bildschirm-Pixel
+  cv.addEventListener("pointerdown", (e) => { try { cv.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, [e.clientX, e.clientY]); abst = 0; });
+  cv.addEventListener("pointermove", (e) => {
+    const alt = P.get(e.pointerId); if (!alt || !WGFE?.bild) return; e.preventDefault(); P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (P.size === 1) { const m = jePixel(); WGFE.cx -= (e.clientX - alt[0]) * m / WGFE.bild.width; WGFE.cy -= (e.clientY - alt[1]) * m / WGFE.bild.height; }
+    else { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (abst > 0) WGFE.z = WGFE.z * d / abst; abst = d; }
+    wgfFassen(); wgfNeu();
+  });
+  const los = (e) => { P.delete(e.pointerId); abst = 0; };
+  cv.addEventListener("pointerup", los); cv.addEventListener("pointercancel", los);
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); wgfZoom(e.deltaY < 0 ? .2 : -.2); }, { passive: false });
+}
+function wgFotoNehmen() {
+  if (!WG || !WGFE?.bild) return melde("Bitte erst ein Foto wählen.", true);
+  wgfFassen();
+  let klein = ""; try { klein = wgfZuschnitt({ ...WGFE, stil: "voll" }, 240, 180).toDataURL("image/jpeg", .7); } catch {}
+  WG.foto = { bild: WGFE.bild, stil: WGFE.stil, z: WGFE.z, cx: WGFE.cx, cy: WGFE.cy, klein }; WG.vorlage = "foto"; WG.art = "foto"; WGFE = null;
+  fensterZu($("wgFotoBlatt")); spur("weihnachtsgruss_foto"); wgWeiter(3);
 }
 // 4.124.0 Fund Hansi 22.12.2026 (Outlook: „Der Entwurf ist nicht mehr vorhanden“, WhatsApp ging): Karte auch direkt als Bild speichern – dann in jeder
 // Mail-App wie ein Foto anhängen
@@ -21447,7 +21632,7 @@ document.addEventListener("keydown", (e) => {
 // Darum: Fenster, die ohne Antippen aufgehen, bekommen keinen Verlaufseintrag, sondern einen CloseWatcher – die Schnittstelle, mit der Android die
 // Zurück-Taste genau einmal an die Seite gibt, auch ohne Antippen. Fenster, die mit einem Tipp aufgehen, behalten ihren eigenen Eintrag wie bisher.
 // Ohne CloseWatcher (ältere Browser) bleibt alles wie bisher. Weiterhin EINE Steuerung: Zurück-Taste, ‹ und Escape schließen über fensterAlleZu.
-// KC-CLUB-ZURUECK-NACHTIPP (4.148.0): „ohne Antippen“ heißt auch: seit dem letzten Zurück der Taste nichts angetippt (siehe VERLAUF oben) – z. B. die
+// KC-CLUB-ZURUECK-NACHTIPP (4.150.0): „ohne Antippen“ heißt auch: seit dem letzten Zurück der Taste nichts angetippt (siehe VERLAUF oben) – z. B. die
 // Rückfrage „Eingabe verwerfen?“ oder ein Start-Hinweis, der nach dem Zurück auf die Startseite aufgeht. Solche Fenster bekommen keinen Eintrag; Android
 // gibt die Zurück-Taste über den CloseWatcher an die Seite. Kommt „Zurück“ trotzdem im Verlauf an (PC-Browser, Chrome ohne CloseWatcher), betritt die App
 // den eben verlassenen Eintrag wieder (history.forward, fvVor) statt einen neuen anzulegen – gemessen: das lässt Chromes Regel unberührt.
@@ -41302,7 +41487,7 @@ const FENSTER_NAMEN = {
   expressBlatt: "🏎️ Express-Sendung", externBlatt: "🌐 Externer Inhalt", faAlbenKorb: "🗑️ Gelöschte Alben", faAlbumBlatt: "📸 Foto in welches Album?", faAlbumForm: "📸 Album anlegen/ändern",
   fdkFrageBlatt: "🧪 Hygienekontrolle", fdkKarteBlatt: "🃏 Fang den Koch: Karte", fdkRegelBlatt: "📖 So geht Fang den Koch", feeBlatt: "🧚 Die Fee", kaeferBlatt: "🐞 Der Marienkäfer", kleeBlatt: "🍀 Der Glücksklee", fiBlatt: "🏋️ Fit bleiben",
   flAng: "✏️ Angaben ändern", flInfo: "📣 Mitglieder informieren", ggBlatt: "🎂 Meine Geburtstagsgrüße", ggWahlBlatt: "🎂 Geburtstagsgruß wählen", gmFenster: "⭐ Gemerkte Nachrichten",
-  gpBlatt: "⏰ Geplante Nachricht", gpMenue: "⏰ Geplante Nachricht", hbBlatt: "🎂 Geburtstagsgruß", wgBlatt: "🎄 Weihnachtsgruß senden", wgPost: "📬 Meine Weihnachtspost", wgWand: "🎄 Weihnachtswand", herzBlatt: "❤️ Lebenszeichen", hilfeInfo: "🙋 Hilfe-Aufruf ansehen",
+  gpBlatt: "⏰ Geplante Nachricht", gpMenue: "⏰ Geplante Nachricht", hbBlatt: "🎂 Geburtstagsgruß", wgBlatt: "🎄 Weihnachtsgruß senden", wgPost: "📬 Meine Weihnachtspost", wgWand: "🎄 Weihnachtswand", wgFotoBlatt: "📷 Karte mit eigenem Foto", herzBlatt: "❤️ Lebenszeichen", hilfeInfo: "🙋 Hilfe-Aufruf ansehen",
   hzBewBlatt: "📊 Bewertungen der Hilfen", ilLesenBlatt: "📰 Info-Feld: Meldung gelesen", ivBlatt: "🗂️ Inhaltsverzeichnis", kaBlatt: "📵 Wen herausnehmen?", kalWahlBlatt: "📅 Kalender wählen",
   karteBlatt: "🗺️ Karte", kcCodeBlatt: "🔢 Code für ein anderes Gerät", kcIosBlatt: "📲 iPhone: Kochmütze auf den Home-Bildschirm", keksBlatt: "🥠 Glückskeks", klopfBlatt: "👋 Es klopft",
   klopfWarten: "👋 Anklopfen – warten", konfWahlBlatt: "📞 Konferenz: wen dazu", kwFenster: "👤 Kontakt teilen", leihInfo: "🔧 Leihen: ansehen", leihNein: "❌ Ablehnen – warum?",
@@ -41346,7 +41531,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

@@ -442,13 +442,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/weihnachtskarte-zoom.test.mjs  # 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM
       - run: node tests/foto-zoom.test.mjs  # 4.140.0 KC-CLUB-FOTO-ZOOM
+      - run: node tests/weihnachtsgruss-foto.test.mjs  # 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
       - run: node tests/advent-tuer24-abstimmung.test.mjs  # 4.145.0 KC-CLUB-ADVENT-TUER24-ABSTIMMUNG
       - run: node tests/weihnachtsgruss-dran.test.mjs  # 4.144.0 KC-CLUB-WEIHNACHTSGRUSS-DRAN
       - run: node tests/rundgang.browser.mjs
       - run: node tests/bildschirmfoto-farben.browser.mjs
       - run: node tests/anwesenheit.browser.mjs  # 19.11.2026 KC-CLUB-LEITUNG-SPARSAM: wer ist online / wer ist raus
       - run: node tests/fenster-verlauf.browser.mjs  # 3.94.0 KC-CLUB-FENSTER-VERLAUF: eigener Verlaufseintrag je Fenster
-      # 4.148.0 KC-CLUB-ZURUECK-NACHTIPP: echter Zurück-Knopf des Browsers (Chromes Überspring-Regel) – braucht einen Bildschirm (Xvfb) und xdotool
+      # 4.150.0 KC-CLUB-ZURUECK-NACHTIPP: echter Zurück-Knopf des Browsers (Chromes Überspring-Regel) – braucht einen Bildschirm (Xvfb) und xdotool
       - run: sudo apt-get install -y xvfb xdotool
       - run: node tests/zurueck-echt.browser.mjs
         env:

@@ -1,4 +1,4 @@
-// KC-CLUB-ZURUECK-NACHTIPP (4.148.0, Hansi 24.12.2026 zu Karlas Verlauf: „Gibt es noch Stellen, wo man rausfliegt oder mit dem Android-Zurück-Pfeil
+// KC-CLUB-ZURUECK-NACHTIPP (4.150.0, Hansi 24.12.2026 zu Karlas Verlauf: „Gibt es noch Stellen, wo man rausfliegt oder mit dem Android-Zurück-Pfeil
 // aus dem Programm fliegt? Check nochmal die gesamte App“).
 // Dieser Test drückt den ECHTEN Zurück-Knopf des Browsers (Mausklick auf den Knopf in der Leiste, über xdotool) – nur so greift Chromes Regel
 // „Verlaufseinträge, die ohne Antippen angelegt wurden, werden beim Zurück übersprungen“. seite.goBack() (tests/fenster-verlauf.browser.mjs) umgeht

@@ -11,7 +11,7 @@
 //   9. KC-CLUB-ZURUECK-AUSSTIEG (4.104.0): Fenster, das OHNE Antippen aufgeht (Adventsgruß, Hilfe-Hinweis) → kein Verlaufseintrag (Android überspränge ihn
 //      samt Startseite und Basis = App weg), sondern ein CloseWatcher; dessen „Zurück“ schließt nur das Fenster, ‹ ebenso,
 //  10. gesperrtes neues Fenster (extOeffnen) → die App bleibt, Knopf „↗ Jetzt öffnen“ statt die App im selben Fenster zu ersetzen,
-//  11. KC-CLUB-ZURUECK-NACHTIPP (4.148.0): nach „Zurück“ der Taste ohne neuen Tipp → Fenster ohne Eintrag, Ansicht-Wechsel ersetzt den Eintrag.
+//  11. KC-CLUB-ZURUECK-NACHTIPP (4.150.0): nach „Zurück“ der Taste ohne neuen Tipp → Fenster ohne Eintrag, Ansicht-Wechsel ersetzt den Eintrag.
 // Braucht Playwright mit Chromium. Läuft eigenständig: node tests/fenster-verlauf.browser.mjs
 import http from "node:http";
 import fs from "node:fs";
@@ -73,7 +73,7 @@ try {
   const oeffne = async (id) => { await seite.evaluate((i) => blattAuf(i, `<p>Testfenster ${i}</p><button class="knopf" id="${i}Zu" onclick="fensterZu($('${i}'))">Schließen</button>`), id); await seite.waitForTimeout(100); };
   // ohne Antippen: der Code läuft erst, wenn die Aktivierung des letzten evaluate abgeklungen ist (Chrome: 5 s) – wie ein Fenster, das von selbst aufgeht
   const ohneTipp = async (code) => { await seite.evaluate((c) => setTimeout(() => (0, eval)(c), 5600), code); await seite.waitForTimeout(6000); };
-  // 4.148.0 KC-CLUB-ZURUECK-NACHTIPP: nach einem Zurück der Taste zählt erst wieder ein echter Tipp. Die Schritte hier laufen über evaluate (kein echtes
+  // 4.150.0 KC-CLUB-ZURUECK-NACHTIPP: nach einem Zurück der Taste zählt erst wieder ein echter Tipp. Die Schritte hier laufen über evaluate (kein echtes
   // Tipp-Ereignis) – darum gilt der nächste Schritt als angetippt, außer bei ohneTippDanach (Punkt 11). Das echte Verhalten samt Chromes
   // Überspring-Regel prüft tests/zurueck-echt.browser.mjs mit dem Zurück-Knopf des Browsers.
   const zurueckTaste = async (ohneTippDanach = false) => { await seite.goBack({ waitUntil: "commit" }).catch(() => {}); await seite.waitForTimeout(400);
@@ -105,7 +105,7 @@ try {
   let e = await stand();
   if (!e.s.basis) melde("4: zweites Zurück landet nicht auf dem Basis-Eintrag (" + JSON.stringify(e.s) + ")");
   if (!/127\.0\.0\.1/.test(seite.url())) melde("4: App verlassen");
-  // eine Rückfrage „Du hast noch …“ (verlassenFragen) darf hier stehen – sie geht im Zurück der Taste auf (ohne neuen Tipp): seit 4.148.0
+  // eine Rückfrage „Du hast noch …“ (verlassenFragen) darf hier stehen – sie geht im Zurück der Taste auf (ohne neuen Tipp): seit 4.150.0
   // (KC-CLUB-ZURUECK-NACHTIPP) darum ohne Verlaufseintrag, mit CloseWatcher
   if (e.offen && (e.s.fenster || !e.waechter)) melde("4: Rückfrage auf der Basis mit Verlaufseintrag oder ohne CloseWatcher (" + JSON.stringify(e.s) + ")");
   // aufräumen und neu auf die Startseite
@@ -214,7 +214,7 @@ try {
   if (seite.url() !== url10) melde("10: extOeffnen hat die App verlassen (" + seite.url() + ")");
   else if (!(await seite.evaluate(() => !!document.querySelector("#anlLinkBlatt a[target=_blank]")))) melde("10: kein Knopf „↗ Jetzt öffnen“");
 
-  // 11. KC-CLUB-ZURUECK-NACHTIPP (4.148.0): nach „Zurück“ der Taste OHNE neuen Tipp geht ein Fenster auf (Start-Hinweis, Rückfrage) → kein Verlaufseintrag,
+  // 11. KC-CLUB-ZURUECK-NACHTIPP (4.150.0): nach „Zurück“ der Taste OHNE neuen Tipp geht ein Fenster auf (Start-Hinweis, Rückfrage) → kein Verlaufseintrag,
   // obwohl der letzte Tipp keine 5 s her ist (isActive wahr); eine Ansicht wechselt von selbst → Eintrag ersetzt statt neu angelegt
   await seite.evaluate(() => { document.querySelectorAll(FENSTER_ZURUECK).forEach(fensterZu); VERLAUF.nachZurueck = false; zeige("start"); }); await seite.waitForTimeout(400);
   await seite.evaluate(() => { VERLAUF.nachZurueck = false; zeige("termine"); }); await seite.waitForTimeout(300);
