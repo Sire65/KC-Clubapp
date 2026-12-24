@@ -38,7 +38,7 @@ assert.ok(/\.wgk \{/.test(ix) && /\.wgk-titel \{/.test(ix), "Aussehen vorhanden"
 assert.ok(/add\(\{ id: "wg:senden", stufe: "gold", sym: "🎄", t: "Weihnachtsgrüße verschicken!", u: "Hier klicken[^"]*", auf: "wgStart\(\)" \}\)/.test(app) && /\/\^\(advent\|gk\|geb\|wg\):\//.test(app), "Laufschrift: Weihnachtsgrüße verschicken! – führt direkt hin");
 console.log("weihnachtsgruss: ok");
 // 4.121.0 Fund Hansi: aus der Laufschrift geöffnet → MITGLIEDER war null → „Cannot read properties of null (reading 'filter')“
-assert.ok(/async function wgStart\(\)[\s\S]{0,900}if \(!MITGLIEDER\) try \{ await mitgliederHolen\(\);/.test(app), "wgStart lädt die Mitgliederliste vorher");
+assert.ok(/async function wgStart\(\)[\s\S]{0,1000}if \(!MITGLIEDER\) try \{ await mitgliederHolen\(\);/.test(app), "wgStart lädt die Mitgliederliste vorher");
 assert.ok(/\(MITGLIEDER \|\| \[\]\)\.filter\(\(m\) => m\.person_id !== ICH\?\.person_id/.test(app), "wgEmpf übersteht fehlende Mitgliederliste");
 console.log("weihnachtsgruss 4.121 ok");
 // 4.122.0 KC-CLUB-WEIHNACHTSGRUSS-EXTERN: Karte an Menschen außerhalb des Clubs – als Bild über das Teilen-Menü, ohne Server, nur Vorname als Absender
@@ -138,7 +138,7 @@ console.log("weihnachtsgruss 4.142 ok");
   assert.equal(mit("Hallo Bernd!").wgKartenText(), "Hallo Bernd!\nFrohe Weihnachten!", "eigenes Satzzeichen bleibt");
   assert.equal(mit("Sehr geehrter  Herr Meier,").wgAnrede(), "Sehr geehrter Herr Meier,", "doppelte Leerzeichen raus, kein doppeltes Komma");
   assert.equal(mit("Liebe Birgit", "").wgKartenText(), "", "ohne Gruß keine Karte nur aus Anrede");
-  assert.ok(/id="wgAnrede" type="text" maxlength="60"/.test(app) && (app.match(/text: wgKartenText\(\)/g) || []).length === 4, "Feld da; Vorschau, Senden, Teilen und Speichern nehmen den Text mit Anrede");
+  assert.ok(/id="wgAnrede" type="text" maxlength="60"/.test(app) && (app.match(/text: wgKartenText\(\)/g) || []).length >= 4, "Feld da; Vorschau, Senden, Teilen und Speichern nehmen den Text mit Anrede");
   assert.ok(/\.wgk-text \{[^}]*white-space: pre-line;/.test(lies("index.html")), "Karte zeigt den Zeilenumbruch");
   assert.ok(/if \(wgKartenText\(\)\.length > 400\) return melde/.test(app), "zusammen höchstens 400 Zeichen");
 }

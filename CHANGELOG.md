@@ -1,3 +1,24 @@
+## 4.148.0 – 2026-12-24 – 📷 Weihnachtskarte mit eigenem Foto: 4 Rahmen oder ohne Rahmen (KC-CLUB-WEIHNACHTSGRUSS-FOTO) · App + Server
+
+Hansi 24.12.2026: „Kannst du bauen, dass man als Weihnachtsgrußkarte auch selber ein Bild wählen kann oder auch mit gerahmtem Hintergrund, wo man sein
+eigenes Bild einsetzen kann. Beim Selberbauen muss kommen: von Kamera, aus Datei usw.“ – „Stufe 1 so bauen und einspielen, am besten mit Stufe 2 …
+übersichtlich und bedienerfreundlich“ – „Chat GPT hat noch welche gebaut“ (4 Rahmenbilder) – „nach Auswahl von ‚an wen‘ erst noch Zwischenschritt mit
+Vorlage oder eigenes Bild abfragen … bei Auswahl eigenes Bild die 4 Rahmen anbieten oder ohne Rahmen“.
+- **Zwischenschritt unter „2. Karte“:** erst „🖼️ Fertige Karte“ oder „📷 Eigenes Foto“ (beide Knöpfe pulsieren abwechselnd, bis gewählt ist). Fertige
+  Karte → die bekannten Karten. Eigenes Foto → die 4 Rahmen von Hansi (Winterwald, Winterdorf, Rot und Gold, Gold und Tanne) oder „Ohne Rahmen“.
+- **Foto-Fenster:** 1. Foto wählen – drei große Knöpfe „Foto aufnehmen“, „Aus der Galerie“, „Aus Dateien“. 2. Rahmen (lässt sich dort noch wechseln).
+  3. Foto zurechtrücken – mit dem Finger verschieben, mit zwei Fingern oder dem Regler (− ＋) vergrößern. „✅ Foto übernehmen“. Das Foto wird gleich
+  verkleinert (höchstens 1600 Bildpunkte) und bleibt auf dem Gerät.
+- **Die Karte:** Überschrift oben, Foto im Rahmen, Gruß und Unterschrift unten – als EIN Bild gezeichnet (bei langem Gruß wächst die Karte nach unten).
+  Die Vorschau zeigt genau diese Karte. „Ohne Rahmen“: das Foto groß als Kartenbild, wie bei den fertigen Karten.
+- **Stufe 1 (nach außen):** „📤 Karte teilen“ und „⬇️ Als Bild speichern“ geben die Foto-Karte weiter – ohne Server.
+- **Stufe 2 (an Mitglieder):** erst beim Senden wird das fertige Kartenbild hochgeladen und an die Sendung gehängt (auch bei „Später senden“). Sehen
+  dürfen es: Absender, Empfänger ab Sendezeit. **Weihnachtswand nur mit Haken** („Karte auch an die Weihnachtswand hängen“, nur bei „Alle Mitglieder“,
+  Standard: aus). Geplante Karte löschen nimmt das Bild mit. **Ab 15.01. löscht der Server die Kartenbilder** – die Karte bleibt als Text-Karte.
+- Vorhandenes genutzt: Anlagen-Ablage (anlage_hochladen, Objekt-Anlagen, bildLaden), Karten-Großansicht, Schritt-für-Schritt-Fenster. Datenbank:
+  Anlagen-Art „weihnachtsgruss“, Spalte ohne_wand (Migration 20261224).
+- Test: tests/weihnachtsgruss-foto.test.mjs.
+
 ## 4.147.0 – 2026-12-24 – 🧚 Weihnachtsbaum: die Fee zündet die Lichter an und grüßt mit Namen (KC-CLUB-WEIHNACHTSBAUM-FEE) · nur App
 
 Hansi 24.12.2026: „Beim Start heute, morgen und übermorgen erscheint der geschmückte Weihnachtsbaum. Der soll erst nicht funkeln, keine Lichter brennen.

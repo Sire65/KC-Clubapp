@@ -824,6 +824,23 @@ async function wgGeplantLauf() {
   }
   return { gesendet: n };
 }
+// 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: Kennung des Kartenbilds je Sendung (nur für Karten mit vorlage „foto“ gefragt)
+async function wgBilder(zeilen: any[]): Promise<Map<string, string>> {
+  const s = [...new Set(zeilen.filter((z) => z.vorlage === "foto" && z.sendung).map((z) => String(z.sendung)))], m = new Map<string, string>();
+  if (!s.length) return m;
+  for (const [sendung, l] of await objAnlagenHolen("weihnachtsgruss", s)) if (l[0]?.id) m.set(sendung, l[0].id);
+  return m;
+}
+// Foto-Karten bleiben nur über die Weihnachtszeit: ab 15.01. (bis Ende November) werden die Kartenbilder gelöscht – die Karte bleibt als Text-Karte
+async function wgFotosAufraeumen() {
+  const t = berlinTag(new Date()), md = t.slice(5);
+  if (md < "01-15" || md >= "12-01") return 0;
+  const { data } = await db.from("kc_club_objekt_anlagen").select("objekt_id,attachment_id").eq("art", "weihnachtsgruss").limit(200);
+  if (!data?.length) return 0;
+  await db.from("kc_club_objekt_anlagen").delete().eq("art", "weihnachtsgruss").in("attachment_id", data.map((x: any) => x.attachment_id));
+  await dateienEntfernen(data.map((x: any) => x.attachment_id));
+  return data.length;
+}
 async function wgFuerInit(ich: Ich) { // Start der App: die eigenen Grüße der Saison (für Laufschrift und „Du hast Weihnachtspost“)
   const saison = wgSaison(); if (saison == null) return null;
   const { data } = await db.from("kc_club_weihnachtsgruss").select("id,von,erstellt,gesehen_am").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(60);
@@ -1017,6 +1034,12 @@ async function objAnlageSichtbar(ich: Ich, art: string, objektId: string) {
     return !!v && (!v.ziel_ids || v.ziel_ids.includes(ich.person_id) || v.erstellt_von === ich.person_id || ich.admin);
   }
   if (art === "treffen") { const { data: t } = await db.from("kc_club_treffen").select("id").eq("id", objektId).maybeSingle(); return !!t; } // 2.461.0: Clubtermine sieht jeder
+  if (art === "weihnachtsgruss") { // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: Kartenbild sehen Absender, Empfänger (ab Sendezeit) und – nur mit Haken „Weihnachtswand“ – alle Mitglieder/Aushilfen
+    if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") return false;
+    const { data: e } = await db.from("kc_club_weihnachtsgruss").select("id").eq("sendung", objektId).eq("von", ich.person_id).limit(1); if (e?.length) return true;
+    const { data: m } = await db.from("kc_club_weihnachtsgruss").select("id").eq("sendung", objektId).eq("an", ich.person_id).or(wgSichtbar()).limit(1); if (m?.length) return true;
+    const { data: w } = await db.from("kc_club_weihnachtsgruss").select("id").eq("sendung", objektId).eq("an_alle", true).eq("ohne_wand", false).or(wgSichtbar()).limit(1); return !!w?.length;
+  }
   if (art === "aktentasche") return ich.vorstand && ich.zugang === "mitglied"; // 2.695.0 KC-CLUB-AKTENTASCHE: nur die Leitung
   if (art === "wunsch") return ich.admin; // 2.634.0 KC-CLUB-WUNSCH-ANLAGEN: die Wunschliste ist nur für den Admin
   if (art === "terminumfrage") { const { data: u } = await db.from("kc_club_terminumfragen").select("id").eq("id", objektId).maybeSingle(); return !!u; }
@@ -12319,6 +12342,7 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
         if (!error) { const { error: e2 } = await db.from("kc_club_messwerte").insert({ quelle: "api", db_ms: Date.now() - t0 }); if (e2) console.error("messwert api", e2.message); } }
       // KC-CLUB-FP-UEBERWACHUNG (1.58.0): neue schwerwiegende Einträge im Fehlerprotokoll → Push an den Admin
       await fpUeberwachen().catch((e) => console.error("fp ueberwachung", String(e)));
+      if (stuendlich && berlinStunde(new Date()) === 4) await wgFotosAufraeumen().catch((e) => console.error("wg fotos", String(e))); // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
       await postausgangLauf().catch((e) => console.error("postausgang", String(e))); // KC-CLUB-POSTAUSGANG (1.69.1)
       await verlassenErinnernLauf().catch((e) => console.error("verlassen erinnern", String(e))); // KC-CLUB-VERLASSEN-ERINNERN (alle 15 Min., eine Abfrage)
       if (stuendlich) await adminAbwesendPruefen().catch((e) => console.error("admin abwesend", String(e))); // KC-CLUB-VERTRETUNG (2.2.0)
@@ -15337,16 +15361,17 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (a === "wg_liste") {
           const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
           const [er, ge] = await Promise.all([
-            db.from("kc_club_weihnachtsgruss").select("id,von,absender,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,gesehen_am,danke_am").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(200),
+            db.from("kc_club_weihnachtsgruss").select("id,sendung,von,absender,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,gesehen_am,danke_am").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(200),
             db.from("kc_club_weihnachtsgruss").select("sendung,an,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,danke_am").eq("von", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(2000)]);
           const leute = await personen([...(er.data ?? []).map((g: any) => g.von), ...(ge.data ?? []).map((g: any) => g.an)]);
+          const bilder = await wgBilder(er.data ?? []); // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
           const gesendet = new Map<string, any>();
           for (const g of ge.data ?? []) {
             const x = gesendet.get(g.sendung) || { sendung: g.sendung, vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.erstellt, wann: g.sichtbar_ab && new Date(g.sichtbar_ab).getTime() > Date.now() ? g.sichtbar_ab : null, alle: g.an_alle, an: [] as string[], danke: [] as string[] };
             x.an.push(vorname(leute.get(g.an)) || "?"); if (g.danke_am) x.danke.push(vorname(leute.get(g.an)) || "?"); gesendet.set(g.sendung, x);
           }
           return json({ ok: true, offen: wgSaison() != null, saison,
-            erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, absender: g.absender || "", alle: g.an_alle, vorlage: g.vorlage, titel: g.titel, text: g.text, erstellt: g.sichtbar_ab || g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
+            erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, absender: g.absender || "", alle: g.an_alle, vorlage: g.vorlage, bild: bilder.get(g.sendung) || null, titel: g.titel, text: g.text, erstellt: g.sichtbar_ab || g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
             gesendet: [...gesendet.values()].filter((x) => !x.wann).map((x) => ({ ...x, anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })),
             geplant: [...gesendet.values()].filter((x) => x.wann).sort((a, b) => String(a.wann).localeCompare(String(b.wann))).map((x) => ({ ...x, danke: [], anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })) });
         }
@@ -15356,7 +15381,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (a === "wg_wand") {
           const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
           const { data: zeilen, error } = await db.from("kc_club_weihnachtsgruss").select("id,sendung,von,an,erstellt,sichtbar_ab,gesehen_am,danke_am")
-            .eq("saison", saison).eq("an_alle", true).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(5000);
+            .eq("saison", saison).eq("ohne_wand", false).eq("an_alle", true).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(5000);
           if (error) throw new Fehler("Die Weihnachtswand lädt gerade nicht – bitte gleich nochmal.", 500);
           const karten = new Map<string, any>();
           for (const z of zeilen ?? []) {
@@ -15368,8 +15393,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const liste = [...karten.values()].sort((x, y) => String(y.zeit).localeCompare(String(x.zeit))).slice(0, 60);
           const { data: inhalte } = liste.length ? await db.from("kc_club_weihnachtsgruss").select("id,vorlage,titel,text,absender").in("id", liste.map((k) => k.erste)) : { data: [] as any[] };
           const inhalt = new Map((inhalte ?? []).map((x: any) => [x.id, x])), leute = await personen(liste.map((k) => k.von));
+          const bilder = await wgBilder(liste.map((k) => ({ sendung: k.sendung, vorlage: (inhalt.get(k.erste) as any)?.vorlage }))); // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
           return json({ ok: true, offen: wgSaison() != null, saison, karten: liste.filter((k) => inhalt.has(k.erste)).map((k) => { const x: any = inhalt.get(k.erste);
-            return { sendung: k.sendung, von: vorname(leute.get(k.von)) || "Ein Mitglied", absender: x.absender || "", vorlage: x.vorlage, titel: x.titel, text: x.text, zeit: k.zeit,
+            return { sendung: k.sendung, von: vorname(leute.get(k.von)) || "Ein Mitglied", absender: x.absender || "", vorlage: x.vorlage, bild: bilder.get(k.sendung) || null, titel: x.titel, text: x.text, zeit: k.zeit,
               danke: k.danke, id: k.meine, bedankt: k.bedankt, neu: k.neu, eigen: k.von === ich.person_id }; }) });
         }
         if (a === "wg_gesehen") {
@@ -15383,6 +15409,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const { data: weg, error } = await db.from("kc_club_weihnachtsgruss").delete().eq("von", ich.person_id).eq("sendung", sendung).eq("push_offen", true).gt("sichtbar_ab", new Date().toISOString()).select("id");
           if (error) throw new Fehler("Das hat nicht geklappt – bitte noch einmal.", 500);
           if (!weg?.length) throw new Fehler("Dieser Gruß ist schon verschickt oder nicht mehr da.", 409);
+          { const { data: oa } = await db.from("kc_club_objekt_anlagen").select("attachment_id").eq("art", "weihnachtsgruss").eq("objekt_id", sendung); // 4.148.0: Kartenbild mit löschen
+            if (oa?.length) { await db.from("kc_club_objekt_anlagen").delete().eq("art", "weihnachtsgruss").eq("objekt_id", sendung); await dateienEntfernen(oa.map((x: any) => x.attachment_id)); } }
           await protokoll(ich.person_id, "wg_geplant_geloescht", { empfaenger: weg.length });
           return json({ ok: true, geloescht: weg.length });
         }
@@ -15403,6 +15431,13 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const absender = txt(p.absender, 40) || null; // KC-CLUB-WEIHNACHTSGRUSS-ABSENDER: freie Unterschrift auf der Karte („Hansi und Birgit“); gesendet hat weiter „von“
         if (!vorlage) throw new Fehler("Bitte eine Karte wählen.");
         if (!titel || !text) throw new Fehler("Bitte Überschrift und Gruß wählen oder schreiben.");
+        // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: Karte mit eigenem Foto – das fertige Kartenbild wurde vorher hochgeladen (nur eigenes Bild, JPEG)
+        let bild: string | null = null;
+        if (vorlage === "foto") {
+          bild = /^[0-9a-f-]{36}$/i.test(String(p.bild || "")) ? String(p.bild) : null;
+          const { data: att } = bild ? await db.from("kc_communication_attachments").select("id,object_path,mime_type").eq("id", bild).maybeSingle() : { data: null as any };
+          if (!att || !String(att.object_path).startsWith(`club/${ich.person_id}/`) || !String(att.mime_type || "").startsWith("image/")) throw new Fehler("Das Foto der Karte fehlt – bitte noch einmal senden.");
+        }
         // KC-CLUB-WEIHNACHTSGRUSS-GEPLANT: wann = Zeitpunkt (später senden); leer = sofort
         let wann: Date | null = null;
         if (p.wann) {
@@ -15437,9 +15472,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         }
         if (!(await protokollPlatz(ich.person_id, "wg_gesendet", 30))) throw new Fehler("Gerade wurden sehr viele Grüße gesendet – bitte etwas später weiter.", 429);
         const sendung = crypto.randomUUID();
-        const { error } = await db.from("kc_club_weihnachtsgruss").insert(ziel.map((pid) => ({ saison, sendung, von: ich.person_id, an: pid, an_alle: alle, vorlage, titel, text, absender,
+        const { error } = await db.from("kc_club_weihnachtsgruss").insert(ziel.map((pid) => ({ saison, sendung, von: ich.person_id, an: pid, an_alle: alle, vorlage, titel, text, absender, ...(bild && p.wand !== true ? { ohne_wand: true } : {}),
           ...(wann ? { sichtbar_ab: wann.toISOString(), push_offen: true } : {}) })));
         if (error) throw new Fehler("Der Gruß konnte nicht gesendet werden – bitte noch einmal.", 500);
+        if (bild && !(await objAnlagenSetzen(ich, "weihnachtsgruss", sendung, [bild]))) { await db.from("kc_club_weihnachtsgruss").delete().eq("sendung", sendung).eq("von", ich.person_id); throw new Fehler("Das Foto der Karte konnte nicht gespeichert werden – bitte noch einmal.", 500); }
         if (wann) { await protokoll(ich.person_id, "wg_geplant", { empfaenger: ziel.length, alle }); return json({ ok: true, empfaenger: ziel.length, wann: wann.toISOString() }); }
         const vn = vorname((await personen([ich.person_id])).get(ich.person_id)) || ich.name;
         const versand = await sendenGewaehlt("club_nachricht", ziel, ["push"], { titel: `🎄 Weihnachtspost von ${vn}`, kurz: titel, url: `${APP_URL}#wg` }, `club-wg:${sendung}`).catch(() => null);
