@@ -1,3 +1,19 @@
+## 4.145.0 – 2026-12-24 – 🎄 Frühstück-Abstimmung erst nach Türchen 24 (KC-CLUB-ADVENT-TUER24-ABSTIMMUNG) · App + Server
+
+Fund Hansi 24.12.2026: „Erst wenn das 24. Türchen auf ist, darf die Abstimmung für das Mitglied freigeschaltet werden für das Frühstück. Jetzt kann man
+schon vorher abstimmen.“ → Vorschlag → „Ja, so bauen und einspielen … aber wer schon abgestimmt hat, nicht noch mal.“
+- **Ursache:** Die Abstimmung wurde um 00:01 Uhr zeitgesteuert freigeschaltet und war damit eine normale offene Abstimmung für alle – Liste, Kachel,
+  Laufschrift. Eine Sperre „erst nach dem Türchen“ gab es nicht; das Öffnen kannte nur das einzelne Gerät.
+- **Server:** Die Frühstück-Abstimmung (Titel „Frühstück“, im Dezember freigeschaltet) sieht ein Mitglied erst, wenn es Türchen 24 geöffnet hat: nicht in
+  „Vorschläge“, nicht in den Zählern, nicht abstimmbar („Diese Frage steckt hinter Türchen 24 …“). Immer sichtbar für Ersteller, Admin und alle, die
+  schon abgestimmt haben (ihre Stimme bleibt, sie müssen nichts noch einmal tun). Neue Aktion `advent_tuer24` merkt das Öffnen (nur das Jahr,
+  Einstellung „advent24“). Sparsam: betroffene Abstimmungen 5 Min. im Speicher, außerhalb Dezember–Februar keine Abfrage.
+- **App:** Türchen 24 meldet das Öffnen und holt danach die Abstimmung; die Zähler werden einmal neu geladen.
+- Keine Tabelle, keine Migration. Ältere App-Versionen melden das Türchen noch nicht – dort erscheint die Abstimmung nach dem Update und erneutem
+  Antippen des Türchens.
+- Tests: neu `tests/advent-tuer24-abstimmung.test.mjs`; Sperr-Logik mit Testdaten durchgespielt (ohne Türchen, mit Türchen, altes Jahr, schon abgestimmt,
+  Ersteller, Admin). Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.144.0 und Server ohne `ak24Gesperrt`.
+
 ## 4.144.0 – 2026-12-24 – 👉 Weihnachtsgruß senden: die Überschrift des nächsten Schritts blinkt (KC-CLUB-WEIHNACHTSGRUSS-DRAN) · nur App
 
 Hansi 24.12.2026: „Bau ein … dass die Überschrift blinkt für step by step: zuerst an wen, dann Karte, dann Überschrift usw. Alle Steps durch. Wenn eine

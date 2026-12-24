@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.144.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.145.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -14273,6 +14273,14 @@ async function akGadgetMitmachen(n, knopf) {
   try { const r = await api("advent_gadget_mitmachen", { tag: n }, { warten: true }); melde("🎲 Du bist dabei – viel Glück!"); if ($("akGadget")) $("akGadget").innerHTML = akGadgetStandHtml(r, n); }
   catch (e) { meldeFehler(e); akGadgetLaden(n); }
 }
+// KC-CLUB-ADVENT-TUER24-ABSTIMMUNG (Fund Hansi 24.12.2026: „Erst wenn das 24. Türchen auf ist, darf die Abstimmung für das Frühstück freigeschaltet werden –
+// jetzt kann man schon vorher abstimmen“): die Frühstück-Abstimmung gibt der Server erst frei, wenn dieses Mitglied Türchen 24 geöffnet hat. Die App meldet
+// das Öffnen (einmal je Start); danach zählt die Abstimmung auch auf der Kachel und in der Laufschrift. Wer schon abgestimmt hat, sieht sie ohnehin weiter.
+let AK24_GEMELDET = false;
+async function akTuer24Melden() {
+  if (AK24_GEMELDET || !akHeute()) return; // Vorschau des Admins außerhalb Dezember: nichts melden
+  try { const r = await api("advent_tuer24", {}, { still: true }); AK24_GEMELDET = true; if (r?.neu) { try { neuLaden(); } catch {} } } catch {}
+}
 function akEinladungKarte() {
   return `<div class="ak-karte ak-einladung"><div style="width:100%"><div class="ak-gross" aria-hidden="true">☕🥐🍳</div>
     <p style="margin:4px 0">Der Köcheclub Werne wünscht dir und deiner Familie <b>frohe Weihnachten</b> und gesegnete Festtage!</p>
@@ -14323,7 +14331,7 @@ function akTuer(n) {
   const T = AK_TUERCHEN[n - 1];
   $("akInhalt").dataset.n = n; // KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG: späte Antwort landet nie im inzwischen geöffneten anderen Türchen
   $("akInhalt").innerHTML = T.art === "riegel" ? akRiegelKarte(T, n) : T.art === "einladung" ? akEinladungKarte() : T.art === "spruch" || T.art === "geschichte" ? akTextKarte(T, n) : akAnleitung(T, n);
-  if (T.art === "einladung") akAntwortLaden();
+  if (T.art === "einladung") akTuer24Melden().finally(akAntwortLaden); // erst melden, dann die Abstimmung holen (KC-CLUB-ADVENT-TUER24-ABSTIMMUNG)
   if (T.art === "riegel" && !AK_PREISE[T.preis].folgt) akPreiseLaden(n);
   else if (h) akPreiseLaden(n); // KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG (Hansi 08.12.2026 „absichern“): die Dankeschön-Karte steckt in dem Türchen, dessen Tag in kc_club_konfig steht – auch an Basteln-/Spruch-/Geschichte-Tagen
   if (AK_GADGETS[n]) { $("akInhalt").insertAdjacentHTML("beforeend", akGadgetBlock(n)); akGadgetLaden(n); }

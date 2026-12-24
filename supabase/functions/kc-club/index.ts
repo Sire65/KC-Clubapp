@@ -8476,7 +8476,43 @@ async function sitzungDanach(t: { beginn: string }) {
   return n ? { felder: { treffen_id: n.id, sitzung_nr: null }, text: `${n.titel} · ${wann(n.beginn)}` }
     : { felder: { treffen_id: null, sitzung_nr: 1, sitzung_ab: t.beginn }, text: "die nächste Sitzung (Datum folgt)" };
 }
-async function vorschlaegeListe(ich: Ich) {
+// ---------- KC-CLUB-ADVENT-TUER24-ABSTIMMUNG (Fund Hansi 24.12.2026: „Erst wenn das 24. Türchen auf ist, darf die Abstimmung für das Frühstück für das
+// Mitglied freigeschaltet werden. Jetzt kann man schon vorher abstimmen“ → „Ja, so bauen … aber wer schon abgestimmt hat, nicht noch mal“) ----------
+// Die Frühstück-Abstimmung aus Türchen 24 (Abstimmung mit „Frühstück“ im Titel, im Dezember freigeschaltet – dieselbe Erkennung wie AK_FRUEHSTUECK in der
+// App) sieht ein Mitglied erst, wenn es Türchen 24 geöffnet hat: nicht in der Liste, nicht in den Zählern (Kachel, Laufschrift), nicht abstimmbar.
+// Immer sichtbar: Ersteller, Admin und wer schon abgestimmt hat. Das Öffnen meldet die App (advent_tuer24 → Einstellung „advent24“, Jahre).
+// Sparsam: die betroffenen Abstimmungen 5 Min. im Speicher, nur Dezember–Februar gesucht; Stimme und Merker nur gelesen, wenn es eine solche Abstimmung gibt.
+const AK24_TITEL = /fr(ü|ue)hst(ü|ue)ck/i;
+let AK24_STAND: { t: number; liste: { id: string; von: string; jahr: number }[] } | null = null;
+async function ak24Liste() {
+  if (AK24_STAND && Date.now() - AK24_STAND.t < 5 * 60000) return AK24_STAND.liste;
+  const monat = Number(berlinTag(new Date()).slice(5, 7));
+  if (monat > 2 && monat < 12) return (AK24_STAND = { t: Date.now(), liste: [] }).liste;
+  const { data, error } = await db.from("kc_club_vorschlaege").select("id,titel,erstellt_von,erstellt_am,sichtbar_ab").eq("status", "offen").eq("art", "abstimmung").limit(200);
+  if (error) return AK24_STAND?.liste ?? []; // nicht lesbar → letzter Stand, sonst nichts sperren (die Abstimmung bleibt dann sichtbar wie bisher)
+  const liste = (data ?? []).filter((v: any) => AK24_TITEL.test(v.titel || "")).map((v: any) => ({ id: String(v.id), von: String(v.erstellt_von || ""), tag: berlinTag(new Date(v.sichtbar_ab || v.erstellt_am)) }))
+    .filter((v) => v.tag.slice(5, 7) === "12").map((v) => ({ id: v.id, von: v.von, jahr: Number(v.tag.slice(0, 4)) }));
+  return (AK24_STAND = { t: Date.now(), liste }).liste;
+}
+async function ak24Jahre(pid: string): Promise<number[]> {
+  const { data } = await db.from("kc_club_person_einstellung").select("wert").eq("person_id", pid).eq("schluessel", "advent24").maybeSingle();
+  return Array.isArray((data as any)?.wert?.jahre) ? (data as any).wert.jahre.map(Number) : [];
+}
+// Abstimmungen, die dieses Mitglied (noch) nicht sehen darf
+async function ak24Gesperrt(ich: Ich): Promise<Set<string>> {
+  const kandidaten = ich.admin ? [] : (await ak24Liste()).filter((v) => v.von !== ich.person_id);
+  if (!kandidaten.length) return new Set();
+  const [{ data: st }, jahre] = await Promise.all([
+    db.from("kc_club_stimmen").select("vorschlag_id").eq("person_id", ich.person_id).in("vorschlag_id", kandidaten.map((v) => v.id)),
+    ak24Jahre(ich.person_id)]);
+  const gestimmt = new Set((st ?? []).map((x: any) => String(x.vorschlag_id)));
+  return new Set(kandidaten.filter((v) => !gestimmt.has(v.id) && !jahre.includes(v.jahr)).map((v) => v.id));
+}
+async function vorschlaegeListe(ich: Ich) { // KC-CLUB-ADVENT-TUER24-ABSTIMMUNG: Liste ohne die (noch) gesperrte Türchen-Abstimmung
+  const [liste, gesperrt] = await Promise.all([vorschlaegeListeAlle(ich), ak24Gesperrt(ich).catch(() => new Set<string>())]);
+  return gesperrt.size ? liste.filter((v: any) => !gesperrt.has(String(v.id))) : liste;
+}
+async function vorschlaegeListeAlle(ich: Ich) {
   const [{ data: offen }, { data: fertig }] = await Promise.all([
     db.from("kc_club_vorschlaege").select("*").eq("status", "offen").order("erstellt_am", { ascending: false }).limit(100),
     db.from("kc_club_vorschlaege").select("*").neq("status", "offen").order("abgeschlossen_am", { ascending: false, nullsFirst: false }).limit(200), // 2.833.0 KC-CLUB-VORSCHLAG-ERLEDIGT: ganzes Jahr, nach Sitzung eingeklappt (vorher 30)
@@ -12990,8 +13026,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // vorher drei Abfragen auf dieselbe Tabelle. Fehler → wie vorher (leer bzw. null).
         const pVorOffen = pPaket.then((pk) => pk ? { data: pk.vor, error: null } : db.from("kc_club_vorschlaege").select("id,art,ziel_ids,erstellt_von,treffen_id").eq("status", "offen").limit(1000));
         pVorOffen.catch(() => {});
+        const pAk24 = ak24Gesperrt(ich).catch(() => new Set<string>()); // KC-CLUB-ADVENT-TUER24-ABSTIMMUNG: erst nach Türchen 24 mitzählen
         const pAbst = (async () => {
-          const { data: vo } = await pVorOffen; const abstAlle = (vo ?? []).filter((x: any) => x.art === "abstimmung");
+          const { data: vo } = await pVorOffen; const ak24 = await pAk24; const abstAlle = (vo ?? []).filter((x: any) => x.art === "abstimmung" && !ak24.has(String(x.id)));
           const abst = (abstAlle ?? []).filter((x: any) => !x.ziel_ids || x.ziel_ids.includes(ich.person_id)); // KC-CLUB-ABSTIMMUNG-ZIEL
           const pk = await pPaket, abstIds = new Set((abst ?? []).map((x: any) => x.id)); // 2.576.0: meine Stimmen aus dem Start-Paket
           const { data: meineSt } = !(abst ?? []).length ? { data: [] as any[] } : pk ? { data: (pk.meinest ?? []).filter((id: string) => abstIds.has(id)).map((id: string) => ({ vorschlag_id: id })) }
@@ -13001,8 +13038,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // 2.458.0 KC-CLUB-VORSCHLAEGE-ANZAHL (Wunschliste #15, Wahl Hansi „Alle Vorschläge“): Zahl aller laufenden Vorschläge für die Kachel –
         // dieselbe Sichtbarkeit wie die Liste (Abstimmungen mit Zielgruppe nur für diese, eigene, Admin alle)
         const pVorAnz = (async () => {
-          const { data } = await pVorOffen;
-          return (data ?? []).filter((v: any) => !v.ziel_ids || v.ziel_ids.includes(ich.person_id) || v.erstellt_von === ich.person_id || ich.admin).length;
+          const { data } = await pVorOffen; const ak24 = await pAk24;
+          return (data ?? []).filter((v: any) => !ak24.has(String(v.id))).filter((v: any) => !v.ziel_ids || v.ziel_ids.includes(ich.person_id) || v.erstellt_von === ich.person_id || ich.admin).length;
         })();
         // 2.461.0 KC-CLUB-TERMIN-LINK-PROSPEKT: Termine mit „Im Info-Laufband ankündigen“ – ab 21 Tagen vorher bis zum Ende
         const nu = new Date(), pLauf = Promise.resolve(db.from("kc_club_treffen").select("id,titel,beginn,ende,ort,link,art").eq("im_laufband", true).eq("status", "geplant")
@@ -14394,6 +14431,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const { data: v } = await db.from("kc_club_vorschlaege").select("*").eq("id", String(p.id || "")).maybeSingle();
         if (!v) throw new Fehler("Vorschlag nicht gefunden.", 404);
         if (v.status !== "offen") throw new Fehler("Hier kann nicht mehr abgestimmt werden.", 409);
+        if ((await ak24Gesperrt(ich).catch(() => new Set<string>())).has(String(v.id))) throw new Fehler("Diese Frage steckt hinter Türchen 24 im Adventskalender – öffne es zuerst. 🎄", 403); // KC-CLUB-ADVENT-TUER24-ABSTIMMUNG
         if (await inProbe(ich.person_id)) throw new Fehler("In der Probephase kann noch nicht abgestimmt werden.", 403); // KC-CLUB-PROBEPHASE
         if (v.ziel_ids && !v.ziel_ids.includes(ich.person_id)) throw new Fehler("Diese Abstimmung ist nur für eine bestimmte Gruppe.", 403); // KC-CLUB-ABSTIMMUNG-ZIEL
         if (ich.vertreter && v.geheim) throw new Fehler("Geheime Abstimmungen gehen nicht in Vertretung – das Wahlgeheimnis bleibt beim Mitglied.", 403); // KC-CLUB-VERTRETUNG
@@ -16109,6 +16147,17 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           return { datum: t, meinDienst: ich2.map((m: any) => `${hhmm(m.start_time)}–${hhmm(m.end_time)}`).join(", "), kollegen: k, stueck: k.reduce((n, x) => n + x.preise.length, 0) };
         });
         return json({ ok: true, heute, tage: ergebnis });
+      }
+      case "advent_tuer24": { // KC-CLUB-ADVENT-TUER24-ABSTIMMUNG: die App meldet, dass Türchen 24 geöffnet wurde (24.–31.12., deutsche Zeit) – nur das Jahr wird gemerkt
+        if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Den Adventskalender gibt es für Mitglieder und Aushilfen.", 403);
+        const [j, m, t] = berlinTag(new Date()).split("-").map(Number);
+        if (m !== 12 || t < 24) throw new Fehler("Türchen 24 öffnet am 24. Dezember.", 409);
+        const jahre = await ak24Jahre(ich.person_id);
+        if (!jahre.includes(j)) {
+          const { error } = await db.from("kc_club_person_einstellung").upsert({ person_id: ich.person_id, schluessel: "advent24", wert: { jahre: [...jahre, j].slice(-5) }, geaendert_am: jetzt() }, { onConflict: "person_id,schluessel" });
+          if (error) throw new Fehler("Das hat gerade nicht geklappt – bitte das Türchen noch einmal antippen.", 500);
+        }
+        return json({ ok: true, jahr: j, neu: !jahre.includes(j) });
       }
       case "advent_gadget_stand": case "advent_gadget_mitmachen": { // KC-CLUB-ADVENT-GADGETS: Stand bzw. mitmachen (nur am Tag bis 22 Uhr, Server-Uhr)
         if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Mitmachen können nur Mitglieder und Aushilfen.", 403);
