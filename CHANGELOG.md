@@ -1,4 +1,4 @@
-## 4.150.0 – 2026-12-24 – ↩️ Zurück-Taste: nach „Zurück“ fliegt die App nicht mehr raus (KC-CLUB-ZURUECK-NACHTIPP) · nur App
+## 4.151.0 – 2026-12-24 – ↩️ Zurück-Taste: nach „Zurück“ fliegt die App nicht mehr raus (KC-CLUB-ZURUECK-NACHTIPP) · nur App
 
 Hansi 24.12.2026 zu Karlas Verlauf (Besuch 1 endet 11:00 im Fenster „🎄 Weihnachtsgruß senden“, Besuch 2 beginnt 11:00 mit „App geöffnet“): „Gibt es noch
 Stellen in der Club-App, wo man rausfliegt oder mit dem Android-Zurück-Pfeil aus dem Programm fliegt? Check nochmal die gesamte App auf solche Stellen.
@@ -29,7 +29,15 @@ Denn bei Mitgliedern im Verlauf sieht das häufig so aus.“
 - Tests: neu `tests/zurueck-echt.browser.mjs` (echter Zurück-Knopf über Xvfb/xdotool, mit Messprobe, dass die Regel greift – mit dem alten Programm drei Funde „RAUS“,
   jetzt grün; läuft in „Tests“), `tests/fenster-verlauf.browser.mjs` Punkt 11, `tests/fenster-verlauf.test.mjs`, `tests/app-vertrag.test.mjs` angepasst.
   Auf einem echten Android-Handy konnte hier nicht gedrückt werden – der CloseWatcher-Weg ist über `requestClose` und die Regel am PC-Chromium geprüft.
-  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.149.0.
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.150.0.
+## 4.150.0 – 2026-12-24 – 🧚 Weihnachtsbaum: Fee, Feenstaub und Blitz auch bei „Bewegungen reduzieren“ (KC-CLUB-WEIHNACHTSBAUM-FEE-IMMER) · nur App
+
+Fund Hansi 24.12.2026 nach 4.149.0: „Nein, hat sich nix geändert. Kein Blitz, kein Staub.“ Ursache: Bei der Handy-Einstellung „Bewegungen reduzieren“
+waren Flug der Fee, Feenstaub, Blitz und Glitzerspur abgeschaltet – auf solchen Handys sah man also nichts Neues.
+- Die Sperre ist heraus: der ganze Ablauf (von links herein, warten, berühren, Feenstaub, heller Blitz, Lichter an, hinaus nach rechts mit Glitzerspur)
+  läuft jetzt auf jedem Handy. Der Ablauf ist ausdrücklich gewünscht, kurz und kommt höchstens einmal am Tag bzw. nach Antippen des kleinen Baums.
+- Test: tests/kopf-weihnachtsbaum.test.mjs (keine „Bewegungen reduzieren“-Sperre mehr für Fee, Staub, Blitz).
+
 ## 4.149.0 – 2026-12-24 – 🧚 Weihnachtsbaum: Feenstaub, heller Blitz und Glitzerspur (KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB) · nur App
 
 Hansi 24.12.2026: „Die Fee muss erst von links kommen, einen kurzen Moment vor dem Baum warten, dann gezielt mit ihrem Zauberstab den Baum berühren.

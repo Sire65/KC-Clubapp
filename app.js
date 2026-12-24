@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.150.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.151.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -1034,7 +1034,7 @@ function impressumZeigen() {
 }
 // KC-CLUB-ZURUECK-FENSTER (1.98.0): zuletzt gesetzter Verlaufseintrag (für „Zurück schließt nur das Fenster“)
 const VERLAUF = { state: null, url: "", eigen: 0, nachZurueck: false };
-// KC-CLUB-ZURUECK-NACHTIPP (4.150.0, Hansi 24.12.2026 zu Karlas Verlauf: „Gibt es noch Stellen, wo man rausfliegt …? Check nochmal die gesamte App“):
+// KC-CLUB-ZURUECK-NACHTIPP (4.151.0, Hansi 24.12.2026 zu Karlas Verlauf: „Gibt es noch Stellen, wo man rausfliegt …? Check nochmal die gesamte App“):
 // Im echten Chrome nachgemessen (Zurück-Knopf des Browsers, tests/zurueck-echt.browser.mjs): Nach einem „Zurück“ der Taste zählt für Chrome/Android
 // erst wieder ein NEUER Tipp. Legt die App vorher einen Verlaufseintrag an (Hinweis-Fenster geht auf der Startseite von selbst auf, Rückfrage
 // „Eingabe verwerfen?“, Sprung in eine andere Ansicht), überspringt das nächste „Zurück“ ALLE Einträge der App – man ist draußen, auch mitten aus einem
@@ -20046,9 +20046,8 @@ function wbZeigen(danach, vorschau = false) {
       if (!lied) { if (einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } }
     };
     spaeter(700, () => fee?.classList.add("da")); spaeter(3600, () => fee?.classList.add("zaubert")); spaeter(4500, () => el.classList.add("wb-staubt")); spaeter(5200, anzuenden);
-    const ruhig = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
     spaeter(8200, () => { // hinaus nach rechts – hinter der Fee fällt glitzernder Feenstaub
-      fee?.classList.add("weg"); const rahmen = el.querySelector(".wb-rahmen"); if (!fee || !rahmen || ruhig()) return;
+      fee?.classList.add("weg"); const rahmen = el.querySelector(".wb-rahmen"); if (!fee || !rahmen) return; // 4.150.0: auch bei „Bewegungen reduzieren“ (Fund Hansi 24.12.: „Kein Blitz, kein Staub“)
       let n = 0; const spur = setInterval(() => {
         if (fertig || ++n > 26 || !fee.isConnected) return clearInterval(spur);
         const f = fee.getBoundingClientRect(), r = rahmen.getBoundingClientRect(), p = document.createElement("i"), g = 4 + (n % 3) * 2;
@@ -20062,7 +20061,7 @@ function wbZeigen(danach, vorschau = false) {
     const uhr = setInterval(() => { if (--rest > 0) { knopf.textContent = `Weiter in ${rest} s`; return; } clearInterval(uhr); knopf.disabled = false; knopf.textContent = "Weiter ›"; knopf.classList.add("wb-bereit"); }, 1000);
     const ende = setTimeout(zu, WBAUM.dauer * 1000);
     knopf.onclick = zu;
-    // KC-CLUB-ZURUECK-NACHTIPP (4.150.0): Der Baum gehört zur Zurück-Steuerung (wie Film und Rose). Vorher hatte er keine – wer beim Start während des
+    // KC-CLUB-ZURUECK-NACHTIPP (4.151.0): Der Baum gehört zur Zurück-Steuerung (wie Film und Rose). Vorher hatte er keine – wer beim Start während des
     // Baums „Zurück“ drückte, war ohne Hinweis aus der App. Jetzt: Zurück = „Weiter“, sobald „Weiter“ frei ist (8 s, Wunsch Hansi); davor bleibt der Baum.
     el.dataset.vollfenster = ""; el._zu = () => { if (knopf.disabled) melde(`🎄 Gleich geht es weiter – noch ${rest} s`); else zu(); };
   }
@@ -21632,7 +21631,7 @@ document.addEventListener("keydown", (e) => {
 // Darum: Fenster, die ohne Antippen aufgehen, bekommen keinen Verlaufseintrag, sondern einen CloseWatcher – die Schnittstelle, mit der Android die
 // Zurück-Taste genau einmal an die Seite gibt, auch ohne Antippen. Fenster, die mit einem Tipp aufgehen, behalten ihren eigenen Eintrag wie bisher.
 // Ohne CloseWatcher (ältere Browser) bleibt alles wie bisher. Weiterhin EINE Steuerung: Zurück-Taste, ‹ und Escape schließen über fensterAlleZu.
-// KC-CLUB-ZURUECK-NACHTIPP (4.150.0): „ohne Antippen“ heißt auch: seit dem letzten Zurück der Taste nichts angetippt (siehe VERLAUF oben) – z. B. die
+// KC-CLUB-ZURUECK-NACHTIPP (4.151.0): „ohne Antippen“ heißt auch: seit dem letzten Zurück der Taste nichts angetippt (siehe VERLAUF oben) – z. B. die
 // Rückfrage „Eingabe verwerfen?“ oder ein Start-Hinweis, der nach dem Zurück auf die Startseite aufgeht. Solche Fenster bekommen keinen Eintrag; Android
 // gibt die Zurück-Taste über den CloseWatcher an die Seite. Kommt „Zurück“ trotzdem im Verlauf an (PC-Browser, Chrome ohne CloseWatcher), betritt die App
 // den eben verlassenen Eintrag wieder (history.forward, fvVor) statt einen neuen anzulegen – gemessen: das lässt Chromes Regel unberührt.
