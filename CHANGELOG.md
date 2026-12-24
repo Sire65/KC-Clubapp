@@ -1,3 +1,36 @@
+## 4.148.0 – 2026-12-24 – ↩️ Zurück-Taste: nach „Zurück“ fliegt die App nicht mehr raus (KC-CLUB-ZURUECK-NACHTIPP) · nur App
+
+Hansi 24.12.2026 zu Karlas Verlauf (Besuch 1 endet 11:00 im Fenster „🎄 Weihnachtsgruß senden“, Besuch 2 beginnt 11:00 mit „App geöffnet“): „Gibt es noch
+Stellen in der Club-App, wo man rausfliegt oder mit dem Android-Zurück-Pfeil aus dem Programm fliegt? Check nochmal die gesamte App auf solche Stellen.
+Denn bei Mitgliedern im Verlauf sieht das häufig so aus.“
+- **Erst gemessen, dann gebaut:** Chromes Regel wurde zum ersten Mal mit dem echten Zurück-Knopf des Browsers ausgemessen (der bisherige Browser-Test nimmt
+  `goBack()` und umgeht die Regel – darum blieb die Lücke seit 4.104.0 unbemerkt). Ergebnis: Nach einem „Zurück“ der Taste zählt für Chrome/Android erst
+  wieder ein **neuer Tipp**. Legt die App vorher einen Verlaufseintrag an, überspringt das nächste „Zurück“ **alle** Einträge der App – man ist draußen,
+  auch mitten aus einem Bereich. Die Prüfung aus 4.104.0 (`navigator.userActivation.isActive`) bleibt nach dem letzten Tipp 5 Sekunden wahr und merkte das nicht.
+- **Gefundene Stellen** (Suchlauf über alle Kacheln der Startseite und ihre ersten Knöpfe, mit echtem Zurück-Knopf – vorher 9 Kacheln mit „raus“):
+  - **Start-Hinweise:** Bereich öffnen → Zurück → auf der Startseite geht von selbst ein Hinweis auf (Anleitungsfilm, Gruß, Dank, „Was ist neu“ …) → Zurück,
+    um ihn zu schließen → App weg. Betraf Termine, Vorschläge, Protokolle, Archiv, Aktionen, Fotoalbum, Feedback, Helfen, Mitglieder, Spiele.
+  - **„Eingabe verwerfen?“:** in einem Fenster etwas getippt → Zurück → Rückfrage → nochmal Zurück → App weg, Eingabe verloren (passt zu Karlas Verlauf:
+    „Weihnachtsgruß senden“ hat Eingabefelder).
+  - **Sprung von selbst in eine andere Ansicht** nach „Zurück“ (z. B. Spiele-Hinweis → Einstellungen) → Zurück → App weg.
+  - **Großer Weihnachtsbaum beim Start:** hatte gar keine Zurück-Steuerung – wer während des Baums „Zurück“ drückte, war draußen.
+- **Korrektur an der Quelle (eine Stelle für alle, `VERLAUF.nachZurueck`):** Die App merkt sich selbst, ob seit dem letzten „Zurück“ der Taste etwas angetippt
+  wurde (ein eigenes `history.back()` für ✕ und ‹ zählt nicht – gemessen). Solange nicht:
+  - Fenster bekommen keinen Verlaufseintrag, sondern wie beim Start den CloseWatcher (Zurück schließt nur das Fenster),
+  - Ansichten und Einstellungs-Bereiche ersetzen ihren Eintrag statt einen neuen anzulegen,
+  - kommt „Zurück“ doch im Verlauf an (PC-Browser, Chrome ohne CloseWatcher), betritt die App den verlassenen Eintrag wieder (`history.forward`) statt ihn
+    neu anzulegen – im `popstate` wird jetzt nirgends mehr ein Eintrag angelegt.
+  - Bleibt nach „Zurück“ ein Fenster stehen (Rückfrage), bekommt es sofort wieder einen Wächter.
+- **Weihnachtsbaum:** gehört jetzt zur Zurück-Steuerung (wie Film und Rose). Zurück = „Weiter“, sobald „Weiter“ frei ist (8 Sekunden, Wunsch Hansi 19.12.);
+  davor bleibt der Baum stehen und meldet „Gleich geht es weiter – noch … s“. Die App bleibt in beiden Fällen offen.
+- Andere Browser (iPhone/Safari, Firefox) kennen die Regel nicht und bleiben unverändert.
+- Nicht geändert, nur aufgefallen: Vor dem allerersten Tipp nach dem Öffnen beendet „Zurück“ auf der Startseite die App ohne den Hinweis „nochmal Zurück“
+  (Regel des Browsers, von der Seite aus nicht zu ändern). Im Fenster „Weihnachtsgruß senden“ schließt Zurück das ganze Fenster, nicht einen Schritt.
+- Tests: neu `tests/zurueck-echt.browser.mjs` (echter Zurück-Knopf über Xvfb/xdotool, mit Messprobe, dass die Regel greift – mit 4.147.0 drei Funde „RAUS“,
+  jetzt grün; läuft in „Tests“), `tests/fenster-verlauf.browser.mjs` Punkt 11, `tests/fenster-verlauf.test.mjs`, `tests/app-vertrag.test.mjs` angepasst.
+  Auf einem echten Android-Handy konnte hier nicht gedrückt werden – der CloseWatcher-Weg ist über `requestClose` und die Regel am PC-Chromium geprüft.
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.147.0.
+
 ## 4.147.0 – 2026-12-24 – 🧚 Weihnachtsbaum: die Fee zündet die Lichter an und grüßt mit Namen (KC-CLUB-WEIHNACHTSBAUM-FEE) · nur App
 
 Hansi 24.12.2026: „Beim Start heute, morgen und übermorgen erscheint der geschmückte Weihnachtsbaum. Der soll erst nicht funkeln, keine Lichter brennen.

@@ -7,13 +7,27 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
-const i = app.indexOf("const FV = { zurueck: false, danach: null, plan: false, waechter: null };");
+const i = app.indexOf("const FV = { zurueck: false, danach: null, plan: false, waechter: null, vor: false, vorUhr: 0 };");
 assert.ok(i > 0, "Merker FV für den Fenster-Verlauf");
-const fv = app.slice(i, i + 4200);
+const fv = app.slice(i, i + 5400);
 assert.ok(/if \(offen && !s\.fenster\) \{\n[^\n]*\n    fvWaechterWeg\(\); history\.pushState\(\{ \.\.\.s, fenster: 1 \}, "", location\.href\);/.test(fv), "offenes Fenster ohne Eintrag → eigener Eintrag (gleiche Ansicht + fenster: 1)");
 // 4.104.0 KC-CLUB-ZURUECK-AUSSTIEG: ohne Antippen geöffnet → kein Eintrag (Android überspränge ihn samt Eintrag darunter), sondern ein CloseWatcher
-assert.ok(/const fvOhneAntippen = \(\) => typeof CloseWatcher === "function" && !!navigator\.userActivation && !navigator\.userActivation\.isActive;/.test(fv), "ohne Antippen erkennen");
-assert.ok(/if \(fvOhneAntippen\(\)\) \{ fvWaechterAn\(\); if \(FV\.waechter\) return; \}/.test(fv), "ohne Antippen: CloseWatcher statt Eintrag; ohne CloseWatcher wie bisher");
+// 4.148.0 KC-CLUB-ZURUECK-NACHTIPP: „ohne Antippen“ ist auch „seit dem letzten Zurück der Taste nichts angetippt“ (isActive bleibt 5 s nach dem letzten Tipp wahr)
+assert.ok(/const fvOhneAntippen = \(\) => \(typeof CloseWatcher === "function" \|\| !!navigator\.userAgentData\) && !!navigator\.userActivation && \(!navigator\.userActivation\.isActive \|\| VERLAUF\.nachZurueck\);/.test(fv), "ohne Antippen erkennen – auch nach Zurück ohne neuen Tipp");
+assert.ok(/if \(fvOhneAntippen\(\)\) \{ fvWaechterAn\(\); return; \}/.test(fv), "ohne Antippen: nie ein Eintrag (CloseWatcher, sonst Rückfall fvVor)");
+assert.ok(/fensterAlleZu\(offen\);\n      fvPlanen\(\); \};/.test(fv), "bleibt nach Zurück ein Fenster stehen (Rückfrage), bekommt es wieder einen Wächter");
+assert.ok(/function fvVor\(\) \{\n  const st = VERLAUF\.state, url = VERLAUF\.url;\n  FV\.vor = true;[^\n]*\n  FV\.vorUhr = setTimeout\([^\n]*history\.pushState\(st, "", url\);[^\n]*\n  try \{ history\.forward\(\); \} catch \{\}\n\}/.test(fv), "Rückfall: verlassenen Eintrag wieder betreten (history.forward), nur ohne ihn neu anlegen");
+{ // eine Quelle: Zurück der Taste merken, eigener history.back zählt nicht, ein echter Tipp hebt es auf
+  const v = app.slice(app.indexOf("const VERLAUF = {"), app.indexOf("const VERLAUF = {") + 3200);
+  assert.ok(/const VERLAUF = \{ state: null, url: "", eigen: 0, nachZurueck: false \};/.test(v), "Merker nachZurueck");
+  assert.ok(/history\.back = \(\) => \{ VERLAUF\.eigen = Date\.now\(\); zurueckEigen\(\); \};/.test(v), "eigenes history.back wird erkannt");
+  assert.ok(/const getippt = \(e\) => \{ if \(e\.isTrusted\) VERLAUF\.nachZurueck = false; \};/.test(v) && /addEventListener\("pointerup", \(e\) => \{ if \(e\.pointerType !== "mouse"\) getippt\(e\); \}, true\); addEventListener\("mousedown", getippt, true\); addEventListener\("click", getippt, true\);/.test(v), "nur ein echter Tipp hebt es auf");
+  assert.ok(/const verlaufUnsicher = \(\) => VERLAUF\.nachZurueck && \(typeof CloseWatcher === "function" \|\| !!navigator\.userAgentData\);/.test(v), "nur Chrome-Familie");
+  assert.ok(/else if \(verlaufUnsicher\(\) && history\.state\?\.v && !history\.state\.fenster\) history\.replaceState\(\{ \.\.\.st, tiefe \}, "", location\.pathname \+ hash\);\n    else history\.pushState\(\{ \.\.\.st, tiefe: tiefe \+ 1 \}/.test(app), "Ansicht wechselt ohne Tipp nach Zurück → Eintrag ersetzen");
+  assert.ok(/if \(verlaufUnsicher\(\) && history\.state\?\.v\) history\.replaceState\(\{ \.\.\.history\.state, eu: id \}, "", location\.href\);/.test(app), "Einstellungs-Bereich ebenso");
+  // der Weihnachtsbaum gehört zur Zurück-Steuerung; vor „Weiter“ bleibt er stehen
+  assert.ok(/el\.dataset\.vollfenster = ""; el\._zu = \(\) => \{ if \(knopf\.disabled\) melde\(`🎄 Gleich geht es weiter – noch \$\{rest\} s`\); else zu\(\); \};/.test(app), "Weihnachtsbaum: Zurück = Weiter, sobald frei");
+}
 assert.ok(/w\.onclose = \(\) => \{[^\n]*fensterAlleZu\(offen\)/.test(fv), "CloseWatcher schließt über dieselbe Regel wie die Zurück-Taste");
 assert.ok(/if \(!offen\) fvWaechterWeg\(\);/.test(fv), "Fenster zu → Wächter weg");
 assert.ok(/else if \(!offen && s\.fenster\) \{ FV\.zurueck = true; history\.back\(\); \}/.test(fv), "Fenster anders geschlossen → Eintrag still weg");
@@ -24,9 +38,11 @@ assert.ok(/document\.querySelectorAll\("\.blatt\[data-fest\]"\)\.forEach\(\(b\) 
 // das Merkmal data-fest wird vorher gesetzt
 assert.ok(app.indexOf('document.querySelectorAll(".blatt").forEach((b) => { b.dataset.fest = "1"; });') < i, "data-fest steht vor dem Beobachter");
 
-const pop = app.slice(app.indexOf('window.addEventListener("popstate", (e) => {'), app.indexOf('window.addEventListener("popstate", (e) => {') + 5000);
-assert.ok(/^window\.addEventListener\("popstate", \(e\) => \{\n  \/\/[^\n]*\n  if \(FV\.zurueck\) \{ FV\.zurueck = false; VERLAUF\.state = e\.state; VERLAUF\.url = location\.href;/.test(pop), "stilles Zurück zuerst: nur Stand übernehmen");
-assert.ok(/if \(VERLAUF\.state\.fenster\) \{ VERLAUF\.state = e\.state; VERLAUF\.url = location\.href; return; \}\n    history\.pushState\(VERLAUF\.state, "", VERLAUF\.url\); return;/.test(pop), "Fenster mit eigenem Eintrag: nichts neu anlegen; Rückfall bleibt für Fenster ohne Eintrag");
+const pop = app.slice(app.indexOf('window.addEventListener("popstate", (e) => {'), app.indexOf('window.addEventListener("popstate", (e) => {') + 5800);
+assert.ok(/^window\.addEventListener\("popstate", \(e\) => \{\n  \/\/[^\n]*\n  if \(Date\.now\(\) - VERLAUF\.eigen < 1500\) VERLAUF\.eigen = 0; else VERLAUF\.nachZurueck = true;\n  if \(FV\.vor\) \{ FV\.vor = false; clearTimeout\(FV\.vorUhr\); VERLAUF\.state = e\.state; VERLAUF\.url = location\.href; fvPlanen\(\); return; \}/.test(pop), "Zurück der Taste merken; Rückweg von fvVor nur übernehmen");
+assert.ok(/^window\.addEventListener\("popstate", \(e\) => \{\n(?:  [^\n]*\n){3}  \/\/[^\n]*\n  if \(FV\.zurueck\) \{ FV\.zurueck = false; VERLAUF\.state = e\.state; VERLAUF\.url = location\.href;/.test(pop), "stilles Zurück zuerst: nur Stand übernehmen");
+assert.ok(/if \(VERLAUF\.state\.fenster\) \{ VERLAUF\.state = e\.state; VERLAUF\.url = location\.href; fvPlanen\(\); return; \}[^\n]*\n    fvVor\(\); return;/.test(pop), "Fenster mit eigenem Eintrag: nichts neu anlegen; Rückfall (Fenster ohne Eintrag) betritt den verlassenen Eintrag wieder");
+assert.ok(!/history\.pushState\(/.test(pop), "im popstate wird kein Verlaufseintrag neu angelegt (Chrome überspränge danach alle)");
 assert.ok(/fvWaechterWeg\(\); fensterAlleZu\(offen\);/.test(pop) && /function fensterAlleZu\(offen\) \{\n  const getippt = offen\.filter\(blattGeaendert\);/.test(fv), "Eingaben-Schutz (2.425.0) bleibt");
 // 4.104.0: im popstate wird für Film und Dienstwünsche nichts mehr neu angelegt (beide Vollfenster mit eigenem Eintrag)
 assert.ok(!/FILM_ZU\(\); if \(VERLAUF\.state\) history\.pushState/.test(pop) && !/dwFenster"\)\.inert && VERLAUF\.state\) \{ history\.pushState/.test(pop), "popstate legt für Film/Dienstwünsche nichts neu an");

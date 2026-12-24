@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.147.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.148.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -1033,7 +1033,22 @@ function impressumZeigen() {
     <div class="knoepfe bs-fuss"><button class="knopf" onclick="fensterZu($('impressumBlatt'))">Schließen</button></div>`);
 }
 // KC-CLUB-ZURUECK-FENSTER (1.98.0): zuletzt gesetzter Verlaufseintrag (für „Zurück schließt nur das Fenster“)
-const VERLAUF = { state: null, url: "" };
+const VERLAUF = { state: null, url: "", eigen: 0, nachZurueck: false };
+// KC-CLUB-ZURUECK-NACHTIPP (4.148.0, Hansi 24.12.2026 zu Karlas Verlauf: „Gibt es noch Stellen, wo man rausfliegt …? Check nochmal die gesamte App“):
+// Im echten Chrome nachgemessen (Zurück-Knopf des Browsers, tests/zurueck-echt.browser.mjs): Nach einem „Zurück“ der Taste zählt für Chrome/Android
+// erst wieder ein NEUER Tipp. Legt die App vorher einen Verlaufseintrag an (Hinweis-Fenster geht auf der Startseite von selbst auf, Rückfrage
+// „Eingabe verwerfen?“, Sprung in eine andere Ansicht), überspringt das nächste „Zurück“ ALLE Einträge der App – man ist draußen, auch mitten aus einem
+// Bereich. Die bisherige Prüfung (navigator.userActivation.isActive) merkt das nicht: sie bleibt nach dem letzten Tipp 5 Sekunden wahr.
+// Darum merkt sich die App selbst: nachZurueck = seit dem letzten Zurück der Taste wurde nichts angetippt. Ein eigenes history.back() (✕, ‹) zählt
+// nicht als Taste (gemessen: es ändert Chromes Regel nicht). Eine Quelle für alle: Fenster (fvPruefen), Ansichten (zeige), Einstellungs-Bereiche.
+if (typeof history !== "undefined" && typeof addEventListener === "function") {
+  const zurueckEigen = history.back.bind(history); history.back = () => { VERLAUF.eigen = Date.now(); zurueckEigen(); };
+  const getippt = (e) => { if (e.isTrusted) VERLAUF.nachZurueck = false; };
+  addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") getippt(e); }, true); addEventListener("mousedown", getippt, true); addEventListener("click", getippt, true);
+  addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " " || e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) getippt(e); }, true);
+}
+// true = jetzt KEINEN neuen Verlaufseintrag anlegen (Chrome-Familie; andere Browser kennen die Regel nicht und bleiben wie bisher)
+const verlaufUnsicher = () => VERLAUF.nachZurueck && (typeof CloseWatcher === "function" || !!navigator.userAgentData);
 for (const m of ["pushState", "replaceState"]) { const o = history[m].bind(history); history[m] = (st, t, u) => { o(st, t, u); VERLAUF.state = history.state; VERLAUF.url = location.href; }; } // KC-CLUB-ONLINE-SEITE (1.91.0): einmaliger Filter der Mitglieder-Seite (früh deklariert, zeige() nutzt ihn)
 let MITGLIEDER_STAND = 0; // 2.122.0 KC-CLUB-ONLINE-FRISCH: wann die Mitgliederliste (mit .online) zuletzt frisch geholt wurde
 let INIT_AM = 0; // KC-CLUB-PW-TA-SPARSAM: wann INIT zuletzt frisch vom Server kam (nicht der Offline-Stand)
@@ -14481,7 +14496,10 @@ function euOeffnen(id, ohneVerlauf) {
   EU.bereich = id; if (!w.classList.contains("eu-offen")) w.classList.add("eu-offen");
   euKarten().forEach((d) => { if (d.classList.contains("eu-aktiv") !== karten.includes(d)) d.classList.toggle("eu-aktiv"); });
   karten.forEach((d) => { if (!d.open) d.open = true; });
-  if (neu && !ohneVerlauf) { history.pushState({ ...(history.state || {}), eu: id, tiefe: (history.state?.tiefe || 1) + 1 }, "", location.href); window.scrollTo(0, 0); }
+  if (neu && !ohneVerlauf) { // KC-CLUB-ZURUECK-NACHTIPP: ohne Tipp nach „Zurück“ (z. B. Sprung aus einem Hinweis) kein neuer Eintrag
+    if (verlaufUnsicher() && history.state?.v) history.replaceState({ ...history.state, eu: id }, "", location.href);
+    else history.pushState({ ...(history.state || {}), eu: id, tiefe: (history.state?.tiefe || 1) + 1 }, "", location.href);
+    window.scrollTo(0, 0); }
 }
 // Übersicht ↔ Kartei: Klassen nur ändern, wenn sich etwas ändert – die Kartei beobachtet die Klassen der Seite (sonst Endlosschleife)
 function euModus() {
@@ -20026,6 +20044,9 @@ function wbZeigen(danach, vorschau = false) {
     const uhr = setInterval(() => { if (--rest > 0) { knopf.textContent = `Weiter in ${rest} s`; return; } clearInterval(uhr); knopf.disabled = false; knopf.textContent = "Weiter ›"; knopf.classList.add("wb-bereit"); }, 1000);
     const ende = setTimeout(zu, WBAUM.dauer * 1000);
     knopf.onclick = zu;
+    // KC-CLUB-ZURUECK-NACHTIPP (4.148.0): Der Baum gehört zur Zurück-Steuerung (wie Film und Rose). Vorher hatte er keine – wer beim Start während des
+    // Baums „Zurück“ drückte, war ohne Hinweis aus der App. Jetzt: Zurück = „Weiter“, sobald „Weiter“ frei ist (8 s, Wunsch Hansi); davor bleibt der Baum.
+    el.dataset.vollfenster = ""; el._zu = () => { if (knopf.disabled) melde(`🎄 Gleich geht es weiter – noch ${rest} s`); else zu(); };
   }
 }
 // ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026: „Weihnachtskarte bzw. Gruß versenden. Jedes Mitglied kann Weihnachtskarte oder nur Wünsche
@@ -21253,6 +21274,8 @@ function zeige(v, ausHistorie) {
     const st = { v, id: v === "chat" ? chatId : v === "protokoll" ? prId : v === "aktion" ? aktionId : v === "mitglied" ? mitgliedId : v === "dokansicht" ? DOKA.id : null };
     const tiefe = history.state?.tiefe || 1; // KC-CLUB-ZURUECK-KNOPF: Startseite = 1, jede weitere Ansicht +1
     if (v === vorher && (v !== "chat" || history.state?.id === chatId)) history.replaceState({ ...st, tiefe }, "", location.pathname + hash); // 2.481.0 (TÜV B-10): derselbe Chat nochmal (z. B. Push) = kein zweiter Eintrag
+    // KC-CLUB-ZURUECK-NACHTIPP: wechselt die Ansicht nach einem „Zurück“ der Taste von selbst (ohne neuen Tipp), den Eintrag ersetzen statt neu anlegen
+    else if (verlaufUnsicher() && history.state?.v && !history.state.fenster) history.replaceState({ ...st, tiefe }, "", location.pathname + hash);
     else history.pushState({ ...st, tiefe: tiefe + 1 }, "", location.pathname + hash);
   }
   window.scrollTo(0, 0);
@@ -21424,14 +21447,19 @@ document.addEventListener("keydown", (e) => {
 // Darum: Fenster, die ohne Antippen aufgehen, bekommen keinen Verlaufseintrag, sondern einen CloseWatcher – die Schnittstelle, mit der Android die
 // Zurück-Taste genau einmal an die Seite gibt, auch ohne Antippen. Fenster, die mit einem Tipp aufgehen, behalten ihren eigenen Eintrag wie bisher.
 // Ohne CloseWatcher (ältere Browser) bleibt alles wie bisher. Weiterhin EINE Steuerung: Zurück-Taste, ‹ und Escape schließen über fensterAlleZu.
-const FV = { zurueck: false, danach: null, plan: false, waechter: null };
-const fvOhneAntippen = () => typeof CloseWatcher === "function" && !!navigator.userActivation && !navigator.userActivation.isActive;
+// KC-CLUB-ZURUECK-NACHTIPP (4.148.0): „ohne Antippen“ heißt auch: seit dem letzten Zurück der Taste nichts angetippt (siehe VERLAUF oben) – z. B. die
+// Rückfrage „Eingabe verwerfen?“ oder ein Start-Hinweis, der nach dem Zurück auf die Startseite aufgeht. Solche Fenster bekommen keinen Eintrag; Android
+// gibt die Zurück-Taste über den CloseWatcher an die Seite. Kommt „Zurück“ trotzdem im Verlauf an (PC-Browser, Chrome ohne CloseWatcher), betritt die App
+// den eben verlassenen Eintrag wieder (history.forward, fvVor) statt einen neuen anzulegen – gemessen: das lässt Chromes Regel unberührt.
+const FV = { zurueck: false, danach: null, plan: false, waechter: null, vor: false, vorUhr: 0 };
+const fvOhneAntippen = () => (typeof CloseWatcher === "function" || !!navigator.userAgentData) && !!navigator.userActivation && (!navigator.userActivation.isActive || VERLAUF.nachZurueck);
 function fvWaechterWeg() { const w = FV.waechter; FV.waechter = null; try { w?.destroy(); } catch {} }
 function fvWaechterAn() {
   if (FV.waechter) return;
   try {
     const w = new CloseWatcher();
-    w.onclose = () => { if (FV.waechter !== w) return; FV.waechter = null; const offen = [...document.querySelectorAll(FENSTER_ZURUECK)]; if (offen.length) fensterAlleZu(offen); };
+    w.onclose = () => { if (FV.waechter !== w) return; FV.waechter = null; const offen = [...document.querySelectorAll(FENSTER_ZURUECK)]; if (offen.length) fensterAlleZu(offen);
+      fvPlanen(); }; // bleibt ein Fenster stehen (Rückfrage, Weihnachtsbaum vor „Weiter“), braucht es wieder einen Wächter
     FV.waechter = w;
   } catch {}
 }
@@ -21451,7 +21479,7 @@ function fvPruefen() {
   const offen = !!document.querySelector(FENSTER_ZURUECK);
   if (!offen) fvWaechterWeg();
   if (offen && !s.fenster) {
-    if (fvOhneAntippen()) { fvWaechterAn(); if (FV.waechter) return; } // KC-CLUB-ZURUECK-AUSSTIEG: ohne Antippen kein Eintrag (Android überspränge ihn)
+    if (fvOhneAntippen()) { fvWaechterAn(); return; } // KC-CLUB-ZURUECK-AUSSTIEG: ohne Antippen kein Eintrag (Android überspränge ihn samt allen anderen)
     fvWaechterWeg(); history.pushState({ ...s, fenster: 1 }, "", location.href);
   }
   else if (!offen && s.fenster) { FV.zurueck = true; history.back(); }
@@ -21460,6 +21488,14 @@ const fvPlanen = () => { if (FV.plan) return; FV.plan = true; queueMicrotask(fvP
 new MutationObserver(fvPlanen).observe(document.body, { childList: true, subtree: true });
 document.querySelectorAll(".blatt[data-fest]").forEach((b) => new MutationObserver(fvPlanen).observe(b, { attributes: true, attributeFilter: ["class"] }));
 document.querySelectorAll("[data-vollfenster]").forEach((b) => new MutationObserver(fvPlanen).observe(b, { attributes: true, attributeFilter: ["class"] })); // KC-CLUB-VOLLFENSTER-ZURUECK
+// KC-CLUB-ZURUECK-NACHTIPP: „Zurück“ kam im Verlauf an, obwohl das Fenster keinen eigenen Eintrag hatte → den verlassenen Eintrag wieder betreten.
+// Gibt es ihn nicht (kein Schritt nach vorn möglich), nach kurzer Frist wie früher neu anlegen.
+function fvVor() {
+  const st = VERLAUF.state, url = VERLAUF.url;
+  FV.vor = true; clearTimeout(FV.vorUhr);
+  FV.vorUhr = setTimeout(() => { if (!FV.vor) return; FV.vor = false; history.pushState(st, "", url); fvPlanen(); }, 800);
+  try { history.forward(); } catch {}
+}
 let letztesZurueck = 0;
 // KC-CLUB-ZURUECK-KNOPF (1.98.0, Gesamtprüfung: „‹ legte einen neuen Verlaufseintrag an – Handy-Zurück öffnete die verlassene
 // Ansicht wieder“): ‹ geht im Verlauf zurück, wenn es eine vorige App-Ansicht gibt (Tiefe im Verlaufseintrag), sonst zur Zielansicht
@@ -21471,6 +21507,9 @@ function zurueck(ziel) {
   if ((history.state?.tiefe || 0) > 1) history.back(); else zeige(ziel || "start");
 }
 window.addEventListener("popstate", (e) => {
+  // KC-CLUB-ZURUECK-NACHTIPP: Zurück der Taste (nicht das eigene history.back) → bis zum nächsten Tipp keine neuen Verlaufseinträge
+  if (Date.now() - VERLAUF.eigen < 1500) VERLAUF.eigen = 0; else VERLAUF.nachZurueck = true;
+  if (FV.vor) { FV.vor = false; clearTimeout(FV.vorUhr); VERLAUF.state = e.state; VERLAUF.url = location.href; fvPlanen(); return; } // wieder auf dem verlassenen Eintrag
   // KC-CLUB-FENSTER-VERLAUF: stilles „Zurück“ (Fenster mit ✕ o. Ä. geschlossen) – nur den Stand übernehmen, nichts anzeigen
   if (FV.zurueck) { FV.zurueck = false; VERLAUF.state = e.state; VERLAUF.url = location.href; const d = FV.danach; FV.danach = null; if (d) d(); else fvPlanen(); return; }
   try { wgGrossZu(); } catch {} // 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM: ohne CloseWatcher schließt „Zurück“ die Großansicht zusammen mit dem Fenster darunter
@@ -21489,8 +21528,8 @@ window.addEventListener("popstate", (e) => {
   if (offen.length && VERLAUF.state) {
     fvWaechterWeg(); fensterAlleZu(offen); // 2.425.0: Fenster mit Eingaben nicht wortlos schließen
     // KC-CLUB-FENSTER-VERLAUF: hatte das Fenster einen eigenen Eintrag, ist „Zurück“ damit erledigt – nichts neu anlegen (Android überspränge ihn)
-    if (VERLAUF.state.fenster) { VERLAUF.state = e.state; VERLAUF.url = location.href; return; }
-    history.pushState(VERLAUF.state, "", VERLAUF.url); return; // Rückfall: Fenster ohne eigenen Eintrag
+    if (VERLAUF.state.fenster) { VERLAUF.state = e.state; VERLAUF.url = location.href; fvPlanen(); return; } // fvPlanen: bleibt ein Fenster stehen (Rückfrage), bekommt es einen Wächter
+    fvVor(); return; // Rückfall: Fenster ohne eigenen Eintrag – KC-CLUB-ZURUECK-NACHTIPP: nichts neu anlegen (Chrome überspränge danach alles)
   }
   // 2.631.0 KC-CLUB-DW-UNGESPEICHERT: Zurück-Taste bei offenen Dienstwünschen = wie „‹ Zurück“ (mit Prüfung auf Ungespeichertes) – seit 4.104.0
   // (KC-CLUB-ZURUECK-AUSSTIEG) als Vollfenster (data-vollfenster="dwZurueck") oben bei den Fenstern, mit eigenem Eintrag statt Neu-Anlegen im popstate
