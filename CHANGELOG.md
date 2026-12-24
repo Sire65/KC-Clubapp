@@ -1,3 +1,17 @@
+## 4.157.0 – 2026-12-24 – 🕯️ 2. Weihnachtstag: die Festtafel – die Fee zündet die Kerzen an (KC-CLUB-WEIHNACHTSTAFEL) · nur App
+
+Hansi 24.12.2026: „Können wir für den zweiten Weihnachtstag noch ein weiteres Bild erstellen. Mach mal Vorschlag“ → Vorschlag „Festtafel des Köcheclubs“
+→ Bild geschickt → „Dann mach, dass die Fee von Kerze zu Kerze schwebt und anzündet“.
+- **Am 26.12.** kommt beim ersten Start statt des Baums die festlich gedeckte Tafel (Bild von Hansi, mit ChatGPT erstellt; Flammen, Dampf und Glut sind
+  eigene Zeichnung).
+- **Ablauf:** Die Stube ist dämmrig, im Kamin glimmt es. Die Fee der App kommt von links, schwebt von Kerze zu Kerze und zündet alle fünf mit dem
+  Zauberstab an. Nach der letzten wird das Bild warm und hell, vom Braten steigt Dampf auf, „O du fröhliche“ beginnt als Spieluhr, und unten steht
+  „Guten Appetit und einen schönen 2. Weihnachtstag, <Vorname>!“. Die Fee fliegt nach rechts hinaus. „Weiter“ nach 8 s, 20 s insgesamt.
+- Danach die Karte zum 2. Weihnachtstag wie bisher. Kein Nachholen (nachgeholt wird die Krippe). Auch beim Antippen des kleinen Baums im Kopf am 26.12.
+  und in der Admin-Vorschau „🕯️ Festtafel + Karte 2. Weihnachtstag“.
+- Aufgeräumt: Krippe und Festtafel teilen sich einen Rahmen (szeneZeigen: Bild laden, „Weiter“, Musik, Merker, Zurück-Taste) statt zweier Kopien.
+- Tests: tests/weihnachtstafel.test.mjs, tests/weihnachtskrippe.test.mjs angepasst.
+
 ## 4.156.0 – 2026-12-24 – 🌟 Krippe wird nachgeholt: wer am 25.12. nicht in der App war, sieht sie bis 06.01. (KC-CLUB-WEIHNACHTSKRIPPE-NACHHOLEN) · nur App
 
 Hansi 24.12.2026: „OK, lasse sie morgen … was machen wir mit denen, die sich über Weihnachten nicht reinwählen?“ → Vorschlag → „Ja so bauen“.

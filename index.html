@@ -3953,6 +3953,18 @@
   .wb.kr.wb-an .kr-strahl { opacity: 1; animation: kr-strahl 4s ease-in-out 1.6s infinite; } @keyframes kr-strahl { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
   .wb.kr .wb-rahmen img { transition: filter 1.8s; filter: brightness(1.22) saturate(1.06); } /* Hansi 24.12.: „minimal zu dunkel“ → leicht aufgehellt */ .wb.kr.wb-aus .wb-rahmen img { filter: brightness(.32) saturate(.5); }
   .wb.kr .kr-sterne { opacity: 1 !important; } .wb.kr .kr-sterne i { transform-origin: center; scale: .55; }
+  /* KC-CLUB-WEIHNACHTSTAFEL (26.12.): Kerzen gehen nacheinander an, Kaminglut flackert, Dampf über dem Braten */
+  .wb.ft .wb-rahmen img { transition: filter 1.8s; filter: brightness(1.12) saturate(1.05); } .wb.ft.wb-aus .wb-rahmen img { filter: brightness(.38) saturate(.6); }
+  .ft-flamme { position: absolute; width: 3.4%; aspect-ratio: 1 / 2.1; margin: -7.1% 0 0 -1.7%; z-index: 3; pointer-events: none; opacity: 0; transform: scale(.2); transform-origin: 50% 100%; transition: opacity .35s, transform .45s cubic-bezier(.3, 1.6, .5, 1);
+    border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(ellipse at 50% 78%, #fff 0 18%, #ffe27a 38%, #ff9a2e 70%, rgba(255, 120, 20, 0) 100%); box-shadow: 0 0 14px 6px rgba(255, 190, 90, .75), 0 0 42px 20px rgba(255, 170, 70, .35); }
+  .ft-flamme.an { opacity: 1; transform: none; animation: ft-flacker 1.3s ease-in-out .5s infinite alternate; }
+  @keyframes ft-flacker { 0% { transform: scale(1, 1) rotate(-2deg); } 50% { transform: scale(.94, 1.08) rotate(2deg); } 100% { transform: scale(1.04, .95) rotate(-1deg); } }
+  .wb .ft-fee { left: -40%; top: 12%; transition: left .68s ease-in-out, top .68s ease-in-out, opacity .5s; } /* Fee schwebt von Kerze zu Kerze – Lage setzt das Programm */
+  .ft-glut { position: absolute; width: 26%; aspect-ratio: 1; margin: -13% 0 0 -13%; z-index: 2; pointer-events: none; border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(circle, rgba(255, 150, 60, .55), rgba(255, 110, 30, 0) 68%); animation: ft-glut 2.2s ease-in-out infinite alternate; }
+  @keyframes ft-glut { from { opacity: .35; transform: scale(.9); } to { opacity: .9; transform: scale(1.06); } }
+  .ft-dampf i { position: absolute; width: 7%; aspect-ratio: 1 / 2.4; margin-left: -3.5%; z-index: 2; pointer-events: none; opacity: 0; border-radius: 50%; filter: blur(7px); background: linear-gradient(0deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); }
+  .wb.ft.wb-an .ft-dampf i { animation: ft-dampf 3.4s ease-out 1s infinite; }
+  @keyframes ft-dampf { 0% { opacity: 0; transform: translateY(0) scaleX(.7); } 25% { opacity: .7; } 100% { opacity: 0; transform: translateY(-170%) scaleX(1.5); } }
   /* 4.149.0 KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB: Feenstaub verteilt sich von der berührten Stelle, kurzer heller Blitz über dem ganzen Bild, Glitzerspur beim Wegfliegen */
   .wb-staub { position: absolute; left: 46%; top: 30%; width: 0; height: 0; z-index: 2; pointer-events: none; }
   .wb-staub i, .wb-spur { position: absolute; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle, #fff 0 30%, #ffe08a 55%, rgba(255, 190, 220, 0) 75%); box-shadow: 0 0 6px 2px rgba(255, 226, 150, .8); }
@@ -7891,7 +7903,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.156.0" data-v="4.156.0"></script>
+<script src="app.js?v=4.157.0" data-v="4.157.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

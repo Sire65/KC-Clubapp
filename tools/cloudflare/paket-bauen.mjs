@@ -9,7 +9,7 @@ const OEFFENTLICH = ["index.html", "app.js", "sw.js", "version.json", "verlauf.j
   "icon-192.png", "icon-512.png", "kc-kochmuetze-weiss.webp", "entwickler-hans-joachim-koch.webp", "lib", "dp2", "dp2-club", "dokumente",
   // KC-CLUB-CLOUDFLARE-PAKET-VOLL (20.12.2026, Wunsch Hansi „repariere das mit Cloudflare“): seit 07.10. dazugekommen – ohne sie bricht das
   // Einrichten des Service Workers ab (alles oder nichts: teile/, Mützen, Abzeichen, Töne, Magazin) bzw. fehlen Schriften, Bilder, Seiten
-  "teile", "kc-kochmuetze-weinrot.webp", "badge-anruf.png", "badge-muetze.png", "badge-video.png", "kc-traffic-guard-ui.js", "weihnachtsbaum.webp", "weihnachtskrippe.webp",
+  "teile", "kc-kochmuetze-weinrot.webp", "badge-anruf.png", "badge-muetze.png", "badge-video.png", "kc-traffic-guard-ui.js", "weihnachtsbaum.webp", "weihnachtskrippe.webp", "weihnachtstafel.webp",
   "hahn-ruf.mp3", "kuckuck-ruf.mp3", "simjue-orgel.mp3", "simjue-orgel.webp", "uhr-berlin.mp3", "uhr-bigben-melodie.mp3", "uhr-bigben-schlag.mp3",
   "uhr-carillon-melodie.mp3", "uhr-carillon-schlag.mp3", "uhr-freiburg.mp3", "uhr-kiel.mp3", "uhr-roehren-schlag.mp3", "uhr-standuhr-schlag.mp3",
   "uhr-standuhr-ticken.mp3", "advent", "avatare", "bilder", "eltern", "film", "magazin", "raetsel", "schriften", "stimmen", "vorlagen", "weihnachtskarten"]; // KC-CLUB-WEIHNACHTSGRUSS: Kartenvorlagen

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.156.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.157.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20083,7 +20083,7 @@ function kbTipp(e) {
   if (fl) { fl.style.pointerEvents = "none"; try { drunter = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("button, a[href], [onclick], [role='button']") || null; } catch {} fl.style.pointerEvents = ""; }
   if (drunter && !drunter.closest(".kb-baum")) return drunter.click();
   if ($("wbSchicht")) return; // läuft schon
-  spur("weihnachtsbaum_tipp"); (krTag() ? krZeigen : wbZeigen)(null, true); // am 25.12. die Krippe
+  spur("weihnachtsbaum_tipp"); (krTag() ? krZeigen : ftTag() ? ftZeigen : wbZeigen)(null, true); // am 25.12. die Krippe, am 26.12. die Festtafel
 }
 function agZeigen(vorschau) {
   const h = document.querySelector("#v-start .hero"); if (!h) return;
@@ -20288,46 +20288,90 @@ const KR_STERN = `<svg viewBox="0 0 220 120" aria-hidden="true"><defs><linearGra
   <radialGradient id="krGlanz"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffe9a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>
   <path d="M6 12 Q90 34 168 76 L176 62 Q96 28 6 12Z" fill="url(#krSchweif)"/><path d="M30 44 Q104 56 166 82 L170 74 Q108 50 30 44Z" fill="url(#krSchweif)" opacity=".7"/>
   <circle cx="176" cy="76" r="40" fill="url(#krGlanz)"/><path d="M176 40 L183 68 L212 76 L183 84 L176 112 L169 84 L140 76 L169 68Z" fill="#fffbe6"/><path d="M176 56 L180 72 L196 76 L180 80 L176 96 L172 80 L156 76 L172 72Z" fill="#fff"/></svg>`;
-function krZeigen(danach, vorschau = false) {
+// Gemeinsamer Rahmen für die Bilder der Weihnachtstage (Krippe am 25.12., Festtafel am 26.12.): Bild erst dunkel, „Weiter“ nach 8 s, 20 s insgesamt,
+// Musik-Knopf, Merker und Zurück-Taste wie beim Baum. z = { bild, klasse, titel, alt, ebenen, gruss, lied, bass, schlag, zeichen, merken(), ablauf({ el, spaeter, hell }) }.
+// Lädt das Bild nicht, kommt der Baum.
+function szeneZeigen(z, danach, vorschau = false) {
   let entschieden = false;
   const bild = new Image();
   const ohne = () => { if (entschieden) return; entschieden = true; wbZeigen(danach, vorschau); }; // Bild lädt nicht → der Baum wie an den anderen Tagen
   const warte = setTimeout(ohne, 8000);
   bild.onerror = () => { clearTimeout(warte); ohne(); };
   bild.onload = () => { if (entschieden) return; entschieden = true; clearTimeout(warte); anzeigen(); };
-  bild.src = KRIPPE.bild;
+  bild.src = z.bild;
   function anzeigen() {
-    const heute = akBerlin(akJetzt()), nachgeholt = !vorschau && !krTag(heute);
-    if (!vorschau) { try { localStorage.setItem(KR_KEY, String(krSaison(heute))); if (heute.m === 12) localStorage.setItem(WBAUM.key, wbMerk(heute)); } catch {} spur(nachgeholt ? "weihnachtskrippe_nachgeholt" : "weihnachtskrippe"); }
-    const teil = (x) => x - Math.floor(x), [sx, sy] = KRIPPE.stern, [kx, ky] = KRIPPE.kind;
-    const sterne = Array.from({ length: 14 }, (_, i) => `<i style="left:${(4 + teil(i * .618034) * 92).toFixed(1)}%;top:${(2 + teil(i * .37 + .11) * 30).toFixed(1)}%;animation-delay:${(i * .31).toFixed(2)}s"></i>`).join("");
+    if (!vorschau) z.merken();
     const vn = String(ICH?.vorname || String(ICH?.name || "").split(" ")[0] || "").trim();
-    const el = document.createElement("div"); el.id = "wbSchicht"; el.className = "wb wb-aus kr"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Frohe Weihnachten – die Krippe");
+    const el = document.createElement("div"); el.id = "wbSchicht"; el.className = "wb wb-aus " + z.klasse; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", z.titel);
     el.innerHTML = `<button type="button" class="wb-weiter" disabled>Weiter in ${WBAUM.weiter} s</button>
-      <div class="wb-mitte"><div class="wb-rahmen"><img src="${KRIPPE.bild}" alt="Die Geburt Jesu im Stall von Bethlehem: das Kind in der Krippe, Maria und Josef, die Heiligen Drei Könige">
-        <div class="wb-funken kr-sterne" aria-hidden="true">${sterne}</div>
-        <div class="kr-strahl" aria-hidden="true" style="--sx:${sx}%;--sy:${sy}%;--kx:${kx}%;--ky:${ky}%"></div>
-        <div class="kr-stern" aria-hidden="true" style="--sx:${sx}%;--sy:${sy}%">${KR_STERN}</div><div class="wb-hell" aria-hidden="true" style="background:radial-gradient(circle at ${sx}% ${sy}%, #fff 0 12%, rgba(255,244,200,.7) 40%, rgba(255,244,200,0) 75%)"></div></div>
-      <div class="wb-text"><b>${nachgeholt ? "Gesegnete Weihnachtszeit" : "Frohe und gesegnete Weihnachten"}${vn ? ", " + esc(vn) : ""}!</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
+      <div class="wb-mitte"><div class="wb-rahmen"><img src="${z.bild}" alt="${esc(z.alt)}">${z.ebenen}</div>
+      <div class="wb-text"><b>${esc(z.gruss)}${vn ? ", " + esc(vn) : ""}!</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
     document.body.appendChild(el);
     const musikKnopf = document.createElement("button"); musikKnopf.type = "button"; musikKnopf.className = "wb-musik"; el.appendChild(musikKnopf);
     let lied = null;
     const musikZeigen = () => { musikKnopf.textContent = lied ? "🔇 Musik aus" : "🔊 Musik"; musikKnopf.classList.toggle("wb-musik-an", !lied); };
-    const musikAn = () => { lied = melodieSpielen(KR_LIED, { laut: 0.2, schlag: 0.34, klang: "spieluhr", begleitung: KR_BASS }); musikZeigen(); };
+    const musikAn = () => { lied = melodieSpielen(z.lied, { laut: 0.2, schlag: z.schlag, klang: "spieluhr", begleitung: z.bass }); musikZeigen(); };
     musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch {} musikAn(); } };
     musikZeigen();
-    // Ablauf: Stern zieht herein (0,6 s, braucht 3 s) → bleibt stehen → Lichtstrahl, Stall wird hell, Musik und Gruß (3,9 s)
     const uhren = [], spaeter = (ms, f) => uhren.push(setTimeout(() => { if (!fertig) f(); }, ms));
-    spaeter(600, () => el.classList.add("kr-kommt"));
-    spaeter(3900, () => { el.classList.remove("wb-aus"); el.classList.add("wb-an");
-      if (!lied && einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } });
+    const hell = () => { el.classList.remove("wb-aus"); el.classList.add("wb-an"); // Bild wird hell, Musik und Gruß beginnen
+      if (!lied && einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } };
+    z.ablauf({ el, spaeter, hell });
     const knopf = el.querySelector(".wb-weiter"); let rest = WBAUM.weiter, fertig = false;
     const zu = () => { if (fertig) return; fertig = true; uhren.forEach(clearTimeout); clearInterval(uhr); clearTimeout(ende); el.classList.add("wb-weg"); setTimeout(() => { el.remove(); danach?.(); }, 450); };
     const uhr = setInterval(() => { if (--rest > 0) { knopf.textContent = `Weiter in ${rest} s`; return; } clearInterval(uhr); knopf.disabled = false; knopf.textContent = "Weiter ›"; knopf.classList.add("wb-bereit"); }, 1000);
     const ende = setTimeout(zu, WBAUM.dauer * 1000);
     knopf.onclick = zu;
-    el.dataset.vollfenster = ""; el._zu = () => { if (knopf.disabled) melde(`🌟 Gleich geht es weiter – noch ${rest} s`); else zu(); }; // Zurück-Taste wie beim Baum
+    el.dataset.vollfenster = ""; el._zu = () => { if (knopf.disabled) melde(`${z.zeichen} Gleich geht es weiter – noch ${rest} s`); else zu(); }; // Zurück-Taste wie beim Baum
   }
+}
+function krZeigen(danach, vorschau = false) {
+  const heute = akBerlin(akJetzt()), nachgeholt = !vorschau && !krTag(heute);
+  const teil = (x) => x - Math.floor(x), [sx, sy] = KRIPPE.stern, [kx, ky] = KRIPPE.kind;
+  const sterne = Array.from({ length: 14 }, (_, i) => `<i style="left:${(4 + teil(i * .618034) * 92).toFixed(1)}%;top:${(2 + teil(i * .37 + .11) * 30).toFixed(1)}%;animation-delay:${(i * .31).toFixed(2)}s"></i>`).join("");
+  szeneZeigen({ bild: KRIPPE.bild, klasse: "kr", titel: "Frohe Weihnachten – die Krippe", zeichen: "🌟", alt: "Die Geburt Jesu im Stall von Bethlehem: das Kind in der Krippe, Maria und Josef, die Heiligen Drei Könige",
+    ebenen: `<div class="wb-funken kr-sterne" aria-hidden="true">${sterne}</div>
+        <div class="kr-strahl" aria-hidden="true" style="--sx:${sx}%;--sy:${sy}%;--kx:${kx}%;--ky:${ky}%"></div>
+        <div class="kr-stern" aria-hidden="true" style="--sx:${sx}%;--sy:${sy}%">${KR_STERN}</div><div class="wb-hell" aria-hidden="true" style="background:radial-gradient(circle at ${sx}% ${sy}%, #fff 0 12%, rgba(255,244,200,.7) 40%, rgba(255,244,200,0) 75%)"></div>`,
+    gruss: nachgeholt ? "Gesegnete Weihnachtszeit" : "Frohe und gesegnete Weihnachten", lied: KR_LIED, bass: KR_BASS, schlag: 0.34,
+    merken: () => { try { localStorage.setItem(KR_KEY, String(krSaison(heute))); if (heute.m === 12) localStorage.setItem(WBAUM.key, wbMerk(heute)); } catch {} spur(nachgeholt ? "weihnachtskrippe_nachgeholt" : "weihnachtskrippe"); },
+    // Ablauf: Stern zieht herein (0,6 s, braucht 3 s) → bleibt stehen → Lichtstrahl, Stall wird hell, Musik und Gruß (3,9 s)
+    ablauf: ({ el, spaeter, hell }) => { spaeter(600, () => el.classList.add("kr-kommt")); spaeter(3900, hell); } }, danach, vorschau);
+}
+// ---------- KC-CLUB-WEIHNACHTSTAFEL (Hansi 24.12.2026: „Können wir für den zweiten Weihnachtstag noch ein weiteres Bild erstellen. Mach mal Vorschlag“ →
+// Vorschlag „Festtafel des Köcheclubs“ → Bild geschickt) ----------
+// Am 26.12. kommt beim Start statt des Baums die festliche Tafel (Bild von Hansi, mit ChatGPT erstellt – Kerzen ohne Flammen). Die Stube ist dämmrig,
+// die fünf Kerzen gehen nacheinander an (eigene Zeichnung), dann wird das Bild warm und hell, vom Braten steigt Dampf auf, „O du fröhliche“ beginnt als
+// Spieluhr und der Gruß erscheint. Kein Nachholen – nachgeholt wird die Krippe.
+const TAFEL = { bild: "weihnachtstafel.webp", kerzen: [[10.3, 29.9], [31, 26.1], [49.8, 22.9], [74.9, 25.8], [94.2, 31.7]], braten: [48, 47], kamin: [18, 35] }; // Dochtspitzen, Braten, Kaminglut in % des Bildes
+const ftTag = (b = akBerlin(akJetzt())) => b.m === 12 && b.t === 26;
+const FT_SCHRITT = 900; // ms von Kerze zu Kerze
+// „O du fröhliche“ (sizilianische Volksweise, Text Falk/Holzschuher 1816/1829 – gemeinfrei), C-Dur, 4/4-Takt, Länge in Achteln
+const FT_LIED = [["g4", 4], ["a4", 4], ["g4", 3], ["f4", 1], ["e4", 2], ["f4", 2], ["g4", 4], ["a4", 4], ["g4", 3], ["f4", 1], ["e4", 2], ["f4", 2], ["g4", 4], ["g4", 4], ["a4", 4], ["h4", 2], ["c5", 2], ["h4", 4], ["a4", 4], ["g4", 8],
+  ["d4", 3], ["e4", 1], ["d4", 2], ["e4", 2], ["f4", 3], ["g4", 1], ["f4", 4], ["e4", 3], ["f4", 1], ["e4", 2], ["f4", 2], ["g4", 3], ["a4", 1], ["g4", 4],
+  ["c5", 2], ["h4", 2], ["a4", 2], ["g4", 2], ["c5", 2], ["a4", 2], ["g4", 2], ["f4", 2], ["e4", 4], ["d4", 4], ["c4", 8]].map(([n, l]) => [KR_T[n], l]);
+const FT_BASS = [[130.81, 8], [130.81, 8], [130.81, 8], [130.81, 8], [130.81, 8], [174.61, 8], [98, 8], [98, 8], [98, 8], [98, 8], [130.81, 8], [130.81, 8], [130.81, 8], [174.61, 8], [130.81, 4], [98, 4], [130.81, 8]];
+function ftZeigen(danach, vorschau = false) {
+  const heute = akBerlin(akJetzt());
+  const flammen = TAFEL.kerzen.map(([x, y]) => `<i class="ft-flamme" style="left:${x}%;top:${y}%"></i>`).join("");
+  const dampf = [-7, 0, 7].map((d, i) => `<i style="left:${TAFEL.braten[0] + d}%;top:${TAFEL.braten[1]}%;animation-delay:${(i * 1.1).toFixed(1)}s"></i>`).join("");
+  szeneZeigen({ bild: TAFEL.bild, klasse: "ft", titel: "Frohe Weihnachten – die Festtafel", zeichen: "🕯️", alt: "Festlich gedeckte Weihnachtstafel mit Braten, Klößen und Rotkohl, fünf Kerzen, Kamin und Fenster mit Schnee",
+    ebenen: `<div class="ft-glut" aria-hidden="true" style="left:${TAFEL.kamin[0]}%;top:${TAFEL.kamin[1]}%"></div><div class="ft-dampf" aria-hidden="true">${dampf}</div><div class="ft-kerzen" aria-hidden="true">${flammen}</div><div class="fee wb-fee ft-fee" aria-hidden="true">${typeof FEE_SVG === "string" ? FEE_SVG : ""}</div>`,
+    gruss: "Guten Appetit und einen schönen 2. Weihnachtstag", lied: FT_LIED, bass: FT_BASS, schlag: 0.2,
+    merken: () => { try { localStorage.setItem(WBAUM.key, wbMerk(heute)); } catch {} spur("weihnachtstafel"); },
+    // Ablauf (Hansi 24.12.2026: „Dann mach, dass die Fee von Kerze zu Kerze schwebt und anzündet“): die Fee der App kommt von links (0,5 s), schwebt von
+    // Kerze zu Kerze und zündet jede mit dem Zauberstab an (1,8 s, dann alle 0,9 s) → nach der letzten wird das Bild hell, Dampf, Musik und Gruß (5,7 s) →
+    // die Fee fliegt nach rechts hinaus (6,6 s). Der Zauberstab-Stern sitzt 92 px rechts / 12 px unter der linken oberen Ecke der Fee.
+    ablauf: ({ el, spaeter, hell }) => {
+      const fee = el.querySelector(".ft-fee"), flammen = [...el.querySelectorAll(".ft-flamme")];
+      const zu = (i) => { if (!fee) return; fee.style.left = `calc(${TAFEL.kerzen[i][0]}% - 92px)`; fee.style.top = `calc(${TAFEL.kerzen[i][1]}% - 30px)`; fee.style.opacity = "1"; };
+      spaeter(500, () => zu(0));
+      flammen.forEach((f, i) => { spaeter(1800 + i * FT_SCHRITT, () => { f.classList.add("an"); if (fee) { fee.classList.remove("zaubert"); void fee.offsetWidth; fee.classList.add("zaubert", "lacht"); } });
+        if (i + 1 < flammen.length) spaeter(1800 + i * FT_SCHRITT + 220, () => zu(i + 1)); });
+      const letzte = 1800 + (flammen.length - 1) * FT_SCHRITT;
+      spaeter(letzte + 300, hell);
+      spaeter(letzte + 1200, () => { if (fee) { fee.style.left = "118%"; fee.style.top = "4%"; fee.style.opacity = "0"; } });
+    } }, danach, vorschau);
 }
 // ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026: „Weihnachtskarte bzw. Gruß versenden. Jedes Mitglied kann Weihnachtskarte oder nur Wünsche
 // versenden. Auswahl von Kartenvorlagen, Spruch auswählen, Empfänger auswählen – alle, nur bestimmte, nur Gruppen – und das in die Laufschrift aufnehmen“;
@@ -20968,8 +21012,8 @@ function weihnachtVorschau() {
   let f; const zu = () => f?.remove();
   const tage = [[24, "Heiligabend"], [25, "1. Weihnachtstag"], [26, "2. Weihnachtstag"], [27, "27./28.12."]];
   f = dlgOeffnen(`<h3 style="margin:0 0 6px">🎄 Vorschau Weihnachten</h3><p class="hinweis" style="margin:0 0 12px">So sehen es die Mitglieder vom 24. bis 28.12.: erst der Baum (20 Sekunden, „Weiter“ ab 8 Sekunden), dann die Karte. Die Vorschau zählt nicht – du bekommst den Baum am 24.12. trotzdem.</p>
-    <div class="knoepfe" style="flex-direction:column">${tage.map(([t, n]) => `<button class="knopf" data-wbv="${t}">${t === 25 ? "🌟 Krippe" : "🎄 Baum"} + Karte ${n}</button>`).join("")}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
-  f.querySelectorAll("[data-wbv]").forEach((b) => { b.onclick = () => { const t = Number(b.dataset.wbv); zu(); (t === 25 ? krZeigen : wbZeigen)(() => wkZeigen(t, true), true); }; }); // KC-CLUB-WEIHNACHTSKRIPPE: 25.12. = Krippe
+    <div class="knoepfe" style="flex-direction:column">${tage.map(([t, n]) => `<button class="knopf" data-wbv="${t}">${t === 25 ? "🌟 Krippe" : t === 26 ? "🕯️ Festtafel" : "🎄 Baum"} + Karte ${n}</button>`).join("")}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
+  f.querySelectorAll("[data-wbv]").forEach((b) => { b.onclick = () => { const t = Number(b.dataset.wbv); zu(); (t === 25 ? krZeigen : t === 26 ? ftZeigen : wbZeigen)(() => wkZeigen(t, true), true); }; }); // 25.12. = Krippe, 26.12. = Festtafel
   f.querySelector('[data-w="zu"]').onclick = zu;
 }
 function weihnachtsKartePruefen() {
@@ -20985,7 +21029,7 @@ function weihnachtsKartePruefen() {
   WK.offen = false;
   if (karte) try { localStorage.setItem("kc_club_weihnachtskarte", merk); } catch {}
   if (nachhol) return krZeigen(() => { if (karte) wkZeigen(t); else if (!t && baum) wkZeigen(b.t); }); // statt des nachgeholten Baums (der gilt damit als gesehen)
-  if (baum) (krTag(b) ? krZeigen : wbZeigen)(() => { if (karte) wkZeigen(t); else if (!t) wkZeigen(b.t); }); else wkZeigen(t); // KC-CLUB-WEIHNACHTSKRIPPE: am 25.12. die Krippe statt des Baums
+  if (baum) (krTag(b) ? krZeigen : ftTag(b) ? ftZeigen : wbZeigen)(() => { if (karte) wkZeigen(t); else if (!t) wkZeigen(b.t); }); else wkZeigen(t); // KC-CLUB-WEIHNACHTSKRIPPE: am 25.12. die Krippe statt des Baums
 }
 // ---------- 4.98.0 KC-CLUB-JAHRESWECHSEL (Hansi 20.12.2026: „Wer sich Silvester einloggt, soll einen Spruch für einen guten Rutsch bekommen und am Neujahrstag
 // den Spruch ‚Frohes neues Jahr‘ … und ein paar aufbauende Worte“ – Konzept KICC docs/club-app-jahreswechsel/KONZEPT.md, freigegeben 20.12.2026: Neujahr bis 6.1.,
@@ -41814,7 +41858,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

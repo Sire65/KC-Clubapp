@@ -14167,14 +14167,14 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
   assert.ok(wb.indexOf("localStorage.setItem(WBAUM.key") > wb.indexOf("function anzeigen()"), "als gesehen erst, wenn der Baum wirklich erscheint");
   assert.ok(/const warte = setTimeout\(ohneBaum, 8000\)/.test(wb) && /bild\.onerror = \(\) => \{ clearTimeout\(warte\); ohneBaum\(\); \}/.test(wb), "ohne Bild gleich die Karte");
   assert.ok(/knopf\.disabled = false/.test(wb) && /<button type="button" class="wb-weiter" disabled>/.test(wb) && /const ende = setTimeout\(zu, WBAUM\.dauer \* 1000\)/.test(wb), "Weiter erst nach 10 s, Ende nach 20 s");
-  assert.ok(/if \(baum\) \(krTag\(b\) \? krZeigen : wbZeigen\)\(\(\) => \{ if \(karte\) wkZeigen\(t\); else if \(!t\) wkZeigen\(b\.t\); \}\); else wkZeigen\(t\);/.test(programm), "erst Baum, dann die Karte des Tages – am 27./28. nur nach dem Baum");
+  assert.ok(/if \(baum\) \(krTag\(b\) \? krZeigen : ftTag\(b\) \? ftZeigen : wbZeigen\)\(\(\) => \{ if \(karte\) wkZeigen\(t\); else if \(!t\) wkZeigen\(b\.t\); \}\); else wkZeigen\(t\);/.test(programm), "erst Baum, dann die Karte des Tages – am 27./28. nur nach dem Baum");
   assert.ok(/const k = WK_TEXTE\[tag\] \|\| \(tag === 27 \|\| tag === 28 \? WK_NACH : null\);/.test(programm) && /const WK_NACH = \{ sym: "❄️", kopf: \(n\) => `Schöne Feiertage\$\{n\}!`/.test(programm) && !/WK_NACH[^\n]*zweiten Weihnachtstag/.test(programm), "Karte am 27./28. ohne „zweiten Weihnachtstag“");
   assert.ok(/const baum = wbTag\(\) && !wbGesehen\(b\.j\);/.test(programm) && /#rgSchicht, #wbSchicht"\)/.test(programm), "wartet auf freie Startseite");
   { const u = new URL("../weihnachtsbaum.webp", import.meta.url); assert.ok(fs.existsSync(u) && fs.statSync(u).size < 300000, "Baumbild vorhanden und klein"); }
   assert.ok(!lies("sw.js").includes("weihnachtsbaum.webp"), "Bild nicht im Programmspeicher – nur an den Tagen geladen");
   assert.ok(/\["weihnachten", "🎄", "Vorschau Weihnachten", "app"\]/.test(programm) && /if \(id === "weihnachten"\) return weihnachtVorschau\(\);/.test(programm), "Admin-Kachel Vorschau Weihnachten");
   { const v = programm.slice(programm.indexOf("function weihnachtVorschau()"), programm.indexOf("function weihnachtsKartePruefen"));
-    assert.ok(/\(t === 25 \? krZeigen : wbZeigen\)\(\(\) => wkZeigen\(t, true\), true\)/.test(v) && !/localStorage|spur\(/.test(v), "Vorschau zählt nicht als gesehen"); }
+    assert.ok(/\(t === 25 \? krZeigen : t === 26 \? ftZeigen : wbZeigen\)\(\(\) => wkZeigen\(t, true\), true\)/.test(v) && !/localStorage|spur\(/.test(v), "Vorschau zählt nicht als gesehen"); }
   assert.ok(/\.wb \{ position: fixed; inset: 0;/.test(ix) && !/\.wb-schnee, \.wb-funken \{ display: none; \}/.test(ix) && /\.wb-funken i \{ animation-name: wb-glimm; \} \.wb-schnee i \{ animation-duration: 18s !important; \}/.test(ix), "bildschirmfüllend, Effekte auch bei weniger Bewegung (sanfter)");
   assert.ok(/const lichter = Array\.from\(\{ length: 34 \}/.test(programm) && /\$\{lichter\}\$\{funken\}/.test(programm) && /\.wb-funken b \{[^}]*animation: wb-glimm/.test(ix), "glimmende Lichter auf dem Baum");
   assert.ok(/knopf\.classList\.add\("wb-bereit"\)/.test(programm) && /\.wb-weiter\.wb-bereit \{[^}]*animation: wb-puls/.test(ix), "Weiter pulsiert, sobald es geht");

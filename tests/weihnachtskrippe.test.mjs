@@ -4,18 +4,18 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const app = lies("app.js"), html = lies("index.html");
-const k = app.slice(app.indexOf("// ---------- KC-CLUB-WEIHNACHTSKRIPPE"), app.indexOf("// ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026"));
+const k = app.slice(app.indexOf("// ---------- KC-CLUB-WEIHNACHTSKRIPPE"), app.indexOf("// ---------- KC-CLUB-WEIHNACHTSTAFEL"));
 assert.ok(k.length > 3000, "Krippen-Block vorhanden");
 assert.ok(fs.existsSync(new URL("../weihnachtskrippe.webp", import.meta.url)) && /const KRIPPE = \{ bild: "weihnachtskrippe\.webp", stern: \[\d+, \d+\], kind: \[\d+, \d+\] \};/.test(k), "Bild von Hansi, Lage von Stern und Krippe");
 assert.ok(/const krTag = \(b = akBerlin\(akJetzt\(\)\)\) => b\.m === 12 && b\.t === 25;/.test(k), "nur am 25.12.");
 // am 25.12. statt des Baums: beim Start, beim Antippen des kleinen Baums, in der Admin-Vorschau
-assert.ok(/if \(baum\) \(krTag\(b\) \? krZeigen : wbZeigen\)\(\(\) => \{ if \(karte\) wkZeigen\(t\); else if \(!t\) wkZeigen\(b\.t\); \}\); else wkZeigen\(t\);/.test(app), "Start: Krippe ersetzt den Baum, die Karte folgt wie bisher");
-assert.ok(/\(krTag\(\) \? krZeigen : wbZeigen\)\(null, true\);/.test(app) && /\(t === 25 \? krZeigen : wbZeigen\)\(\(\) => wkZeigen\(t, true\), true\);/.test(app), "Kopf-Baum und Vorschau");
+assert.ok(/if \(baum\) \(krTag\(b\) \? krZeigen : ftTag\(b\) \? ftZeigen : wbZeigen\)\(\(\) => \{ if \(karte\) wkZeigen\(t\); else if \(!t\) wkZeigen\(b\.t\); \}\); else wkZeigen\(t\);/.test(app), "Start: Krippe ersetzt den Baum, die Karte folgt wie bisher");
+assert.ok(/\(krTag\(\) \? krZeigen : ftTag\(\) \? ftZeigen : wbZeigen\)\(null, true\);/.test(app) && /\(t === 25 \? krZeigen : t === 26 \? ftZeigen : wbZeigen\)\(\(\) => wkZeigen\(t, true\), true\);/.test(app), "Kopf-Baum und Vorschau");
 // Ablauf: dunkel → Stern zieht herein → Licht, Musik, Gruß; Bedienung wie beim Baum
-assert.ok(/el\.className = "wb wb-aus kr";/.test(k) && /spaeter\(600, \(\) => el\.classList\.add\("kr-kommt"\)\);/.test(k) && /spaeter\(3900, \(\) => \{ el\.classList\.remove\("wb-aus"\); el\.classList\.add\("wb-an"\);/.test(k), "dunkel, Stern kommt, dann Licht");
-assert.ok(/<b>\$\{nachgeholt \? "Gesegnete Weihnachtszeit" : "Frohe und gesegnete Weihnachten"\}\$\{vn \? ", " \+ esc\(vn\) : ""\}!<\/b>/.test(k) && /melodieSpielen\(KR_LIED, \{[^}]*klang: "spieluhr", begleitung: KR_BASS \}\)/.test(k), "Gruß mit Vornamen, Lied als Spieluhr");
+assert.ok(/el\.className = "wb wb-aus " \+ z\.klasse;/.test(k) && /klasse: "kr"/.test(k) && /ablauf: \(\{ el, spaeter, hell \}\) => \{ spaeter\(600, \(\) => el\.classList\.add\("kr-kommt"\)\); spaeter\(3900, hell\); \}/.test(k) && /const hell = \(\) => \{ el\.classList\.remove\("wb-aus"\); el\.classList\.add\("wb-an"\);/.test(k), "dunkel, Stern kommt, dann Licht");
+assert.ok(/gruss: nachgeholt \? "Gesegnete Weihnachtszeit" : "Frohe und gesegnete Weihnachten", lied: KR_LIED, bass: KR_BASS, schlag: 0\.34,/.test(k) && /<b>\$\{esc\(z\.gruss\)\}\$\{vn \? ", " \+ esc\(vn\) : ""\}!<\/b>/.test(k) && /melodieSpielen\(z\.lied, \{[^}]*klang: "spieluhr", begleitung: z\.bass \}\)/.test(k), "Gruß mit Vornamen, Lied als Spieluhr");
 assert.ok(/if \(heute\.m === 12\) localStorage\.setItem\(WBAUM\.key, wbMerk\(heute\)\);/.test(k) && /el\.dataset\.vollfenster = "";/.test(k) && /const ende = setTimeout\(zu, WBAUM\.dauer \* 1000\);/.test(k), "Merker, Zurück-Taste und 20 Sekunden wie beim Baum");
-assert.ok(/const ohne = \(\) => \{ if \(entschieden\) return; entschieden = true; wbZeigen\(danach, vorschau\); \};/.test(k), "lädt das Bild nicht → der Baum");
+assert.ok(/const ohne = \(\) => \{ if \(entschieden\) return; entschieden = true; wbZeigen\(danach, vorschau\); \};/.test(k) && /function krZeigen\(danach, vorschau = false\) \{[\s\S]{0,700}szeneZeigen\(\{ bild: KRIPPE\.bild,/.test(k), "ein gemeinsamer Rahmen (szeneZeigen); lädt das Bild nicht → der Baum");
 // Lied „Ihr Kinderlein, kommet“ (4.155.0, Hansi: „Dazu muss ein anderes Lied“): Auftakt + 16 Takte zu 4 Achteln, zweimal; Begleitung gleich lang
 const rechnen = new Function(k.slice(k.indexOf("const KR_T ="), k.indexOf("const KR_STERN")) + "; return { KR_LIED, KR_BASS, KR_VERS };")();
 const summe = (l) => l.reduce((n, e) => n + e[1], 0);
