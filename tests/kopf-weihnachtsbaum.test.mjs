@@ -44,7 +44,7 @@ console.log("kopf-weihnachtsbaum: ok");
   const t = a2.slice(a2.indexOf("function kbTipp(e) {"), a2.indexOf("function agZeigen(vorschau) {"));
   if (!/<button type="button" class="kb-tipp" onclick="kbTipp\(event\)"/.test(a2)) throw new Error("Tipp-Fläche am kleinen Baum fehlt");
   if (!/if \(drunter && !drunter\.closest\("\.kb-baum"\)\) return drunter\.click\(\);/.test(t)) throw new Error("Knöpfe unter dem Baum (Tag/Nacht, Aktualisieren, Lämpchen) müssen weiter erreichbar sein");
-  if (!/if \(\$\("wbSchicht"\)\) return;/.test(t) || !/wbZeigen\(null, true\);/.test(t)) throw new Error("großer Baum als Vorschau (kein Merker, keine Karte danach), nicht doppelt");
+  if (!/if \(\$\("wbSchicht"\)\) return;/.test(t) || !/\(krTag\(\) \? krZeigen : wbZeigen\)\(null, true\);/.test(t)) throw new Error("großer Baum als Vorschau (kein Merker, keine Karte danach), nicht doppelt");
   if (!/\.kb-tipp \{ position: absolute; inset: 0; pointer-events: auto;/.test(i2)) throw new Error("Tipp-Fläche nicht antippbar");
   console.log("kopf-weihnachtsbaum: Tipp ok"); }
 // 4.147.0 KC-CLUB-WEIHNACHTSBAUM-FEE (Hansi 24.12.2026: Baum erst dunkel, die Fee sagt „Hallo <Vorname>“, berührt ihn – Lichter an, „Frohe Weihnachten, <Vorname>“)

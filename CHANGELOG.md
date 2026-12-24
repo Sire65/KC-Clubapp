@@ -1,3 +1,17 @@
+## 4.154.0 – 2026-12-24 – 🌟 1. Weihnachtstag: die Krippe mit dem Stern von Bethlehem statt des Baums (KC-CLUB-WEIHNACHTSKRIPPE) · nur App
+
+Hansi 24.12.2026: „Für morgen beim Start der Club-App die Szene Jesu Geburt. In einem Stall in Bethlehem liegt das Kind in der Krippe. Maria und Josef
+sitzen dabei. Oben leuchtet der Stern mit dem Schweif. Die Heiligen Drei Könige stehen auf der anderen Seite.“ → Konzept → „Bild lasse ich bauen von
+ChatGPT. Soll am 25. den Baum ersetzen“ → Bild geschickt, „Ich finde es minimal zu dunkel“.
+- **Am 25.12.** kommt beim ersten Start statt des Baums die Krippe (Bild von Hansi, mit ChatGPT erstellt; der Stern ist eine eigene Zeichnung).
+- **Ablauf:** Der Stall liegt im Dunkeln. Der Stern mit Schweif zieht von links oben herein und bleibt über dem Stall stehen. Ein Lichtstrahl fällt auf
+  das Kind in der Krippe, das Bild wird hell (leicht aufgehellt, weil das Bild etwas dunkel war), „Stille Nacht“ beginnt als Spieluhr und unten steht
+  „Frohe und gesegnete Weihnachten, <Vorname>!“. „Weiter“ nach 8 Sekunden, 20 Sekunden insgesamt, Musik-Knopf und Zurück-Taste wie beim Baum.
+- Danach kommt die Karte zum 1. Weihnachtstag wie bisher. Am 24. und 26.12. bleibt der Baum mit der Fee.
+- Auch beim Antippen des kleinen Baums im Kopf (am 25.12.) und in der Admin-Vorschau „🌟 Krippe + Karte 1. Weihnachtstag“ – so lässt es sich schon heute
+  ansehen. Lädt das Bild nicht, kommt der Baum.
+- Test: tests/weihnachtskrippe.test.mjs.
+
 ## 4.153.0 – 2026-12-24 – 📷 Foto-Status wie bei WhatsApp: Fotos/Text, läuft ab, „wer hat angesehen“ (KC-CLUB-FOTOSTATUS) · App + Server
 
 Hansi 24.12.2026: „Kannst du bauen, ähnlich WhatsApp. Im Status einen Eintrag für manuell. Dann ein Foto, mehrere Fotos, Selfie, Galerie, Datei usw.

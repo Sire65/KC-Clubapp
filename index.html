@@ -3943,6 +3943,16 @@
   .wb.wb-an .wb-blitz { animation: wb-blitz 1.1s ease-out both; }
   @keyframes wb-blitz { 0% { opacity: 1; transform: scale(1); } 60% { opacity: .9; transform: scale(60); } 100% { opacity: 0; transform: scale(90); } }
   /* 4.150.0 KC-CLUB-WEIHNACHTSBAUM-FEE-IMMER: Flug der Fee, Feenstaub und Blitz laufen auch bei „Bewegungen reduzieren“ (Fund Hansi: „Kein Blitz, kein Staub“) */
+  /* KC-CLUB-WEIHNACHTSKRIPPE (25.12.): Stern mit Schweif zieht herein, Lichtstrahl auf die Krippe, Stall wird hell */
+  .wb.kr .kr-stern { position: absolute; left: var(--sx); top: var(--sy); width: 46%; margin: -17.5% 0 0 -36.8%; z-index: 3; pointer-events: none; opacity: 0; transform: translate(-90%, -60%) scale(.6); transition: transform 3s cubic-bezier(.2, .7, .3, 1), opacity 1s; filter: drop-shadow(0 0 10px rgba(255, 236, 170, .9)); }
+  .wb.kr .kr-stern svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .wb.kr.kr-kommt .kr-stern { opacity: 1; transform: none; } .wb.kr.wb-an .kr-stern { animation: kr-puls 2.6s ease-in-out infinite; }
+  @keyframes kr-puls { 0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 236, 170, .9)); } 50% { filter: drop-shadow(0 0 22px rgba(255, 244, 200, 1)) brightness(1.15); } }
+  .kr-strahl { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 1.6s; mix-blend-mode: screen;
+    background: linear-gradient(180deg, rgba(255, 244, 200, .6), rgba(255, 244, 200, .1)); filter: blur(7px); clip-path: polygon(calc(var(--sx) - 1.5%) var(--sy), calc(var(--sx) + 1.5%) var(--sy), calc(var(--kx) + 16%) var(--ky), calc(var(--kx) - 16%) var(--ky)); }
+  .wb.kr.wb-an .kr-strahl { opacity: 1; animation: kr-strahl 4s ease-in-out 1.6s infinite; } @keyframes kr-strahl { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
+  .wb.kr .wb-rahmen img { transition: filter 1.8s; filter: brightness(1.22) saturate(1.06); } /* Hansi 24.12.: „minimal zu dunkel“ → leicht aufgehellt */ .wb.kr.wb-aus .wb-rahmen img { filter: brightness(.32) saturate(.5); }
+  .wb.kr .kr-sterne { opacity: 1 !important; } .wb.kr .kr-sterne i { transform-origin: center; scale: .55; }
   /* 4.149.0 KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB: Feenstaub verteilt sich von der berührten Stelle, kurzer heller Blitz über dem ganzen Bild, Glitzerspur beim Wegfliegen */
   .wb-staub { position: absolute; left: 46%; top: 30%; width: 0; height: 0; z-index: 2; pointer-events: none; }
   .wb-staub i, .wb-spur { position: absolute; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle, #fff 0 30%, #ffe08a 55%, rgba(255, 190, 220, 0) 75%); box-shadow: 0 0 6px 2px rgba(255, 226, 150, .8); }
@@ -7881,7 +7891,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.153.0" data-v="4.153.0"></script>
+<script src="app.js?v=4.154.0" data-v="4.154.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
