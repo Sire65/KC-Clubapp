@@ -1,3 +1,22 @@
+## 4.144.0 – 2026-12-24 – 👉 Weihnachtsgruß senden: die Überschrift des nächsten Schritts blinkt (KC-CLUB-WEIHNACHTSGRUSS-DRAN) · nur App
+
+Hansi 24.12.2026: „Bau ein … dass die Überschrift blinkt für step by step: zuerst an wen, dann Karte, dann Überschrift usw. Alle Steps durch. Wenn eine
+Wahl getroffen wurde, dann Blinken aufhören.“ Konzept freigegeben mit „Ja, baue ein“.
+- **App:** Im Fenster „🎄 Weihnachtsgruß senden“ blinkt immer genau eine Überschrift (mit 👉 davor): der erste Schritt von oben, bei dem noch nichts
+  gewählt ist – Für wen? → Karte → Überschrift → Gruß → (Unterschrift, nur wenn das Feld leer ist) → An wen? → Wann senden?. Nach der Wahl hört sie
+  auf, die nächste blinkt. Ist alles gewählt, leuchtet „🎄 Gruß senden“ bzw. „📤 Karte teilen“.
+- **Regeln:** Gewählt bleibt gewählt (oben etwas ändern löst kein neues Blinken aus). Werden die Empfänger wieder herausgenommen („✖ Keiner“), blinkt
+  „An wen?“ erneut. „Wann senden?“ blinkt, bis einmal „Sofort“ oder „Später“ angetippt ist – „Sofort“ bleibt vorgewählt, Senden geht auch ohne
+  Antippen. Die freiwillige Anrede (4.143.0) ist kein Schritt.
+- **Darstellung:** nur Farbe und Schein, keine Bewegung – darum auch bei „Bewegung reduzieren“ am Handy. Hell: Weinrot ↔ Gold, dunkel: Gold ↔ Weiß.
+  „Animierte Knöpfe“ aus (⚙️ → ✨ Effekte): fester goldener Strich statt Blinken. Für Vorleseprogramme als aktueller Schritt markiert.
+- Kein Server, keine Tabelle. Neues Hilfethema „Weihnachtsgruß senden: die blinkende Überschrift“.
+- Tests: `tests/weihnachtsgruss-dran.test.mjs`; Sichtprüfung im abgeschirmten Browser (alle Schritte durch, intern und außerhalb, „Keiner“, dunkel).
+  Rückweg: App 4.143.0. Update-Hinweis: „Kleine Systemanpassung“.
+- **Tests (Fund 24.12.2026):** `tests/rundgang.browser.mjs` („Leiste unten“) und `tests/fenster-verlauf.browser.mjs` („‹ hat einen Eintrag angelegt“)
+  waren seit Heiligabend rot – auch ohne diese Änderung –, weil beim Start Weihnachtsbaum und Karte von selbst aufgehen. Beide Tests merken die Fenster
+  der Feiertage (Baum, Karte, Karten-Frage, Silvester/Neujahr) jetzt vorab als „schon gesehen“, wie bisher schon Adventsgruß und Türchen-Fenster.
+
 ## 4.143.0 – 2026-12-23 – 🎄 Weihnachtskarte: freiwillige Anrede, z. B. „Liebe Birgit“ (KC-CLUB-WEIHNACHTSGRUSS-ANREDE) · nur App
 
 Hansi 23.12.2026: „Baue bei den Weihnachtskarten noch eine Zeile ein, Anrede: Liebe Birgit, sehr geehrter Herr xy, hallo Bernd usw. Wenn da etwas

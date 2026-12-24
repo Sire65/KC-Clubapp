@@ -3965,6 +3965,15 @@
   /* 4.142.0 KC-CLUB-WEIHNACHTSGRUSS-KONTRAST (Hansi 23.12.2026, Bildschirmfoto dunkles Design: „Kontrast muss besser sein bei dem dunklen Hintergrund –
      1. Für wen? 2. Karte usw.“): die Schritt-Überschriften nahmen die Designfarbe (dunkel auf dunkel). Im Dunkelmodus jetzt helles Gold. */
   :root.dunkel .wg-schritt { color: #ffd98a; } :root.dunkel .wg-kopf { color: #ffd98a !important; }
+  /* 4.144.0 KC-CLUB-WEIHNACHTSGRUSS-DRAN (Hansi 24.12.2026): die Überschrift des Schritts, der dran ist, blinkt (nur Farbe und Schein, keine Bewegung –
+     darum auch bei „Bewegung reduzieren“); hell: Weinrot ↔ Gold, dunkel: Gold ↔ Weiß. „Animierte Knöpfe“ aus: fester goldener Strich. Alles gewählt: Sende-Knopf leuchtet. */
+  @keyframes wgDran { 50% { color: var(--wd, #c98a00); text-shadow: 0 0 10px rgba(232, 170, 40, .95), 0 0 2px rgba(232, 170, 40, .8); } }
+  .wg-schritt.wg-dran { animation: wgDran 1.5s ease-in-out infinite; } :root.dunkel .wg-schritt.wg-dran { --wd: #fff; }
+  .wg-schritt.wg-dran::before { content: "👉 "; }
+  :root.ohne-anim .wg-schritt.wg-dran { animation: none; text-decoration: underline; text-decoration-color: #d9a93a; text-decoration-thickness: 3px; text-underline-offset: 5px; }
+  .wg-dran-knopf { animation: wgPuls 2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .wg-dran-knopf { animation-name: wgPulsRuhig; } }
+  :root.ohne-anim .wg-dran-knopf { animation: none; box-shadow: 0 0 0 4px rgba(232, 170, 40, .8); }
   .wg-vorlagen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .wg-vorlage { padding: 4px; border: 2px solid transparent; border-radius: 12px; background: none; font: inherit; font-size: .8rem; cursor: pointer; color: inherit; }
   .wg-vorlage.an { border-color: #d9a93a; background: rgba(217, 169, 58, .12); }
@@ -7812,7 +7821,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.143.0" data-v="4.143.0"></script>
+<script src="app.js?v=4.144.0" data-v="4.144.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
