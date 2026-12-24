@@ -222,7 +222,8 @@ function spPokalHtml(L) {
 async function spHinweisEinmal() {
   if (!spHinweisFaellig()) return;
   lsSetzen(SP_HINWEIS, "1");
-  if (await frage(spHinweisText, { ja: "👍 Passt so", nein: "⚙️ Abstellen / einstellen" }) === false) einstiegHin("privat", "setSpiele");
+  // 4.152.0 KC-CLUB-FRAGE-ZU: „Zurück“ auf den Hinweis schließt ihn nur (vorher wirkte es wie „Abstellen / einstellen“ und sprang in die Einstellungen)
+  if (await frage(spHinweisText, { ja: "👍 Passt so", nein: "⚙️ Abstellen / einstellen", zu: null }) === false) einstiegHin("privat", "setSpiele");
 }
 function spArtSchalten(art) { const l = spMeineArten(), neu = l.includes(art) ? l.filter((x) => x !== art) : [...l, art]; if (!neu.length) return melde("Mindestens ein Spiel muss angehakt bleiben – sonst „Herausfordern erlauben“ ausschalten."); spBereitSetzen(true, neu); }
 async function spBereitSetzen(an, arten) {

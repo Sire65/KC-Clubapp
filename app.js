@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.151.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.152.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -21,7 +21,7 @@ const TEILE_LISTE = {
   szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-6gnZs1LE3Cuy1CyisIUIuaCRf3Gw94Gv1wUjIGAIDnKhs1K1oIeIElLfT+RcoUBY" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
   sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-Jsenl5yzR5mhrZFDE/uIYAowEU1CYCZut/IEp/nWsrgC+eODSHyFXtA6GLypsJx8" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
-  spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-NJ7DJt5uvf95NJ5rn9MLHZr1dmZK0XLZYNYM5Frr2Pt/wetRMf4ARaCPhe/O30Zz" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
+  spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-T4bkOhpvoUWRblr2Cu0Nn4iS0J4xDB664F2vI0tab0/1cP9vHfyaWpjI4NwQI/qS" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-VzlglgjT3mFjQW/IA11WMZ4NspdlfZqvS7tNNXrDP63K6agyt16gPMWTGkhbLopd" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-2Vmtwg3vWIKAaQOItKfPCkVne283F7CHdGsaMer+kOOxa/45dh6rAOljKKFxiGwf" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
@@ -1033,7 +1033,7 @@ function impressumZeigen() {
     <div class="knoepfe bs-fuss"><button class="knopf" onclick="fensterZu($('impressumBlatt'))">Schließen</button></div>`);
 }
 // KC-CLUB-ZURUECK-FENSTER (1.98.0): zuletzt gesetzter Verlaufseintrag (für „Zurück schließt nur das Fenster“)
-const VERLAUF = { state: null, url: "", eigen: 0, nachZurueck: false };
+const VERLAUF = { state: null, url: "", eigen: 0, nachZurueck: false, getippt: false };
 // KC-CLUB-ZURUECK-NACHTIPP (4.151.0, Hansi 24.12.2026 zu Karlas Verlauf: „Gibt es noch Stellen, wo man rausfliegt …? Check nochmal die gesamte App“):
 // Im echten Chrome nachgemessen (Zurück-Knopf des Browsers, tests/zurueck-echt.browser.mjs): Nach einem „Zurück“ der Taste zählt für Chrome/Android
 // erst wieder ein NEUER Tipp. Legt die App vorher einen Verlaufseintrag an (Hinweis-Fenster geht auf der Startseite von selbst auf, Rückfrage
@@ -1043,7 +1043,8 @@ const VERLAUF = { state: null, url: "", eigen: 0, nachZurueck: false };
 // nicht als Taste (gemessen: es ändert Chromes Regel nicht). Eine Quelle für alle: Fenster (fvPruefen), Ansichten (zeige), Einstellungs-Bereiche.
 if (typeof history !== "undefined" && typeof addEventListener === "function") {
   const zurueckEigen = history.back.bind(history); history.back = () => { VERLAUF.eigen = Date.now(); zurueckEigen(); };
-  const getippt = (e) => { if (e.isTrusted) VERLAUF.nachZurueck = false; };
+  // 4.152.0 KC-CLUB-ZURUECK-START: der allererste Tipp nach dem Öffnen – ab da braucht die Startseite keinen Wächter mehr (fvPruefen)
+  const getippt = (e) => { if (!e.isTrusted) return; VERLAUF.nachZurueck = false; if (!VERLAUF.getippt) { VERLAUF.getippt = true; try { fvPlanen(); } catch {} } };
   addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") getippt(e); }, true); addEventListener("mousedown", getippt, true); addEventListener("click", getippt, true);
   addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " " || e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) getippt(e); }, true);
 }
@@ -20243,6 +20244,9 @@ async function wgStart() {
     <div class="knoepfe" style="margin-top:10px"><button class="knopf haupt" id="wgKnopf" onclick="wgAbsenden(this)">🎄 Gruß senden</button></div></div>
     <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="wgWandZeigen()">🎄 Weihnachtswand</button><button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgBlatt'))">Schließen</button></div>`);
   $("wgAbs").value = WG.absender;
+  // 4.152.0 KC-CLUB-FENSTER-AUSWAHL (Fund aus Karlas Verlauf 24.12.2026): „Zurück“ schloss das ganze Fenster wortlos, die Auswahl war weg. Jetzt fragt
+  // Zurück/Escape nach, sobald etwas gewählt ist („Schließen“ im Fenster schließt weiter ohne Frage).
+  const wgF = $("wgBlatt"); if (wgF) { wgF._ungesichert = () => !!WG && WG.schritt > 1 && !WG.geteilt; wgF._frage = "Weihnachtsgruß verwerfen?\n\nDeine Auswahl ist noch nicht gesendet."; }
   wgZeichnen();
 }
 // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE (Hansi 22.12.2026: „Step by step die Schritte freigeben, alles, was gerade nicht gebraucht wird, ausgegraut.
@@ -20571,6 +20575,7 @@ async function wgTeilen() {
   if (!wgText()) return melde("Bitte einen Gruß wählen oder schreiben.", true);
   let datei;
   try { datei = new File([await wgBildBauen({ vorlage: WG.vorlage, titel: WG.titel, text: wgKartenText(), von: wgVon() })], "Weihnachtsgruss.jpg", { type: "image/jpeg" }); } catch (e) { return meldeFehler(e); }
+  WG.geteilt = true; // 4.152.0 KC-CLUB-FENSTER-AUSWAHL: die Karte ist als Bild fertig – Zurück fragt danach nicht mehr „verwerfen?“
   const laden = () => wgBildLaden(datei);
   if (!navigator.canShare?.({ files: [datei] })) return laden();
   // 4.125.0 KC-CLUB-WEIHNACHTSGRUSS-TEILEN-SICHER (Hansi 22.12.2026: Outlook blieb mit kaputtem Entwurf hängen – „das darf auf keinen Fall bei den
@@ -21483,11 +21488,13 @@ function fensterZu(b) { if (!b) return; if (b._zu) b._zu(); else if (b.dataset.v
 // Zählt nur echtes Tippen (input-Ereignis), nicht Suchfelder und nicht kleine Rückfragen; Schließen nach Speichern/Senden fragt nie.
 document.addEventListener("input", (e) => { const el = e.target; if (el?.matches?.("textarea, input[type=text], input:not([type])")) el.dataset.getippt = "1"; }, true);
 // nur neu gebaute Fenster (feste Fenster behalten alte Marken über das Speichern hinaus)
-const blattGeaendert = (b) => !!b && b.dataset.dyn === "1" && !b.classList.contains("dlg-blatt") && [...b.querySelectorAll("textarea[data-getippt], input[data-getippt]")]
-  .some((el) => el.value.trim() && !/such/i.test(el.id + " " + (el.className || "")) && !/^[🔍🔎]/u.test(el.placeholder || ""));
+// 4.152.0 KC-CLUB-FENSTER-AUSWAHL: ein Fenster kann selbst sagen, dass etwas Ungesichertes darin steht (b._ungesichert), auch ohne getippten Text –
+// z. B. „Weihnachtsgruß senden“ nach der ersten Auswahl; b._frage = eigener Text der Rückfrage
+const blattGeaendert = (b) => !!b && b.dataset.dyn === "1" && !b.classList.contains("dlg-blatt") && ((typeof b._ungesichert === "function" && !!b._ungesichert()) || [...b.querySelectorAll("textarea[data-getippt], input[data-getippt]")]
+  .some((el) => el.value.trim() && !/such/i.test(el.id + " " + (el.className || "")) && !/^[🔍🔎]/u.test(el.placeholder || "")));
 async function fensterZuFragen(b) {
   if (!b) return;
-  if (blattGeaendert(b) && !(await frage("Eingabe verwerfen?\n\nIn diesem Fenster steht Text, der noch nicht gespeichert oder gesendet ist.", { ja: "🗑️ Verwerfen", nein: "✏️ Weiter bearbeiten" }))) return;
+  if (blattGeaendert(b) && !(await frage(b._frage || "Eingabe verwerfen?\n\nIn diesem Fenster steht Text, der noch nicht gespeichert oder gesendet ist.", { ja: "🗑️ Verwerfen", nein: "✏️ Weiter bearbeiten" }))) return;
   fensterZu(b);
 }
 // KC-CLUB-TIPP-PULS (2.23.24, Wunsch Hansi): alles Anklickbare – Knöpfe, Reiter, Kacheln, Chips, Links, Zeilen mit onclick – pulsiert beim
@@ -21635,7 +21642,12 @@ document.addEventListener("keydown", (e) => {
 // Rückfrage „Eingabe verwerfen?“ oder ein Start-Hinweis, der nach dem Zurück auf die Startseite aufgeht. Solche Fenster bekommen keinen Eintrag; Android
 // gibt die Zurück-Taste über den CloseWatcher an die Seite. Kommt „Zurück“ trotzdem im Verlauf an (PC-Browser, Chrome ohne CloseWatcher), betritt die App
 // den eben verlassenen Eintrag wieder (history.forward, fvVor) statt einen neuen anzulegen – gemessen: das lässt Chromes Regel unberührt.
-const FV = { zurueck: false, danach: null, plan: false, waechter: null, vor: false, vorUhr: 0 };
+// KC-CLUB-ZURUECK-START (4.152.0, Hansi 24.12.2026: „Die drei Auffälligkeiten auch noch beheben“): Vor dem allerersten Tipp nach dem Öffnen überspringt
+// Android auch den Start- und den Basis-Eintrag (ohne Antippen angelegt) – „Zurück“ beendete die App ohne den Hinweis „nochmal Zurück“. Darum hält die
+// Startseite bis zum ersten Tipp einen CloseWatcher: das erste Zurück zeigt den Hinweis (bzw. die Frage „Du hast noch …“), erst das nächste beendet die App.
+// Nur Android (am PC wäre der Wächter die Escape-Taste). Einmal je Start; derselbe Wächter wie für Fenster ohne Antippen (einer ist ohne Tipp erlaubt).
+const FV = { zurueck: false, danach: null, plan: false, waechter: null, vor: false, vorUhr: 0, startHinweis: false };
+const fvStartWache = (s) => typeof CloseWatcher === "function" && IST_ANDROID && !VERLAUF.getippt && !FV.startHinweis && s.v === "start" && !s.fenster && aktuelleAnsicht === "start";
 const fvOhneAntippen = () => (typeof CloseWatcher === "function" || !!navigator.userAgentData) && !!navigator.userActivation && (!navigator.userActivation.isActive || VERLAUF.nachZurueck);
 function fvWaechterWeg() { const w = FV.waechter; FV.waechter = null; try { w?.destroy(); } catch {} }
 function fvWaechterAn() {
@@ -21643,6 +21655,7 @@ function fvWaechterAn() {
   try {
     const w = new CloseWatcher();
     w.onclose = () => { if (FV.waechter !== w) return; FV.waechter = null; const offen = [...document.querySelectorAll(FENSTER_ZURUECK)]; if (offen.length) fensterAlleZu(offen);
+      else if (fvStartWache(history.state || {})) { FV.startHinweis = true; verlassenFragen(() => melde("Zum Beenden nochmal auf „Zurück“ tippen")); } // KC-CLUB-ZURUECK-START
       fvPlanen(); }; // bleibt ein Fenster stehen (Rückfrage, Weihnachtsbaum vor „Weiter“), braucht es wieder einen Wächter
     FV.waechter = w;
   } catch {}
@@ -21661,7 +21674,7 @@ function fvPruefen() {
   if ($("app")?.classList.contains("versteckt")) return;
   try { if (RG.an) return; } catch {} // der Rundgang führt Fenster nur vor
   const offen = !!document.querySelector(FENSTER_ZURUECK);
-  if (!offen) fvWaechterWeg();
+  if (!offen) { if (fvStartWache(s)) fvWaechterAn(); else fvWaechterWeg(); } // KC-CLUB-ZURUECK-START: Startseite vor dem ersten Tipp
   if (offen && !s.fenster) {
     if (fvOhneAntippen()) { fvWaechterAn(); return; } // KC-CLUB-ZURUECK-AUSSTIEG: ohne Antippen kein Eintrag (Android überspränge ihn samt allen anderen)
     fvWaechterWeg(); history.pushState({ ...s, fenster: 1 }, "", location.href);
@@ -26605,9 +26618,11 @@ function frage(text, opt = {}) {
   const d = dlgTeile(text), gefahr = opt.gefahr ?? frageGefahr(String(text), opt.ja);
   return new Promise((fertig) => {
     let f; const zu = (w) => { f?.remove(); document.removeEventListener("keydown", taste); fertig(w); };
-    const taste = (e) => { if (e.key === "Escape") zu(false); };
+    // 4.152.0 KC-CLUB-FRAGE-ZU: opt.zu = Ergebnis, wenn die Frage ohne Antwort geschlossen wird (Zurück, Escape) – für Fragen, deren zweiter Knopf etwas TUT
+    const weg = "zu" in opt ? opt.zu : false;
+    const taste = (e) => { if (e.key === "Escape") zu(weg); };
     f = dlgOeffnen(`${d.kopf ? `<h3 class="dlg-kopf">${esc(d.kopf)}</h3>` : ""}${d.rest ? `<p class="dlg-text">${esc(d.rest)}</p>` : ""}
-      <div class="dlg-knoepfe"><button class="knopf haupt${gefahr ? " dlg-gefahr" : ""}" data-w="1">${esc(opt.ja || d.ja || (gefahr ? frageVerb(text) : "✅ Ja"))}</button><button class="knopf" data-w="0">${esc(opt.nein || d.nein || "Abbrechen")}</button></div>`, () => zu(false));
+      <div class="dlg-knoepfe"><button class="knopf haupt${gefahr ? " dlg-gefahr" : ""}" data-w="1">${esc(opt.ja || d.ja || (gefahr ? frageVerb(text) : "✅ Ja"))}</button><button class="knopf" data-w="0">${esc(opt.nein || d.nein || "Abbrechen")}</button></div>`, () => zu(weg));
     f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => zu(b.dataset.w === "1")));
     document.addEventListener("keydown", taste); f.querySelector(gefahr ? "[data-w='0']" : "[data-w='1']").focus(); // 1.98.0: bei Gefahr steht der Fokus auf „Abbrechen“
   });

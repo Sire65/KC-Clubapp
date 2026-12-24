@@ -10,7 +10,7 @@ const alt = app.match(/document\.querySelector\("\.blatt:not\(\.versteckt\)/g) |
 // 4.46.0 KC-CLUB-VOLLFENSTER-ZURUECK: der Fenster-Verlauf zählt über FENSTER_ZURUECK (.blatt + Druckvorschau, ohne #dwFenster) – nicht mehr das alte Muster
 assert.equal(alt.length, 2, "nur noch zwei Stellen ohne FENSTER_OFFEN: Schließen-Kreuz und Kopf-Szenen (teile/szenen.js, nur Bewegung im Kopf – unter dem Vollbild nicht zu sehen)");
 // 4.104.0 KC-CLUB-ZURUECK-AUSSTIEG: #dwFenster ist jetzt selbst ein Vollfenster (data-vollfenster="dwZurueck") – eigener Eintrag statt Neu-Anlegen im popstate
-assert.ok(/const offen = !!document\.querySelector\(FENSTER_ZURUECK\);\n  if \(!offen\) fvWaechterWeg\(\);\n  if \(offen && !s\.fenster\)/.test(app), "Fenster-Verlauf zählt .blatt und Vollfenster (seit 4.104.0 auch die Dienstwünsche)");
+assert.ok(/const offen = !!document\.querySelector\(FENSTER_ZURUECK\);\n  if \(!offen\) \{ if \(fvStartWache\(s\)\) fvWaechterAn\(\); else fvWaechterWeg\(\); \}[^\n]*\n  if \(offen && !s\.fenster\)/.test(app), "Fenster-Verlauf zählt .blatt und Vollfenster (seit 4.104.0 auch die Dienstwünsche)");
 assert.ok(/f\.id = "dwFenster"; f\.dataset\.vollfenster = "dwZurueck";/.test(app), "Dienstwünsche: Zurück = ‹ Zurück (mit Prüfung)");
 assert.ok(/new MutationObserver\(\(\) => \{ if \(blattXPlan \|\| !document\.querySelector\("\.blatt:not\(\.versteckt\)"\)\)/.test(app), "die eine Stelle ist das Schließen-Kreuz");
 for (const f of ["wasNeuZeigen", "pwErinnern", "einstiegPruefen", "filmHinweisPruefen", "startHinweisPruefen", "spEinladung", "dgPruefen", "taHinweisPruefen", "rcAngebotPruefen", "updateRuhig", "smHinweisPruefen", "scHinweisPruefen", "buAufgabePruefen", "ekHinweisPruefen"]) {

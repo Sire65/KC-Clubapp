@@ -1,3 +1,19 @@
+## 4.152.0 – 2026-12-24 – ↩️ Zurück-Taste: Hinweis auch vor dem ersten Tipp, Auswahl geschützt, Spiele-Hinweis (KC-CLUB-ZURUECK-START) · nur App
+
+Hansi 24.12.2026 nach 4.151.0: „Die drei Auffälligkeiten auch noch beheben und einspielen.“
+- **Zurück gleich nach dem Öffnen (KC-CLUB-ZURUECK-START):** Vor dem allerersten Tipp überspringt Android auch Start- und Basis-Eintrag – „Zurück“ beendete
+  die App ohne den Hinweis. Jetzt hält die Startseite bis zum ersten Tipp einen CloseWatcher: das erste Zurück zeigt „Zum Beenden nochmal auf Zurück tippen“
+  (bzw. die Frage „Du hast noch …“), erst das nächste beendet die App. Nur Android, einmal je Start; nach dem ersten Tipp gilt der normale Weg.
+- **„🎄 Weihnachtsgruß senden“ (KC-CLUB-FENSTER-AUSWAHL):** Zurück schloss das ganze Fenster wortlos, die Auswahl war weg. Das Fenster ist eine Seite, deren
+  Schritte nacheinander frei werden – einen „Schritt zurück“ gibt es darin nicht. Darum fragt Zurück/Escape jetzt nach, sobald etwas gewählt ist:
+  „Weihnachtsgruß verwerfen? Deine Auswahl ist noch nicht gesendet.“ (Verwerfen / Weiter bearbeiten). „Schließen“ im Fenster schließt weiter ohne Frage;
+  nach dem Senden oder Teilen wird nicht gefragt. Allgemein: ein Fenster kann mit `_ungesichert`/`_frage` selbst sagen, dass etwas Ungesichertes darin steht.
+- **Spiele-Hinweis (KC-CLUB-FRAGE-ZU):** Zurück auf „Herausforderungen sind jetzt bei allen eingeschaltet“ wirkte wie „⚙️ Abstellen / einstellen“ und sprang
+  in die Einstellungen. Jetzt schließt Zurück den Hinweis nur. `frage(…, { zu })` = Ergebnis beim Schließen ohne Antwort; alle anderen Fragen unverändert.
+- Tests: `tests/fenster-verlauf.test.mjs` erweitert, im abgeschirmten Browser geprüft (Start ohne Tipp → Hinweis, nach Tipp kein Wächter, Frage mit/ohne
+  Antwort, Rückfrage mit eigenem Text). Auf einem echten Android-Handy konnte hier nicht gedrückt werden. Update-Hinweis: „Kleine Systemanpassung“.
+  Rückweg: App 4.151.0.
+
 ## 4.151.0 – 2026-12-24 – ↩️ Zurück-Taste: nach „Zurück“ fliegt die App nicht mehr raus (KC-CLUB-ZURUECK-NACHTIPP) · nur App
 
 Hansi 24.12.2026 zu Karlas Verlauf (Besuch 1 endet 11:00 im Fenster „🎄 Weihnachtsgruß senden“, Besuch 2 beginnt 11:00 mit „App geöffnet“): „Gibt es noch
