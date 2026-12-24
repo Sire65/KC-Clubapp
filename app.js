@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.148.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.149.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20000,11 +20000,17 @@ function wbZeigen(danach, vorschau = false) {
     // Hallo Dieter, berührt mit ihrem Zauberstab den Baum und dann gehen alle Lichter an und es funkelt. Und unten erscheint der Spruch Frohe Weihnachten
     // Dieter“): der Baum steht zuerst dunkel da (Klasse wb-aus), die Fee der App (FEE_SVG) fliegt herein, grüßt mit Vornamen, berührt den Baum –
     // dann gehen Lichter, Funkeln und Musik an und der Gruß mit Vornamen erscheint. „Weiter“ und die 20 Sekunden bleiben wie bisher.
+    // 4.149.0 KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB (Hansi 24.12.2026: „Die Fee muss erst von links kommen, einen kurzen Moment vor dem Baum warten, dann gezielt
+    // mit ihrem Zauberstab den Baum berühren. Dann verteilt sich Feenstaub und ein heller Blitz leuchtet kurz auf und dann ist der Baum festlich beleuchtet
+    // und funkelt. Die Fee fliegt wieder raus nach rechts und verliert noch glitzernden Feenstaub“): Feenstaub = 30 Glitzerpunkte, die sich von der
+    // berührten Stelle über den Baum verteilen; beim Wegfliegen fällt eine Glitzerspur hinter der Fee herunter.
+    const staub = Array.from({ length: 30 }, (_, i) => { const w = teil(i * .618034) * Math.PI * 2, r = 60 + teil(i * .37 + .2) * 170, g = 4 + (i % 4) * 2;
+      return `<i style="--dx:${(Math.cos(w) * r).toFixed(0)}px;--dy:${(Math.sin(w) * r * .9 + 70).toFixed(0)}px;width:${g}px;height:${g}px;animation-delay:${(teil(i * .29) * .25).toFixed(2)}s"></i>`; }).join("");
     const vn = String(ICH?.vorname || String(ICH?.name || "").split(" ")[0] || "").trim();
     const el = document.createElement("div"); el.id = "wbSchicht"; el.className = "wb wb-aus"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Frohe Weihnachten");
     el.innerHTML = `<div class="wb-schnee" aria-hidden="true">${flocken}</div><button type="button" class="wb-weiter" disabled>Weiter in ${WBAUM.weiter} s</button>
       <div class="wb-mitte"><div class="wb-rahmen"><img src="weihnachtsbaum.webp" alt="Geschmückter, leuchtender Weihnachtsbaum im Schnee"><div class="wb-funken" aria-hidden="true">${lichter}${funken}</div>
-        <div class="wb-blitz" aria-hidden="true"></div><div class="fee wb-fee" aria-hidden="true">${typeof FEE_SVG === "string" ? FEE_SVG : ""}<div class="wb-blase">Hallo${vn ? " " + esc(vn) : ""}! ✨</div></div></div>
+        <div class="wb-staub" aria-hidden="true">${staub}</div><div class="wb-blitz" aria-hidden="true"></div><div class="wb-hell" aria-hidden="true"></div><div class="fee wb-fee" aria-hidden="true">${typeof FEE_SVG === "string" ? FEE_SVG : ""}<div class="wb-blase">Hallo${vn ? " " + esc(vn) : ""}! ✨</div></div></div>
       <div class="wb-text"><b>Frohe Weihnachten${vn ? ", " + esc(vn) : ""}!</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
     document.body.appendChild(el);
     // Musik: „Leise rieselt der Schnee“ als Spieluhr. Ton aus (⚙️) oder Handy lässt keinen Ton ohne Antippen zu → Knopf „🔊 Musik“ zum Antippen.
@@ -20014,13 +20020,25 @@ function wbZeigen(danach, vorschau = false) {
     const musikAn = () => { lied = melodieSpielen(WB_LIED, { laut: 0.2, schlag: 0.6, klang: "spieluhr", begleitung: WB_BASS }); musikZeigen(); };
     musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch {} musikAn(); } };
     musikZeigen();
-    // Ablauf der Fee: herein (0,7 s) → „Hallo …“ → zum Baum (3,6 s) → Berührung (4,5 s): Lichter, Funkeln, Musik, Gruß → Fee fliegt davon (8 s)
+    // Ablauf der Fee: von links herein (0,7 s) → wartet vor dem Baum und sagt „Hallo …“ → fliegt gezielt an den Baum (3,6 s) → Zauberstab berührt ihn
+    // (4,5 s): Feenstaub verteilt sich → heller Blitz (5,2 s): Lichter, Funkeln, Musik, Gruß → Fee fliegt nach rechts hinaus und verliert Feenstaub (8,2 s)
     const fee = el.querySelector(".wb-fee"), uhren = [], spaeter = (ms, f) => uhren.push(setTimeout(() => { if (!fertig) f(); }, ms));
     const anzuenden = () => {
       el.classList.remove("wb-aus"); el.classList.add("wb-an"); fee?.classList.add("lacht");
       if (!lied) { if (einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } }
     };
-    spaeter(700, () => fee?.classList.add("da")); spaeter(3600, () => fee?.classList.add("zaubert")); spaeter(4500, anzuenden); spaeter(8000, () => fee?.classList.add("weg"));
+    spaeter(700, () => fee?.classList.add("da")); spaeter(3600, () => fee?.classList.add("zaubert")); spaeter(4500, () => el.classList.add("wb-staubt")); spaeter(5200, anzuenden);
+    const ruhig = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+    spaeter(8200, () => { // hinaus nach rechts – hinter der Fee fällt glitzernder Feenstaub
+      fee?.classList.add("weg"); const rahmen = el.querySelector(".wb-rahmen"); if (!fee || !rahmen || ruhig()) return;
+      let n = 0; const spur = setInterval(() => {
+        if (fertig || ++n > 26 || !fee.isConnected) return clearInterval(spur);
+        const f = fee.getBoundingClientRect(), r = rahmen.getBoundingClientRect(), p = document.createElement("i"), g = 4 + (n % 3) * 2;
+        p.className = "wb-spur"; p.style.cssText = `left:${(f.left - r.left + f.width * (.25 + Math.random() * .4)).toFixed(0)}px;top:${(f.top - r.top + f.height * (.45 + Math.random() * .4)).toFixed(0)}px;width:${g}px;height:${g}px`;
+        rahmen.appendChild(p); setTimeout(() => p.remove(), 1500);
+      }, 65);
+      uhren.push(spur);
+    });
     const knopf = el.querySelector(".wb-weiter"); let rest = WBAUM.weiter, fertig = false;
     const zu = () => { if (fertig) return; fertig = true; uhren.forEach(clearTimeout); clearInterval(uhr); clearTimeout(ende); el.classList.add("wb-weg"); setTimeout(() => { el.remove(); danach?.(); }, 450); };
     const uhr = setInterval(() => { if (--rest > 0) { knopf.textContent = `Weiter in ${rest} s`; return; } clearInterval(uhr); knopf.disabled = false; knopf.textContent = "Weiter ›"; knopf.classList.add("wb-bereit"); }, 1000);

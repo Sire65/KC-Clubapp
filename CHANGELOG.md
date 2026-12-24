@@ -1,3 +1,15 @@
+## 4.149.0 – 2026-12-24 – 🧚 Weihnachtsbaum: Feenstaub, heller Blitz und Glitzerspur (KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB) · nur App
+
+Hansi 24.12.2026: „Die Fee muss erst von links kommen, einen kurzen Moment vor dem Baum warten, dann gezielt mit ihrem Zauberstab den Baum berühren.
+Dann verteilt sich Feenstaub und ein heller Blitz leuchtet kurz auf und dann ist der Baum festlich beleuchtet und funkelt. Die Fee fliegt wieder raus
+nach rechts und verliert noch glitzernden Feenstaub.“
+- **Ablauf:** Fee kommt von links (0,7 s), wartet vor dem dunklen Baum und sagt „Hallo <Vorname>! ✨“. Dann fliegt sie gezielt an den Baum (3,6 s) und
+  berührt ihn mit dem Zauberstab (4,5 s): 30 Glitzerpunkte Feenstaub verteilen sich von der Stelle über den Baum. Danach (5,2 s) ein kurzer heller
+  Blitz über dem ganzen Bild – und der Baum ist beleuchtet und funkelt, Musik und Gruß beginnen. Bei 8,2 s fliegt die Fee nach rechts hinaus; hinter
+  ihr fällt eine Spur glitzernder Feenstaub herunter.
+- Bei „Bewegung reduzieren“: kein Staub, kein Blitz, keine Spur – die Lichter gehen einfach an. „Weiter“ räumt alles ab.
+- Test: tests/kopf-weihnachtsbaum.test.mjs (Fee-Block erweitert).
+
 ## 4.148.0 – 2026-12-24 – 📷 Weihnachtskarte mit eigenem Foto: 4 Rahmen oder ohne Rahmen (KC-CLUB-WEIHNACHTSGRUSS-FOTO) · App + Server
 
 Hansi 24.12.2026: „Kannst du bauen, dass man als Weihnachtsgrußkarte auch selber ein Bild wählen kann oder auch mit gerahmtem Hintergrund, wo man sein

@@ -54,7 +54,13 @@ console.log("kopf-weihnachtsbaum: ok");
   muss(/el\.className = "wb wb-aus";/.test(w), "Baum startet dunkel");
   muss(/<div class="fee wb-fee" aria-hidden="true">\$\{typeof FEE_SVG === "string" \? FEE_SVG : ""\}<div class="wb-blase">Hallo\$\{vn \? " " \+ esc\(vn\) : ""\}! ✨<\/div>/.test(w), "die Fee der App grüßt mit Vornamen");
   muss(/<b>Frohe Weihnachten\$\{vn \? ", " \+ esc\(vn\) : ""\}!<\/b>/.test(w), "Gruß mit Vornamen");
-  muss(/el\.classList\.remove\("wb-aus"\); el\.classList\.add\("wb-an"\);/.test(w) && /spaeter\(4500, anzuenden\);/.test(w), "Berührung schaltet die Lichter an");
+  muss(/el\.classList\.remove\("wb-aus"\); el\.classList\.add\("wb-an"\);/.test(w) && /spaeter\(5200, anzuenden\);/.test(w), "Berührung schaltet die Lichter an");
+  // 4.149.0 KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB (Hansi 24.12.2026): von links, wartet, berührt gezielt → Feenstaub → heller Blitz → Lichter; hinaus nach rechts mit Glitzerspur
+  muss(/spaeter\(700, \(\) => fee\?\.classList\.add\("da"\)\); spaeter\(3600, \(\) => fee\?\.classList\.add\("zaubert"\)\); spaeter\(4500, \(\) => el\.classList\.add\("wb-staubt"\)\); spaeter\(5200, anzuenden\);/.test(w), "Reihenfolge: herein, warten, berühren, Feenstaub, dann Licht");
+  muss(/<div class="wb-staub" aria-hidden="true">\$\{staub\}<\/div>/.test(w) && /Array\.from\(\{ length: 30 \}/.test(w) && /<div class="wb-hell" aria-hidden="true"><\/div>/.test(w), "Feenstaub und heller Blitz");
+  muss(/spaeter\(8200, \(\) => \{[\s\S]{0,200}fee\?\.classList\.add\("weg"\);[\s\S]{0,700}p\.className = "wb-spur";/.test(w), "Fee verliert beim Wegfliegen Feenstaub");
+  muss(/\.wb \.wb-fee \{ position: absolute; left: -45%;/.test(i3) && /\.wb \.wb-fee\.weg \{ left: 118%;/.test(i3), "kommt von links, fliegt nach rechts hinaus");
+  muss(/\.wb\.wb-staubt \.wb-staub i \{ animation: wb-staub/.test(i3) && /\.wb\.wb-an \.wb-hell \{ animation: wb-hell/.test(i3) && /prefers-reduced-motion: reduce\) \{ \.wb\.wb-staubt \.wb-staub i, \.wb\.wb-an \.wb-hell \{ animation: none; \}/.test(i3), "Staub und Blitz, ruhig bei „Bewegung reduzieren“");
   muss(/const anzuenden = \(\) => \{[\s\S]{0,200}if \(!lied\) \{ if \(einst\("ton", true\)\) \{ musikAn\(\);/.test(w), "Musik beginnt mit den Lichtern");
   muss(/uhren\.forEach\(clearTimeout\);/.test(w), "„Weiter“ räumt die Zeitgeber der Fee ab");
   muss(/function wbMerk\(b = akBerlin\(akJetzt\(\)\)\) \{ return b\.t <= 26 \? `\$\{b\.j\}-12-\$\{b\.t\}` : String\(b\.j\); \}/.test(a3) && /localStorage\.setItem\(WBAUM\.key, wbMerk\(\)\)/.test(a3), "24.–26.12. je einmal am Tag");
