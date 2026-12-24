@@ -824,6 +824,36 @@ async function wgGeplantLauf() {
   }
   return { gesendet: n };
 }
+// ---------- 4.153.0 KC-CLUB-FOTOSTATUS (Wunsch Hansi 24.12.2026: Status mit Fotos/Text wie bei WhatsApp, läuft ab, „wer hat es angesehen“) ----------
+const FST_MAX_EINTRAEGE = 10, FST_MAX_AKTIV = 30, FST_TAGE = [1, 3, 7];
+const fstSichtbar = (b: any, ich: { person_id: string }) => b.person_id === ich.person_id || !Array.isArray(b.nur_fuer) || b.nur_fuer.includes(ich.person_id);
+let FST_MERK: { t: number; liste: any[] } | null = null; // laufende Beiträge, 60 s gemerkt (der Start der App fragt sie bei jedem Öffnen)
+async function fstAktive(frisch = false): Promise<any[]> {
+  if (!frisch && FST_MERK && Date.now() - FST_MERK.t < 60000) return FST_MERK.liste.filter((b) => new Date(b.ablauf).getTime() > Date.now());
+  const { data, error } = await db.from("kc_club_fotostatus").select("id,person_id,erstellt,ablauf,nur_fuer,eintraege").gt("ablauf", jetzt()).order("erstellt").limit(500);
+  if (error) { console.error("fotostatus", error.message); return FST_MERK?.liste ?? []; }
+  FST_MERK = { t: Date.now(), liste: data ?? [] };
+  return FST_MERK.liste;
+}
+async function fstFuerInit(ich: Ich) { // Start der App: wer hat einen Status (für die Ringe und die Leiste) – meist eine gemerkte Liste und keine Abfrage
+  const liste = (await fstAktive()).filter((b) => fstSichtbar(b, ich)); if (!liste.length) return [];
+  const fremd = liste.filter((b) => b.person_id !== ich.person_id);
+  const { data: ges } = fremd.length ? await db.from("kc_club_fotostatus_gesehen").select("beitrag_id").eq("person_id", ich.person_id).in("beitrag_id", fremd.map((b) => b.id)) : { data: [] as any[] };
+  const gesehen = new Set((ges ?? []).map((x: any) => x.beitrag_id)), leute = await personen(liste.map((b) => b.person_id)), m = new Map<string, any>();
+  for (const b of liste) { const x = m.get(b.person_id) || { person_id: b.person_id, name: leute.get(b.person_id)?.display_name || "Mitglied", eigen: b.person_id === ich.person_id, neu: false, zeit: b.erstellt };
+    if (b.person_id !== ich.person_id && !gesehen.has(b.id)) x.neu = true; x.zeit = b.erstellt; m.set(b.person_id, x); }
+  return [...m.values()];
+}
+async function fstEntfernen(ids: string[]) { // Beiträge samt Fotos löschen (Ablauf oder selbst gelöscht)
+  if (!ids.length) return;
+  const { data: oa } = await db.from("kc_club_objekt_anlagen").select("attachment_id").eq("art", "fotostatus").in("objekt_id", ids);
+  if (oa?.length) { await db.from("kc_club_objekt_anlagen").delete().eq("art", "fotostatus").in("objekt_id", ids); await dateienEntfernen(oa.map((x: any) => x.attachment_id)); }
+  await db.from("kc_club_fotostatus").delete().in("id", ids); FST_MERK = null;
+}
+async function fstAufraeumen() { // stündlich: abgelaufene Beiträge mit ihren Fotos löschen
+  const { data } = await db.from("kc_club_fotostatus").select("id").lte("ablauf", jetzt()).limit(200);
+  await fstEntfernen((data ?? []).map((x: any) => x.id)); return data?.length ?? 0;
+}
 // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: Kennung des Kartenbilds je Sendung (nur für Karten mit vorlage „foto“ gefragt)
 async function wgBilder(zeilen: any[]): Promise<Map<string, string>> {
   const s = [...new Set(zeilen.filter((z) => z.vorlage === "foto" && z.sendung).map((z) => String(z.sendung)))], m = new Map<string, string>();
@@ -1034,6 +1064,11 @@ async function objAnlageSichtbar(ich: Ich, art: string, objektId: string) {
     return !!v && (!v.ziel_ids || v.ziel_ids.includes(ich.person_id) || v.erstellt_von === ich.person_id || ich.admin);
   }
   if (art === "treffen") { const { data: t } = await db.from("kc_club_treffen").select("id").eq("id", objektId).maybeSingle(); return !!t; } // 2.461.0: Clubtermine sieht jeder
+  if (art === "fotostatus") { // 4.153.0 KC-CLUB-FOTOSTATUS: Foto sehen, solange der Status läuft – Ersteller und alle, für die er sichtbar ist
+    if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") return false;
+    const { data: b } = await db.from("kc_club_fotostatus").select("person_id,nur_fuer,ablauf").eq("id", objektId).maybeSingle();
+    return !!b && new Date(b.ablauf).getTime() > Date.now() && fstSichtbar(b, ich);
+  }
   if (art === "weihnachtsgruss") { // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: Kartenbild sehen Absender, Empfänger (ab Sendezeit) und – nur mit Haken „Weihnachtswand“ – alle Mitglieder/Aushilfen
     if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") return false;
     const { data: e } = await db.from("kc_club_weihnachtsgruss").select("id").eq("sendung", objektId).eq("von", ich.person_id).limit(1); if (e?.length) return true;
@@ -5243,6 +5278,8 @@ const ZUGANG_AKTIONEN: Record<"basis" | "aushilfe", readonly string[]> = {
     "schulung_meine", "schulung_antwort", "gericht_zutat_setzen", "gericht_antwort", "tipp_stand", "tipp_mitmachen", "tipp_abgeben", "advent_gadget_stand", "advent_gadget_mitmachen", // KC-CLUB-ADVENT-GADGETS
     "advent_preis_melden", "advent_preise_meine", // KC-CLUB-ADVENT-AUSHILFEN (Hansi 22.11.2026)
     "terminanfragen_liste", "terminanfrage_antwort", "terminanfrage_gelesen", "terminanfrage_gegenvorschlag", "terminanfrage_passt_weiter", // KC-CLUB-TA-AENDERN-ALLES; 3.38.0 KC-CLUB-AUSHILFE-TERMINANFRAGE (Fund Hansi 26.11.: Leon fand die Einladung zur Kassenschulung nicht) – nur eigene Anfragen (Server prüft Empfänger)
+    "wg_senden", "wg_liste", "wg_gesehen", "wg_danke", "wg_geplant_loeschen", "wg_wand", // 4.153.0 KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN-ZUGANG (Fund 24.12.2026): Aushilfen wurden hier noch abgewiesen, obwohl die Weihnachtspost seit 4.129/4.130 auch für sie ist
+    "fstatus_neu", "fstatus_liste", "fstatus_gesehen", "fstatus_wer", "fstatus_loeschen", // 4.153.0 KC-CLUB-FOTOSTATUS (Hansi 24.12.2026: „Aushilfen dürfen auch“)
     "sondereinsatz_zusage", "stunden_melden", "mein_ausweis", "dienst_stand", "dienst_buchen", "dienst_korrigieren", "dienst_tausch_liste", "dienst_tausch_anbieten", "dienst_tausch_aktion", "dp_einzelplan", "ist_offen", "ist_antworten", "ist_feedback"], // 2.590.0: Aushilfen dürfen sich auch anmelden (Hansi 22.10.); 2.606.0: und Dienste tauschen
 };
 const ZUGANG_ERLAUBT = { gast: new Set(ZUGANG_AKTIONEN.basis), aushilfe: new Set([...ZUGANG_AKTIONEN.basis, ...ZUGANG_AKTIONEN.aushilfe]), tischgast: new Set<string>(TISCHGAST_AKTIONEN) };
@@ -12342,6 +12379,7 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
         if (!error) { const { error: e2 } = await db.from("kc_club_messwerte").insert({ quelle: "api", db_ms: Date.now() - t0 }); if (e2) console.error("messwert api", e2.message); } }
       // KC-CLUB-FP-UEBERWACHUNG (1.58.0): neue schwerwiegende Einträge im Fehlerprotokoll → Push an den Admin
       await fpUeberwachen().catch((e) => console.error("fp ueberwachung", String(e)));
+      if (stuendlich) await fstAufraeumen().catch((e) => console.error("fotostatus aufraeumen", String(e))); // 4.153.0 KC-CLUB-FOTOSTATUS
       if (stuendlich && berlinStunde(new Date()) === 4) await wgFotosAufraeumen().catch((e) => console.error("wg fotos", String(e))); // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
       await postausgangLauf().catch((e) => console.error("postausgang", String(e))); // KC-CLUB-POSTAUSGANG (1.69.1)
       await verlassenErinnernLauf().catch((e) => console.error("verlassen erinnern", String(e))); // KC-CLUB-VERLASSEN-ERINNERN (alle 15 Min., eine Abfrage)
@@ -13109,6 +13147,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           return kz;
         });
         const pGk = gkOffenFuer(ich).catch((e) => { console.error("gk_offen", String(e)); return []; }); // 2.977.0 KC-CLUB-GK-NACHFRAGE
+        const pFst = ich.zugang === "mitglied" || ich.zugang === "aushilfe" ? fstFuerInit(ich).catch(() => []) : []; // 4.153.0 KC-CLUB-FOTOSTATUS
         const pWg = ich.zugang === "mitglied" || ich.zugang === "aushilfe" ? wgFuerInit(ich).catch(() => null) : null; // KC-CLUB-WEIHNACHTSGRUSS
         const pMfLb = mitfahrtLaufband(ich).catch((e) => { console.error("mitfahrt_laufband", String(e)); return []; }); // KC-CLUB-MITFAHRT-LAUFBAND
         const pNotaus = notausLesen(); // KC-NOTAUS
@@ -13344,7 +13383,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, termineBald: await pBald, /* 4.120.0 KC-CLUB-TERMINE-BALD */ weihnachtspost: await pWg, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage, ableger: await pAbleger, /* 4.77.0 KC-CLUB-GEBBLUME-ABLEGER */ /* 4.24.0 KC-CLUB-GBV-KARTE, 4.25.0 KC-CLUB-GBV-NUR-KIND */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, termineBald: await pBald, /* 4.120.0 KC-CLUB-TERMINE-BALD */ weihnachtspost: await pWg, fotostatus: await pFst, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage, ableger: await pAbleger, /* 4.77.0 KC-CLUB-GEBBLUME-ABLEGER */ /* 4.24.0 KC-CLUB-GBV-KARTE, 4.25.0 KC-CLUB-GBV-NUR-KIND */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -15353,6 +15392,71 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       // Mitglieder informieren (bei Leid nur nach Absprache mit der Familie) – optional mit „Wer kommt mit?“ (Abordnung)
       // 2.967.0 KC-CLUB-GK-GEMEINSAM (Wunsch Hansi 16.11.2026 „Baue noch die gemeinsame Karte“): Clubleitung startet, alle unterschreiben mit einem Tipp,
       // die beschenkte Person sieht nichts (weder Liste noch Push). Nur Vornamen auf der Karte. Senden in den Chat macht der Starter in der App (Bild + ➤).
+      case "fstatus_neu": case "fstatus_liste": case "fstatus_gesehen": case "fstatus_wer": case "fstatus_loeschen": { // 4.153.0 KC-CLUB-FOTOSTATUS
+        if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Den Foto-Status gibt es für Mitglieder und Aushilfen.", 403);
+        if (a === "fstatus_liste") {
+          const liste = (await fstAktive(true)).filter((b) => fstSichtbar(b, ich)), ids = liste.map((b) => b.id);
+          const { data: ges } = ids.length ? await db.from("kc_club_fotostatus_gesehen").select("beitrag_id,person_id").in("beitrag_id", ids).limit(5000) : { data: [] as any[] };
+          const leute = await personen(liste.map((b) => b.person_id)), m = new Map<string, any>();
+          for (const b of liste) {
+            const eigen = b.person_id === ich.person_id, x = m.get(b.person_id) || { person_id: b.person_id, name: leute.get(b.person_id)?.display_name || "Mitglied", eigen, neu: false, beitraege: [] as any[] };
+            const meine = (ges ?? []).filter((g: any) => g.beitrag_id === b.id), gesehen = eigen || meine.some((g: any) => g.person_id === ich.person_id);
+            if (!gesehen) x.neu = true;
+            x.beitraege.push({ id: b.id, erstellt: b.erstellt, ablauf: b.ablauf, eintraege: b.eintraege, gesehen, // „wer hat angesehen“ nur beim eigenen Status
+              ...(eigen ? { angesehen: meine.length, fuer: Array.isArray(b.nur_fuer) ? b.nur_fuer.length : null } : {}) });
+            m.set(b.person_id, x);
+          }
+          return json({ ok: true, personen: [...m.values()].sort((x, y) => Number(y.eigen) - Number(x.eigen) || Number(y.neu) - Number(x.neu) || String(y.beitraege.at(-1).erstellt).localeCompare(String(x.beitraege.at(-1).erstellt))) });
+        }
+        const bid = /^[0-9a-f-]{36}$/i.test(String(p.id || "")) ? String(p.id) : "";
+        if (a === "fstatus_gesehen") {
+          const { data: b } = bid ? await db.from("kc_club_fotostatus").select("id,person_id,nur_fuer,ablauf").eq("id", bid).maybeSingle() : { data: null as any };
+          if (!b || new Date(b.ablauf).getTime() <= Date.now() || !fstSichtbar(b, ich)) throw new Fehler("Dieser Status ist nicht mehr da.", 404);
+          if (b.person_id !== ich.person_id) await db.from("kc_club_fotostatus_gesehen").upsert({ beitrag_id: b.id, person_id: ich.person_id }, { onConflict: "beitrag_id,person_id", ignoreDuplicates: true });
+          return json({ ok: true });
+        }
+        if (a === "fstatus_wer") { // nur der Ersteller: Namen mit Uhrzeit; bei „nur ausgewählte“ auch, wer noch nicht geschaut hat
+          const { data: b } = bid ? await db.from("kc_club_fotostatus").select("id,person_id,nur_fuer,erstellt,ablauf").eq("id", bid).eq("person_id", ich.person_id).maybeSingle() : { data: null as any };
+          if (!b) throw new Fehler("Status nicht gefunden.", 404);
+          const { data: ges } = await db.from("kc_club_fotostatus_gesehen").select("person_id,zeit").eq("beitrag_id", b.id).order("zeit").limit(500);
+          const offen = Array.isArray(b.nur_fuer) ? b.nur_fuer.filter((pid: string) => !(ges ?? []).some((g: any) => g.person_id === pid)) : null;
+          const leute = await personen([...(ges ?? []).map((g: any) => g.person_id), ...(offen ?? [])]);
+          return json({ ok: true, erstellt: b.erstellt, ablauf: b.ablauf, alle: !Array.isArray(b.nur_fuer), gesehen: (ges ?? []).map((g: any) => ({ name: leute.get(g.person_id)?.display_name || "Mitglied", zeit: g.zeit })),
+            offen: offen ? offen.map((pid: string) => leute.get(pid)?.display_name || "Mitglied") : null });
+        }
+        if (a === "fstatus_loeschen") {
+          const { data: b } = bid ? await db.from("kc_club_fotostatus").select("id").eq("id", bid).eq("person_id", ich.person_id).maybeSingle() : { data: null as any };
+          if (!b) throw new Fehler("Status nicht gefunden.", 404);
+          await fstEntfernen([b.id]); await protokoll(ich.person_id, "fstatus_geloescht", {});
+          return json({ ok: true });
+        }
+        // fstatus_neu
+        const roh = (Array.isArray(p.eintraege) ? p.eintraege : []).slice(0, FST_MAX_EINTRAEGE);
+        const eintraege = roh.map((e: any) => ({ bild: /^[0-9a-f-]{36}$/i.test(String(e?.bild || "")) ? String(e.bild) : null, text: txt(e?.text, 200) || "", farbe: Math.min(5, Math.max(0, Math.round(Number(e?.farbe) || 0))) }))
+          .filter((e: any) => e.bild || e.text);
+        if (!eintraege.length) throw new Fehler("Bitte mindestens ein Foto oder einen Text wählen.");
+        const bilder = eintraege.map((e: any) => e.bild).filter(Boolean) as string[];
+        if (bilder.length) { // nur eigene, vorher hochgeladene Bilder
+          const { data: att } = await db.from("kc_communication_attachments").select("id,object_path,mime_type").in("id", bilder);
+          if (bilder.some((id) => !(att ?? []).some((x: any) => x.id === id && String(x.object_path).startsWith(`club/${ich.person_id}/`) && String(x.mime_type || "").startsWith("image/")))) throw new Fehler("Ein Foto fehlt – bitte noch einmal versuchen.");
+        }
+        const tage = FST_TAGE.includes(Number(p.tage)) ? Number(p.tage) : 1;
+        let nurFuer: string[] | null = null;
+        if (p.an?.alle !== true) {
+          const aktiv = new Set((await aktiveMitglieder()).map((m) => m.person_id));
+          nurFuer = [...new Set((Array.isArray(p.an?.personen) ? p.an.personen : []).map(String))].filter((pid) => aktiv.has(pid as string) && pid !== ich.person_id).slice(0, 200) as string[];
+          if (!nurFuer.length) throw new Fehler("Bitte auswählen, wer den Status sehen darf – oder „Alle“ nehmen.");
+        }
+        const laufend = (await fstAktive(true)).filter((b) => b.person_id === ich.person_id).reduce((n, b) => n + (Array.isArray(b.eintraege) ? b.eintraege.length : 0), 0);
+        if (laufend + eintraege.length > FST_MAX_AKTIV) throw new Fehler(`Du hast schon viele Einträge im Status (höchstens ${FST_MAX_AKTIV}) – bitte erst einen älteren löschen.`, 429);
+        if (!(await protokollPlatz(ich.person_id, "fstatus_neu", 10))) throw new Fehler("Gerade sehr viele neue Status – bitte etwas später weiter.", 429);
+        const { data: neu, error } = await db.from("kc_club_fotostatus").insert({ person_id: ich.person_id, ablauf: new Date(Date.now() + tage * 86400000).toISOString(), nur_fuer: nurFuer, eintraege }).select("id,ablauf").single();
+        if (error || !neu) throw new Fehler("Der Status konnte nicht gespeichert werden – bitte noch einmal.", 500);
+        try { for (let i = 0; i < bilder.length; i += OBJ_ANLAGEN_MAX) await objAnlagenSetzen(ich, "fotostatus", neu.id, bilder.slice(i, i + OBJ_ANLAGEN_MAX)); }
+        catch (e) { await fstEntfernen([neu.id]); throw e; }
+        FST_MERK = null; await protokoll(ich.person_id, "fstatus_neu", { eintraege: eintraege.length, fotos: bilder.length, tage, alle: !nurFuer }); // keine Namen, kein Text
+        return json({ ok: true, id: neu.id, ablauf: neu.ablauf });
+      }
       case "wg_senden": case "wg_liste": case "wg_gesehen": case "wg_danke": case "wg_geplant_loeschen": case "wg_wand": { // KC-CLUB-WEIHNACHTSGRUSS
         // KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN (Hansi 22.12.2026: 4.129.0 „Kannst du die beiden Aushilfen noch dazu packen?“ – 4.130.0 „Lass Aushilfen auch
         // Weihnachtsgrüße schicken“): Aushilfen bekommen und senden Weihnachtspost wie Mitglieder. Unverändert: ein Gruß „an alle“ geht nicht AN Aushilfen

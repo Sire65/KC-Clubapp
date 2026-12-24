@@ -4015,6 +4015,26 @@
   .wgk-foto { background: #16284f; } .wgk-foto img { display: block; width: 100%; height: auto; min-height: 90px; }
   .wgk-klein.wgk-foto img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 42%; min-height: 0; }
   .wgw-karte .wgk-foto { border-radius: 10px 10px 0 0; box-shadow: none; }
+  /* 4.153.0 KC-CLUB-FOTOSTATUS: Ring um das Bild, Leiste auf der Startseite, Erstellen-Fenster, Vollbild zum Ansehen */
+  .avatar.fst-ring { outline: 3px solid #9aa0a6; outline-offset: 2px; } .avatar.fst-ring.fst-neu { outline-color: #25d366; }
+  .fst-leiste { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; padding: 10px 6px 6px; margin: 8px 0 0; scrollbar-width: none; } .fst-leiste::-webkit-scrollbar { display: none; }
+  .fst-titel { align-self: center; font-weight: 700; font-size: .85rem; opacity: .75; }
+  .fst-kopf { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 62px; padding: 3px 0 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .fst-kopf small { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; } .fst-plus .avatar { display: flex; align-items: center; justify-content: center; font-size: 1.4rem; border-style: dashed; }
+  .fst-quellen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fst-zeile { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; } .fst-zeile small { opacity: .8; }
+  .fst-mini { flex: none; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.2rem; } .fst-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fst-liste { display: grid; gap: 6px; } .fst-person { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border: 0; border-radius: 12px; background: rgba(127, 127, 127, .12); color: inherit; font: inherit; cursor: pointer; }
+  .fst-wer { display: grid; gap: 4px; max-height: 45vh; overflow: auto; } .fst-wer div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 8px; background: rgba(127, 127, 127, .12); } .fst-wer span { opacity: .8; white-space: nowrap; }
+  .fst-schau { position: fixed; inset: 0; z-index: 9000; background: #000; color: #fff; display: flex; flex-direction: column; padding: max(8px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)); }
+  .fst-balken { display: flex; gap: 4px; padding: 0 8px; } .fst-balken i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .3); overflow: hidden; } .fst-balken i b { display: block; height: 100%; width: 0; background: #fff; } .fst-balken i.voll b { width: 100%; }
+  @keyframes fst-lauf { from { width: 0; } to { width: 100%; } }
+  .fst-oben { display: flex; gap: 10px; align-items: center; padding: 10px 10px 8px; } .fst-oben small { opacity: .8; } .fst-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .15); color: #fff; font-size: 1.2rem; cursor: pointer; }
+  .fst-buehne { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .fst-buehne img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+  .fst-text { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 26px 16px 14px; text-align: center; font-size: 1.05rem; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .75)); }
+  .fst-gross { margin: 0; padding: 24px; text-align: center; font-size: 1.7rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .fst-unten { display: flex; justify-content: center; padding: 10px 12px 0; } .fst-unten .knopf { min-width: 60%; background: #f3ead9; color: #3a1a12; }
   .wg-haken { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 8px; padding: 10px; border-radius: 10px; background: rgba(217, 169, 58, .14); cursor: pointer; } .wg-haken input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; }
   .wg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   /* 4.131.0 KC-CLUB-WEIHNACHTSGRUSS-PULS (Hansi 22.12.2026: „Lass die beiden Buttons abwechselnd pulsieren, bis einer geklickt wird“) */
@@ -6821,6 +6841,7 @@
       <div class="info" id="heroInfo"><h2>Einen Moment …</h2><div class="unter">Daten werden geladen.</div></div>
       <div class="ipunkte" id="infoPunkte"></div>
     </div>
+    <div id="fstLeiste" class="fst-leiste versteckt" aria-label="Foto-Status"></div><!-- 4.153.0 KC-CLUB-FOTOSTATUS: wer gerade einen Status hat -->
     <div id="updateHinweis"></div>
     <div id="dsKarte"></div><!-- 2.590.0 KC-CLUB-DIENST-STEMPEL: Dienst beginnen/beenden -->
     <div id="irKarte"></div><!-- KC-CLUB-IST-RUECKFRAGE: Wie lief dein Dienst? -->
@@ -7802,6 +7823,7 @@
 <div class="blatt versteckt" id="statusBlatt" onclick="if(event.target===this)this.classList.add('versteckt')">
   <div class="blatt-innen"><h3>Mein Status</h3><div class="liste" style="display:grid;gap:8px"></div>
     <div id="stExtra"><label class="feld">Bis (freiwillig)<input type="date" id="stBis"></label><label class="feld">Hinweis (freiwillig, z. B. „ab 18 Uhr erreichbar“)<input id="stHinweis" maxlength="120"></label></div>
+    <button type="button" class="knopf klein" id="fstKnopf" style="margin:4px 0 0" onclick="$('statusBlatt').classList.add('versteckt');fstMein()">📷 Eigener Status (Foto/Text) …</button><!-- 4.153.0 KC-CLUB-FOTOSTATUS -->
     <button type="button" class="knopf klein aa-status-knopf" style="margin:4px 0 10px" onclick="aaFenster()">🤖 Autoantwort …</button><!-- KC-CLUB-AUTOANTWORT -->
     <button class="knopf haupt" onclick="statusSpeichern()">💾 Speichern</button><button class="knopf" onclick="$('statusBlatt').classList.add('versteckt')">Abbrechen</button></div>
 </div>
@@ -7859,7 +7881,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.152.0" data-v="4.152.0"></script>
+<script src="app.js?v=4.153.0" data-v="4.153.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.152.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.153.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -970,7 +970,8 @@ function kreis(m, name, groesse = 40, extra = "") {
   if (AVF_RE.test(fig || "")) avfMerken(m?.person_id, fig); // KC-CLUB-AVATAR-FOTO (2.23.89): Foto bei Bedarf nachladen
   // KC-CLUB-AVATAR-ABZEICHEN (2.23.89): mit Figur/Foto zusätzlich ein Abzeichen unten rechts (bei „unbekannt“ keins – nie wie OK aussehen)
   const abz = avGueltig(fig) && k.art !== "unbekannt" ? `<i class="k-abz a-${k.art}" aria-hidden="true">${k.art === "online" ? "✓" : k.art === "fehler" ? "!" : ""}</i>` : "";
-  return `<div class="avatar k-${k.art}${avGueltig(fig) ? " mit-figur" : ""}" style="width:${groesse}px;height:${groesse}px${groesse > 60 ? ";font-size:1.6rem;margin:0 auto" : ""}${extra.includes("onclick") ? ";cursor:pointer" : ""}" title="${esc(titel)}" aria-label="${esc((name || "") + ": " + titel)}" ${extra}>${avGueltig(fig) ? avatarSvg(fig, groesse - 8, initialen(name || m?.name || "")) + abz : esc(initialen(name))}</div>`;
+  const fst = fstRing(m?.person_id); // 4.153.0 KC-CLUB-FOTOSTATUS: Ring um das Bild, solange ein Foto-Status läuft (grün = neu, grau = gesehen)
+  return `<div class="avatar k-${k.art}${avGueltig(fig) ? " mit-figur" : ""}${fst}" style="width:${groesse}px;height:${groesse}px${groesse > 60 ? ";font-size:1.6rem;margin:0 auto" : ""}${extra.includes("onclick") ? ";cursor:pointer" : ""}" title="${esc(titel)}" aria-label="${esc((name || "") + ": " + titel)}" ${extra}>${avGueltig(fig) ? avatarSvg(fig, groesse - 8, initialen(name || m?.name || "")) + abz : esc(initialen(name))}</div>`;
 }
 const kreisLegende = () => `<div class="kreislegende">${KREIS_ARTEN.filter((k) => !k.nurAdmin || ICH?.admin).map((k) =>
   `<span><i class="avatar k-${k.art}" style="width:14px;height:14px;${k.art === "unbekannt" ? "border-width:1px" : ""}"></i>${esc(k.text)}</span>`).join("")}</div>`;
@@ -10140,6 +10141,193 @@ async function verbindungMelden(knopf) {
   });
 }
 
+// ---------- 4.153.0 KC-CLUB-FOTOSTATUS (Wunsch Hansi 24.12.2026: „ähnlich WhatsApp. Im Status einen Eintrag für manuell. Dann ein Foto, mehrere Fotos,
+// Selfie, Galerie, Datei usw. Einen Status ablaufen lassen. Und abfragen, wer sich den Status angesehen hat“ → Konzept → „Ja so bauen, aber Aushilfen
+// dürfen auch, sichtbar alle oder nur ausgewählte, alle Details“) ----------
+// „Mein Status“ → „📷 Eigener Status (Foto/Text)“. Ein Status = 1–10 Einträge (Foto mit Text oder nur Text), bleibt 1, 3 oder 7 Tage (Standard 1 Tag),
+// sichtbar für alle Mitglieder und Aushilfen oder nur für Ausgewählte. Wer einen Status hat, bekommt einen Ring um sein Bild (grün = neu, grau = gesehen)
+// und steht oben auf der Startseite in der Status-Leiste. Antippen → die Einträge laufen groß durch (6 s je Eintrag, rechts/links tippen, halten = Pause).
+// Nur der Ersteller sieht, wer wann angesehen hat. Fotos werden vor dem Hochladen verkleinert; nach Ablauf löscht der Server alles. Keine Push-Mitteilung.
+const FST_FARBEN = ["#741521", "#1d3a78", "#1f5f3a", "#6b3fa0", "#b65c12", "#2b2b2b"], FST_SEK = 6;
+const fstDarf = () => zugang() === "mitglied" || zugang() === "aushilfe";
+const fstStand = () => (Array.isArray(INIT?.fotostatus) ? INIT.fotostatus : []);
+function fstRing(pid) { const x = pid ? fstStand().find((p) => p.person_id === pid) : null; return !x ? "" : x.neu ? " fst-ring fst-neu" : " fst-ring"; }
+const fstRest = (iso) => { const ms = new Date(iso).getTime() - Date.now(), h = Math.round(ms / 3600000); return ms <= 0 ? "abgelaufen" : h < 1 ? "noch unter 1 Std." : h < 48 ? `noch ${h} Std.` : `noch ${Math.round(h / 24)} Tage`; };
+const fstVor = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? "gerade eben" : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tagen`; };
+const fstUhr = (iso) => new Date(iso).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr";
+// Leiste oben auf der Startseite: nur sichtbar, wenn jemand (oder ich) einen laufenden Status hat
+function fstLeisteZeigen() {
+  const el = $("fstLeiste"); if (!el) return;
+  const l = fstDarf() ? fstStand() : [];
+  el.classList.toggle("versteckt", !l.length); if (!l.length) { el.innerHTML = ""; return; }
+  const sortiert = [...l].sort((a, b) => Number(b.eigen) - Number(a.eigen) || Number(b.neu) - Number(a.neu));
+  el.innerHTML = `<span class="fst-titel">Status</span>` + sortiert.map((p) => `<button type="button" class="fst-kopf" onclick="fstSchauStart('${esc(p.person_id)}')" aria-label="Status von ${esc(p.eigen ? "dir" : p.name)} ansehen${p.neu ? " (neu)" : ""}">
+    ${kreis({ person_id: p.person_id }, p.name, 48)}<small>${esc(p.eigen ? "Mein Status" : String(p.name).split(" ")[0])}</small></button>`).join("")
+    + `<button type="button" class="fst-kopf fst-plus" onclick="fstNeu()" aria-label="Neuen Status erstellen"><span class="avatar" style="width:48px;height:48px">＋</span><small>Neu</small></button>`;
+}
+async function fstHolen() { const d = await api("fstatus_liste", {}, { warten: true }); FST.personen = d.personen || [];
+  if (INIT) { INIT.fotostatus = FST.personen.map((p) => ({ person_id: p.person_id, name: p.name, eigen: p.eigen, neu: p.neu })); fstLeisteZeigen(); }
+  return FST.personen; }
+const FST = { personen: [] };
+// Übersicht: mein Status (mit „wer hat angesehen“) und die Status der anderen
+async function fstMein() {
+  if (!fstDarf()) return melde("Den Foto-Status gibt es für Mitglieder und Aushilfen.", true);
+  let l; try { l = await fstHolen(); } catch (e) { return meldeFehler(e); }
+  const ich = l.find((p) => p.eigen), andere = l.filter((p) => !p.eigen);
+  const f = blattAuf("fstBlatt", `<h3 style="margin:0 0 6px">📷 Foto-Status</h3>
+    <div class="wg-schritt">Mein Status</div>
+    ${ich ? ich.beitraege.map((b) => `<div class="fst-zeile"><span class="fst-mini" style="background:${FST_FARBEN[b.eintraege[0]?.farbe || 0]}">${b.eintraege[0]?.bild ? `<img data-anlage="${esc(b.eintraege[0].bild)}" alt="">` : "✏️"}</span>
+      <span style="flex:1;min-width:0"><b>${b.eintraege.length} ${b.eintraege.length === 1 ? "Eintrag" : "Einträge"}</b> · ${esc(fstRest(b.ablauf))}<br><small>${b.fuer == null ? "sichtbar für alle" : `nur für ${b.fuer} Ausgewählte`} · erstellt ${esc(fstVor(b.erstellt))}</small></span>
+      <button type="button" class="knopf klein" data-fstwer="${esc(b.id)}">👁 ${b.angesehen || 0}</button><button type="button" class="knopf klein" data-fstweg="${esc(b.id)}" aria-label="Status löschen">🗑️</button></div>`).join("")
+      + '<div class="knoepfe" style="margin:6px 0"><button class="knopf" data-fstich>▶ Meinen Status ansehen</button></div>' : '<p class="hinweis" style="margin:0 0 6px">Du hast gerade keinen Foto-Status.</p>'}
+    <div class="knoepfe" style="margin:6px 0 4px"><button class="knopf haupt" onclick="fstNeu()">➕ Neuen Status erstellen</button></div>
+    <div class="wg-schritt">Status der anderen</div>
+    ${andere.length ? `<div class="fst-liste">${andere.map((p) => `<button type="button" class="fst-person" data-fstp="${esc(p.person_id)}">${kreis({ person_id: p.person_id }, p.name, 44)}<span style="flex:1;text-align:left"><b>${esc(p.name)}</b><br><small>${p.neu ? "🟢 neu · " : ""}${esc(fstVor(p.beitraege[p.beitraege.length - 1].erstellt))}</small></span><span aria-hidden="true">▶</span></button>`).join("")}</div>`
+      : '<p class="hinweis" style="margin:0">Gerade hat niemand einen Status.</p>'}
+    <p class="hinweis" style="margin:10px 0 0">Ein Status verschwindet von selbst (nach 1, 3 oder 7 Tagen). Wer einen Status erstellt, sieht, wer ihn wann angesehen hat.</p>
+    <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="fensterZu($('fstBlatt'))">Schließen</button></div>`);
+  f.querySelectorAll("img[data-anlage]").forEach((i) => bildLaden(i));
+  f.querySelectorAll("[data-fstp]").forEach((b) => { b.onclick = () => fstSchau(b.dataset.fstp); });
+  f.querySelector("[data-fstich]")?.addEventListener("click", () => fstSchau(ICH.person_id));
+  f.querySelectorAll("[data-fstwer]").forEach((b) => { b.onclick = () => fstWer(b.dataset.fstwer); });
+  f.querySelectorAll("[data-fstweg]").forEach((b) => { b.onclick = async () => {
+    if (!(await frage("Diesen Status jetzt löschen? Er verschwindet dann für alle."))) return;
+    try { await api("fstatus_loeschen", { id: b.dataset.fstweg }, { warten: true }); melde("🗑️ Status gelöscht"); MITGLIEDER_STAND = 0; fstMein(); } catch (e) { meldeFehler(e); }
+  }; });
+}
+// Wer hat angesehen? – nur beim eigenen Status: Namen mit Uhrzeit; bei „nur Ausgewählte“ auch, wer noch nicht geschaut hat
+async function fstWer(id) {
+  let d; try { d = await api("fstatus_wer", { id }, { warten: true }); } catch (e) { return meldeFehler(e); }
+  let f; const zu = () => f?.remove();
+  f = dlgOeffnen(`<h3 style="margin:0 0 6px">👁 Angesehen von ${d.gesehen.length}</h3><p class="hinweis" style="margin:0 0 8px">Erstellt ${esc(fstUhr(d.erstellt))} · ${esc(fstRest(d.ablauf))} · ${d.alle ? "sichtbar für alle" : "nur für Ausgewählte"}</p>
+    ${d.gesehen.length ? `<div class="fst-wer">${d.gesehen.map((g) => `<div><b>${esc(g.name)}</b><span>${esc(fstUhr(g.zeit))}</span></div>`).join("")}</div>` : '<p class="hinweis" style="margin:0">Noch hat niemand deinen Status angesehen.</p>'}
+    ${d.offen?.length ? `<p class="hinweis" style="margin:10px 0 0"><b>Noch nicht angesehen:</b> ${esc(d.offen.join(", "))}</p>` : ""}
+    <div class="dlg-knoepfe"><button class="knopf" data-w="zu">Schließen</button></div>`, zu);
+  f.querySelector('[data-w="zu"]').onclick = zu;
+}
+// ----- Neuen Status erstellen -----
+let FSTN = null; // { eintraege: [{ bild (Zeichenfläche) | null, klein, text, farbe }], tage, alle, personen }
+async function fstNeu() {
+  if (!fstDarf()) return melde("Den Foto-Status gibt es für Mitglieder und Aushilfen.", true);
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
+  FSTN = { eintraege: [], tage: 1, alle: true, personen: [] };
+  blattAuf("fstNeuBlatt", `<h3 style="margin:0 0 4px">📷 Neuer Status</h3><p class="hinweis" style="margin:0 0 8px">Fotos oder Text zeigen – der Status verschwindet später von selbst.</p>
+    <div class="wg-schritt">1. Was möchtest du zeigen?</div>
+    <div class="wgf-quellen fst-quellen"><button type="button" class="knopf wgf-quelle" onclick="$('fstKamera').click()"><b aria-hidden="true">📷</b>Foto aufnehmen</button>
+      <button type="button" class="knopf wgf-quelle" onclick="$('fstSelfie').click()"><b aria-hidden="true">🤳</b>Selfie</button>
+      <button type="button" class="knopf wgf-quelle" onclick="$('fstGalerie').click()"><b aria-hidden="true">🖼️</b>Aus der Galerie</button>
+      <button type="button" class="knopf wgf-quelle" onclick="$('fstDatei').click()"><b aria-hidden="true">📁</b>Aus Dateien</button>
+      <button type="button" class="knopf wgf-quelle" onclick="fstNurText()"><b aria-hidden="true">✏️</b>Nur Text</button></div>
+    <input id="fstKamera" class="versteckt" type="file" accept="image/*" capture="environment" onchange="fstDateien(this)"><input id="fstSelfie" class="versteckt" type="file" accept="image/*" capture="user" onchange="fstDateien(this)">
+    <input id="fstGalerie" class="versteckt" type="file" accept="image/*" multiple onchange="fstDateien(this)"><input id="fstDatei" class="versteckt" type="file" multiple onchange="fstDateien(this)">
+    <div id="fstEintraege"></div>
+    <div class="wg-schritt">2. Wie lange soll er bleiben?</div><div class="wg-chips" id="fstTage"></div>
+    <div class="wg-schritt">3. Wer darf ihn sehen?</div><div class="wg-chips" id="fstAn"></div>
+    <div id="fstWahl" class="versteckt"><input id="fstSuche" type="search" placeholder="🔍 Name suchen …" oninput="fstNeuZeichnen()" style="margin:6px 0"><div class="ta-liste wahlliste" id="fstPersonen" style="max-height:30vh;overflow:auto"></div></div>
+    <p class="hinweis" id="fstInfo" style="margin:8px 0 0"></p>
+    <div class="knoepfe" style="margin-top:10px"><button class="knopf haupt" id="fstKnopf" onclick="einmal(this, fstSenden)">📤 Status veröffentlichen</button><button class="knopf" onclick="fensterZuFragen($('fstNeuBlatt'))">Abbrechen</button></div>`);
+  fstNeuZeichnen();
+}
+function fstNeuZeichnen() {
+  if (!FSTN || !$("fstEintraege")) return;
+  $("fstEintraege").innerHTML = FSTN.eintraege.length ? `<p class="hinweis" style="margin:8px 0 4px">${FSTN.eintraege.length} von 10 – in dieser Reihenfolge werden sie gezeigt:</p>` + FSTN.eintraege.map((e, i) => `<div class="fst-zeile">
+      <span class="fst-mini" style="background:${FST_FARBEN[e.farbe]}"${e.bild ? "" : ` role="button" tabindex="0" onclick="fstFarbe(${i})" title="Farbe wechseln"`}>${e.klein ? `<img src="${e.klein}" alt="">` : "🎨"}</span>
+      <input type="text" maxlength="200" value="${esc(e.text)}" placeholder="${e.bild ? "Text zum Foto (freiwillig)" : "Dein Text"}" oninput="FSTN.eintraege[${i}].text=this.value" aria-label="Text zu Eintrag ${i + 1}" style="flex:1;min-width:0">
+      <button type="button" class="knopf klein" onclick="FSTN.eintraege.splice(${i},1);fstNeuZeichnen()" aria-label="Eintrag ${i + 1} entfernen">✖</button></div>`).join("") : "";
+  $("fstTage").innerHTML = [[1, "1 Tag (24 Std.)"], [3, "3 Tage"], [7, "7 Tage"]].map(([t, n]) => `<button type="button" class="knopf klein${FSTN.tage === t ? " haupt" : ""}" onclick="FSTN.tage=${t};fstNeuZeichnen()" aria-pressed="${FSTN.tage === t}">${n}</button>`).join("");
+  $("fstAn").innerHTML = [[true, "👥 Alle"], [false, "👤 Nur ausgewählte"]].map(([a, n]) => `<button type="button" class="knopf klein${FSTN.alle === a ? " haupt" : ""}" onclick="FSTN.alle=${a};fstNeuZeichnen()" aria-pressed="${FSTN.alle === a}">${n}</button>`).join("");
+  $("fstWahl").classList.toggle("versteckt", FSTN.alle);
+  const q = ($("fstSuche")?.value || "").toLowerCase();
+  if (!FSTN.alle) $("fstPersonen").innerHTML = (MITGLIEDER || []).filter((m) => m.person_id !== ICH?.person_id && (!q || m.name.toLowerCase().includes(q))).map((m) => `<label><input type="checkbox" ${FSTN.personen.includes(m.person_id) ? "checked" : ""} onchange="fstPerson('${m.person_id}', this.checked)"><span style="flex:1">${esc(m.name)}</span></label>`).join("");
+  $("fstInfo").textContent = FSTN.alle ? "Alle Mitglieder und Aushilfen können den Status ansehen. Du siehst, wer ihn wann angesehen hat." : `${FSTN.personen.length} ausgewählt – nur sie können den Status ansehen. Du siehst, wer ihn wann angesehen hat.`;
+}
+function fstPerson(pid, an) { FSTN.personen = an ? [...new Set([...FSTN.personen, pid])] : FSTN.personen.filter((x) => x !== pid); $("fstInfo").textContent = `${FSTN.personen.length} ausgewählt – nur sie können den Status ansehen. Du siehst, wer ihn wann angesehen hat.`; }
+function fstFarbe(i) { const e = FSTN?.eintraege[i]; if (!e || e.bild) return; e.farbe = (e.farbe + 1) % FST_FARBEN.length; fstNeuZeichnen(); }
+function fstNurText() { if (!FSTN) return; if (FSTN.eintraege.length >= 10) return melde("Höchstens 10 Einträge in einem Status.", true); FSTN.eintraege.push({ bild: null, klein: "", text: "", farbe: 0 }); fstNeuZeichnen(); setTimeout(() => $("fstEintraege")?.querySelector(".fst-zeile:last-child input")?.focus(), 50); }
+async function fstDateien(feld) {
+  const dateien = [...(feld.files || [])]; feld.value = ""; if (!FSTN || !dateien.length) return;
+  let zuviel = false, kaputt = 0;
+  for (const d of dateien) {
+    if (FSTN.eintraege.length >= 10) { zuviel = true; break; }
+    if (d.type && !d.type.startsWith("image/")) { kaputt++; continue; }
+    try { const cv = await fotoKlein(d), k = document.createElement("canvas"), m = 96 / Math.max(cv.width, cv.height); k.width = Math.max(1, Math.round(cv.width * m)); k.height = Math.max(1, Math.round(cv.height * m)); k.getContext("2d").drawImage(cv, 0, 0, k.width, k.height);
+      if (!FSTN) return; FSTN.eintraege.push({ bild: cv, klein: k.toDataURL("image/jpeg", .7), text: "", farbe: 5 }); } catch { kaputt++; }
+  }
+  fstNeuZeichnen();
+  if (zuviel) melde("Höchstens 10 Einträge in einem Status – die übrigen Fotos wurden nicht übernommen.", true);
+  else if (kaputt) melde(kaputt === 1 ? "Eine Datei ist kein Bild oder lässt sich nicht öffnen – sie wurde ausgelassen." : `${kaputt} Dateien sind keine Bilder oder lassen sich nicht öffnen – sie wurden ausgelassen.`, true);
+}
+async function fstSenden() {
+  if (!FSTN) return;
+  const l = FSTN.eintraege.filter((e) => e.bild || e.text.trim());
+  if (!l.length) return melde("Bitte erst ein Foto wählen oder einen Text schreiben.", true);
+  if (!FSTN.alle && !FSTN.personen.length) return melde("Bitte unter „3. Wer darf ihn sehen?“ jemanden auswählen – oder „Alle“ nehmen.", true);
+  try {
+    const eintraege = [];
+    for (const e of l) { // Fotos erst jetzt hochladen – vorher bleiben sie auf dem Gerät
+      let bild = null;
+      if (e.bild) { const b = await new Promise((ok, nein) => e.bild.toBlob((x) => (x ? ok(x) : nein(new Error("Das Foto konnte nicht vorbereitet werden."))), "image/jpeg", .85));
+        bild = (await api("anlage_hochladen", { name: "Status.jpg", mime: "image/jpeg", daten: base64(await b.arrayBuffer()) }, { warten: true })).id; }
+      eintraege.push({ bild, text: e.text.trim(), farbe: e.farbe });
+    }
+    const r = await api("fstatus_neu", { eintraege, tage: FSTN.tage, an: FSTN.alle ? { alle: true } : { personen: FSTN.personen } }, { warten: true });
+    FSTN = null; fensterZu($("fstNeuBlatt")); spur("fotostatus_neu");
+    melde(`📷 Dein Status ist da – er bleibt bis ${fstUhr(r.ablauf)}.`);
+    try { await fstHolen(); } catch {}
+    if ($("fstBlatt")) fstMein();
+  } catch (e) { meldeFehler(e); }
+}
+// ----- Ansehen: Einträge laufen groß durch -----
+let FSTS = null; // { person, liste: [{ b, e }], i, uhr, start, rest, pause }
+async function fstSchauStart(pid) { try { await fstHolen(); } catch (e) { return meldeFehler(e); } fstSchau(pid); }
+function fstSchau(pid) {
+  const p = FST.personen.find((x) => x.person_id === pid);
+  if (!p) { melde("Dieser Status ist nicht mehr da."); return fstLeisteZeigen(); }
+  fstZu();
+  const liste = p.beitraege.flatMap((b) => b.eintraege.map((e) => ({ b, e })));
+  const start = Math.max(0, liste.findIndex((x) => !x.b.gesehen)); // bei den ungesehenen anfangen
+  const el = document.createElement("div"); el.id = "fstSchau"; el.className = "fst-schau"; el.dataset.vollfenster = "fstZu"; el.dataset.pinch = ""; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Status von " + p.name);
+  el.innerHTML = `<div class="fst-balken">${liste.map(() => "<i><b></b></i>").join("")}</div>
+    <div class="fst-oben">${kreis({ person_id: p.person_id }, p.name, 40)}<span style="flex:1;min-width:0"><b>${esc(p.eigen ? "Mein Status" : p.name)}</b><br><small id="fstZeit"></small></span><button type="button" class="fst-x" onclick="fstZu()" aria-label="Schließen">✕</button></div>
+    <div class="fst-buehne" id="fstBuehne"></div>
+    <div class="fst-unten">${p.eigen ? '<button type="button" class="knopf" id="fstAuge">👁 Angesehen</button>' : `<button type="button" class="knopf" onclick="fstAntworten('${esc(p.person_id)}')">💬 Antworten</button>`}</div>`;
+  document.body.appendChild(el);
+  FSTS = { person: p, liste, i: start, uhr: 0, start: 0, rest: 0, pause: false };
+  const b = el.querySelector("#fstBuehne"); let unten = 0, gehalten = false, halteUhr = 0;
+  b.addEventListener("pointerdown", () => { unten = Date.now(); gehalten = false; halteUhr = setTimeout(() => { gehalten = true; fstPause(true); }, 300); });
+  const hoch = (e) => { clearTimeout(halteUhr); if (!unten) return; unten = 0; if (gehalten) return fstPause(false); const r = b.getBoundingClientRect(); fstSchritt(e.clientX - r.left < r.width / 3 ? -1 : 1); };
+  b.addEventListener("pointerup", hoch); b.addEventListener("pointercancel", () => { clearTimeout(halteUhr); unten = 0; if (gehalten) fstPause(false); });
+  el.querySelector("#fstAuge")?.addEventListener("click", () => { const id = FSTS.liste[FSTS.i].b.id; fstZu(); fstWer(id); });
+  fstZeig();
+}
+function fstZeig() {
+  const s = FSTS, el = $("fstSchau"); if (!s || !el) return;
+  clearTimeout(s.uhr); const { b, e } = s.liste[s.i];
+  el.querySelectorAll(".fst-balken i").forEach((x, n) => { x.className = n < s.i ? "voll" : ""; const k = x.firstElementChild; k.style.animation = "none"; });
+  $("fstZeit").textContent = `${fstVor(b.erstellt)} · ${fstRest(b.ablauf)}`;
+  if ($("fstAuge")) $("fstAuge").textContent = `👁 Angesehen von ${b.angesehen || 0}`;
+  const buehne = $("fstBuehne");
+  buehne.style.background = e.bild ? "#000" : FST_FARBEN[e.farbe || 0];
+  buehne.innerHTML = e.bild ? `<img data-anlage="${esc(e.bild)}" alt="${esc(e.text || "Foto im Status")}" draggable="false">${e.text ? `<p class="fst-text">${esc(e.text)}</p>` : ""}` : `<p class="fst-gross">${esc(e.text)}</p>`;
+  const los = () => { if (FSTS !== s || s.liste[s.i]?.e !== e) return; s.rest = FST_SEK * 1000; fstLauf(); };
+  const img = buehne.querySelector("img");
+  if (img) { let fertig = false; const einmalLos = () => { if (!fertig) { fertig = true; los(); } }; img.addEventListener("load", einmalLos, { once: true }); setTimeout(einmalLos, 4000); bildLaden(img); } else los();
+  if (!s.person.eigen && !b.gesehen) { b.gesehen = true; api("fstatus_gesehen", { id: b.id }, { still: true }).catch(() => {}); spur("fotostatus_angesehen");
+    if (s.person.beitraege.every((x) => x.gesehen)) { s.person.neu = false; const st = fstStand().find((x) => x.person_id === s.person.person_id); if (st) st.neu = false; fstLeisteZeigen(); } }
+}
+function fstLauf() { // Balken und Uhr für den Rest des Eintrags
+  const s = FSTS, el = $("fstSchau"); if (!s || !el || s.pause) return;
+  const k = el.querySelectorAll(".fst-balken i")[s.i]?.firstElementChild; if (k) { const schon = FST_SEK * 1000 - s.rest; k.style.animation = `fst-lauf ${FST_SEK}s linear ${-schon / 1000}s forwards`; k.style.animationPlayState = "running"; }
+  s.start = Date.now(); clearTimeout(s.uhr); s.uhr = setTimeout(() => fstSchritt(1), s.rest);
+}
+function fstPause(an) {
+  const s = FSTS, el = $("fstSchau"); if (!s || !el || s.pause === an) return;
+  s.pause = an; const k = el.querySelectorAll(".fst-balken i")[s.i]?.firstElementChild;
+  if (an) { clearTimeout(s.uhr); s.rest = Math.max(300, s.rest - (Date.now() - s.start)); if (k) k.style.animationPlayState = "paused"; } else fstLauf();
+}
+function fstSchritt(d) { const s = FSTS; if (!s) return; s.pause = false; const n = s.i + d; if (n >= s.liste.length) return fstZu(); s.i = Math.max(0, n); fstZeig(); }
+function fstZu() { if (FSTS) clearTimeout(FSTS.uhr); FSTS = null; $("fstSchau")?.remove(); }
+async function fstAntworten(pid) { fstZu(); fensterZu($("fstBlatt")); try { const r = await api("einzelchat_finden", { person_id: pid }); if (r?.id) return chatOeffnen(r.id); } catch (e) { meldeFehler(e); } }
 // ---------- Eigener Status ----------
 const STATUS = { verfuegbar: ["🟢", "verfügbar"], beschaeftigt: ["🟠", "beschäftigt"], urlaub: ["🏖️", "im Urlaub"], krank: ["🤒", "krank"], abwesend: ["🔴", "nicht erreichbar"],
   ruhe: ["🌙", "Ruhezeit"] }; // KC-CLUB-STATUS-RUHE (1.50.0): nur Anzeige während der eigenen „Nicht stören“-Zeit, nicht wählbar
@@ -10163,6 +10351,7 @@ function meinStatusZeigen() {
   const s = eigenerStatus(), art = statusArt(s);
   // KC-CLUB-STATUS-PFEIL (1.50.0, 2.24.15): Pfeil mittig auf der Unterkante – als Zeichnung (genau mittig), in der Farbe des Status
   $("statusChip").innerHTML = `${esc(statusText(s))}<svg class="stpfeil" viewBox="0 0 20 12" aria-hidden="true"><path class="u" d="M3 2.75l7 6.5L17 2.75"/><path d="M3 2.75l7 6.5L17 2.75"/></svg>`; $("statusChip").className = "statuschip stmarke st-" + art;
+  try { fstLeisteZeigen(); } catch {} // 4.153.0 KC-CLUB-FOTOSTATUS
   if ($("meinStatusKnopf")) { $("meinStatusKnopf").innerHTML = `<small class="st-titel">Mein Status</small>${esc(statusKurz(s))} ▾`; $("meinStatusKnopf").className = "knopf klein stmarke st-" + art; }
 }
 const statusText = (s) => { const x = STATUS[s?.status] || STATUS.verfuegbar; return `${x[0]} ${x[1]}${s?.bis ? " bis " + fDatumKurz(s.bis) : s?.uhr ? " bis " + s.uhr : ""}${s?.hinweis ? " · " + s.hinweis : ""}`; };
@@ -10172,6 +10361,7 @@ function statusBlatt() {
   $("statusBlatt").querySelector(".liste").innerHTML = Object.entries(STATUS).filter(([k]) => STATUS_WAEHLBAR.includes(k)).map(([k, [sym, t]]) =>
     `<button class="knopf ${s.status === k ? "haupt" : ""}" onclick="statusWahl='${k}';statusBlatt2()">${sym} ${t}</button>`).join("");
   statusWahl = s.status || "verfuegbar"; $("stBis").value = s.bis || ""; $("stHinweis").value = s.hinweis || "";
+  $("fstKnopf")?.classList.toggle("versteckt", !fstDarf()); // 4.153.0 KC-CLUB-FOTOSTATUS: nicht für Gäste
   statusBlatt2(); $("statusBlatt").classList.remove("versteckt");
 }
 let statusWahl = "verfuegbar";
@@ -10831,6 +11021,8 @@ const ZUGANG_AKTIONEN = {
     "schulung_meine", "schulung_antwort", "gericht_zutat_setzen", "gericht_antwort", "tipp_stand", "tipp_mitmachen", "tipp_abgeben", "advent_gadget_stand", "advent_gadget_mitmachen", // KC-CLUB-ADVENT-GADGETS
     "advent_preis_melden", "advent_preise_meine", // KC-CLUB-ADVENT-AUSHILFEN (Hansi 22.11.2026)
     "terminanfragen_liste", "terminanfrage_antwort", "terminanfrage_gelesen", "terminanfrage_gegenvorschlag", "terminanfrage_passt_weiter", // KC-CLUB-TA-AENDERN-ALLES; 3.38.0 KC-CLUB-AUSHILFE-TERMINANFRAGE (Fund Hansi 26.11.: Leon fand die Einladung zur Kassenschulung nicht) – nur eigene Anfragen (Server prüft Empfänger)
+    "wg_senden", "wg_liste", "wg_gesehen", "wg_danke", "wg_geplant_loeschen", "wg_wand", // 4.153.0 KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN-ZUGANG
+    "fstatus_neu", "fstatus_liste", "fstatus_gesehen", "fstatus_wer", "fstatus_loeschen", // 4.153.0 KC-CLUB-FOTOSTATUS
     "sondereinsatz_zusage", "stunden_melden", "mein_ausweis", "dienst_stand", "dienst_buchen", "dienst_korrigieren", "dienst_tausch_liste", "dienst_tausch_anbieten", "dienst_tausch_aktion", "dp_einzelplan", "ist_offen", "ist_antworten", "ist_feedback"], // 2.590.0 KC-CLUB-DIENST-STEMPEL; 2.606.0 KC-CLUB-DIENST-TAUSCH
 };
 const ZUGANG_KACHELN = { basis: ["termine", "kommunikation", "sos", "spiele", "status", "einstellungen", "hilfezentrum", "twinkey", "erklaer", "update", "sicherheit", "feedback", "test"],
@@ -20503,14 +20695,19 @@ function wgFotoAuf(stil) {
   wgfGesten($("wgfBild"));
   if (WGFE.bild) wgfZeigen();
 }
+// Foto-Datei → Zeichenfläche, gleich verkleinert (höchstens „max“ Bildpunkte breit/hoch – spart Speicher). Gemeinsam für Weihnachtskarte und Foto-Status.
+async function fotoKlein(d, max = 1600) {
+  let q; try { q = await createImageBitmap(d); } catch { q = new Image(); const u = URL.createObjectURL(d); q.src = u; try { await q.decode(); } finally { setTimeout(() => URL.revokeObjectURL(u), 5000); } }
+  const qb = q.width || q.naturalWidth, qh = q.height || q.naturalHeight; if (!qb || !qh) throw new Error("leer");
+  const m = Math.min(1, max / Math.max(qb, qh)), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(qb * m)); cv.height = Math.max(1, Math.round(qh * m));
+  cv.getContext("2d").drawImage(q, 0, 0, cv.width, cv.height); q.close?.();
+  return cv;
+}
 async function wgFotoDatei(feld) {
   const d = feld.files?.[0]; feld.value = ""; if (!d || !WGFE) return;
   if (d.type && !d.type.startsWith("image/")) return melde("Das ist kein Bild – bitte ein Foto wählen.", true);
   try {
-    let q; try { q = await createImageBitmap(d); } catch { q = new Image(); const u = URL.createObjectURL(d); q.src = u; try { await q.decode(); } finally { setTimeout(() => URL.revokeObjectURL(u), 5000); } }
-    const qb = q.width || q.naturalWidth, qh = q.height || q.naturalHeight; if (!qb || !qh) throw new Error("leer");
-    const m = Math.min(1, 1600 / Math.max(qb, qh)), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(qb * m)); cv.height = Math.max(1, Math.round(qh * m)); // gleich verkleinern – spart Speicher
-    cv.getContext("2d").drawImage(q, 0, 0, cv.width, cv.height); q.close?.();
+    const cv = await fotoKlein(d);
     if (!WGFE) return;
     Object.assign(WGFE, { bild: cv, z: 1, cx: .5, cy: .5 }); wgfZeigen();
     setTimeout(() => { try { $("wgfRest")?.scrollIntoView({ behavior: einst("animiert", true) ? "smooth" : "auto", block: "start" }); } catch {} }, 80);
@@ -41501,7 +41698,7 @@ const FENSTER_NAMEN = {
   expressBlatt: "🏎️ Express-Sendung", externBlatt: "🌐 Externer Inhalt", faAlbenKorb: "🗑️ Gelöschte Alben", faAlbumBlatt: "📸 Foto in welches Album?", faAlbumForm: "📸 Album anlegen/ändern",
   fdkFrageBlatt: "🧪 Hygienekontrolle", fdkKarteBlatt: "🃏 Fang den Koch: Karte", fdkRegelBlatt: "📖 So geht Fang den Koch", feeBlatt: "🧚 Die Fee", kaeferBlatt: "🐞 Der Marienkäfer", kleeBlatt: "🍀 Der Glücksklee", fiBlatt: "🏋️ Fit bleiben",
   flAng: "✏️ Angaben ändern", flInfo: "📣 Mitglieder informieren", ggBlatt: "🎂 Meine Geburtstagsgrüße", ggWahlBlatt: "🎂 Geburtstagsgruß wählen", gmFenster: "⭐ Gemerkte Nachrichten",
-  gpBlatt: "⏰ Geplante Nachricht", gpMenue: "⏰ Geplante Nachricht", hbBlatt: "🎂 Geburtstagsgruß", wgBlatt: "🎄 Weihnachtsgruß senden", wgPost: "📬 Meine Weihnachtspost", wgWand: "🎄 Weihnachtswand", wgFotoBlatt: "📷 Karte mit eigenem Foto", herzBlatt: "❤️ Lebenszeichen", hilfeInfo: "🙋 Hilfe-Aufruf ansehen",
+  gpBlatt: "⏰ Geplante Nachricht", gpMenue: "⏰ Geplante Nachricht", hbBlatt: "🎂 Geburtstagsgruß", wgBlatt: "🎄 Weihnachtsgruß senden", wgPost: "📬 Meine Weihnachtspost", wgWand: "🎄 Weihnachtswand", fstBlatt: "📷 Foto-Status", fstNeuBlatt: "📷 Neuer Status", wgFotoBlatt: "📷 Karte mit eigenem Foto", herzBlatt: "❤️ Lebenszeichen", hilfeInfo: "🙋 Hilfe-Aufruf ansehen",
   hzBewBlatt: "📊 Bewertungen der Hilfen", ilLesenBlatt: "📰 Info-Feld: Meldung gelesen", ivBlatt: "🗂️ Inhaltsverzeichnis", kaBlatt: "📵 Wen herausnehmen?", kalWahlBlatt: "📅 Kalender wählen",
   karteBlatt: "🗺️ Karte", kcCodeBlatt: "🔢 Code für ein anderes Gerät", kcIosBlatt: "📲 iPhone: Kochmütze auf den Home-Bildschirm", keksBlatt: "🥠 Glückskeks", klopfBlatt: "👋 Es klopft",
   klopfWarten: "👋 Anklopfen – warten", konfWahlBlatt: "📞 Konferenz: wen dazu", kwFenster: "👤 Kontakt teilen", leihInfo: "🔧 Leihen: ansehen", leihNein: "❌ Ablehnen – warum?",
@@ -41545,7 +41742,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

@@ -1,3 +1,22 @@
+## 4.153.0 – 2026-12-24 – 📷 Foto-Status wie bei WhatsApp: Fotos/Text, läuft ab, „wer hat angesehen“ (KC-CLUB-FOTOSTATUS) · App + Server
+
+Hansi 24.12.2026: „Kannst du bauen, ähnlich WhatsApp. Im Status einen Eintrag für manuell. Dann ein Foto, mehrere Fotos, Selfie, Galerie, Datei usw.
+Einen Status ablaufen lassen. Und abfragen, wer sich den Status angesehen hat.“ → Konzept → „Ja so bauen, aber Aushilfen dürfen auch, sichtbar alle
+oder nur ausgewählte, 4. alle Details“.
+- **Einstieg:** im Fenster „Mein Status“ der neue Knopf „📷 Eigener Status (Foto/Text) …“. Die festen Status (verfügbar, im Urlaub …) bleiben unverändert.
+- **Erstellen:** Foto aufnehmen · Selfie · Aus der Galerie (mehrere) · Aus Dateien (mehrere) · Nur Text (farbiger Grund, Farbe antippen wechselt).
+  Höchstens 10 Einträge je Status, zu jedem Foto ein Text (freiwillig). Fotos werden verkleinert und erst beim Veröffentlichen hochgeladen.
+- **Dauer:** 1 Tag (Standard), 3 Tage oder 7 Tage. Danach löscht der Server Status und Fotos von selbst (stündlich). Selbst löschen geht jederzeit.
+- **Sichtbar:** „Alle“ (Mitglieder und Aushilfen) oder „Nur ausgewählte“. Gäste sehen und erstellen keinen Status.
+- **Ansehen:** Wer einen Status hat, bekommt einen Ring um sein Bild (grün = neu, grau = gesehen) und steht oben auf der Startseite in der Leiste
+  „Status“. Antippen → die Einträge laufen groß durch (6 s, rechts/links tippen = weiter/zurück, halten = Pause). „💬 Antworten“ öffnet den Einzelchat.
+  Keine Push-Mitteilung.
+- **Wer hat angesehen:** nur der Ersteller sieht „👁 n“ → Namen mit Tag und Uhrzeit; bei „Nur ausgewählte“ auch, wer noch nicht geschaut hat.
+- **Fund dabei (KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN-ZUGANG):** Die Weihnachtspost-Aktionen standen nicht in der Aushilfen-Liste – der Server wies Aushilfen
+  dort noch ab, obwohl die Weihnachtspost seit 4.129/4.130 auch für sie gedacht ist. Jetzt in beiden Listen (Server und App).
+- Vorhandenes genutzt: Anlagen-Ablage (Objekt-Anlagen, Art „fotostatus“), zentraler Kreis (Ring), Foto-Verkleinerer jetzt gemeinsam mit der
+  Weihnachtskarte (fotoKlein). Datenbank: kc_club_fotostatus, kc_club_fotostatus_gesehen (geschützt, gespiegelt, gesichert; Migration 20261224).
+- Test: tests/fotostatus.test.mjs.
 ## 4.152.0 – 2026-12-24 – ↩️ Zurück-Taste: Hinweis auch vor dem ersten Tipp, Auswahl geschützt, Spiele-Hinweis (KC-CLUB-ZURUECK-START) · nur App
 
 Hansi 24.12.2026 nach 4.151.0: „Die drei Auffälligkeiten auch noch beheben und einspielen.“

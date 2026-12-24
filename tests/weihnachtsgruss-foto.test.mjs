@@ -20,7 +20,7 @@ for (const [, , gross, klein] of rahmen) { assert.ok(fs.existsSync(new URL("../"
 // Foto-Fenster: Kamera, Galerie, Dateien; zurechtrücken mit Finger und Regler
 assert.ok(/id="wgfKamera"[^>]*accept="image\/\*" capture="environment"/.test(block) && /id="wgfGalerie"[^>]*accept="image\/\*"/.test(block) && /id="wgfDatei" class="versteckt" type="file" onchange/.test(block), "drei Quellen");
 assert.ok(/Foto aufnehmen/.test(block) && /Aus der Galerie/.test(block) && /Aus Dateien/.test(block), "drei große Knöpfe");
-assert.ok(/1600 \/ Math\.max\(qb, qh\)/.test(block), "Foto wird gleich verkleinert");
+assert.ok(/const cv = await fotoKlein\(d\);/.test(block) && /async function fotoKlein\(d, max = 1600\)[\s\S]{0,500}max \/ Math\.max\(qb, qh\)/.test(app), "Foto wird gleich verkleinert (gemeinsamer Verkleinerer, 4.153.0)");
 assert.ok(/id="wgfZ" type="range" min="1" max="4"/.test(block) && /pointermove/.test(block) && /P\.size === 1/.test(block), "Regler, ein Finger schiebt, zwei Finger vergrößern");
 assert.ok(/wgFotoBlatt: "📷 Karte mit eigenem Foto"/.test(app) && /weihnachtsgruss_foto: "/.test(app), "Fenster- und Spurname");
 assert.ok(/\.wgf-buehne canvas \{[^}]*touch-action: none/.test(html), "Bühne nimmt die Finger selbst");
