@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.149.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.150.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20028,9 +20028,8 @@ function wbZeigen(danach, vorschau = false) {
       if (!lied) { if (einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } }
     };
     spaeter(700, () => fee?.classList.add("da")); spaeter(3600, () => fee?.classList.add("zaubert")); spaeter(4500, () => el.classList.add("wb-staubt")); spaeter(5200, anzuenden);
-    const ruhig = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
     spaeter(8200, () => { // hinaus nach rechts – hinter der Fee fällt glitzernder Feenstaub
-      fee?.classList.add("weg"); const rahmen = el.querySelector(".wb-rahmen"); if (!fee || !rahmen || ruhig()) return;
+      fee?.classList.add("weg"); const rahmen = el.querySelector(".wb-rahmen"); if (!fee || !rahmen) return; // 4.150.0: auch bei „Bewegungen reduzieren“ (Fund Hansi 24.12.: „Kein Blitz, kein Staub“)
       let n = 0; const spur = setInterval(() => {
         if (fertig || ++n > 26 || !fee.isConnected) return clearInterval(spur);
         const f = fee.getBoundingClientRect(), r = rahmen.getBoundingClientRect(), p = document.createElement("i"), g = 4 + (n % 3) * 2;

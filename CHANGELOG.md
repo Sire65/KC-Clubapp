@@ -1,3 +1,11 @@
+## 4.150.0 – 2026-12-24 – 🧚 Weihnachtsbaum: Fee, Feenstaub und Blitz auch bei „Bewegungen reduzieren“ (KC-CLUB-WEIHNACHTSBAUM-FEE-IMMER) · nur App
+
+Fund Hansi 24.12.2026 nach 4.149.0: „Nein, hat sich nix geändert. Kein Blitz, kein Staub.“ Ursache: Bei der Handy-Einstellung „Bewegungen reduzieren“
+waren Flug der Fee, Feenstaub, Blitz und Glitzerspur abgeschaltet – auf solchen Handys sah man also nichts Neues.
+- Die Sperre ist heraus: der ganze Ablauf (von links herein, warten, berühren, Feenstaub, heller Blitz, Lichter an, hinaus nach rechts mit Glitzerspur)
+  läuft jetzt auf jedem Handy. Der Ablauf ist ausdrücklich gewünscht, kurz und kommt höchstens einmal am Tag bzw. nach Antippen des kleinen Baums.
+- Test: tests/kopf-weihnachtsbaum.test.mjs (keine „Bewegungen reduzieren“-Sperre mehr für Fee, Staub, Blitz).
+
 ## 4.149.0 – 2026-12-24 – 🧚 Weihnachtsbaum: Feenstaub, heller Blitz und Glitzerspur (KC-CLUB-WEIHNACHTSBAUM-FEENSTAUB) · nur App
 
 Hansi 24.12.2026: „Die Fee muss erst von links kommen, einen kurzen Moment vor dem Baum warten, dann gezielt mit ihrem Zauberstab den Baum berühren.
