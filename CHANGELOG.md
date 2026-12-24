@@ -1,3 +1,10 @@
+## 4.155.0 – 2026-12-24 – 🌟 Krippe: Lied „Ihr Kinderlein, kommet“ statt „Stille Nacht“ (KC-CLUB-WEIHNACHTSKRIPPE) · nur App
+
+Hansi 24.12.2026: „Dazu muss ein anderes Lied, z. B. Ihr Kinderlein kommet oder Es ist uns ein Kind geboren. Such mal was Passendes raus.“
+- Zur Krippe am 25.12. spielt jetzt „Ihr Kinderlein, kommet“ als Spieluhr (Melodie J. A. P. Schulz, 1794 – gemeinfrei). Es passt zum Bild: „zur Krippe
+  her kommet in Bethlehems Stall“. Zwei Durchgänge, etwas flotter als vorher; ein Durchgang dauert etwa so lange wie die Szene (rund 20 Sekunden).
+- Test: tests/weihnachtskrippe.test.mjs (Länge von Melodie und Begleitung).
+
 ## 4.154.0 – 2026-12-24 – 🌟 1. Weihnachtstag: die Krippe mit dem Stern von Bethlehem statt des Baums (KC-CLUB-WEIHNACHTSKRIPPE) · nur App
 
 Hansi 24.12.2026: „Für morgen beim Start der Club-App die Szene Jesu Geburt. In einem Stall in Bethlehem liegt das Kind in der Krippe. Maria und Josef

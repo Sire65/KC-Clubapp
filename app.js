@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.154.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.155.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20264,16 +20264,19 @@ function wbZeigen(danach, vorschau = false) {
 // Seite“ → Konzept → „Bild lasse ich bauen von ChatGPT. Soll am 25. den Baum ersetzen“) ----------
 // Am 25.12. kommt beim Start statt des Baums die Krippe (Bild von Hansi, mit ChatGPT erstellt – ohne Stern). Erst liegt der Stall im Dunkeln; der Stern
 // mit Schweif (eigene Zeichnung) zieht von links oben herein und bleibt über dem Stall stehen; ein Lichtstrahl fällt auf die Krippe, das Bild wird hell,
-// „Stille Nacht“ beginnt als Spieluhr und der Gruß mit Vornamen erscheint. „Weiter“ nach 8 s, 20 s insgesamt, Merker und Zurück-Taste wie beim Baum.
+// „Ihr Kinderlein, kommet“ beginnt als Spieluhr und der Gruß mit Vornamen erscheint. „Weiter“ nach 8 s, 20 s insgesamt, Merker und Zurück-Taste wie beim Baum.
 const KRIPPE = { bild: "weihnachtskrippe.webp", stern: [38, 13], kind: [37, 59] }; // stern = wo der Stern stehen bleibt, kind = wohin der Lichtstrahl fällt (in % des Bildes)
 const krTag = (b = akBerlin(akJetzt())) => b.m === 12 && b.t === 25;
 const KR_T = { c4: 261.63, d4: 293.66, e4: 329.63, f4: 349.23, g4: 392, a4: 440, h4: 493.88, c5: 523.25, d5: 587.33, e5: 659.25, f5: 698.46 };
-// „Stille Nacht“ (Franz Xaver Gruber, 1818 – gemeinfrei), in C-Dur, Länge in Achteln
-const KR_LIED = [["g4", 3], ["a4", 1], ["g4", 2], ["e4", 6], ["g4", 3], ["a4", 1], ["g4", 2], ["e4", 6], ["d5", 4], ["d5", 2], ["h4", 6], ["c5", 4], ["c5", 2], ["g4", 6],
-  ["a4", 4], ["a4", 2], ["c5", 3], ["h4", 1], ["a4", 2], ["g4", 3], ["a4", 1], ["g4", 2], ["e4", 6], ["a4", 4], ["a4", 2], ["c5", 3], ["h4", 1], ["a4", 2], ["g4", 3], ["a4", 1], ["g4", 2], ["e4", 6],
-  ["d5", 4], ["d5", 2], ["f5", 3], ["d5", 1], ["h4", 2], ["c5", 6], ["e5", 6], ["c5", 2], ["g4", 2], ["e4", 2], ["g4", 3], ["f4", 1], ["d4", 2], ["c4", 10], [0, 2]].map(([n, l]) => [n ? KR_T[n] : 0, l]);
-const KR_BASS = [130.81, 130.81, 130.81, 130.81, 130.81, 130.81, 130.81, 130.81, 98, 98, 98, 98, 130.81, 130.81, 130.81, 130.81, 174.61, 174.61, 174.61, 174.61, 130.81, 130.81, 130.81, 130.81,
-  174.61, 174.61, 174.61, 174.61, 130.81, 130.81, 130.81, 130.81, 98, 98, 98, 98, 130.81, 130.81, 130.81, 130.81, 130.81, 130.81, 98, 98, 130.81, 130.81, 130.81, 130.81].map((f) => [f, 3]);
+// „Ihr Kinderlein, kommet“ (Melodie Johann Abraham Peter Schulz, 1794 – gemeinfrei; Hansi 24.12.2026: „Dazu muss ein anderes Lied, z. B. Ihr Kinderlein
+// kommet … such mal was Passendes raus“ – das Lied ruft „zur Krippe her kommet in Bethlehems Stall“). C-Dur, 2/4-Takt mit Auftakt, Länge in Achteln, zweimal.
+const KR_VERS = [["g4", 1], ["g4", 2], ["e4", 1], ["g4", 1], ["g4", 2], ["e4", 1], ["g4", 1], ["f4", 2], ["d4", 1], ["f4", 1], ["e4", 2], [0, 1],
+  ["g4", 1], ["g4", 2], ["e4", 1], ["g4", 1], ["g4", 2], ["e4", 1], ["g4", 1], ["f4", 2], ["d4", 1], ["f4", 1], ["e4", 2], [0, 1],
+  ["e4", 1], ["d4", 2], ["d4", 1], ["d4", 1], ["f4", 2], ["f4", 1], ["f4", 1], ["e4", 2], ["e4", 1], ["e4", 1], ["a4", 2], [0, 1],
+  ["a4", 1], ["g4", 2], ["g4", 1], ["g4", 1], ["c5", 2], ["g4", 1], ["e4", 1], ["g4", 2], ["f4", 1], ["d4", 1], ["c4", 3]]; // Auftakt + 16 Takte = 64 Achtel
+const KR_LIED = [...KR_VERS, ...KR_VERS].map(([n, l]) => [n ? KR_T[n] : 0, l]);
+const KR_TAKTE = [130.81, 130.81, 98, 130.81, 130.81, 130.81, 98, 130.81, 98, 98, 130.81, 174.61, 130.81, 130.81, 98, 130.81]; // je Takt ein Basston (C, G, F)
+const KR_BASS = [[0, 1], ...KR_TAKTE.slice(0, 15).map((f) => [f, 4]), [130.81, 3], [0, 1], ...KR_TAKTE.slice(0, 15).map((f) => [f, 4]), [130.81, 3]];
 const KR_STERN = `<svg viewBox="0 0 220 120" aria-hidden="true"><defs><linearGradient id="krSchweif" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3c4" stop-opacity="0"/><stop offset="1" stop-color="#fff3c4" stop-opacity=".95"/></linearGradient>
   <radialGradient id="krGlanz"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffe9a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>
   <path d="M6 12 Q90 34 168 76 L176 62 Q96 28 6 12Z" fill="url(#krSchweif)"/><path d="M30 44 Q104 56 166 82 L170 74 Q108 50 30 44Z" fill="url(#krSchweif)" opacity=".7"/>
@@ -20302,7 +20305,7 @@ function krZeigen(danach, vorschau = false) {
     const musikKnopf = document.createElement("button"); musikKnopf.type = "button"; musikKnopf.className = "wb-musik"; el.appendChild(musikKnopf);
     let lied = null;
     const musikZeigen = () => { musikKnopf.textContent = lied ? "🔇 Musik aus" : "🔊 Musik"; musikKnopf.classList.toggle("wb-musik-an", !lied); };
-    const musikAn = () => { lied = melodieSpielen(KR_LIED, { laut: 0.2, schlag: 0.42, klang: "spieluhr", begleitung: KR_BASS }); musikZeigen(); };
+    const musikAn = () => { lied = melodieSpielen(KR_LIED, { laut: 0.2, schlag: 0.34, klang: "spieluhr", begleitung: KR_BASS }); musikZeigen(); };
     musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch {} musikAn(); } };
     musikZeigen();
     // Ablauf: Stern zieht herein (0,6 s, braucht 3 s) → bleibt stehen → Lichtstrahl, Stall wird hell, Musik und Gruß (3,9 s)
