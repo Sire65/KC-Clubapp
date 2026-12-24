@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.145.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.146.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19863,12 +19863,23 @@ function kbSvg(breite = 84) {
     <polygon class="kb-stern" points="${stern(50, 13, 9.5, 4)}" fill="#ffd54a" stroke="#fff3b0" stroke-width=".8"/>
     ${funken}</svg>`;
 }
+// 4.146.0 KC-CLUB-KOPF-BAUM-TIPP (Hansi 24.12.2026: „Baue ein, dass wenn man oben im Kopf rechts auf den Tannenbaum tippt, der große Weihnachtsbaum mit
+// Musik kommt, der am Anfang kommt“): Tipp auf den kleinen Baum zeigt den großen Baum wie beim Start (20 s, Musik, Schnee, „Weiter“ nach 8 s) – als Vorschau,
+// ohne Merker; danach keine Karte. Der kleine Baum liegt über Tag/Nacht, Aktualisieren und den Verbindungs-Lämpchen: ein Tipp genau dort geht wie bisher an
+// diese Knöpfe (die durchsichtige Tipp-Fläche reicht ihn weiter), überall sonst auf dem Baum kommt der große Baum.
+function kbTipp(e) {
+  const fl = e?.currentTarget; let drunter = null;
+  if (fl) { fl.style.pointerEvents = "none"; try { drunter = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("button, a[href], [onclick], [role='button']") || null; } catch {} fl.style.pointerEvents = ""; }
+  if (drunter && !drunter.closest(".kb-baum")) return drunter.click();
+  if ($("wbSchicht")) return; // läuft schon
+  spur("weihnachtsbaum_tipp"); wbZeigen(null, true);
+}
 function agZeigen(vorschau) {
   const h = document.querySelector("#v-start .hero"); if (!h) return;
   h.querySelector(".ag-gesteck")?.remove(); h.querySelector(".kb-baum")?.remove(); clearTimeout(KB.uhr);
   const d = kbJetzt();
   if (vorschau === "baum" || (!vorschau && agAn() && kbZeit(d))) {
-    h.insertAdjacentHTML("beforeend", `<div class="kb-baum" role="img" aria-label="Geschmückter Weihnachtsbaum mit Lichtern">${kbSvg(84)}${vorschau || kbGruss(d) ? "<small>Frohe Weihnachten</small>" : ""}</div>`);
+    h.insertAdjacentHTML("beforeend", `<div class="kb-baum" role="img" aria-label="Geschmückter Weihnachtsbaum mit Lichtern">${kbSvg(84)}${vorschau || kbGruss(d) ? "<small>Frohe Weihnachten</small>" : ""}<button type="button" class="kb-tipp" onclick="kbTipp(event)" title="Antippen: großer Weihnachtsbaum mit Musik" aria-label="Großen Weihnachtsbaum mit Musik zeigen"></button></div>`);
     return;
   }
   // Live-Wechsel: ist die App um Mitternacht offen, tauscht sie um 00:01 Uhr von selbst (zusätzlich beim Zurückkommen in die App, siehe unten)
@@ -41280,7 +41291,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtswand: "🎄 Weihnachtswand angesehen", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

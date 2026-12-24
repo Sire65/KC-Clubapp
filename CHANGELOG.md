@@ -1,3 +1,13 @@
+## 4.146.0 – 2026-12-24 – 🎄 Kleinen Baum im Kopf antippen → großer Weihnachtsbaum mit Musik (KC-CLUB-KOPF-BAUM-TIPP) · nur App
+
+Hansi 24.12.2026: „Baue ein, dass wenn man oben im Kopf rechts auf den Tannenbaum tippt, der große Weihnachtsbaum mit Musik kommt, der am Anfang kommt.“
+- **App:** Ein Tipp auf den kleinen Baum oben rechts zeigt den großen Weihnachtsbaum wie beim Start (20 Sekunden, „Leise rieselt der Schnee“, Schnee,
+  Lichter, „Weiter“ nach 8 Sekunden). Beliebig oft, ohne Merker; danach kommt keine Karte. Gilt, solange der kleine Baum steht (24.12.–6.1.).
+- **Knöpfe darunter bleiben:** Der kleine Baum liegt über „Tag/Nacht“, „Aktualisieren“ und den Verbindungs-Lämpchen. Ein Tipp genau auf diese geht wie
+  bisher an sie (die durchsichtige Tipp-Fläche reicht ihn weiter); überall sonst auf dem Baum kommt der große Baum.
+- Tests: `tests/kopf-weihnachtsbaum.test.mjs` erweitert; im abgeschirmten Browser geprüft (Tag/Nacht und Lämpchen reagieren weiter, Baum unten antippen →
+  großer Baum mit Musik, kein zweiter Baum beim erneuten Tippen). Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.145.0.
+
 ## 4.145.0 – 2026-12-24 – 🎄 Frühstück-Abstimmung erst nach Türchen 24 (KC-CLUB-ADVENT-TUER24-ABSTIMMUNG) · App + Server
 
 Fund Hansi 24.12.2026: „Erst wenn das 24. Türchen auf ist, darf die Abstimmung für das Mitglied freigeschaltet werden für das Frühstück. Jetzt kann man

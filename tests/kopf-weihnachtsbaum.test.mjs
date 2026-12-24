@@ -39,3 +39,11 @@ assert.ok(/prefers-reduced-motion: reduce\) \{ \.kb-licht, \.kb-schein, \.kb-fun
 // 4.136.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT: die beiden Tasten pulsieren, bis gewählt ist – keine Pause nach 45 s Ruhe
 assert.ok(!/kc-ruhe \.wg-puls/.test(ix) && /\.wg-puls \{ animation: wgPuls 2s ease-in-out infinite;/.test(ix) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(ix), "Pulsieren läuft durch, abwechselnd");
 console.log("kopf-weihnachtsbaum: ok");
+// 4.146.0 KC-CLUB-KOPF-BAUM-TIPP (Hansi 24.12.2026: „wenn man oben im Kopf rechts auf den Tannenbaum tippt, der große Weihnachtsbaum mit Musik kommt“)
+{ const fs2 = await import("node:fs"); const a2 = fs2.readFileSync(new URL("../app.js", import.meta.url), "utf8"), i2 = fs2.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const t = a2.slice(a2.indexOf("function kbTipp(e) {"), a2.indexOf("function agZeigen(vorschau) {"));
+  if (!/<button type="button" class="kb-tipp" onclick="kbTipp\(event\)"/.test(a2)) throw new Error("Tipp-Fläche am kleinen Baum fehlt");
+  if (!/if \(drunter && !drunter\.closest\("\.kb-baum"\)\) return drunter\.click\(\);/.test(t)) throw new Error("Knöpfe unter dem Baum (Tag/Nacht, Aktualisieren, Lämpchen) müssen weiter erreichbar sein");
+  if (!/if \(\$\("wbSchicht"\)\) return;/.test(t) || !/wbZeigen\(null, true\);/.test(t)) throw new Error("großer Baum als Vorschau (kein Merker, keine Karte danach), nicht doppelt");
+  if (!/\.kb-tipp \{ position: absolute; inset: 0; pointer-events: auto;/.test(i2)) throw new Error("Tipp-Fläche nicht antippbar");
+  console.log("kopf-weihnachtsbaum: Tipp ok"); }
