@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.155.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.156.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20267,6 +20267,13 @@ function wbZeigen(danach, vorschau = false) {
 // „Ihr Kinderlein, kommet“ beginnt als Spieluhr und der Gruß mit Vornamen erscheint. „Weiter“ nach 8 s, 20 s insgesamt, Merker und Zurück-Taste wie beim Baum.
 const KRIPPE = { bild: "weihnachtskrippe.webp", stern: [38, 13], kind: [37, 59] }; // stern = wo der Stern stehen bleibt, kind = wohin der Lichtstrahl fällt (in % des Bildes)
 const krTag = (b = akBerlin(akJetzt())) => b.m === 12 && b.t === 25;
+// KC-CLUB-WEIHNACHTSKRIPPE-NACHHOLEN (Hansi 24.12.2026: „Was machen wir mit denen, die sich über Weihnachten nicht reinwählen?“ → Vorschlag → „Ja so bauen“):
+// wer die Krippe am 25.12. nicht gesehen hat, bekommt sie vom 27.12. bis 06.01. (Heilige Drei Könige) einmal beim Start – dann mit „Gesegnete
+// Weihnachtszeit“. Am 26.12. kommt für alle der Baum. Ab dem 27. ersetzt die nachgeholte Krippe den nachgeholten Baum (nicht beides hintereinander).
+const KR_KEY = "kc_club_weihnachtskrippe";
+const krSaison = (b = akBerlin(akJetzt())) => (b.m === 1 ? b.j - 1 : b.j); // Jahr des Dezembers
+const krNachholTag = (b = akBerlin(akJetzt())) => (b.m === 12 && b.t >= 27) || (b.m === 1 && b.t <= 6);
+function krGesehen(b = akBerlin(akJetzt())) { try { return localStorage.getItem(KR_KEY) === String(krSaison(b)); } catch { return true; } }
 const KR_T = { c4: 261.63, d4: 293.66, e4: 329.63, f4: 349.23, g4: 392, a4: 440, h4: 493.88, c5: 523.25, d5: 587.33, e5: 659.25, f5: 698.46 };
 // „Ihr Kinderlein, kommet“ (Melodie Johann Abraham Peter Schulz, 1794 – gemeinfrei; Hansi 24.12.2026: „Dazu muss ein anderes Lied, z. B. Ihr Kinderlein
 // kommet … such mal was Passendes raus“ – das Lied ruft „zur Krippe her kommet in Bethlehems Stall“). C-Dur, 2/4-Takt mit Auftakt, Länge in Achteln, zweimal.
@@ -20290,7 +20297,8 @@ function krZeigen(danach, vorschau = false) {
   bild.onload = () => { if (entschieden) return; entschieden = true; clearTimeout(warte); anzeigen(); };
   bild.src = KRIPPE.bild;
   function anzeigen() {
-    if (!vorschau) { try { localStorage.setItem(WBAUM.key, wbMerk()); } catch {} spur("weihnachtskrippe"); }
+    const heute = akBerlin(akJetzt()), nachgeholt = !vorschau && !krTag(heute);
+    if (!vorschau) { try { localStorage.setItem(KR_KEY, String(krSaison(heute))); if (heute.m === 12) localStorage.setItem(WBAUM.key, wbMerk(heute)); } catch {} spur(nachgeholt ? "weihnachtskrippe_nachgeholt" : "weihnachtskrippe"); }
     const teil = (x) => x - Math.floor(x), [sx, sy] = KRIPPE.stern, [kx, ky] = KRIPPE.kind;
     const sterne = Array.from({ length: 14 }, (_, i) => `<i style="left:${(4 + teil(i * .618034) * 92).toFixed(1)}%;top:${(2 + teil(i * .37 + .11) * 30).toFixed(1)}%;animation-delay:${(i * .31).toFixed(2)}s"></i>`).join("");
     const vn = String(ICH?.vorname || String(ICH?.name || "").split(" ")[0] || "").trim();
@@ -20300,7 +20308,7 @@ function krZeigen(danach, vorschau = false) {
         <div class="wb-funken kr-sterne" aria-hidden="true">${sterne}</div>
         <div class="kr-strahl" aria-hidden="true" style="--sx:${sx}%;--sy:${sy}%;--kx:${kx}%;--ky:${ky}%"></div>
         <div class="kr-stern" aria-hidden="true" style="--sx:${sx}%;--sy:${sy}%">${KR_STERN}</div><div class="wb-hell" aria-hidden="true" style="background:radial-gradient(circle at ${sx}% ${sy}%, #fff 0 12%, rgba(255,244,200,.7) 40%, rgba(255,244,200,0) 75%)"></div></div>
-      <div class="wb-text"><b>Frohe und gesegnete Weihnachten${vn ? ", " + esc(vn) : ""}!</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
+      <div class="wb-text"><b>${nachgeholt ? "Gesegnete Weihnachtszeit" : "Frohe und gesegnete Weihnachten"}${vn ? ", " + esc(vn) : ""}!</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
     document.body.appendChild(el);
     const musikKnopf = document.createElement("button"); musikKnopf.type = "button"; musikKnopf.className = "wb-musik"; el.appendChild(musikKnopf);
     let lied = null;
@@ -20971,10 +20979,12 @@ function weihnachtsKartePruefen() {
   let karte = false;
   if (t) try { karte = localStorage.getItem("kc_club_weihnachtskarte") !== merk; } catch { return; }
   const baum = wbTag() && !wbGesehen(b.j);
-  if (!karte && !baum) return;
+  const nachhol = krNachholTag(b) && !krGesehen(b); // KC-CLUB-WEIHNACHTSKRIPPE-NACHHOLEN: Krippe verpasst → 27.12. bis 06.01. einmal
+  if (!karte && !baum && !nachhol) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht") || aktuelleAnsicht !== "start") { WK.offen = true; if (++WK.versuche < 100) setTimeout(weihnachtsKartePruefen, 3000); return; }
   WK.offen = false;
   if (karte) try { localStorage.setItem("kc_club_weihnachtskarte", merk); } catch {}
+  if (nachhol) return krZeigen(() => { if (karte) wkZeigen(t); else if (!t && baum) wkZeigen(b.t); }); // statt des nachgeholten Baums (der gilt damit als gesehen)
   if (baum) (krTag(b) ? krZeigen : wbZeigen)(() => { if (karte) wkZeigen(t); else if (!t) wkZeigen(b.t); }); else wkZeigen(t); // KC-CLUB-WEIHNACHTSKRIPPE: am 25.12. die Krippe statt des Baums
 }
 // ---------- 4.98.0 KC-CLUB-JAHRESWECHSEL (Hansi 20.12.2026: „Wer sich Silvester einloggt, soll einen Spruch für einen guten Rutsch bekommen und am Neujahrstag
@@ -41804,7 +41814,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

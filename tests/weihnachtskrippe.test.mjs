@@ -13,8 +13,8 @@ assert.ok(/if \(baum\) \(krTag\(b\) \? krZeigen : wbZeigen\)\(\(\) => \{ if \(ka
 assert.ok(/\(krTag\(\) \? krZeigen : wbZeigen\)\(null, true\);/.test(app) && /\(t === 25 \? krZeigen : wbZeigen\)\(\(\) => wkZeigen\(t, true\), true\);/.test(app), "Kopf-Baum und Vorschau");
 // Ablauf: dunkel → Stern zieht herein → Licht, Musik, Gruß; Bedienung wie beim Baum
 assert.ok(/el\.className = "wb wb-aus kr";/.test(k) && /spaeter\(600, \(\) => el\.classList\.add\("kr-kommt"\)\);/.test(k) && /spaeter\(3900, \(\) => \{ el\.classList\.remove\("wb-aus"\); el\.classList\.add\("wb-an"\);/.test(k), "dunkel, Stern kommt, dann Licht");
-assert.ok(/<b>Frohe und gesegnete Weihnachten\$\{vn \? ", " \+ esc\(vn\) : ""\}!<\/b>/.test(k) && /melodieSpielen\(KR_LIED, \{[^}]*klang: "spieluhr", begleitung: KR_BASS \}\)/.test(k), "Gruß mit Vornamen, Lied als Spieluhr");
-assert.ok(/localStorage\.setItem\(WBAUM\.key, wbMerk\(\)\)/.test(k) && /el\.dataset\.vollfenster = "";/.test(k) && /const ende = setTimeout\(zu, WBAUM\.dauer \* 1000\);/.test(k), "Merker, Zurück-Taste und 20 Sekunden wie beim Baum");
+assert.ok(/<b>\$\{nachgeholt \? "Gesegnete Weihnachtszeit" : "Frohe und gesegnete Weihnachten"\}\$\{vn \? ", " \+ esc\(vn\) : ""\}!<\/b>/.test(k) && /melodieSpielen\(KR_LIED, \{[^}]*klang: "spieluhr", begleitung: KR_BASS \}\)/.test(k), "Gruß mit Vornamen, Lied als Spieluhr");
+assert.ok(/if \(heute\.m === 12\) localStorage\.setItem\(WBAUM\.key, wbMerk\(heute\)\);/.test(k) && /el\.dataset\.vollfenster = "";/.test(k) && /const ende = setTimeout\(zu, WBAUM\.dauer \* 1000\);/.test(k), "Merker, Zurück-Taste und 20 Sekunden wie beim Baum");
 assert.ok(/const ohne = \(\) => \{ if \(entschieden\) return; entschieden = true; wbZeigen\(danach, vorschau\); \};/.test(k), "lädt das Bild nicht → der Baum");
 // Lied „Ihr Kinderlein, kommet“ (4.155.0, Hansi: „Dazu muss ein anderes Lied“): Auftakt + 16 Takte zu 4 Achteln, zweimal; Begleitung gleich lang
 const rechnen = new Function(k.slice(k.indexOf("const KR_T ="), k.indexOf("const KR_STERN")) + "; return { KR_LIED, KR_BASS, KR_VERS };")();
@@ -24,4 +24,16 @@ assert.ok(summe(rechnen.KR_LIED) === 128 && summe(rechnen.KR_BASS) === 128 && re
 assert.ok(/Ihr Kinderlein, kommet/.test(k) && !/Stille Nacht/.test(k), "das gewünschte Lied");
 assert.ok(/\.wb\.kr\.kr-kommt \.kr-stern \{ opacity: 1; transform: none; \}/.test(html) && /\.wb\.kr\.wb-an \.kr-strahl \{ opacity: 1;/.test(html) && /\.wb\.kr \.wb-rahmen img \{ transition: filter 1\.8s; filter: brightness\(1\.22\)/.test(html), "Stern, Lichtstrahl, Bild leicht aufgehellt");
 assert.ok(/weihnachtskrippe: "/.test(app), "Spurname");
+// KC-CLUB-WEIHNACHTSKRIPPE-NACHHOLEN (4.156.0, Hansi: „Was machen wir mit denen, die sich über Weihnachten nicht reinwählen?“ → „Ja so bauen“)
+{ const f = new Function("akBerlin", "akJetzt", "localStorage", k.slice(k.indexOf("const krTag ="), k.indexOf("const KR_T =")) + "; return { krTag, krSaison, krNachholTag, krGesehen, KR_KEY };");
+  const lager = {}, r = f(() => null, () => null, { getItem: (n) => lager[n] ?? null });
+  const tag = (j, m, t) => ({ j, m, t });
+  for (const [b, soll] of [[tag(2026, 12, 24), false], [tag(2026, 12, 25), false], [tag(2026, 12, 26), false], [tag(2026, 12, 27), true], [tag(2026, 12, 31), true], [tag(2027, 1, 1), true], [tag(2027, 1, 6), true], [tag(2027, 1, 7), false], [tag(2027, 12, 20), false]])
+    assert.equal(r.krNachholTag(b), soll, `Nachhol-Tag ${b.t}.${b.m}.`);
+  assert.ok(r.krSaison(tag(2027, 1, 3)) === 2026 && r.krSaison(tag(2026, 12, 28)) === 2026, "Januar zählt zur Saison davor");
+  assert.equal(r.krGesehen(tag(2027, 1, 3)), false); lager[r.KR_KEY] = "2026";
+  assert.ok(r.krGesehen(tag(2027, 1, 3)) && r.krGesehen(tag(2026, 12, 29)) && !r.krGesehen(tag(2027, 12, 27)), "gesehen gilt für die Saison, nächstes Jahr wieder neu"); }
+assert.ok(/const nachhol = krNachholTag\(b\) && !krGesehen\(b\);/.test(app) && /if \(!karte && !baum && !nachhol\) return;/.test(app)
+  && /if \(nachhol\) return krZeigen\(\(\) => \{ if \(karte\) wkZeigen\(t\); else if \(!t && baum\) wkZeigen\(b\.t\); \}\);/.test(app), "verpasste Krippe wird nachgeholt – statt des nachgeholten Baums");
+assert.ok(/localStorage\.setItem\(KR_KEY, String\(krSaison\(heute\)\)\);/.test(k) && /nachgeholt = !vorschau && !krTag\(heute\)/.test(k) && /weihnachtskrippe_nachgeholt: "/.test(app), "Merker je Saison, eigener Text und Spurname beim Nachholen");
 console.log("weihnachtskrippe: ok");

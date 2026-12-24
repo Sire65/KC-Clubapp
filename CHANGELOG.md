@@ -1,3 +1,12 @@
+## 4.156.0 – 2026-12-24 – 🌟 Krippe wird nachgeholt: wer am 25.12. nicht in der App war, sieht sie bis 06.01. (KC-CLUB-WEIHNACHTSKRIPPE-NACHHOLEN) · nur App
+
+Hansi 24.12.2026: „OK, lasse sie morgen … was machen wir mit denen, die sich über Weihnachten nicht reinwählen?“ → Vorschlag → „Ja so bauen“.
+- Wer die Krippe am 25.12. nicht gesehen hat, bekommt sie **vom 27.12. bis 06.01. (Heilige Drei Könige)** einmal beim nächsten Start. Dann steht unten
+  „Gesegnete Weihnachtszeit, <Vorname>!“ statt „Frohe und gesegnete Weihnachten“.
+- Am 26.12. kommt für alle der Baum mit der Fee, wie geplant. Ab dem 27. ersetzt die nachgeholte Krippe den nachgeholten Baum – nie beides hintereinander.
+- Das Gerät merkt sich „Krippe gesehen“ je Weihnachtszeit; nächstes Jahr kommt sie wieder. Keine Push-Mitteilung.
+- Test: tests/weihnachtskrippe.test.mjs (Tage, Merker, Ablauf).
+
 ## 4.155.0 – 2026-12-24 – 🌟 Krippe: Lied „Ihr Kinderlein, kommet“ statt „Stille Nacht“ (KC-CLUB-WEIHNACHTSKRIPPE) · nur App
 
 Hansi 24.12.2026: „Dazu muss ein anderes Lied, z. B. Ihr Kinderlein kommet oder Es ist uns ein Kind geboren. Such mal was Passendes raus.“
