@@ -1,3 +1,18 @@
+## 4.147.0 – 2026-12-24 – 🧚 Weihnachtsbaum: die Fee zündet die Lichter an und grüßt mit Namen (KC-CLUB-WEIHNACHTSBAUM-FEE) · nur App
+
+Hansi 24.12.2026: „Beim Start heute, morgen und übermorgen erscheint der geschmückte Weihnachtsbaum. Der soll erst nicht funkeln, keine Lichter brennen.
+Dann kommt die kleine Fee, sagt Hallo Dieter, berührt mit ihrem Zauberstab den Baum und dann gehen alle Lichter an und es funkelt. Und unten erscheint
+der Spruch Frohe Weihnachten Dieter.“
+- **Ablauf:** Der große Baum steht zuerst dunkel da (Bild abgedunkelt, keine Lichter, kein Funkeln, kein Text). Nach knapp einer Sekunde fliegt die Fee
+  der App herein und sagt „Hallo <Vorname>! ✨“. Sie fliegt zum Baum, berührt ihn mit dem Zauberstab – ein heller Schein, dann gehen Lichter und Funkeln
+  an, die Musik beginnt, und unten erscheint „Frohe Weihnachten, <Vorname>!“. Danach fliegt die Fee davon. „Weiter“ nach 8 Sekunden und die 20 Sekunden
+  bleiben. Ohne bekannten Vornamen: „Hallo! ✨“ / „Frohe Weihnachten!“.
+- **Wann:** am 24., 25. und 26.12. je einmal am Tag beim Start (vorher: einmal im Jahr) – wer den Baum heute schon gesehen hat, bekommt ihn heute noch
+  einmal mit Fee. Am 27./28. nur, wer ihn noch gar nicht gesehen hat. Auch beim Antippen des kleinen Baums im Kopf (4.146.0) und in der Admin-Vorschau.
+- Die Fee ist die vorhandene Figur (FEE_SVG) – keine neue Grafik. Bei „Bewegung reduzieren“ erscheint sie ohne Flug.
+- Tests: `tests/kopf-weihnachtsbaum.test.mjs` erweitert; Ablauf im abgeschirmten Browser angesehen (dunkel → Fee und Gruß → Schein → Lichter, Musik, Text).
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.146.0.
+
 ## 4.146.0 – 2026-12-24 – 🎄 Kleinen Baum im Kopf antippen → großer Weihnachtsbaum mit Musik (KC-CLUB-KOPF-BAUM-TIPP) · nur App
 
 Hansi 24.12.2026: „Baue ein, dass wenn man oben im Kopf rechts auf den Tannenbaum tippt, der große Weihnachtsbaum mit Musik kommt, der am Anfang kommt.“

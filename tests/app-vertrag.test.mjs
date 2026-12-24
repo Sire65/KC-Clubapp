@@ -14162,7 +14162,8 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
   const ix = lies("index.html"), wb = programm.slice(programm.indexOf("const WBAUM = "), programm.indexOf("function weihnachtsKartePruefen"));
   assert.ok(/const WBAUM = \{ key: "kc_club_weihnachtsbaum", dauer: 20, weiter: 8 \};/.test(programm), "20 Sekunden, Weiter ab 8 Sekunden");
   assert.ok(/function wbTag\(\) \{ const b = akBerlin\(akJetzt\(\)\); return b\.m === 12 && b\.t >= 24 && b\.t <= 28; \}/.test(programm), "nur 24.–28.12. nach Berliner Zeit");
-  assert.ok(/localStorage\.getItem\(WBAUM\.key\) === String\(j\)/.test(wb) && /localStorage\.setItem\(WBAUM\.key, String\(akBerlin\(akJetzt\(\)\)\.j\)\)/.test(wb), "einmal je Gerät und Jahr");
+  // 4.147.0 KC-CLUB-WEIHNACHTSBAUM-FEE (Hansi 24.12.2026 „heute, morgen und übermorgen“): 24.–26.12. je einmal am Tag, 27./28. einmal je Jahr
+  assert.ok(/b\.t <= 26 \? v === `\$\{b\.j\}-12-\$\{b\.t\}` : v\.startsWith\(String\(j\)\)/.test(wb) && /localStorage\.setItem\(WBAUM\.key, wbMerk\(\)\)/.test(wb), "24.–26.12. einmal je Gerät und Tag, danach einmal je Jahr");
   assert.ok(wb.indexOf("localStorage.setItem(WBAUM.key") > wb.indexOf("function anzeigen()"), "als gesehen erst, wenn der Baum wirklich erscheint");
   assert.ok(/const warte = setTimeout\(ohneBaum, 8000\)/.test(wb) && /bild\.onerror = \(\) => \{ clearTimeout\(warte\); ohneBaum\(\); \}/.test(wb), "ohne Bild gleich die Karte");
   assert.ok(/knopf\.disabled = false/.test(wb) && /<button type="button" class="wb-weiter" disabled>/.test(wb) && /const ende = setTimeout\(zu, WBAUM\.dauer \* 1000\)/.test(wb), "Weiter erst nach 10 s, Ende nach 20 s");

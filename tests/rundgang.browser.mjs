@@ -102,7 +102,7 @@ try {
     // KC-CLUB-WEIHNACHTSBAUM / -WEIHNACHTSKARTE / -WEIHNACHTSGRUSS-FRAGE / -JAHRESWECHSEL (Fund 24.12.2026: Rundgang rot „Leiste unten“ – seit Heiligabend
     // gehen beim Start Baum und Karte von selbst auf und lagen über der Leiste): Fenster der Feiertage im Rundgang als „schon gesehen“ merken
     await ctx.addInitScript(() => { try { const [j, m, t] = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).split("-").map(Number);
-      if (m === 12) { localStorage.setItem("kc_club_weihnachtsbaum", String(j)); localStorage.setItem("kc_club_weihnachtskarte", `${j}-12-${t}`); localStorage.setItem("kc_club_wg_frage", String(j)); localStorage.setItem("kc_club_jw_silvester", String(j)); }
+      if (m === 12) { localStorage.setItem("kc_club_weihnachtsbaum", t <= 26 ? `${j}-12-${t}` : String(j)); /* 4.147.0: am 24.–26.12. je Tag gemerkt */ localStorage.setItem("kc_club_weihnachtskarte", `${j}-12-${t}`); localStorage.setItem("kc_club_wg_frage", String(j)); localStorage.setItem("kc_club_jw_silvester", String(j)); }
       if (m === 1) localStorage.setItem("kc_club_jw_neujahr", String(j)); } catch {} });
     if (process.env.RUNDGANG_SPRACHE === "en") await ctx.addInitScript(() => { try { localStorage.setItem("kc_club_englisch", "1"); } catch {} }); // KC-CLUB-SPRACHE: ganzer Rundgang mit englischer Bedienung
     const seite = await ctx.newPage(), melde = (t) => fehler.push(`[${g.name}] ${t}`);

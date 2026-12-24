@@ -46,7 +46,7 @@ try {
   // Fund 24.12.2026 (rot „9: ‹ hat einen Eintrag angelegt“): seit Heiligabend gehen beim Start Weihnachtsbaum und Karte von selbst auf – die Fenster der
   // Feiertage hier als „schon gesehen“ merken (wie im Rundgang), der Test prüft den Verlauf der Fenster, die er selbst öffnet
   await ctx.addInitScript(() => { try { const [j, m, t] = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).split("-").map(Number);
-    if (m === 12) { localStorage.setItem("kc_club_weihnachtsbaum", String(j)); localStorage.setItem("kc_club_weihnachtskarte", `${j}-12-${t}`); localStorage.setItem("kc_club_wg_frage", String(j)); localStorage.setItem("kc_club_jw_silvester", String(j)); }
+    if (m === 12) { localStorage.setItem("kc_club_weihnachtsbaum", t <= 26 ? `${j}-12-${t}` : String(j)); /* 4.147.0: am 24.–26.12. je Tag gemerkt */ localStorage.setItem("kc_club_weihnachtskarte", `${j}-12-${t}`); localStorage.setItem("kc_club_wg_frage", String(j)); localStorage.setItem("kc_club_jw_silvester", String(j)); }
     if (m === 1) localStorage.setItem("kc_club_jw_neujahr", String(j)); } catch {} });
   const seite = await ctx.newPage();
   seite.on("pageerror", (e) => melde("Programmfehler: " + String(e.message || e).slice(0, 200)));

@@ -47,3 +47,16 @@ console.log("kopf-weihnachtsbaum: ok");
   if (!/if \(\$\("wbSchicht"\)\) return;/.test(t) || !/wbZeigen\(null, true\);/.test(t)) throw new Error("großer Baum als Vorschau (kein Merker, keine Karte danach), nicht doppelt");
   if (!/\.kb-tipp \{ position: absolute; inset: 0; pointer-events: auto;/.test(i2)) throw new Error("Tipp-Fläche nicht antippbar");
   console.log("kopf-weihnachtsbaum: Tipp ok"); }
+// 4.147.0 KC-CLUB-WEIHNACHTSBAUM-FEE (Hansi 24.12.2026: Baum erst dunkel, die Fee sagt „Hallo <Vorname>“, berührt ihn – Lichter an, „Frohe Weihnachten, <Vorname>“)
+{ const fs3 = await import("node:fs"); const a3 = fs3.readFileSync(new URL("../app.js", import.meta.url), "utf8"), i3 = fs3.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const w = a3.slice(a3.indexOf("function wbZeigen(danach, vorschau = false) {"), a3.indexOf("// ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026"));
+  const muss = (ok, was) => { if (!ok) throw new Error("Weihnachtsbaum-Fee: " + was); };
+  muss(/el\.className = "wb wb-aus";/.test(w), "Baum startet dunkel");
+  muss(/<div class="fee wb-fee" aria-hidden="true">\$\{typeof FEE_SVG === "string" \? FEE_SVG : ""\}<div class="wb-blase">Hallo\$\{vn \? " " \+ esc\(vn\) : ""\}! ✨<\/div>/.test(w), "die Fee der App grüßt mit Vornamen");
+  muss(/<b>Frohe Weihnachten\$\{vn \? ", " \+ esc\(vn\) : ""\}!<\/b>/.test(w), "Gruß mit Vornamen");
+  muss(/el\.classList\.remove\("wb-aus"\); el\.classList\.add\("wb-an"\);/.test(w) && /spaeter\(4500, anzuenden\);/.test(w), "Berührung schaltet die Lichter an");
+  muss(/const anzuenden = \(\) => \{[\s\S]{0,200}if \(!lied\) \{ if \(einst\("ton", true\)\) \{ musikAn\(\);/.test(w), "Musik beginnt mit den Lichtern");
+  muss(/uhren\.forEach\(clearTimeout\);/.test(w), "„Weiter“ räumt die Zeitgeber der Fee ab");
+  muss(/function wbMerk\(b = akBerlin\(akJetzt\(\)\)\) \{ return b\.t <= 26 \? `\$\{b\.j\}-12-\$\{b\.t\}` : String\(b\.j\); \}/.test(a3) && /localStorage\.setItem\(WBAUM\.key, wbMerk\(\)\)/.test(a3), "24.–26.12. je einmal am Tag");
+  muss(/\.wb\.wb-aus \.wb-rahmen img \{ filter: brightness\(\.38\) saturate\(\.45\); \} \.wb\.wb-aus \.wb-funken \{ opacity: 0; \} \.wb\.wb-aus \.wb-text \{ opacity: 0;/.test(i3), "dunkel: Bild abgedunkelt, keine Lichter, kein Gruß");
+  console.log("kopf-weihnachtsbaum: Fee ok"); }

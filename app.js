@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.146.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.147.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19976,7 +19976,10 @@ const WB_LIED = [[493.88, 2], [493.88, 1], [440, 1], [493.88, 1], [440, 1], [392
   [440, 1], [415.3, 1], [440, 1], [523.25, 1], [493.88, 1], [440, 1], [392, 5], [0, 1], [440, 1.5], [329.63, .5], [329.63, 1], [369.99, 1], [329.63, 1], [369.99, 1], [392, 5], [0, 1]];
 const WB_BASS = [196, 146.83, 196, 196, 130.81, 130.81, 196, 196, 146.83, 146.83, 164.81, 164.81, 220, 146.83, 196, 196].map((f) => [f, 3]);
 function wbTag() { const b = akBerlin(akJetzt()); return b.m === 12 && b.t >= 24 && b.t <= 28; }
-function wbGesehen(j) { try { return localStorage.getItem(WBAUM.key) === String(j); } catch { return true; } }
+// 4.147.0 KC-CLUB-WEIHNACHTSBAUM-FEE (Hansi 24.12.2026: „Beim Start heute, morgen und übermorgen erscheint der geschmückte Weihnachtsbaum“): am 24., 25. und
+// 26.12. je einmal am Tag (Merker mit Tag); am 27./28. nur, wer ihn in diesem Jahr noch gar nicht gesehen hat (wie bisher).
+function wbMerk(b = akBerlin(akJetzt())) { return b.t <= 26 ? `${b.j}-12-${b.t}` : String(b.j); }
+function wbGesehen(j) { try { const v = localStorage.getItem(WBAUM.key) || "", b = akBerlin(akJetzt()); return b.t <= 26 ? v === `${b.j}-12-${b.t}` : v.startsWith(String(j)); } catch { return true; } }
 function wbZeigen(danach, vorschau = false) {
   let entschieden = false;
   const bild = new Image();
@@ -19986,17 +19989,23 @@ function wbZeigen(danach, vorschau = false) {
   bild.onload = () => { if (entschieden) return; entschieden = true; clearTimeout(warte); anzeigen(); };
   bild.src = "weihnachtsbaum.webp";
   function anzeigen() {
-    if (!vorschau) { try { localStorage.setItem(WBAUM.key, String(akBerlin(akJetzt()).j)); } catch {} spur("weihnachtsbaum"); }
+    if (!vorschau) { try { localStorage.setItem(WBAUM.key, wbMerk()); } catch {} spur("weihnachtsbaum"); }
     const funken = [[50,6],[46,22],[56,27],[41,37],[61,40],[50,47],[34,55],[67,57],[45,64],[58,70],[28,78],[73,79],[50,33],[47,57],[38,85],[63,86]]
       .map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${(i * .37).toFixed(2)}s"></i>`).join("");
     const teil = (x) => x - Math.floor(x); // Lichter gleichmäßig im Baum-Dreieck verteilt (Spitze 50 %/14 %, unten 8–92 %/84 %)
     const lichter = Array.from({ length: 34 }, (_, i) => { const v = .12 + .88 * teil(i * .618034), y = 14 + 70 * v, x = 50 + (teil(i * .382 + .17) * 2 - 1) * 38 * v;
       return `<b style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;animation-delay:${(-(i * .53) % 3).toFixed(2)}s;animation-duration:${(1.6 + (i % 5) * .35).toFixed(2)}s"></b>`; }).join("");
     const flocken = Array.from({ length: 56 }, (_, i) => `<i style="left:${(i * 7.7) % 100}%;width:${3 + (i % 4)}px;height:${3 + (i % 4)}px;animation-duration:${6 + (i % 6)}s;animation-delay:${-((i * .8) % 8)}s"></i>`).join("");
-    const el = document.createElement("div"); el.id = "wbSchicht"; el.className = "wb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Frohe Weihnachten");
+    // 4.147.0 KC-CLUB-WEIHNACHTSBAUM-FEE (Hansi 24.12.2026: „Der Baum soll erst nicht funkeln, keine Lichter brennen. Dann kommt die kleine Fee, sagt
+    // Hallo Dieter, berührt mit ihrem Zauberstab den Baum und dann gehen alle Lichter an und es funkelt. Und unten erscheint der Spruch Frohe Weihnachten
+    // Dieter“): der Baum steht zuerst dunkel da (Klasse wb-aus), die Fee der App (FEE_SVG) fliegt herein, grüßt mit Vornamen, berührt den Baum –
+    // dann gehen Lichter, Funkeln und Musik an und der Gruß mit Vornamen erscheint. „Weiter“ und die 20 Sekunden bleiben wie bisher.
+    const vn = String(ICH?.vorname || String(ICH?.name || "").split(" ")[0] || "").trim();
+    const el = document.createElement("div"); el.id = "wbSchicht"; el.className = "wb wb-aus"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Frohe Weihnachten");
     el.innerHTML = `<div class="wb-schnee" aria-hidden="true">${flocken}</div><button type="button" class="wb-weiter" disabled>Weiter in ${WBAUM.weiter} s</button>
-      <div class="wb-mitte"><div class="wb-rahmen"><img src="weihnachtsbaum.webp" alt="Geschmückter, leuchtender Weihnachtsbaum im Schnee"><div class="wb-funken" aria-hidden="true">${lichter}${funken}</div></div>
-      <div class="wb-text"><b>Frohe Weihnachten</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
+      <div class="wb-mitte"><div class="wb-rahmen"><img src="weihnachtsbaum.webp" alt="Geschmückter, leuchtender Weihnachtsbaum im Schnee"><div class="wb-funken" aria-hidden="true">${lichter}${funken}</div>
+        <div class="wb-blitz" aria-hidden="true"></div><div class="fee wb-fee" aria-hidden="true">${typeof FEE_SVG === "string" ? FEE_SVG : ""}<div class="wb-blase">Hallo${vn ? " " + esc(vn) : ""}! ✨</div></div></div>
+      <div class="wb-text"><b>Frohe Weihnachten${vn ? ", " + esc(vn) : ""}!</b><span>vom Köcheclub Werne</span></div></div><div class="wb-leiste" aria-hidden="true"><i style="animation-duration:${WBAUM.dauer}s"></i></div>`;
     document.body.appendChild(el);
     // Musik: „Leise rieselt der Schnee“ als Spieluhr. Ton aus (⚙️) oder Handy lässt keinen Ton ohne Antippen zu → Knopf „🔊 Musik“ zum Antippen.
     const musikKnopf = document.createElement("button"); musikKnopf.type = "button"; musikKnopf.className = "wb-musik"; el.appendChild(musikKnopf);
@@ -20004,9 +20013,16 @@ function wbZeigen(danach, vorschau = false) {
     const musikZeigen = () => { musikKnopf.textContent = lied ? "🔇 Musik aus" : "🔊 Musik"; musikKnopf.classList.toggle("wb-musik-an", !lied); };
     const musikAn = () => { lied = melodieSpielen(WB_LIED, { laut: 0.2, schlag: 0.6, klang: "spieluhr", begleitung: WB_BASS }); musikZeigen(); };
     musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch {} musikAn(); } };
-    if (einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } else musikZeigen();
+    musikZeigen();
+    // Ablauf der Fee: herein (0,7 s) → „Hallo …“ → zum Baum (3,6 s) → Berührung (4,5 s): Lichter, Funkeln, Musik, Gruß → Fee fliegt davon (8 s)
+    const fee = el.querySelector(".wb-fee"), uhren = [], spaeter = (ms, f) => uhren.push(setTimeout(() => { if (!fertig) f(); }, ms));
+    const anzuenden = () => {
+      el.classList.remove("wb-aus"); el.classList.add("wb-an"); fee?.classList.add("lacht");
+      if (!lied) { if (einst("ton", true)) { musikAn(); setTimeout(() => { if (lied && audio && audio.state !== "running") { lied.stopp(); lied = null; musikZeigen(); } }, 600); } }
+    };
+    spaeter(700, () => fee?.classList.add("da")); spaeter(3600, () => fee?.classList.add("zaubert")); spaeter(4500, anzuenden); spaeter(8000, () => fee?.classList.add("weg"));
     const knopf = el.querySelector(".wb-weiter"); let rest = WBAUM.weiter, fertig = false;
-    const zu = () => { if (fertig) return; fertig = true; clearInterval(uhr); clearTimeout(ende); el.classList.add("wb-weg"); setTimeout(() => { el.remove(); danach?.(); }, 450); };
+    const zu = () => { if (fertig) return; fertig = true; uhren.forEach(clearTimeout); clearInterval(uhr); clearTimeout(ende); el.classList.add("wb-weg"); setTimeout(() => { el.remove(); danach?.(); }, 450); };
     const uhr = setInterval(() => { if (--rest > 0) { knopf.textContent = `Weiter in ${rest} s`; return; } clearInterval(uhr); knopf.disabled = false; knopf.textContent = "Weiter ›"; knopf.classList.add("wb-bereit"); }, 1000);
     const ende = setTimeout(zu, WBAUM.dauer * 1000);
     knopf.onclick = zu;
