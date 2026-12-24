@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.143.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.144.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -3228,6 +3228,7 @@ const HILFE = [
   { id: "dp_zeitraum", thema: "termine", sym: "📅", t: "Dienstplan: ganzer Zeitraum auf einmal, volle Uhrzeit im Balken", x: "Im <b>🗓️ Dienstplan</b> (Club → Dienstpläne) blätterst du wochenweise – oder tippst neben „Heute“ auf <b>„📅 Ganzer Zeitraum“</b>: Dann stehen alle Tage des Markts bzw. Plans (z. B. 02.–14.12.) auf einmal da. Nochmal tippen = zurück zur Woche; das Gerät merkt sich deine Wahl. In den Balken steht die Uhrzeit – bei kurzen Diensten gekürzt („11–14“, „14–18½“) oder neben dem Balken. <b>Balken antippen</b> zeigt immer die volle Uhrzeit.", zeig: () => zeige("dienste"), zeit: ["11-15", "12-15"], seit: "3.68.0" },
   { id: "restaurant_essen", thema: "termine", sym: "🍽️", t: "Restaurant-Besuch: deine Speisekarte", x: "Vor unserem Restaurant-Besuch (<b>Samstag, 16.01.2027, Panhoffs Tenne</b>) <b>um 18 Uhr</b> zeigt dir die App <b>ab drei Tage vorher</b> einmal <b>deine Speisekarte</b>: was du vorbestellt hast – Vorspeise, Hauptgang und Nachtisch, so wie es auf der Karte des Restaurants steht. Von selbst kommt sie nur einmal je Gerät. Der Termin steht schon vorher oben in der <b>Laufschrift</b> („Essen gehen in Panhoffs Tenne“) – <b>antippen zeigt jederzeit deine Bestellung</b>. In den letzten Tagen steht zusätzlich auf der Startseite die Zeile <b>🍽️ Deine Speisekarte</b>. Stimmt etwas nicht, sag bitte gleich Bescheid.", zeit: ["2026-12-16", "2027-01-16"], seit: "4.68.0" },
   { id: "foto_zoom", thema: "darstellung", sym: "🔍", t: "Fotos vergrößern", x: "Im <b>Fotoalbum</b> und bei <b>Fotos im Chat</b> kannst du ein Foto groß ziehen: <b>zwei Finger auseinanderziehen</b> macht es größer (bis 4-fach), mit <b>einem Finger</b> verschiebst du den Ausschnitt. <b>Doppelt tippen</b> springt zwischen ganz und groß. Oben rechts stehen <b>−</b> und <b>＋</b> für alle, denen das Ziehen schwerfällt. <b>Zum nächsten Foto wischen</b> geht, wenn das Foto nicht vergrößert ist. Ein Foto im Chat öffnet sich beim Antippen direkt groß; unten stehen <b>Teilen</b> und <b>Speichern</b>.", seit: "4.140.0" },
+  { id: "weihnachtsgruss_schritte", thema: "darstellung", sym: "👉", t: "Weihnachtsgruß senden: die blinkende Überschrift", x: "Im Fenster <b>„🎄 Weihnachtsgruß senden“</b> blinkt immer <b>eine Überschrift</b> und trägt ein 👉 – das ist der Schritt, der als Nächstes dran ist: zuerst <b>Für wen?</b>, dann <b>Karte</b>, <b>Überschrift</b>, <b>Gruß</b>, <b>An wen?</b> und <b>Wann senden?</b>. Sobald du dort gewählt hast, hört das Blinken auf und die nächste Überschrift blinkt. Ist alles gewählt, leuchtet der Knopf <b>„🎄 Gruß senden“</b>. Du kannst jederzeit weiter oben etwas ändern. Kein Blinken gewünscht? ⚙️ → ✨ Effekte → „Animierte Knöpfe“ ausschalten – dann zeigt ein goldener Strich den Schritt.", seit: "4.144.0" },
   { id: "weihnachtskarte_zoom", thema: "darstellung", sym: "🔍", t: "Weihnachtskarte vergrößern", x: "Eine Weihnachtskarte ist zu klein zum Lesen? <b>Tippe die Karte an</b> (oder auf <b>„🔍 Antippen zum Vergrößern“</b>) – sie öffnet sich groß. Dann <b>zwei Finger auseinanderziehen</b>: die ganze Karte wird größer, mit einem Finger verschiebst du sie. <b>Doppelt tippen</b> springt zwischen normal und groß. Wem die Geste schwerfällt, nimmt unten <b>− / ＋</b>. <b>✕ Schließen</b> oder „Zurück“ am Handy bringt dich zur Karte zurück. Das geht bei erhaltenen Karten in „📬 Meine Weihnachtspost“, an der 🎄 Weihnachtswand, in der Vorschau vor dem Senden und – über die kleine 🔍 in der Ecke – bei der Kartenauswahl.", seit: "4.138.0" },
   { id: "weihnachtskarte", thema: "darstellung", sym: "🎄", t: "Weihnachtskarte an den Feiertagen", x: "An <b>Heiligabend</b>, am <b>1.</b> und am <b>2. Weihnachtstag</b> begrüßt dich die App beim ersten Öffnen des Tages einmal mit einer Weihnachtskarte – jeden Tag mit einem eigenen, persönlichen Gruß von Hansi. Einmal je Tag und Gerät; gehst du gleich in einen Chat, kommt sie, sobald du zur Startseite zurückkehrst. <b>„🎄 Danke, frohe Weihnachten!“</b> schließt sie. Vorher – vom 24. bis 28.12. einmal je Gerät – ein funkelnder <b>Weihnachtsbaum</b> für 20 Sekunden (ab 8 Sekunden „Weiter“), danach die Karte.", seit: "4.66.0" },
   { id: "advents_gruss", thema: "darstellung", sym: "🕯️", t: "Adventsgruß und Adventsgesteck", x: "An den vier <b>Adventssonntagen</b> begrüßt dich die App beim ersten Öffnen einmal: „🕯️ Schönen 1. Advent, …! Die erste Kerze brennt …“ (am 2., 3. und 4. Advent mit 2, 3 und 4 Kerzen). Öffnest du die App erst in der Woche danach, kommt einmal „🕯️ Schöne 1. Adventswoche, …!“. Ein Gruß je Adventswoche und Gerät; gehst du gleich in einen Chat, kommt er, sobald du zur Startseite zurückkehrst. Oben rechts im Kopf steht bis zum 23.12. das <b>🕯️ Adventsgesteck</b> – die Kerzen flackern wie echte (bei „Bewegung reduzieren“ am Handy stehen sie still). Ab Heiligabend, 00:01 Uhr, steht dort bis zum 6.1. ein kleiner <b>🎄 Weihnachtsbaum</b> mit blinkenden Lichtern. Ausschalten: ⚙️ → ✨ Effekte → „🕯️ Adventsgesteck und 🎄 Weihnachtsbaum“.", zeig: () => einstiegHin("effekte", "setAdventGesteck"), zeit: ["11-25", "12-24"], seit: "3.68.0" },
@@ -20138,25 +20139,25 @@ async function wgStart() {
   if (!wgOffen()) return melde("🎄 Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", true);
   if (wgNurEmpfang()) return wgPostZeigen();
   // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: nichts vorbelegt, schritt = wie weit freigegeben (1 Für wen · 2 Karte · 3 Überschrift · 4 Gruß · 5 Rest)
-  WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, anrede: "", absender: wgAbsenderMerk(), spaeter: false, wann: wgWannVorschlag() };
+  WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, anrede: "", absender: wgAbsenderMerk(), spaeter: false, wannGewaehlt: false, wann: wgWannVorschlag() };
   try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
   // 4.121.0 Fund Hansi 22.12.2026 (rote Meldung beim Öffnen aus der Laufschrift): Mitgliederliste war noch nicht geladen → erst holen
   if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
   wgFrageMerken(); // KC-CLUB-WEIHNACHTSGRUSS-FRAGE: wer das Sende-Fenster kennt, wird beim Start nicht mehr gefragt
   blattAuf("wgBlatt", `<h3 style="margin:0 0 4px">🎄 Weihnachtsgruß senden</h3><p class="hinweis" style="margin:0 0 10px">Schritt für Schritt – nach jeder Auswahl geht es von selbst weiter.</p>
-    <div class="wg-teil" data-s="1"><div class="wg-schritt">1. Für wen?</div><div class="wg-chips" id="wgWohin"></div></div>
-    <div class="wg-teil" data-s="2"><div class="wg-schritt">2. Karte</div><div class="wg-vorlagen" id="wgVorlagen"></div></div>
-    <div class="wg-teil" data-s="3"><div class="wg-schritt">3. Überschrift</div><div class="wg-chips" id="wgTitel"></div></div>
-    <div class="wg-teil" data-s="4"><div class="wg-schritt">4. Gruß</div>
+    <div class="wg-teil" data-s="1"><div class="wg-schritt" data-wd="1">1. Für wen?</div><div class="wg-chips" id="wgWohin"></div></div>
+    <div class="wg-teil" data-s="2"><div class="wg-schritt" data-wd="2">2. Karte</div><div class="wg-vorlagen" id="wgVorlagen"></div></div>
+    <div class="wg-teil" data-s="3"><div class="wg-schritt" data-wd="3">3. Überschrift</div><div class="wg-chips" id="wgTitel"></div></div>
+    <div class="wg-teil" data-s="4"><div class="wg-schritt" data-wd="4">4. Gruß</div>
     <label class="feld" style="margin:0 0 8px">Anrede (freiwillig) – z. B. „Liebe Birgit“, „Hallo Bernd“, „Sehr geehrter Herr …“<input id="wgAnrede" type="text" maxlength="60" placeholder="Leer lassen = keine Anrede" oninput="WG.anrede=this.value;wgVorschau()"></label>
     <div class="wg-chips" id="wgGruppen"></div><div class="wg-sprueche" id="wgSprueche"></div>
     <label class="feld wg-teil-ziel" id="wgEigenFeld" style="margin-top:6px">Dein Gruß – hier kannst du ihn ändern oder ganz selbst schreiben<textarea id="wgEigen" rows="3" maxlength="400" placeholder="Gruß oben antippen oder hier selbst schreiben" oninput="WG.eigen=this.value;wgEigenGetippt()"></textarea></label></div>
-    <div class="wg-teil" data-s="5"><div class="wg-schritt">5. Unterschrift</div>
+    <div class="wg-teil" data-s="5"><div class="wg-schritt" data-wd="5">5. Unterschrift</div>
     <label class="feld" style="margin:0">Wer grüßt? – z. B. „Hansi und Birgit“<input id="wgAbs" type="text" maxlength="40" placeholder="Dein Vorname" oninput="WG.absender=this.value;wgVorschau()"></label>
-    <div id="wgIntern"><div class="wg-schritt">6. An wen?</div><div class="wg-chips" id="wgAn"></div>
+    <div id="wgIntern"><div class="wg-schritt" data-wd="6">6. An wen?</div><div class="wg-chips" id="wgAn"></div>
     <input id="wgSuche" type="search" placeholder="🔍 Name suchen …" oninput="wgEmpf()" style="margin:6px 0"><div class="ta-liste wahlliste" id="wgListe" style="max-height:30vh;overflow:auto"></div>
     <div class="hinweis" id="wgWer" style="margin:6px 0"></div>
-    <div class="wg-schritt">7. Wann senden?</div><div class="wg-chips" id="wgWannWahl"></div>
+    <div class="wg-schritt" data-wd="7">7. Wann senden?</div><div class="wg-chips" id="wgWannWahl"></div>
     <div id="wgWannFeld" class="versteckt"><label class="feld" style="margin:6px 0 0">Tag und Uhrzeit<input id="wgWann" type="datetime-local" oninput="WG.wann=this.value;wgWannZeigen()"></label>
       <div class="hinweis" id="wgWannText" style="margin:4px 0 0"></div></div></div>
     <div id="wgExtern" class="versteckt"><div class="wg-schritt">6. Weitergeben</div><p class="hinweis" style="margin:0 0 6px">Die Karte wird ein Bild. Mit „📤 Karte teilen“ schickst du sie z. B. per WhatsApp – den Empfänger suchst du dort aus deinen Kontakten aus.</p>
@@ -20188,7 +20189,7 @@ function wgWannVorschlag() { const d = new Date(akJetzt()); d.setDate(d.getDate(
 const wgWannText = (iso) => new Date(iso).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr";
 function wgWannZeigen() {
   if (!$("wgWannWahl")) return;
-  $("wgWannWahl").innerHTML = [[false, "📨 Sofort"], [true, "🕒 Später"]].map(([e, n]) => `<button type="button" class="knopf klein${WG.spaeter === e ? " haupt" : ""}" onclick="WG.spaeter=${e};wgZeichnen()" aria-pressed="${WG.spaeter === e}">${n}</button>`).join("");
+  $("wgWannWahl").innerHTML = [[false, "📨 Sofort"], [true, "🕒 Später"]].map(([e, n]) => `<button type="button" class="knopf klein${WG.spaeter === e ? " haupt" : ""}" onclick="WG.spaeter=${e};WG.wannGewaehlt=true;wgZeichnen()" aria-pressed="${WG.spaeter === e}">${n}</button>`).join("");
   $("wgWannFeld").classList.toggle("versteckt", !WG.spaeter);
   const feld = $("wgWann"); if (feld.value !== WG.wann) feld.value = WG.wann;
   feld.min = wgLokal(new Date(akJetzt().getTime() + 5 * 60000));
@@ -20200,6 +20201,31 @@ function wgEigenGetippt() { if (WG.eigen.trim() && WG.schritt < 5) { WG.schritt 
 function wgAbsenderMerk() { try { return localStorage.getItem("kc_club_wg_absender") || ICH?.vorname || ICH?.name || ""; } catch { return ICH?.vorname || ICH?.name || ""; } }
 function wgVon() { const a = (WG?.absender || "").trim().slice(0, 40); try { if (a) localStorage.setItem("kc_club_wg_absender", a); } catch {} return a || ICH?.vorname || ICH?.name || ""; }
 function wgAbsenden(knopf) { if (WG?.extern) wgTeilen(); else einmal(knopf, wgSenden); }
+// 4.144.0 KC-CLUB-WEIHNACHTSGRUSS-DRAN (Hansi 24.12.2026: „dass die Überschrift blinkt für step by step: zuerst an wen, dann Karte, dann Überschrift
+// usw. Alle Steps durch. Wenn eine Wahl getroffen wurde, dann Blinken aufhören“ – Konzept freigegeben mit „Ja, baue ein“): es blinkt immer genau eine
+// Überschrift – der erste Schritt von oben, bei dem noch nichts gewählt ist. Unterschrift: nur, wenn das Feld leer ist (der Vorname steht meist schon
+// drin). „Wann senden?“: bis einmal „Sofort“ oder „Später“ angetippt ist („Sofort“ bleibt vorgewählt, Senden geht auch ohne Antippen). Ist alles
+// gewählt, leuchtet der Sende-Knopf. Gewählt bleibt gewählt; nimmt jemand die Empfänger wieder heraus, blinkt „An wen?“ erneut. Die freiwillige Anrede
+// (4.143.0) ist kein Schritt. Nur Farbe und Schein, keine Bewegung – darum auch bei „Bewegung reduzieren“; „Animierte Knöpfe“ aus: fester Strich (CSS).
+// Ergebnis: 1–7 = dieser Schritt ist dran, 8 = alles gewählt (Sende-Knopf), 0 = kein Sende-Fenster
+function wgDran(w = WG) {
+  if (!w) return 0;
+  if (w.extern !== true && w.extern !== false) return 1;
+  if (!w.vorlage) return 2;
+  if (!w.titel) return 3;
+  if (!((w.eigen || "").trim() || w.text)) return 4;
+  if (!(w.absender || "").trim()) return 5;
+  if (w.extern) return 8; // außerhalb: kein „An wen?“ und kein „Wann?“ – die Karte wird als Bild geteilt
+  if (!w.alle && !(w.gruppen || []).length && !(w.personen || []).length) return 6;
+  if (!w.wannGewaehlt) return 7;
+  return 8;
+}
+function wgDranZeigen() {
+  const blatt = $("wgBlatt"); if (!blatt || !WG) return;
+  const n = wgDran();
+  blatt.querySelectorAll(".wg-schritt[data-wd]").forEach((h) => { const an = Number(h.dataset.wd) === n; h.classList.toggle("wg-dran", an); if (an) h.setAttribute("aria-current", "step"); else h.removeAttribute("aria-current"); });
+  $("wgKnopf")?.classList.toggle("wg-dran-knopf", n === 8);
+}
 function wgZeichnen() {
   document.querySelectorAll("#wgBlatt .wg-teil").forEach((t) => { const zu = Number(t.dataset.s) > WG.schritt; t.classList.toggle("wg-grau", zu); t.inert = zu; });
   // 4.122.0 KC-CLUB-WEIHNACHTSGRUSS-EXTERN: zuerst wählen – Clubmitglied (in der App) oder jemand außerhalb (Karte als Bild teilen)
@@ -20231,6 +20257,7 @@ function wgEmpf() {
     : (MITGLIEDER || []).filter((m) => m.person_id !== ICH?.person_id && (!q || m.name.toLowerCase().includes(q))).map((m) => `<label${okKl(m, WG.personen.includes(m.person_id))}>
       <input type="checkbox"${okAttr(m, WG.personen.includes(m.person_id))} ${WG.personen.includes(m.person_id) ? "checked" : ""} onchange="wgPerson('${m.person_id}', this.checked)"><span style="flex:1">${esc(m.name)}${okZusatz(m)}</span></label>`).join("");
   $("wgWer").innerHTML = `An: <b>${esc(wgWerText())}</b>`;
+  wgDranZeigen(); // 4.144.0: Empfänger gewählt oder wieder herausgenommen
 }
 function wgPerson(pid, an) { WG.personen = an ? [...new Set([...WG.personen, pid])] : WG.personen.filter((x) => x !== pid); wgEmpf(); }
 function wgGruppe(id) { WG.gruppen = WG.gruppen.includes(id) ? WG.gruppen.filter((x) => x !== id) : [...WG.gruppen, id]; wgEmpf(); }
@@ -20240,7 +20267,7 @@ function wgText() { return (WG.eigen || "").trim() || WG.text; }
 // die Anrede steht als eigene Zeile VOR dem Gruß; fehlt am Ende ein Satzzeichen, kommt ein Komma dazu. Leer = der Gruß bleibt, wie er ist.
 function wgAnrede() { const a = (WG?.anrede || "").replace(/\s+/g, " ").trim().slice(0, 60); return !a ? "" : /[,.!?:;…]$/.test(a) ? a : a + ","; }
 function wgKartenText() { const a = wgAnrede(), t = wgText(); return a && t ? `${a}\n${t}` : t; }
-function wgVorschau() { if ($("wgVorschau")) $("wgVorschau").innerHTML = WG.schritt < 5 ? "" : wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgKartenText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }) + WG_LUPE; }
+function wgVorschau() { wgDranZeigen(); if ($("wgVorschau")) $("wgVorschau").innerHTML = WG.schritt < 5 ? "" : wgKarteHtml({ vorlage: WG.vorlage, titel: WG.titel, text: wgKartenText(), von: (WG.absender || "").trim() || ICH?.vorname || ICH?.name || "" }) + WG_LUPE; }
 async function wgSenden() {
   if (WG.schritt < 5 || !WG.vorlage || !WG.titel) return melde("Bitte erst Karte, Überschrift und Gruß auswählen.", true);
   if (!WG.alle && !WG.personen.length && !WG.gruppen.length) return melde("Bitte unter „6. An wen?“ auswählen, wer den Gruß bekommt.", true);
