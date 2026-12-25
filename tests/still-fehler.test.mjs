@@ -6,11 +6,13 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const url = (p) => new URL("../" + p, import.meta.url);
-const dateien = ["app.js", ...fs.readdirSync(url("teile")).filter((f) => f.endsWith(".js")).sort().map((f) => "teile/" + f)];
+const dateien = ["app.js", "sw.js", ...fs.readdirSync(url("teile")).filter((f) => f.endsWith(".js")).sort().map((f) => "teile/" + f)];
 for (const d of dateien) {
   const s = fs.readFileSync(url(d), "utf8"), funde = [];
   for (const m of s.matchAll(/\bcatch(?: \(\w+\))? ?\{\s*\}/g)) funde.push(s.slice(0, m.index).split("\n").length);
   assert.equal(funde.length, 0, `${d}: leerer Fehlerabfang in Zeile ${funde.slice(0, 5).join(", ")} – node tools/still-fehler.mjs ausführen (oder mit Kommentar begründen)`);
+  const v = [...s.matchAll(/\.catch\(\(\) => (?:\{\s*\}|null)\)/g)].map((m) => s.slice(0, m.index).split("\n").length);
+  assert.equal(v.length, 0, `${d}: verschluckter Fehler .catch(() => {}) / .catch(() => null) in Zeile ${v.slice(0, 5).join(", ")} – node tools/still-fehler.mjs ausführen`);
 }
 
 const app = fs.readFileSync(url("app.js"), "utf8");
@@ -49,6 +51,17 @@ const tippfehler = (n = "x") => { try { null[n]; } catch (e) { return e; } };
   const kaputt = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
   const still = new Function("localStorage", "window", "APP_VERSION", app.slice(a, b + 2) + "\nreturn stillFehler;")(kaputt, {}, "3.0.0");
   assert.doesNotThrow(() => still(tippfehler()));
+}
+// stillNull gibt null zurück (Ersatz für .catch(() => null)); der Service Worker reicht seine Funde an die offene App weiter
+assert.ok(/\nfunction stillNull\(e\) \{ stillFehler\(e\); return null; \}/.test(app), "stillNull fehlt");
+const sw = fs.readFileSync(url("sw.js"), "utf8");
+assert.ok(/\nfunction stillFehler\(e\) \{/.test(sw) && /postMessage\(\{ typ: "still", text, stack \}\)/.test(sw) && /e\.data\?\.typ === "still"\) stillFehler\(/.test(app), "Service Worker meldet stille Fehler nicht an die App");
+{
+  const post = []; const selbst = { clients: { matchAll: async () => [{ postMessage: (m) => post.push(m) }] } };
+  const swStill = new Function("self", sw.slice(sw.indexOf("function stillFehler(e) {"), sw.indexOf("\n}\n", sw.indexOf("function stillFehler(e) {")) + 2) + "\nreturn stillFehler;")(selbst);
+  swStill(new TypeError("Failed to fetch")); swStill(new Error("x")); for (let i = 0; i < 5; i++) swStill(new TypeError("kaputt " + i));
+  await new Promise((ok) => setTimeout(ok, 10));
+  assert.equal(post.length, 3, "Service Worker: nur Programmfehler, höchstens 3"); assert.equal(post[0].typ, "still");
 }
 // Server: Art „still“ ist ein Hinweis ohne Alarm (nicht in FA_ARTEN, nicht in FP_SCHWER)
 const server = fs.readFileSync(url("supabase/functions/kc-club/index.ts"), "utf8");

@@ -2,6 +2,8 @@
 // Aufruf: node tests/egress-sparen.test.mjs   (ohne Netz: fetch und caches werden ersetzt)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+// KC-CLUB-STILL-FEHLER: herausgelöste Programmstücke rufen stillFehler/stillNull – hier ohne Wirkung
+globalThis.stillFehler = () => {}; globalThis.stillNull = () => null;
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 

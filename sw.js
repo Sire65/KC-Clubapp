@@ -2,6 +2,19 @@
 // VERSION muss bei jeder neuen Version mit version.json, APP_VERSION in app.js und app.js?v= in index.html übereinstimmen.
 const VERSION = "4.161.0";
 const CACHE = "kc-club-" + VERSION;
+// KC-CLUB-STILL-FEHLER (25.12.2026): früher leere Fehlerabfänge rufen stillFehler. Echte Programmfehler (TypeError, ReferenceError, RangeError – nicht
+// „Netz weg“) gehen an die offene App, die sie als Hinweis „still“ ins Fehlerprotokoll schreibt (höchstens 3 je Lauf des Service Workers). Ist keine App
+// offen, bleibt es wie bisher still. Nachziehen: node tools/still-fehler.mjs
+function stillFehler(e) {
+  try {
+    if (!(e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError)) return;
+    const text = String(e.message || "");
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(text)) return;
+    stillFehler.n = (stillFehler.n || 0) + 1; if (stillFehler.n > 3) return;
+    const stack = String(e.stack || "").split("\n").slice(0, 6).map((x) => x.trim().replace(/https?:\/\/[^\s)]*\/([^/\s)]+)/g, "$1")).join("\n");
+    self.clients.matchAll({ type: "window" }).then((cs) => cs.forEach((c) => c.postMessage({ typ: "still", text, stack }))).catch(() => { /* still */ });
+  } catch { /* still */ }
+}
 const DATEIEN = ["./", "index.html", "app.js?v=" + VERSION, "manifest.webmanifest", "magazin/premium.css", "kc-kochmuetze-weiss.webp", "kc-kochmuetze-weinrot.webp", "icon-192.png", "icon-512.png", "badge-anruf.png", "badge-video.png", "badge-muetze.png", "kuckuck-ruf.mp3"]; // 2.406.0: Kuckucksruf (CC0-Aufnahme) // 2.237.0: Statusleisten-Symbole für laufende Gespräche
 // KC-CLUB-SCHNELLSTART-DATEI (2.24.8): das Programm app.js?v=<Version> ändert sich nie unter derselben Adresse → aus dem Speicher
 // dieser Version liefern (schnell, vom Handy fertig übersetzt); fehlt es dort, aus dem Netz holen und merken.
@@ -11,7 +24,7 @@ const DATEIEN = ["./", "index.html", "app.js?v=" + VERSION, "manifest.webmanifes
 // Speicher der alten Version übernommen statt neu geladen (≈ 550 KB weniger je Update). Die Adresse bezeichnet genau einen Inhalt: nie Mischstand
 // (Regel 16), der Browser prüft zusätzlich den vollen Fingerabdruck (sri). Werte pflegt tools/teile-pruefsumme.mjs (der Vertragstest prüft sie).
 // Sie gehören zum Programm dieser Version: beim Einrichten mit in den Speicher (alles oder nichts), danach aus dem Speicher wie app.js.
-const TEILE = { anbieter: "BqSywTgaglqQpNrN", aufbaucheck: "NSDW7YTpye6djZPd", aufraeumen: "C2sg579yIhSNh79N", buero: "wQgB3CH6ljzjyN4K", diensttafel: "nTfp8v_7_GvwMhMR", druckordner: "RgByN4L75hJR5WXn", einweg: "WJjPeGshJIS3syxH", etiketten: "RsLmUNF6uN5zYnaO", fahrten: "ejBTxv-mdDTaJGXk", garten: "wdg4eGNHyIVS27R_", glueck: "ywMlvtDJ5e5z8Q4g", hilfe: "r1qp4OkHBqVLYIDG", hilfetipp: "cOxaOEtxAQP_CZRK", hoernchen: "-187O9d16-7E7DNs", istzeit: "eXr7D0BMY96JkI9j", kassenlive: "4bGbN84cMHvgdQl2", kundenpreisliste: "DmV0OmLTEZVKfp4u", magazin: "PR6qFIWvJPnCFdWS", nutzperson: "Z-v9oW3_Vp_DObAp", nutzung: "V8qj7CYfmmydkhpp", probe: "11uzQ0U_9pY4FZjT", rechner: "H7GyX7-n_snYo2KC", rueckseite: "M4ivwDY5oEsBJd06", spiele: "fhI2HvGOplEyxs3G", sprache: "Jsenl5yzR5mhrZFD", strom: "GLBj_9x8uXkr36d3", stundenkonto: "FttjbazkDJVQ2lTd", szenen: "sU3YnVO8eHMyKyTK", tippspiel: "AWauuUI0DX-fqtez", tischlive: "5W---MPo5y01SCVQ", videos: "ToCchV1jI1v8NglL", wmfinanzen: "E1VkVm2OaO5cpUMs" };
+const TEILE = { anbieter: "BqSywTgaglqQpNrN", aufbaucheck: "NSDW7YTpye6djZPd", aufraeumen: "C2sg579yIhSNh79N", buero: "Q_Mfe4dyrfJq6HsW", diensttafel: "3V86VwomJz9M7APG", druckordner: "RgByN4L75hJR5WXn", einweg: "ZdLyp3Oe-uqy1ZeP", etiketten: "RsLmUNF6uN5zYnaO", fahrten: "ejBTxv-mdDTaJGXk", garten: "Ac1rx2xjMj-qkDhj", glueck: "ywMlvtDJ5e5z8Q4g", hilfe: "3-VbpY7GUZeFERyn", hilfetipp: "cOxaOEtxAQP_CZRK", hoernchen: "8g4o24UwN8n77Slf", istzeit: "eXr7D0BMY96JkI9j", kassenlive: "4bGbN84cMHvgdQl2", kundenpreisliste: "BxEjHxxnYSpZ-UXv", magazin: "aZ2oE1sgdJUxlBJ9", nutzperson: "Z-v9oW3_Vp_DObAp", nutzung: "V8qj7CYfmmydkhpp", probe: "11uzQ0U_9pY4FZjT", rechner: "H7GyX7-n_snYo2KC", rueckseite: "ODmOH88Su-BwMvUi", spiele: "KP-RtjKWjC0btrZa", sprache: "Jsenl5yzR5mhrZFD", strom: "GLBj_9x8uXkr36d3", stundenkonto: "FttjbazkDJVQ2lTd", szenen: "zBV7or89_JS24Q1Z", tippspiel: "AWauuUI0DX-fqtez", tischlive: "xP4LXyeyTp1iHZNW", videos: "8OQHg40L4ok7FqV_", wmfinanzen: "E1VkVm2OaO5cpUMs" };
 DATEIEN.push(...Object.entries(TEILE).map(([t, h]) => `teile/${t}.js?h=${h}`));
 const istProgramm = (url) => url.pathname.endsWith("/app.js") && url.searchParams.get("v") === VERSION;
 const istTeil = (url) => { const m = /\/teile\/([a-z0-9-]+)\.js$/.exec(url.pathname); return !!m && Object.prototype.hasOwnProperty.call(TEILE, m[1]) && url.searchParams.get("h") === TEILE[m[1]]; };
@@ -43,7 +56,7 @@ const GETEILT = "kcclub-geteilt";
 // 2.522.0 KC-CLUB-TEILEN-FEHLER (Fund Hansi 20.10.: „Es ist nichts angekommen“, Diagnose leer – das Annehmen war abgebrochen, der Fehlerweg
 // öffnete die App ohne jede Spur): Fehler werden jetzt in „geteilt/info“ vermerkt (nur Art und Größe, keine Inhalte), eine Datei, die nicht in den
 // Speicher passt, wird übersprungen statt alles abzubrechen.
-const geteiltInfo = (c, info) => c.put("geteilt/info", new Response(JSON.stringify({ ...info, sw: VERSION, zeit: Date.now() }))).catch(() => {});
+const geteiltInfo = (c, info) => c.put("geteilt/info", new Response(JSON.stringify({ ...info, sw: VERSION, zeit: Date.now() }))).catch(stillFehler);
 async function geteiltAnnehmen(req) {
   const c = await caches.open(GETEILT);
   for (const k of await c.keys()) await c.delete(k);
@@ -79,12 +92,12 @@ async function anhangKuerzen(c) {
 }
 async function anhangHolen(req, url) {
   let c = null;
-  try { c = await caches.open(ANHANG); const da = await c.match(anhangSchluessel(url)); if (da) return da; } catch {}
+  try { c = await caches.open(ANHANG); const da = await c.match(anhangSchluessel(url)); if (da) return da; } catch (e) { stillFehler(e); }
   let r;
   try { r = await fetch(url.href, { mode: "cors", credentials: "omit" }); } catch { return fetch(req); }
   const groesse = Number(r.headers.get("content-length")) || 0;
   if (c && r.status === 200 && groesse > 0 && groesse <= ANHANG_MAX_BYTES)
-    try { await c.put(anhangSchluessel(url), r.clone()); await anhangKuerzen(c); } catch {}
+    try { await c.put(anhangSchluessel(url), r.clone()); await anhangKuerzen(c); } catch (e) { stillFehler(e); }
   return r;
 }
 // KC-CLUB-ANHANG-MERKEN-ENDE
@@ -100,13 +113,13 @@ self.addEventListener("fetch", (e) => {
   // KC-CLUB-UPDATE-SICHER (1.97.0): Seitenaufrufe immer frisch beim Server nachfragen (no-cache); nichts mit persönlichem Schlüssel
   // (?k=…) oder Notbetrieb-Schalter speichern; Speichern im waitUntil; offline nur bei Seitenaufrufen die Startseite liefern
   if (istProgramm(url) || istTeil(url)) { // 2.731.0 KC-CLUB-TEILE: Teile wie das Programm aus dem Speicher dieser Version
-    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request).then((r) => r || fetch(e.request).then((n) => { if (n.ok) e.waitUntil(c.put(e.request, n.clone()).catch(() => {})); return n; }))));
+    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request).then((r) => r || fetch(e.request).then((n) => { if (n.ok) e.waitUntil(c.put(e.request, n.clone()).catch(stillFehler)); return n; }))));
     return;
   }
   const navi = e.request.mode === "navigate", merken = !url.searchParams.has("k") && !url.pathname.endsWith("notbetrieb.json");
   if (navi) { e.respondWith(seiteHolen(e, url, merken)); return; }
   e.respondWith(fetch(e.request).then((r) => {
-    if (r.ok && merken) { const k = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, k)).catch(() => {})); }
+    if (r.ok && merken) { const k = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, k)).catch(stillFehler)); }
     return r; })
     // 2.209.0 (Gesamtprüfung 5): das Programm nie „ungefähr“ liefern – app.js?v=NEU darf offline nicht mit app.js?v=ALT beantwortet werden
     .catch(() => caches.match(e.request, { ignoreSearch: !url.pathname.endsWith("/app.js") && !url.pathname.includes("/teile/") }).then((r) => r || Response.error())));
@@ -118,7 +131,7 @@ const NAVI_WARTEN_MS = 4000;
 function seiteMerken(url, r) {
   return r.text().then((t) => t.includes("app.js?v=" + VERSION)
     ? caches.open(CACHE).then((c) => c.put(url.origin + url.pathname, new Response(t, { headers: { "content-type": r.headers.get("content-type") || "text/html; charset=utf-8" } })))
-    : null).catch(() => {});
+    : null).catch(stillFehler);
 }
 function seiteHolen(e, url, merken) {
   // 2.425.0 KC-CLUB-GENERALCHECK: die Startseite nur als Ersatz für die App selbst – sonst lief im Dienstwunsch-Fenster bei schlechtem Netz die ganze App ein zweites Mal
@@ -126,7 +139,7 @@ function seiteHolen(e, url, merken) {
   const ausSpeicher = () => caches.match(e.request, { ignoreSearch: true }).then((r) => r || (istApp ? caches.match("index.html") : undefined));
   return new Promise((fertig, fehler) => {
     let erledigt = false; const gib = (r) => { if (!erledigt && r) { erledigt = true; fertig(r); return true; } return false; };
-    const uhr = setTimeout(() => ausSpeicher().then(gib).catch(() => {}), NAVI_WARTEN_MS);
+    const uhr = setTimeout(() => ausSpeicher().then(gib).catch(stillFehler), NAVI_WARTEN_MS);
     fetch(new Request(e.request, { cache: "no-cache" })).then((r) => {
       if (r.ok && merken) e.waitUntil(seiteMerken(url, r.clone()));
       clearTimeout(uhr); gib(r);
@@ -140,8 +153,8 @@ function seiteHolen(e, url, merken) {
 const QUITTUNG_URL = "https://ptblnpiroqftcvlsrhac.supabase.co/functions/v1/kc-communication-push-receipt";
 async function quittung(requestId, state) {
   if (!requestId) return;
-  let endpoint = ""; try { endpoint = (await self.registration.pushManager.getSubscription())?.endpoint || ""; } catch {}
-  try { await fetch(QUITTUNG_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId, state, endpoint }) }); } catch {}
+  let endpoint = ""; try { endpoint = (await self.registration.pushManager.getSubscription())?.endpoint || ""; } catch (e) { stillFehler(e); }
+  try { await fetch(QUITTUNG_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId, state, endpoint }) }); } catch (e) { stillFehler(e); }
 }
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
@@ -161,7 +174,7 @@ self.addEventListener("push", (e) => {
     if (online && sichtbar.length && !alt) { sichtbar.forEach((c) => c.postMessage({ typ: "online-ansage", name: online[1] })); await quittung(d.data?.requestId, "displayed"); return; }
     // KC-CLUB-SPRACHANSAGEN (1.71.0): Text und Link mitgeben – die offene App sagt an, was das Mitglied ausgewählt hat
     fenster.forEach((c) => c.postMessage({ typ: "push", titel, text: d.body || d.text || "", url: d.data?.url || "" }));
-    if (self.navigator.setAppBadge) try { await self.navigator.setAppBadge(); } catch {}
+    if (self.navigator.setAppBadge) try { await self.navigator.setAppBadge(); } catch (e) { stillFehler(e); }
     await self.registration.showNotification(titel, {
       body: d.body || d.text || "", icon: "icon-192.png", badge: "badge-muetze.png", /* 2.572.0 KC-CLUB-PUSH-MUETZE: Kochmütze statt Viereck oben in der Leiste (Android zeigt nur die Form); 2.575.0: aus dem Club-Logo (kc-kochmuetze-weiss.webp) */ tag: d.data?.url || "kc-club",
       // KC-CLUB-ERINNERUNG-WAHL (2.23.22): Erinnerungen (⏰) bleiben stehen, bis man sie antippt, und vibrieren kräftiger

@@ -37,7 +37,7 @@ async function tlStart(id) {
   Object.assign(TL, { id, ich: ICH.person_id, live: true, stab: null, hand: false, zeige: null, folgen: true, seite: 1, mess: { pcs: 0, fehl: 0, relay: 0, start: Date.now() } });
   TL.peers.clear(); TL.pcs.clear(); TL.iceVorab.clear();
   try { TL.ctx = new (window.AudioContext || window.webkitAudioContext)(); TL.ctx.resume?.(); } catch { TL.ctx = null; } // nach dem Antippen: Ton darf spielen
-  rufIce().catch(() => {}); // Wege (inkl. Umleitung) schon holen
+  rufIce().catch(stillFehler); // Wege (inkl. Umleitung) schon holen
   TL.L = fhLeitung(RUND.live, tlEmpfang, () => { tlDa(true); tlZeichnen(); });
   const r = tlRegel();
   if (r.darfSprechen) await tlMikro(true, true);
@@ -51,7 +51,7 @@ async function tlStopp(still) {
   TL.live = false; // sofort: keine neuen Verbindungen mehr
   try { await Promise.race([tlSende({ typ: "tschuess" }), new Promise((ok) => setTimeout(ok, 800))]); } catch (e) { stillFehler(e); } // erst Abschied senden (verschlüsselt), dann Leitung zu
   const dauer = Math.round((Date.now() - (TL.mess.start || Date.now())) / 1000);
-  api("diagnose", { art: "tisch_live", daten: { sek: dauer, pcs: TL.mess.pcs, fehl: TL.mess.fehl, relay: TL.mess.relay, max_live: TL.mess.max || 0 } }).catch(() => {}); // Messwerte (nur Zahlen)
+  api("diagnose", { art: "tisch_live", daten: { sek: dauer, pcs: TL.mess.pcs, fehl: TL.mess.fehl, relay: TL.mess.relay, max_live: TL.mess.max || 0 } }).catch(stillFehler); // Messwerte (nur Zahlen)
   for (const k of [...TL.pcs.keys()]) tlPcZu(k);
   for (const s of [TL.mic, TL.cam, TL.schirm]) s?.getTracks().forEach((x) => x.stop());
   tlMusikAus();
@@ -118,7 +118,7 @@ async function tlMikro(an, still) {
     catch { melde("🎙️ Ohne Mikrofon-Freigabe hörst du nur zu. Erlauben: Schloss-Symbol oben im Browser → Mikrofon.", true); TL.micAn = false; tlZeichnen(); return; }
     tlPegelQuelle(TL.ich, TL.mic);
     const spur = TL.mic.getAudioTracks()[0]; // schon offene Verbindungen (z. B. wegen Kamera) bekommen jetzt den Ton
-    for (const v of TL.pcs.values()) if (v.raus && v.audio) v.audio.sender.replaceTrack(spur).catch(() => {});
+    for (const v of TL.pcs.values()) if (v.raus && v.audio) v.audio.sender.replaceTrack(spur).catch(stillFehler);
   }
   TL.micAn = !!an && !!TL.mic;
   TL.mic?.getAudioTracks().forEach((x) => (x.enabled = TL.micAn));
@@ -157,15 +157,15 @@ const tlEckAn = () => { const w = lsLesen(TL_ECK); return w ? w === "an" : (wind
 function tlEckUmschalten() { lsSetzen(TL_ECK, tlEckAn() ? "aus" : "an"); TL.buehneStand = ""; tlBuehneZeichnen(); }
 function tlVideoTauschen() {
   const spur = tlVideoSpur(), eck = tlEckSpur();
-  for (const v of TL.pcs.values()) if (v.raus && v.video) { v.video.sender.replaceTrack(spur).then(() => tlRate(v)).catch(() => {}); v.eck?.sender.replaceTrack(eck).catch(() => {}); }
+  for (const v of TL.pcs.values()) if (v.raus && v.video) { v.video.sender.replaceTrack(spur).then(() => tlRate(v)).catch(stillFehler); v.eck?.sender.replaceTrack(eck).catch(stillFehler); }
 }
 function tlRate(v) {
   try {
     const raus = [...TL.pcs.values()].filter((x) => x.raus).length, p = v.video.sender.getParameters(); p.encodings = p.encodings?.length ? p.encodings : [{}];
     p.encodings[0].maxBitrate = tlKbit(raus) * 1000; if (TL.schirm) p.degradationPreference = "maintain-resolution";
-    v.video.sender.setParameters(p).catch(() => {});
+    v.video.sender.setParameters(p).catch(stillFehler);
     if (v.eck) { const e = v.eck.sender.getParameters(); e.encodings = e.encodings?.length ? e.encodings : [{}]; // Ecke: klein und sparsam
-      e.encodings[0].maxBitrate = Math.min(180, tlKbit(raus)) * 1000; e.encodings[0].scaleResolutionDownBy = 2; v.eck.sender.setParameters(e).catch(() => {}); }
+      e.encodings[0].maxBitrate = Math.min(180, tlKbit(raus)) * 1000; e.encodings[0].scaleResolutionDownBy = 2; v.eck.sender.setParameters(e).catch(stillFehler); }
   } catch (e) { stillFehler(e); }
 }
 // Ich sende → zu jedem, der live ist, eine Verbindung (raus). Sende ich nicht mehr → alle meine raus-Verbindungen zu.
@@ -210,18 +210,18 @@ async function tlSignal(d) {
         v.eckStrom = new MediaStream([e.track]); e.track.onunmute = e.track.onmute = () => { TL.buehneStand = ""; tlZeichnen(); }; return; }
       v.strom = v.strom || new MediaStream(); v.strom.addTrack(e.track); e.track.onunmute = () => tlZeichnen(); if (e.track.kind === "audio") { tlTonSpielen(k, v.strom); tlPegelQuelle(d.von, v.strom); } tlZeichnen(); };
     try { await pc.setRemoteDescription(d.sdp); await pc.setLocalDescription(await pc.createAnswer()); tlSende({ typ: "sdp", an: d.von, pc: k, sdp: pc.localDescription.toJSON() });
-      for (const c of v.ice.splice(0)) pc.addIceCandidate(c).catch(() => {}); } catch { tlPcZu(k); TL.mess.fehl++; }
+      for (const c of v.ice.splice(0)) pc.addIceCandidate(c).catch(stillFehler); } catch { tlPcZu(k); TL.mess.fehl++; }
     return;
   }
   if (!v) { if (d.typ === "ice" && d.c) { const l = TL.iceVorab.get(k) || []; if (l.length < 50) l.push(d.c); TL.iceVorab.set(k, l); if (TL.iceVorab.size > 60) TL.iceVorab.delete(TL.iceVorab.keys().next().value); } return; }
   if (!v.pc) { if (d.typ === "ice" && d.c) v.ice.push(d.c); return; } // Verbindung wird gerade angelegt
-  if (d.typ === "sdp" && d.sdp?.type === "answer" && v.raus && v.pc.signalingState === "have-local-offer") { try { await v.pc.setRemoteDescription(d.sdp); for (const c of (v.ice || []).splice(0)) v.pc.addIceCandidate(c).catch(() => {}); } catch { TL.mess.fehl++; } return; }
-  if (d.typ === "ice" && d.c) { if (!v.pc.remoteDescription) (v.ice = v.ice || []).push(d.c); else v.pc.addIceCandidate(d.c).catch(() => {}); }
+  if (d.typ === "sdp" && d.sdp?.type === "answer" && v.raus && v.pc.signalingState === "have-local-offer") { try { await v.pc.setRemoteDescription(d.sdp); for (const c of (v.ice || []).splice(0)) v.pc.addIceCandidate(c).catch(stillFehler); } catch { TL.mess.fehl++; } return; }
+  if (d.typ === "ice" && d.c) { if (!v.pc.remoteDescription) (v.ice = v.ice || []).push(d.c); else v.pc.addIceCandidate(d.c).catch(stillFehler); }
 }
 function tlPcZustand(k) {
   const v = TL.pcs.get(k); if (!v?.pc) return;
   const s = v.pc.connectionState;
-  if (s === "connected") { v.ok = true; v.pc.getStats?.().then((st) => st.forEach((x) => { if (x.type === "candidate-pair" && x.state === "succeeded" && x.nominated) { const l = st.get(x.localCandidateId); if (l?.candidateType === "relay") TL.mess.relay++; } })).catch(() => {}); }
+  if (s === "connected") { v.ok = true; v.pc.getStats?.().then((st) => st.forEach((x) => { if (x.type === "candidate-pair" && x.state === "succeeded" && x.nominated) { const l = st.get(x.localCandidateId); if (l?.candidateType === "relay") TL.mess.relay++; } })).catch(stillFehler); }
   if (s === "failed" || s === "closed") {
     v.ok = false; TL.mess.fehl += s === "failed" ? 1 : 0;
     if (v.raus && s === "failed") { const an = v.an; tlPcZu(k); setTimeout(() => tlSendenAbgleichen(), 2000 + Math.random() * 1500); return void an; }
@@ -392,12 +392,12 @@ function tlVideoAnzeigen(el, g) {
   let v = el.querySelector("video.tl-gross");
   if (!v) { el.innerHTML = `<div class="tl-buehne-kopf">🖥️ <b id="tlGrossName"></b><span id="tlEckKnopf"></span>${tlVollKnopf()}</div><div class="tl-gross-rahmen"><video class="tl-gross" autoplay playsinline muted></video><video class="tl-eck" autoplay playsinline muted hidden></video></div>`; v = el.querySelector("video.tl-gross"); }
   el.querySelector("#tlGrossName").textContent = g.selbst ? "Du zeigst deinen Bildschirm" : `${tlName(g.pid)} zeigt den Bildschirm`;
-  if (v.srcObject !== g.strom) { v.srcObject = g.strom; v.play?.().catch(() => {}); }
+  if (v.srcObject !== g.strom) { v.srcObject = g.strom; v.play?.().catch(stillFehler); }
   // 2.772.0 KC-CLUB-RUNDER-TISCH-ECKE: Kamera klein in der Ecke – jeder schaltet selbst (Knopf nur, wenn es eine Kamera gibt)
   const eck = el.querySelector("video.tl-eck"), an = tlEckAn();
   el.querySelector("#tlEckKnopf").innerHTML = g.eck ? `<button class="knopf klein tl-eck-knopf${an ? " haupt" : ""}" onclick="tlEckUmschalten()" aria-pressed="${an}" title="${g.selbst ? "Dich" : tlName(g.pid)} klein in der Ecke zeigen oder ausblenden">🙂 Ecke ${an ? "an" : "aus"}</button>` : "";
   eck.hidden = !(g.eck && an);
-  if (!eck.hidden && eck.srcObject !== g.eck) { eck.srcObject = g.eck; eck.play?.().catch(() => {}); }
+  if (!eck.hidden && eck.srcObject !== g.eck) { eck.srcObject = g.eck; eck.play?.().catch(stillFehler); }
   if (eck.hidden && eck.srcObject) eck.srcObject = null;
 }
 
@@ -436,7 +436,7 @@ function tlZeichnen() {
   box.querySelectorAll("video[data-cam]").forEach((v) => {
     const pid = v.dataset.cam, x = [...TL.pcs.values()].find((y) => !y.raus && y.an === pid && y.strom);
     const s = pid === TL.ich ? TL.cam : (TL.peers.get(pid)?.schirm && x?.eckStrom?.getVideoTracks().some((t) => !t.muted) ? x.eckStrom : x?.strom); // 2.772.0: zeigt er den Bildschirm, steht in seiner Kachel die Kamera
-    if (s) { v.srcObject = s; v.play?.().catch(() => {}); }
+    if (s) { v.srcObject = s; v.play?.().catch(stillFehler); }
   });
   tlBuehneZeichnen(); tlMusikMini(); // 2.774.0: Musik-Leiste unten nur, wenn der Tisch nicht zu sehen ist
 }

@@ -2804,7 +2804,7 @@ async function fdkMgWuerfeln() {
   FDKM.rollt = true; spZeigen(); fdkTon("wuerfel");
   const tick = setInterval(() => { const b = document.querySelector(".mae-wuerfel.rollt"); if (b) b.innerHTML = maeWuerfelSvg(1 + Math.floor(Math.random() * 6)); }, 80);
   try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); }
-  const t0 = Date.now(), warten = maeWarte(450); await Promise.all([fdkMgZug({ wuerfeln: true }).catch(() => null), warten]);
+  const t0 = Date.now(), warten = maeWarte(450); await Promise.all([fdkMgZug({ wuerfeln: true }).catch(stillNull), warten]);
   clearInterval(tick); FDKM.rollt = false; if (Date.now() - t0 >= 0 && SP.offen?.id === g.id && aktuelleAnsicht === "spiele") spZeigen();
 }
 async function fdkMgFeld(p) {

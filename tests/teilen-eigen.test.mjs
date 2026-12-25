@@ -4,6 +4,8 @@
 // Aufruf: node tests/teilen-eigen.test.mjs
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
+// KC-CLUB-STILL-FEHLER: herausgelöste Programmstücke rufen stillFehler/stillNull – hier ohne Wirkung
+globalThis.stillFehler = () => {}; globalThis.stillNull = () => null;
 const app = programmText();
 const stueck = (von, bis) => { const i = app.indexOf(von); assert.ok(i >= 0, von); return app.slice(i, app.indexOf(bis, i)); };
 

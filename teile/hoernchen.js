@@ -47,7 +47,7 @@ const hoeGemeldet = (n) => { const c = hoernchenSpeicher() || {}; try { localSto
 
 // ---------- Beim Start (aus app.js hoernchenPruefen): neue Nüsse → EINE Karte mit der Frage ----------
 async function hoernchenTag() {
-  const h = await hoeDaten().catch(() => null); if (!h) return;
+  const h = await hoeDaten().catch(stillNull); if (!h) return;
   const c = hoernchenSpeicher() || {};
   if (h.nuesse < 3 || h.nuesse <= (Number(c.gemeldet) || 0)) return;
   hoeKarte(h);

@@ -404,7 +404,7 @@ function twMeineZeigen() { // „📬 Deine Fragen“ – offen oder mit Antwort
   z.innerHTML = `<details class="tw-meine"${m.some((x) => x.status === "beantwortet" && !x.gelesen) ? " open" : ""}><summary>📬 Deine Fragen (${m.length})</summary>
     ${m.map((x) => `<div class="tw-frage-zeile"><b>${x.status === "beantwortet" ? (x.gelesen ? "✅" : "🆕") : "⏳"} ${esc(x.frage)}</b>
       ${x.status === "beantwortet" ? `<p style="margin:2px 0 0">${twTextHtml(x.antwort)}</p>` : `<small class="hinweis">Twinkey recherchiert noch …</small>`}</div>`).join("")}</details>`;
-  if (m.some((x) => x.status === "beantwortet" && !x.gelesen)) api("twinkey_gelesen").catch(() => {});
+  if (m.some((x) => x.status === "beantwortet" && !x.gelesen)) api("twinkey_gelesen").catch(stillFehler);
 }
 
 // ---------- KC-CLUB-MITGLIEDER-FRAGEN (2.23.51, Wunsch Hansi): „👥 Ein Mitglied fragen“ ----------
@@ -473,7 +473,7 @@ function mfZeigen() {
         <button type="button" class="tw-nicht" onclick="mfErledigt('${esc(f.id)}')">✅ Erledigt – Frage schließen</button></div>`).join("")}</details>` : "");
   z.querySelectorAll(".mf-an [data-mf]").forEach((b) => (b.onclick = () => mfAntwort(b.closest(".mf-an").dataset.id, b.dataset.mf)));
   const ungelesen = an.filter((x) => x.status === "offen").map((x) => x.id);
-  if (ungelesen.length) api("mf_gelesen", { ids: ungelesen }).catch(() => {});
+  if (ungelesen.length) api("mf_gelesen", { ids: ungelesen }).catch(stillFehler);
 }
 async function mfAntwort(id, art) {
   const x = (TW.mf?.anMich || []).find((y) => y.id === id); if (!x) return;

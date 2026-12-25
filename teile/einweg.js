@@ -328,7 +328,7 @@ async function awNachtrag() {
   if (!(await frage(`Nachtrag über ${awEuro(summe)} einreichen (${AWS.pos.length} Auslage${AWS.pos.length === 1 ? "" : "n"})? Er geht an den Kassenwart.`, { ja: "📨 Einreichen", nein: "Noch nicht" }))) return;
   try {
     await api("erstattung_senden", { positionen: AWS.pos.map(({ belegNamen, gesammelt, ...x }) => x), auszahlung: AWS.auszahlung, vorschuss: 0, bemerkung: `Nachtrag zur Abrechnung ${name}`.trim() }, { warten: true });
-    AWS.pos = []; await awEntwurfSpeichern().catch(() => null);
+    AWS.pos = []; await awEntwurfSpeichern().catch(stillNull);
     melde(`📨 Nachtrag eingereicht: ${awEuro(summe)} – danke!`); await awStart();
   } catch (e) { meldeFehler(e); }
 }
@@ -372,7 +372,7 @@ async function awEinreichen() {
   try {
     const r = await api("fahrt_sammel_einreichen", { veranstaltung: AWS.ev, zeilen: awAendFuerServer(d, AWS.aend, AWS.strecken), auszahlung: AWS.auszahlung, auslagen: AWS.pos, vorschuss: AWS.vorschuss || 0 }, { warten: true });
     AWS.pos = []; AWS.vorschuss = 0; AWS.aend = {};
-    await awEntwurfSpeichern().catch(() => null); // gesammelte Auslagen sind jetzt im Antrag – Entwurf leeren (alte Einzelfahrten bleiben)
+    await awEntwurfSpeichern().catch(stillNull); // gesammelte Auslagen sind jetzt im Antrag – Entwurf leeren (alte Einzelfahrten bleiben)
     melde(r.mailOffen ? "📨 Eingereicht – die Mail an den Kassenwart kommt nach, der Antrag liegt im Büro." : `📨 Eingereicht: ${awEuro(r.summe)} – danke!`);
     await awStart();
   } catch (e) { meldeFehler(e); }

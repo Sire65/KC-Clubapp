@@ -63,7 +63,7 @@ function jzbWeiter() {
 // Bedienung nur noch 12 (sieht gleich aus, die Bewegung rechnet mit der echten Zeit), Auflösung höchstens 1,5-fach.
 const JZB_FPS = 30, JZB_FPS_RUHE = 12, JZB_RUHE_MS = 45000, JZB_STEHEN_MS = 180000; // 2.361.0: nach 3 Min. ohne Bedienung steht das Bild ganz still
 ["pointerdown", "keydown", "wheel"].forEach((t) => addEventListener(t, () => { jzbBedient = Date.now(); }, { passive: true, capture: true }));
-try { navigator.getBattery?.().then((b) => { const f = () => { jzbAkkuKnapp = !b.charging && b.level < .3; }; f(); b.addEventListener("levelchange", f); b.addEventListener("chargingchange", f); }).catch(() => {}); } catch (e) { stillFehler(e); }
+try { navigator.getBattery?.().then((b) => { const f = () => { jzbAkkuKnapp = !b.charging && b.level < .3; }; f(); b.addEventListener("levelchange", f); b.addEventListener("chargingchange", f); }).catch(stillFehler); } catch (e) { stillFehler(e); }
 // 2.337.0 KC-CLUB-AKKU-2 (Gesamtprüfung: Messung Startseite in Ruhe ≈ 8 % Rechenzeit, davon die Hälfte dauernd laufende Rahmen-„Ameisen“
 // und atmende Lämpchen): nach derselben Ruhezeit (oder bei knappem Akku) halten diese Endlos-Animationen an – sichtbar bleiben sie,
 // nur stehend. Beim ersten Antippen laufen sie sofort weiter.
@@ -743,7 +743,7 @@ function roseFrei() {
 }
 function roseMelden() { // erst wenn sie gezeigt wurde; bei Fehler beim nächsten Start noch einmal
   const s = roseLs(); if (!s || s.gemeldet || !ICH || s.pid !== ICH.person_id) return;
-  api("rose_erhalten").then(() => { roseLsSetzen({ ...s, gemeldet: true }); if (INIT) INIT.rose = false; }).catch(() => {});
+  api("rose_erhalten").then(() => { roseLsSetzen({ ...s, gemeldet: true }); if (INIT) INIT.rose = false; }).catch(stillFehler);
 }
 function roseTakt() {
   const jetzt = Date.now(), d = ROSE.letzt ? Math.min(10000, jetzt - ROSE.letzt) : 0; ROSE.letzt = jetzt;

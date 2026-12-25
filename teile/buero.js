@@ -56,7 +56,7 @@ function sbbAnreden(wer) {
 async function sbBrief(b = {}) {
   if (!buSchreiben()) { melde("✉️ Briefe schreibt das Büro der Clubleitung – dafür fehlt dir das Recht.", true); return sbSagen("Briefe schreibt das Büro der Clubleitung. Dafür fehlt dir das Recht."); }
   if (!(await sbEingabenOk())) return melde("✋ Alles bleibt, wie es ist");
-  if (!MITGLIEDER) await mitgliederHolen().catch(() => {});
+  if (!MITGLIEDER) await mitgliederHolen().catch(stillFehler);
   zeige("buero"); await new Promise((r) => setTimeout(r, 300));
   let alt = null; try { alt = JSON.parse(localStorage.getItem("kc_club_brief_entwurf") || "null"); } catch (e) { stillFehler(e); }
   buBrief();
@@ -164,7 +164,7 @@ async function begruessungSenden(pid, vorname) {
   if (!(await frage(`Begrüßung an ${vorname} senden?\n\n„${text}“\n\nKommt als Nachricht mit Push.`, { ja: "✅ Senden", nein: "Nicht jetzt" }))) return;
   try {
     await api("nachricht_senden", { text, wege: ["push"], empfaenger: { personen: [pid], aemter: [], alle: false, vorstand: false }, betreff: "" });
-    await api("begruessung_vermerken", { person_id: pid }).catch(() => {});
+    await api("begruessung_vermerken", { person_id: pid }).catch(stillFehler);
     melde(`🎉 Begrüßung an ${vorname} ist unterwegs`);
   } catch (e) { meldeFehler(e); }
 }
@@ -680,7 +680,7 @@ async function buSchrankKlick() {
     g.textContent = auf ? "▶" : "◀"; g.setAttribute("aria-label", auf ? "Aktenschrank schließen" : "Aktenschrank öffnen"); BU_SCHRANK_LAEUFT = false; };
   if (buSchrankRuhig() || !j.animate) { BU_SCHRANK_LAEUFT = true; return fertig(); }
   BU_SCHRANK_LAEUFT = true;
-  const lam = [...s.querySelectorAll(".bu-jal-lamelle")], warte = (a) => a.finished.catch(() => {});
+  const lam = [...s.querySelectorAll(".bu-jal-lamelle")], warte = (a) => a.finished.catch(stillFehler);
   const fahrt = { duration: BU_SCHRANK_FAHRT_MS, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards" };
   const rechts = () => Math.max(6, k.clientWidth - 52) + "px"; // Pfeil fährt mit der Jalousie-Kante: rechts mittig ↔ ganz links
   try {
@@ -1101,7 +1101,7 @@ const BR_RECHTE = { lesen: ["👁️", "Nur lesen", "ansehen und drucken – nic
 async function buRechte() {
   if (!ICH?.admin) return;
   BR = { liste: null, recht: null, wahl: new Set() }; BU.sicht = "rechte"; buZeigen(); window.scrollTo(0, 0);
-  try { const [r, a] = await Promise.all([api("buero_rechte", {}, { warten: true }), api("buero_ansicht").catch(() => null)]); BR.liste = r.mitglieder || []; BR.ansicht = a; } catch (e) { BR.liste = []; meldeFehler(e); }
+  try { const [r, a] = await Promise.all([api("buero_rechte", {}, { warten: true }), api("buero_ansicht").catch(stillNull)]); BR.liste = r.mitglieder || []; BR.ansicht = a; } catch (e) { BR.liste = []; meldeFehler(e); }
   buZeigen();
 }
 // ---------- 2.765.0 KC-CLUB-BUERO-ANSICHT (Wunsch Hansi 30.10.2026 „Schalter, dass ich heute Abend während der Clubsitzung das Büro für alle zur
@@ -1800,7 +1800,7 @@ async function dwAbschliessen() {
   if (r.abgeschlossen) await dwWunschplanPdf(true); // KC-CLUB-WUNSCHPLAN-PDF (4.90.0): gleich als PDF mit Logo
   melde(`🗄️ ${r.abgeschlossen} ${r.abgeschlossen === 1 ? "Dienstwunsch" : "Dienstwünsche"} abgelegt (Register „${r.register}“)${r.vorhanden ? ` – ${r.vorhanden} lagen schon dort` : ""}${r.fehler ? ` · ⚠️ ${r.fehler} ging nicht und bleibt im Eingang` : ""}`, !!r.fehler);
 }
-async function ekNach(text) { if (text) melde(text); await buEingangLaden().catch(() => {}); }
+async function ekNach(text) { if (text) melde(text); await buEingangLaden().catch(stillFehler); }
 async function ekKenntnis(art, id) {
   try { await api("eingang_kenntnis", { art, id }); await ekNach("👁️ Zur Kenntnis genommen"); } catch (e) { return meldeFehler(e); }
   if (art === "dienstwunsch") ekAblage(art, id, "Erledigt – wo soll es abgelegt werden?");
@@ -2318,7 +2318,7 @@ const ML_SPALTEN = { kurzname: "Name", kfz: "KFZ", ort: "Wohnort", anfahrt: "Anf
 let ML = { daten: null, art: "uebersicht", sort: "name", titel: "" };
 async function buListe() {
   BU.sicht = "liste"; buZeigen(); window.scrollTo(0, 0);
-  try { [ML.daten] = await Promise.all([api("buero_mitgliederliste"), ICH?.vorstand || ICH?.admin ? aeEingangLaden().catch(() => null) : null]); } catch (e) { return meldeFehler(e); }
+  try { [ML.daten] = await Promise.all([api("buero_mitgliederliste"), ICH?.vorstand || ICH?.admin ? aeEingangLaden().catch(stillNull) : null]); } catch (e) { return meldeFehler(e); }
   if (aktuelleAnsicht === "buero" && BU.sicht === "liste") buZeigen();
 }
 function mlZeilen() {

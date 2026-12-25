@@ -115,7 +115,7 @@ function kplSchriften() {
   if (!$("kplSchrift")) { const st = document.createElement("style"); st.id = "kplSchrift";
     st.textContent = s.map(([fam, datei, w, st2]) => `@font-face{font-family:"${fam}";src:url(schriften/${datei}.woff2) format("woff2");font-weight:${w};font-style:${st2};font-display:block}`).join("\n");
     document.head.appendChild(st); }
-  return (KPL.schriften = Promise.all(s.map(([fam, , w, st2]) => document.fonts.load(`${st2} ${w} 20px "${fam}"`).catch(() => null))));
+  return (KPL.schriften = Promise.all(s.map(([fam, , w, st2]) => document.fonts.load(`${st2} ${w} 20px "${fam}"`).catch(stillNull))));
 }
 
 async function kplLaden() {

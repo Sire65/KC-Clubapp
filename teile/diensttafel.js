@@ -122,7 +122,7 @@ function dtfAus() {
   try { DTF_S.sperre?.release(); } catch (e) { stillFehler(e); } DTF_S.sperre = null;
   document.removeEventListener("visibilitychange", dtfSichtbar);
 }
-function dtfZu() { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); dtfAus(); fensterZu($("dtfBlatt")); }
+function dtfZu() { if (document.fullscreenElement) document.exitFullscreen?.().catch(stillFehler); dtfAus(); fensterZu($("dtfBlatt")); }
 
 function dtfZeileHtml(z, o, abl, t, admin) {
   const st = z.stand || {}, her = st.an ? `${st.nachgetragen ? DTF_HER.planer : DTF_HER[st.quelle] || "📱 App"}${st.quelle === "app" && st.vorOrt === true ? " 📍" : ""}${st.quelle === "app" && st.vorOrt === false ? " (nicht vor Ort)" : ""}${st.spontan ? " · ✋ spontan" : ""}`
@@ -197,7 +197,7 @@ function dtfZeichnen(jetzt) {
 async function dtfVoll() {
   const f = $("dtfBlatt"); if (!f) return;
   if (document.fullscreenElement || f.classList.contains("dtf-voll")) {
-    f.classList.remove("dtf-voll"); if (document.fullscreenElement) await document.exitFullscreen?.().catch(() => {});
+    f.classList.remove("dtf-voll"); if (document.fullscreenElement) await document.exitFullscreen?.().catch(stillFehler);
     try { await DTF_S.sperre?.release(); } catch (e) { stillFehler(e); } DTF_S.sperre = null; document.removeEventListener("visibilitychange", dtfSichtbar);
   } else {
     f.classList.add("dtf-voll");

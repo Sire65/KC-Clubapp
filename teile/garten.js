@@ -190,7 +190,7 @@ async function gtLaden(nurWennAlt = true) {
 }
 // Beim Start (höchstens einmal am Tag, aus app.js): Tag zählen, dann EIN kleiner Hinweis – kein Fenster, keine Push-Nachricht
 async function gartenTag() {
-  const g = await gtLaden(true).catch(() => null); if (!g) return;
+  const g = await gtLaden(true).catch(stillNull); if (!g) return;
   let alt = {}; try { alt = JSON.parse(localStorage.getItem(GT_STUFE_MERK) || "{}"); } catch (e) { stillFehler(e); }
   const lagen = g.pflanzen.map((p) => [p, gtLage(p, g.automatik)]), neu = {};
   lagen.forEach(([p, l]) => (neu[p.id] = l.stufe));

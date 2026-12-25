@@ -119,7 +119,7 @@ function rgEingabeZeigen() { const e = $("eingabe"); if (e?.classList.contains("
 const RG_NACHRICHT = [
   { v: "nachrichten", sel: ["#v-nachrichten .kopf2 .knopf.haupt"], t: "💬 Neue Nachricht", x: "So schreibst du eine neue Nachricht: In Nachrichten tippst du oben rechts auf Plus Neu." },
   { v: "neu", tippVor: "#v-nachrichten .kopf2 .knopf.haupt", vor: () => { empfWahl = { personen: [], aemter: [], alle: false, vorstand: false }; $("neuBetreff").value = ""; $("empfSuche").value = "";
-      (MITGLIEDER ? Promise.resolve() : mitgliederHolen()).then(() => empfListe()).catch(() => {}); neuGruppenZeigen("neuGruppen", true); },
+      (MITGLIEDER ? Promise.resolve() : mitgliederHolen()).then(() => empfListe()).catch(stillFehler); neuGruppenZeigen("neuGruppen", true); },
     sel: ["#empfWahlBereich"], puls: ["#schnellEmpf", "#empfSuche", "#neuGruppen .knopf"], t: "👤 An wen?", x: "Jetzt wählst du, an wen die Nachricht geht. Oben die Schnellwahl: alle, die gerade online sind, alle Mitglieder oder ein Amt wie den Clubsprecher. Darunter suchst du einen Namen – zum Beispiel Anne – und hakst ihn an; auch mehrere gehen. Deine Gruppen stehen ganz oben – antippen, und du schreibst direkt hinein." },
   { v: "neu", sel: [rgFeld("neuBetreff")], puls: ["#neuBetreff", rgOn("neuWeiter()")], t: "✏️ Betreff", x: "Ein Betreff ist freiwillig – praktisch bei Gruppen. Schreibst du nur einer Person und ohne Betreff, geht es gleich in euren bisherigen Chat. Mit Betreff beginnt ein eigener Chat zu diesem Thema. Dann tippst du auf Weiter zum Schreiben." },
   { v: "neu", tippVor: rgOn("neuWeiter()"), vor: () => rgEingabeZeigen(),
@@ -1321,7 +1321,7 @@ function rgPushGeraete(an) { // 2.348.0 KC-CLUB-VIDEO-PUSH: Fenster „Meine Ger
   if (!RG.pushGeZurueck) { RG.pushGeZurueck = true; RG.zurueck.push(() => { RG.pushGeZurueck = false; $("geFenster")?.remove(); }); }
   if ($("geFenster")) { $("geFenster").classList.add("rg-zeigen"); return; }
   const s = RG.st[RG.i];
-  geraeteBlatt().then(() => { const f = $("geFenster"); if (!f) return; if (!RG.an || RG.st[RG.i] !== s) return f.remove(); f.classList.add("rg-zeigen"); rgNeuZielen(); }).catch(() => {});
+  geraeteBlatt().then(() => { const f = $("geFenster"); if (!f) return; if (!RG.an || RG.st[RG.i] !== s) return f.remove(); f.classList.add("rg-zeigen"); rgNeuZielen(); }).catch(stillFehler);
 }
 // Beispielbild des Fensters, das die App höchstens einmal am Tag zeigt, wenn das Handy die Erlaubnis verloren hat (Text wie in pushPruefen)
 const rgPushWiederBild = () => `<div class="sim-dialog-hg"><div class="sim-dialog karte" data-s="dlg"><h3 style="margin-top:0">🔔 Deine Benachrichtigungen sind aus</h3>
@@ -1745,7 +1745,7 @@ const RG_GEHEIM = [
     x: "Jetzt die andere Seite – zum Beispiel bei Klaus. Auf seinem Handy erscheint die Mitteilung: Verschlüsselte Nachricht, in der Club-App mit dem Schlüssel öffnen. Vom Inhalt steht da kein Wort – auch nicht in der E-Mail." },
   { v: "chat", vor: rgGeheimAuf, sel: [() => $("msg-rg-gh-2")], mussSel: true, t: "🕵️ Der Agent liefert ab",
     x: "Öffnet er den Chat, kommt der Geheimagent von rechts, bleibt bei der Nachricht stehen, der Koffer klickt auf und ein Schlüssel dreht sich. Dann schleicht er weiter.",
-    live: async (L) => { const el = $("msg-rg-gh-2"); if (el && fxAn()) ankunftEffekt(el, "agent").catch(() => {}); await L.warte(4200); } },
+    live: async (L) => { const el = $("msg-rg-gh-2"); if (el && fxAn()) ankunftEffekt(el, "agent").catch(stillFehler); await L.warte(4200); } },
   { v: "chat", vor: rgGeheimAuf, sel: [() => document.querySelector("#msg-rg-gh-2 .vn-zu")], mussSel: true, puls: [() => document.querySelector("#msg-rg-gh-2 .vn-zu")], t: "📩 So kommt sie an",
     x: "Beim Empfänger steht nur: Verschlüsselte Nachricht – antippen und Schlüssel eingeben. Auch in der Chat-Liste, in der Mitteilung aufs Handy und in der E-Mail steht kein Wort vom Inhalt. Wer den falschen Schlüssel eintippt, bekommt Falscher Schlüssel." },
   { v: "chat", vor: () => { rgGeheimAuf(); rgSim(rgGeheimEingebenBild(false), "ueber"); }, nach: rgSimWeg, sel: ['#rgSim [data-s="dlg"]'], mussSel: true, puls: ['#rgSim [data-s="feld"]'], t: "🔑 Einmal-Schlüssel: eintippen",
@@ -1913,7 +1913,7 @@ function rgGruppenForm(stufe) { // stufe 0: leer · 1: Name & Symbol · 2: + Mit
     GR = { id: null, name: "", symbol: stufe >= 1 ? "👨‍🍳" : "👥", personen: stufe >= 2 ? andere : [], vorher: [], ersteller: ICH.person_id, admins: stufe >= 3 ? andere.slice(-1) : [] };
     $("grName").value = stufe >= 1 ? "Küchenteam" : ""; grSymbole(); grListe();
   };
-  if (MITGLIEDER) los(); else mitgliederHolen().then(() => { if (RG.an && RG.grAn) { los(); rgNeuZielen(); } }).catch(() => {});
+  if (MITGLIEDER) los(); else mitgliederHolen().then(() => { if (RG.an && RG.grAn) { los(); rgNeuZielen(); } }).catch(stillFehler);
 }
 // „👥 Deine Gruppen“: die echten Gruppen – hat man noch keine, steht dort zum Zeigen das Beispiel (Knopf ohne Wirkung)
 function rgGruppenListe(ziel) {
@@ -1923,7 +1923,7 @@ function rgGruppenListe(ziel) {
     z.innerHTML = `<details class="karte" data-klappe="gruppen_${ziel}" data-ohne-unten open data-rg-beispiel="1"><summary>👥 Deine Gruppen</summary><p class="hinweis" style="margin:0 0 6px">Antippen – du schreibst direkt in die Gruppe.</p>
       <div class="knoepfe"><button class="knopf" type="button">${g.symbol} ${g.name} <small>· ${g.anzahl} Mitgl.</small></button></div>${ziel === "grVorhanden" ? '<p class="hinweis" style="margin:8px 0 0">Oder lege unten eine <b>weitere</b> Gruppe an.</p>' : ""}</details>`;
     rgNeuZielen();
-  }).catch(() => {});
+  }).catch(stillFehler);
 }
 function rgGruppenChat() {
   const daten = () => { const ich = ICH.person_id, andere = rgGruppenAndere().length ? rgGruppenAndere() : [{ person_id: "rg-gr-anne", name: "Anne Beispiel" }, { person_id: "rg-gr-klaus", name: "Klaus Muster" }];
@@ -1957,7 +1957,7 @@ function rgGruppenAnfrage() { // Formular „Terminanfrage“ nur zeigen, Gruppe
     if (!RG.an || !RG.grTa || !$("taGruppen")) return;
     if (!TA.gruppen.length) TA.gruppen = [rgGruppenDemo()];
     TA.wahl = { personen: [], gruppe: TA.gruppen[0] }; taEmpfListe(); rgNeuZielen();
-  }).catch(() => {});
+  }).catch(stillFehler);
 }
 const rgGruppenKnopf = (wurzel, anfang) => () => [...document.querySelectorAll(wurzel + " button")].find((b) => b.textContent.trim().startsWith(anfang) && rgSichtbar(b)) || null;
 const rgGruppenSumm = (n) => `#v-gruppe details[data-klappe="${n}"] > summary`;
@@ -2058,7 +2058,7 @@ function rgTerminfindenForm() {
     if ($("taAnlassWahl")) { $("taAnlassWahl").value = "Einkauf"; comboWahl("taAnlass"); }
     $("taDatum").value = rgDatum(4); $("taZeit").value = "10:00"; $("taFrist").value = rgDatum(2); $("taNotiz").value = "Bitte Einkaufstaschen mitbringen";
     setTimeout(rgTerminfindenZielen, 120);
-  }).catch(() => {});
+  }).catch(stillFehler);
 }
 // 2.348.0 KC-CLUB-VIDEO-TERMINFINDEN: Fenster „Gegenvorschlag – Unter Vorbehalt“ mit Beispiel-Text (Senden wird nicht getippt)
 function rgTerminfindenVorbehalt() {
@@ -2236,7 +2236,7 @@ function rgTodoWichtig() {
   };
   anwenden();
   const lauf = NEU_LADEN_FOLGE || NEU_LADEN_LAUF;
-  if (lauf) lauf.catch(() => {}).then(() => setTimeout(() => { if (!RG.an || RG.st[RG.i] !== s) return; anwenden(); RG.ziel = rgZiel(s) || RG.ziel; rgHin(); rgLage(); rgPulsStart(s); }, 80));
+  if (lauf) lauf.catch(stillFehler).then(() => setTimeout(() => { if (!RG.an || RG.st[RG.i] !== s) return; anwenden(); RG.ziel = rgZiel(s) || RG.ziel; rgHin(); rgLage(); rgPulsStart(s); }, 80));
 }
 function rgTodoWichtigZu() { // Beispiel-Aufgabe wieder weg (nach der Station und beim Ende; doppelt schadet nicht)
   const a = RG.todoWichtig; if (!a) return; RG.todoWichtig = null;
@@ -2541,8 +2541,8 @@ function rgBueroEingang() { rgBueroAuf(); if (BU.sicht !== "eingang") { BU.sicht
 const rgBueroDw = () => (BU_EIN.korb?.dienstwuensche || [])[0] || null; // erste Dienstzeiten im Eingangskorb (Beispiel fürs Video)
 function rgBueroVorab() { // Daten für die nächsten Fenster schon holen (nur lesen) – dann stehen sie sofort da
   const d = rgBueroDw(); if (!d) return;
-  if (!RG.buDw || RG.buDw.id !== d.id) api("eingang_dienstwunsch", { id: d.id }).then((x) => { RG.buDw = x; }).catch(() => {});
-  if (!RG.buAblage) api("eingang_ablage_ziele", { art: "dienstwunsch", id: d.id }).then((x) => { RG.buAblage = x; }).catch(() => {});
+  if (!RG.buDw || RG.buDw.id !== d.id) api("eingang_dienstwunsch", { id: d.id }).then((x) => { RG.buDw = x; }).catch(stillFehler);
+  if (!RG.buAblage) api("eingang_ablage_ziele", { art: "dienstwunsch", id: d.id }).then((x) => { RG.buAblage = x; }).catch(stillFehler);
 }
 function rgBueroMitVorab(fn) { // Fenster mit den vorab geholten Daten öffnen (ohne erneutes Warten auf den Server)
   const a = api;
@@ -2659,7 +2659,7 @@ function rgDienstErgBogen() {
   const p = wbAntwort({ art: "wunschbogen-fertig", bytes: new Uint8Array([0]), name: "Wunschbogen.pdf" });
   const f = $("wbBlatt"); if (f) { f.classList.add("rg-zeigen"); f.inert = true; }
   const hinweis = () => { if ($("wbSeiten")) $("wbSeiten").innerHTML = '<p class="hinweis">Hier erscheint die Vorschau deines Bogens.</p>'; };
-  hinweis(); Promise.resolve(p).catch(() => {}).finally(hinweis);
+  hinweis(); Promise.resolve(p).catch(stillFehler).finally(hinweis);
   RG.zurueck.push(() => { $("wbBlatt")?.remove(); Object.assign(WB, alt); });
 }
 
@@ -2705,7 +2705,7 @@ function rgMitgliederErgGeburtstag() {
   };
   anwenden();
   const lauf = NEU_LADEN_FOLGE || NEU_LADEN_LAUF;
-  if (lauf) lauf.catch(() => {}).then(() => setTimeout(() => { if (!RG.an || RG.st[RG.i] !== s) return; anwenden(); RG.ziel = rgZiel(s) || RG.ziel; rgHin(); rgLage(); rgPulsStart(s); }, 80));
+  if (lauf) lauf.catch(stillFehler).then(() => setTimeout(() => { if (!RG.an || RG.st[RG.i] !== s) return; anwenden(); RG.ziel = rgZiel(s) || RG.ziel; rgHin(); rgLage(); rgPulsStart(s); }, 80));
 }
 function rgMitgliederErgGeburtstagZu() { // Beispiel-Geburtstag wieder weg (nach der Station und beim Ende; doppelt schadet nicht)
   const a = RG.mgGb; if (!a) return; RG.mgGb = null;
@@ -2979,7 +2979,7 @@ function rgVerweisAltFrage(s) { // bis 2.797.0: Frage mitten im Video – nicht 
     <div class="rg-verweis-knoepfe"><button type="button" class="knopf haupt klein" onclick="rgVerweisWahl('ja','${id}')">▶ Ja</button><button type="button" class="knopf klein" onclick="rgVerweisWahl('nein','${id}')">Nein</button>
     <button type="button" class="knopf klein" onclick="rgVerweisWahl('spaeter','${id}')">⏰ Später</button><button type="button" class="knopf klein" onclick="rgVerweisWahl('aus','${id}')">🔕 Nicht mehr fragen</button></div></div>`);
   const frageText = `Dazu gibt es ein eigenes Video: ${v.t}. Möchtest du es dir jetzt direkt ansehen?`;
-  if (rgpAktiv()) rgpSprich(frageText).catch(() => {}); else if (RG.ton) try { speechSynthesis.speak(rgAusgabe(frageText)); } catch (e) { stillFehler(e); }
+  if (rgpAktiv()) rgpSprich(frageText).catch(stillFehler); else if (RG.ton) try { speechSynthesis.speak(rgAusgabe(frageText)); } catch (e) { stillFehler(e); }
   rgLage(); return true;
 }
 function rgVerweisWahl(w, id) {
@@ -3019,7 +3019,7 @@ function rundgangStart(mitKnopf, id = "ueberblick", liste = [], startI = 0) {
   addEventListener("resize", rgLage); addEventListener("scroll", rgLage, true);
   rgWach();
   rgZeigen();
-  rgpCtx(); { const pid = rgpId(); if (pid && RGP.bereit !== pid) rgpLaden(pid).catch(() => {}); } // gewählte Download-Stimme startklar machen (aus dem Speicher)
+  rgpCtx(); { const pid = rgpId(); if (pid && RGP.bereit !== pid) rgpLaden(pid).catch(stillFehler); } // gewählte Download-Stimme startklar machen (aus dem Speicher)
   if (!rgsGefragt() && (RG.ton || rgpKann())) stimmenWahl(true); // 2.348.0: beim ersten Video die Stimme aussuchen lassen
 }
 // Bildschirm bleibt an, solange der Rundgang läuft (sonst geht er nach 30 Sek. ohne Tippen aus); nach dem Zurückkehren in die App neu holen
@@ -3102,7 +3102,7 @@ function rgsWahl(uri) {
   try { uri ? localStorage.setItem(RGS.KEY, uri) : localStorage.removeItem(RGS.KEY); } catch (e) { stillFehler(e); }
   const pid = String(uri || "").startsWith("piper:") ? uri.slice(6) : null;
   rgpCtx(); // Ton freischalten (iPhone: nur direkt nach einem Tipp)
-  if (pid && RGP.bereit !== pid) { rgpLaden(pid).then(() => { if (rgsWahlWert() === uri) rgsProbe(); }).catch(() => {}); rgsZeigen(); return; } // erst holen, dann Probe
+  if (pid && RGP.bereit !== pid) { rgpLaden(pid).then(() => { if (rgsWahlWert() === uri) rgsProbe(); }).catch(stillFehler); rgsZeigen(); return; } // erst holen, dann Probe
   rgsZeigen(); rgsProbe();
 }
 function rgsTempoWahl(t) { try { localStorage.setItem(RGS.TEMPO, String(t)); } catch (e) { stillFehler(e); } rgsZeigen(); rgsProbe(); }
@@ -3183,7 +3183,7 @@ function rgpStopp() {
 }
 function rgpProbe(id) {
   rgpStopp();
-  if (RGP.bereit === id) { rgpCtx(); rgpSprich(`Hallo ${ICH?.vorname || ""}! So klinge ich in den Erklär-Videos der Köcheclub-App.`).catch(() => {}); return; }
+  if (RGP.bereit === id) { rgpCtx(); rgpSprich(`Hallo ${ICH?.vorname || ""}! So klinge ich in den Erklär-Videos der Köcheclub-App.`).catch(stillFehler); return; }
   try { RGP.probe = new Audio(`stimmen/proben/${id}.mp3`); RGP.probe.play().catch(() => melde("🔇 Die Hörprobe ließ sich nicht abspielen – ist der Ton an?")); } catch (e) { stillFehler(e); }
 }
 function rgpZeilen() {

@@ -1421,7 +1421,7 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
   try {
     await new Promise((ok) => { ifr.onload = ok; ifr.srcdoc = `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff} ${css}</style></head><body><div class="heft">${box.innerHTML}</div></body></html>`; });
     const doc = ifr.contentDocument, heft = doc.querySelector(".heft");
-    await Promise.all([...doc.images].map((i) => i.decode?.().catch(() => {})));
+    await Promise.all([...doc.images].map((i) => i.decode?.().catch(stillFehler)));
     const titelEl = heft.querySelector(".hs-titel"); titelEl.remove(); // das Titelblatt ist eine eigene, randlose Seite
     // KC-CLUB-HEFT-SPALTEN (Fund Hansi 21.12.2026 „Überschrift der Nachlese, dann ganz viel Platz, erst auf der nächsten Seite geht es weiter“): ein langer
     // Zweispalter lässt sich nicht sauber auf zwei Seiten verteilen – als ganzer Block rutschte er auf die nächste Seite (leere halbe Seite), war er höher
@@ -1646,7 +1646,7 @@ function magTitelBild(c) { // kleines Titelbild fürs Teilen-Fenster
 async function magTeilenDateiHolen(nr) {
   [MAG.jahr, MAG.monat] = magJahrMonat(nr);
   const name = magTeilenName(nr), basis = `/${MAGT_CACHE}/${nr}?v=${APP_VERSION}`;
-  const c = await caches.open(MAGT_CACHE).catch(() => null);
+  const c = await caches.open(MAGT_CACHE).catch(stillNull);
   magHeftStand("Inhalte werden zusammengestellt …");
   const daten = await magDaten();
   if (!daten.termine) { // Termine nicht geladen (meist ohne Netz): kein halbes Heft – das gespeicherte dieser Version nehmen, sonst Meldung
@@ -1655,12 +1655,12 @@ async function magTeilenDateiHolen(nr) {
     throw new Error("Das Heft konnte nicht vollständig geladen werden (kein Netz?) – bitte mit Internet nochmal versuchen.");
   }
   const schluessel = `${basis}&h=${magPruefsumme(JSON.stringify({ heft: MAG_AUSGABEN[nr] || {}, daten, admin: !!ICH?.admin, entwurf: magTeilenEntwurf(nr) }))}`;
-  const gemerkt = c && (await magTeilenAusSpeicher(c, schluessel, name).catch(() => null)); if (gemerkt) return gemerkt;
+  const gemerkt = c && (await magTeilenAusSpeicher(c, schluessel, name).catch(stillNull)); if (gemerkt) return gemerkt;
   const seiten = await magHeftSeiten(nr, daten);
   magHeftStand("Die PDF wird geschrieben …");
   const blob = pdfAusCanvas(seiten[0], false, seiten, [419.53, 595.28], { qualitaet: MAGT_QUALITAET, titel: magTeilenBetreff(nr).replace(" – ", " · "), autor: "Köcheclub Werne" });
   const titelbild = magTitelBild(seiten[0]);
-  if (c) await magTeilenMerken(c, nr, schluessel, blob, titelbild, seiten.length).catch(() => {});
+  if (c) await magTeilenMerken(c, nr, schluessel, blob, titelbild, seiten.length).catch(stillFehler);
   return { datei: new File([blob], name, { type: "application/pdf" }), seiten: seiten.length, titelbild };
 }
 async function magTeilenAusSpeicher(c, schluessel, name) {

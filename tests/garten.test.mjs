@@ -25,7 +25,7 @@ assert.ok(/GARTEN_NACHTRAG_MAX = 3/.test(srv) && /geoeffnet: Math\.max\(0, garte
 assert.ok(/gartenTat\(ich\.person_id, "rezept"\)/.test(srv) && /gartenTat\(ich\.person_id, "magazin"\)/.test(srv), "Haken an Rezept und Magazin");
 // 5) Sparsam: eine Zeile je Person, Tag zählen höchstens einmal je Tag und Gerät, kein Push
 assert.ok(/person_id text primary key/.test(mig) && /enable row level security/.test(mig) && /revoke all on public\.kc_club_garten from public, anon, authenticated/.test(mig), "eine Zeile je Person, RLS, keine Rechte für anon");
-assert.ok(/if \(gartenSpeicher\(\)\?\.tag === heuteIso\(\)\) \{ if \(gartenSpeicher\(\)\?\.g\?\.pflanzen\?\.length\) gartenReif\(\)\.catch\(\(\) => \{\}\); return; \}/.test(app), "Start: heute schon gezählt → nur Reife aus dem Speicher, keine Abfrage");
+assert.ok(/if \(gartenSpeicher\(\)\?\.tag === heuteIso\(\)\) \{ if \(gartenSpeicher\(\)\?\.g\?\.pflanzen\?\.length\) gartenReif\(\)\.catch\(stillFehler\); return; \}/.test(app), "Start: heute schon gezählt → nur Reife aus dem Speicher, keine Abfrage");
 assert.ok(/if \(!g\.letzter_tag \|\| g\.letzter_tag < heute\)/.test(srv), "Server zählt jeden Tag nur einmal");
 assert.ok(!/senden\(|pushSenden|webpush/i.test(gt) && !/garten[^\n]*senden\(/.test(srv.match(/KC-CLUB-SAMEN \(#84\): „Mein Garten“ – je Aufruf[\s\S]*?case "rezept_bewerten"/)[0]), "kein Push (Antwort Hansi 4)");
 assert.ok(/GT\.club \|\| Date\.now\(\) - GT\.clubZeit > 600000/.test(gt), "Club-Garten 10 Min. gemerkt");

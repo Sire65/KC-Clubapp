@@ -1440,7 +1440,7 @@ function bwHoerZeigen(vorhangAuf) {
   ksKaraokeStart(); // 2.316.0 KC-CLUB-SONG
   // 2.811.0 KC-CLUB-DISCO (Wunsch Hansi „kann auch auf der Bühne laufen bei Nur Musik“): bei Disco-Liedern läuft die Disco-Szene hinter Twinkey
   const bh = $("bwHoer");
-  if (s.stil === "Disco" && !H.pause) teilLaden("szenen").then(() => { if ($("bwHoer") === bh) discoBuehneAn(bh); }).catch(() => {});
+  if (s.stil === "Disco" && !H.pause) teilLaden("szenen").then(() => { if ($("bwHoer") === bh) discoBuehneAn(bh); }).catch(stillFehler);
   else if (typeof discoBuehneAus === "function") discoBuehneAus();
 }
 function ksKaraokeStart() { if (BW_STUECKE[BW.hoeren?.i]?.id === "clubsong" && !KS.uhr) { KS.uhr = setInterval(ksKaraoke, 90); } ksKaraoke(); }

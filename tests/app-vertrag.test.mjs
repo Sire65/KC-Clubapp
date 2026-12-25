@@ -4,7 +4,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs"; // 2.727.0 KC-CLUB-TEILE: app.js + teile/*.js
 // KC-CLUB-STILL-FEHLER: die herausgelösten Programmstücke rufen im (früher leeren) Abfang stillFehler – hier ohne Wirkung
-globalThis.stillFehler = () => {};
+globalThis.stillFehler = () => {}; globalThis.stillNull = () => null;
 
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 // Fester Zufall für die Spiel-Simulationen (Mulberry32): gleiche Prüfung, aber jedes Mal dasselbe Ergebnis – vorher wurde der Test selten
@@ -6083,7 +6083,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/case "push_pruefen": \{/.test(server) && /diesesBekannt: !!dies, diesesAktiv: !!dies\?\.active/.test(server), "Server: Stand der eigenen Push-Zugänge");
   assert.ok(/if \(sub && r\.diesesBekannt\) \{ try \{ await sub\.unsubscribe\(\); \} catch \(e\) \{ stillFehler\(e\); \} sub = null; \}/.test(html) && /await api\("push_anmelden", \{ subscription: sub\.toJSON\(\), userAgent: navigator\.userAgent, wieder: true \}\);/.test(html), "Selbstheilung bei Erlaubnis, aber totem Zugang");
   assert.ok(/if \(\(r\.aktiv \|\| 0\) - altHier > 0\) return;/.test(html) && /if \(!r\.frueher\) return pushNeuFragen\(r\);/.test(html) && /lsSetzen\("kc_club_push_wieder_gefragt", heute\)/.test(html) && /🔔 Jetzt wieder einschalten/.test(html), "wieder fragen nur, wenn kein anderes Gerät Push hat (2.481.0); nie gehabt → pushNeuFragen (KC-CLUB-PUSH-NEU-FRAGEN 2.883.0) – höchstens einmal am Tag");
-  assert.ok(/if \(!PUSH_PRUEF\.lief\) \{ PUSH_PRUEF\.lief = true; setTimeout\(\(\) => pushPruefen\(\)\.catch\(\(\) => \{\}\), 6000\); \}/.test(html), "einmal je Start, nicht im Startweg");
+  assert.ok(/if \(!PUSH_PRUEF\.lief\) \{ PUSH_PRUEF\.lief = true; setTimeout\(\(\) => pushPruefen\(\)\.catch\(stillFehler\), 6000\); \}/.test(html), "einmal je Start, nicht im Startweg");
   assert.ok(/const ohnePush = !abo\?\.length && !imApp\.has\(an\);/.test(server) && /if \(zug\?\.length && abo\?\.length\) versand = await routerSenden\("club_nachricht_push"/.test(server) && /return json\(\{ ok: true, id: k\.id, push: versand\.gesendet > 0, ohnePush(, \.\.\.\(abModus === "spaeter" \? \{ abSpaeter: true \} : \{\}\))? \}\);/.test(server), "Anklopfen: ehrliche Rückmeldung ohne Push-Zugang");
   assert.ok(/klopfWartenStart\(r\.id, pid, name, r\.ohnePush(, r\.abSpaeter)?(, art)?\)/.test(html) && /hat auf dem Handy gerade keine Benachrichtigungen an/.test(html), "Hinweis im Anklopf-Fenster");
 }
@@ -7299,7 +7299,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.595.0 KC-CLUB-AB-DIAGNOSE: Aufsprechen meldet jeden Schritt (nur technische Werte), kein stiller Abbruch
 {
-  assert.ok(/const abDiag = \(schritt, x = \{\}\) => api\("diagnose", \{ art: "ab", daten: \{ schritt, \.\.\.x \} \}\)\.catch\(\(\) => \{\}\);/.test(programm), "Messpunkte über die vorhandene Diagnose");
+  assert.ok(/const abDiag = \(schritt, x = \{\}\) => api\("diagnose", \{ art: "ab", daten: \{ schritt, \.\.\.x \} \}\)\.catch\(stillFehler\);/.test(programm), "Messpunkte über die vorhandene Diagnose");
   for (const s of ["angebot", "wahl", "belegt", "kein_geraet", "mikrofon_fehler", "rekorder_fehler", "aufnahme_start", "fertig", "senden_fehler"]) assert.ok(programm.includes(`abDiag("${s}"`), "Messpunkt " + s);
   assert.ok(!/if \(ABAUF \|\| SPR\) return;/.test(programm), "kein stiller Abbruch mehr");
 }
@@ -7440,7 +7440,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 {
   assert.match(programm, /function sstKontextJetzt\(\) \{[\s\S]{0,500}SST\.ctx\.resume\?\.\(\)/, "Ton-Baustein sofort anlegen und starten");
   assert.match(programm, /if \(b\.dataset\.s !== "normal"\) sstKontextJetzt\(\); \/\/ 2\.651\.0/, "beim Antippen der Stimme");
-  assert.match(programm, /const el = new Audio\(\); el\.src = SST_STILLE; el\.play\(\)\.catch\(\(\) => \{\}\); \/\/ freischalten/, "Wiedergabe im Tippen freischalten");
+  assert.match(programm, /const el = new Audio\(\); el\.src = SST_STILLE; el\.play\(\)\.catch\(stillFehler\); \/\/ freischalten/, "Wiedergabe im Tippen freischalten");
   assert.match(programm, /getUserMedia\(\{ audio: \{ echoCancellation: false, noiseSuppression: (false|true), autoGainControl: true \} \}\)/, "Probe ohne Telefon-Modus");
   assert.match(programm, /const rms = Math\.sqrt\(e \/ d\.length\), g = rms > 0\.00005 \? Math\.min\(/, "auf gleiche Lautstärke");
   assert.match(programm, /el\.src = URL\.createObjectURL\(sstWav\(r\.d, r\.rate\)\)/, "über Audio-Element (Lautsprecher)");
@@ -8488,7 +8488,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
 {
   assert.ok(/<div class="spur-kopf"><h3 style="margin:0;flex:1">👣 Wege der Mitglieder<\/h3><button class="rund spur-neu" title="Aktualisieren" aria-label="Wege aktualisieren" onclick="spurNeu\(this\)">↻<\/button><\/div>/.test(html), "Knopf oben rechts");
   const f = html.slice(html.indexOf("async function spurNeu(k)"), html.indexOf("const NZ_NAMEN = "));
-  assert.ok(/(await spurSenden\(\);|await Promise\.all\(\[spurSenden\(\), onlinePing\(\)\.catch\(\(\) => \{\}\)\]\);) await spurAdmin\(SPW\.tag, SPW\.person\);/.test(f) && /finally \{ k\?\.classList\.remove\("dreht"\); \}/.test(f), "gleicher Tag/Person, eigene Schritte zuerst senden");
+  assert.ok(/(await spurSenden\(\);|await Promise\.all\(\[spurSenden\(\), onlinePing\(\)\.catch\(stillFehler\)\]\);) await spurAdmin\(SPW\.tag, SPW\.person\);/.test(f) && /finally \{ k\?\.classList\.remove\("dreht"\); \}/.test(f), "gleicher Tag/Person, eigene Schritte zuerst senden");
 }
 
 
@@ -13081,7 +13081,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/p\.sichtbar = rund\(m\.sichtbar && m\.sichtbar < m\.fertig \? m\.sichtbar : m\.fertig\); p\.sofort = !!\(m\.sichtbar && m\.sichtbar < m\.fertig\);/.test(programm), "ohne Sofortstart gilt die Gesamtzeit");
   const nl = programm.slice(programm.indexOf("async function neuLadenRoh(vonHand) {"), programm.indexOf("INIT = await initAnfrage;"));
   assert.ok(nl.length > 0 && nl.indexOf('const initAnfrage = api("init"') >= 0 && nl.indexOf('const initAnfrage = api("init"') < nl.indexOf("if (!INIT) sofortStart();"), "erst die Anfrage losschicken, dann den gespeicherten Stand zeichnen (KC-CLUB-START-GLEICHZEITIG)");
-  assert.ok(/initAnfrage\.catch\(\(\) => \{\}\);/.test(nl), "kein „unbehandelter Fehler“, solange der Stand gezeichnet wird – das await behandelt ihn");
+  assert.ok(/initAnfrage\.catch\(stillFehler\);/.test(nl), "kein „unbehandelter Fehler“, solange der Stand gezeichnet wird – das await behandelt ihn");
   assert.ok(/STARTMESS_TEILE = \[\["seite", "📄 Seite laden"\], \["programm", "📦 Programm laden"\], \["einrichten", "⚙️ Programm einrichten"\], \["server", "🌐 Warten auf den Server"\], \["anzeige", "🖼️ Anzeigen"\]\]/.test(programm), "die fünf Teile (Summe = Gesamtzeit) bleiben unverändert");
 }
 // 2.616.0 KC-CLUB-TESTLISTE-HEUTE: Testlisten zeigen immer den Tag („heute 01:01“), nie nur „01:01“ (sah aus wie 1. Januar)
