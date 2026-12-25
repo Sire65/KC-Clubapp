@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.158.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.159.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20162,6 +20162,16 @@ const WK_TEXTE = {
 // nicht jeden Tag). Texte Hansi 19.12.2026 „als Freund und Kollege, nicht als Chef“ (24.: Variante B mit Spenden-Satz, Nr. 1 „Schön, dass du ein Teil davon bist!“).
 const WK_NACH = { sym: "❄️", kopf: (n) => `Schöne Feiertage${n}!`, text: ["Noch ein herzlicher Weihnachtsgruß von mir! Ich hoffe, du konntest die Tage genießen. Ich freue mich auf ein Wiedersehen mit dir im neuen Jahr!"] };
 function wkHeute() { const b = akBerlin(akJetzt()); return b.m === 12 && WK_TEXTE[b.t] ? b.t : 0; }
+// KC-CLUB-WEIHNACHTSKARTE-MEHR (Hansi 25.12.2026: „Möchtest du die Weihnachtswand mit den Gruppenkarten ansehen? Und selber noch einen Weihnachtsgruß
+// versenden? Wie können wir das ins Programm bringen, ohne aufdringlich zu sein“ → Vorschlag → „Ja so bauen“): kein neues Fenster und keine Frage – unter
+// der Grußkarte des Tages, die ohnehin jeder sieht, stehen zwei kleine Knöpfe. Wer nicht mag, tippt wie bisher auf „Danke“. Nur solange die Weihnachtspost
+// offen ist (bis 01.01.) und nur für Mitglieder und Aushilfen; „selbst senden“ nicht für Gäste.
+function wkMehrHtml() {
+  if (!wgOffen() || (zugang() !== "mitglied" && zugang() !== "aushilfe")) return "";
+  const n = (INIT?.weihnachtspost?.erhalten || []).filter((g) => g.wand).length;
+  return `<div class="wk-mehr">${n ? `<p class="hinweis">An der Weihnachtswand ${n === 1 ? "hängt schon 1 Karte" : `hängen schon ${n} Karten`} von anderen aus dem Club.</p>` : ""}
+    <button type="button" class="knopf klein" data-wk="wand">🎄 Weihnachtswand ansehen</button>${wgNurEmpfang() ? "" : '<button type="button" class="knopf klein" data-wk="senden">💌 Selbst einen Gruß senden</button>'}</div>`;
+}
 function wkZeigen(tag, vorschau = false) {
   const k = WK_TEXTE[tag] || (tag === 27 || tag === 28 ? WK_NACH : null); if (!k) return;
   const n = ICH?.vorname ? ", " + esc(ICH.vorname) : "";
@@ -20169,8 +20179,10 @@ function wkZeigen(tag, vorschau = false) {
   const flocken = Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 7.3 + 3) % 100}%;animation-delay:${(i * 0.7) % 6}s;animation-duration:${6 + (i % 5)}s">❄</i>`).join("");
   f = dlgOeffnen(`<div class="wk-karte"><div class="wk-bild" aria-hidden="true"><div class="wk-schnee">${flocken}</div><img src="kc-kochmuetze-weiss.webp" alt=""><span class="wk-sym">${k.sym}</span></div>
     <h3 class="wk-kopf">${k.kopf(n)}</h3>${k.text.map((t) => `<p class="wk-text">${esc(t)}</p>`).join("")}<p class="wk-gruss">Hansi</p>
-    ${vorschau ? `<p class="hinweis" style="text-align:center">Vorschau ${tag}.12.</p>` : ""}<div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">🎄 Danke, frohe Weihnachten!</button></div></div>`, zu);
+    ${vorschau ? `<p class="hinweis" style="text-align:center">Vorschau ${tag}.12.</p>` : ""}<div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">🎄 Danke, frohe Weihnachten!</button></div>${wkMehrHtml()}</div>`, zu);
   f.querySelector("[data-w]").onclick = zu;
+  f.querySelector('[data-wk="wand"]')?.addEventListener("click", () => { zu(); spur("weihnachtskarte_wand"); wgWandZeigen(); });
+  f.querySelector('[data-wk="senden"]')?.addEventListener("click", () => { zu(); spur("weihnachtskarte_senden"); wgStart(); });
   if (!vorschau) spur("weihnachtskarte_" + tag);
 }
 // KC-CLUB-WEIHNACHTSBAUM (Wunsch Hansi 19.12.2026: „Am 24.12. beim Start einen superschönen, geschmückten, funkelnden Weihnachtsbaum für 20 Sekunden einblenden
@@ -20952,6 +20964,9 @@ async function wgWandZeigen() {
     <div class="knoepfe" style="margin-top:12px">${d.offen && !wgNurEmpfang() ? '<button class="knopf haupt" onclick="fensterZu($(\'wgWand\'));wgStart()">🎄 Selbst eine Karte aufhängen</button>' : ""}<button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgWand'))">Schließen</button></div>
     <p class="hinweis" style="margin:8px 0 0;text-align:center">Karten an Einzelne bleiben privat und hängen nicht hier.</p>`);
   f.querySelectorAll("[data-wgw]").forEach((b) => { b.onclick = () => wgWandKarte(karten.find((k) => k.sendung === b.dataset.wgw)); });
+  // KC-CLUB-WEIHNACHTSKARTE-MEHR: wer die Wand geöffnet hat, hat die Karten „an alle“ gesehen – die Zahl an der Kachel verschwindet (persönliche Post bleibt neu)
+  const neu = karten.filter((k) => k.neu && k.id).map((k) => k.id);
+  if (neu.length) { api("wg_gesehen", { ids: neu }, { still: true }).catch(() => {}); if (INIT?.weihnachtspost) INIT.weihnachtspost.erhalten.forEach((g) => { if (neu.includes(g.id)) g.neu = false; }); try { ilZeigen(); kachelnZeigen(); } catch {} }
   spur("weihnachtswand");
 }
 function wgWandKarte(k) {
@@ -41858,7 +41873,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtskarte_24: "🎄 Grußkarte zu Heiligabend gezeigt", weihnachtskarte_25: "🌟 Grußkarte zum 1. Weihnachtstag gezeigt", weihnachtskarte_26: "❄️ Grußkarte zum 2. Weihnachtstag gezeigt", weihnachtskarte_27: "🎄 Grußkarte nach den Feiertagen gezeigt (27.12.)", weihnachtskarte_28: "🎄 Grußkarte nach den Feiertagen gezeigt (28.12.)", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtskarte_wand: "🎄 Grußkarte: „Weihnachtswand ansehen“ getippt", weihnachtskarte_senden: "💌 Grußkarte: „Selbst einen Gruß senden“ getippt", weihnachtskarte_24: "🎄 Grußkarte zu Heiligabend gezeigt", weihnachtskarte_25: "🌟 Grußkarte zum 1. Weihnachtstag gezeigt", weihnachtskarte_26: "❄️ Grußkarte zum 2. Weihnachtstag gezeigt", weihnachtskarte_27: "🎄 Grußkarte nach den Feiertagen gezeigt (27.12.)", weihnachtskarte_28: "🎄 Grußkarte nach den Feiertagen gezeigt (28.12.)", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

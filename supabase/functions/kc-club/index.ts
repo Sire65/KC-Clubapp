@@ -873,9 +873,9 @@ async function wgFotosAufraeumen() {
 }
 async function wgFuerInit(ich: Ich) { // Start der App: die eigenen Grüße der Saison (für Laufschrift und „Du hast Weihnachtspost“)
   const saison = wgSaison(); if (saison == null) return null;
-  const { data } = await db.from("kc_club_weihnachtsgruss").select("id,von,erstellt,gesehen_am").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(60);
+  const { data } = await db.from("kc_club_weihnachtsgruss").select("id,von,erstellt,gesehen_am,an_alle,ohne_wand").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(60);
   const leute = await personen((data ?? []).map((g: any) => g.von));
-  return { saison, erhalten: (data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", erstellt: g.erstellt, neu: !g.gesehen_am })) };
+  return { saison, erhalten: (data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", erstellt: g.erstellt, neu: !g.gesehen_am, wand: g.an_alle === true && g.ohne_wand !== true /* KC-CLUB-WEIHNACHTSKARTE-MEHR: hängt an der Weihnachtswand */ })) };
 }
 const GK_ANLAESSE: Record<string, { karte: string; sym: string }> = { genesung: { karte: "Genesungskarte", sym: "💐" }, geburtstag: { karte: "Geburtstagskarte", sym: "🎂" },
   glueckwunsch: { karte: "Glückwunschkarte", sym: "🥂" }, danke: { karte: "Dankeskarte", sym: "🙏" }, hochzeit: { karte: "Hochzeitskarte", sym: "💍" },

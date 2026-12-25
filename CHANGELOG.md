@@ -1,3 +1,16 @@
+## 4.159.0 – 2026-12-25 – 🎄 Grußkarte: darunter „Weihnachtswand ansehen“ und „Selbst einen Gruß senden“ (KC-CLUB-WEIHNACHTSKARTE-MEHR) · App + Server
+
+Hansi 25.12.2026: „Möchtest du die Weihnachtswand mit den Gruppenkarten ansehen? Und selber noch einen Weihnachtsgruß versenden? Wie können wir das ins
+Programm bringen, ohne aufdringlich zu sein“ → Vorschlag → „Ja so bauen“.
+- **Kein neues Fenster, keine Frage:** unter der Grußkarte des Tages (die an den Feiertagen ohnehin jeder einmal sieht) stehen zwei kleine Knöpfe
+  „🎄 Weihnachtswand ansehen“ und „💌 Selbst einen Gruß senden“. „Danke, frohe Weihnachten!“ bleibt der Hauptknopf – wer nicht mag, tippt wie bisher darauf.
+- Darüber eine Zeile, wenn Karten da sind: „An der Weihnachtswand hängen schon n Karten von anderen aus dem Club.“
+- Nur solange die Weihnachtspost offen ist (bis 01.01.), für Mitglieder und Aushilfen; Gäste sehen die Knöpfe nicht. Keine Push-Mitteilung.
+- **Zahl an der Kachel „Weihnachtsgrüße“:** zählt schon neue Karten. Neu: Wer die Weihnachtswand öffnet, hat die Karten „an alle“ gesehen – die Zahl
+  verschwindet dann (persönliche Post bleibt als neu markiert, bis man sie öffnet).
+- Server: der Start liefert je Karte, ob sie an der Wand hängt (gleiche Abfrage wie bisher, keine zusätzliche).
+- Test: tests/weihnachtskarte-mehr.test.mjs.
+
 ## 4.158.0 – 2026-12-25 – 🗒️ Verlauf: die Grußkarten der Feiertage haben lesbare Namen (KC-CLUB-WEIHNACHTSKARTE-SPURNAME) · nur App
 
 Fund Hansi 25.12.2026 (Bildschirmfoto aus „Nutzung“): Zwischen „🌟 Weihnachtskrippe gezeigt“ und „Meine Weihnachtspost“ stand „weihnachtskarte_25“ als
