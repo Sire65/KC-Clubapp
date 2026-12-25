@@ -20,4 +20,6 @@ assert.ok(/case "vorschlag_stimme": \{[\s\S]{0,500}ak24Gesperrt\(ich\)[^\n]*\.ha
 // Melden des Türchens: nur 24.–31.12., nur das Jahr
 assert.ok(/case "advent_tuer24": \{[\s\S]{0,400}if \(m !== 12 \|\| t < 24\) throw new Fehler/.test(srv) && /schluessel: "advent24", wert: \{ jahre: \[\.\.\.jahre, j\]\.slice\(-5\) \}/.test(srv), "Server merkt nur das Jahr");
 assert.ok(/if \(T\.art === "einladung"\) akTuer24Melden\(\)\.finally\(akAntwortLaden\);/.test(app) && /if \(AK24_GEMELDET \|\| !akHeute\(\)\) return;/.test(app) && /api\("advent_tuer24", \{\}, \{ still: true \}\)/.test(app), "App meldet das Öffnen, dann erst die Abstimmung");
+// KC-CLUB-ADVENT-TUER24-AUSHILFEN (Fund Hansi 25.12.2026: Leon, Aushilfe): die Meldung muss auch für Aushilfen erlaubt sein – Server und App
+for (const [name, q] of [["Server", srv], ["App", app]]) { const i = q.indexOf('  aushilfe: ["mein_dienst"'); assert.ok(i > 0 && q.slice(i, q.indexOf("\n};", i)).includes('"advent_tuer24"'), name + ": Aushilfen dürfen Türchen 24 melden"); }
 console.log("advent-tuer24-abstimmung: alle Prüfungen bestanden");

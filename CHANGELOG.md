@@ -1,3 +1,11 @@
+## 4.166.0 – 2026-12-25 – 🎄 Aushilfen: Türchen 24 gibt jetzt auch bei ihnen die Frühstück-Frage frei (KC-CLUB-ADVENT-TUER24-AUSHILFEN) · App + Server
+
+Fund Hansi 25.12.2026: „Hat Leon das 24. Türchen geöffnet? Und konnte er zusagen?“
+- Ursache: Seit 4.145.0 erscheint die Frühstück-Frage erst, wenn die App „Türchen 24 geöffnet“ gemeldet hat. Diese Meldung (advent_tuer24) fehlte in der
+  Liste der für Aushilfen erlaubten Aktionen – sie wurde abgewiesen, die Frage blieb für sie gesperrt.
+- Behoben in beiden Listen (Server und App). Wer das Türchen schon offen hatte, tippt es noch einmal an, dann erscheint „🙋 Jetzt antworten“.
+- Test: tests/advent-tuer24-abstimmung.test.mjs.
+
 ## 4.165.0 – 2026-12-25 – 👥 Weihnachtskarten: goldener Umschalter „Ich → dir“ / „Wir → euch“ statt Taste „Plural“ (KC-CLUB-WEIHNACHTSGRUSS-UMSCHALTER) · nur App
 
 Hansi 25.12.2026: „Die neue Taste Plural kommt nicht gut zur Geltung. Sie sollte als Toggle fungieren, als Umschalter für Plural oder das Gegenteil.“
