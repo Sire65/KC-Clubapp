@@ -465,4 +465,5 @@ jobs:
       - run: node tests/zurueck-echt.browser.mjs
         env:
           KC_ECHT_PFLICHT: "1"
+      - run: node tests/ml-eine-seite.browser.mjs  # 3.87.0/4.15.0 KC-CLUB-ML-ALLE-EINE-SEITE, KC-CLUB-ML-GROSS: Mitgliederliste passt auf eine A4-Seite
       - run: node tests/dp-blatt-gemessen.browser.mjs  # 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN: jedes Dienstplan-Blatt passt (Android, iPhone, PC), nur einen Tag drucken

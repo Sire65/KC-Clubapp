@@ -31,19 +31,22 @@ const NN2 = ["Muster", "Beispiel", "Probe", "Testmann", "Koch", "Pfanne", "Löff
 const liste2 = VN2.map((v, i) => ({ name: `${v} ${NN2[i]}`, vorname: v, nachname: NN2[i], kennzeichen: `UN-K ${10 + i}`, aemter: [], eintritt: `${2000 + i}-05-01`,
   kontakt: { handy: `0171 98765${i % 10}`, festnetz: `02389 7${100 + i}`, mail: `${v[0]}.${NN2[i]}`.toLowerCase().replace(/[^a-z.]/g, "") + "@web.de", adresse: `Kirchstraße ${1 + i}, 59368 Werne` } }));
 const b = await chromium.launch({ args: [OHNE_ECHTSERVER, "--no-proxy-server"] });
+const SEITE = "http://seite.test/"; // erfundene Adresse (nie im Netz, wird unten selbst beantwortet) – die Druckvorlage baut daraus die Logo-Adresse
 let fehler = 0;
 try {
   const ARTEN = { uebersicht: false, telefon: false, adressen: false, alle: true, kfz: true, unterschrift: false, abhaken: false, anfahrt: false };
   for (const [art, querSoll] of Object.entries(ARTEN)) for (const [daten, l] of [["lang", liste], ["üblich", liste2]]) for (const rand of [10, 12]) {
     const c = await b.newContext();
-    await c.route("**/*", (r) => (/^(data:|about:)/.test(r.request().url()) ? r.continue() : r.abort()));
-    const s = await c.newPage();
+    await c.route("**/*", (r) => (r.request().url() === SEITE ? r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html>" }) : /^(data:|about:)/.test(r.request().url()) ? r.continue() : r.abort()));
+    const s = await c.newPage(); await s.goto(SEITE);
     await s.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${css}</style><style id="pg"></style></head><body><div id="druck"></div></body></html>`);
-    await s.addScriptTag({ content: `window.esc=(x)=>String(x??"").replace(/[&<>"]/g,(z)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[z]);window.MITGLIEDER=[];window.anfahrtText=()=>"";${cd};${ml};window.__ml={ML,druckMitgliederliste,cdKopf,cdFuss,mlEinpassen};` });
+    await s.addScriptTag({ content: `window.esc=(x)=>String(x??"").replace(/[&<>"]/g,(z)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[z]);window.stillFehler=(e)=>{if(e instanceof TypeError||e instanceof ReferenceError||e instanceof RangeError)(window.__still||=[]).push(String(e));};window.MITGLIEDER=[];window.anfahrtText=()=>"";${cd};${ml};window.__ml={ML,druckMitgliederliste,cdKopf,cdFuss,mlEinpassen};` });
     const { quer, g, g0, br } = await s.evaluate(({ liste, art }) => { const { ML, druckMitgliederliste, cdKopf, cdFuss, mlEinpassen } = window.__ml; ML.daten = { liste }; ML.art = art; ML.sort = "name"; ML.titel = "";
       const d = druckMitgliederliste(); document.getElementById("druck").innerHTML = `<div class="cd-blatt">${cdKopf(d.titel, d.unter, "01.12.26")}${d.html}${cdFuss("Gedruckt am 01.12.2026 · Köcheclub-App · " + d.fuss)}</div>`;
       document.getElementById("pg").textContent = `@page { size: A4 ${d.quer ? "landscape" : "portrait"}; }`;
       const { g, br } = mlEinpassen(document, d.quer); return { quer: !!d.quer, g, br, g0: parseFloat(document.querySelector("table.ml-druck").dataset.g0) }; }, { liste: l, art });
+    // stillFehler wie in der App: erwartete Ausnahmen (z. B. gesperrter Speicher) still, echte Programmfehler lassen den Test scheitern
+    assert.deepEqual(await s.evaluate(() => window.__still || []), [], `„${art}“: Programmfehler in der Druckvorlage`);
     const pdf = await s.pdf({ preferCSSPageSize: true, margin: { top: rand + "mm", bottom: rand + "mm", left: rand + "mm", right: rand + "mm" }, printBackground: true });
     const seiten = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
     const ok = quer === querSoll && seiten === 1 && (g > g0 || (querSoll && daten === "lang" && g === g0)); if (!ok) fehler++;
