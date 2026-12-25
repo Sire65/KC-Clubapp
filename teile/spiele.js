@@ -37,7 +37,7 @@ function spPausieren() {
   if (SP.offen?.spiel === "kt") { KTM.pause = true; spPauseZeigen(); return melde(KTM.frage ? "⏸ Nach dieser Frage ist Pause" : "⏸ Pause – mit ▶ Weiter geht es weiter"); }
   SP.pause = true;
   if (SP.art === "kt") ktPcPausieren();
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   spPauseZeigen();
 }
 function spWeiter() {
@@ -59,9 +59,9 @@ function spKachelnZeigen() {
       return `<button class="sp-kachel" onclick="spArtWahl('${a}')"${n ? ` aria-label="${t}, ${n} wartet auf dich"` : ""}><span class="sp-k-sym" aria-hidden="true">${sym}</span><span><b>${t}</b><small>${u}</small></span><span class="sp-k-pfeil" aria-hidden="true">›</span>${n ? `<span class="sp-k-zahl">${n}</span>` : ""}</button>`; }).join("")}</div>`;
   if (!L && !SP.laedt) spLaden(true);
 }
-let SPC = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(SP_KEY) || "null"); } catch {}
+let SPC = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(SP_KEY) || "null"); } catch (e) { stillFehler(e); }
   return { groesse: 3, staerke: "mittel", beginn: "ich", stand: { ich: 0, pc: 0, remis: 0 }, ...(w || {}), brett: null, ende: null, denkt: false }; })();
-const spcMerken = () => { try { localStorage.setItem(SP_KEY, JSON.stringify({ groesse: SPC.groesse, staerke: SPC.staerke, beginn: SPC.beginn, stand: SPC.stand })); } catch {} };
+const spcMerken = () => { try { localStorage.setItem(SP_KEY, JSON.stringify({ groesse: SPC.groesse, staerke: SPC.staerke, beginn: SPC.beginn, stand: SPC.stand })); } catch (e) { stillFehler(e); } };
 function spLinien(n) {
   const l = [];
   for (let i = 0; i < n; i++) { l.push([...Array(n)].map((_, j) => i * n + j)); l.push([...Array(n)].map((_, j) => j * n + i)); }
@@ -163,7 +163,7 @@ function spPcEnde() {
   if (!a.sieger && !a.voll) return false;
   SPC.ende = a; SPC.denkt = false;
   if (a.sieger === "x") SPC.stand.ich++; else if (a.sieger === "o") SPC.stand.pc++; else SPC.stand.remis++;
-  spcMerken(); try { navigator.vibrate?.(a.sieger === "x" ? [60, 40, 60] : 40); } catch {}
+  spcMerken(); try { navigator.vibrate?.(a.sieger === "x" ? [60, 40, 60] : 40); } catch (e) { stillFehler(e); }
   spTttTon(a.sieger === "x" ? "sieg" : a.sieger === "o" ? "niederlage" : "remis"); // KC-CLUB-TTT-TOENE
   return true;
 }
@@ -342,13 +342,13 @@ async function spNachsehen(sofort) {
     if (rtAn() && !SP.offen.uhr?.laeuft && SPT_TAKT.n % 40) return; // Leitung steht: Züge melden sich selbst – nur alle 2 Min. zur Sicherheit (bisher 30 s; KC-CLUB-RT-SPIEL-SPARSAM 03.11.2026)
     if (SP.offen.ichDran ? SPT_TAKT.n % 5 : SPT_TAKT.ruhig > 40 && !SP.offen.uhr?.laeuft && SPT_TAKT.n % 3) return; // 2.23.38: läuft eine Schachuhr, bleibt es schnell
   }
-  try { const r = await api("spiel_holen", { id: SP.offen.id }); if (r.spiel.zuege !== SP.offen.zuege || r.spiel.status !== SP.offen.status) { SPT_TAKT.ruhig = 0; const warDran = SP.offen.ichDran; SP.offen = r.spiel; spZeigen(); if (!warDran && r.spiel.ichDran) try { navigator.vibrate?.(40); } catch {} } } catch {}
+  try { const r = await api("spiel_holen", { id: SP.offen.id }); if (r.spiel.zuege !== SP.offen.zuege || r.spiel.status !== SP.offen.status) { SPT_TAKT.ruhig = 0; const warDran = SP.offen.ichDran; SP.offen = r.spiel; spZeigen(); if (!warDran && r.spiel.ichDran) try { navigator.vibrate?.(40); } catch (e) { stillFehler(e); } } } catch (e) { stillFehler(e); }
 }
 async function spZug(i) {
   const g = SP.offen; if (!g?.ichDran || g.brett[i] !== ".") return;
   g.brett = g.brett.slice(0, i) + g.ichBin + g.brett.slice(i + 1); g.ichDran = false; spSpielZeigen(); // sofort zeigen
   try { SP.offen = (await api("spiel_zug", { id: g.id, feld: i, zuege: g.zuege })).spiel; }
-  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
   if (aktuelleAnsicht === "spiele") spZeigen();
 }
 async function spAufgeben(id, zurueckziehen) {
@@ -481,9 +481,9 @@ function dkComputerKarte(z, s, staerke) {
 // ----- DK Regeln Ende -----
 // ----- Zustand, Anzeige -----
 let DK_MG = null; // KC-CLUB-DK-MG: beim Zeichnen einer Mitglieder-Partie die Namen am Tisch
-let DK = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(DK_KEY) || "null"); } catch {}
+let DK = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(DK_KEY) || "null"); } catch (e) { stillFehler(e); }
   return { staerke: "mittel", stand: [0, 0, 0, 0], spiele: 0, z: null, ...(w || {}), denkt: false, gewertet: w?.gewertet || false }; })();
-const dkMerken = () => { try { localStorage.setItem(DK_KEY, JSON.stringify({ staerke: DK.staerke, stand: DK.stand, spiele: DK.spiele, z: DK.z, gewertet: DK.gewertet })); } catch {} };
+const dkMerken = () => { try { localStorage.setItem(DK_KEY, JSON.stringify({ staerke: DK.staerke, stand: DK.stand, spiele: DK.spiele, z: DK.z, gewertet: DK.gewertet })); } catch (e) { stillFehler(e); } };
 const dkSort = (l) => [...l].sort((a, b) => { const fa = dkFarbe(a), fb = dkFarbe(b); return fa === fb ? dkRang(b) - dkRang(a) : fa === "T" ? -1 : fb === "T" ? 1 : BSK_FARBEN.indexOf(fa) - BSK_FARBEN.indexOf(fb); });
 function dkKarteHtml(id, { klick = "", blass = false, klein = false } = {}) {
   const html = bskKarteHtml(dkBasis(id), { klein, blass }).replace('class="bsk-karte', `class="bsk-karte${dkIstTrumpf(id) ? " trumpf" : ""}`);
@@ -573,7 +573,7 @@ async function dkMgZug(zug) {
   const g = SP.offen; if (!g?.ichDran || DKM.sendet) return;
   DKM.sendet = true; if (zug.karte) spTon("karte");
   try { SP.offen = (await api("spiel_zug", { id: g.id, zug, zuege: g.zuege })).spiel; DKM.n = SP.offen.dk?.n; }
-  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
   finally { DKM.sendet = false; }
   if (aktuelleAnsicht === "spiele" && SP.offen?.id === g.id) spZeigen();
 }
@@ -631,11 +631,11 @@ function spAnsageKnopf(art, kachel = false) {
   return `<button class="knopf sp-ansage" data-art="${art}" data-kachel="1" aria-pressed="${an}" onclick="spAnsageSetzen('${art}', ${!an})"><span class="kt-ico">${an ? "🔊" : "🔇"}</span>${was} ${an ? "an" : "aus"}</button>`; // KC-CLUB-SPIELE-LEISTE (2.215.0): immer Kachelform (kachel bleibt für alte Aufrufe)
 }
 function spAnsageSetzen(art, an) {
-  let w = {}; try { w = JSON.parse(localStorage.getItem(SP_ANSAGE_KEY) || "{}") || {}; } catch {}
+  let w = {}; try { w = JSON.parse(localStorage.getItem(SP_ANSAGE_KEY) || "{}") || {}; } catch (e) { stillFehler(e); }
   w[art] = !!an; lsSetzen(SP_ANSAGE_KEY, JSON.stringify(w));
   document.querySelectorAll(`.sp-ansage[data-art="${art}"]`).forEach((b) => (b.outerHTML = spAnsageKnopf(art, !!b.dataset.kachel)));
   if (art === "ttt") { if (an) spTttTon("sieg"); return melde(an ? "🔊 Töne für Tic-Tac-Toe an" : "🔇 Töne für Tic-Tac-Toe aus"); } // KC-CLUB-TTT-TOENE (2.23.6)
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   if (an) { if (!("speechSynthesis" in window)) return melde("Dieses Gerät kann leider nicht vorlesen.", true); sprechen(`Ansage für ${SP_ANSAGE_NAME[art]} ist an.`); }
   else melde(`🔇 Ansage für ${SP_ANSAGE_NAME[art]} aus`);
 }
@@ -656,7 +656,7 @@ function spTttTon(was) {
       g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.22, s + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, s + d);
       o.connect(g).connect(audio.destination); o.start(s); o.stop(s + d + 0.03);
     }
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 const spTon = spTttTon;
 const spEndeTon = (ich, remis = false) => spTon(remis ? "remis" : ich ? "sieg" : "niederlage");
@@ -683,7 +683,7 @@ async function spPcAbbrechen() {
   const art = SP.art, laeuft = spPcLaeuft(art);
   if (laeuft && !(await frage("Spiel abbrechen? Diese Partie wird nicht gewertet – dein Spielstand bleibt.", { ja: "✖ Abbrechen", nein: "▶ Weiterspielen" }))) return;
   if (SP.art !== art) return;
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   if (art === "ttt") { SPC.brett = null; SPC.ende = null; SPC.denkt = false; }
   else if (art === "schach") { if (SCH.ch && SCH.ch.history().length >= 2 && !SCH.gewertet) schArchivPc("abgebrochen");
     clearInterval(SCH_UHR_TAKT); SCH_UHR_TAKT = null; SCH.ch = null; SCH.pgn = ""; SCH.uhr = null; SCH.denkt = false; SCH.gewertet = false; SCH.auswahl = null; SCH.ziele = []; SCH.tipp = null; schMerken(); }
@@ -705,7 +705,7 @@ const SP_GESAGT = new Set();
 function spSag(art, text, schluessel, vorrang = false) {
   if (!spAnsageAn(art) || !text || aktuelleAnsicht !== "spiele") return;
   if (schluessel) { if (SP_GESAGT.has(schluessel)) return; SP_GESAGT.add(schluessel); if (SP_GESAGT.size > 300) SP_GESAGT.clear(); }
-  if (vorrang) try { speechSynthesis.cancel(); } catch {}
+  if (vorrang) try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   sprechen(text);
 }
 // Schach: Zug in Worten (m = Zug aus chess.js mit verbose-Angaben, ch = Stellung danach, ich = meine Farbe)
@@ -949,7 +949,7 @@ function schTwSprich(text) {
   if (!text || schSprache() === "aus" || aktuelleAnsicht !== "spiele") return;
   try { if (!("speechSynthesis" in window)) return;
     const st = stimmeFuer("m"), u = new SpeechSynthesisUtterance(text); u.lang = "de-DE";
-    if (st.voice) { u.voice = st.voice; u.lang = st.voice.lang; } u.pitch = st.pitch; speechSynthesis.speak(u); } catch {}
+    if (st.voice) { u.voice = st.voice; u.lang = st.voice.lang; } u.pitch = st.pitch; speechSynthesis.speak(u); } catch (e) { stillFehler(e); }
 }
 // KC-CLUB-SCHACH-SPRACHE (2.123.0, Wunsch Hansi „Ton mit den Zügen oder nur die Kommentare von Twinkey“): ein Knopf, drei Stufen –
 // 🔇 Stumm (Twinkey nur in der Sprechblase) → 🗣️ Nur Twinkey (Sprüche und Tipps) → 🔊 Twinkey + Züge (wie bisher „🔊 Ansage an“).
@@ -957,7 +957,7 @@ function schTwSprich(text) {
 const SCH_SPRACHE_KEY = "kc_club_schach_sprache", SCH_SPRACHEN = ["aus", "twinkey", "alles"];
 const SCH_SPRACHE_TEXT = { aus: "🔇 Stumm", twinkey: "🗣️ Nur Twinkey", alles: "🔊 Twinkey + Züge" };
 function schSprache() {
-  try { const w = localStorage.getItem(SCH_SPRACHE_KEY); if (SCH_SPRACHEN.includes(w)) return w; } catch {}
+  try { const w = localStorage.getItem(SCH_SPRACHE_KEY); if (SCH_SPRACHEN.includes(w)) return w; } catch (e) { stillFehler(e); }
   return spAnsageAn("schach") ? "alles" : "aus"; // noch nichts gewählt: wie der alte Ansage-Schalter
 }
 const schSprachKnopf = () => { const s = schSprache();
@@ -966,10 +966,10 @@ const schSprachKnopf = () => { const s = schSprache();
 function schSpracheWechseln() {
   const neu = SCH_SPRACHEN[(SCH_SPRACHEN.indexOf(schSprache()) + 1) % SCH_SPRACHEN.length];
   lsSetzen(SCH_SPRACHE_KEY, neu);
-  let w = {}; try { w = JSON.parse(localStorage.getItem(SP_ANSAGE_KEY) || "{}") || {}; } catch {}
+  let w = {}; try { w = JSON.parse(localStorage.getItem(SP_ANSAGE_KEY) || "{}") || {}; } catch (e) { stillFehler(e); }
   w.schach = neu === "alles"; lsSetzen(SP_ANSAGE_KEY, JSON.stringify(w));
   document.querySelectorAll(".sch-sprache-knopf").forEach((b) => (b.outerHTML = schSprachKnopf()));
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   if (neu === "aus") return melde("🔇 Schach ist stumm – Twinkey redet nur in der Sprechblase");
   if (!("speechSynthesis" in window)) return melde("Dieses Gerät kann leider nicht vorlesen.", true);
   schTwSprich(neu === "alles" ? "Ich sage dir jetzt jeden Zug an – und gebe meinen Senf dazu." : "Ab jetzt rede nur noch ich. Die Züge siehst du ja selbst.");
@@ -1032,7 +1032,7 @@ function schTon(art) {
     else if (art === "niederlage") [523, 440, 349].forEach((f, i) => ton(i * 0.2, f, 0.16, i === 2 ? 0.45 : 0.2, "sine", 1));
     else if (art === "remis") { ton(0, 523, 0.15, 0.16, "sine", 1); ton(0.24, 523, 0.15, 0.16, "sine", 1); }
     else ton(0, 440, 0.22);
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // Figuren gleiten (nach dem nächsten Zeichnen des Bretts); bei der Rochade gleitet der Turm mit. Nicht nach dem Schieben (liegt schon da).
 let SCH_ANIM = null;
@@ -1176,17 +1176,17 @@ function schUhrTon(laut) { // leises Ticken (Holz-Klick)
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.();
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.type = "square"; o.frequency.value = laut ? 1400 : 1000;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(laut ? 0.08 : 0.035, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.06); } catch {}
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.06); } catch (e) { stillFehler(e); }
 }
 async function schUhrAbgelaufen() {
   if (SP.tab === "pc" && SP.art === "schach") {
     const u = SCH.uhr, ch = SCH.ch; if (!u || u.aus) return;
     const f = ch.turn(); u.rest[f] = 0; u.seit = null; u.aus = f; SCH.denkt = false; SCH.auswahl = null; SCH.ziele = [];
-    schPcWerten(); schMerken(); schPcZeigen(); try { navigator.vibrate?.([200, 80, 200]); } catch {} return;
+    schPcWerten(); schMerken(); schPcZeigen(); try { navigator.vibrate?.([200, 80, 200]); } catch (e) { stillFehler(e); } return;
   }
   const g = SP.offen; if (!g?.uhr || g.uhr._gefragt) return;
   g.uhr._gefragt = true; // der Server entscheidet (mit 1,5 s Übertragungs-Gnade) – einmal kurz danach nachfragen
-  setTimeout(async () => { try { const r = await api("spiel_holen", { id: g.id }); if (SP.offen?.id === g.id) { SP.offen = r.spiel; if (aktuelleAnsicht === "spiele") spZeigen(); } } catch {} }, 1800);
+  setTimeout(async () => { try { const r = await api("spiel_holen", { id: g.id }); if (SP.offen?.id === g.id) { SP.offen = r.spiel; if (aktuelleAnsicht === "spiele") spZeigen(); } } catch (e) { stillFehler(e); } }, 1800);
 }
 // gegen den Computer: Uhr läuft genau dann, wenn die Partie läuft, beide ersten Züge gemacht sind und das Schachfenster zu sehen ist
 function schPcUhrAbgleich() {
@@ -1198,11 +1198,11 @@ function schPcUhrAbgleich() {
 function schPcUhrAnhalten() { const u = SCH.uhr; if (!u?.seit) return; const f = SCH.ch.turn(); u.rest[f] = Math.max(0, u.rest[f] - (Date.now() - u.seit)); u.seit = null; }
 const schPcUhrNeu = () => (SCH.uhrMin ? { rest: { w: SCH.uhrMin * 60000, b: SCH.uhrMin * 60000 }, seit: null, aus: null } : null);
 // ----- gegen den Computer -----
-let SCH = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(SCH_KEY) || "null"); } catch {}
+let SCH = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(SCH_KEY) || "null"); } catch (e) { stillFehler(e); }
   return { farbe: "w", staerke: "mittel", uhrMin: 0, uhr: null, stand: { ich: 0, pc: 0, remis: 0 }, pgn: "", ...(w || {}), ch: null, auswahl: null, ziele: [], denkt: false, gewertet: false, ichFarbe: "w" }; })();
 if (SCH.uhr) SCH.uhr.seit = null; // 2.23.38: nach dem Neuladen ist die Uhr angehalten, bis das Fenster wieder zu sehen ist
 const schMerken = () => { try { const u = SCH.uhr ? { ...SCH.uhr, rest: { ...SCH.uhr.rest } } : null; if (u?.seit) { const f = SCH.ch.turn(); u.rest[f] = Math.max(0, u.rest[f] - (Date.now() - u.seit)); u.seit = null; }
-  localStorage.setItem(SCH_KEY, JSON.stringify({ farbe: SCH.farbe, staerke: SCH.staerke, uhrMin: SCH.uhrMin, uhr: u, stand: SCH.stand, pgn: SCH.ch?.pgn() || "", ichFarbe: SCH.ichFarbe, gewertet: SCH.gewertet, partieSeit: SCH.partieSeit || null })); } catch {} };
+  localStorage.setItem(SCH_KEY, JSON.stringify({ farbe: SCH.farbe, staerke: SCH.staerke, uhrMin: SCH.uhrMin, uhr: u, stand: SCH.stand, pgn: SCH.ch?.pgn() || "", ichFarbe: SCH.ichFarbe, gewertet: SCH.gewertet, partieSeit: SCH.partieSeit || null })); } catch (e) { stillFehler(e); } };
 async function schPcZeigen() {
   if (SCH_NS) return schNsZeigen(); // KC-CLUB-SCHACH-ARCHIV: gerade wird nachgespielt
   if (!SCH.ch) { const C = await chessLaden(); SCH.ch = new C(); if (SCH.pgn) try { SCH.ch.loadPgn(SCH.pgn); } catch { SCH.ch = new C(); } }
@@ -1280,7 +1280,7 @@ function schPcWerten() {
   const verlierer = aus ? (schKannMatt(ch, aus === "w" ? "b" : "w") ? aus : null) : ch.isCheckmate() ? ch.turn() : null; // KC-CLUB-SCHACH-UHR: Zeit
   if (!verlierer) SCH.stand.remis++; else if (verlierer !== SCH.ichFarbe) SCH.stand.ich++; else SCH.stand.pc++;
   schArchivPc(!verlierer ? "remis" : verlierer !== SCH.ichFarbe ? "gewonnen" : "verloren", aus ? "Zeit" : ch.isCheckmate() ? "Schachmatt" : ch.isStalemate() ? "Patt" : ""); // KC-CLUB-SCHACH-ARCHIV
-  try { navigator.vibrate?.(verlierer && verlierer !== SCH.ichFarbe ? [60, 40, 60] : 40); } catch {}
+  try { navigator.vibrate?.(verlierer && verlierer !== SCH.ichFarbe ? [60, 40, 60] : 40); } catch (e) { stillFehler(e); }
 }
 // KC-CLUB-SCHACH-SPASS: neu = Auswahl zuerst aufheben (Schieben beginnt), gezogen = Figur wurde geschoben (nicht noch einmal gleiten)
 async function schPcKlick(feld, neu = false, gezogen = false) {
@@ -1375,7 +1375,7 @@ async function schMgKlick(feld, neu = false, gezogen = false) { // KC-CLUB-SCHAC
     if (g.uhr) { const st = schUhrStand(); g.uhr = { ...g.uhr, ich: st.ich, er: st.er, laeuft: !ch.isGameOver() && g.zuege + 1 >= 2 ? "er" : null, _t: Date.now() }; } // Uhr sofort umschalten
     g.brett = ch.fen(); g.ichDran = false; g.letzterZug = von + feld; SCHM.auswahl = null; SCHM.ziele = []; spSpielZeigen(); // sofort zeigen
     try { SP.offen = (await api("spiel_zug", { id: g.id, zug: { von, nach: feld, umwandlung: umw }, zuege: g.zuege })).spiel; }
-    catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+    catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
     if (aktuelleAnsicht === "spiele") spZeigen();
     return;
   }
@@ -1581,9 +1581,9 @@ function bskZugComputer(z, s, staerke) {
 }
 // ----- Ansicht (gegen den Computer) -----
 const BSK_KEY = "kc_club_bauernskat_pc";
-let BSK = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(BSK_KEY) || "null"); } catch {}
+let BSK = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(BSK_KEY) || "null"); } catch (e) { stillFehler(e); }
   return { staerke: "mittel", stand: { ich: 0, pc: 0 }, runde: 0, z: null, ...(w || {}), denkt: false, gewertet: w?.gewertet || false }; })();
-const bskMerken = () => { try { localStorage.setItem(BSK_KEY, JSON.stringify({ staerke: BSK.staerke, stand: BSK.stand, runde: BSK.runde, z: BSK.z, gewertet: BSK.gewertet })); } catch {} };
+const bskMerken = () => { try { localStorage.setItem(BSK_KEY, JSON.stringify({ staerke: BSK.staerke, stand: BSK.stand, runde: BSK.runde, z: BSK.z, gewertet: BSK.gewertet })); } catch (e) { stillFehler(e); } };
 // 2.9.2 (Wunsch Hansi: „wie richtige Karten nach französischem Blatt“): Eckzeichen oben links + unten rechts (gedreht),
 // Zahlenkarten mit klassisch angeordneten Symbolen (untere Hälfte auf dem Kopf), Ass mit großem Symbol, Bildkarten mit Rahmen
 // und Figur – Köcheclub Edition: der Bube ist ein Koch 👨‍🍳, Dame 👸, König 🤴.
@@ -1695,7 +1695,7 @@ const bskPcStaerke = (w) => { BSK.staerke = ["leicht", "mittel", "schwer"].inclu
 async function bskPcStandWeg() { if (!(await frage("Spielstand Bauernskat auf 0 : 0 zurücksetzen?", { ja: "🗑️ Zurücksetzen", nein: "Abbrechen" }))) return; BSK.stand = { ich: 0, pc: 0 }; bskMerken(); bskPcZeigen(); }
 function bskPcAnsage(t) { const z = BSK.z; if (z.phase !== "ansage" || z.vorhand !== 0) return; spSag("bsk", `Du sagst an: ${bskTrumpfWort(t)}.`, null, true); z.trumpf = t; z.phase = "spiel"; z.amZug = 0; bskMerken(); melde(`Trumpf: ${t === "grand" ? "Grand – nur Buben" : BSK_SYM[t] + " " + BSK_FNAME[t]}`); bskPcZeigen(); }
 function bskPcWerten() { const z = BSK.z; if (z.phase !== "ende" || BSK.gewertet) return; BSK.gewertet = true; const e = bskErgebnis(z);
-  spSag("bsk", `Spiel vorbei. ${e.augen[0]} zu ${e.augen[1]} Augen. ${e.gewinner === 0 ? "Du hast gewonnen!" : "Der Computer hat gewonnen."}`); /* KC-CLUB-SPIEL-ANSAGE */ if (e.gewinner === 0) BSK.stand.ich++; else BSK.stand.pc++; spEndeTon(e.gewinner === 0); try { navigator.vibrate?.(e.gewinner === 0 ? [60, 40, 60] : 40); } catch {} }
+  spSag("bsk", `Spiel vorbei. ${e.augen[0]} zu ${e.augen[1]} Augen. ${e.gewinner === 0 ? "Du hast gewonnen!" : "Der Computer hat gewonnen."}`); /* KC-CLUB-SPIEL-ANSAGE */ if (e.gewinner === 0) BSK.stand.ich++; else BSK.stand.pc++; spEndeTon(e.gewinner === 0); try { navigator.vibrate?.(e.gewinner === 0 ? [60, 40, 60] : 40); } catch (e) { stillFehler(e); } }
 const bskZeichnen = () => { if (aktuelleAnsicht === "spiele" && SP.tab === "pc" && SP.art === "bsk") bskPcZeigen(); }; // nur, wenn Bauernskat gerade sichtbar ist
 function bskPcNachStich(voll) {
   const z = BSK.z;
@@ -1767,7 +1767,7 @@ async function bskMgZug(zug) {
   const g = SP.offen; if (!g?.ichDran || SP.sendet) return;
   SP.sendet = true; g.ichDran = false; bskSpielZeigen(g); // sofort sperren (kein Doppeltippen)
   try { SP.offen = (await api("spiel_zug", { id: g.id, zug, zuege: g.zuege })).spiel; }
-  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
   finally { SP.sendet = false; }
   if (aktuelleAnsicht === "spiele" && SP.offen) spZeigen();
 }
@@ -1780,7 +1780,7 @@ function bskMgKarte(k) {
 }
 async function spEinlAntwort(a) {
   $("spEinlBlatt")?.remove();
-  try { if (a === "spaeter") localStorage.setItem(SPE_SPAETER, String(Date.now() + SPE_SPAETER_MS)); else { localStorage.setItem(SPE_TAG, heuteIso()); localStorage.removeItem(SPE_SPAETER); } } catch {}
+  try { if (a === "spaeter") localStorage.setItem(SPE_SPAETER, String(Date.now() + SPE_SPAETER_MS)); else { localStorage.setItem(SPE_TAG, heuteIso()); localStorage.removeItem(SPE_SPAETER); } } catch (e) { stillFehler(e); }
   if (a === "ja") return spStart();
   if (a === "spaeter") { clearTimeout(spEinlAntwort.t); spEinlAntwort.t = setTimeout(() => spEinladung(), SPE_SPAETER_MS + 1000); return melde("⏰ Gut, ich frage ein andermal"); }
   if (a === "aus") return spEinlSchalter(false);
@@ -1942,9 +1942,9 @@ function maeEreignisText(e, wer, z) {
 }
 // ----- gegen den Computer -----
 const MAE_KEY = "kc_club_mae_pc";
-let MAEP = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(MAE_KEY) || "null"); } catch {}
+let MAEP = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(MAE_KEY) || "null"); } catch (e) { stillFehler(e); }
   return { staerke: "mittel", gegner: 3, farbe: 0, stand: { ich: 0, pc: 0 }, ...(w || {}), denkt: false, anim: null, rollt: false, letzte: [], text: "" }; })();
-const maepMerken = () => { try { localStorage.setItem(MAE_KEY, JSON.stringify({ staerke: MAEP.staerke, gegner: MAEP.gegner, farbe: MAEP.farbe, stand: MAEP.stand, z: MAEP.z || null })); } catch {} };
+const maepMerken = () => { try { localStorage.setItem(MAE_KEY, JSON.stringify({ staerke: MAEP.staerke, gegner: MAEP.gegner, farbe: MAEP.farbe, stand: MAEP.stand, z: MAEP.z || null })); } catch (e) { stillFehler(e); } };
 const maepSichtbar = () => aktuelleAnsicht === "spiele" && SP.tab === "pc" && SP.art === "mae";
 const maepName = (s) => { const S = MAEP.z?.sitze[s]; return !S ? "" : S.wer === "ich" ? "Du" : `🤖 ${MAE_FNAME[S.f]}`; };
 function maePcZeigen() {
@@ -1994,7 +1994,7 @@ async function maePcWuerfeln() {
 async function maeWurf(z) { // Würfel rollen lassen (Animation), dann werten
   MAEP.rollt = true; MAEP.text = ""; maePcZeigen();
   const t0 = Date.now(), tick = setInterval(() => { const b = document.querySelector(".mae-wuerfel.rollt"); if (b) b.innerHTML = maeWuerfelSvg(1 + Math.floor(Math.random() * 6)); }, 90);
-  try { navigator.vibrate?.(25); } catch {}
+  try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); }
   spTon("wuerfel");
   await maeWarte(Math.max(0, 650 - (Date.now() - t0))); clearInterval(tick); MAEP.rollt = false;
   if (MAEP.z !== z) return;
@@ -2028,7 +2028,7 @@ async function maeZugMitAnimation(z, i) { // Figur Feld für Feld laufen lassen,
   MAEP.letzte = [{ s: e.s, i: e.i, von: e.von }];
   const texte = z.log.filter((x) => x.n > vor).map((x) => maeEreignisText(x, maepName, z));
   MAEP.text = texte.join(" ");
-  if (e.opfer) { spTon("raus"); try { navigator.vibrate?.([40, 30, 60]); } catch {} }
+  if (e.opfer) { spTon("raus"); try { navigator.vibrate?.([40, 30, 60]); } catch (e) { stillFehler(e); } }
   if (e.opfer || texte.length > 1 || z.sitze[s].wer !== "ich") spSag("mae", MAEP.text, `maep:${z.n}`);
   maepMerken(); maePcZeigen();
 }
@@ -2053,13 +2053,13 @@ function maePcWerten() {
   if (sieg) MAEP.stand.ich++; else MAEP.stand.pc++;
   spEndeTon(sieg);
   maepMerken(); spSag("mae", sieg ? "Glückwunsch! Du hast alle Figuren im Ziel und gewinnst!" : `${maepName(z.sieger).replace("🤖 ", "")} war schneller. Revanche?`, `maep:ende:${z.n}`, true);
-  try { navigator.vibrate?.(sieg ? [60, 40, 60, 40, 120] : 80); } catch {}
+  try { navigator.vibrate?.(sieg ? [60, 40, 60, 40, 120] : 80); } catch (e) { stillFehler(e); }
   maePcZeigen();
 }
 // wie beim Küchenterror: Abbrechen ohne Wertung (Spielstand bleibt)
 async function maePcAbbrechen(neu = false) { // KC-CLUB-SPIELE-LEISTE: neu = gleich ein neues Spiel mit denselben Einstellungen
   const z = MAEP.z; if (!z || z.phase === "ende") return;
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   if (!(await frage(`${neu ? "Neues Spiel beginnen?" : "Spiel abbrechen?"} Diese Runde wird nicht gewertet – dein Spielstand bleibt.`, { ja: neu ? "↺ Neues Spiel" : "✖ Abbrechen", nein: "▶ Weiterspielen" }))) { if (MAEP.z === z && z.sitze[z.dran].wer !== "ich") maePcComputer(); return; }
   if (MAEP.z !== z) return;
   MAEP.z = null; MAEP.anim = null; MAEP.rollt = false; maepMerken();
@@ -2108,7 +2108,7 @@ async function maeMgZug(zug) {
   const g = SP.offen; if (!g?.ichDran || MAEM.sendet) return;
   MAEM.sendet = true;
   try { SP.offen = (await api("spiel_zug", { id: g.id, zug, zuege: g.zuege })).spiel; }
-  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
   finally { MAEM.sendet = false; }
   if (aktuelleAnsicht === "spiele" && SP.offen?.id === g.id) spZeigen();
 }
@@ -2116,10 +2116,10 @@ async function maeMgWuerfeln() {
   const g = SP.offen; if (!g?.ichDran || g.mae?.phase !== "wuerfeln" || MAEM.sendet || MAEM.rollt) return;
   MAEM.rollt = true; spZeigen();
   const tick = setInterval(() => { const b = document.querySelector(".mae-wuerfel.rollt"); if (b) b.innerHTML = maeWuerfelSvg(1 + Math.floor(Math.random() * 6)); }, 90);
-  try { navigator.vibrate?.(25); } catch {}
+  try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); }
   const t0 = Date.now(); MAEM.sendet = true; let neu = null;
   try { neu = (await api("spiel_zug", { id: g.id, zug: { wuerfeln: true }, zuege: g.zuege })).spiel; }
-  catch (e) { meldeFehler(e); try { neu = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+  catch (e) { meldeFehler(e); try { neu = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
   await maeWarte(Math.max(0, 650 - (Date.now() - t0))); clearInterval(tick); MAEM.rollt = false; MAEM.sendet = false;
   if (neu) SP.offen = neu;
   if (aktuelleAnsicht === "spiele" && SP.offen?.id === g.id) spZeigen();
@@ -2417,11 +2417,11 @@ const FDK_TW = {
   sieg: ["Feierabend – und ich hab gewonnen! Revanche?", "Gewonnen! Die Küche gehört heute mir."],
   niederlage: ["Glückwunsch, Chefkoch! Du warst besser.", "Respekt – heute warst du schneller am Pass."],
 };
-let FDKP = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(FDK_KEY) || "null"); } catch {}
-  if (!w) try { const alt = JSON.parse(localStorage.getItem("kc_club_fdk2") || "null"); if (alt?.stand) w = { stand: alt.stand, regelnGesehen: false }; } catch {} // Spielstand aus dem alten Fang den Koch übernehmen
+let FDKP = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(FDK_KEY) || "null"); } catch (e) { stillFehler(e); }
+  if (!w) try { const alt = JSON.parse(localStorage.getItem("kc_club_fdk2") || "null"); if (alt?.stand) w = { stand: alt.stand, regelnGesehen: false }; } catch (e) { stillFehler(e); } // Spielstand aus dem alten Fang den Koch übernehmen
   if (w?.F) { if (!w.F.vorrat) w.F.vorrat = Object.fromEntries(FDK_LAGER.map((l) => [l, FDK_VORRAT])); for (const S of w.F.sp || []) { if (!S.hand) S.hand = []; S.gespielt = !!S.gespielt; S.turbo = !!S.turbo; } } // Partie aus der Vorversion weiterspielen
   return { stand: { ich: 0, pc: 0, remis: 0 }, regelnGesehen: false, stufe: "leicht", anzahl: 2, runde: 0, ...(w || {}), rollt: false, text: "", kette: false, anim: null, tw: "", fragt: false }; })();
-const fdkMerken = () => { try { localStorage.setItem(FDK_KEY, JSON.stringify({ stand: FDKP.stand, regelnGesehen: FDKP.regelnGesehen, stufe: FDKP.stufe, anzahl: FDKP.anzahl, runde: FDKP.runde, F: FDKP.F || null, tw: FDKP.tw, text: FDKP.text })); } catch {} };
+const fdkMerken = () => { try { localStorage.setItem(FDK_KEY, JSON.stringify({ stand: FDKP.stand, regelnGesehen: FDKP.regelnGesehen, stufe: FDKP.stufe, anzahl: FDKP.anzahl, runde: FDKP.runde, F: FDKP.F || null, tw: FDKP.tw, text: FDKP.text })); } catch (e) { stillFehler(e); } };
 const fdkSichtbar = () => aktuelleAnsicht === "spiele" && SP.tab === "pc" && SP.art === "fdk";
 // KC-CLUB-FDK-MG (2.219.0): gegen ein Mitglied steht dessen Vorname statt „Twinkey“ (FDK_MG wird nur beim Zeichnen gesetzt)
 let FDK_MG = null;
@@ -2434,7 +2434,7 @@ function fdkSag(text, tw = false) { // Ansage (mit 🔊), Twinkeys Sätze mit M�
   if (!text || !spAnsageAn("fdk") || aktuelleAnsicht !== "spiele") return;
   try { if (!("speechSynthesis" in window)) return; const u = new SpeechSynthesisUtterance(text.replace(/[\p{Extended_Pictographic}️‍]/gu, "").trim()); u.lang = "de-DE";
     if (tw) { const st = stimmeFuer("m"); if (st.voice) { u.voice = st.voice; u.lang = st.voice.lang; } u.pitch = st.pitch; } else { const st = deStimme(); if (st) { u.voice = st; u.lang = st.lang; } }
-    speechSynthesis.speak(u); } catch {}
+    speechSynthesis.speak(u); } catch (e) { stillFehler(e); }
 }
 function fdkTw(art, k) { const t = k ? FDK_TW[art]?.[k] : fdkZuf(FDK_TW[art] || []); if (!t) return; FDKP.tw = t; fdkSag(t, true); }
 // KC-CLUB-FDK-SPANNUNG: Geräusche (Schalter 🔔 Töne – derselbe wie beim Schach, je Gerät)
@@ -2457,14 +2457,14 @@ function fdkTon(art) {
     else if (art === "glueck") [523, 659, 784].forEach((f, i) => ton(i * 0.09, f, 0.14, 0.14, "sine"));
     else if (art === "karte") rauschen(0, 0.25, 0.5, 1800);
     else if (art === "leer") ton(0, 160, 0.16, 0.25, "square");
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 function fdkKlingel() { // 🛎️ Pass-Klingel: zwei helle Töne
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.();
     for (const [f, t] of [[1568, 0], [2093, 0.02], [1568, 0.28]]) { const o = audio.createOscillator(), g = audio.createGain(), s = audio.currentTime + t;
       o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.18, s + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.9);
-      o.connect(g).connect(audio.destination); o.start(s); o.stop(s + 1); } } catch {}
-  try { navigator.vibrate?.([30, 40, 30]); } catch {}
+      o.connect(g).connect(audio.destination); o.start(s); o.stop(s + 1); } } catch (e) { stillFehler(e); }
+  try { navigator.vibrate?.([30, 40, 30]); } catch (e) { stillFehler(e); }
 }
 // Text für ein Ereignis (für die Ansagezeile)
 function fdkText(s, e) {
@@ -2585,7 +2585,7 @@ function fdkStart() {
 async function fdkWurfAnimation(F, s) { // gibt { w, a, b } zurück – mit ⚡ Turbo zwei Würfel
   FDKP.rollt = true; fdkPcZeigen(); fdkTon("wuerfel");
   const tick = setInterval(() => { const b = document.querySelector(".mae-wuerfel.rollt"); if (b) b.innerHTML = maeWuerfelSvg(1 + Math.floor(Math.random() * 6)); }, 80);
-  try { navigator.vibrate?.(25); } catch {}
+  try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); }
   await maeWarte(SPAR?.an ? 200 : 420); clearInterval(tick); FDKP.rollt = false;
   return fdkAugen(F, s);
 }
@@ -2634,7 +2634,7 @@ function fdkAbgabeZeigen(e) {
 async function fdkHygieneFrage(F, s) { // 🧪 Küchenfrage aus „Küchenterror“ – Twinkey liegt zu 70 % richtig
   let richtig;
   if (s) richtig = Math.random() < 0.7;
-  else { FDKP.fragt = true; let fr = null; try { const l = await ktFragenLaden(); fr = l[Math.floor(Math.random() * l.length)]; } catch {}
+  else { FDKP.fragt = true; let fr = null; try { const l = await ktFragenLaden(); fr = l[Math.floor(Math.random() * l.length)]; } catch (e) { stillFehler(e); }
     if (!fr) richtig = true; // ohne Fragen (offline): bestanden
     else richtig = await new Promise((fertig) => { const ant = [fr.r, ...fr.x].sort(() => Math.random() - 0.5);
       const f = blattAuf("fdkFrageBlatt", `<h3 style="margin:0 0 6px">🧪 Hygienekontrolle</h3><p style="margin:0 0 8px"><b>${esc(fr.f)}</b></p>
@@ -2730,12 +2730,12 @@ function fdkWerten() {
   fdkTw(sg === 1 ? "sieg" : "niederlage");
   FDKP.text = sg === 0 ? `Feierabend! Du gewinnst mit ${a} zu ${b} Punkten.` : sg === 1 ? `Feierabend! Twinkey gewinnt mit ${b} zu ${a} Punkten.` : `Feierabend! Unentschieden, ${a} zu ${b}.`;
   fdkMerken(); fdkSag(FDKP.text);
-  try { navigator.vibrate?.(sg === 0 ? [60, 40, 60, 40, 120] : 80); } catch {}
+  try { navigator.vibrate?.(sg === 0 ? [60, 40, 60, 40, 120] : 80); } catch (e) { stillFehler(e); }
   fdkPcZeigen();
 }
 async function fdkAbbrechen(neu = false) { // KC-CLUB-SPIELE-LEISTE: neu = gleich ein neues Spiel mit denselben Einstellungen
   const F = FDKP.F; if (!F || F.phase === "ende") return;
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   if (!(await frage(`${neu ? "Neues Spiel beginnen?" : "Spiel abbrechen?"} Diese Partie wird nicht gewertet – dein Spielstand bleibt.`, { ja: neu ? "↺ Neues Spiel" : "✖ Abbrechen", nein: "▶ Weiterspielen" }))) { if (FDKP.F === F && F.dran === 1) fdkPcZug(); return; }
   if (FDKP.F !== F) return; FDKP.F = null; FDKP.rollt = false; FDKP.anim = null; fdkMerken();
   if (neu) return fdkStart();
@@ -2786,7 +2786,7 @@ async function fdkMgZug(zug) {
   const g = SP.offen; if (!g?.ichDran || FDKM.sendet) return null;
   FDKM.sendet = true; const vor = g.fdk?.n ?? 0;
   try { SP.offen = (await api("spiel_zug", { id: g.id, zug, zuege: g.zuege })).spiel; }
-  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
   finally { FDKM.sendet = false; }
   if (aktuelleAnsicht !== "spiele" || SP.offen?.id !== g.id) return null;
   const F = SP.offen.fdk; spZeigen();
@@ -2803,7 +2803,7 @@ async function fdkMgWuerfeln() {
   const g = SP.offen; if (!g?.ichDran || g.fdk?.phase !== "wuerfeln" || FDKM.sendet || FDKM.rollt) return;
   FDKM.rollt = true; spZeigen(); fdkTon("wuerfel");
   const tick = setInterval(() => { const b = document.querySelector(".mae-wuerfel.rollt"); if (b) b.innerHTML = maeWuerfelSvg(1 + Math.floor(Math.random() * 6)); }, 80);
-  try { navigator.vibrate?.(25); } catch {}
+  try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); }
   const t0 = Date.now(), warten = maeWarte(450); await Promise.all([fdkMgZug({ wuerfeln: true }).catch(() => null), warten]);
   clearInterval(tick); FDKM.rollt = false; if (Date.now() - t0 >= 0 && SP.offen?.id === g.id && aktuelleAnsicht === "spiele") spZeigen();
 }
@@ -2850,7 +2850,7 @@ const ktMischen = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i
 // KC-CLUB-KUECHENTERROR-ABWECHSLUNG (2.25.0): Liste der zuletzt gespielten Frage-ids (neueste zuerst), nur auf diesem Gerät
 const KT_ZULETZT_MAX = 150;
 function ktZuletzt() { try { const l = JSON.parse(localStorage.getItem("kc_club_kt_zuletzt") || "[]"); return Array.isArray(l) ? l : []; } catch { return []; } }
-function ktZuletztMerken(ids) { try { const l = [...ids, ...ktZuletzt().filter((id) => !ids.includes(id))].slice(0, KT_ZULETZT_MAX); localStorage.setItem("kc_club_kt_zuletzt", JSON.stringify(l)); } catch {} }
+function ktZuletztMerken(ids) { try { const l = [...ids, ...ktZuletzt().filter((id) => !ids.includes(id))].slice(0, KT_ZULETZT_MAX); localStorage.setItem("kc_club_kt_zuletzt", JSON.stringify(l)); } catch (e) { stillFehler(e); } }
 // ungespielte zuerst (gemischt), dann die am längsten zurückliegenden
 const ktWahl = (pool, zuletzt, n) => { const rang = (id) => { const i = zuletzt.indexOf(id); return i < 0 ? 1e9 : i; }; return ktMischen(pool).sort((a, b) => rang(b) - rang(a)).slice(0, n); };
 const ktPunkte = (ok, ms, lim = KT_MS) => (ok && ms <= lim ? 100 + Math.round(100 * (1 - ms / lim)) : 0); // Zeitbonus relativ zur Stufe
@@ -2904,7 +2904,7 @@ function ktTipp(btn, i, fn) {
 let KT_GESCROLLT = "";
 function ktBildFrei(an, schluessel) {
   document.body.classList.toggle("kt-aktiv", !!an);
-  if (an && schluessel && KT_GESCROLLT !== schluessel) { KT_GESCROLLT = schluessel; requestAnimationFrame(() => { try { $("spInhalt").scrollIntoView({ block: "start" }); } catch {} }); }
+  if (an && schluessel && KT_GESCROLLT !== schluessel) { KT_GESCROLLT = schluessel; requestAnimationFrame(() => { try { $("spInhalt").scrollIntoView({ block: "start" }); } catch (e) { stillFehler(e); } }); }
 }
 // KC-CLUB-SPIEL-ANSAGE (2.22.16): Frage + Antworten vorlesen, danach die Auflösung (die Zeit läuft dabei wie immer weiter)
 const ktFrageSprache = (fr, nr) => `${fr.m ? "Meisterfrage" : "Frage " + nr}. ${fr.f} ${fr.a.map((x, i) => `${"ABCD"[i]}: ${x}.`).join(" ")}`;
@@ -2913,8 +2913,8 @@ function ktAuflSprache(fr, a) {
   return `${a.ok ? `Richtig! Plus ${a.p} Punkte.` : a.gewaehlt < 0 || a.zuSpaet ? "Zeit abgelaufen." : "Leider falsch."} ${a.ok ? "" : `Richtig ist ${"ABCD"[a.richtig]}: ${richtig}.`} ${a.e || ""}`.replace(/\s+/g, " ").trim();
 }
 // ----- gegen den Computer -----
-let KTP = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(KT_KEY) || "null"); } catch {} return { staerke: "mittel", stand: { ich: 0, pc: 0, remis: 0 }, ...(w || {}), z: null, uhr: null, pcUhr: null }; })();
-const ktpMerken = () => { try { localStorage.setItem(KT_KEY, JSON.stringify({ staerke: KTP.staerke, stand: KTP.stand })); } catch {} };
+let KTP = (() => { let w = null; try { w = JSON.parse(localStorage.getItem(KT_KEY) || "null"); } catch (e) { stillFehler(e); } return { staerke: "mittel", stand: { ich: 0, pc: 0, remis: 0 }, ...(w || {}), z: null, uhr: null, pcUhr: null }; })();
+const ktpMerken = () => { try { localStorage.setItem(KT_KEY, JSON.stringify({ staerke: KTP.staerke, stand: KTP.stand })); } catch (e) { stillFehler(e); } };
 const KT_STAERKE = { leicht: { quote: 0.45, von: 4000, bis: 16000 }, mittel: { quote: 0.65, von: 3000, bis: 11000 }, schwer: { quote: 0.85, von: 1500, bis: 5000 } }; // Antwortzeit passt zur Zeitstufe
 const ktpSichtbar = () => aktuelleAnsicht === "spiele" && SP.tab === "pc" && SP.art === "kt";
 async function ktPcZeigen() {
@@ -2984,7 +2984,7 @@ function ktPcAntwort(wahl, vonUhr) {
   z.punkte[0] += p; z.punkte[1] += pcP; z.phase = "aufl";
   z.aufl = { richtig: z.perm.indexOf(0), gewaehlt: wahl, ok, p, ms, zuSpaet: ms > lim, e: f?.e, pc: { wahl: z.pcWahl, ok: pcOk, p: pcP, ms: z.pcZeit } };
   spTon(ok ? "richtig" : "falsch");
-  try { navigator.vibrate?.(ok ? 30 : [40, 30, 40]); } catch {}
+  try { navigator.vibrate?.(ok ? 30 : [40, 30, 40]); } catch (e) { stillFehler(e); }
   if (ktpSichtbar()) ktPcZeigen();
 }
 function ktPcPausieren() { // Uhr anhalten, verbrauchte Zeit merken
@@ -3008,7 +3008,7 @@ const ktPcStaerke = (w) => { KTP.staerke = KT_STAERKE[w] ? w : "mittel"; ktpMerk
 async function ktPcAbbrechen(neu = false) { // KC-CLUB-SPIELE-LEISTE: neu = gleich ein neues Spiel
   const z = KTP.z; if (!z || z.phase === "ende") return;
   const lief = z.phase === "frage" && !z.pausiert; if (lief) ktPcPausieren();
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   if (!(await frage(`${neu ? "Neues Spiel beginnen?" : "Spiel abbrechen?"} Diese Runde wird nicht gewertet – dein Spielstand bleibt.`, { ja: neu ? "↺ Neues Spiel" : "✖ Abbrechen", nein: "▶ Weiterspielen" }))) { if (lief && KTP.z === z && ktpSichtbar()) ktPcFortsetzen(); return; }
   if (KTP.z !== z) return;
   clearTimeout(KTP.uhr); clearTimeout(KTP.pcUhr); ktUhrStopp(); KTP.z = null;
@@ -3060,7 +3060,7 @@ async function ktMgFrage() {
   try { const r = await api("spiel_zug", { id: g.id, zug: { kt: "frage" }, zuege: g.zuege }, { warten: true }); SP.offen = r.spiel;
     if (r.verpasst) melde("⏰ Eine Frage war schon abgelaufen – 0 Punkte");
     if (r.frage) { KTM.frage = { ...r.frage, empfangen: Date.now() }; KTM.aufl = null; clearTimeout(KTM.uhr); ktUhrStart(r.frage.lesenMs || 0, r.frage.restMs, r.frage.limitMs, () => ktMgAntwort(-1)); } }
-  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+  catch (e) { meldeFehler(e); try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
   finally { KTM.sendet = false; }
   if (aktuelleAnsicht === "spiele" && SP.offen) spZeigen();
 }
@@ -3070,8 +3070,8 @@ async function ktMgAntwort(wahl) {
   KTM.sendet = true; clearTimeout(KTM.uhr); ktUhrStopp();
   document.querySelectorAll(".kt-antwort").forEach((b) => (b.disabled = true));
   try { const r = await api("spiel_zug", { id: g.id, zug: { kt: "antwort", wahl }, zuege: g.zuege }, { warten: true }); SP.offen = r.spiel;
-    KTM.frage = null; KTM.aufl = r.antwort ? { ...r.antwort, frage: fr } : null; if (r.antwort) spTon(r.antwort.ok ? "richtig" : "falsch"); try { navigator.vibrate?.(r.antwort?.ok ? 30 : [40, 30, 40]); } catch {} }
-  catch (e) { meldeFehler(e); KTM.frage = null; KTM.aufl = null; try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch {} }
+    KTM.frage = null; KTM.aufl = r.antwort ? { ...r.antwort, frage: fr } : null; if (r.antwort) spTon(r.antwort.ok ? "richtig" : "falsch"); try { navigator.vibrate?.(r.antwort?.ok ? 30 : [40, 30, 40]); } catch (e) { stillFehler(e); } }
+  catch (e) { meldeFehler(e); KTM.frage = null; KTM.aufl = null; try { SP.offen = (await api("spiel_holen", { id: g.id })).spiel; } catch (e) { stillFehler(e); } }
   finally { KTM.sendet = false; }
   if (aktuelleAnsicht === "spiele" && SP.offen) spZeigen();
 }

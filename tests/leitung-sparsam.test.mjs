@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { programmText } from "./programm.mjs";
+// KC-CLUB-STILL-FEHLER: die herausgelösten Programmstücke rufen im (früher leeren) Abfang stillFehler – hier ohne Wirkung
+globalThis.stillFehler = () => {};
 const app = programmText(), server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 const stueck = (von, bis) => { const a = app.indexOf(von); assert.ok(a >= 0, "fehlt: " + von); const b = app.indexOf(bis, a); assert.ok(b > a, "Ende fehlt: " + bis); return app.slice(a, b); };
 assert.ok((app.match(/KC-CLUB-LEITUNG-SPARSAM/g) || []).length >= 8, "jede Stelle ist gekennzeichnet");

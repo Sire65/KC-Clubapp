@@ -15,11 +15,11 @@ async function stromBlatt() {
   stromZeichnen();
 }
 function stromLaeuft() { // was gerade läuft – jeweils [Ampel, Name, Zustand, Spar-Tipp, Schalter-HTML]
-  let anim = 0; try { anim = document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming?.().iterations === Infinity).length; } catch {}
-  let kopf = false; try { kopf = typeof JZB !== "undefined" && !!JZB.raf; } catch {}
+  let anim = 0; try { anim = document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming?.().iterations === Infinity).length; } catch (e) { stillFehler(e); }
+  let kopf = false; try { kopf = typeof JZB !== "undefined" && !!JZB.raf; } catch (e) { stillFehler(e); }
   const ton = window.kcTonZahl?.() || 0, wach = STROM.wach.size;
   const medien = [...STROM.medien].flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live"), cam = medien.filter((t) => t.kind === "video").length, mic = medien.filter((t) => t.kind === "audio").length;
-  let standort = false; try { standort = typeof ST !== "undefined" && ST?.watch != null; } catch {}
+  let standort = false; try { standort = typeof ST !== "undefined" && ST?.watch != null; } catch (e) { stillFehler(e); }
   const proMin = STROM.anfragen.filter((t) => Date.now() - t < 60000).length;
   const k = (fn, t) => `<button class="knopf klein" onclick="${fn};setTimeout(stromZeichnen, 300)">${t}</button>`;
   return [
@@ -35,7 +35,7 @@ function stromLaeuft() { // was gerade läuft – jeweils [Ampel, Name, Zustand,
     [wach ? "gelb" : "gruen", "📱 Bildschirm bleibt an", wach ? "ja (Video, Bühne oder Tisch)" : "nein", "Nur während Videos, Bühne und Runder Tisch – danach geht er wieder aus.", ""],
     [standort ? "rot" : "gruen", "📍 Standort", standort ? "wird geteilt" : "aus", "Standort-Teilen braucht GPS – nach dem Treffen beenden.", ""],
     [proMin > 20 ? "rot" : proMin > 8 ? "gelb" : "gruen", "📡 Anfragen an den Server", `${proMin} in der letzten Minute`, SPAR.an ? "Sparmodus ist an: seltener nachsehen." : "Der Sparmodus fragt seltener nach.",
-      SPAR.an ? "✔ Sparmodus an" : k("(()=>{try{localStorage.setItem(SPAR_KEY,'an')}catch{};melde('🔋 Sparmodus an – gilt ab dem nächsten Öffnen der App')})()", "🔋 Sparmodus")],
+      SPAR.an ? "✔ Sparmodus an" : k("(()=>{try{localStorage.setItem(SPAR_KEY,'an')}catch (e) { stillFehler(e); };melde('🔋 Sparmodus an – gilt ab dem nächsten Öffnen der App')})()", "🔋 Sparmodus")],
   ];
 }
 function stromZeichnen() {

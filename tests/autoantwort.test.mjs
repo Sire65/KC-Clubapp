@@ -161,7 +161,7 @@ assert.ok(html.includes('id="setAaStand"'), "⚙️ Einstellungen");
 assert.ok(/\.aa-knopf\.aa-an \{/.test(html) && /\.aa-marke \{/.test(html) && /\.aa-balken \{/.test(html), "Aussehen");
 for (const f of ["function aaZeigen()", "function aaKnopfVerbinden(k)", "async function aaSchalten(an)", "function aaFenster()", "async function aaNachStatus(status)", "async function aaSpeichern(w, meldung)"]) assert.ok(app.includes(f), f);
 assert.ok(/api\("autoantwort_speichern", \{ wert: w \}\)/.test(app), "speichert über den Club-Server");
-assert.ok(/try \{ aaZeigen\(\); \} catch \{\} \/\/ KC-CLUB-AUTOANTWORT/.test(app), "Knopf/Balken mit dem NOT-AUS-Stand aktualisiert");
+assert.ok(/try \{ aaZeigen\(\); \} catch \(e\) \{ stillFehler\(e\); \} \/\/ KC-CLUB-AUTOANTWORT/.test(app), "Knopf/Balken mit dem NOT-AUS-Stand aktualisiert");
 assert.ok(/aaNachStatus\(gewaehlt\)/.test(app) && /🤖 Autoantwort auch einschalten\?/.test(app), "Status-Frage");
 assert.ok(/m\.autoantwort \? '<div class="aa-marke"[^']*>🤖 Autoantwort<\/div>'/.test(app), "Kennzeichen an der Sprechblase");
 assert.ok(/AA_LANG_MS = 550/.test(app) && /addEventListener\("contextmenu"/.test(app.slice(app.indexOf("function aaKnopfVerbinden"))), "lange drücken → Fenster");

@@ -57,7 +57,7 @@ assert.ok(/leute: u\.map\(\(x: any\) => \(\{ pid: x\.person_id, name: vorname\(/
   ls.clear(); ss.clear(); t = baue(INIT); t.gkNachfragePruefen(); knoepfe.ja.onclick(); assert.deepEqual(geoeffnet, ["k1"], "Ja öffnet die Karte");
   ls.clear(); ss.clear(); t = baue({ gkOffen: [] }); t.gkNachfragePruefen(); assert.equal(blaetter.length, 5, "keine offene Karte → keine Frage");
 }
-assert.ok(/\n    setTimeout\(\(\) => \{ try \{ gkNachfragePruefen\(\); \} catch \{\} \}, 8000\);/.test(app), "beim Start angestoßen – auch wenn die App nicht auf der Startseite öffnet");
+assert.ok(/\n    setTimeout\(\(\) => \{ try \{ gkNachfragePruefen\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}, 8000\);/.test(app), "beim Start angestoßen – auch wenn die App nicht auf der Startseite öffnet");
 assert.ok(/if \(document\.hidden \|\| document\.querySelector\(FENSTER_OFFEN\)\) \{ if \(versuch < GKN_VERSUCHE\)/.test(app) && /GKN_WARTEN_MS = 5000, GKN_VERSUCHE = 360;/.test(app), "KC-CLUB-GK-NACHFRAGE-IMMER: auf jeder Seite, wartet bis zu 30 Min. auf ein freies Fenster");
 assert.ok(/if \(w === "ja" && INIT\?\.gkOffen\) INIT\.gkOffen = INIT\.gkOffen\.filter/.test(app), "nach Unterschrift nicht mehr fragen");
 assert.ok(/👆 Hier tippen – mit Name und Gesicht unterschreiben/.test(app), "Knopf zum Unterschreiben");

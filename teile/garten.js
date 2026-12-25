@@ -179,10 +179,10 @@ function gtSvg(art, stufe, haengt = false, klein = false, ableger = false) { // 
 function gtMerken(r) {
   GT.g = r.garten; GT.versatz = r.jetzt ? Date.parse(r.jetzt) - Date.now() : 0;
   if ("hoernchen" in r && typeof hoernchenMerken === "function") hoernchenMerken(r.hoernchen); // KC-CLUB-HOERNCHEN: Nüsse kommen mit garten_tag
-  try { localStorage.setItem(GT_CACHE, JSON.stringify({ tag: heuteIso(), g: GT.g, v: GT.versatz })); } catch {}
+  try { localStorage.setItem(GT_CACHE, JSON.stringify({ tag: heuteIso(), g: GT.g, v: GT.versatz })); } catch (e) { stillFehler(e); }
   if (typeof kachelnZeigen === "function" && aktuelleAnsicht === "start") kachelnZeigen();
 }
-function gtAusSpeicher() { try { const c = JSON.parse(localStorage.getItem(GT_CACHE) || "null"); if (c?.g) { GT.g = c.g; GT.versatz = c.v || 0; return c; } } catch {} return null; }
+function gtAusSpeicher() { try { const c = JSON.parse(localStorage.getItem(GT_CACHE) || "null"); if (c?.g) { GT.g = c.g; GT.versatz = c.v || 0; return c; } } catch (e) { stillFehler(e); } return null; }
 async function gtLaden(nurWennAlt = true) {
   const c = gtAusSpeicher();
   if (nurWennAlt && c?.tag === heuteIso()) return GT.g;
@@ -191,23 +191,23 @@ async function gtLaden(nurWennAlt = true) {
 // Beim Start (höchstens einmal am Tag, aus app.js): Tag zählen, dann EIN kleiner Hinweis – kein Fenster, keine Push-Nachricht
 async function gartenTag() {
   const g = await gtLaden(true).catch(() => null); if (!g) return;
-  let alt = {}; try { alt = JSON.parse(localStorage.getItem(GT_STUFE_MERK) || "{}"); } catch {}
+  let alt = {}; try { alt = JSON.parse(localStorage.getItem(GT_STUFE_MERK) || "{}"); } catch (e) { stillFehler(e); }
   const lagen = g.pflanzen.map((p) => [p, gtLage(p, g.automatik)]), neu = {};
   lagen.forEach(([p, l]) => (neu[p.id] = l.stufe));
-  try { localStorage.setItem(GT_STUFE_MERK, JSON.stringify(neu)); } catch {}
+  try { localStorage.setItem(GT_STUFE_MERK, JSON.stringify(neu)); } catch (e) { stillFehler(e); }
   const gewachsen = lagen.find(([p, l]) => alt[p.id] !== undefined && l.stufe > alt[p.id]), durst = lagen.find(([, l]) => l.durst), gedueng = lagen.find(([, l]) => l.autoGeduengt);
   if (gtGeschenkOffen(g)) return gtHinweis(`🎂 Dein Geburtstagsgeschenk vom Club wartet: eine ganz seltene Blume für deinen Garten in der App (virtuell) – ${gtGebFrist(g.geschenk)}.`, "🎁 Aussuchen", () => gartenGeschenk()); // 4.64.0
   if (gtReifeHinweis(g, lagen)) return; // KC-CLUB-GARTEN-ERNTE: Reife hat Vorrang
   const tuete = gtTuetenHinweis(g); // KC-CLUB-GARTEN-TUETE-ERINNERN
-  if (tuete) return gtHinweis(tuete.text, "🎁 Öffnen", () => gartenStart(true), 0, () => { try { localStorage.setItem(GT_TUETE_MERK, JSON.stringify(tuete.merk)); } catch {} });
+  if (tuete) return gtHinweis(tuete.text, "🎁 Öffnen", () => gartenStart(true), 0, () => { try { localStorage.setItem(GT_TUETE_MERK, JSON.stringify(tuete.merk)); } catch (e) { stillFehler(e); } });
   if (gewachsen) { const [p, l] = gewachsen; return gtHinweis(`${l.a.sym} ${l.a.dein} ${l.a.t} ${l.stufe === 4 ? l.a.fertig : "ist gewachsen – jetzt " + l.text}. Möchtest du nachsehen?`, "🌱 Ansehen", () => gartenStart()); }
   if (durst) { const [, l] = durst; return gtHinweis(`💧 ${l.a.dein} ${l.a.t} hat Durst.`, "💧 Gießen", () => gartenStart()); }
   if (gedueng) { const [, l] = gedueng; return gtHinweis(`${l.a.sym} ${l.a.dein} ${l.a.t} wurde heute gedüngt. Möchtest du nachsehen?`, "🌱 Ansehen", () => gartenStart()); }
 }
 // Tütchen-Hinweis fällig? null = heute nicht (schon gesehen, Erinnerung noch nicht dran, nichts offen). Merker je Gerät: { offen, am, mal }.
 function gtTuetenHinweis(g, heute = heuteIso()) {
-  let m = null; try { m = JSON.parse(localStorage.getItem(GT_TUETE_MERK) || "null"); } catch {}
-  if (!(g.offen > 0)) { if (m) try { localStorage.removeItem(GT_TUETE_MERK); } catch {} return null; }
+  let m = null; try { m = JSON.parse(localStorage.getItem(GT_TUETE_MERK) || "null"); } catch (e) { stillFehler(e); }
+  if (!(g.offen > 0)) { if (m) try { localStorage.removeItem(GT_TUETE_MERK); } catch (e) { stillFehler(e); } return null; }
   const neu = !m || !m.am || g.offen > (Number(m.offen) || 0);
   if (neu) return { text: `🎁 ${g.tage >= 7 ? `Du bist jetzt ${g.tage} Tage dabei` : "Danke fürs Mitmachen"} – dafür gibt es ${g.offen === 1 ? "ein virtuelles Samentütchen" : g.offen + " virtuelle Samentütchen"} für deinen Garten in der App. Öffnen?`, merk: { offen: g.offen, am: heute, mal: 0 } };
   const tage = Math.round((Date.parse(heute) - Date.parse(m.am)) / 864e5), mal = Number(m.mal) || 0;
@@ -228,10 +228,10 @@ function gtHinweis(text, knopf, fn, versuch = 0, gezeigt = null) {
 }
 // KC-CLUB-GARTEN-ERNTE: reife Kräuter je Pflanze nur einmal je Gerät melden – auch nach Urlaub nur ein Sammelhinweis; „Später“ wiederholt nichts
 function gtReifeHinweis(g, lagen = g.pflanzen.map((p) => [p, gtLage(p, g.automatik)])) {
-  let gemeldet = []; try { gemeldet = JSON.parse(localStorage.getItem(GT_REIF_MERK) || "[]"); } catch {}
+  let gemeldet = []; try { gemeldet = JSON.parse(localStorage.getItem(GT_REIF_MERK) || "[]"); } catch (e) { stillFehler(e); }
   const reif = lagen.filter(([p, l]) => (l.a.gruppe === "kraeuter" || l.a.gruppe === "straeucher" || l.a.gruppe === "baeume") && l.stufe === 4 && GT_REZEPTE[p.art] && !gemeldet.includes(p.id));
   if (!reif.length) return false;
-  const merken = () => { try { localStorage.setItem(GT_REIF_MERK, JSON.stringify([...gemeldet, ...reif.map(([p]) => p.id)].slice(-60))); } catch {} };
+  const merken = () => { try { localStorage.setItem(GT_REIF_MERK, JSON.stringify([...gemeldet, ...reif.map(([p]) => p.id)].slice(-60))); } catch (e) { stillFehler(e); } };
   if (reif.length === 1) { const [p, l] = reif[0];
     const kraut = l.a.gruppe === "kraeuter";
     gtHinweis(`${kraut ? "🌿" : l.a.sym} ${l.a.dein} ${l.a.t} ${kraut ? "ist erntereif" : l.a.fertig}! Lust auf ${GT_REZEPTE[p.art].lust}?`, "📖 Rezept ansehen", () => gtRezept(p.art), 0, merken);
@@ -565,7 +565,7 @@ async function gtAblegerVerschenken() {
 }
 function gtAblegerWeg(id, weiter) {
   if (INIT?.ableger) INIT.ableger.geschenke = (INIT.ableger.geschenke || []).filter((y) => y.id !== id);
-  try { ilZeigen(); } catch {}
+  try { ilZeigen(); } catch (e) { stillFehler(e); }
   const n = weiter && INIT?.ableger?.geschenke?.[0]; if (n) setTimeout(() => gtAblegerGeschenk(n.id), 900); // weitere Ableger gleich danach
 }
 function gtAblegerGeschenk(id) {

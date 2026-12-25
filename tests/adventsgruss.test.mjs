@@ -24,5 +24,5 @@ assert.ok(g.includes("wir wünschen dir einen schönen ${n}. Advent") && g.inclu
 assert.ok(/const n = agAdvent\(\), sonntag = n && adventSonntag\(\) === n; if \(!n \|\| !ICH\) return;/.test(g), "jeden Tag der Adventswoche, Sonntag eigener Text");
 assert.ok(/const tag = `\$\{new Date\(\)\.getFullYear\(\)\}-\$\{n\}`;/.test(g), "ein Merker je Adventswoche");
 assert.ok(app.includes("setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */"), "beim Start eingehängt");
-assert.ok(app.includes('if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {}') && /ADV_GRUSS\.offen = true;/.test(g), "Gruß beim Zurückkommen auf die Startseite nachholen");
+assert.ok(app.includes('if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch (e) { stillFehler(e); }') && /ADV_GRUSS\.offen = true;/.test(g), "Gruß beim Zurückkommen auf die Startseite nachholen");
 console.log("adventsgruss: ok");

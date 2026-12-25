@@ -24,7 +24,7 @@ assert.ok(/ableger: \{ name: String\(q\.ableger\.name/.test(srv) && !/ableger: \
 // App
 assert.ok(/"gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"\]/.test(app), "Einstiege im Garten-Teil");
 assert.ok(/gtAbleger: "🌱 Ableger", gtAblegerWahl: "🌱 Ableger verschenken"/.test(app), "Fensternamen");
-assert.ok(/setTimeout\(\(\) => \{ try \{ ablegerPruefen\(\); \} catch \{\} \}, 11000\)/.test(app) && /document\.querySelector\(FENSTER_OFFEN\)\) \{ if \(versuch < 10\) setTimeout\(\(\) => ablegerPruefen/.test(app), "beim Start, nie über einem Fenster");
+assert.ok(/setTimeout\(\(\) => \{ try \{ ablegerPruefen\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}, 11000\)/.test(app) && /document\.querySelector\(FENSTER_OFFEN\)\) \{ if \(versuch < 10\) setTimeout\(\(\) => ablegerPruefen/.test(app), "beim Start, nie über einem Fenster");
 assert.ok(/id: "ableger:" \+ x\.id, stufe: "gold", sym: "🌱"/.test(app) && /\$\{x\.wer\} hat deinen Ableger eingepflanzt/.test(app), "Laufschrift");
 assert.ok(/id: "gebblume_ableger"/.test(app), "Hilfe");
 // Garten-Teil

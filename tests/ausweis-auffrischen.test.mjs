@@ -69,7 +69,7 @@ function umgebung({ gemerkt, antwort, fehler = false, offline = false }) {
   assert.ok(u.ausweisAltHtml({}).includes("unbekannt"), "ohne Zeitstempel: Stand unbekannt");
 }
 // Einbindung: nach dem Start (nicht im Startweg), Prüfzeit beim Öffnen, Stil vorhanden, CI
-assert.ok(/setTimeout\(\(\) => \{ try \{ ausweisAuffrischen\(\); \} catch \{\} \}, 8000\)/.test(app), "nach dem Start aufgerufen");
+assert.ok(/setTimeout\(\(\) => \{ try \{ ausweisAuffrischen\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}, 8000\)/.test(app), "nach dem Start aufgerufen");
 assert.ok(/ausweisSvg\(nummer\)\), am: Date\.now\(\) \} : null;/.test(app), "Öffnen merkt die Prüfzeit");
 assert.ok(/\$\{frisch \? "" : ausweisAltHtml\(x\)\}/.test(app), "Hinweis ohne Netz angezeigt");
 assert.ok(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8").includes(".ausweis-alt {"), "Stil vorhanden");

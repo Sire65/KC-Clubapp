@@ -8,7 +8,7 @@ const stueck = (anf, ende) => { const i = app.indexOf(anf); assert.ok(i >= 0, an
 const code = stueck("function kopfEckeAnordnen()", "\n// KC-CLUB-KA-KOPF (15.11.2026");
 const nb = stueck("function netzBalkenZeigen(", "\n// KC-CLUB-KOPF-ECKE");
 assert.ok(/if \(!an\) return kopfEckeAnordnen\(\);/.test(nb) && /\n  kopfEckeAnordnen\(\);\n\}$/.test(nb), "nach jedem Zeichnen und beim Ausschalten neu anordnen");
-assert.ok(/addEventListener\("resize", \(\) => \{ try \{ kopfEckeAnordnen\(\); kaKopfPasst\(\); \} catch \{\} \}, \{ passive: true \}\);/.test(app), "auch beim Drehen/Größe ändern");
+assert.ok(/addEventListener\("resize", \(\) => \{ try \{ kopfEckeAnordnen\(\); kaKopfPasst\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}, \{ passive: true \}\);/.test(app), "auch beim Drehen/Größe ändern");
 
 const lauf = ({ breite, rechts = "18px", versteckt = false, da = true }) => {
   const s = { style: { right: "x" } };

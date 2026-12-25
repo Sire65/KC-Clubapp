@@ -43,7 +43,7 @@ async function hoeDaten(frisch = false) {
   if (!frisch && c?.tag === heuteIso() && c.h) return c.h;
   const r = await api("garten_tag"); if ("hoernchen" in r) hoernchenMerken(r.hoernchen); return r.hoernchen || null;
 }
-const hoeGemeldet = (n) => { const c = hoernchenSpeicher() || {}; try { localStorage.setItem("kc_club_hoernchen", JSON.stringify({ ...c, gemeldet: n })); } catch {} };
+const hoeGemeldet = (n) => { const c = hoernchenSpeicher() || {}; try { localStorage.setItem("kc_club_hoernchen", JSON.stringify({ ...c, gemeldet: n })); } catch (e) { stillFehler(e); } };
 
 // ---------- Beim Start (aus app.js hoernchenPruefen): neue Nüsse → EINE Karte mit der Frage ----------
 async function hoernchenTag() {
@@ -242,7 +242,7 @@ function hoeKnabbern() {
       const q = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); q.buffer = puf; f.type = "bandpass"; f.frequency.value = 1800 + Math.random() * 1400; f.Q.value = 1.2; g.gain.value = 0.22;
       q.connect(f).connect(g).connect(c.destination); q.start(c.currentTime + k * 0.12 + Math.random() * 0.03);
     }
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 
 // ---------- Clubleitung: 3 Walnüsse an ein Mitglied verschenken ----------

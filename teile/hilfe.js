@@ -574,10 +574,10 @@ async function twOffenAktion(k, was, knopf) {
   } catch (e) { knopf.disabled = false; melde("⚠️ " + (e?.message || "Ging nicht.")); }
 }
 const SU_ZEITRAUM = [["", "Jederzeit"], ["30", "Letzte 30 Tage"], ["jahr", "Dieses Jahr"], ["vorjahr", "Letztes Jahr"], ["eigen", "Von – bis …"]];
-try { const f = JSON.parse(localStorage.getItem("kc_club_suche_filter") || "null"); if (f) Object.assign(SU, { bereiche: f.bereiche || SU.bereiche, sortierung: f.sortierung || "datum" }); } catch {}
-const suMerken = () => { try { localStorage.setItem("kc_club_suche_filter", JSON.stringify({ bereiche: SU.bereiche, sortierung: SU.sortierung })); } catch {} };
+try { const f = JSON.parse(localStorage.getItem("kc_club_suche_filter") || "null"); if (f) Object.assign(SU, { bereiche: f.bereiche || SU.bereiche, sortierung: f.sortierung || "datum" }); } catch (e) { stillFehler(e); }
+const suMerken = () => { try { localStorage.setItem("kc_club_suche_filter", JSON.stringify({ bereiche: SU.bereiche, sortierung: SU.sortierung })); } catch (e) { stillFehler(e); } };
 const suLetzte = () => { try { return JSON.parse(localStorage.getItem("kc_club_suche_letzte") || "[]"); } catch { return []; } };
-function suLetzteMerken(q) { try { const l = [q, ...suLetzte().filter((x) => x !== q)].slice(0, 5); localStorage.setItem("kc_club_suche_letzte", JSON.stringify(l)); } catch {} }
+function suLetzteMerken(q) { try { const l = [q, ...suLetzte().filter((x) => x !== q)].slice(0, 5); localStorage.setItem("kc_club_suche_letzte", JSON.stringify(l)); } catch (e) { stillFehler(e); } }
 // App-Funktionen: ohne Server, aus den Kacheln + Einstellungen
 // 2.23.94 (Wunsch Hansi): diese Admin-Werkzeuge erscheinen nie in der Suche – auch nicht beim Admin selbst
 const SU_NIE = new Set(["ad-inkognito"]);
@@ -882,7 +882,7 @@ function suZeitraum() {
 function suFilterAktiv() { return (SU.bereiche.length !== Object.keys(SU_BEREICHE).length ? 1 : 0) + (SU.zeitraum ? 1 : 0) + (SU.autor ? 1 : 0) + (SU.anhang ? 1 : 0) + (SU.genau ? 1 : 0); }
 async function suFilterUmschalten() {
   SU.filter = !SU.filter;
-  if (SU.filter && !MITGLIEDER) try { await mitgliederHolen(); } catch {}
+  if (SU.filter && !MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); }
   suFilterZeigen(); if (SU.q.trim().length >= 2) suJetzt();
 }
 function suFilterZeigen() {

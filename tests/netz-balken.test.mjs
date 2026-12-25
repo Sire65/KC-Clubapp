@@ -13,5 +13,5 @@ assert.match(app, /\["setNetzBalken", "netzBalken"\]/, "Einstellung wird beim Ö
 const fn = app.slice(app.indexOf("function netzBalkenZeigen"), app.indexOf("function netzSymbolZeigen"));
 assert.match(fn, /einst\("netzBalken", true\)/, "Standard: an");
 assert.doesNotMatch(fn, /api\(|fetch\(/, "keine zusätzlichen Abfragen – nutzt die gemessenen Antwortzeiten");
-assert.match(app, /function netzSymbolZeigen\(\) \{\n\s+try \{ const na = netzArtJetzt\(\); netzBalkenZeigen\(na\.art, netzQualitaet\(\)\); \} catch \{\}/, "läuft mit dem Symbol (30 s, Netzwechsel, Antworten)");
+assert.match(app, /function netzSymbolZeigen\(\) \{\n\s+try \{ const na = netzArtJetzt\(\); netzBalkenZeigen\(na\.art, netzQualitaet\(\)\); \} catch \(e\) \{ stillFehler\(e\); \}/, "läuft mit dem Symbol (30 s, Netzwechsel, Antworten)");
 console.log("netz-balken: alles grün");

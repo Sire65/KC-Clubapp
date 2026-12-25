@@ -18,7 +18,7 @@ assert.deepEqual(uhgReihenfolge(zeit, ["m202608", "woche", "m202609"]).map((g) =
 assert.match(app, /const liste = uhgReihenfolge\(\[\.\.\.gruppen\.values\(\)\]\.sort\(\(x, y\) => x\.rang - y\.rang\), art === "name" \? \[\] : uhgReihe\(\)\[art\] \|\| \[\]\);/);
 assert.match(app, /onclick="uhgVerschieben\('\$\{g\.k\}', -1\)" aria-label="\$\{esc\(g\.t\)\} nach oben"/); assert.match(app, /onclick="uhgVerschieben\('\$\{g\.k\}', 1\)" aria-label="\$\{esc\(g\.t\)\} nach unten"/);
 assert.match(app, /<section class="uhg\$\{auf \? " auf" : ""\}\$\{pfeile \? " mit-pfeilen" : ""\}">\$\{pfeile\}<button type="button" class="uhg-kopf"/, "Pfeile neben (nicht in) dem Klapp-Knopf");
-assert.match(app, /try \{ localStorage\.setItem\(UHG_REIHE, JSON\.stringify\(r\)\); \} catch \{\}/, "je Gerät gemerkt");
+assert.match(app, /try \{ localStorage\.setItem\(UHG_REIHE, JSON\.stringify\(r\)\); \} catch \(e\) \{ stillFehler\(e\); \}/, "je Gerät gemerkt");
 assert.match(app, /return wahl\(\) \+ neuTeil\(\) \+ liste\.map\(abschnitt\)\.join\(""\);/, "🔴 Ungelesen bleibt vor allen Abschnitten");
 assert.match(html, /\.uhg-pfeile \{ position: absolute;/);
 console.log("nachrichten-reihe: alle Prüfungen bestanden");

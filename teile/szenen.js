@@ -63,11 +63,11 @@ function jzbWeiter() {
 // Bedienung nur noch 12 (sieht gleich aus, die Bewegung rechnet mit der echten Zeit), Auflösung höchstens 1,5-fach.
 const JZB_FPS = 30, JZB_FPS_RUHE = 12, JZB_RUHE_MS = 45000, JZB_STEHEN_MS = 180000; // 2.361.0: nach 3 Min. ohne Bedienung steht das Bild ganz still
 ["pointerdown", "keydown", "wheel"].forEach((t) => addEventListener(t, () => { jzbBedient = Date.now(); }, { passive: true, capture: true }));
-try { navigator.getBattery?.().then((b) => { const f = () => { jzbAkkuKnapp = !b.charging && b.level < .3; }; f(); b.addEventListener("levelchange", f); b.addEventListener("chargingchange", f); }).catch(() => {}); } catch {}
+try { navigator.getBattery?.().then((b) => { const f = () => { jzbAkkuKnapp = !b.charging && b.level < .3; }; f(); b.addEventListener("levelchange", f); b.addEventListener("chargingchange", f); }).catch(() => {}); } catch (e) { stillFehler(e); }
 // 2.337.0 KC-CLUB-AKKU-2 (Gesamtprüfung: Messung Startseite in Ruhe ≈ 8 % Rechenzeit, davon die Hälfte dauernd laufende Rahmen-„Ameisen“
 // und atmende Lämpchen): nach derselben Ruhezeit (oder bei knappem Akku) halten diese Endlos-Animationen an – sichtbar bleiben sie,
 // nur stehend. Beim ersten Antippen laufen sie sofort weiter.
-setInterval(() => { try { document.documentElement.classList.toggle("kc-ruhe", jzbAkkuKnapp || Date.now() - jzbBedient > JZB_RUHE_MS); } catch {} }, 5000);
+setInterval(() => { try { document.documentElement.classList.toggle("kc-ruhe", jzbAkkuKnapp || Date.now() - jzbBedient > JZB_RUHE_MS); } catch (e) { stillFehler(e); } }, 5000);
 addEventListener("pointerdown", () => document.documentElement.classList.remove("kc-ruhe"), { passive: true, capture: true });
 // 2.358.0 KC-CLUB-AKKU-3: eine Vorschau läuft nur noch 2 Minuten mit voller Bildrate (vorher dauerhaft), danach wie sonst sparsam;
 // nach 15 Minuten endet sie von selbst (vorher blieb sie bis „beenden“ oder Neustart – auch der Grund für Hansis 30 % Akku in kurzer Zeit)
@@ -81,7 +81,7 @@ const jzbFps = () => ((JZB.vorschau && Date.now() - (JZB.vorschauSeit || 0) < 12
 const jzbStehen = () => !(JZB.vorschau && Date.now() - (JZB.vorschauSeit || 0) < 120000) && !(JZB.saison === "kirmes" && jzbSimJueFeuerwerk()) && Date.now() - jzbBedient > JZB_STEHEN_MS; // 2.617.0: Sim-Jü-Feuerwerk läuft durch
 ["pointerdown", "keydown", "wheel"].forEach((t) => addEventListener(t, () => { if (JZB.steht) { JZB.steht = false; JZB.letzt = 0; jzbWeiter(); } }, { passive: true }));
 setInterval(() => { try { if ((JZB.vorschau || JZB.extra) && JZB.vorschauSeit && Date.now() - JZB.vorschauSeit > 15 * 60000) { JZB.vorschauSeit = 0; // still beenden – ohne auf die Startseite zu springen
-  JZB.vorschau = ""; JZB.extra = ""; JZB.eisName = null; JZB.eisStueck = null; JZB.nussName = null; if (aktuelleAnsicht === "start") jahreszeitKopf(); jzVorschauLeiste(); } } catch {} }, 30000);
+  JZB.vorschau = ""; JZB.extra = ""; JZB.eisName = null; JZB.eisStueck = null; JZB.nussName = null; if (aktuelleAnsicht === "start") jahreszeitKopf(); jzVorschauLeiste(); } } catch (e) { stillFehler(e); } }, 30000);
 function jzbBild(ts) {
   JZB.raf = 0;
   if (!JZB.cv?.isConnected) return jzbStop();
@@ -93,7 +93,7 @@ function jzbBild(ts) {
 }
 function jzbPhase(p) { JZB.phase = p; JZB.pt = 0; }
 function jzbLaufEnde() {
-  const J = JZB; J.lauf++; if (!J.vorschau) try { localStorage.setItem("kc_club_jzLauf", String(J.lauf)); } catch {}
+  const J = JZB; J.lauf++; if (!J.vorschau) try { localStorage.setItem("kc_club_jzLauf", String(J.lauf)); } catch (e) { stillFehler(e); }
   J.boden.fill(0); J.liegt = []; J.mann = null; J.iglu = null; J.sonne = null; J.wind = null; J.besuch = null; J.gegossen = false; J.welk = 0; J.halme = []; J.blumen = []; J.gaeste = J.gaeste.filter((g) => g.typ === "falter" || g.typ === "osterhase"); // 2.337.0: der Osterhase legt seine Eier zu Ende
   jzbPhase("anfang");
 }
@@ -733,9 +733,9 @@ const ROSE_KEY = "kc_club_rose", ROSE_MS = 4500; // 2.714.0: ≈5 s (Takt 5 s �
 // über die Benachrichtigung direkt im Chat/Termin und kamen nie 20 s auf die Startseite. Jetzt: 5 s ruhiger Bildschirm auf JEDER Seite (kein offenes
 // Fenster, in den letzten 4 s nicht getippt – ein Schreibfeld, das nur den Fokus hat, blockiert nicht mehr). Außerhalb der Startseite die Gruß-Variante.
 const ROSE = { ms: 0, letzt: 0, gezeigt: false };
-let ROSE_TIPP = 0; try { document.addEventListener("keydown", () => { ROSE_TIPP = Date.now(); }, true); document.addEventListener("input", () => { ROSE_TIPP = Date.now(); }, true); } catch {}
+let ROSE_TIPP = 0; try { document.addEventListener("keydown", () => { ROSE_TIPP = Date.now(); }, true); document.addEventListener("input", () => { ROSE_TIPP = Date.now(); }, true); } catch (e) { stillFehler(e); }
 const roseLs = () => { try { return JSON.parse(localStorage.getItem(ROSE_KEY) || "null"); } catch { return null; } };
-const roseLsSetzen = (w) => { try { localStorage.setItem(ROSE_KEY, JSON.stringify(w)); } catch {} };
+const roseLsSetzen = (w) => { try { localStorage.setItem(ROSE_KEY, JSON.stringify(w)); } catch (e) { stillFehler(e); } };
 const roseSzeneDa = () => !!(JZB.cv?.isConnected && JZB.saison === "kirmes" && JZB.imBild && JZB.w && jzSimJueZeit() && !SPAR?.an && jzbKirmesVariante() === "riesenrad"); // 2.654.0: nur wenn die Schießbude im Bild ist
 function roseFrei() {
   const tippt = Date.now() - ROSE_TIPP < 4000; // 2.714.0: gerade getippt (nicht bloß Fokus im Schreibfeld)
@@ -754,7 +754,7 @@ function roseTakt() {
   ROSE.gezeigt = true; roseLsSetzen({ pid: ICH.person_id, am: new Date().toISOString(), gemeldet: false });
   roseZeigen(ICH.vorname || String(ICH.name || "").split(" ")[0] || "", aktuelleAnsicht === "start" && roseSzeneDa() ? roseQuelle() : null); roseMelden(); // ohne Szene: Gruß-Variante
 }
-setInterval(() => { try { roseTakt(); } catch {} }, 5000);
+setInterval(() => { try { roseTakt(); } catch (e) { stillFehler(e); } }, 5000);
 function roseQuelle() { // Mitte der Schießbude im Kopfbild (siehe jzbSchiessbudeMalen)
   try { const r = JZB.cv.getBoundingClientRect(), k = JZB.k; return { x: r.left + JZB_RAND + 52 * k, y: r.top + JZB.h - 24 * k }; } catch { return null; }
 }
@@ -868,7 +868,7 @@ function roseZeigen(name, quelle) { // quelle = Punkt der Schießbude; null = Gr
       { duration: 2600, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" });
     s.animate([{ background: "rgba(20,0,6,0)" }, { background: "rgba(20,0,6,.72)" }], { duration: 1200, fill: "backwards" });
   }
-  setTimeout(() => { try { s.querySelector(".rose-danke").focus(); } catch {} }, still ? 50 : 2600);
+  setTimeout(() => { try { s.querySelector(".rose-danke").focus(); } catch (e) { stillFehler(e); } }, still ? 50 : 2600);
   return s;
 }
 // KC-CLUB-ROSE-ENDE
@@ -1130,7 +1130,7 @@ function jzbClownArt(n, maedchen, junge) { // → { kind, v }: abwechselnd Mädc
 }
 function jzbPlopp() { // 🔊 kurzes „Peng“ beim Platzen (nur ⚙️ Ton an, nicht in der Ruhezeit)
   if (!einst("ton", true) || document.hidden) return;
-  try { if (inRuheJetzt(INIT?.einstellungen?.ruhezeit)) return; } catch {}
+  try { if (inRuheJetzt(INIT?.einstellungen?.ruhezeit)) return; } catch (e) { stillFehler(e); }
   try {
     const A = audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.();
     const t0 = A.currentTime + .02, b = A.createBuffer(1, Math.floor(A.sampleRate * .12), A.sampleRate), d = b.getChannelData(0);
@@ -2968,7 +2968,7 @@ function jzbBsSchritt(F, dt) {
   // 3 – 2 – 1 (Piepton bei Ton an)
   for (const n of [0, 1, 2]) { const z = JZB_BS_ZAEHLEN + n * 1.1; if (t >= z && !W.piep[n]) { W.piep[n] = 1; jzbBsTon("piep", n); } }
   // 💥 Knall
-  if (t >= JZB_BS_KNALL && !W.knall) { W.knall = true; W.blitz = 1; jzbBsTon("knall"); setTimeout(jzbBsSprengen, 90); try { if (einst("ton", true)) navigator.vibrate?.([90, 40, 160]); } catch {} }
+  if (t >= JZB_BS_KNALL && !W.knall) { W.knall = true; W.blitz = 1; jzbBsTon("knall"); setTimeout(jzbBsSprengen, 90); try { if (einst("ton", true)) navigator.vibrate?.([90, 40, 160]); } catch (e) { stillFehler(e); } }
   W.blitz = Math.max(0, W.blitz - dt * 3);
 }
 // ---- Malen ----
@@ -3149,9 +3149,9 @@ function jzbBsSprengen() {
   document.body.appendChild(box);
   jzbBsGlasBruch(); // 2.622.0: danach sieht der ganze Bildschirm aus wie gesprungenes Handyglas
   h.style.visibility = "hidden";
-  try { document.querySelector("#v-start")?.animate([0, 1, 2, 3, 4, 5, 6].map((i) => ({ transform: i === 6 ? "none" : `translate(${z(-7, 7)}px,${z(-5, 5)}px)` })), { duration: 600 }); } catch {}
+  try { document.querySelector("#v-start")?.animate([0, 1, 2, 3, 4, 5, 6].map((i) => ({ transform: i === 6 ? "none" : `translate(${z(-7, 7)}px,${z(-5, 5)}px)` })), { duration: 600 }); } catch (e) { stillFehler(e); }
   setTimeout(() => box.remove(), 2700);
-  setTimeout(() => { h.style.visibility = ""; delete h.dataset.gesprengt; try { h.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 900, easing: "ease-out" }); } catch {} }, JZB_BS_PAUSE * 1000);
+  setTimeout(() => { h.style.visibility = ""; delete h.dataset.gesprengt; try { h.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 900, easing: "ease-out" }); } catch (e) { stillFehler(e); } }, JZB_BS_PAUSE * 1000);
 }
 // 2.622.0 KC-CLUB-BAUSTELLE-GLASBRUCH (Wunsch Hansi „nach der Sprengung, als wenn der ganze Handy-Bildschirm kaputt ist – das ganze Glas gesprungen,
 // Spider-App, wie wenn ein Handy runtergefallen ist“): über den ganzen Bildschirm legt sich ein Spinnennetz aus Sprüngen – vom Aufschlagpunkt
@@ -3187,14 +3187,14 @@ function jzbBsGlasBruch() {
       ${wege.map((w) => `<path class="bs-riss" d="${w.d}" pathLength="1" stroke="rgba(255,255,255,.9)" stroke-width="${w.w.toFixed(2)}"/>`).join("")}
     </g>${splitter}<circle cx="${ix}" cy="${iy}" r="5" fill="rgba(255,255,255,.55)"/></svg>`;
   document.body.appendChild(box);
-  try { box.querySelectorAll("path").forEach((p, i) => { p.style.strokeDasharray = "1"; p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 160 + (i % 9) * 22, easing: "ease-out", fill: "both" }); }); } catch {}
+  try { box.querySelectorAll("path").forEach((p, i) => { p.style.strokeDasharray = "1"; p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 160 + (i % 9) * 22, easing: "ease-out", fill: "both" }); }); } catch (e) { stillFehler(e); }
   setTimeout(() => { try { box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).onfinish = () => box.remove(); } catch { box.remove(); } }, 4600);
   setTimeout(() => box.remove(), 6500);
 }
 // 🔊 Ton (nur ⚙️ Ton an, nicht in der Ruhezeit): Piepen beim Zählen, Rumms + klirrendes Glas beim Knall
 function jzbBsTon(art, n = 0) {
   if (!einst("ton", true) || document.hidden) return;
-  try { if (inRuheJetzt(INIT?.einstellungen?.ruhezeit)) return; } catch {}
+  try { if (inRuheJetzt(INIT?.einstellungen?.ruhezeit)) return; } catch (e) { stillFehler(e); }
   let A; try { A = audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch { return; }
   const t0 = A.currentTime + .02, sr = A.sampleRate, aus = A.destination;
   const rausch = (sek) => { const b = A.createBuffer(1, Math.max(1, Math.floor(sr * sek)), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
@@ -5594,7 +5594,7 @@ function gfMalen(c, G, w, h, k, T, a = 1) { // ganze Szene; T: laufende Zeit; a:
 }
 function gfTon(art) { // nur bei ⚙️ Ton an, sichtbarer Seite und außerhalb der Ruhezeit – leise
   if (!einst("ton", true) || document.hidden) return;
-  try { if (inRuheJetzt(INIT?.einstellungen?.ruhezeit)) return; } catch {}
+  try { if (inRuheJetzt(INIT?.einstellungen?.ruhezeit)) return; } catch (e) { stillFehler(e); }
   let A; try { A = audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch { return; }
   const t0 = A.currentTime + .02, sr = A.sampleRate, aus = A.createGain(); aus.gain.value = .6; aus.connect(A.destination);
   const rausch = (sek) => { const b = A.createBuffer(1, Math.max(1, Math.floor(sr * sek)), sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };

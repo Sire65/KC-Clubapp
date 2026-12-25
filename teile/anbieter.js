@@ -34,7 +34,7 @@ async function anbStart(frisch = false) {
 }
 function anbZeigen() {
   const d = ANB.daten; if (!d) return;
-  let gesehen = 0; try { gesehen = Number(localStorage.getItem(ANB_GESEHEN)) || 0; } catch {}
+  let gesehen = 0; try { gesehen = Number(localStorage.getItem(ANB_GESEHEN)) || 0; } catch (e) { stillFehler(e); }
   const neuMarke = (iso) => (iso && gesehen && Date.parse(iso) > gesehen ? ' <span class="anb-neu">NEU</span>' : "");
   const [farbe, satz] = anbLage(d);
   const zeile = (sym, e, rechts = "") => `<li class="anb-zeile"><a href="${esc(e.link || "#")}" target="_blank" rel="noopener"><span class="anb-sym">${sym}</span><span class="anb-t">${esc(e.t)}${neuMarke(e.zeit || e.von)}</span>${rechts}</a></li>`;
@@ -60,7 +60,7 @@ function anbZeigen() {
     ${(d.anbieter || []).map(block).join("")}
     <div class="knoepfe"><button class="knopf" onclick="anbStart(true)">↻ Neu abfragen</button><button class="knopf haupt" onclick="fensterZu($('anbBlatt'))">Schließen</button></div>`);
   klappenMerken($("anbBlatt"));
-  try { localStorage.setItem(ANB_GESEHEN, String(Date.now())); } catch {}
+  try { localStorage.setItem(ANB_GESEHEN, String(Date.now())); } catch (e) { stillFehler(e); }
   if (typeof kachelnZeigen === "function" && aktuelleAnsicht === "start") kachelnZeigen(); // Lämpchen der Kachel nachziehen
 }
 async function anbPruefen(id, link) {

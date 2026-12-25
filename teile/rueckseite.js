@@ -192,7 +192,7 @@ function qzTon(art) { try { const A = (QZ.ac = QZ.ac || new (window.AudioContext
   else if (art === "richtig") { o.type = "triangle"; o.frequency.setValueAtTime(660, t); o.frequency.setValueAtTime(880, t + .12); o.frequency.setValueAtTime(1320, t + .24); g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .6); o.start(t); o.stop(t + .62); }
   else { o.type = "sawtooth"; o.frequency.setValueAtTime(200, t); o.frequency.linearRampToValueAtTime(110, t + .35); g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.start(t); o.stop(t + .42); } } catch (e) { /* ohne Ton */ } }
 function qzBuzz() {
-  const S = QZ.spiel; if (!S || !S.lauf || S.fertig) return; S.lauf = false; qzTon("buzz"); try { navigator.vibrate?.(60); } catch (e) {}
+  const S = QZ.spiel; if (!S || !S.lauf || S.fertig) return; S.lauf = false; qzTon("buzz"); try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); }
   const B = S.bilder[S.i], t = $("qzTipps");
   t.innerHTML = `<div class="qz-frage">Was ist auf dem Bild?</div><div class="qz-tipp-gitter">${B.tipps.map((a, i) => `<button type="button" class="qz-tipp${B.weg?.includes(a) ? " falsch" : ""}" ${B.weg?.includes(a) ? "disabled" : ""} onclick="qzTipp(${i})">${esc(a)}</button>`).join("")}</div>`;
   t.classList.remove("versteckt"); $("qzBuzzer").disabled = true;
@@ -200,7 +200,7 @@ function qzBuzz() {
 function qzTipp(i) {
   const S = QZ.spiel; if (!S || S.fertig) return; const B = S.bilder[S.i], a = B.tipps[i];
   if (a === B.m.a) return qzAufloesen(true);
-  S.falsch++; (B.weg = B.weg || []).push(a); qzTon("falsch"); try { navigator.vibrate?.([40, 60, 40]); } catch (e) {}
+  S.falsch++; (B.weg = B.weg || []).push(a); qzTon("falsch"); try { navigator.vibrate?.([40, 60, 40]); } catch (e) { stillFehler(e); }
   const pk = $("qzPunkte"); if (pk) { pk.classList.remove("minus"); void pk.offsetWidth; pk.classList.add("minus"); pk.dataset.minus = `−${QZ_FALSCH}`; } // ❌ blinkt rot im Spiel (keine Meldung oben)
   if (qzPunkteJetzt(S) <= 0) return qzAufloesen(false);
   $("qzTipps").classList.add("versteckt"); $("qzBuzzer").disabled = false; $("qzPunkte").textContent = qzPunkteJetzt(S); S.letzt = performance.now(); S.lauf = true;
@@ -211,7 +211,7 @@ function qzAufloesen(ok, zeit) {
   qzTon(ok ? "richtig" : "falsch"); S.stufe = -1; qzMalen(); $("qzTipps")?.classList.add("versteckt"); if ($("qzBalken")) $("qzBalken").style.width = "0";
   const nachweis = B.m.liz ? `Foto: ${esc(B.m.autor)} · ${B.m.liz === "gemeinfrei" ? "gemeinfrei" : `<a href="${QZ_LIZ[B.m.liz]}" target="_blank" rel="noopener">${esc(B.m.liz)}</a>`} · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(B.m.datei.replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikimedia Commons</a>` : "Foto: Köcheclub Werne";
   const l = $("qzLoesung"); l.innerHTML = `<div class="qz-ergebnis ${ok ? "gut" : "schade"}">${ok ? `🎉 Richtig! +${p} Punkte` : zeit ? "⏰ Die Zeit ist um!" : "😕 Diesmal nicht"}</div><b>${esc(B.m.a)}</b>${B.m.info ? `<span>${esc(B.m.info)}</span>` : ""}<small>${nachweis}</small>`;
-  l.classList.remove("versteckt"); if (ok) try { const r = $("qzBild").getBoundingClientRect(); konfetti(r.left + r.width / 2, r.top + r.height / 2, 60); } catch (e) {}
+  l.classList.remove("versteckt"); if (ok) try { const r = $("qzBild").getBoundingClientRect(); konfetti(r.left + r.width / 2, r.top + r.height / 2, 60); } catch (e) { stillFehler(e); }
   $("qzUnten").innerHTML = `<button type="button" class="es-k es-haupt qz-weiter" onclick="qzWeiter()">${S.i < S.bilder.length - 1 ? "▶ Nächstes Bild" : "🏁 Ergebnis"}</button><button type="button" class="es-k" onclick="esRaetselZeigen($('hrFlaeche'))">✖ Ende</button>`;
 }
 async function qzWeiter(ueberspringen) {

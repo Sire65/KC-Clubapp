@@ -33,7 +33,7 @@ async function doStart() {
     await peLaden(); KPL.artikel = PE.artikel.filter((a) => !a.spezial); KPL.quelle = PE.quelle; KPL.stand = PE.stand;
     await doArchivLaden();
     DO.kassen = []; if (ICH?.admin) try { await qrLaden(); DO.kassen = (await api("admin_qr_kassen", {}, { warten: true })).kassen || []; } catch { /* Kassen-Codes nur, wenn der Mini-PC sie gemeldet hat */ }
-    let liste = null; try { liste = await api("schild_liste", {}, { warten: true }); } catch {}
+    let liste = null; try { liste = await api("schild_liste", {}, { warten: true }); } catch (e) { stillFehler(e); }
     const gesp = (liste?.schilder || []).find((x) => x?.daten?.vorlage === "druckpaket" && /^Druckvorlagen/i.test(x.titel || "") && (x.daten.paket || []).some((t) => t.typ === "live"));
     DO.auswahl = new Map();
     if (gesp) { DO.id = gesp.id; DO.titel = gesp.titel; for (const t of gesp.daten.paket) { if (t.typ === "etformat") { if (t.ref[0] === "k") DO.formatK = Number(t.ref.slice(1)) || 5; else DO.format = Number(t.ref.slice(1)) || 6; } else DO.auswahl.set(doKey(t.typ, t.ref), { ...t, n: t.an === false ? 0 : t.n }); } }
@@ -73,7 +73,7 @@ async function doEigeneDateien(dateien, f) {
       n++;
     }
   } catch (e) { meldeFehler(e); }
-  try { AR.daten = null; } catch {}
+  try { AR.daten = null; } catch (e) { stillFehler(e); }
   await doArchivLaden();
   for (const d of DO.archiv) if (!vorher.has(d.datei)) doSet("archiv", d.datei, 1, d.titel || d.name);
   if ($("doInhalt")) doZeigen(f);

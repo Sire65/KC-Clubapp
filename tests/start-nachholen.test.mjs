@@ -8,5 +8,5 @@ for (const [f, z] of [["startHinweisPruefen", "SH_START"], ["dankeHinweis", "SH_
   assert.ok(new RegExp(`aktuelleAnsicht !== "start"\\) \\{ ${z}\\.offen = true;`).test(t), f + ": merkt, dass er wartet");
   assert.ok(new RegExp(`return; \\}[^\\n]*\\n  ${z}\\.offen = false;`).test(t), f + ": gezeigt → nicht mehr offen");
 }
-assert.ok(app.includes('if (v === "start") try { if (SH_START.offen) { SH_START.offen = false; SH_START.versuche = 0; setTimeout(startHinweisPruefen, 2000); } if (FILM_START.offen) { FILM_START.offen = false; FILM_START.versuche = 0; setTimeout(filmHinweisPruefen, 3500); } } catch {}'), "Startseite → nachholen");
+assert.ok(app.includes('if (v === "start") try { if (SH_START.offen) { SH_START.offen = false; SH_START.versuche = 0; setTimeout(startHinweisPruefen, 2000); } if (FILM_START.offen) { FILM_START.offen = false; FILM_START.versuche = 0; setTimeout(filmHinweisPruefen, 3500); } } catch (e) { stillFehler(e); }'), "Startseite → nachholen");
 console.log("start-nachholen: ok");

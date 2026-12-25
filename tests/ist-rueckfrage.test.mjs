@@ -87,7 +87,7 @@ assert.ok(server.includes('x.status === "closed" || x.ist === "closed"') && serv
 // --- App ---
 assert.ok(/istzeit: \{ einstieg: \["irOeffnen", "irAenderungen"\], sri: "sha384-/.test(app) && /istzeit: "[A-Za-z0-9_-]{16}"/.test(sw), "Teil mit Fingerabdruck");
 assert.ok(html.includes('<div id="irKarte"></div>') && app.includes('else if (h === "#istzeit") irOeffnen();') && app.includes('else if (h === "#istaenderungen") irAenderungen();'), "Startkarte und Links aus dem Push");
-assert.ok(app.includes("setTimeout(() => { try { irLaden(); } catch {} }, 3000); /* KC-CLUB-IST-RUECKFRAGE */") && app.includes('if (!INIT || !frei("ist_rueckfrage") || zugang() === "gast") return;'), "laden nur mit Freigabe");
+assert.ok(app.includes("setTimeout(() => { try { irLaden(); } catch (e) { stillFehler(e); } }, 3000); /* KC-CLUB-IST-RUECKFRAGE */") && app.includes('if (!INIT || !frei("ist_rueckfrage") || zugang() === "gast") return;'), "laden nur mit Freigabe");
 assert.ok(/id: "ist_zeiten", thema: "termine"/.test(app) && /irBlatt: "🗓️ Meine Ist-Zeiten"/.test(app) && app.includes("🗓️ Meine Ist-Zeiten bestätigen"), "Hilfe, Fenstername, Mein Dienst");
 assert.ok(teil.includes('class="knopf ir-aus" aria-disabled="true" onclick="melde(') && html.includes(".knopf.ir-aus {"), "nicht passende Knöpfe ausgegraut, antippen erklärt");
 assert.ok(teil.includes('irKnopf("❌ War nicht da", nichtDaGeht') && teil.includes('const nichtDaGeht = (z === "offen" || z === "beantwortet") && !er?.kommen;'), "„nicht da“ nur ohne Kommen");

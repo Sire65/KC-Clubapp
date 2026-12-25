@@ -100,7 +100,7 @@ function glWindTon() { // leises Rauschen, nur mit Ton
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
     const q = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); q.buffer = puf; f.type = "bandpass"; f.frequency.value = 700; g.gain.value = 0.06;
     q.connect(f).connect(g).connect(c.destination); q.start();
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 function glWindstoss(y0, hoehe, nachRechts = true) {
   glWindTon();

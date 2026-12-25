@@ -765,7 +765,7 @@ const magLateinHtml = (x) => `<section class="mag-artikel mag-latein"><h3 class=
 // Seite wird nach jeder Änderung neu erzeugt (magRaetselSeiteNeu). Nichts wird verschickt; Umlaute wie im Kreuzworträtsel üblich (Ä = AE, Ö = OE, Ü = UE).
 const MAGR = (() => { try { return JSON.parse(localStorage.getItem("kc_club_mag_raetsel") || "{}") || {}; } catch { return {}; } })();
 const MAGK = { dir: "A" };
-const magRMerken = () => { try { localStorage.setItem("kc_club_mag_raetsel", JSON.stringify(MAGR)); } catch {} };
+const magRMerken = () => { try { localStorage.setItem("kc_club_mag_raetsel", JSON.stringify(MAGR)); } catch (e) { stillFehler(e); } };
 // KC-CLUB-MAGAZIN-RAETSEL-LEER (Hansi 21.12.2026 „Das darf bei den Mitgliedern nicht passieren … das Kreuzworträtsel darf nicht gelöst sein“): für Druck/PDF
 // (MAGK.leer) immer ein leerer Stand – der eigene Stand dieses Geräts (gefundene Fehler, Auflösen, Buchstaben) kommt nie aufs Papier oder in geteilte Dateien.
 const magRStand = (nr) => MAGK.leer ? { gef: [], kw: {} } : MAGR[nr] || (MAGR[nr] = { gef: [], kw: {} });
@@ -800,7 +800,7 @@ function magFbTipp(ev, nr, el) {
   const b = el.getBoundingClientRect(); if (!b.width) return;
   const x = (ev.clientX - b.left) / b.width * 400, y = (ev.clientY - b.top) / b.height * 300, st = magRStand(nr);
   const t = f.fehler.map(([fx, fy, fr], i) => ({ i, d: Math.hypot(fx - x, fy - y), fr })).filter((o) => !st.gef.includes(o.i) && o.d <= o.fr + 8).sort((p, q) => p.d - q.d)[0];
-  if (!t) { try { navigator.vibrate?.(12); } catch {} return melde("🔍 Da ist kein Fehler – weitersuchen!"); }
+  if (!t) { try { navigator.vibrate?.(12); } catch (e) { stillFehler(e); } return melde("🔍 Da ist kein Fehler – weitersuchen!"); }
   st.gef.push(t.i); magRMerken(); magFbNeu(nr);
   melde(st.gef.length === f.fehler.length ? "🎉 Alle Fehler gefunden!" : `✔️ ${f.fehler[t.i][3]} (${st.gef.length} von ${f.fehler.length})`);
 }
@@ -1098,7 +1098,7 @@ function magTermine(k, von, bis) {
 async function magDaten() { // Termine des Monats + Rezept (fest gewählt, sonst Vorschlag) – für Lesen und Drucken
   const von = `${MAG.jahr}-${String(MAG.monat).padStart(2, "0")}-01`, bis = tagPlus(`${MAG.monat === 12 ? MAG.jahr + 1 : MAG.jahr}-${String(MAG.monat === 12 ? 1 : MAG.monat + 1).padStart(2, "0")}-01`, -1);
   const [kal, rz] = await Promise.allSettled([api("kalender", { von, bis }, { still: true }), frei("rezepte") ? api("rezepte_liste", {}, { still: true }) : Promise.reject(new Error("aus"))]);
-  let termine = null; try { if (kal.status === "fulfilled") termine = magTermine(kal.value, von, bis); } catch {}
+  let termine = null; try { if (kal.status === "fulfilled") termine = magTermine(kal.value, von, bis); } catch (e) { stillFehler(e); }
   const rezepte = rz.status === "fulfilled" ? rz.value.rezepte || [] : [];
   const heftRz = (MAG_AUSGABEN[magNummer(MAG.jahr, MAG.monat)] || {}).rezept; // KC-CLUB-MAGAZIN-REZEPT: fest gewählt, sonst Vorschlag aus dem Rezeptbuch
   const rezept = heftRz ? { ...heftRz, ...(rezepte.find((r) => r.id === heftRz.id) || {}), gewaehlt: true } : rezepte.filter((r) => r.foto).sort((a, b) => (b.bewertung?.schnitt || 0) - (a.bewertung?.schnitt || 0) || String(b.erstellt_am).localeCompare(String(a.erstellt_am)))[0] || rezepte[0] || null;
@@ -1212,7 +1212,7 @@ async function wmProspekt() {
     const r = await api("archiv_liste", {}, { still: true }), o = (r.ordner || []).find((x) => !x.besitzer && !x.geloescht_am && (x.kennung === "weihnachtsmarkt" || /^weihnachtsmarkt$/i.test(x.titel || "")));
     if (o) { const b = await api("archiv_blaettern", { ordner_id: o.id }, { still: true });
       ordnerSeiten = (b.seiten || []).filter((x) => /prospekt/i.test(x.register || "")).map((x) => ({ ...x, register: "Prospekt", art: /^image\//.test(x.mime || "") ? "bild" : /pdf/.test(x.mime || "") ? "pdf" : "datei" })); }
-  } catch {}
+  } catch (e) { stillFehler(e); }
   const I = typeof IMPRESSUM !== "undefined" ? IMPRESSUM : null;
   const platz = (t) => `<div class="mag-platz">✍️ <b>Platzhalter</b><br>${esc(t)}</div>`;
   const seite = (inhalt) => `<div class="mag-seite wm-seite"><div class="mag-kopf"><b>🎄 WEIHNACHTSMARKT ${jahr}</b><span>Köcheclub Werne</span></div><div class="mag-rumpf">${inhalt}</div></div>`;
@@ -1396,7 +1396,7 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
     try { if (img.dataset.anlage && !img.getAttribute("src")) await bildLaden(img); img.src = await magDatenUrl(img.src); img.removeAttribute("loading"); img.removeAttribute("data-anlage"); img.classList.remove("oa-bild"); }
     catch { (img.closest("figure") || img).remove(); }
   }
-  let ruecken = ""; try { ruecken = await magDatenUrl("kc-kochmuetze-weinrot.webp"); } catch {}
+  let ruecken = ""; try { ruecken = await magDatenUrl("kc-kochmuetze-weinrot.webp"); } catch (e) { stillFehler(e); }
   const stil = [...document.styleSheets].flatMap((sh) => { try { return [...sh.cssRules].map((r) => r.cssText); } catch { return []; } }).filter((t) => /\.mag-/.test(t) && !/^@media/.test(t)).join("\n");
   const css = `${stil}
     .heft { width: ${MAGH.cb}px; font: 12.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #2b1a1c; }
@@ -1677,7 +1677,7 @@ async function magTeilenMerken(c, nr, schluessel, blob, titelbild, n) {
   for (const p of hefte.slice(0, Math.max(0, hefte.length - MAGT_MAX))) for (const k of await c.keys()) if (pfad(k) === p) await c.delete(k);
 }
 async function magTeilenVergessen() {
-  try { await caches.delete(MAGT_CACHE); } catch {}
+  try { await caches.delete(MAGT_CACHE); } catch (e) { stillFehler(e); }
   melde("🧹 Gespeicherte Hefte auf diesem Gerät gelöscht – beim nächsten Teilen wird neu gesetzt");
 }
 // PC = kein Handy/Tablet: kein „Mobile/Android/iPhone/iPad“ und kein iPad im Desktop-Modus (Macintosh mit Touch)

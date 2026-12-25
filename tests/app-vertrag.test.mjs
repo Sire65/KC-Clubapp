@@ -3,6 +3,8 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs"; // 2.727.0 KC-CLUB-TEILE: app.js + teile/*.js
+// KC-CLUB-STILL-FEHLER: die herausgelösten Programmstücke rufen im (früher leeren) Abfang stillFehler – hier ohne Wirkung
+globalThis.stillFehler = () => {};
 
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 // Fester Zufall für die Spiel-Simulationen (Mulberry32): gleiche Prüfung, aber jedes Mal dasselbe Ergebnis – vorher wurde der Test selten
@@ -2855,7 +2857,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   const dwb = server.slice(server.indexOf("async function dwBestaetigungSenden"), server.indexOf("async function dienstwunschAufstellung")); // 2.325.0: gemeinsamer Versand
   assert.ok(/dwBestaetigungSenden\(ich\.person_id, ich\.vorname, null\)/.test(me) && /routerSenden\("club_nachricht_beide", \[pid\]/.test(dwb) && /aktion", "dienstwunsch_bestaetigt"\)\.gte\("zeit", new Date\(Date\.now\(\) - 120_000\)/.test(dwb), "App + Mail nur an mich, höchstens 1× je 2 Min.");
   assert.ok(/const url = `\$\{APP_URL\}#bestaetigung=erstattung:\$\{a\.id\}`/.test(server) && /routerSenden\("club_nachricht_push", \[ich\.person_id\], erstattungBestaetigung\(/.test(server), "Erstattung: App-Nachricht an den Antragsteller");
-  assert.ok(/data-k="fertig"[^>]*>✅ Fertig( – Bestätigung)?<\/button>/.test(html) && /bestaetigung: \{ bauen: (async )?\(\) => (druckBestaetigung\(\)|\{ try \{ await qrLaden\(\); \} catch \{\} return druckBestaetigung\(\); \}) \}/.test(html) && /h\.startsWith\("#bestaetigung="\)/.test(html), "Knopf, Druckart, Link");
+  assert.ok(/data-k="fertig"[^>]*>✅ Fertig( – Bestätigung)?<\/button>/.test(html) && /bestaetigung: \{ bauen: (async )?\(\) => (druckBestaetigung\(\)|\{ try \{ await qrLaden\(\); \} catch \(e\) \{ stillFehler\(e\); \} return druckBestaetigung\(\); \}) \}/.test(html) && /h\.startsWith\("#bestaetigung="\)/.test(html), "Knopf, Druckart, Link");
   assert.ok(/quer: true, fuss: "Bestätigung aus der Köcheclub-App"/.test(html) && /return druckErstattung\(\{ antrag: b\.antrag\.id \}\)/.test(html), "Querformat / vorhandener Antrags-Ausdruck");
 }
 
@@ -3588,7 +3590,7 @@ assert.ok(/#notfallText \{[^}]*background: var\(--bg\); color: var\(--text\);/.t
 {
   assert.ok(/onclick="alarmGelesen\(false\)">✅ Gelesen<\/button><\/div>`\)\.classList\.add\("alarm-blatt"\);\s*alarmVorlesen\(a, true\);/.test(html), "Alarm-Fenster liest sofort vor");
   assert.ok(/function alarmVorlesen\(a, automatisch\)[\s\S]{0,300}sprechAusgabe\(alarmSprechText\(a\)\)/.test(html) && /document\.addEventListener\("pointerdown", nachTipp, true\)/.test(html), "vorhandene Stimme, sonst beim ersten Antippen");
-  assert.ok(/function alarmGelesen\(oeffnen\) \{\s*try \{ speechSynthesis\.cancel\(\); \} catch \{\}/.test(html), "Gelesen beendet das Vorlesen");
+  assert.ok(/function alarmGelesen\(oeffnen\) \{\s*try \{ speechSynthesis\.cancel\(\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html), "Gelesen beendet das Vorlesen");
   const f = new Function(html.slice(html.indexOf("function alarmSprechText(a) {"), html.indexOf("function alarmVorlesen(")) + "; return alarmSprechText;")();
   assert.equal(f({ von: "Hansi", text: "Unfall!\n\n📍 Mein Standort (07:00 Uhr): Bahnhofstraße 1, 59368 Werne – 51.66380, 7.63360 – Karte: https://www.openstreetmap.org/?mlat=51" }), "Achtung, Notfall-Meldung von Hansi. Unfall! Mein Standort (07:00 Uhr): Bahnhofstraße 1, 59368 Werne", "Link und Koordinaten werden nicht vorgelesen");
 }
@@ -4383,7 +4385,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/übernehmen\|ok\|okay\|speichern\|fertig\|bestätigen\|anwenden\|verstanden/.test(k) && !/lösch|senden|sperren/i.test(k.slice(0, k.indexOf("function blattHakenZiel"))), "nur Bestätigen – nie Löschen/Senden/Sperren");
   assert.ok(/if \(BLATT_X_OHNE\.has\(b\.id\) \|\| b\.dataset\.ohneX\) continue;/.test(k) && /const sc = blattScroller\(b\); if \(!sc\?\.innen\) continue;/.test(k), "nur lange Fenster, nie Notfall");
   assert.ok(/if \(z && !z\.disabled\) z\.click\(\);/.test(k) && /h\.disabled = z\.disabled;/.test(k), "tippt den echten Knopf an, gesperrt bleibt gesperrt");
-  assert.ok(/try \{ blattXPruefen\(\); \} catch \{\} try \{ blattHakenPruefen\(\); \} catch \{\}/.test(html), "im selben Fenster-Kern wie das ✕");
+  assert.ok(/try \{ blattXPruefen\(\); \} catch \(e\) \{ stillFehler\(e\); \} try \{ blattHakenPruefen\(\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html), "im selben Fenster-Kern wie das ✕");
   assert.ok(/\.blatt-haken \{ margin-right: auto;/.test(html), "links in der Leiste, ✕ bleibt rechts");
 }
 // 430. 2.23.79: Sperren in drei Schritten, bis Uhrzeit, 🔔/📵 je Person (KC-CLUB-PERSON-SPERRE Stufe 2)
@@ -4799,7 +4801,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.24.18 KC-CLUB-ONLINE-EINE-QUELLE: Ring „gerade online“ aus dem Online-Takt (wie LED/Zahl), Mitgliederseite zieht beim Wechsel nach
 {
-  assert.ok(/else if \(m\?\.person_id && !m\.verborgen\) \{ try \{ if \(ONL\.stand && Date\.now\(\) - ONL\.stand < 3 \* 60 \* 1000\) m = \{ \.\.\.m, online: ONL\.ids\.has\(m\.person_id\) \}; \} catch \{\} \}/.test(html), "Ring nutzt dieselbe Quelle wie LED und Zahl, alter Stand → Liste");
+  assert.ok(/else if \(m\?\.person_id && !m\.verborgen\) \{ try \{ if \(ONL\.stand && Date\.now\(\) - ONL\.stand < 3 \* 60 \* 1000\) m = \{ \.\.\.m, online: ONL\.ids\.has\(m\.person_id\) \}; \} catch \(e\) \{ stillFehler\(e\); \} \}/.test(html), "Ring nutzt dieselbe Quelle wie LED und Zahl, alter Stand → Liste");
   assert.ok(/if \(e\.data\?\.typ === "online-ansage"\) \{ onlineAnsageSprechen\(\[e\.data\.name\]\); if \(!onlLeitungVoll\(\)\) onlinePing\(\); \}/.test(html) && /if \(keys\.some\(\(k\) => k !== RT\.anwKey\)\) anwAnders\(\);/.test(html), "Ansage per Push frischt LED/Zahl/Ring sofort auf (mit Leitung + Anwesenheit über anwAnders, 18.11.2026 KC-CLUB-LEITUNG-SPARSAM)");
   assert.ok(/const vorher = \[\.\.\.ONL\.ids\]\.sort\(\)\.join\(\);[^]{0,400}if \(vorher !== \[\.\.\.ONL\.ids\]\.sort\(\)\.join\(\) && aktuelleAnsicht === "mitglieder" && MITGLIEDER\)/.test(html), "Mitgliederseite wird bei Änderung neu gezeichnet");
 }
@@ -5103,7 +5105,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/await einzelchatsMit\(ich, pid\)/.test(e) && /order\("created_at", \{ ascending: false \}\)\.limit\(1\)/.test(e), "Server: nur meine Einzelchats mit pid, der zuletzt benutzte");
   assert.ok(/const zwei = await einzelchatsMit\(ich, pid\);/.test(server), "Zahl und Chat nutzen dieselbe Grundlage");
   const d = html.slice(html.indexOf("async function direkt(pid)"), html.indexOf("async function direktNeu(pid)"));
-  assert.ok(/api\("einzelchat_finden", \{ person_id: pid \}\); if \(r\?\.id\) return chatOeffnen\(r\.id\); \} catch \{\}/.test(d) && /return direktNeu\(pid\);/.test(d), "vorhandener Chat, sonst wie bisher");
+  assert.ok(/api\("einzelchat_finden", \{ person_id: pid \}\); if \(r\?\.id\) return chatOeffnen\(r\.id\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(d) && /return direktNeu\(pid\);/.test(d), "vorhandener Chat, sonst wie bisher");
   const tv = html.slice(html.indexOf("const textVorbelegen"), html.indexOf("async function direktNeu(pid)"));
   const T = { value: "" }; const textVorbelegen = new Function("$", tv + "\nreturn textVorbelegen;")(() => T);
   textVorbelegen("Alles Gute!"); assert.equal(T.value, "Alles Gute!");
@@ -5664,7 +5666,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/\{ id: "erklaer", sym: "🎬", t: "Erklär-Videos"[^}]*aktion: "erklaerVideos\(\)" \}/.test(html) && /t: "🎬 Weitere Erklär-Videos"/.test(html), "Kachel in Technik + Hinweis im Überblick");
   assert.ok(/(demo: |rgDemo\()\{ design: "kuechengruen" \}/.test(html) && /(demo: |rgDemo\()\{ nacht: true \}/.test(html) && /(demo: |rgDemo\()\{ gross: true \}/.test(html), "Beispiele: Farbe, Nacht, große Schrift (2.261.0: live nach dem Antippen)");
   assert.ok(/if \(window\.__rgDsAlt\) \{ window\.__rgDsAlt = neu; return; \}/.test(html) && /w\.dataset\.rgGross === "1"/.test(html) && !/designSpeichern\(\)[^\n]*KC-CLUB-ERKLAERVIDEOS/.test(html), "Vorführung nur anzeigen, nie speichern; Server überschreibt sie nicht");
-  assert.ok(/for \(const f of RG\.zurueck\.splice\(0\)\.reverse\(\)\) try \{ f\(\); \} catch \{\}/.test(html) && /RG\.st\[RG\.vorI\]\?\.nach\?\.\(\)/.test(html), "beim Ende alles zurück (aufgeklappt, Beispiele, Formulare)");
+  assert.ok(/for \(const f of RG\.zurueck\.splice\(0\)\.reverse\(\)\) try \{ f\(\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html) && /RG\.st\[RG\.vorI\]\?\.nach\?\.\(\)/.test(html), "beim Ende alles zurück (aufgeklappt, Beispiele, Formulare)");
   assert.ok(!/RG_(NACHRICHT|TERMIN|PINNWAND|VORSCHLAG)[\s\S]{0,6000}(pwAnheften|privatSpeichern|vorschlagSpeichern|senden)\(/.test(html.slice(html.indexOf("const RG_NACHRICHT"), html.indexOf("const RUNDGAENGE"))), "Videos senden/speichern nie etwas");
   assert.ok(/return rkZu\(z, e\)/.test(html) && /const RG_LEITUNG = \[[\s\S]*vorschlagForm\("abstimmung"\)[\s\S]*const RG_ADMIN/.test(html), "Rollkartei blättert mit; Abstimmung nur im Video der Clubleitung (2.245.0)");
 }
@@ -5925,7 +5927,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/class="matrix-choice-table"/.test(pf) && /matrix-standby-table/.test(pf), "Bereitschaft mit mittigen Kästchen und großen Zellen");
   assert.ok(/if\(c\.text==='☒'\)cmds\.push\(line\(/.test(lies("dp2/src/adapters/pdf.js")), "☒ als Kästchen mit Kreuz");
   assert.ok(/schema: "KCDP-FORM-PROFILE-1", profileId: pid, periodId: "", kind: "club-bestaetigung-v1"/.test(html), "Club-Bestätigung mit DP2-Profil-QR");
-  assert.ok(/bestaetigung: \{ bauen: async \(\) => \{ try \{ await qrLaden\(\); \} catch \{\} return druckBestaetigung\(\); \} \}/.test(html), "QR-Baustein wird vorher geladen");
+  assert.ok(/bestaetigung: \{ bauen: async \(\) => \{ try \{ await qrLaden\(\); \} catch \(e\) \{ stillFehler\(e\); \} return druckBestaetigung\(\); \} \}/.test(html), "QR-Baustein wird vorher geladen");
   assert.ok(/QR-Code konnte nicht erzeugt werden/.test(html), "fehlender QR wird sichtbar gemeldet (nie still)");
 }
 // 2.289.0 KC-DP-PLANERPAPIERE-QR (Wunsch Hansi, Paket 2): Leerplan, Papierplanung, Dienstplan mit QR – DP2 Build 267 übernommen
@@ -5986,18 +5988,18 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.305.0 KC-CLUB-START-VORDERSEITE (Fund Hansi „auf der Bühne komme ich nicht unten auf Start“): 🏠 Start dreht den Kopf zurück, Bühne hört auf
 {
   const b = html.slice(html.indexOf("async function startKnopf()"), html.indexOf("function sbSchalter("));
-  assert.ok(/try \{ if \(ES\.offen\) await esDrehen\(false\); \} catch \{\}/.test(b), "Start → Vorderseite");
+  assert.ok(/try \{ if \(ES\.offen\) await esDrehen\(false\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(b), "Start → Vorderseite");
   assert.ok(/\} else esStop\(\);\n\}/.test(html) && /function esStop\(\) \{[^\n]*if \(teilDa\("rueckseite"\) && \(BW\.lauf \|\| BW\.hoeren \|\| BWM\.laeuft\)\) bwStopp\(\); \}/.test(html) /* 2.752.0 */, "Zurückdrehen stoppt Training und Musik");
 }
 
 // 2.306.0 KC-CLUB-SPRACHE-HAENGT (Fund Hansi „ich kann das Reden nicht mehr hören, obwohl Ansage an ist“): hängende/angehaltene Sprachausgabe wieder in Gang setzen
 {
-  assert.ok(/function sprachFrei\(\) \{ try \{ const s = speechSynthesis; if \(sprachHaengt\(\)\) s\.cancel\(\); if \(s\.paused\) s\.resume\(\); \} catch \{\} \}/.test(html), "hängt → leeren, Pause → weiter");
+  assert.ok(/function sprachFrei\(\) \{ try \{ const s = speechSynthesis; if \(sprachHaengt\(\)\) s\.cancel\(\); if \(s\.paused\) s\.resume\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}/.test(html), "hängt → leeren, Pause → weiter");
   assert.ok(/Date\.now\(\) - SPRACH\.zuletzt > 30000/.test(html) && /for \(const e of \["start", "end", "error", "boundary"\]\) u\.addEventListener\(e, \(\) => \{ SPRACH\.zuletzt = Date\.now\(\); \}\);/.test(html), "Lebenszeichen der Sprache werden gemerkt");
   assert.ok(/function sprechAusgabe\(text\) \{\n  sprachFrei\(\); SPRACH\.zuletzt = Date\.now\(\);/.test(html), "vor jedem Satz geprüft");
   assert.ok(/&& !sprachHaengt\(\); \} catch \(e\) \{ return false; \} \};/.test(html), "hängende Sprache blockiert die Bühne nicht");
   assert.ok(/try \{ speechSynthesis\.cancel\(\); speechSynthesis\.resume\(\); \} catch \(e\) \{ \/\* ohne Sprache \*\/ \} \/\/ 2\.306\.0/.test(html), "Training startet die Sprache frisch");
-  assert.ok(/if \(!document\.hidden\) try \{ if \(speechSynthesis\.paused\) speechSynthesis\.resume\(\); \} catch \{\}/.test(html), "zurück in der App: weiter");
+  assert.ok(/if \(!document\.hidden\) try \{ if \(speechSynthesis\.paused\) speechSynthesis\.resume\(\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html), "zurück in der App: weiter");
 }
 
 // 2.307.0 KC-CLUB-BUEHNE-RICHTUNGEN + KC-CLUB-BUEHNE-SPRUECHE (Wunsch Hansi): Kacheln je Musikrichtung mit mehreren Liedern, mehr Sprüche, „Küchenband“ englisch
@@ -6097,7 +6099,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.321.0 KC-CLUB-PUSH-WIEDER (Fund Hansi „Christina bekommt auf einmal nichts mehr, Anklopfen kam nicht an“): Selbstheilung + deutliches Wieder-Einschalten + Hinweis beim Anklopfen
 {
   assert.ok(/case "push_pruefen": \{/.test(server) && /diesesBekannt: !!dies, diesesAktiv: !!dies\?\.active/.test(server), "Server: Stand der eigenen Push-Zugänge");
-  assert.ok(/if \(sub && r\.diesesBekannt\) \{ try \{ await sub\.unsubscribe\(\); \} catch \{\} sub = null; \}/.test(html) && /await api\("push_anmelden", \{ subscription: sub\.toJSON\(\), userAgent: navigator\.userAgent, wieder: true \}\);/.test(html), "Selbstheilung bei Erlaubnis, aber totem Zugang");
+  assert.ok(/if \(sub && r\.diesesBekannt\) \{ try \{ await sub\.unsubscribe\(\); \} catch \(e\) \{ stillFehler\(e\); \} sub = null; \}/.test(html) && /await api\("push_anmelden", \{ subscription: sub\.toJSON\(\), userAgent: navigator\.userAgent, wieder: true \}\);/.test(html), "Selbstheilung bei Erlaubnis, aber totem Zugang");
   assert.ok(/if \(\(r\.aktiv \|\| 0\) - altHier > 0\) return;/.test(html) && /if \(!r\.frueher\) return pushNeuFragen\(r\);/.test(html) && /lsSetzen\("kc_club_push_wieder_gefragt", heute\)/.test(html) && /🔔 Jetzt wieder einschalten/.test(html), "wieder fragen nur, wenn kein anderes Gerät Push hat (2.481.0); nie gehabt → pushNeuFragen (KC-CLUB-PUSH-NEU-FRAGEN 2.883.0) – höchstens einmal am Tag");
   assert.ok(/if \(!PUSH_PRUEF\.lief\) \{ PUSH_PRUEF\.lief = true; setTimeout\(\(\) => pushPruefen\(\)\.catch\(\(\) => \{\}\), 6000\); \}/.test(html), "einmal je Start, nicht im Startweg");
   assert.ok(/const ohnePush = !abo\?\.length && !imApp\.has\(an\);/.test(server) && /if \(zug\?\.length && abo\?\.length\) versand = await routerSenden\("club_nachricht_push"/.test(server) && /return json\(\{ ok: true, id: k\.id, push: versand\.gesendet > 0, ohnePush(, \.\.\.\(abModus === "spaeter" \? \{ abSpaeter: true \} : \{\}\))? \}\);/.test(server), "Anklopfen: ehrliche Rückmeldung ohne Push-Zugang");
@@ -6157,7 +6159,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/new FontFace\(s\.familie, `url\(schriften\/\$\{s\.datei\}\)`/.test(html) && !/fonts\.googleapis|fonts\.gstatic/.test(html), "Schriften aus dem eigenen Ordner, kein fremder Server");
   assert.ok(/:root\[data-thema-schrift\] #v-start \.gruss #begruessung \{ font-family: var\(--thema-schrift\)/.test(lies("index.html")) && !/data-thema-schrift\][^{]*marke-klein/.test(lies("index.html")), "nur die Begrüßung – Schriftzug Köcheclub Werne bleibt im CD");
   assert.ok(/id="themaSchriftAn"[^>]*onchange="themaSchriftSetzen\(this\.checked\)"/.test(lies("index.html")) && /localStorage\.getItem\("kc_club_thema_schrift"\) !== "0"/.test(html), "je Gerät abschaltbar");
-  assert.ok(/try \{ themaSchriftAnwenden\(\); \} catch \{\} \/\/ 2\.333\.0/.test(html), "beim Anwenden des Designs mit gesetzt");
+  assert.ok(/try \{ themaSchriftAnwenden\(\); \} catch \(e\) \{ stillFehler\(e\); \} \/\/ 2\.333\.0/.test(html), "beim Anwenden des Designs mit gesetzt");
 }
 // 2.337.0 KC-CLUB-TUEV-4 (Gesamtprüfung Hansi „App auf Herz und Nieren prüfen“): Hilfe-Wege, Fehler, Akku, Abmelden
 {
@@ -6273,7 +6275,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   const c = server.slice(server.indexOf('case "andere_geraete_abmelden": {'), server.indexOf('case "push_abmelden": {'));
   assert.ok(/update\(\{ token_hash: await sha256\(token\), neu_token_hash: null, neu_bis: null \}\)\.eq\("person_id", ich\.person_id\)/.test(c) && /anmeldungenVergessen\(\);/.test(c), "neuer Schlüssel nur für die eigene Person, alter sofort ungültig");
   assert.ok(/kc_club_kurzcodes"\)\.delete\(\)\.eq\("person_id", ich\.person_id\)/.test(c) && /\.neq\("endpoint", endpunkt\)/.test(c), "offene Codes verfallen, Benachrichtigungen an andere Geräte aus");
-  assert.ok(/KEY = r\.k; try \{ localStorage\.setItem\("kc_club_key", r\.k\); \} catch \{\}/.test(html) && lies("index.html").includes('onclick="andereGeraeteAbmelden()"'), "dieses Gerät bleibt angemeldet; Knopf in der Privatsphäre");
+  assert.ok(/KEY = r\.k; try \{ localStorage\.setItem\("kc_club_key", r\.k\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html) && lies("index.html").includes('onclick="andereGeraeteAbmelden()"'), "dieses Gerät bleibt angemeldet; Knopf in der Privatsphäre");
   assert.ok(/\{ id: "handy_verloren", thema: "privat"/.test(html), "Hilfe: Handy verloren");
   const w = lies(".github/workflows/notfall-zweitkopie.yml"), z = lies("tools/notfall/zweitkopie.mjs");
   assert.ok(/audience=kc-notfall-tresor/.test(w) && /echo "::add-mask::\$KC_BACKUP_KEY"; echo "::add-mask::\$KC_NEON_URL"/.test(w) && !/upload-artifact/.test(w), "Zugang aus dem Tresor, maskiert, keine Artefakte");
@@ -7141,7 +7143,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   const fn = (n) => { const i = js.indexOf(`function ${n}(`); assert.ok(i >= 0, n); let t = 0, k = js.indexOf("{", i); for (let j = k; j < js.length; j++) { if (js[j] === "{") t++; else if (js[j] === "}" && !--t) return js.slice(i, j + 1); } };
   const el = () => ({ classList: { s: new Set(), toggle(c, an) { an ?? !this.s.has(c) ? this.s.add(c) : this.s.delete(c); }, contains(c) { return this.s.has(c); } }, attr: {}, setAttribute(k, v) { this.attr[k] = v; }, dataset: {}, value: "", placeholder: "" });
   const dom = { versandLeiste: el(), text: el(), normalKnopf: el(), wichtigKnopf: el(), expressKnopf: el() };
-  const ctx = { $: (id) => dom[id], melde: () => {}, anlagen: [], ICH: { admin: true }, /* 2.528.0: auch der Admin standardmäßig erst beim Schreiben */ localStorage: { getItem: () => null }, EXS: { stand: null }, expressStandHolen: () => {} };
+  const ctx = { $: (id) => dom[id], melde: () => {}, anlagen: [], ICH: { admin: true }, /* 2.528.0: auch der Admin standardmäßig erst beim Schreiben */ localStorage: { getItem: () => null }, EXS: { stand: null }, expressStandHolen: () => {}, stillFehler: () => {} /* KC-CLUB-STILL-FEHLER */ };
   vm.createContext(ctx);
   vm.runInContext(`var WICHTIG = false, EXPRESS = false; const WF_KEY = "kc_versand_immer";\n${["versandImmerAn", "versandZeigen", "versandNormal", "versandZurueck", "wichtigUmschalten", "expressUmschalten", "expressZahlZeigen"].map(fn).join("\n")}`, ctx);
   const stand = () => ({ n: dom.normalKnopf.classList.contains("an"), w: !!ctx.WICHTIG, x: !!ctx.EXPRESS });
@@ -7211,7 +7213,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.540.0 KC-CLUB-SPERRE-NOTPAKET + KC-CLUB-SPERRE-OFFLINE: Gesperrte ohne Notfall-Paket und ohne gespeicherten Offline-Stand
 {
   assert.ok(/if \(spf\) throw new Error\("Sperren nicht lesbar/.test(server) && /const zug = \(zug0 \?\? \[\]\)\.filter\(\(z: any\) => !gesperrt\.has\(z\.person_id\)\);/.test(server), "Notfall-Paket ohne Gesperrte, Lesefehler → kein Bau");
-  assert.ok(/if \(r\.status === 423 && j\?\.gesperrt\) \{ try \{ localStorage\.removeItem\(STAND_KEY\);( localStorage\.removeItem\("kc_club_chat_merk"\);)? \} catch \{\}/.test(programm), "gesperrt: Offline-Stand gelöscht (2.578.0: auch gemerkte Chats)");
+  assert.ok(/if \(r\.status === 423 && j\?\.gesperrt\) \{ try \{ localStorage\.removeItem\(STAND_KEY\);( localStorage\.removeItem\("kc_club_chat_merk"\);)? \} catch \(e\) \{ stillFehler\(e\); \}/.test(programm), "gesperrt: Offline-Stand gelöscht (2.578.0: auch gemerkte Chats)");
 }
 // 2.541.0 KC-CLUB-SPERRE-MELDUNG: Push an die Admins, wenn ein Gesperrter die App öffnen will (gedrosselt wie der Protokolleintrag)
 {
@@ -7358,7 +7360,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 {
   assert.ok(/for \(const pause of \[NOT_GEGEN_PAUSE_MS, NOT_ZWEIT_PAUSE_MS\]\)/.test(programm) && /if \(!\(await probe\(\)\)\) \{ NOT\.fehler = 0; return false; \}/.test(programm), "zweimal fragen, eine Antwort reicht");
   assert.ok(/notBerichtMerken\(\{ seit: new Date\(\)\.toISOString\(\), grund, aktion: NOT\.letzteAktion/.test(programm) && /if \(b\.grund === "probe"\) return;/.test(programm), "Bericht gemerkt, Probe nicht");
-  assert.ok(/api\("diagnose", \{ art: "notbetrieb"/.test(programm) && /\.then\(\(\) => \{ try \{ localStorage\.removeItem\(NOT_BERICHT\); \} catch \{\} \}\)/.test(programm), "Bericht gesendet, erst nach Erfolg vergessen");
+  assert.ok(/api\("diagnose", \{ art: "notbetrieb"/.test(programm) && /\.then\(\(\) => \{ try \{ localStorage\.removeItem\(NOT_BERICHT\); \} catch \(e\) \{ stillFehler\(e\); \} \}\)/.test(programm), "Bericht gesendet, erst nach Erfolg vergessen");
 }
 // 2.613.0 KC-CLUB-SONG: neuer Text – und jede Zeile hat genau so viele Silben wie Töne
 {
@@ -7427,7 +7429,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.match(programm, /api\("anklopfen", \{ an: pid, art \}\); if \(r\.ab\)/, "Weiter anklopfen behält die Wahl");
   assert.match(html, /id="klopfJa" onclick="klopfAntwort\(true\)"/, "Annehmen-Knopf beschriftbar");
   assert.match(programm, /const KLOPF_VIBRATION = \[350, 150, 350, 150, 600\];/, "kräftige Anklopf-Vibration");
-  assert.match(programm, /setTimeout\(\(\) => \{ try \{ navigator\.vibrate\?\.\(KLOPF_VIBRATION\); \} catch \{\} \}, 700\); \/\/ erst der Ton, dann vibrieren/, "erst Ton, dann vibrieren");
+  assert.match(programm, /setTimeout\(\(\) => \{ try \{ navigator\.vibrate\?\.\(KLOPF_VIBRATION\); \} catch \(e\) \{ stillFehler\(e\); \} \}, 700\); \/\/ erst der Ton, dann vibrieren/, "erst Ton, dann vibrieren");
   assert.match(programm, /klopfTonSpielen\(klopfStand\(\)\.ton\); klopfWiederholen\(k\.id\);/, "wiederholt, solange die Frage offen ist");
   assert.match(fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8"), /\/\^👋\/\.test\(titel\) \? \[350, 150, 350, 150, 600\]/, "Push vibriert beim Anklopfen kräftig");
   assert.match(programm, /if \(klopfSprechenAnnehmen\(\) \|\| dazuAnnehmen\(\)\) return; \/\/ 2\.647\.0/, "Rückruf wird beim Anklopfer von selbst angenommen (auch nach Dazukommen, KC-CLUB-GESPRAECHE)");
@@ -7446,7 +7448,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.match(programm, /if \(SST\.wahl === "normal" && !SST\.spur\) return; \/\/ nie umgeschaltet → alles wie bisher/, "ohne Spaßstimme unverändert");
   assert.match(programm, /await snd\.replaceTrack\(SST\.spur\)/, "Effekt-Spur wird gesendet");
   assert.match(programm, /pc\.addTrack\(t, RUF\.strom\)\); sstSender\(pc\);/, "auch Konferenz/Neuaufbau");
-  assert.match(programm, /sstAufraeumen\(\); \/\/ 2\.650\.0 KC-CLUB-SPASSSTIMME\n  try \{ RUF\.pc\?\.close\(\); \} catch \{\}/, "nach dem Gespräch aufräumen");
+  assert.match(programm, /sstAufraeumen\(\); \/\/ 2\.650\.0 KC-CLUB-SPASSSTIMME\n  try \{ RUF\.pc\?\.close\(\); \} catch \(e\) \{ stillFehler\(e\); \}/, "nach dem Gespräch aufräumen");
   assert.match(programm, /id="anrufStimmeKnopf" title="Spaßstimme" onclick="sstWahl\(\)"/, "Knopf im Gespräch");
   assert.match(html, /id="klopfStimme" onclick="klopfMitStimme\(\)">🎭 Mit Spaßstimme annehmen/, "beim Anklopfen mit Sprechen");
   assert.match(html, /onclick="sstWahl\('probe'\)">🎭 Spaßstimmen fürs Gespräch ausprobieren/, "Probehören");
@@ -7667,7 +7669,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/sehr gerne gebe ich dir hier Hilfestellung/.test(html) && /data-hs="video">🎬 Video ansehen/.test(html) && /data-hs="hilfe">📖 Hilfe lesen/.test(html) && /data-hs="nie">Hier nicht mehr anbieten/.test(html), "Twinkeys Angebot mit Video, Hilfe, Nein, Nie");
   assert.ok(/proTag: 2/.test(html) && /!\(t\.sichten \|\| \[\]\)\.includes\(K\.key\)/.test(html) && /Date\.now\(\) - HS\.start < 20000/.test(html) && /input:not\(\[type=checkbox\]\)/.test(html), "Bremsen: 2× am Tag, 1× je Bereich, nicht gleich nach Start, nie beim Tippen");
   assert.ok(/const hsListePaar = /.test(html) && /!hsListePaar\(a, b\)/.test(html), "normales Liste↔Eintrag (Chats lesen) zählt nicht");
-  assert.ok(/try \{ hsSicht\(v, ausHistorie\); \} catch \{\}/.test(html) && /if \(!fehler\) try \{ hsErfolg\(\); \} catch \{\}/.test(html), "Hook in zeige und melde");
+  assert.ok(/try \{ hsSicht\(v, ausHistorie\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html) && /if \(!fehler\) try \{ hsErfolg\(\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html), "Hook in zeige und melde");
   assert.ok(/id="setHsE" checked onchange="hsSchalter\(this\.checked\)"/.test(seite) && /id="setHs" checked/.test(seite), "Schalter in den Einstellungen (Standard an)");
   assert.ok(/\/\^hs_\[avlnx\]_\[a-z_\]\{2,25\}\$\/\.test\(String\(b\)\)/.test(server) && /function nzHsHtml\(zeilen\)/.test(html), "anonyme Zähler für die Nutzung, Auswertung für den Admin");
 }
@@ -7835,7 +7837,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(app.indexOf("const TEILE_LISTE = {") < app.indexOf("const API ="), "Platzhalter stehen bereit, bevor das Programm loslegt");
   assert.match(app, /function skriptLaden\(src, integrity\) \{[^\n]*if \(integrity\) x\.integrity = integrity;/, "Teile nur mit passendem Fingerabdruck (nie Mischstand, Regel 16)");
   assert.match(app, /skriptLaden\(`teile\/\$\{name\}\.js\?h=\$\{teilKennung\(t\.sri\)\}`, t\.sri\)/, "Teil-Adresse mit Kurz-Fingerabdruck, geprüft mit vollem Fingerabdruck"); // 2.863.0 KC-CLUB-UPDATE-NUR-GEAENDERT
-  assert.match(app, /try \{ updatePruefen\(false\); \} catch \{\}/, "passt ein Teil nicht: nach Update suchen");
+  assert.match(app, /try \{ updatePruefen\(false\); \} catch \(e\) \{ stillFehler\(e\); \}/, "passt ein Teil nicht: nach Update suchen");
   assert.match(sw, /DATEIEN\.push\(\.\.\.Object\.entries\(TEILE\)\.map\(\(\[t, h\]\) => `teile\/\$\{t\}\.js\?h=\$\{h\}`\)\);/, "Teile beim Update mit in den Speicher (alles oder nichts)");
   // 2.863.0 KC-CLUB-UPDATE-NUR-GEAENDERT: sw.js kennt je Teil denselben Kurz-Fingerabdruck wie app.js – sonst lädt die App eine Adresse, die der Service Worker nicht eingerichtet hat
   {
@@ -8083,7 +8085,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
 
 // 123. 0.98.1: normaler Betrieb (30 s nach Anmeldung) setzt den Mehrfachstart-Zähler zurück
 {
-  assert.ok(/setTimeout\(\(\) => \{ try \{ localStorage\.setItem\("kc_club_starts", "\[\]"\); \} catch \{\} \}, 30000\)/.test(html), "Mehrfachstart-Zähler wird bei normalem Betrieb nicht zurückgesetzt (Fehlalarm)");
+  assert.ok(/setTimeout\(\(\) => \{ try \{ localStorage\.setItem\("kc_club_starts", "\[\]"\); \} catch \(e\) \{ stillFehler\(e\); \} \}, 30000\)/.test(html), "Mehrfachstart-Zähler wird bei normalem Betrieb nicht zurückgesetzt (Fehlalarm)");
 }
 
 // 124. 0.99.0: Nutzungsstatistik ohne Namen (KC-CLUB-NUTZUNG)
@@ -8771,7 +8773,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
 
 // 4xx. 2.92.0: Admin wird bei einer Anmeldung gefragt, ob er sehen möchte, was das Mitglied gerade macht (KC-CLUB-SPUR-FRAGE, Wunsch Hansi)
 {
-  assert.ok(/onlineAnsageSprechen\(neu\.map\((?:\(x\) => x\.vorname \|\| x\.name|oaName)\)\);\n  try \{ spurFrage\(neu\); \} catch \{\}/.test(programm), "nur bei echten Neuankömmlingen aus dem Online-Takt");
+  assert.ok(/onlineAnsageSprechen\(neu\.map\((?:\(x\) => x\.vorname \|\| x\.name|oaName)\)\);\n  try \{ spurFrage\(neu\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(programm), "nur bei echten Neuankömmlingen aus dem Online-Takt");
   const f = programm.slice(programm.indexOf("function spurFrage(neu)"), programm.indexOf("function spurFrageSchalter(an)"));
   assert.ok(/const spurFrageAn = \(\) => !!ICH\?\.admin && lsLesen\(SPUR_FRAGE\) !== "0";/.test(programm) && /if \(!spurFrageAn\(\)/.test(f), "nur Admin, abschaltbar");
   assert.ok(/inRuheJetzt\(/.test(f) && /document\.querySelector\(FENSTER_OFFEN\)\) return;/.test(f), "nie in der Ruhezeit, nie über einem anderen Fenster"); // 2.789.0 KC-CLUB-EINGABE-RUHE: FENSTER_OFFEN = .blatt:not(.versteckt) + offene Dienstwünsche
@@ -9015,7 +9017,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.ok(/INIT = \{ \.\.\.g\.init, _offline: g\.zeit, _vorab: vorab \}/.test(programm) && /wird gerade aktualisiert …/.test(programm), "Sofort-Stand sichtbar markiert (nie als aktuell)");
   assert.ok(/if \(INIT\?\._vorab\) \{[^\n]*\n[^\n]*INIT\._vorab = false; offlineStandZeigen\(true\);/.test(programm), "scheitert das Laden: als alter Stand markiert");
   assert.ok(/if \(!INIT \|\| INIT\._offline\) return;/.test(programm), "Sofort-/Offline-Stand wird nie als frischer Stand gespeichert");
-  assert.ok(/api\("buero_start"\)\.then\(\(b\) => \{ BU\.start = b; \}\)\]\);/.test(programm) && !/try \{ BU\.start = await api\("buero_start"\); \} catch \{\}\n  if \(aktuelleAnsicht === "buero" && BU\.sicht === "eingang"\)/.test(programm), "Büro-Eingang: alles gleichzeitig");
+  assert.ok(/api\("buero_start"\)\.then\(\(b\) => \{ BU\.start = b; \}\)\]\);/.test(programm) && !/try \{ BU\.start = await api\("buero_start"\); \} catch \(e\) \{ stillFehler\(e\); \}\n  if \(aktuelleAnsicht === "buero" && BU\.sicht === "eingang"\)/.test(programm), "Büro-Eingang: alles gleichzeitig");
 }
 
 // 4xx. 2.114.0: Protokoll-Wächter – Lärm 60 Tage, Rest 365 Tage, Wichtiges nie automatisch, Füllstand-Grenze (KC-CLUB-PROTOKOLL-WAECHTER)
@@ -9488,7 +9490,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
   assert.ok(/\.cf-hgs \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); grid-auto-rows: 1fr;/.test(h), "Auswahl gleich groß");
 }
 { const p = programmText(), f = p.slice(p.indexOf("async function briefVerwerfen()"), p.indexOf("async function briefNeu()"));
-  assert.ok(/onclick="briefVerwerfen\(\)">🗑️ Verwerfen<\/button>/.test(p) && /await frage\(/.test(f) && /clearTimeout\(briefTimer\); try \{ localStorage\.removeItem\("kc_club_brief_entwurf"\); \} catch \{\}/.test(f) && !/api\(|druckStarten/.test(f), "2.146.0: Verwerfen fragt, löscht den Entwurf (auch ein noch wartendes Speichern), sendet/druckt nichts"); }
+  assert.ok(/onclick="briefVerwerfen\(\)">🗑️ Verwerfen<\/button>/.test(p) && /await frage\(/.test(f) && /clearTimeout\(briefTimer\); try \{ localStorage\.removeItem\("kc_club_brief_entwurf"\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(f) && !/api\(|druckStarten/.test(f), "2.146.0: Verwerfen fragt, löscht den Entwurf (auch ein noch wartendes Speichern), sendet/druckt nichts"); }
 
 // 2.147.0 KC-CLUB-ARCHIV-UNTERREGISTER (Wunsch Hansi): Ordner mit Jahren und Unterregistern
 {
@@ -9805,7 +9807,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
   const f = html.slice(html.indexOf("async function kopfRolloFahren("), html.indexOf("function kopfRollo(art"));
   assert.ok(/ROLLO_FAHRT_MS = 1400/.test(html) && /await klappen\(false\);[\s\S]{0,80}await fahren\(gross, klein\);/.test(f) && /await fahren\(klein, gross\);[\s\S]{0,80}await klappen\(true\);/.test(f), "hoch: zuklappen, dann hochfahren – runter umgekehrt");
   assert.ok(!/prefers-reduced-motion/.test(f) && /typeof h\.animate !== "function" \|\| !h\.getClientRects\(\)\.length\) return kopfRolloSetzen\(ziel\)/.test(f) && /if \(h\.dataset\.rollt\) return;/.test(f) && /finally \{[\s\S]{0,200}vorhang\.remove\(\); leiste\.remove\(\); delete h\.dataset\.rollt;/.test(f), "läuft auf Antippen immer (2.161.0), kein Doppelstart, räumt immer auf");
-  assert.ok(/function kopfRollo\(art = "ganz"\) \{[\s\S]{0,900}localStorage\.removeItem\(KOPF_ROLLO\) : localStorage\.setItem\(KOPF_ROLLO, ziel === "ganz" \? "1" : ziel\)/.test(html) && /try \{ const w = localStorage\.getItem\(KOPF_ROLLO\); if \(w === "1"\) kopfRolloSetzen\("ganz"\); else if \(w === "halb"\) kopfRolloSetzen\("halb"\); else if \(w === "felder"\) kopfRolloSetzen\("felder"\); \} catch \{\}/.test(html), "Zustand gemerkt, Speicherfehler harmlos");
+  assert.ok(/function kopfRollo\(art = "ganz"\) \{[\s\S]{0,900}localStorage\.removeItem\(KOPF_ROLLO\) : localStorage\.setItem\(KOPF_ROLLO, ziel === "ganz" \? "1" : ziel\)/.test(html) && /try \{ const w = localStorage\.getItem\(KOPF_ROLLO\); if \(w === "1"\) kopfRolloSetzen\("ganz"\); else if \(w === "halb"\) kopfRolloSetzen\("halb"\); else if \(w === "felder"\) kopfRolloSetzen\("felder"\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html), "Zustand gemerkt, Speicherfehler harmlos");
   assert.ok(/g\.setAttribute\("aria-expanded", stand === "offen" \? "true" : "false"\)/.test(html), "Vorlesehilfe kennt den Zustand");
 }
 // 2.162.0 KC-CLUB-START-PARALLEL-3 (Wunsch Hansi „Start optimieren, nicht schlechter“): weniger Datenbank-Anfragen beim Start, gleicher Inhalt
@@ -10149,8 +10151,8 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 {
   assert.ok(/const CD_ARTEN = \[/.test(html) && ["reise", "weihnachten", "silvester", "meingeb", "mggeb"].every((k) => new RegExp(`\\["${k}", "`).test(html)), "Countdown-Registry fehlt");
   assert.ok(/if \(cdNur\(\) \|\| \(t && /.test(html) && /return l;\n  \}\n  for \(const \[k, , f\] of CD_ARTEN\)/.test(html) && /<b>📌 Standard: nur nächstes Clubtreffen<\/b>/.test(html), "Standard = nur nächstes Clubtreffen");
-  assert.ok(/cdTageBis\(berlinIso\(t\.beginn\)\) <= 2\)\) \{ \/\/ KC-CLUB-TREFFEN-KALENDERTAG: Kalendertage wie oben \/\/ nur Treffen[^\n]*\n    if \(cdArtAn\("privat"\)\) try \{ l\.push\(\.\.\.cdPrivat\(\)\); \} catch \{\}[^\n]*\n    return l;/.test(html), "Treffen in ≤ 2 Tagen bleibt stehen (2.242.0: nur angehakte private Termine dazu)");
-  assert.ok(/id="cdKachel"/.test(html) && /id="cdWahl"/.test(html) && /cdEinstellungenZeigen\(\);(?: try \{ schalterZeilen\(\$\("v-einstellungen"\)\); \} catch \{\})? tippSchalterZeigen\(\)/.test(html), "Kachel/Einstellungen fehlen");
+  assert.ok(/cdTageBis\(berlinIso\(t\.beginn\)\) <= 2\)\) \{ \/\/ KC-CLUB-TREFFEN-KALENDERTAG: Kalendertage wie oben \/\/ nur Treffen[^\n]*\n    if \(cdArtAn\("privat"\)\) try \{ l\.push\(\.\.\.cdPrivat\(\)\); \} catch \(e\) \{ stillFehler\(e\); \}[^\n]*\n    return l;/.test(html), "Treffen in ≤ 2 Tagen bleibt stehen (2.242.0: nur angehakte private Termine dazu)");
+  assert.ok(/id="cdKachel"/.test(html) && /id="cdWahl"/.test(html) && /cdEinstellungenZeigen\(\);(?: try \{ schalterZeilen\(\$\("v-einstellungen"\)\); \} catch \(e\) \{ stillFehler\(e\); \})? tippSchalterZeigen\(\)/.test(html), "Kachel/Einstellungen fehlen");
   assert.ok(/case "countdowns": \{/.test(server) && /a\.dabei && String\(a\.bis \|\| a\.von\) >= heute/.test(server), "Server: nur eigene Reisen");
 }
 
@@ -11213,7 +11215,7 @@ function BW_LOB_ANZAHL(b) { const m = /const BW_LOB = \[([\s\S]*?)\];/.exec(b); 
   assert.ok(/function kochEmojiPruefen\(\)/.test(html) && /KOCH\.ok = !\(eins > 0 && ganz > eins \* 1\.4\)/.test(html) && /textarea, input, select, option/.test(html), "Koch-Emoji: Messung, Eingaben unberührt");
   assert.ok(/!KOCH\.ok && KOCH\.bild\?\.complete/.test(html), "Twinkey im Kopf als Bild");
   for (const c of ["1f9d1-200d-1f373", "1f468-200d-1f373", "1f469-200d-1f373"]) assert.ok(fs.existsSync(new URL(`../lib/emoji/${c}.svg`, import.meta.url)), "Twemoji " + c);
-  assert.ok(/function jzVorschauLeiste\(v = aktuelleAnsicht\)/.test(html) && /try \{ jzVorschauLeiste\(v\); \} catch \{\}/.test(html) && /📅 Heute \(Vorschau beenden\)/.test(seite), "Vorschau beenden");
+  assert.ok(/function jzVorschauLeiste\(v = aktuelleAnsicht\)/.test(html) && /try \{ jzVorschauLeiste\(v\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html) && /📅 Heute \(Vorschau beenden\)/.test(seite), "Vorschau beenden");
 }
 
 // 2.356.0 KC-CLUB-NAME-WEG: Raupe zerschlägt den Eis-Namen, Laubbläser wirbelt den Nuss-Namen auf, Vorschau räumt Namen weg
@@ -11231,7 +11233,7 @@ function BW_LOB_ANZAHL(b) { const m = /const BW_LOB = \[([\s\S]*?)\];/.exec(b); 
 
 // 2.358.0 KC-CLUB-AKKU-3: pausiertes Video gibt den Bildschirm frei, Vorschau nur 2 Min volle Rate und endet nach 15 Min
 {
-  assert.ok(/if \(RG\.pauseSek >= 30 && RG\.wach\) \{ try \{ RG\.wach\.release\?\.\(\); \} catch \{\} RG\.wach = null; \}/.test(html) && /if \(RG\.pauseSek >= 600 && !\$\("rgsBlatt"\)\) rundgangEnde\(true\);/.test(html), "Video-Pause: Bildschirm frei, nach 10 Min Ende");
+  assert.ok(/if \(RG\.pauseSek >= 30 && RG\.wach\) \{ try \{ RG\.wach\.release\?\.\(\); \} catch \(e\) \{ stillFehler\(e\); \} RG\.wach = null; \}/.test(html) && /if \(RG\.pauseSek >= 600 && !\$\("rgsBlatt"\)\) rundgangEnde\(true\);/.test(html), "Video-Pause: Bildschirm frei, nach 10 Min Ende");
   assert.ok(/JZB\.vorschau && Date\.now\(\) - \(JZB\.vorschauSeit \|\| 0\) < 120000/.test(html) && /Date\.now\(\) - JZB\.vorschauSeit > 15 \* 60000/.test(html), "Vorschau: 2 Min volle Rate, 15 Min Ende");
 }
 
@@ -11284,7 +11286,7 @@ function BW_LOB_ANZAHL(b) { const m = /const BW_LOB = \[([\s\S]*?)\];/.exec(b); 
   assert.ok(/if \(notfall \|\| express\) stumm\.clear\(\);/.test(server) && /\{ notfall: notfall \|\| express \}\);/.test(server) && /EXPRESS_MAX = 5/.test(server), "Express durchbricht Stumm/Ruhezeit, höchstens 5 am Tag");
   assert.ok(server.includes('case "express_antwort": {') && /\["geoeffnet", "spaeter", "nein"\]/.test(server) && /📬 Express angekommen/.test(server), "Antwort + Empfangsbestätigung an den Absender");
   assert.ok(/const express = await pExpress;/.test(server) && /async function expressOffen\(ich: Ich, zahlen: any\[\]\)/.test(server), "init liefert offene Express-Sendungen");
-  assert.ok(/alarmPruefen\(\); \/\* KC-CLUB-NOTFALL-MELDUNG \*\/ try \{ expressPruefen\(\); \} catch \{\}/.test(html) && /id="expBest" checked/.test(html) && /expressAntwort\('spaeter'\)/.test(html) && /expressAntwort\('nein'\)/.test(html), "Express-Fenster: Öffnen/Später/Nein + Empfang bestätigen");
+  assert.ok(/alarmPruefen\(\); \/\* KC-CLUB-NOTFALL-MELDUNG \*\/ try \{ expressPruefen\(\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html) && /id="expBest" checked/.test(html) && /expressAntwort\('spaeter'\)/.test(html) && /expressAntwort\('nein'\)/.test(html), "Express-Fenster: Öffnen/Später/Nein + Empfang bestätigen");
   for (const a of ["fahrrad", "flasche", "rakete", "ballon"]) assert.ok(html.includes(`["${a}", `) && server.includes(`"${a}"`), "Bote " + a);
   const mig = lies("supabase/migrations/20261013_kc_club_v2362_express.sql");
   assert.ok(/enable row level security/.test(mig) && /on delete cascade/.test(mig), "Express-Tabellen geschützt, hängen an der Nachricht");
@@ -11703,7 +11705,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 {
   assert.ok(/notfallSenden = nurEinmal\("notfallSenden", notfallSenden\); zeSenden = nurEinmal\("zeSenden", zeSenden\); weiterleiten = nurEinmal\("weiterleiten", weiterleiten\);/.test(programm), "SOS, Kurznachricht, Weiterleiten gegen Doppeltippen gesperrt");
   assert.ok(/function spSpielZeigen\(\) \{\s*clearInterval\(SP\.takt\); SP\.takt = null;/.test(programm), "Spiele: alter Takt wird vor dem neuen beendet");
-  assert.ok(/async function fiLos\(\) \{\s*if \(FI\.lauf\) return;/.test(programm) && /if \(FI\.lauf !== L\) \{ try \{ L\.wach\?\.release\(\); \} catch \{\} return; \}/.test(programm), "Fitness: Doppeltipp startet keine zweite Uhr");
+  assert.ok(/async function fiLos\(\) \{\s*if \(FI\.lauf\) return;/.test(programm) && /if \(FI\.lauf !== L\) \{ try \{ L\.wach\?\.release\(\); \} catch \(e\) \{ stillFehler\(e\); \} return; \}/.test(programm), "Fitness: Doppeltipp startet keine zweite Uhr");
   const roh = programm.slice(programm.indexOf("async function apiRoh("), programm.indexOf("// ---------- Verbindung zum Server (KC-CLUB-VERBINDUNG)"));
   assert.ok(/if \(mitRegion && navigator\.onLine\) \{ REGION_AUS_BIS = Date\.now\(\) \+ REGION_PAUSE_MS; if \(API_LESEN\.test\(action\)\) \{/.test(roh) && !/if \(mitRegion && navigator\.onLine\) \{[^\n]*\} \/\/ Region weg/.test(roh), "Netzfehler: nur Lesen still über den Standardweg wiederholen");
   assert.ok(/catch \(e\) \{ regionAus = true; r = null; if \(!\/_laden\$\/\.test\(action\)\) throw/.test(lies("dp2-club/lader.js")), "Dienstwunsch: Speichern nach Netzfehler nicht still doppelt");
@@ -11760,7 +11762,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   for (const [stelle, r] of [["vorgemerkter Link", /anmeldungenVergessen\(\); await rtNeu\(vm\[0\]\.person_id\);/], ["andere Geräte", /anmeldungenVergessen\(\); await rtNeu\(ich\.person_id\);/], ["Zugang beendet", /anmeldungenVergessen\(\); await rtNeu\(pid\); \/\/ Link sofort ungültig/],
     ["neuer Link", /anmeldungenVergessen\(\); await rtNeu\(pid\); \/\/ KC-CLUB-ANMELDECACHE/], ["Sperre", /SPERREN\.bis = 0; await Promise\.all\(gueltig\.map\(\(id: string\) => rtNeu\(id\)\)\);/], ["Link angefordert", /if \(!bisher\?\.aktiv\) await rtNeu\(pid\);/]])
     assert.ok(r.test(server), "Kanalwechsel fehlt: " + stelle);
-  assert.ok(/if \(r\.rtKanal && INIT\) \{ INIT\.rtKanal = r\.rtKanal; try \{ rtVerbinden\(\); \} catch \{\} \}/.test(programm), "dieses Gerät wechselt sofort");
+  assert.ok(/if \(r\.rtKanal && INIT\) \{ INIT\.rtKanal = r\.rtKanal; try \{ rtVerbinden\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}/.test(programm), "dieses Gerät wechselt sofort");
   assert.ok(/topic: "realtime:" \+ kanal/.test(programm) && /if \(RT\.ws && RT\.kanal === kanal && RT\.ws\.readyState <= 1\) return;/.test(programm), "App verbindet bei neuem Namen neu");
   assert.ok(/neuer_name=t/.test(lies("tools/db-test/76_erwartet.txt")), "Probelauf 76");
 }
@@ -11778,8 +11780,8 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/const gesperrt = mitTon && \(!audio \|\| audio\.state !== "running"\) && navigator\.userActivation && !navigator\.userActivation\.hasBeenActive;/.test(kk), "gesperrten Ton erkennen");
   assert.ok(/if \(gesperrt\) \{ kkTonHinweis\(/.test(kk) && /setTimeout\(\(\) => \{[^\n]*u\.onclick = zu; u\.classList\.add\("offen"\); u\._t = setTimeout\(ruf, 350\); \}, 20000\)/.test(kk), "wartet 20 s aufs Tippen, sonst stumm");
   assert.ok(/if \(mitTon && !gespielt && !u\._nochmal\) \{ kkTonHinweis\(/.test(kk), "nach stummem Rufen: nochmal mit Ton anbieten");
-  assert.ok(/audio = audio \|\| new \(window\.AudioContext \|\| window\.webkitAudioContext\)\(\); audio\.resume\?\.\(\); kkAufnahmeLaden\(\); \} catch \{\} \/\/ im Tippen = erlaubt/.test(kk), "Ton im Tippen freigeben");
-  assert.ok(/addEventListener\("pointerdown", \(\) => \{ try \{ if \(audio && audio\.state === "suspended"\) audio\.resume\(\); \} catch \{\} \}, \{ capture: true, passive: true \}\);/.test(programm), "Tippen gibt angehaltenen Ton frei");
+  assert.ok(/audio = audio \|\| new \(window\.AudioContext \|\| window\.webkitAudioContext\)\(\); audio\.resume\?\.\(\); kkAufnahmeLaden\(\); \} catch \(e\) \{ stillFehler\(e\); \} \/\/ im Tippen = erlaubt/.test(kk), "Ton im Tippen freigeben");
+  assert.ok(/addEventListener\("pointerdown", \(\) => \{ try \{ if \(audio && audio\.state === "suspended"\) audio\.resume\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}, \{ capture: true, passive: true \}\);/.test(programm), "Tippen gibt angehaltenen Ton frei");
 }
 // 2.429.0 KC-CLUB-TAGE-EINKLAPPEN / KC-CLUB-NETZ-SYMBOL: Chat-Tage einklappen, Router/Satellit in Nachrichten
 {
@@ -12670,7 +12672,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/const kxAn = \(k\) => einst\(k, true\) && fxAn\(\) && !einfach\(\) && !kaBearb;/.test(programm), "alle Extras: abschaltbar, aus bei Animationen aus/Sparmodus/einfacher Ansicht");
   assert.ok(/if \(Date\.now\(\) - alt < 3600000\) return;/.test(programm) && /kachelStartEffekt\(\); kachelNeuWackeln\(1300\);/.test(programm), "Start-Effekt höchstens einmal pro Stunde");
   assert.ok(/Date\.now\(\) - KX_WACKEL < 30000/.test(programm), "Wackeln höchstens alle 30 s");
-  assert.ok(/try \{ await kachelAbschied\(\); \} catch \{\}[^\n]*\n  try \{ Object\.keys\(localStorage\)/.test(programm) && /\["zu", "weg", "fall"\]\[n % 3\]/.test(programm), "Abschied vor dem Löschen, abwechselnd");
+  assert.ok(/try \{ await kachelAbschied\(\); \} catch \(e\) \{ stillFehler\(e\); \}[^\n]*\n  try \{ Object\.keys\(localStorage\)/.test(programm) && /\["zu", "weg", "fall"\]\[n % 3\]/.test(programm), "Abschied vor dem Löschen, abwechselnd");
   assert.ok(/\.kachel-welle \{ position: absolute;[^}]*pointer-events: none/.test(html), "Welle stört kein Antippen");
 }
 
@@ -12925,7 +12927,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 2.589.0 KC-CLUB-INFO-LESEN: Info-Meldungen ohne eigenes Ziel (z. B. Zeitumstellung) öffnen beim Antippen den ganzen Text
 {
-  assert.ok(/if \(m\.auf\) \{ try \{ new Function\(m\.auf\)\(\); \} catch \{\} \} else ilLesen\(m\);/.test(html), "Antippen ohne Ziel → ganze Nachricht");
+  assert.ok(/if \(m\.auf\) \{ try \{ new Function\(m\.auf\)\(\); \} catch \(e\) \{ stillFehler\(e\); \} \} else ilLesen\(m\);/.test(html), "Antippen ohne Ziel → ganze Nachricht");
   assert.ok(/function ilLesen\(m\) \{[\s\S]{0,400}esc\(m\.t\)[\s\S]{0,120}esc\(m\.u\)[\s\S]{0,120}esc\(m\.lang\)/.test(html), "Blatt zeigt Titel, Unterzeile und Langtext escaped");
   assert.ok(/const lang = `In der Nacht zum Sonntag/.test(html) && (html.match(/, lang \};/g) || []).length === 3, "Zeitumstellung mit ausführlichem Text");
 }
@@ -13560,7 +13562,7 @@ function idx0() { return lies("index.html"); }
   assert.ok(/:where\(:root\.sch-an\) :is\(\.kachel, \.karte, \.knopf, \.chip, \.blase, \.fuss-leiste[^)]*\) \{ box-shadow: var\(--sch-box\); \}/.test(html) && /:where\(:root\.sch-an\) \.hero \{ box-shadow: var\(--sch-box-gross\); \}/.test(html), "Knöpfe, Kacheln, Kopf … – schwache Regel, Inkognito-Rahmen bleibt");
   assert.ok(/const SCHATTEN = "kc_club_schatten";/.test(programm) && /return \{ an: !!j\.an, staerke:/.test(programm), "je Gerät, Standard aus");
   assert.ok(/SCHT_STAERKE = \{ leicht:.*mittel:.*kraeftig:.*sehr:/.test(programm) && /SCHT_FARBEN = \{ auto:/.test(programm) && /SCHT_POS = \{ unten:.*rechts:.*links:.*oben:.*rundum:/.test(programm), "Stärke, Farbe, Position");
-  assert.ok(/suWahlZeigen\(\); kopfEffektEinstellungen\(\); schattenEinstellungen\(\);/.test(programm) && /try \{ schattenAnwenden\(\); \} catch \{\}/.test(programm), "beim Laden angewendet, Einstellungen gefüllt");
+  assert.ok(/suWahlZeigen\(\); kopfEffektEinstellungen\(\); schattenEinstellungen\(\);/.test(programm) && /try \{ schattenAnwenden\(\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(programm), "beim Laden angewendet, Einstellungen gefüllt");
 }
 // 2.657.0 KC-CLUB-SCHATTEN-KOPFFELDER (Frage Hansi „Hat der Kopfbereich auch Schatten und darauf die Felder?“)
 {
@@ -13578,7 +13580,7 @@ function idx0() { return lies("index.html"); }
 {
   assert.ok(/<input type="range" id="setKachelEcken" min="0" max="60"[^>]*oninput="kachelEckenSetzen\(this\.value\)">/.test(html) && /id="kachelEckenStandard" onclick="kachelEckenSetzen\(null\)">↺ Standard<\/button>/.test(html), "Regler und Standard-Knopf");
   assert.ok(/:root\.kr-an \.kachel, :root\.kr-an #raster \.kachel \{ border-radius: var\(--kachel-r\); \}/.test(html), "wirkt auf die Kacheln, ohne Wert Standard");
-  assert.ok(/const KACHEL_ECKEN = "kc_club_kachel_ecken";/.test(programm) && /if \(v === null\) localStorage\.removeItem\(KACHEL_ECKEN\);/.test(programm) && /try \{ kachelEckenAnwenden\(\); \} catch \{\}/.test(programm), "je Gerät, Standard löscht, beim Laden angewendet");
+  assert.ok(/const KACHEL_ECKEN = "kc_club_kachel_ecken";/.test(programm) && /if \(v === null\) localStorage\.removeItem\(KACHEL_ECKEN\);/.test(programm) && /try \{ kachelEckenAnwenden\(\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(programm), "je Gerät, Standard löscht, beim Laden angewendet");
 }
 // 2.660.0 KC-CLUB-ANKLOPFEN-HINWEIS (Wunsch Hansi „Hinweis: X hat Anklopfen deaktiviert, schreib am besten eine Nachricht“)
 {
@@ -13919,7 +13921,7 @@ assert.ok(/if \(\(!h \|\| h === "#"\) && \(buSchreiben\(\) \|\| \(buDarf\(\) && 
   for (const n of ["function twFrageStart(", "function twOffenStart(", "function sucheAuf(", "function suSucheKnopf(", "function suZeigen("])
     assert.ok(hi.includes(n) && !app.includes(n), `${n.slice(0, 28)} liegt im Hilfe-Teil`);
   assert.match(app, /if \(\(!neu\.length && !mfNeu\.length\) \|\| document\.querySelector\(FENSTER_OFFEN\)\) return;\n  twFrageStart\(\);/, "Start lädt das Hilfe-Teil nicht ohne Grund");
-  assert.match(app, /if \(b\.art === "suche"\) \{ sucheAuf\(b\.q\); setTimeout\(\(\) => \{ try \{ suSucheKnopf\(\); \} catch \{\} \}, 100\); \}/, "Sprach-Suche");
+  assert.match(app, /if \(b\.art === "suche"\) \{ sucheAuf\(b\.q\); setTimeout\(\(\) => \{ try \{ suSucheKnopf\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}, 100\); \}/, "Sprach-Suche");
 }
 assert.ok(/if \(!gezeigt && !nurZaehlen && !\(START_HASH && START_HASH !== "#"\) && !pwErinnern\(\) && !einstiegPruefen\(\) && !einrichtenEinmal\(\)\) tippDesTages\(\);/.test(lies("app.js")), "2.798.0: Direkt-Link-Start ohne Start-Hinweise dazwischen");
 // 2.793.0 KC-CLUB-DW-PUSH-FERTIG (Wunsch Hansi „nach jedem Tag ein Push – besser erst, wenn komplett fertig, dann gesamt“)

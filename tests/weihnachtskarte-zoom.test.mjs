@@ -38,7 +38,7 @@ assert.ok(/\$\{v\.bild \? `<button type="button" class="wg-lupe-ecke" onclick="w
 assert.ok(/class="wg-vorlage\$\{WG\.vorlage === v\.id \? " an" : ""\}" onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(3\)"/.test(app), "Antippen des Bildes wählt weiter aus");
 assert.ok(/k\.classList\.contains\("wgk-klein"\) \|\| k\.closest\("button, #wgGross"\)\) return;/.test(teil), "kleine Karten und Karten in Knöpfen bleiben, wie sie sind");
 assert.ok(/class="wg-lupe" onclick="wgGross\(this\.previousElementSibling\)">🔍 Antippen zum Vergrößern</.test(teil), "Knopf unter der Karte (auch mit Tastatur)");
-assert.ok(/try \{ wgGrossZu\(\); \} catch \{\} \/\/ 4\.138\.0/.test(app), "Zurück ohne CloseWatcher: Großansicht geht mit zu");
+assert.ok(/try \{ wgGrossZu\(\); \} catch \(e\) \{ stillFehler\(e\); \} \/\/ 4\.138\.0/.test(app), "Zurück ohne CloseWatcher: Großansicht geht mit zu");
 // Aussehen und Hilfe
 assert.ok(/\.wgz \{ position: fixed; inset: 0; z-index: 9500;/.test(ix) && /\.wgz-buehne \{[^}]*touch-action: none;/.test(ix), "Schicht über den Fenstern, Gesten gehören der Bühne");
 assert.ok(/:root\.ohne-anim \.wgz-karte \{ transition: none; \}/.test(ix) && /@media \(prefers-reduced-motion: reduce\) \{ \.wgz-karte \{ transition: none; \} \}/.test(ix), "ohne Übergang bei „Bewegung reduzieren“");

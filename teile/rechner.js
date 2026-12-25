@@ -5,7 +5,7 @@
 const RE_KEY = "kc_club_rechner_streifen", RE_MAX = 20;
 const RE = { eingabe: "", ergebnis: null, ansagen: false, letzte: "" };
 const reStreifen = () => { try { const l = JSON.parse(localStorage.getItem(RE_KEY) || "[]"); return Array.isArray(l) ? l.slice(0, RE_MAX) : []; } catch { return []; } };
-function reStreifenDazu(z) { try { localStorage.setItem(RE_KEY, JSON.stringify([z, ...reStreifen()].slice(0, RE_MAX))); } catch {} }
+function reStreifenDazu(z) { try { localStorage.setItem(RE_KEY, JSON.stringify([z, ...reStreifen()].slice(0, RE_MAX))); } catch (e) { stillFehler(e); } }
 const reZahl = (x) => (Number.isFinite(x) ? (Math.round(x * 1e10) / 1e10).toLocaleString("de-DE", { maximumFractionDigits: 10 }) : "Fehler");
 // Zahlwörter, die die Spracherkennung manchmal statt Ziffern schreibt
 const RE_WORT = { null: 0, eins: 1, ein: 1, eine: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12,
@@ -57,7 +57,7 @@ function reZeigen() {
 function reStreifenZeigen() { const o = $("reStreifen"); if (!o) return; const l = reStreifen();
   o.innerHTML = l.length ? l.map((z) => `<li><button type="button" class="re-zeile" data-e="${esc(String(z.e))}" title="Ergebnis übernehmen">${esc(z.r)} = <b>${esc(reZahl(z.e))}</b></button></li>`).join("") : '<li class="hinweis">Noch leer.</li>';
   o.querySelectorAll(".re-zeile").forEach((b) => b.addEventListener("click", () => { RE.eingabe = String(b.dataset.e); RE.ergebnis = null; reZeigen(); })); }
-function reStreifenLeeren() { try { localStorage.removeItem(RE_KEY); } catch {} reStreifenZeigen(); }
+function reStreifenLeeren() { try { localStorage.removeItem(RE_KEY); } catch (e) { stillFehler(e); } reStreifenZeigen(); }
 function reTonUmschalten() { RE.ansagen = !RE.ansagen; const b = $("reTon"); if (b) { b.textContent = RE.ansagen ? "🔊" : "🔈"; b.setAttribute("aria-pressed", String(RE.ansagen)); } melde(RE.ansagen ? "🔊 Ergebnis wird angesagt" : "🔈 Ergebnis ohne Ansage"); }
 function reZurueck() { RE.eingabe = RE.eingabe.slice(0, -1); reZeigen(); }
 function reTaste(w) {
@@ -71,7 +71,7 @@ function reAusrechnen(a, gesagt) {
   let e; try { e = rechnerRechnen(a); } catch { melde(gesagt ? `🧮 „${gesagt}“ – das konnte ich nicht ausrechnen. Bitte z. B. „5 mal 22“ sagen.` : "🧮 Die Rechnung ist unvollständig.", true); return; }
   if (!Number.isFinite(e)) { melde("🧮 Durch null geht nicht.", true); return; }
   reStreifenDazu({ r: reHuebsch(a), e }); RE.ergebnis = e; RE.letzte = reLuft(reHuebsch(a)); RE.eingabe = ""; reZeigen(); reStreifenZeigen();
-  if (RE.ansagen || gesagt) try { speechSynthesis.cancel(); speechSynthesis.speak(sprechAusgabe(`${reHuebsch(a).replace(/×/g, " mal ").replace(/÷/g, " geteilt durch ").replace(/−/g, " minus ").replace(/\+/g, " plus ")} ist ${reZahl(e)}`)); } catch {}
+  if (RE.ansagen || gesagt) try { speechSynthesis.cancel(); speechSynthesis.speak(sprechAusgabe(`${reHuebsch(a).replace(/×/g, " mal ").replace(/÷/g, " geteilt durch ").replace(/−/g, " minus ").replace(/\+/g, " plus ")} ist ${reZahl(e)}`)); } catch (e) { stillFehler(e); }
 }
 function reAusSprache(text) { const a = rechnerAusdruck(text, RE.ergebnis); RE.eingabe = ""; reAusrechnen(a, text); }
 function reSprechen() {

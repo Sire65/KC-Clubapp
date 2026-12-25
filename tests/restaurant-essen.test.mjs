@@ -112,7 +112,7 @@ for (const fall of [{ vorname: "Anne", ansicht: "nachrichten" }, { vorname: "Ann
   for (const fall of [{ vorname: "Hansi", tag: { j: 2027, m: 1, t: 12 } }, { vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }, { vorname: "Peter" }, { vorname: null }]) {
     const k = welt(fall); assert.equal(k.ressZeile(), ""); k.ressOeffnen(); assert.equal(k.gezeigt.length, 0);
   }
-  assert.ok(app.includes("try { const z = ressZeile(); if (z) h.push(z); } catch {}"), "Zeile steht bei „Wichtig“ auf der Startseite");
+  assert.ok(app.includes("try { const z = ressZeile(); if (z) h.push(z); } catch (e) { stillFehler(e); }"), "Zeile steht bei „Wichtig“ auf der Startseite");
 }
 // 5c. Laufschrift: Termin bis einschließlich 16.01.2027, Antippen zeigt die eigene Bestellung – auch Wochen vorher
 {
@@ -139,7 +139,7 @@ for (const fall of [{ vorname: "Anne", ansicht: "nachrichten" }, { vorname: "Ann
   // vorbei, Gast, nicht angemeldet: keine Meldung, Antippen tut nichts
   for (const fall of [{ vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }, { vorname: "Hansi", gast: true }, { vorname: null }]) assert.equal(welt(fall).ilRestaurant(), null);
   const v = welt({ vorname: "Hansi", tag: { j: 2027, m: 1, t: 17 } }); v.ressLaufbandAuf(); assert.equal(v.gezeigt.length, 0);
-  assert.ok(app.includes("try { const re = ilRestaurant(); if (re) add(re); } catch {}"), "steht im Info-Laufband");
+  assert.ok(app.includes("try { const re = ilRestaurant(); if (re) add(re); } catch (e) { stillFehler(e); }"), "steht im Info-Laufband");
 }
 // 6. Eingehängt: beim Start, bei Rückkehr zur Startseite, Stil, „Was kann die App?“
 assert.ok(/setTimeout\(restaurantEssenPruefen, 7800\)/.test(app) && app.includes("if (RESS.offen) { RESS.versuche = 0; setTimeout(restaurantEssenPruefen, 1700); }"));

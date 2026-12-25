@@ -12,7 +12,7 @@ const sbbFertig = () => { SBB.an = false; SBB.adbWarten = null; };
 function sbbFrage({ kopf, satz, optionen = [], frei = false, hinweis = "", extra = [] }) {
   return new Promise((fertig) => {
     SB.antwort = fertig;
-    const zu = (w) => { if (SB.antwort !== fertig) return; SB.antwort = null; try { SB.erk?.abort(); } catch {} SB.erk = null; try { speechSynthesis.cancel(); } catch {} fensterZu($("sbBlatt")); fertig(w); };
+    const zu = (w) => { if (SB.antwort !== fertig) return; SB.antwort = null; try { SB.erk?.abort(); } catch (e) { stillFehler(e); } SB.erk = null; try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } fensterZu($("sbBlatt")); fertig(w); };
     const f = blattAuf("sbBlatt", `<h3 style="margin:0">${esc(kopf)}</h3>${hinweis ? `<p class="hinweis" style="margin:6px 0 0">${hinweis}</p>` : ""}
       ${optionen.length ? `<div class="sbb-optionen">${optionen.map((o, i) => `<button type="button" class="knopf sbb-opt" data-i="${i}">${o.sym ? `<span class="sbb-sym">${o.sym}</span>` : ""}<span>${esc(o.t)}</span></button>`).join("")}</div>` : ""}
       ${SB_WELLE}<p class="sb-gehoert" id="sbGehoert">${frei ? "Sag es einfach – oder tippe" : "Sag es – oder tippe"}</p>
@@ -58,12 +58,12 @@ async function sbBrief(b = {}) {
   if (!(await sbEingabenOk())) return melde("✋ Alles bleibt, wie es ist");
   if (!MITGLIEDER) await mitgliederHolen().catch(() => {});
   zeige("buero"); await new Promise((r) => setTimeout(r, 300));
-  let alt = null; try { alt = JSON.parse(localStorage.getItem("kc_club_brief_entwurf") || "null"); } catch {}
+  let alt = null; try { alt = JSON.parse(localStorage.getItem("kc_club_brief_entwurf") || "null"); } catch (e) { stillFehler(e); }
   buBrief();
   if (alt && (alt.text || "").trim() && alt.text !== BRIEF_VORLAGEN[alt.vorlage]?.text) {
     const neu = await sbFrage("✉️ Angefangener Brief", "Es gibt noch einen angefangenen Brief. Soll ich einen neuen beginnen?", "🆕 Neuer Brief", "✏️ Den alten weiter");
     if (neu === null) return;
-    if (neu) { const { absender, fuss, name, amt } = BRIEF; try { localStorage.removeItem("kc_club_brief_entwurf"); } catch {} BRIEF = null; buBrief(); Object.assign(BRIEF, { absender, fuss, name, amt }); }
+    if (neu) { const { absender, fuss, name, amt } = BRIEF; try { localStorage.removeItem("kc_club_brief_entwurf"); } catch (e) { stillFehler(e); } BRIEF = null; buBrief(); Object.assign(BRIEF, { absender, fuss, name, amt }); }
   }
   SBB.an = true; buZeigen(); window.scrollTo(0, 0);
   // 1) Art
@@ -150,11 +150,11 @@ async function sbbGruss() {
 function sbbAbbruch() { sbbFertig(); melde("✉️ Der Brief bleibt als Entwurf im Büro"); }
 function leitungStartSetzen(was, an) {
   const key = was === "tagesinfo" ? "kc_buero_frage_aus" : EKH_AUS;
-  try { an ? localStorage.removeItem(key) : localStorage.setItem(key, "1"); } catch {}
+  try { an ? localStorage.removeItem(key) : localStorage.setItem(key, "1"); } catch (e) { stillFehler(e); }
   melde(`${was === "tagesinfo" ? "📋 Tages-Übersicht" : "📥 Eingang-Hinweis"} beim Start ${an ? "an" : "aus"} (dieses Gerät)`);
 }
 function tiHeuteAus() {
-  try { localStorage.setItem(TI_HEUTE_AUS, heuteIso()); } catch {}
+  try { localStorage.setItem(TI_HEUTE_AUS, heuteIso()); } catch (e) { stillFehler(e); }
   $("buGruss")?.remove(); melde("🌙 Heute nicht mehr – morgen kommt die Übersicht wieder. Jederzeit über „📋 Übersicht“.");
 }
 
@@ -210,7 +210,7 @@ async function lvJetzt() {
   try {
     if (!(await druckSeiteBauen())) return;
     const zoom = Math.min(1, (r.parentNode.clientWidth || 300) / ((DRUCK.quer ? 297 : 210) * 3.78 + 20));
-    r.onload = () => { try { r.style.height = Math.min(4000, r.contentDocument.documentElement.scrollHeight + 4) + "px"; } catch {} };
+    r.onload = () => { try { r.style.height = Math.min(4000, r.contentDocument.documentElement.scrollHeight + 4) + "px"; } catch (e) { stillFehler(e); } };
     r.srcdoc = druckHtml(true).replace("</style>", `html{zoom:${zoom.toFixed(3)}}body{padding:4px 0!important}</style>`);
   } catch (e) { r.srcdoc = `<p style="font:15px sans-serif;color:#666;padding:12px">${esc(fehlerText(e))}</p>`; r.style.height = "60px"; }
   finally { DRUCK = alt; }
@@ -332,7 +332,7 @@ async function buInformierenNein(id) {
 }
 async function svOeffnen() {
   let r; try { r = await api("sitzung_vorgaben", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
-  if (!MITGLIEDER) try { await mitgliederHolen(); } catch {} // 2.753.0: für die Auswahl der Ämter
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); } // 2.753.0: für die Auswahl der Ämter
   const v = { ...SV_STANDARD, ...r.vorgaben }, zahlen = (id, von, bis, w, einh) => `<select id="${id}">${Array.from({ length: bis - von + 1 }, (_, i) => von + i).map((n) => `<option value="${n}"${n === w ? " selected" : ""}>${n} ${einh(n)}</option>`).join("")}</select>`;
   const tage = (n) => (n === 1 ? "Tag vorher" : n === 0 ? "Tage vorher (am Sitzungstag)" : "Tage vorher"), uhr = () => "Uhr";
   const aemter = [...new Set([v.vorbereiter_amt, ...(MITGLIEDER || []).flatMap((m) => m.aemter || [])].filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
@@ -379,7 +379,7 @@ function buAufgabeMerken(schluessel, bis) {
   const m = buAufgabeMerker(), jetzt = Date.now();
   for (const k of Object.keys(m)) if (m[k] !== "nie" && m[k] < jetzt) delete m[k]; // abgelaufene „Später“ wegräumen
   m[schluessel] = bis; if (Object.keys(m).length > 40) delete m[Object.keys(m)[0]];
-  try { localStorage.setItem(BU_AUFGABE_MERK, JSON.stringify(m)); } catch {}
+  try { localStorage.setItem(BU_AUFGABE_MERK, JSON.stringify(m)); } catch (e) { stillFehler(e); }
 }
 // nächste Aufgabe zum Fragen: Schritt ist dran, hat eine Frage und ruht nicht (Später/Nein)
 function buAufgabeFuer(t, merker = buAufgabeMerker(), jetzt = Date.now()) {
@@ -404,7 +404,7 @@ function buKontrolleFuer(t, merker = buAufgabeMerker(), jetzt = Date.now()) {
 }
 async function buAufgabePruefen(versuch = 0) {
   if (!buSchreiben() && !(buDarf() && (ICH?.vorstand || ICH?.admin))) return;
-  try { if (sessionStorage.getItem("kc_bu_aufgabe_gezeigt")) return; } catch {}
+  try { if (sessionStorage.getItem("kc_bu_aufgabe_gezeigt")) return; } catch (e) { stillFehler(e); }
   const besetzt = () => document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start";
   if (besetzt()) { if (versuch < 30) setTimeout(() => buAufgabePruefen(versuch + 1), 5000); return; } // erst wenn Tages-Übersicht & Co. zu sind
   let r; try { r = await api("buero_start", {}, { still: true }); } catch { return; } // ohne Verbindung keine Frage (nie raten)
@@ -412,7 +412,7 @@ async function buAufgabePruefen(versuch = 0) {
   if (!buIchBereite(r)) return (ICH?.vorstand || ICH?.admin) && buKontrolleZeigen(t, r, besetzt, versuch);
   const a = buSchreiben() ? buAufgabeFuer(t) : null; if (!a) return;
   if (besetzt()) { if (versuch < 30) setTimeout(() => buAufgabePruefen(versuch + 1), 5000); return; }
-  try { sessionStorage.setItem("kc_bu_aufgabe_gezeigt", "1"); } catch {}
+  try { sessionStorage.setItem("kc_bu_aufgabe_gezeigt", "1"); } catch (e) { stillFehler(e); }
   const f = blattAuf("buAufgabeBlatt", `<h3 style="margin:0">🗓️ ${esc(t.titel)} · ${esc(wann(t.beginn))}</h3>
     <p class="hinweis" style="margin:0">Deine Aufgaben für diese Sitzung – erledigte sind abgehakt.</p>
     ${buSchritteHtml(t, true)}
@@ -431,9 +431,9 @@ async function buAufgabePruefen(versuch = 0) {
 async function buKontrolleZeigen(t, r, besetzt, versuch) {
   const kk = buKontrolleFuer(t); if (!kk) return;
   // 2.753.0: die Mitgliederliste lädt die App erst bei Bedarf – ohne sie fehlte der Knopf „Clubsprecher anschreiben“ (Fund beim Film 29.10.)
-  if (!MITGLIEDER) try { await mitgliederHolen(); } catch {}
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); }
   if (besetzt()) { if (versuch < 30) setTimeout(() => buAufgabePruefen(versuch + 1), 5000); return; }
-  try { sessionStorage.setItem("kc_bu_aufgabe_gezeigt", "1"); } catch {}
+  try { sessionStorage.setItem("kc_bu_aufgabe_gezeigt", "1"); } catch (e) { stillFehler(e); }
   const wer = (t?.vorbereiter || r?.vorbereiter || []).map((id) => (MITGLIEDER || []).find((m) => m.person_id === id)).filter(Boolean)[0], amt = t?.vertretung ? "Vertretung" : svWerte().vorbereiter_amt;
   const f = blattAuf("buAufgabeBlatt", `<h3 style="margin:0">⚠️ Zur Kontrolle: ${esc(t.titel)} · ${esc(wann(t.beginn))}</h3>
     <p class="hinweis" style="margin:0">Für die Clubleitung – hier ist eine Frist überschritten:</p>
@@ -699,7 +699,7 @@ async function buSchrankKlick() {
       await Promise.all(lam.map((l, i) => warte(l.animate([{ transform: "rotateY(68deg)" }, { transform: "rotateY(0deg)" }], { duration: BU_SCHRANK_KLAPP_MS, delay: i * 12, fill: "forwards" }))));
       await new Promise((r) => setTimeout(r, BU_SCHRANK_TUER_MS));
     }
-  } catch {}
+  } catch (e) { stillFehler(e); }
   [j, g, ...lam].forEach((x) => x.getAnimations?.().forEach((a) => a.cancel())); g.style.left = g.style.right = "";
   fertig();
 }
@@ -878,7 +878,7 @@ function bueZiehenAn() {
     if (!BUE.an) return; e.preventDefault(); e.stopPropagation();
     const leer = e.target.closest("[data-slot]"); if (leer && BUE.wahl) bueTauschen(BUE.wahl, null, leer.dataset.slot);
   }, true);
-  pl.addEventListener("pointerdown", (e) => { const d = e.target.closest("[data-ding]"); if (!BUE.an || !d) return; z = { d, x: e.clientX, y: e.clientY, weg: false, id: e.pointerId }; try { d.setPointerCapture(e.pointerId); } catch {} });
+  pl.addEventListener("pointerdown", (e) => { const d = e.target.closest("[data-ding]"); if (!BUE.an || !d) return; z = { d, x: e.clientX, y: e.clientY, weg: false, id: e.pointerId }; try { d.setPointerCapture(e.pointerId); } catch (e) { stillFehler(e); } });
   pl.addEventListener("pointermove", (e) => { if (!z || e.pointerId !== z.id) return; const dx = e.clientX - z.x, dy = e.clientY - z.y; if (!z.weg && Math.hypot(dx, dy) > 8) { z.weg = true; z.d.classList.add("bu-zieht"); } if (z.weg) { e.preventDefault(); z.d.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`; } });
   pl.addEventListener("pointerup", (e) => {
     if (!z || e.pointerId !== z.id) return; const { d, weg, x: x0, y: y0 } = z; zuruecksetzen();
@@ -1057,7 +1057,7 @@ function buSprachDeuten(text, mitglieder = [], darf = () => true) {
 }
 async function buSprechen() {
   if (!BSPR.geht) return melde("Dieses Gerät kann leider keine Sprache erkennen.", true);
-  try { if (!MITGLIEDER) await mitgliederHolen(); } catch {}
+  try { if (!MITGLIEDER) await mitgliederHolen(); } catch (e) { stillFehler(e); }
   BSPR.erk?.abort?.();
   const Erk = window.SpeechRecognition || window.webkitSpeechRecognition, e = new Erk(); BSPR.erk = e;
   e.lang = "de-DE"; e.interimResults = true; e.maxAlternatives = 3;
@@ -1462,7 +1462,7 @@ async function buEingangLaden() {
   try { pk = (await api("buero_eingang_paket", { teile }))?.teile || null; } catch { pk = null; }
   if (!pk || !teile.every((t) => pk[t])) return buEingangLadenEinzeln();
   const teil = (t) => (pk[t]?.ok ? { status: "fulfilled", value: pk[t].daten } : { status: "rejected", reason: pk[t] });
-  if (pk.aenderungen_liste?.ok) try { AE.eingang = pk.aenderungen_liste.daten; AE.offen = AE.eingang.meldungen.filter((x) => x.wartetAufMich ?? x.status === "offen").length; } catch {} // wie aeEingangLaden (dort fängt allSettled Fehler ab)
+  if (pk.aenderungen_liste?.ok) try { AE.eingang = pk.aenderungen_liste.daten; AE.offen = AE.eingang.meldungen.filter((x) => x.wartetAufMich ?? x.status === "offen").length; } catch (e) { stillFehler(e); } // wie aeEingangLaden (dort fängt allSettled Fehler ab)
   if (pk.eingang_korb?.ok) BU_EIN.korb = pk.eingang_korb.daten;
   if (pk.buero_start?.ok) BU.start = pk.buero_start.daten;
   buEingangUebernehmen(teil("leihen_liste"), teil("vorschlaege_liste"), teil("hilfe_liste"), ICH?.protokolle === false ? { status: "rejected" } : teil("protokolle_liste"), teil("archiv_liste"));
@@ -1676,11 +1676,11 @@ function dvZoom(w, merken, fx, fy) {
   g.style.setProperty("--dvz", String(neu));
   r.scrollLeft = bx * r.scrollWidth - px; if (hoch && hAlt) hoch.scrollTop += py * (g.offsetHeight / hAlt - 1);
   const z = $("dvZoomWert"); if (z) z.textContent = `${Math.round(neu * 100)} %`;
-  if (merken) try { localStorage.setItem(DV_ZOOM.key, String(neu)); } catch {}
+  if (merken) try { localStorage.setItem(DV_ZOOM.key, String(neu)); } catch (e) { stillFehler(e); }
 }
 function dvZoomEinrichten() {
   const r = document.querySelector("#dvInhalt .dv-rahmen"); if (!r) return;
-  let w = 1; try { const v = parseFloat(localStorage.getItem(DV_ZOOM.key)); if (v >= DV_ZOOM.min && v <= DV_ZOOM.max) w = v; } catch {}
+  let w = 1; try { const v = parseFloat(localStorage.getItem(DV_ZOOM.key)); if (v >= DV_ZOOM.min && v <= DV_ZOOM.max) w = v; } catch (e) { stillFehler(e); }
   dvZoom(w, false);
   const abst = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mitte = (t) => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
   r.addEventListener("touchstart", (e) => { DV_ZOOM.t = e.touches.length === 2 ? { a: abst(e.touches), w: dvZoomJetzt() } : null; }, { passive: true });
@@ -1886,7 +1886,7 @@ async function ekDwBestaetigung(id) {
 const EK_WAHL_KEY = (art) => "kc_club_ek_ablage_" + art;
 async function ekAblage(art, id, frage) {
   let d; try { d = await api("eingang_ablage_ziele", { art, id }); } catch (e) { return meldeFehler(e); }
-  let w = null; try { w = JSON.parse(localStorage.getItem(EK_WAHL_KEY(art)) || "null"); } catch {}
+  let w = null; try { w = JSON.parse(localStorage.getItem(EK_WAHL_KEY(art)) || "null"); } catch (e) { stillFehler(e); }
   const an = (o) => w ? (w.ordner || []).includes(o.id) : o.vorschlag, reg = (o) => (w?.reg?.[o.id] && o.register.includes(w.reg[o.id]) ? w.reg[o.id] : o.registerVor);
   const f = blattAuf("ekAblageBlatt", `${einwHtml("b-ek-ablage")}<h3 style="margin-top:0">🗄️ ${esc(frage || "Wo ablegen?")}</h3>
     <p style="margin:0 0 6px"><b>${esc(d.titel)}</b></p>${d.schonAbgelegt ? `<p class="hinweis">Schon ${d.schonAbgelegt}× abgelegt (zuletzt ${esc(zeitKurz(d.zuletzt))}) – nochmal ablegen legt eine neue Fassung dazu.</p>` : ""}
@@ -1904,7 +1904,7 @@ async function ekAblage(art, id, frage) {
     const regs = Object.fromEntries([...f.querySelectorAll("[data-r]")].map((s) => [s.dataset.r, s.value]));
     const mitglied = !!f.querySelector("#ekM")?.checked, mein = !!f.querySelector("#ekMein")?.checked;
     if (!ordner.length && !mitglied && !mein) return melde("Bitte mindestens einen Ordner ankreuzen.", true);
-    try { localStorage.setItem(EK_WAHL_KEY(art), JSON.stringify({ ordner, reg: regs, mitglied, mein })); } catch {}
+    try { localStorage.setItem(EK_WAHL_KEY(art), JSON.stringify({ ordner, reg: regs, mitglied, mein })); } catch (e) { stillFehler(e); }
     try {
       const r = await api("eingang_ablegen", { art, id, ziele: ordner.map((o) => ({ ordner_id: o, register: regs[o] })), mitglied, mein }, { warten: true });
       f.remove(); AR.daten = null;
@@ -1926,7 +1926,7 @@ async function buEinAufgabe(id) {
 }
 function buBrief() {
   const eb = INIT?.einstellungen?.briefbogen || {};
-  let entwurf = null; try { entwurf = JSON.parse(localStorage.getItem("kc_club_brief_entwurf") || "null"); } catch {}
+  let entwurf = null; try { entwurf = JSON.parse(localStorage.getItem("kc_club_brief_entwurf") || "null"); } catch (e) { stillFehler(e); }
   BRIEF = entwurf || { vorlage: "leer", empfaenger: "", ort: "Werne", datum: heuteIso(), betreff: "", anrede: BRIEF_ANREDEN[0], text: "", gruss: BRIEF_GRUESSE[0] };
   if (BRIEF.absender == null) BRIEF.absender = eb.absender || "Köcheclub Werne"; if (BRIEF.fuss == null) BRIEF.fuss = eb.fuss || ""; if (BRIEF.name == null) BRIEF.name = eb.name || ICH?.name || ""; if (BRIEF.amt == null) BRIEF.amt = eb.amt || (ICH?.aemter || [])[0] || "";
   BU.sicht = "brief"; buZeigen(); window.scrollTo(0, 0);
@@ -1934,7 +1934,7 @@ function buBrief() {
 }
 function briefFeld(k, el) { BRIEF[k] = el.value; briefMerken(); lvAuffrischen(); }
 let briefTimer = null;
-function briefMerken() { clearTimeout(briefTimer); briefTimer = setTimeout(() => { try { localStorage.setItem("kc_club_brief_entwurf", JSON.stringify(BRIEF)); } catch {} }, 400); }
+function briefMerken() { clearTimeout(briefTimer); briefTimer = setTimeout(() => { try { localStorage.setItem("kc_club_brief_entwurf", JSON.stringify(BRIEF)); } catch (e) { stillFehler(e); } }, 400); }
 async function briefVorlage(k) {
   const v = BRIEF_VORLAGEN[k]; if (!v) return;
   if ((BRIEF.text || "").trim() && BRIEF.text !== BRIEF_VORLAGEN[BRIEF.vorlage]?.text && !(await frage("Deinen bisherigen Text durch die Vorlage ersetzen?"))) return;
@@ -1962,12 +1962,12 @@ function buBriefHtml() {
 // 2.146.0 KC-CLUB-BRIEF-VERWERFEN (Wunsch Hansi): Entwurf ganz wegwerfen und zurück ins Büro – nichts wird gesendet, nichts gedruckt
 async function briefVerwerfen() {
   if (!(await frage("🗑️ Diesen Brief verwerfen?\n\nDer Entwurf wird gelöscht – er wurde nicht verschickt und nicht gedruckt.", { ja: "🗑️ Verwerfen", nein: "Behalten" }))) return;
-  clearTimeout(briefTimer); try { localStorage.removeItem("kc_club_brief_entwurf"); } catch {}
+  clearTimeout(briefTimer); try { localStorage.removeItem("kc_club_brief_entwurf"); } catch (e) { stillFehler(e); }
   BRIEF = null; sbbFertig(); BU.sicht = "start"; buLaden(); window.scrollTo(0, 0); melde("🗑️ Brief verworfen – der Entwurf ist gelöscht");
 }
 async function briefNeu() {
   if (!(await frage("Neuen, leeren Brief beginnen? Der jetzige Entwurf wird verworfen."))) return;
-  try { localStorage.removeItem("kc_club_brief_entwurf"); } catch {}
+  try { localStorage.removeItem("kc_club_brief_entwurf"); } catch (e) { stillFehler(e); }
   const { absender, fuss, name, amt } = BRIEF; BRIEF = null; buBrief(); Object.assign(BRIEF, { absender, fuss, name, amt }); buZeigen();
 }
 async function briefStandardSpeichern() {
@@ -2047,7 +2047,7 @@ async function buKontakt() {
   BU.sicht = "kontakt"; BU_K = { wahl: new Set(), gruppe: "", antworten: null }; buZeigen(); window.scrollTo(0, 0);
   try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
   const t = BU.start?.sitzungen?.[0];
-  if (t) try { const s = await api("buero_sitzung", { treffen_id: t.id }); BU_K.antworten = new Map(s.mitglieder.map((m) => [m.person_id, m.antwort])); BU_K.sitzung = t; } catch {}
+  if (t) try { const s = await api("buero_sitzung", { treffen_id: t.id }); BU_K.antworten = new Map(s.mitglieder.map((m) => [m.person_id, m.antwort])); BU_K.sitzung = t; } catch (e) { stillFehler(e); }
   if (aktuelleAnsicht === "buero" && BU.sicht === "kontakt") buZeigen();
 }
 function buKGruppen() {
@@ -2693,9 +2693,9 @@ const eblDarf = () => !!(ICH?.admin || ICH?.vorstand || (ICH?.aemter || []).some
 const eblEur = (n) => (Math.round(n * 100) / 100).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 const eblKm = (n) => (Math.round(n * 10) / 10).toLocaleString("de-DE", { maximumFractionDigits: 1 });
 const eblTag = (d) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : "");
-function eblMerken() { try { localStorage.setItem("kc_club_ebl", JSON.stringify({ monat: EBL.monat, arten: EBL.arten, gruppe: EBL.gruppe, personen: EBL.personen, stand: EBL.stand, ansicht: EBL.ansicht, sort: EBL.sort, ab: EBL.ab, auf: EBL.auf })); } catch {} }
+function eblMerken() { try { localStorage.setItem("kc_club_ebl", JSON.stringify({ monat: EBL.monat, arten: EBL.arten, gruppe: EBL.gruppe, personen: EBL.personen, stand: EBL.stand, ansicht: EBL.ansicht, sort: EBL.sort, ab: EBL.ab, auf: EBL.auf })); } catch (e) { stillFehler(e); } }
 function eblLaden() { try { const g = JSON.parse(localStorage.getItem("kc_club_ebl") || "null"); if (g) Object.assign(EBL, { monat: +g.monat || 0, arten: Array.isArray(g.arten) ? g.arten : [], gruppe: String(g.gruppe || ""),
-  personen: Array.isArray(g.personen) ? g.personen : [], stand: ["alle", "offen", "erstattet"].includes(g.stand) ? g.stand : "alle", ansicht: ["mitglied", "konto"].includes(g.ansicht) ? g.ansicht : "buchung", sort: String(g.sort || "d"), ab: !!g.ab, auf: g.auf || {} }); } catch {} }
+  personen: Array.isArray(g.personen) ? g.personen : [], stand: ["alle", "offen", "erstattet"].includes(g.stand) ? g.stand : "alle", ansicht: ["mitglied", "konto"].includes(g.ansicht) ? g.ansicht : "buchung", sort: String(g.sort || "d"), ab: !!g.ab, auf: g.auf || {} }); } catch (e) { stillFehler(e); } }
 async function ersBuchOeffnen(jahr) {
   if (!eblDarf()) return melde("Die Buchungsliste sehen Kassenwart, Clubsprecher und Admin.", true);
   if (!EBL.jahr) eblLaden();

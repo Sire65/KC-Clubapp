@@ -56,11 +56,11 @@ function rgSatzPuls(s, n) {
   // im Fenster das erklärte Element nach oben holen – unten liegt die Tafel mit dem Text darüber (nie die Seite selbst verschieben)
   const e0 = an[0], box = e0?.closest(".blatt-innen, .sim-dialog");
   if (box) { // Rahmen folgt dem erklärten Knopf (sonst holt rgHin das große Fenster-Ziel immer wieder an den Anfang); liegt er tief, rückt die Tafel nach oben
-    if (box.scrollHeight > box.clientHeight + 4) try { const r = e0.getBoundingClientRect(), b = box.getBoundingClientRect(); box.scrollTo({ top: Math.max(0, box.scrollTop + r.top - b.top - 48), behavior: "smooth" }); } catch {}
+    if (box.scrollHeight > box.clientHeight + 4) try { const r = e0.getBoundingClientRect(), b = box.getBoundingClientRect(); box.scrollTo({ top: Math.max(0, box.scrollTop + r.top - b.top - 48), behavior: "smooth" }); } catch (e) { stillFehler(e); }
     RG.ziel = e0; rgLage(); for (const ms of [450, 1000]) setTimeout(() => { if (RG.an && RG.ziel === e0) rgLage(); }, ms);
   }
 }
-function rgSatz(n) { RG.satzNr = n; const s = RG.st[RG.i]; if (s?.pulsSaetze) rgSatzPuls(s, n); if (s?.beiSatz && RG.an) try { s.beiSatz(n); } catch {} } // beiSatz: Vorführung im Takt der Sätze
+function rgSatz(n) { RG.satzNr = n; const s = RG.st[RG.i]; if (s?.pulsSaetze) rgSatzPuls(s, n); if (s?.beiSatz && RG.an) try { s.beiSatz(n); } catch (e) { stillFehler(e); } } // beiSatz: Vorführung im Takt der Sätze
 function rgPulsStart(s) {
   rgPulsStop();
   if (s.pulsSaetze) { // satzweise statt im Takt
@@ -89,7 +89,7 @@ function rgEuSeite(d) {
     if (!d || typeof euAn !== "function" || !euAn()) return;
     let k = d; while (k.parentElement?.closest("details") && k.parentElement.closest("#v-einstellungen")) k = k.parentElement.closest("details");
     const z = euZeilen().flatMap(([, l]) => l).find((x) => x.karten.includes(k.dataset.klappe)); if (!z || EU.bereich === z.id) return;
-    const vorher = EU.bereich; euOeffnen(z.id, true); RG.zurueck.push(() => { try { vorher ? euOeffnen(vorher, true) : euUebersicht(); } catch {} });
+    const vorher = EU.bereich; euOeffnen(z.id, true); RG.zurueck.push(() => { try { vorher ? euOeffnen(vorher, true) : euUebersicht(); } catch (e) { stillFehler(e); } });
   } catch (e) { console.warn("rundgang einstellungen", e); }
 }
 const rgDatum = (n) => tagPlus(heuteIso(), n);
@@ -388,7 +388,7 @@ function rgRegisterFlip(aendern) {
   const vor = new Map([...document.querySelectorAll("#register button")].map((b) => [b.dataset.r, b.getBoundingClientRect().left]));
   aendern();
   for (const b of document.querySelectorAll("#register button")) { const x = vor.get(b.dataset.r); if (x === undefined) continue; const dx = x - b.getBoundingClientRect().left;
-    if (dx) try { b.animate([{ transform: `translateX(${dx}px)` }, { transform: "translateX(0)" }], { duration: 420, easing: "cubic-bezier(.3,.1,.2,1)" }); } catch {} }
+    if (dx) try { b.animate([{ transform: `translateX(${dx}px)` }, { transform: "translateX(0)" }], { duration: 420, easing: "cubic-bezier(.3,.1,.2,1)" }); } catch (e) { stillFehler(e); } }
 }
 function rgRegisterReihe(reihe) {
   if (!RG.regAlt) { RG.regAlt = { reihe: KA.register }; RG.zurueck.push(() => rgRegisterTausch(false)); }
@@ -404,7 +404,7 @@ async function rgFregisterZiehen(tok) {
   const cs = getComputedStyle(el); for (const k of ["background", "color", "font", "borderRadius", "border", "padding", "display", "alignItems", "justifyContent", "gap", "boxSizing", "textAlign", "whiteSpace", "lineHeight"]) g.style[k] = cs[k];
   g.classList.remove("rg-gedrueckt", "rg-puls", "zieht", "rg-zieht-weg", "an"); g.classList.add("an"); g.className += " rg-geist"; Object.assign(g.style, { left: a.r.left + "px", top: a.r.top + "px", width: a.r.width + "px", height: a.r.height + "px", transform: "scale(1.12) rotate(-3deg)" }); document.body.appendChild(g);
   el.classList.remove("rg-gedrueckt"); let gx = 0;
-  const geistZu = async (x, ms) => { const von = gx; gx = x - a.x; try { g.animate([{ transform: `translateX(${von}px) scale(1.12) rotate(-3deg)` }, { transform: `translateX(${gx}px) scale(1.12) rotate(-3deg)` }], { duration: ms, easing: "ease-in-out", fill: "forwards" }); } catch {} await rgFzu(x, a.y, ms, tok); };
+  const geistZu = async (x, ms) => { const von = gx; gx = x - a.x; try { g.animate([{ transform: `translateX(${von}px) scale(1.12) rotate(-3deg)` }, { transform: `translateX(${gx}px) scale(1.12) rotate(-3deg)` }], { duration: ms, easing: "ease-in-out", fill: "forwards" }); } catch (e) { stillFehler(e); } await rgFzu(x, a.y, ms, tok); };
   for (let k = 1; k < n; k++) {
     knopf()?.classList.add("rg-zieht-weg");
     const sicht = rgRegSichtbar(), ziel = sicht[k]?.getBoundingClientRect(); if (!ziel) break;
@@ -419,11 +419,11 @@ const rgDrehKachel = () => [...document.querySelectorAll("#raster > .kachel")].f
 const rgPinnwandKachel = () => { const k = document.querySelector('#raster > .kachel[data-id="pinnwand"]'); return k && rgSichtbar(k) && krAktionen("pinnwand").length ? k : rgDrehKachel(); };
 async function rgFdrehen(id, tok, zurueck) { // sichtbar drehen: bis zur Kante, Inhalt wechseln, wieder nach vorn (eigene Animation, unabhängig von der Handy-Einstellung)
   const q = () => document.querySelector(`#raster > .kachel[data-id="${id}"]`); let el = q(); if (!el) return;
-  let h; try { h = el.animate([{ transform: "perspective(600px) rotateY(0deg)" }, { transform: "perspective(600px) rotateY(90deg)" }], { duration: 450, easing: "ease-in", fill: "forwards" }); } catch {}
+  let h; try { h = el.animate([{ transform: "perspective(600px) rotateY(0deg)" }, { transform: "perspective(600px) rotateY(90deg)" }], { duration: 450, easing: "ease-in", fill: "forwards" }); } catch (e) { stillFehler(e); }
   await rgFwarte(460, tok);
   if (zurueck) rgDrehen(false); else rgDrehen(true, el);
-  await rgFwarte(220, tok); try { h?.cancel(); } catch {} el = q();
-  try { el?.animate([{ transform: "perspective(600px) rotateY(-90deg)" }, { transform: "perspective(600px) rotateY(0deg)" }], { duration: 450, easing: "ease-out" }); } catch {}
+  await rgFwarte(220, tok); try { h?.cancel(); } catch (e) { stillFehler(e); } el = q();
+  try { el?.animate([{ transform: "perspective(600px) rotateY(-90deg)" }, { transform: "perspective(600px) rotateY(0deg)" }], { duration: 450, easing: "ease-out" }); } catch (e) { stillFehler(e); }
   await rgFwarte(470, tok);
 }
 function rgDrehen(an, kachel) {
@@ -504,7 +504,7 @@ const RG_OBERFLAECHE = [
       return `Hier im Register Club tippe ich zweimal schnell auf ${name === "Pinnwand" ? "die Kachel Pinnwand" : name} – sie dreht sich um. Hinten stehen Abkürzungen${a.length ? ": " + a.join(" und ") : ""}. Ich tippe auf ${a[a.length - 1] || "eine davon"} – und schon ist sie offen.`; },
     live: async (L) => { const k = rgPinnwandKachel(); if (!k) return; const id = k.dataset.id, akt = krAktionen(id), letzte = akt.length - 1;
       await L.tipp(() => k, "doppelt"); await rgFdrehen(id, RG.liveTok); L.ziel(); await L.warte(2600);
-      await L.tipp(`#raster > .kachel.kr-hinten [data-kr="${letzte}"]`); rgDrehen(false); try { akt[letzte]?.[2](); } catch {} await L.warte(300); L.ziel(); await L.warte(2200); } },
+      await L.tipp(`#raster > .kachel.kr-hinten [data-kr="${letzte}"]`); rgDrehen(false); try { akt[letzte]?.[2](); } catch (e) { stillFehler(e); } await L.warte(300); L.ziel(); await L.warte(2200); } },
   { v: "start", nur: () => !einfach() && REGISTER.length > 1, vor: () => { rgDrehen(false); rgKopf("ganz"); rgRegisterTausch(false); }, sel: ["#register"], mussSel: true, t: "🗂️ Register anordnen",
     x: () => { const n = rgRegNamen(), neu = [...n.slice(1), n[0]];
       return `Die Register oben kannst du selbst anordnen. Ich halte ${n[0]} fest, bis es sich hebt, und ziehe es nach rechts – ${n.length > 2 ? `${n.slice(1).join(" und ")} rücken` : `${n[1]} rückt`} dabei nach links. Loslassen – jetzt ist die Reihenfolge ${neu.join(", ")}. Die App merkt sich das.`; },
@@ -1290,7 +1290,7 @@ function rgRollenAnsicht(ziel) {
   const b = document.body, an = !!ziel;
   b.classList.toggle("rg-ohne-admin", an && ziel !== "admin"); b.classList.toggle("rg-ohne-leitung", an && ziel === "alle");
   b.classList.toggle("ist-admin", !!ICH?.admin && (!an || ziel === "admin")); // Admin-Lämpchen, Herz, Brille nur im Admin-Video
-  try { if (RK.einst?.an) rkAufbauen(RK.einst); } catch {} // Rollkartei der Einstellungen ohne ausgeblendete Karten neu legen
+  try { if (RK.einst?.an) rkAufbauen(RK.einst); } catch (e) { stillFehler(e); } // Rollkartei der Einstellungen ohne ausgeblendete Karten neu legen
 }
 // KC-CLUB-VIDEO-THEMEN (2.256.0, Wunsch Hansi „bei vielen Videos in Themen-Kacheln unterteilen, auf der Kachel anzeigen, wie viele es gibt;
 // Kästchen zum Anhaken – alle angehakten automatisch nacheinander abspielen“). Registry RG_THEMEN: Video-IDs je Thema; ein Video, das in
@@ -1633,9 +1633,9 @@ const RG_CHATPROFI = [
 // Stoppuhr-Stand und gewählte Anzeige wie vorher.
 function rgWk(modus) {
   rgRueck("uhr");
-  if (!RG.wkZurueck) { RG.wkZurueck = true; const altModus = esLies("uhrmodus", "uhr"); let altStand = null; try { altStand = localStorage.getItem(WK_KEY); } catch {}
-    RG.zurueck.push(() => { RG.wkZurueck = false; try { if (altStand === null) localStorage.removeItem(WK_KEY); else localStorage.setItem(WK_KEY, altStand); } catch {}
-      esSchreib("uhrmodus", altModus); try { wkChip(); if (ES.offen && $("hrFlaeche")) esUhrZeigen($("hrFlaeche")); } catch {} }); }
+  if (!RG.wkZurueck) { RG.wkZurueck = true; const altModus = esLies("uhrmodus", "uhr"); let altStand = null; try { altStand = localStorage.getItem(WK_KEY); } catch (e) { stillFehler(e); }
+    RG.zurueck.push(() => { RG.wkZurueck = false; try { if (altStand === null) localStorage.removeItem(WK_KEY); else localStorage.setItem(WK_KEY, altStand); } catch (e) { stillFehler(e); }
+      esSchreib("uhrmodus", altModus); try { wkChip(); if (ES.offen && $("hrFlaeche")) esUhrZeigen($("hrFlaeche")); } catch (e) { stillFehler(e); } }); }
   if (modus && wkModus() !== modus) wkModusSetzen(modus);
 }
 const rgWkKlingelBild = () => `<div class="sim-dialog-hg"><div class="sim-dialog karte" data-s="dlg" style="text-align:center"><div style="font-size:2.6rem;line-height:1">⏰</div>
@@ -1775,7 +1775,7 @@ const rgNaLeiste = () => { const l = $("versandLeiste"); if (l?.classList.contai
 const rgNaChat = (f) => () => { rgChatprofiAuf(); f?.(); };
 // Beispieltext ins Schreibfeld (nur gezeigt, nie gesendet) – der alte Text kommt am Ende über rgChatprofiAuf zurück
 const rgNaText = () => { const t = $("text"); if (t && !t.value) { t.value = "Bin um sieben da 👍"; t.dispatchEvent(new Event("input", { bubbles: true })); } rgNaLeiste(); };
-const rgNaFormat = (an) => { try { naFormatLeiste(an); } catch {} };
+const rgNaFormat = (an) => { try { naFormatLeiste(an); } catch (e) { stillFehler(e); } };
 // Wunsch Hansi 05.11.: „Baue lieber Folge 1 und Folge 2 – einfache Sachen in Folge 1, Besonderheiten in Folge 2“; Fund Hansi 05.11. „Text und Inhalt nicht
 // immer synchron – manchmal wird ein Button erklärt, aber ein anderer angezeigt“ + „in Teil 2 auch, dass man sich einen Hintergrund festlegen kann“.
 // Darum: je Satz höchstens ein Knopf (bzw. eine Gruppe), Knöpfe in der Reihenfolge des Bildschirms, pulsSaetze = Satz, in dem der Knopf blinkt (KC-CLUB-VIDEO-SATZPULS).
@@ -1830,9 +1830,9 @@ const RG_NACHRICHTEN_2 = () => [
     puls: ["#fettKnopf", '#formatLeiste [aria-label="fett"]', '#formatLeiste [aria-label="kursiv"]', '#formatLeiste [aria-label="durchgestrichen"]', "#formatLeiste .fl-rot", "#formatLeiste .fl-blau", "#formatLeiste .fl-gruen", "#formatLeiste .fl-gelb", "#text"],
     pulsSaetze: [0, 1, 1, 1, 2, 2, 2, 3, 4],
     x: "Daneben steht F – damit hebst du Wörter hervor. Tippst du darauf, erscheint diese Leiste: fett, kursiv und durchgestrichen. Dazu die Farben Rot, Blau und Grün. Gelb ist ein Textmarker, wie mit dem Leuchtstift. So geht es: erst ein Wort im Schreibfeld markieren – lange drücken oder doppelt tippen –, dann die Wahl antippen." },
-  { v: "chat", vor: rgNaChat(), nach: () => { try { chatFilterSetzen("alle", true); } catch {} }, sel: ["#chatFilterKnopf"], mussSel: true, t: "👥 Nur die Nachrichten des anderen",
+  { v: "chat", vor: rgNaChat(), nach: () => { try { chatFilterSetzen("alle", true); } catch (e) { stillFehler(e); } }, sel: ["#chatFilterKnopf"], mussSel: true, t: "👥 Nur die Nachrichten des anderen",
     puls: ["#chatFilterKnopf"], pulsSaetze: [0],
-    beiSatz: (n) => { const w = ["alle", "andere", "meine", "keine", "alle"][n]; if (w) try { chatFilterSetzen(w, n === 4); } catch {} },
+    beiSatz: (n) => { const w = ["alle", "andere", "meine", "keine", "alle"][n]; if (w) try { chatFilterSetzen(w, n === 4); } catch (e) { stillFehler(e); } },
     x: "Der Knopf mit den Personen ändert, welche Nachrichten du siehst. Einmal tippen: nur die Nachrichten der anderen. Zweimal: nur deine eigenen. Dreimal: nur der Chat-Hintergrund. Und noch einmal: wieder alle. Beim nächsten Öffnen siehst du sowieso wieder alle." },
   { v: "chat", vor: rgNaChat(), sel: [".eg-griffe"], mussSel: true, t: "🔒 Schloss, Termin, Plus und Gruß",
     puls: ["#vnKnopf", "#ntZeilenKnopf", "#weKnopf", "#grussKnopf"], pulsSaetze: [0, 1, 2, 3],
@@ -1901,11 +1901,11 @@ function rgGruppenForm(stufe) { // stufe 0: leer · 1: Name & Symbol · 2: + Mit
       RG.grAn = false; GR = alt.GR; $("grName").value = alt.name; $("grSuche").value = alt.such; $("grTitel").textContent = alt.titel; $("grKnopf").textContent = alt.knopf; $("grVorhanden").innerHTML = alt.vorh;
       $("grListe").innerHTML = ""; $("grGewaehlt").textContent = "nur du";
       for (const [n, o] of alt.offen) if (d(n) && o !== undefined) d(n).open = o;
-      setTimeout(() => { for (const [n, , v] of alt.offen) try { v === null ? localStorage.removeItem("kc_club_klappe_" + n) : localStorage.setItem("kc_club_klappe_" + n, v); } catch {} }, 50); // Klapp-Stand wie vorher
+      setTimeout(() => { for (const [n, , v] of alt.offen) try { v === null ? localStorage.removeItem("kc_club_klappe_" + n) : localStorage.setItem("kc_club_klappe_" + n, v); } catch (e) { stillFehler(e); } }, 50); // Klapp-Stand wie vorher
     });
     $("grTitel").textContent = "👥 Neue Gruppe"; $("grKnopf").textContent = "👥 Gruppe anlegen"; $("grSuche").value = "";
     for (const n of ["gr_name", "gr_wer"]) if (d(n)) d(n).open = true;
-    try { klappenMerken($("v-gruppe")); } catch {} // Pfeil und Schloss (sind beim Start schon da – nur zur Sicherheit)
+    try { klappenMerken($("v-gruppe")); } catch (e) { stillFehler(e); } // Pfeil und Schloss (sind beim Start schon da – nur zur Sicherheit)
     rgGruppenListe("grVorhanden");
   }
   const los = () => {
@@ -2289,7 +2289,7 @@ function rgEinfachAnwenden() { // wie ansichtAnwenden(), aber ohne Speichern und
   if ($("ansichtKnopf")) $("ansichtKnopf").textContent = einfach() ? "🔧 Erweiterte Ansicht" : "🟢 Einfache Ansicht";
   ansichtInfo();
   if (INIT) { registerZeigen(); kachelnZeigen(); infoFelderAktualisieren(); heroZeigen(0); }
-  try { if (RK.einst && (RK.einst.an || rkAn("einst"))) rkAufbauen(RK.einst); } catch {} // Einstellungen als Rollkartei: Karten der jeweiligen Ansicht neu legen; 2.482.0: einfach ↔ erweitert wechselt Liste/Kartei mit
+  try { if (RK.einst && (RK.einst.an || rkAn("einst"))) rkAufbauen(RK.einst); } catch (e) { stillFehler(e); } // Einstellungen als Rollkartei: Karten der jeweiligen Ansicht neu legen; 2.482.0: einfach ↔ erweitert wechselt Liste/Kartei mit
 }
 function rgEinfachDemo(an) { // an = true: einfache Ansicht zeigen, an = false: erweiterte Ansicht zeigen – nie gespeichert
   if (!RG.einfachAlt) {
@@ -2364,7 +2364,7 @@ function rgQzAuf() {
   if (RG.qzZurueck) return;
   const tab = esLies("tab", null); RG.qzZurueck = true;
   RG.zurueck.push(() => { RG.qzZurueck = false; RG.qzSoll = null; RG.qzWahlHtml = null; qzStop(); QZ.spiel = null;
-    if (tab === null) { try { localStorage.removeItem("kc_club_es_tab"); } catch {} } else esSchreib("tab", tab); });
+    if (tab === null) { try { localStorage.removeItem("kc_club_es_tab"); } catch (e) { stillFehler(e); } } else esSchreib("tab", tab); });
 }
 function rgQzWahl() { // Auswahl: Wochen-Rätsel, Werne üben, Küche üben, Bestenliste … – einmal geladen, danach sofort wieder da (kein Warten auf den Server)
   rgQzAuf(); const f = $("hrFlaeche");
@@ -2449,7 +2449,7 @@ function rgBwAuf() {
   if (RG.bwZurueck) return;
   const tab = esLies("tab", null); RG.bwZurueck = true;
   RG.zurueck.push(() => { RG.bwZurueck = false; BW.vorher = null; BW.hoeren = null; BW.lauf = null; bwStopp(false); clearInterval(KS.uhr); KS.uhr = 0;
-    if (tab === null) { try { localStorage.removeItem("kc_club_es_tab"); } catch {} } else esSchreib("tab", tab); });
+    if (tab === null) { try { localStorage.removeItem("kc_club_es_tab"); } catch (e) { stillFehler(e); } } else esSchreib("tab", tab); });
 }
 function rgBwWahl() { rgBwAuf(); BW.vorher = null; BW.hoeren = null; BW.lauf = null; bwTrainingKnoepfe(false); rgRueck("buehne"); } // Bühnen-Auswahl
 function rgBwBereit() { // „Lege dir bitte bereit“ – ohne Ansage (die kommt nur beim ersten Zeigen eines neuen Plans)
@@ -2532,7 +2532,7 @@ function rgBueroAuf() {
   RG.zurueck.push(() => {
     RG.buZurueck = false; RG.buDw = null; RG.buAblage = null; rgBueroZu(); EINL = null; EMAIL = null;
     Object.assign(SDR, { sicht: "start", d: null, id: null, name: "" });
-    if (alt.ansicht === null) { try { localStorage.removeItem(BU_ANSICHT); } catch {} } else lsSetzen(BU_ANSICHT, alt.ansicht);
+    if (alt.ansicht === null) { try { localStorage.removeItem(BU_ANSICHT); } catch (e) { stillFehler(e); } } else lsSetzen(BU_ANSICHT, alt.ansicht);
     BU.sicht = alt.sicht; BU.ordner = alt.ordner; if (aktuelleAnsicht === "buero") buZeigen();
   });
 }
@@ -2821,7 +2821,7 @@ function rgListeZeigen() {
       <button type="button" class="knopf klein" onclick="$('rgListeBlatt').remove()">Schließen</button></div>
     <label class="rgl-verweis"><input type="checkbox" ${rgvAus() ? "" : "checked"} onchange="rgvAn(this.checked)"> 🎬 Am Ende eines Videos fragen, wenn es zum Thema ein eigenes Video gibt</label>`;
 }
-function rgvAn(an) { try { if (an) localStorage.removeItem(RGV.AUS); else localStorage.setItem(RGV.AUS, "1"); } catch {} RGV.gefragt.clear(); melde(an ? "🎬 Ich frage wieder, wenn es ein eigenes Video gibt." : "🔕 Ich frage in den Videos nicht mehr nach."); }
+function rgvAn(an) { try { if (an) localStorage.removeItem(RGV.AUS); else localStorage.setItem(RGV.AUS, "1"); } catch (e) { stillFehler(e); } RGV.gefragt.clear(); melde(an ? "🎬 Ich frage wieder, wenn es ein eigenes Video gibt." : "🔕 Ich frage in den Videos nicht mehr nach."); }
 function rgWahl(id, an) { if (an) RGL.wahl.add(id); else RGL.wahl.delete(id); rgListeZeigen(); }
 function rgWahlAlle(an) {
   const t = RGL.thema ? rgThemenListe().find((x) => x.id === RGL.thema) : null;
@@ -2861,7 +2861,7 @@ function rgFingerWeg() { $("rgFinger")?.classList.remove("an"); $("rgGeist")?.re
 async function rgFzu(x, y, ms, tok) {
   const f = rgFinger(), von = `translate(${RGF.x}px,${RGF.y}px)`, nach = `translate(${x}px,${y}px)`;
   RGF.x = x; RGF.y = y; f.style.transform = nach;
-  try { f.animate([{ transform: von }, { transform: nach }], { duration: ms, easing: "cubic-bezier(.4,.1,.2,1)" }); } catch {}
+  try { f.animate([{ transform: von }, { transform: nach }], { duration: ms, easing: "cubic-bezier(.4,.1,.2,1)" }); } catch (e) { stillFehler(e); }
   await rgFwarte(ms, tok);
 }
 async function rgFpunkt(el, tok) { // Element ins Bild holen und seine Mitte liefern
@@ -2872,7 +2872,7 @@ async function rgFpunkt(el, tok) { // Element ins Bild holen und seine Mitte lie
 }
 function rgFring(x, y, gross) {
   const k = document.createElement("div"); k.className = "rg-tippring"; k.style.left = x + "px"; k.style.top = y + "px"; document.body.appendChild(k);
-  try { k.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: .95 }, { transform: `translate(-50%,-50%) scale(${gross ? 3 : 2})`, opacity: 0 }], { duration: gross ? 900 : 520, easing: "ease-out" }); } catch {}
+  try { k.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: .95 }, { transform: `translate(-50%,-50%) scale(${gross ? 3 : 2})`, opacity: 0 }], { duration: gross ? 900 : 520, easing: "ease-out" }); } catch (e) { stillFehler(e); }
   setTimeout(() => k.remove(), gross ? 950 : 600);
 }
 function rgFdruck(an) { const f = $("rgFinger"); f?.classList.toggle("drueckt", !!an); }
@@ -2896,7 +2896,7 @@ async function rgFziehen(el, ziel, tok) {
   g.classList.remove("rg-gedrueckt", "rg-puls", "zieht", "rg-zieht-weg"); g.className += " rg-geist"; Object.assign(g.style, { left: a.r.left + "px", top: a.r.top + "px", width: a.r.width + "px", height: a.r.height + "px" }); document.body.appendChild(g);
   el.classList.remove("rg-gedrueckt"); el.classList.add("rg-zieht-weg");
   const bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - a.x, dy = by - a.y;
-  try { g.animate([{ transform: "translate(0,0) scale(1.06) rotate(-2deg)" }, { transform: `translate(${dx}px,${dy}px) scale(1.06) rotate(2deg)` }], { duration: 1100, easing: "ease-in-out", fill: "forwards" }); } catch {}
+  try { g.animate([{ transform: "translate(0,0) scale(1.06) rotate(-2deg)" }, { transform: `translate(${dx}px,${dy}px) scale(1.06) rotate(2deg)` }], { duration: 1100, easing: "ease-in-out", fill: "forwards" }); } catch (e) { stillFehler(e); }
   await rgFzu(bx, by, 1100, tok); rgFdruck(false); await rgFwarte(120, tok);
   g.remove(); el.classList.remove("rg-zieht-weg");
 }
@@ -2905,7 +2905,7 @@ async function rgFwischen(el, tok, richtung = 1) {
   const p = await rgFpunkt(el, tok), w = Math.min(p.r.width, innerWidth) * 0.32, x0 = p.x + w * richtung, x1 = p.x - w * richtung, y = Math.min(p.y, innerHeight * 0.55);
   await rgFzu(x0, y, 600, tok); rgFdruck(true); await rgFwarte(120, tok);
   const spur = document.createElement("div"); spur.className = "rg-wischspur"; Object.assign(spur.style, { left: Math.min(x0, x1) + "px", top: y + "px", width: Math.abs(x1 - x0) + "px" }); document.body.appendChild(spur);
-  try { spur.animate([{ transform: `scaleX(0)`, transformOrigin: richtung > 0 ? "right" : "left", opacity: .9 }, { transform: "scaleX(1)", transformOrigin: richtung > 0 ? "right" : "left", opacity: 0 }], { duration: 700, easing: "ease-out" }); } catch {}
+  try { spur.animate([{ transform: `scaleX(0)`, transformOrigin: richtung > 0 ? "right" : "left", opacity: .9 }, { transform: "scaleX(1)", transformOrigin: richtung > 0 ? "right" : "left", opacity: 0 }], { duration: 700, easing: "ease-out" }); } catch (e) { stillFehler(e); }
   setTimeout(() => spur.remove(), 750);
   await rgFzu(x1, y, 550, tok); rgFdruck(false); await rgFwarte(150, tok);
 }
@@ -2955,7 +2955,7 @@ function rgAutoSicht(s) {
 const RGV = { gefragt: new Set(), AUS: "kc_club_video_verweis_aus", SPAETER: "kc_club_video_spaeter" };
 const rgvAus = () => { try { return localStorage.getItem(RGV.AUS) === "1"; } catch { return false; } };
 const rgvSpaeter = () => { try { return JSON.parse(localStorage.getItem(RGV.SPAETER) || "[]") || []; } catch { return []; } };
-function rgvSpaeterSetzen(l) { try { localStorage.setItem(RGV.SPAETER, JSON.stringify([...new Set(l)])); } catch {} }
+function rgvSpaeterSetzen(l) { try { localStorage.setItem(RGV.SPAETER, JSON.stringify([...new Set(l)])); } catch (e) { stillFehler(e); } }
 // 2.799.0 KC-CLUB-VIDEO-VERWEIS-ENDE (Wunsch Hansi „Videoverweis auf nächstes Video soll erst am Ende kommen und nicht mittendrin“): die Station
 // merkt sich den Verweis nur und das Video läuft weiter; gefragt wird auf der Schlusskarte (rgVerweiseHtml). Gibt immer false zurück (kein Halt).
 function rgVerweis(s) {
@@ -2979,7 +2979,7 @@ function rgVerweisAltFrage(s) { // bis 2.797.0: Frage mitten im Video – nicht 
     <div class="rg-verweis-knoepfe"><button type="button" class="knopf haupt klein" onclick="rgVerweisWahl('ja','${id}')">▶ Ja</button><button type="button" class="knopf klein" onclick="rgVerweisWahl('nein','${id}')">Nein</button>
     <button type="button" class="knopf klein" onclick="rgVerweisWahl('spaeter','${id}')">⏰ Später</button><button type="button" class="knopf klein" onclick="rgVerweisWahl('aus','${id}')">🔕 Nicht mehr fragen</button></div></div>`);
   const frageText = `Dazu gibt es ein eigenes Video: ${v.t}. Möchtest du es dir jetzt direkt ansehen?`;
-  if (rgpAktiv()) rgpSprich(frageText).catch(() => {}); else if (RG.ton) try { speechSynthesis.speak(rgAusgabe(frageText)); } catch {}
+  if (rgpAktiv()) rgpSprich(frageText).catch(() => {}); else if (RG.ton) try { speechSynthesis.speak(rgAusgabe(frageText)); } catch (e) { stillFehler(e); }
   rgLage(); return true;
 }
 function rgVerweisWahl(w, id) {
@@ -2987,13 +2987,13 @@ function rgVerweisWahl(w, id) {
     $("rgVerweis")?.remove();
     if (w === "ja") return rundgangStart(false, id, (RG.liste || []).slice());
     if (w === "spaeter") { const l = RG.verweise || []; rgvSpaeterSetzen([...rgvSpaeter(), ...l]); l.forEach((x) => RGL.wahl.add(x)); melde("📌 Gemerkt – unter 🎬 Erklär-Videos ist es schon angehakt."); }
-    if (w === "aus") { try { localStorage.setItem(RGV.AUS, "1"); } catch {} melde("🔕 Gut – ich frage nach den Videos nicht mehr nach. Wieder einschalten: unten in der Liste der Erklär-Videos."); }
+    if (w === "aus") { try { localStorage.setItem(RGV.AUS, "1"); } catch (e) { stillFehler(e); } melde("🔕 Gut – ich frage nach den Videos nicht mehr nach. Wieder einschalten: unten in der Liste der Erklär-Videos."); }
     return;
   }
-  $("rgVerweis")?.remove(); try { speechSynthesis.cancel(); } catch {} rgpStopp();
+  $("rgVerweis")?.remove(); try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } rgpStopp();
   if (w === "ja") { RG.fortsetzen = { id: RG.tour, i: RG.i + 1, liste: (RG.liste || []).slice(), von: RG.von }; const f = RG.fortsetzen; rundgangStart(false, id, []); RG.fortsetzen = f; return; }
   if (w === "spaeter") { rgvSpaeterSetzen([...rgvSpaeter(), id]); RGL.wahl.add(id); melde("📌 Gemerkt – unter 🎬 Erklär-Videos ist es schon angehakt."); }
-  if (w === "aus") { try { localStorage.setItem(RGV.AUS, "1"); } catch {} melde("🔕 Gut – ich frage in den Videos nicht mehr nach. Wieder einschalten: unten in der Liste der Erklär-Videos."); }
+  if (w === "aus") { try { localStorage.setItem(RGV.AUS, "1"); } catch (e) { stillFehler(e); } melde("🔕 Gut – ich frage in den Videos nicht mehr nach. Wieder einschalten: unten in der Liste der Erklär-Videos."); }
   RG.pause = false; rundgangSchritt(1, true);
 }
 function rundgangStart(mitKnopf, id = "ueberblick", liste = [], startI = 0) {
@@ -3023,7 +3023,7 @@ function rundgangStart(mitKnopf, id = "ueberblick", liste = [], startI = 0) {
   if (!rgsGefragt() && (RG.ton || rgpKann())) stimmenWahl(true); // 2.348.0: beim ersten Video die Stimme aussuchen lassen
 }
 // Bildschirm bleibt an, solange der Rundgang läuft (sonst geht er nach 30 Sek. ohne Tippen aus); nach dem Zurückkehren in die App neu holen
-async function rgWach() { if (!RG.an || document.hidden) return; try { RG.wach?.release?.(); RG.wach = await navigator.wakeLock?.request("screen"); } catch {} }
+async function rgWach() { if (!RG.an || document.hidden) return; try { RG.wach?.release?.(); RG.wach = await navigator.wakeLock?.request("screen"); } catch (e) { stillFehler(e); } }
 document.addEventListener("visibilitychange", () => { if (!RG.an) return; if (document.hidden) { RG.pause = true; rgStille(); } else { rgWach(); rgZeigen(); } });
 // 2.358.0 KC-CLUB-AKKU-3 (Hansi „in kurzer Zeit 30 % Akku verloren“): Während eines Videos bleibt der Bildschirm an – auch in der Pause
 // (Stimmen-Auswahl, Verweis-Frage, ⏸). Jetzt: nach 30 s Pause darf der Bildschirm wieder ausgehen, nach 10 Minuten Pause endet das Video von selbst.
@@ -3031,7 +3031,7 @@ setInterval(() => {
   if (!RG.an) { RG.pauseSek = 0; return; }
   if (!RG.pause) { RG.pauseSek = 0; if (!RG.wach && !document.hidden) rgWach(); return; }
   RG.pauseSek = (RG.pauseSek || 0) + 15;
-  if (RG.pauseSek >= 30 && RG.wach) { try { RG.wach.release?.(); } catch {} RG.wach = null; }
+  if (RG.pauseSek >= 30 && RG.wach) { try { RG.wach.release?.(); } catch (e) { stillFehler(e); } RG.wach = null; }
   if (RG.pauseSek >= 600 && !$("rgsBlatt")) rundgangEnde(true);
 }, 15000);
 // ---------- 2.348.0 KC-CLUB-VIDEO-STIMMEN (Wunsch Hansi „am Anfang verschiedene Stimmen für das Erklär-Video anbieten – eine Auswahl, falls eine
@@ -3056,13 +3056,13 @@ function rgsPlattform() {
 }
 function rgsTabelle() { // gemerkte Tabelle (≤ 7 Tage) oder Grundliste
   if (RGS.tab) return RGS.tab;
-  try { const g = JSON.parse(localStorage.getItem(RGS.TAB) || "null"); if (g?.l?.length && Date.now() - g.z < 7 * 864e5) return (RGS.tab = g.l); } catch {}
+  try { const g = JSON.parse(localStorage.getItem(RGS.TAB) || "null"); if (g?.l?.length && Date.now() - g.z < 7 * 864e5) return (RGS.tab = g.l); } catch (e) { stillFehler(e); }
   return RGS_GRUND();
 }
 function rgsNachladen(neu) { // bei Bedarf vom Server holen
   if (RGS.laedt) return RGS.laedt;
   if (!neu && RGS.tab) return Promise.resolve(RGS.tab);
-  RGS.laedt = api("stimmen", {}).then((r) => { const l = (r?.stimmen || []).filter((x) => x && x.name); if (l.length) { RGS.tab = l; try { localStorage.setItem(RGS.TAB, JSON.stringify({ z: Date.now(), l })); } catch {} } return rgsTabelle(); })
+  RGS.laedt = api("stimmen", {}).then((r) => { const l = (r?.stimmen || []).filter((x) => x && x.name); if (l.length) { RGS.tab = l; try { localStorage.setItem(RGS.TAB, JSON.stringify({ z: Date.now(), l })); } catch (e) { stillFehler(e); } } return rgsTabelle(); })
     .catch(() => rgsTabelle()).finally(() => { RGS.laedt = null; });
   return RGS.laedt;
 }
@@ -3080,7 +3080,7 @@ function rgsStimmen() { return [...deStimmen()].sort((a, b) => rgsWert(b) - rgsW
 function rgsTempo() { try { const t = Number(localStorage.getItem(RGS.TEMPO)); return t >= 0.5 && t <= 1.5 ? t : 1; } catch { return 1; } }
 function rgsStimme() { // gewählte Video-Stimme, sonst die beste – nie eine Spaßstimme automatisch
   const alle = rgsStimmen(); if (!alle.length) return null;
-  let w = ""; try { w = localStorage.getItem(RGS.KEY) || ""; } catch {}
+  let w = ""; try { w = localStorage.getItem(RGS.KEY) || ""; } catch (e) { stillFehler(e); }
   return alle.find((v) => v.voiceURI === w) || alle.find((v) => rgsGuete(v) > 0) || deStimme();
 }
 function rgAusgabe(text) { // Satz für die Videos: eigene Stimme, Tempo und Tonhöhe
@@ -3090,22 +3090,22 @@ function rgAusgabe(text) { // Satz für die Videos: eigene Stimme, Tempo und Ton
 }
 const rgsGefragt = () => { try { return localStorage.getItem(RGS.GEFRAGT) === "1"; } catch { return true; } };
 function rgsProbe(uri) {
-  try { speechSynthesis.cancel(); } catch {} rgpStopp();
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } rgpStopp();
   if (String(uri || rgsWahlWert()).startsWith("piper:")) return rgpProbe(String(uri || rgsWahlWert()).slice(6));
   const alt = (() => { try { return localStorage.getItem(RGS.KEY); } catch { return null; } })();
-  try { if (uri) localStorage.setItem(RGS.KEY, uri); } catch {}
-  try { speechSynthesis.speak(rgAusgabe(`Hallo ${ICH?.vorname || ""}! So klinge ich in den Erklär-Videos der Köcheclub-App.`)); } catch {}
-  try { if (uri) { if (alt) localStorage.setItem(RGS.KEY, alt); else localStorage.removeItem(RGS.KEY); } } catch {}
+  try { if (uri) localStorage.setItem(RGS.KEY, uri); } catch (e) { stillFehler(e); }
+  try { speechSynthesis.speak(rgAusgabe(`Hallo ${ICH?.vorname || ""}! So klinge ich in den Erklär-Videos der Köcheclub-App.`)); } catch (e) { stillFehler(e); }
+  try { if (uri) { if (alt) localStorage.setItem(RGS.KEY, alt); else localStorage.removeItem(RGS.KEY); } } catch (e) { stillFehler(e); }
 }
 const rgsWahlWert = () => { try { return localStorage.getItem(RGS.KEY) || ""; } catch { return ""; } };
 function rgsWahl(uri) {
-  try { uri ? localStorage.setItem(RGS.KEY, uri) : localStorage.removeItem(RGS.KEY); } catch {}
+  try { uri ? localStorage.setItem(RGS.KEY, uri) : localStorage.removeItem(RGS.KEY); } catch (e) { stillFehler(e); }
   const pid = String(uri || "").startsWith("piper:") ? uri.slice(6) : null;
   rgpCtx(); // Ton freischalten (iPhone: nur direkt nach einem Tipp)
   if (pid && RGP.bereit !== pid) { rgpLaden(pid).then(() => { if (rgsWahlWert() === uri) rgsProbe(); }).catch(() => {}); rgsZeigen(); return; } // erst holen, dann Probe
   rgsZeigen(); rgsProbe();
 }
-function rgsTempoWahl(t) { try { localStorage.setItem(RGS.TEMPO, String(t)); } catch {} rgsZeigen(); rgsProbe(); }
+function rgsTempoWahl(t) { try { localStorage.setItem(RGS.TEMPO, String(t)); } catch (e) { stillFehler(e); } rgsZeigen(); rgsProbe(); }
 // ---------- 2.348.0 KC-CLUB-VIDEO-STIMMEN-DOWNLOAD (Wunsch Hansi „User sucht sich eine Stimme aus und klickt sie an – die App holt sie
 // aus der DB und installiert sie je nach Browser“) ----------
 // Freie Piper-Stimmen rechnen im Browser selbst (stimmen/piper-worker.js: ONNX Runtime + eSpeak-Aussprache) – auf jedem Gerät und in jedem
@@ -3115,7 +3115,7 @@ function rgsTempoWahl(t) { try { localStorage.setItem(RGS.TEMPO, String(t)); } c
 const RGP = { w: null, da: new Set(), bereit: null, laedt: null, prozent: 0, nr: 0, lauf: 0, quelle: null, ctx: null, warte: new Map(), probe: null, ok: null, schief: null };
 const RGP_ALT = /^de_DE-(kerstin-low|eva_k-x_low|ramona-low|karlsson-low)$/; // 2.353.0: herausgenommen (Hansi: „schrecklich, stottern“) – wer sie gewählt hatte, bekommt Thorsten
 const rgpId = () => { const w = rgsWahlWert(); if (!w.startsWith("piper:")) return null; const id = w.slice(6);
-  if (RGP_ALT.test(id)) { try { localStorage.setItem(RGS.KEY, "piper:de_DE-thorsten-medium"); } catch {} return "de_DE-thorsten-medium"; } return id; };
+  if (RGP_ALT.test(id)) { try { localStorage.setItem(RGS.KEY, "piper:de_DE-thorsten-medium"); } catch (e) { stillFehler(e); } return "de_DE-thorsten-medium"; } return id; };
 const rgpListe = () => rgsTabelle().filter((x) => x.art === "download" && /^[\w-]{3,80}$/.test(x.datei || "") && !RGP_ALT.test(x.datei)).sort((a, b) => (a.reihenfolge ?? 100) - (b.reihenfolge ?? 100));
 const rgpKann = () => typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && "caches" in window && !!(window.AudioContext || window.webkitAudioContext);
 const rgpAktiv = () => { const id = rgpId(); return !!id && RGP.bereit === id; };
@@ -3141,17 +3141,17 @@ function rgpNachricht(d) {
 function rgpLaden(id) { // holen (oder aus dem Browser-Speicher) und startklar machen
   if (RGP.bereit === id) return Promise.resolve();
   if (RGP.laedt === id && RGP.ok) return new Promise((ok, schief) => { const a = RGP.ok, b = RGP.schief; RGP.ok = () => { a?.(); ok(); }; RGP.schief = (e) => { b?.(e); schief(e); }; });
-  try { navigator.storage?.persist?.(); } catch {} // Browser soll die Stimme nicht von selbst wegräumen
+  try { navigator.storage?.persist?.(); } catch (e) { stillFehler(e); } // Browser soll die Stimme nicht von selbst wegräumen
   RGP.laedt = id; RGP.prozent = 0; RGP.bereit = null;
   return new Promise((ok, schief) => { RGP.ok = ok; RGP.schief = schief; rgpWorker().postMessage({ typ: "laden", id }); });
 }
 function rgpWeg(id) {
   rgpStopp(); if (RGP.bereit === id) RGP.bereit = null;
-  if (rgpId() === id) try { localStorage.removeItem(RGS.KEY); } catch {}
+  if (rgpId() === id) try { localStorage.removeItem(RGS.KEY); } catch (e) { stillFehler(e); }
   rgpWorker().postMessage({ typ: "weg", id }); melde("🗑️ Stimme entfernt – sie kann jederzeit wieder geladen werden.");
 }
 function rgpCtx() { // Ton-Ausgabe; auf dem iPhone nur nach einem Tipp freigeschaltet – deshalb bei jedem Tipp „wecken“
-  try { if (!RGP.ctx) RGP.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (RGP.ctx.state === "suspended") RGP.ctx.resume(); } catch {}
+  try { if (!RGP.ctx) RGP.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (RGP.ctx.state === "suspended") RGP.ctx.resume(); } catch (e) { stillFehler(e); }
   return RGP.ctx;
 }
 function rgpRechnen(text) { const nr = ++RGP.nr; return new Promise((ok, weg) => { RGP.warte.set(nr, { ok, weg }); rgpWorker().postMessage({ typ: "sprich", nr, text, tempo: rgsTempo() }); }); }
@@ -3170,21 +3170,21 @@ async function rgpSprich(text, beiSatz) { // true = bis zum Ende gesprochen, fal
   for (let i = 0; i < saetze.length; i++) {
     const d = await naechst; if (lauf !== RGP.lauf) return false;
     naechst = i + 1 < saetze.length ? rgpRechnen(saetze[i + 1]) : null;
-    try { beiSatz?.(i); } catch {}
+    try { beiSatz?.(i); } catch (e) { stillFehler(e); }
     await rgpAbspielen(d); if (lauf !== RGP.lauf) return false;
   }
   return true;
 }
 function rgpStopp() {
-  RGP.lauf++; try { RGP.quelle?.stop(); } catch {} RGP.quelle = null;
-  try { RGP.probe?.pause(); } catch {} RGP.probe = null;
+  RGP.lauf++; try { RGP.quelle?.stop(); } catch (e) { stillFehler(e); } RGP.quelle = null;
+  try { RGP.probe?.pause(); } catch (e) { stillFehler(e); } RGP.probe = null;
   if (RGP.w) RGP.w.postMessage({ typ: "abbruch", bis: RGP.nr });
   for (const [, w] of RGP.warte) w.ok(null); RGP.warte.clear();
 }
 function rgpProbe(id) {
   rgpStopp();
   if (RGP.bereit === id) { rgpCtx(); rgpSprich(`Hallo ${ICH?.vorname || ""}! So klinge ich in den Erklär-Videos der Köcheclub-App.`).catch(() => {}); return; }
-  try { RGP.probe = new Audio(`stimmen/proben/${id}.mp3`); RGP.probe.play().catch(() => melde("🔇 Die Hörprobe ließ sich nicht abspielen – ist der Ton an?")); } catch {}
+  try { RGP.probe = new Audio(`stimmen/proben/${id}.mp3`); RGP.probe.play().catch(() => melde("🔇 Die Hörprobe ließ sich nicht abspielen – ist der Ton an?")); } catch (e) { stillFehler(e); }
 }
 function rgpZeilen() {
   if (!rgpKann()) return "";
@@ -3208,11 +3208,11 @@ function rgsSuchen() {
   if (!("speechSynthesis" in window)) { RGS.suche = { fertig: true, de: 0, alle: 0, gut: 0 }; return rgsZeigen(); }
   const lauf = (RGS.sucheLauf = (RGS.sucheLauf || 0) + 1), start = Date.now(); let zuletzt = -1, gleichSeit = start;
   RGS.suche = { laeuft: true };
-  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "de-DE"; speechSynthesis.speak(u); } catch {} // weckt die Stimmen-Liste
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "de-DE"; speechSynthesis.speak(u); } catch (e) { stillFehler(e); } // weckt die Stimmen-Liste
   rgsZeigen();
   const schauen = () => {
     if (lauf !== RGS.sucheLauf) return;
-    let alle = []; try { alle = speechSynthesis.getVoices() || []; } catch {}
+    let alle = []; try { alle = speechSynthesis.getVoices() || []; } catch (e) { stillFehler(e); }
     if (alle.length !== zuletzt) { zuletzt = alle.length; gleichSeit = Date.now(); }
     const fertig = (alle.length && Date.now() - gleichSeit > 800) || Date.now() - start > 6000;
     if (!fertig) return void setTimeout(schauen, 250);
@@ -3234,7 +3234,7 @@ function stimmenWahl(beimStart) {
 function rgsZeigen() {
   const z = $("rgsInhalt"); if (!z) return;
   const alle = rgsStimmen(), jetzt = rgsStimme(), tempo = rgsTempo(), pf = rgsPlattform();
-  let w = ""; try { w = localStorage.getItem(RGS.KEY) || ""; } catch {}
+  let w = ""; try { w = localStorage.getItem(RGS.KEY) || ""; } catch (e) { stillFehler(e); }
   const gute = alle.filter((v) => rgsGuete(v) > 0), zeigen = RGS.alle ? alle : gute.slice(0, 6);
   const hinweise = rgsTabelle().filter((x) => x.art === "hinweis" && (x.plattform === pf || x.plattform === "alle"));
   const zeile = (v) => { const g = rgsGuete(v), t = rgsTreffer(v), an = !rgpId() && jetzt && v.voiceURI === jetzt.voiceURI, art = t?.geschlecht || stimmeArt(v);
@@ -3257,13 +3257,13 @@ function rgsZeigen() {
     <div class="rgl-fuss"><button type="button" class="knopf haupt" onclick="rgsFertig()">${RGS.beimStart ? "▶ Mit dieser Stimme starten" : "✅ Fertig"}</button></div>`;
 }
 function rgsFertig() {
-  try { localStorage.setItem(RGS.GEFRAGT, "1"); speechSynthesis.cancel(); } catch {} rgpStopp();
+  try { localStorage.setItem(RGS.GEFRAGT, "1"); speechSynthesis.cancel(); } catch (e) { stillFehler(e); } rgpStopp();
   $("rgsBlatt")?.remove();
   RGS.beimStart = false;
   if (RG.an && RG.warteStimme) { RG.warteStimme = false; RG.pause = false; rgZeigen(); } // weiter, wo das Video stand
 }
-try { speechSynthesis.addEventListener?.("voiceschanged", () => { if ($("rgsInhalt")) rgsZeigen(); }); } catch {}
-function rgStille() { rgPulsStop(); $("rgVerweis")?.remove(); clearTimeout(RG.uhr); RG.lauf++; RG.liveTok++; RG.liveLaeuft = false; RG.nachLive = null; RG.tippLaeuft = false; rgFingerWeg(); try { if (RG.ton) speechSynthesis.cancel(); } catch {} rgpStopp(); }
+try { speechSynthesis.addEventListener?.("voiceschanged", () => { if ($("rgsInhalt")) rgsZeigen(); }); } catch (e) { stillFehler(e); }
+function rgStille() { rgPulsStop(); $("rgVerweis")?.remove(); clearTimeout(RG.uhr); RG.lauf++; RG.liveTok++; RG.liveLaeuft = false; RG.nachLive = null; RG.tippLaeuft = false; rgFingerWeg(); try { if (RG.ton) speechSynthesis.cancel(); } catch (e) { stillFehler(e); } rgpStopp(); }
 function rgZeigen() {
   if (!RG.an || RG.frage) return; // Bewertungs-Karte am Ende bleibt stehen
   rgStille();
@@ -3276,7 +3276,7 @@ function rgZeigen() {
     return;
   }
   if (RG.vorI !== RG.i) { // Station wechselt: vorige aufräumen, neue vorbereiten (nur einmal – nicht beim Fortsetzen nach Pause)
-    const alt = RG.st[RG.vorI]; RG.vorI = RG.i; RG.liveI = -1; RG.satzNr = 0; try { alt?.nach?.(); } catch {}
+    const alt = RG.st[RG.vorI]; RG.vorI = RG.i; RG.liveI = -1; RG.satzNr = 0; try { alt?.nach?.(); } catch (e) { stillFehler(e); }
     if (s.v !== "start" && RG.anordnenZurueck && kaBearb) rgAnordnen(false); // 3.37.0 KC-CLUB-VIDEO-ANORDNEN-OHNE-SPEICHERN: vom Video geöffnetes „Anordnen“ ohne Speichern beenden – sonst schließt zeige() es mit kaBearbeiten(false), speichert die Anordnung beim Server und meldet „💾 Startseite gespeichert“ (Fund „Versteckte Helfer“)
     if (s.v !== aktuelleAnsicht) zeige(s.v, true); // ohne neue Verlaufs-Einträge – „Zurück“ bleibt wie vorher
     if (!s.nur || s.nur()) try { s.vor?.(); } catch (e) { console.warn("rundgang vor", e); }
@@ -3329,10 +3329,10 @@ function rgSprechen(text) {
   let gestartet = false; clearTimeout(RG.stummUhr);
   RG.stummUhr = setTimeout(() => {
     if (gestartet || lauf !== RG.lauf || !RG.an || RG.pause) return;
-    try { if (speechSynthesis.speaking) return; } catch {}
-    try { speechSynthesis.cancel(); } catch {}
+    try { if (speechSynthesis.speaking) return; } catch (e) { stillFehler(e); }
+    try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
     RG.ton = false; rgStummHinweis();
-    const s = RG.st[RG.i]; if (s?.pulsSaetze) try { rgPulsStart(s); } catch {}
+    const s = RG.st[RG.i]; if (s?.pulsSaetze) try { rgPulsStart(s); } catch (e) { stillFehler(e); }
     clearTimeout(RG.uhr); weiter();
   }, RG_STIMME_WARTE_MS);
   try {
@@ -3370,7 +3370,7 @@ const RG_BEW = { gefallen: null, hilft: null };
 // Rückfall auf dem Gerät; zusammengeführt wird mit dem größeren Wert, damit nie eine Zahl verloren geht.
 const RG_GESEHEN_LS = "kc_club_videos_gesehen";
 function rgGesehen() {
-  let lokal = {}; try { lokal = JSON.parse(localStorage.getItem(RG_GESEHEN_LS) || "{}") || {}; } catch {}
+  let lokal = {}; try { lokal = JSON.parse(localStorage.getItem(RG_GESEHEN_LS) || "{}") || {}; } catch (e) { stillFehler(e); }
   const server = INIT?.einstellungen?.videos || {}, alle = {};
   for (const id of new Set([...Object.keys(lokal), ...Object.keys(server)])) {
     const a = lokal[id] || {}, b = server[id] || {}, n = Math.max(Number(a.n) || 0, Number(b.n) || 0);
@@ -3381,7 +3381,7 @@ function rgGesehen() {
 async function rgGesehenZaehlen(id) {
   const g = rgGesehen(); g[id] = { n: (g[id]?.n || 0) + 1, z: new Date().toISOString() };
   if (rgvSpaeter().includes(id)) rgvSpaeterSetzen(rgvSpaeter().filter((x) => x !== id)); // 2.346.0: angesehen – nicht mehr „Später“
-  try { localStorage.setItem(RG_GESEHEN_LS, JSON.stringify(g)); } catch {}
+  try { localStorage.setItem(RG_GESEHEN_LS, JSON.stringify(g)); } catch (e) { stillFehler(e); }
   if (INIT) INIT.einstellungen = { ...(INIT.einstellungen || {}), videos: g };
   try { await einstSpeichern("videos", g); } catch (e) { console.warn("videos gesehen", e); } // bleibt auf dem Gerät und geht beim nächsten Mal mit
 }
@@ -3390,12 +3390,12 @@ const rgGesehenHtml = (id) => { const n = rgGesehen()[id]?.n || 0;
 function rgFrage() {
   if (!RG.frage && RG.tour) rgGesehenZaehlen(RG.tour); // bis zum Ende angesehen
   rgStille(); RG.frage = true; RG.pause = true; RG.ziel = null; rgLage(); RG_BEW.gefallen = RG_BEW.hilft = null;
-  try { RG.st[RG.vorI]?.nach?.(); } catch {} RG.vorI = -1; // letzte Station aufräumen, Ansicht bleibt
+  try { RG.st[RG.vorI]?.nach?.(); } catch (e) { stillFehler(e); } RG.vorI = -1; // letzte Station aufräumen, Ansicht bleibt
   const zeile = (k, frage) => `<div class="rg-frage"><span>${frage}</span><span class="rg-daumen" data-k="${k}"><button type="button" data-w="1" onclick="rgDaumen('${k}', true)" aria-label="Daumen hoch">👍</button><button type="button" data-w="0" onclick="rgDaumen('${k}', false)" aria-label="Daumen runter">👎</button></span></div>`;
   $("rgTafel").innerHTML = `<div class="rg-oben"><b>🎬 Wie war das Video?</b></div>${zeile("gefallen", "Hat dir das Video gefallen?")}${zeile("hilft", "Hilft es dir weiter?")}
     ${rgVerweiseHtml()}${rgNaechstesHtml()}<div class="rg-knoepfe rg-knoepfe2"><button type="button" class="knopf haupt klein" id="rgBewSenden" onclick="rgBewertungSenden(this)" disabled>✔ Abschicken</button><button type="button" class="knopf klein" onclick="rundgangEnde()">Überspringen</button></div>`;
   $("rgTafel").classList.remove("rg-oben-an");
-  if (RG.ton) try { speechSynthesis.speak(sprechAusgabe("Hat dir das Video gefallen? Und hilft es dir weiter? Tippe auf Daumen hoch oder Daumen runter.")); } catch {}
+  if (RG.ton) try { speechSynthesis.speak(sprechAusgabe("Hat dir das Video gefallen? Und hilft es dir weiter? Tippe auf Daumen hoch oder Daumen runter.")); } catch (e) { stillFehler(e); }
 }
 function rgNaechstesHtml() { // KC-CLUB-VIDEO-THEMEN: in einer Reihe sagen, was danach kommt
   const da = (RG.liste || []).map((id) => RUNDGAENGE.find((x) => x.id === id && (!x.nur || x.nur()))).filter(Boolean);
@@ -3447,10 +3447,10 @@ function rundgangEnde(still) {
   const weiter = bisEnde && !naechst && RG.tour === "warum"; // 2.254.0: nach der Einleitung bis zum Ende → Rundgang anbieten
   const browserWahl = bisEnde && !naechst && RG.tour === "installieren"; // 2.276.0 KC-CLUB-VIDEO-INSTALL: danach den eigenen Browser wählen
   if (RG.an && RG.tour) spur(RG.frage ? "rg_ende" : `rg_ab_${(RG.i | 0) + 1}_${RG.st?.length || 1}`, RG.tour); // 2.755.0 KC-CLUB-SPUR-VOLL: Schlussfrage erreicht = bis zum Ende
-  RG.frage = false; rgStille(); try { RG.st[RG.vorI]?.nach?.(); } catch {} // offene Beispiele schließen, Aufgeklapptes zuklappen, Vorführung zurück
-  for (const f of RG.zurueck.splice(0).reverse()) try { f(); } catch {}
+  RG.frage = false; rgStille(); try { RG.st[RG.vorI]?.nach?.(); } catch (e) { stillFehler(e); } // offene Beispiele schließen, Aufgeklapptes zuklappen, Vorführung zurück
+  for (const f of RG.zurueck.splice(0).reverse()) try { f(); } catch (e) { stillFehler(e); }
   if (RG.an) rgDemo({}); RG.vorI = -1;
-  RG.an = false; RG.ziel = null; try { RG.wach?.release?.(); } catch {} RG.wach = null; $("rgSchicht")?.remove(); document.body.classList.remove("rg-an");
+  RG.an = false; RG.ziel = null; try { RG.wach?.release?.(); } catch (e) { stillFehler(e); } RG.wach = null; $("rgSchicht")?.remove(); document.body.classList.remove("rg-an");
   rgRollenAnsicht(null);
   removeEventListener("resize", rgLage); removeEventListener("scroll", rgLage, true);
   if (!still) { zeige(RG.von, true); scrollTo(0, 0); } // zurück, wo der Rundgang gestartet wurde

@@ -98,6 +98,7 @@ function sandbox({ wahl = null, jetzt = Date.now(), hidden = false, extra = {} }
     neuLaden: () => { zaehler.neuLaden++; }, rtVerbinden: () => { zaehler.rtVerbinden++; ctx.RT.ok = true; }, rtTrennen: () => { zaehler.rtTrennen++; }, onlineWegMelden: () => { zaehler.weg++; },
     onlinePing: () => { zaehler.onlinePing++; }, lsNachSchlaf: (g) => { zaehler.ls = (zaehler.ls || []).concat(g); }, chatLaden: () => { zaehler.chatLaden++; }, spur: (w, m) => zaehler.spur.push(w), ...extra };
   ctx.Date = new Proxy(Date, { get: (t, k) => (k === "now" ? () => ctx.__jetzt : Reflect.get(t, k)), construct: (t, a) => new t(...(a.length ? a : [ctx.__jetzt])) });
+  ctx.stillFehler = () => {}; // KC-CLUB-STILL-FEHLER
   vm.createContext(ctx);
   vm.runInContext(block + "\n;globalThis.__S = { SCHLAF, ruht, schlafPruefen, schlafAufwachen, schlafZeitErlaubt, schlafEin, schlafAusnahme };", ctx);
   return { ctx, S: ctx.__S, dom, zaehler, listener };
@@ -149,7 +150,7 @@ for (const [name, extra] of [["Anruf", { RUF: { id: 1 } }], ["Video/Bühne", { s
 // ---------- Liegen-Schutz zusammengelegt (Wunsch Hansi 20.11. „Ja zusammenlegen“): ein Tipp genügt ohne PIN, mit PIN direkt die PIN-Abfrage ----------
 assert.ok(/function lsPruefen\(beimZurueckkommen\) \{\n  if \(LS\.offen \|\| !KEY \|\| lsNichtSperren\(\) \|\| SCHLAF\.an\) return;/.test(haupt), "im Schlaf keine eigene Sichtschutz-Schicht");
 assert.ok(haupt.includes("if (!LS.offen && !SCHLAF.an) lsAktiv();"), "Weck-Tipp setzt den Liegen-Zeitgeber nicht zurück");
-assert.ok(block.includes("try { lsNachSchlaf(grund); } catch {}"), "Aufwachen entscheidet über den Sichtschutz");
+assert.ok(block.includes("try { lsNachSchlaf(grund); } catch (e) { stillFehler(e); }"), "Aufwachen entscheidet über den Sichtschutz");
 { const q = rumpf("lsNachSchlaf"); assert.ok(q, "lsNachSchlaf");
   const lauf = ({ pin = null, minuten = 20, offen = false, heikel = false, grund = "tipp", pinSchicht = false }) => {
     const LS = { letzte: 1e9 - minuten * 60000, offen, MIN_SICHT: 15, MIN_PIN: 10 }, z = { sperren: [], entsperren: 0, aktiv: 0 };

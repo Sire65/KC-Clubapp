@@ -16,7 +16,7 @@ assert.ok(/if \(offen && !s\.fenster\) \{\n[^\n]*\n    fvWaechterWeg\(\); histor
 assert.ok(/const fvOhneAntippen = \(\) => \(typeof CloseWatcher === "function" \|\| !!navigator\.userAgentData\) && !!navigator\.userActivation && \(!navigator\.userActivation\.isActive \|\| VERLAUF\.nachZurueck\);/.test(fv), "ohne Antippen erkennen – auch nach Zurück ohne neuen Tipp");
 assert.ok(/if \(fvOhneAntippen\(\)\) \{ fvWaechterAn\(\); return; \}/.test(fv), "ohne Antippen: nie ein Eintrag (CloseWatcher, sonst Rückfall fvVor)");
 assert.ok(/fensterAlleZu\(offen\);\n[^\n]*\n      fvPlanen\(\); \};/.test(fv), "bleibt nach Zurück ein Fenster stehen (Rückfrage), bekommt es wieder einen Wächter");
-assert.ok(/function fvVor\(\) \{\n  const st = VERLAUF\.state, url = VERLAUF\.url;\n  FV\.vor = true;[^\n]*\n  FV\.vorUhr = setTimeout\([^\n]*history\.pushState\(st, "", url\);[^\n]*\n  try \{ history\.forward\(\); \} catch \{\}\n\}/.test(fv), "Rückfall: verlassenen Eintrag wieder betreten (history.forward), nur ohne ihn neu anlegen");
+assert.ok(/function fvVor\(\) \{\n  const st = VERLAUF\.state, url = VERLAUF\.url;\n  FV\.vor = true;[^\n]*\n  FV\.vorUhr = setTimeout\([^\n]*history\.pushState\(st, "", url\);[^\n]*\n  try \{ history\.forward\(\); \} catch \(e\) \{ stillFehler\(e\); \}\n\}/.test(fv), "Rückfall: verlassenen Eintrag wieder betreten (history.forward), nur ohne ihn neu anlegen");
 { // eine Quelle: Zurück der Taste merken, eigener history.back zählt nicht, ein echter Tipp hebt es auf
   const v = app.slice(app.indexOf("const VERLAUF = {"), app.indexOf("const VERLAUF = {") + 3600);
   assert.ok(/const VERLAUF = \{ state: null, url: "", eigen: 0, nachZurueck: false, getippt: false \};/.test(v), "Merker nachZurueck");
@@ -33,7 +33,7 @@ assert.ok(/if \(!offen\) \{ if \(fvStartWache\(s\)\) fvWaechterAn\(\); else fvWa
 // 4.152.0 KC-CLUB-ZURUECK-START: Startseite vor dem ersten Tipp – erstes Zurück zeigt den Hinweis, nur Android, einmal je Start
 assert.ok(/const fvStartWache = \(s\) => typeof CloseWatcher === "function" && IST_ANDROID && !VERLAUF\.getippt && !FV\.startHinweis && s\.v === "start" && !s\.fenster && aktuelleAnsicht === "start";/.test(fv), "Start-Wächter: Bedingungen");
 assert.ok(/else if \(fvStartWache\(history\.state \|\| \{\}\)\) \{ FV\.startHinweis = true; verlassenFragen\(\(\) => melde\("Zum Beenden nochmal auf „Zurück“ tippen"\)\); \}/.test(fv), "Start-Wächter zeigt den Hinweis");
-assert.ok(/if \(!VERLAUF\.getippt\) \{ VERLAUF\.getippt = true; try \{ fvPlanen\(\); \} catch \{\} \}/.test(app), "erster Tipp nimmt den Start-Wächter weg");
+assert.ok(/if \(!VERLAUF\.getippt\) \{ VERLAUF\.getippt = true; try \{ fvPlanen\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}/.test(app), "erster Tipp nimmt den Start-Wächter weg");
 // 4.152.0 KC-CLUB-FENSTER-AUSWAHL / KC-CLUB-FRAGE-ZU
 assert.ok(/\(typeof b\._ungesichert === "function" && !!b\._ungesichert\(\)\) \|\| /.test(app) && /frage\(b\._frage \|\| "Eingabe verwerfen\?/.test(app), "Fenster kann Ungesichertes selbst melden");
 assert.ok(/wgF\._ungesichert = \(\) => !!WG && WG\.schritt > 1 && !WG\.geteilt; wgF\._frage = "Weihnachtsgruß verwerfen\?/.test(app), "Weihnachtsgruß: Zurück fragt nach der ersten Auswahl");

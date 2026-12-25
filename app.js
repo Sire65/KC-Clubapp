@@ -3,6 +3,30 @@ const APP_VERSION = "4.160.0"; // gleich halten mit sw.js, version.json und app.
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
+// ---------- KC-CLUB-STILL-FEHLER (25.12.2026, Prüfbericht: 795 leere Fehlerabfänge „catch (e) { stillFehler(e); }“ verschluckten auch echte Programmfehler) ----------
+// Jeder früher leere Abfang ruft jetzt stillFehler(e). Für das Mitglied ändert sich nichts (keine Meldung, der Ablauf geht weiter wie bisher).
+// Nur echte Programmfehler (TypeError, ReferenceError, RangeError – z. B. Tippfehler, „… is not a function“) kommen als Hinweis „still“ mit Fundstelle
+// ins Fehlerprotokoll: je Fundstelle einmal je Gerät und Version, höchstens 3 je App-Start – kein Alarm, kein Fenster. Erwartete Ausnahmen
+// (Speicher voll/gesperrt, Ton nicht erlaubt, kaputtes JSON, Netz weg, Abbruch) bleiben still. Als function (nicht const): steht schon beim Start bereit.
+// Umstellen/Nachziehen: node tools/still-fehler.mjs · Test: tests/still-fehler.test.mjs (kein neuer leerer Abfang)
+function stillFehler(e) {
+  try {
+    if (!(e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError)) return;
+    const t = String(e.message || "");
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(t)) return;
+    const z = stillFehler.z || (stillFehler.z = { n: 0, da: new Set() });
+    const stapel = String(e.stack || "").split("\n").slice(0, 6).map((x) => x.trim().replace(/https?:\/\/[^\s)]*\/([^/\s)]+)/g, "$1")).join(" < ");
+    const sig = APP_VERSION + "|" + t.slice(0, 80) + "|" + (/(?:app|[a-z]+)\.js[^:]*:\d+:\d+/.exec(stapel) || [""])[0];
+    if (z.da.has(sig) || z.n >= 3) return;
+    z.da.add(sig);
+    let alt = []; try { alt = JSON.parse(localStorage.getItem("kc_club_still") || "[]"); } catch { /* still */ }
+    if (!Array.isArray(alt)) alt = [];
+    if (alt.includes(sig)) return;
+    z.n++;
+    try { localStorage.setItem("kc_club_still", JSON.stringify(alt.filter((x) => String(x).startsWith(APP_VERSION + "|")).concat(sig).slice(-40))); } catch { /* still */ }
+    window.KCFP?.neu("still", { text: t, stack: stapel });
+  } catch { /* still */ }
+}
 // ---------- 2.727.0 KC-CLUB-TEILE (Prüfbericht C Stufe 0, Wunsch Hansi 28.10.2026 „gut aufteilen, damit später alles besser, schneller, sicherer läuft“) ----------
 // Selten gebrauchte Programmteile liegen in teile/<name>.js und werden erst beim ersten Gebrauch geladen – als normales Skript dieser Seite,
 // Adresse mit ?h=<Kurz-Fingerabdruck> (2.863.0 KC-CLUB-UPDATE-NUR-GEAENDERT, vorher ?v=APP_VERSION). Registry TEILE_LISTE: je Teil die Einstiegs-Funktionen und der Fingerabdruck (sri). Für jede Einstiegs-Funktion steht ein
@@ -14,34 +38,34 @@ const APP_STUFE = "RC";
 const TEILE_LISTE = {
   kassenlive: { einstieg: ["klStart"], sri: "sha384-4bGbN84cMHvgdQl2RPSUfcLhPUPYWimXYucRRk5/aW4vTqJWKltCi3NT+SFxBV8P" }, // 4.8.0 KC-CLUB-KASSEN-LIVE: Register Admin → 🧾 Kassen live (Buchungen, Storno, Verbindung – Überwachung)
   aufbaucheck: { einstieg: ["acStart"], sri: "sha384-NSDW7YTpye6djZPdyWhHZdSzFOwPWKDFZwyYQadFvuLqgqobXJK0G9b2WlfQ0jFx" }, // 3.45.0 KC-CLUB-AUFBAU-CHECK: Admin-Zentrale → 🧰 Aufbau-Check (Stand startklar? Mini-PC, Kassen, WLAN, TV + Liste zum Abhaken)
-  druckordner: { einstieg: ["doStart"], sri: "sha384-QXmNh7Fwe/5T4DYnreVsLw5NX8JzMPcrpRnLqaA4Kege0rn0r5ijBTv7KudIwwtR" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
+  druckordner: { einstieg: ["doStart"], sri: "sha384-RgByN4L75hJR5WXnfklNYLQpOpXeZ/XStlUayuIAl5mne8Ra7jYqiA6Q92mvZijJ" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-DmV0OmLTEZVKfp4uw7N4JOQiUPdTz7iX4jWgoO06oZyE/PknYjdPdRiO7x/QM9CD" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
-  etiketten: { einstieg: ["peStart"], sri: "sha384-hZPVTBtZRkjm/gH7EiiPwId/cpV/5bFoQ/Zasy+rHzKYdMbfrZ1Muv762mCmZd7d" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
-  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-nOUatA8Y+WeaEYMvxC0wzBy3DaWOUHk1va81DbXDarp/WqzqB9DtEMa0dOEgbU9n" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
-  szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-6gnZs1LE3Cuy1CyisIUIuaCRf3Gw94Gv1wUjIGAIDnKhs1K1oIeIElLfT+RcoUBY" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
+  etiketten: { einstieg: ["peStart"], sri: "sha384-RsLmUNF6uN5zYnaOMeujQh2WO6lk3e0XLjX6OVSHOMglvhryO1BEBUyJbi5uwkpH" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
+  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-ToCchV1jI1v8NglLmWvR12mkoRudXFBWYOlLoVabe4pJhyoU7EZdo1w/JkJoySl+" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
+  szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-sU3YnVO8eHMyKyTKKTWdNfSSm2R6DljfUl4teZB+lGi4BiXcgoaVcNeb/Hvv6VoE" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
   sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-Jsenl5yzR5mhrZFDE/uIYAowEU1CYCZut/IEp/nWsrgC+eODSHyFXtA6GLypsJx8" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
-  rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-bW3rhShHjCFHg/K4GYMjJCuKBhKMBesOX5tpkSEd7Uew1lbIoR1qbktoZbN7uk8H" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
-  spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-T4bkOhpvoUWRblr2Cu0Nn4iS0J4xDB664F2vI0tab0/1cP9vHfyaWpjI4NwQI/qS" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
-  tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-RCmsKY+DTRfsCMRHkJVG2UJlySANNdHxnEdMps4tkL9kgf8DC5O/b1jMcwVeY3XB" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
-  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-VzlglgjT3mFjQW/IA11WMZ4NspdlfZqvS7tNNXrDP63K6agyt16gPMWTGkhbLopd" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
-  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-2Vmtwg3vWIKAaQOItKfPCkVne283F7CHdGsaMer+kOOxa/45dh6rAOljKKFxiGwf" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-UWrOf1EIXxhsoWWwxnLDzpzALsaxzNGXgeqoLAjVvqoQ6wbFnIGxYTkQPFpiRuQ4" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
-  tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-KNPQv0SkmN1bZrgFpl3dE1Osi/OcP0KUNKuIWQeEqe/98OM34+NRwv5m+2ePuBJ6" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
-  glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-hbPb96l3YrlvBxe1zJJfotwARA0pEPKKaDyb1BBVooEi5BCYbfYqihmMYABmlsg4" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
+  rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-M4ivwDY5oEsBJd06QtfLEYUcQQu9o41Mk+XwkUiyrHidU2l5ZKii/vBBOrjsy7FB" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
+  spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-fhI2HvGOplEyxs3G55Wr+16BZMMUgi+JjBrfuHsAQo4MPT0x+pH57l5B5NZYc3IB" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
+  tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-5W+++MPo5y01SCVQVTkB6Gn5xnn5KEg6WQ8GJ8hTLOS7CHx7K4ZGUispqKWd2WkD" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
+  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-wQgB3CH6ljzjyN4KDN7AG0htai04CV2djV5jZUsdk/DEaOgqeFQVF3JvsUVcZBub" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
+  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-r1qp4OkHBqVLYIDGlb7Z391VKMJd4GNrHyFvHLVJUnBh4TTuiw0FRaxbqZtYxj2T" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
+  rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
+  tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
+  glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-ywMlvtDJ5e5z8Q4gAMzKm51+cTRgnwcgWqf2BDjHodQzHAWoemUtUFb6rD3IyeAy" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
   hilfetipp: { einstieg: ["tippSenden", "tippListe"], sri: "sha384-cOxaOEtxAQP/CZRKEEryWTGLYs/TRIWVXRitip1nRotyRzYD9GRoisKEzLGKAbGF" }, // 2.835.0 KC-CLUB-HILFE-TIPPS: Clubleitung – Lösung schicken, Vorlagen, Gesendete Tipps
-  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck", "magTeilen"], sri: "sha384-q9DPMhNFjf+3DnOIG7p6ctH9Um0i//0DOHGkRvTeCcmGqsP02pVzZ4ACLUeHeMbm" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
-  strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-dNcc30G8i65eI40hbgDTGIIBdKAE/KdpRichStzNk1mt1gGPNa+DYvNq03rjI4M/" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
+  magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck", "magTeilen"], sri: "sha384-PR6qFIWvJPnCFdWSNqfPPsjZyB58ZcTI97cpwqxb7+BCtjOIYsDjALk52tiuocZM" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
+  strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-GLBj/9x8uXkr36d3DVLtqagCA0zjcHb1UP83kj7OTl8Rss28azugZdhj93ycthqF" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   aufraeumen: { einstieg: ["aufrStart"], sri: "sha384-C2sg579yIhSNh79NnWTcZXroaYYlOYc6JupICsdN/ORxEnL595fajg0TFGu1x8sV" }, // 4.91.0 KC-CLUB-AUFRAEUM-KACHEL (KICC-F-118): Admin-Kachel „🧹 Aufräumen“ (nur beim Öffnen)
-  anbieter: { einstieg: ["anbStart"], sri: "sha384-P5YH+VJ7JvIqD3Aj7m229epWr/Qh32v5T1bHLTneKzD1mvcFbAjsObnettv63rNh" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
-  istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-BUnXt0uKhmPIvUkMW7D4r+5rtDbMU4skgOyzIKn25kLZ2daCaqihTprbItjmy5wM" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
+  anbieter: { einstieg: ["anbStart"], sri: "sha384-BqSywTgaglqQpNrNuH3ARDMGIFaVwMO+3V3bqxmuWIU0Exd4BUwJ0h7YqLUiAp9d" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
+  istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-eXr7D0BMY96JkI9jnzENVBNfGWrVap475CUNOMs2k8Afsosh01kWnDdJTJtXedsc" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
-  hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-6KIH6+yHGvFSu01AnEyaeydFI6yhS4/uovy00WL6LWgLbvGogihUKFs4Ft+2APyh" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
-  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-Cgs6bt0khD9pT1WxayUXjQzPUPgpGq0v5WQGDwyASf8zHY9C7ns9zndyk7mtjGO8" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
+  hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-+187O9d16+7E7DNsB2dDlEW6EOfzgTnW9m5e3Z9vkv7pxWMxDTG7+ezqhwuRRv6h" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
+  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-wdg4eGNHyIVS27R/DVp0pddNgD99g4cA6FjTiqga0ZwFqXhGkTZGUqku8MHxJwwn" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-FttjbazkDJVQ2lTdpUul+pOaiJx/6PqXWJ+mERnSgth/ojn4Q8UjvhiTaTm2qKR+" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-ejBTxv+mdDTaJGXk/CjYhrvB3QWl6AlroNGHGLUX9Ghd/ghgK/F6W3+21IK5PnJ8" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   einweg: { einstieg: ["awStart"], sri: "sha384-WJjPeGshJIS3syxHCV9/KnOPW4gXATTQ3k14GFd+JzjwJ/E/rqqlVW51QVEZv+1B" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
-  diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-1llIoIh6Y7QtAD+hEfYPBG0LvHr/jWdcDllecXqaMCbEXYj0aiLRlQrWVTWqwb2T" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
+  diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-nTfp8v/7/GvwMhMRoflZLf3LbCPSoalyk4Q2bCv7xxSng+NfciRvi66l6Fn06bcb" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
@@ -64,14 +88,14 @@ function teilLaden(name) {
     TEILE_DA[name] = true;
   }).catch((e) => {
     delete TEILE_STAND[name];
-    try { window.KCFP?.neu("laden", { text: "Programmteil nicht geladen: " + name + " – " + String(e?.message || e).slice(0, 80) }); } catch {}
-    try { updatePruefen(false); } catch {} // passt der Fingerabdruck nicht, ist meist schon eine neue Version da
+    try { window.KCFP?.neu("laden", { text: "Programmteil nicht geladen: " + name + " – " + String(e?.message || e).slice(0, 80) }); } catch (e) { stillFehler(e); }
+    try { updatePruefen(false); } catch (e) { stillFehler(e); } // passt der Fingerabdruck nicht, ist meist schon eine neue Version da
     throw new Error("Dieser Teil der App konnte gerade nicht geladen werden – bitte Internet prüfen und gleich noch einmal tippen.");
   }));
 }
 for (const [name, t] of Object.entries(TEILE_LISTE)) for (const f of t.einstieg) {
   if (typeof window[f] === "function") continue; // steht (noch) im Hauptprogramm – dann gilt das
-  const platzhalter = (...a) => teilLaden(name).then(() => window[f](...a), (e) => { try { meldeFehler(e); } catch {} });
+  const platzhalter = (...a) => teilLaden(name).then(() => window[f](...a), (e) => { try { meldeFehler(e); } catch (e) { stillFehler(e); } });
   platzhalter._teil = name; window[f] = platzhalter;
 }
 // 2.747.0 KC-CLUB-TEILE-VORLADEN (Wunsch Hansi 28.10. „Vorhin stockte das Programm“): Teile nicht erst beim ersten Antippen holen, sondern still im
@@ -95,12 +119,12 @@ const SZ = { min: 0.7, max: 2, wert: 1, start: null, basis: 1, raf: 0, anzeige: 
 // bewegen und der Abstand sich deutlich ändert (echtes Auseinanderziehen), (3) die Anzeige nennt, wo man es ausschaltet. Seiten-Zoom bleibt wie bisher aus.
 const SZ_GESTE_KEY = "kc_club_schrift_zoom_geste";
 const szGesteAn = () => { try { return localStorage.getItem(SZ_GESTE_KEY) !== "aus"; } catch { return true; } };
-function szGesteSetzen(an) { try { localStorage.setItem(SZ_GESTE_KEY, an ? "an" : "aus"); } catch {} SZ.start = null; SZ.aktiv = false; try { szAnzeigeEinstellung(); } catch {} melde?.(an ? "✌️ Schrift mit zwei Fingern ändern: an" : "✌️ Aus – die Schrift ändert sich nur noch mit A− / A+ in den Einstellungen"); }
-try { const w = parseFloat(localStorage.getItem("kc_club_schrift_zoom") || "1"); if (w >= SZ.min && w <= SZ.max) SZ.wert = w; } catch {}
+function szGesteSetzen(an) { try { localStorage.setItem(SZ_GESTE_KEY, an ? "an" : "aus"); } catch (e) { stillFehler(e); } SZ.start = null; SZ.aktiv = false; try { szAnzeigeEinstellung(); } catch (e) { stillFehler(e); } melde?.(an ? "✌️ Schrift mit zwei Fingern ändern: an" : "✌️ Aus – die Schrift ändert sich nur noch mit A− / A+ in den Einstellungen"); }
+try { const w = parseFloat(localStorage.getItem("kc_club_schrift_zoom") || "1"); if (w >= SZ.min && w <= SZ.max) SZ.wert = w; } catch (e) { stillFehler(e); }
 const szSetzen = (w, merken) => {
   SZ.wert = Math.round(Math.min(SZ.max, Math.max(SZ.min, w)) * 100) / 100;
-  try { document.documentElement.style.setProperty("--zoom", String(SZ.wert)); } catch {}
-  if (merken) { try { localStorage.setItem("kc_club_schrift_zoom", String(SZ.wert)); } catch {} try { szAnzeigeEinstellung(); } catch {} }
+  try { document.documentElement.style.setProperty("--zoom", String(SZ.wert)); } catch (e) { stillFehler(e); }
+  if (merken) { try { localStorage.setItem("kc_club_schrift_zoom", String(SZ.wert)); } catch (e) { stillFehler(e); } try { szAnzeigeEinstellung(); } catch (e) { stillFehler(e); } }
 };
 szSetzen(SZ.wert, false);
 const szAbstand = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -151,7 +175,7 @@ function sparGrund() {
   if (c?.saveData) return "Datensparen ist am Gerät eingeschaltet";
   if (["slow-2g", "2g", "3g"].includes(c?.effectiveType)) return "das Netz ist gerade langsam";
   if (navigator.deviceMemory && navigator.deviceMemory <= 2) return "das Gerät hat wenig Arbeitsspeicher";
-  try { const l = JSON.parse(localStorage.getItem("kc_club_startmess") || "[]"); if (Array.isArray(l) && l.length >= 2 && l[0]?.ges > 5000 && l[1]?.ges > 5000) return "die letzten Starts waren langsam"; } catch {}
+  try { const l = JSON.parse(localStorage.getItem("kc_club_startmess") || "[]"); if (Array.isArray(l) && l.length >= 2 && l[0]?.ges > 5000 && l[1]?.ges > 5000) return "die letzten Starts waren langsam"; } catch (e) { stillFehler(e); }
   return "";
 }
 const SPAR = { grund: sparGrund() }; SPAR.an = !!SPAR.grund;
@@ -186,11 +210,11 @@ const sparTakt = (ms) => (SPAR.an ? ms * 3 : ms);
     document.addEventListener("visibilitychange", () => { if (document.hidden) einschlafen(false); }); // Klingelton im Hintergrund bleibt (Pause < 3 s)
     window.kcTonSchlaf = einschlafen;
     window.kcTonZahl = () => [...alle].filter((c) => c.state === "running").length; // 2.799.0 KC-CLUB-STROM-UEBERSICHT
-  } catch {}
+  } catch (e) { stillFehler(e); }
 })();
-try { document.documentElement.classList.toggle("spar", SPAR.an); } catch {}
+try { document.documentElement.classList.toggle("spar", SPAR.an); } catch (e) { stillFehler(e); }
 function sparSetzen(w) {
-  try { if (w === "auto") localStorage.removeItem(SPAR_KEY); else localStorage.setItem(SPAR_KEY, w); } catch {}
+  try { if (w === "auto") localStorage.removeItem(SPAR_KEY); else localStorage.setItem(SPAR_KEY, w); } catch (e) { stillFehler(e); }
   SPAR.grund = sparGrund(); SPAR.an = !!SPAR.grund; document.documentElement.classList.toggle("spar", SPAR.an); // Bewegungen sofort, Takte ab dem nächsten Öffnen
   sparZeigen(); melde(SPAR.an ? `🐢 Sparmodus ist an (${SPAR.grund})` : w === "aus" ? "Sparmodus ist aus" : "Sparmodus ist gerade aus – schaltet sich bei Bedarf selbst ein");
 }
@@ -198,7 +222,7 @@ function sparZeigen() {
   const z = document.getElementById("sparWahl"), w = sparWahl();
   if (z) z.innerHTML = [["auto", "Automatisch"], ["an", "Immer an"], ["aus", "Aus"]].map(([k, t]) => `<button type="button" class="chip${w === k ? " an" : ""}" onclick="sparSetzen('${k}')">${t}</button>`).join("");
   const h = document.getElementById("sparStand"); if (h) h.textContent = SPAR.an ? `Gerade an: ${SPAR.grund}.` : "Gerade aus.";
-  try { wbWahlZeigen(); } catch {} // KC-CLUB-WARTEBILD: Auswahl steht in derselben Darstellung
+  try { wbWahlZeigen(); } catch (e) { stillFehler(e); } // KC-CLUB-WARTEBILD: Auswahl steht in derselben Darstellung
 }
 // ---------- KC-CLUB-WARTEBILD (2.46.0, Wunsch Hansi): Warte-Anzeige mit Motiven aus der Profiküche ----------
 // Schlichte Strichgrafik (weiß auf Markenkreis), ruhige Bewegung. Je Gerät wählbar: fest, abwechselnd, täglich oder nach Jahreszeit.
@@ -219,7 +243,7 @@ const WBILD = [
   { id: "plaetzchen", t: "Plätzchen ausstechen", x: "Wird ausgestochen …", saison: true, svg: '<path d="M6 37c6-3 30-3 36 0"/><path class="wb-a-stern" d="M24 8l3 6 6.5 1-4.7 4.5 1.1 6.5L24 23l-5.9 3 1.1-6.5L14.5 15l6.5-1z"/>' },
 ];
 const WB_MODUS = [["fest", "📌 Fest"], ["wechsel", "🔀 Abwechselnd"], ["taeglich", "📅 Täglich anders"], ["saison", "🗓️ Nach Jahreszeit"]];
-function wbLesen() { try { const w = JSON.parse(localStorage.getItem(WB_KEY) || "null"); if (w && WBILD.some((x) => x.id === w.bild) && WB_MODUS.some(([m]) => m === w.modus)) return w; } catch {} return { bild: "muetze", modus: "fest" }; }
+function wbLesen() { try { const w = JSON.parse(localStorage.getItem(WB_KEY) || "null"); if (w && WBILD.some((x) => x.id === w.bild) && WB_MODUS.some(([m]) => m === w.modus)) return w; } catch (e) { stillFehler(e); } return { bild: "muetze", modus: "fest" }; }
 function wbAktuell(d = new Date()) {
   const w = wbLesen(), alle = WBILD.filter((x) => !x.saison || d.getMonth() === 11);
   if (w.modus === "wechsel") return alle[Math.floor(Math.random() * alle.length)];
@@ -228,7 +252,7 @@ function wbAktuell(d = new Date()) {
   return WBILD.find((x) => x.id === w.bild) || WBILD[0];
 }
 const wbGrafik = (b) => b.id === "muetze" ? '<img src="kc-kochmuetze-weiss.webp" alt="">' : `<svg class="wb-svg wb-${b.id}" viewBox="0 0 48 48" aria-hidden="true">${b.svg}</svg>`;
-function wbSetzen(teil) { const w = { ...wbLesen(), ...teil }; try { localStorage.setItem(WB_KEY, JSON.stringify(w)); } catch {} wbWahlZeigen(); if (teil.bild) wbVorschau(); }
+function wbSetzen(teil) { const w = { ...wbLesen(), ...teil }; try { localStorage.setItem(WB_KEY, JSON.stringify(w)); } catch (e) { stillFehler(e); } wbWahlZeigen(); if (teil.bild) wbVorschau(); }
 function wbVorschau() {
   const b = wbAktuell(), z = $("warten"); if (!z) return;
   wbEinsetzen(b, b.x); z.classList.remove("versteckt"); requestAnimationFrame(() => z.classList.add("an"));
@@ -255,9 +279,9 @@ function sparInfo() { melde(`🐢 Sparmodus: ${SPAR.grund}. Weniger Bewegung, se
 // fertig übersetzt behalten kann (statt bei jedem Öffnen 1,8 MB neu einzulesen). Seite und Programm müssen dieselbe Version haben
 // (AGENTS Regel 16, kein Mischstand): passt es nicht (z. B. alte Seite aus einem Zwischenspeicher), einmal frisch laden, sonst anhalten.
 if (document.currentScript?.dataset.v !== APP_VERSION) {
-  let schon = false; try { schon = sessionStorage.getItem("kc_club_mischstand") === APP_VERSION; sessionStorage.setItem("kc_club_mischstand", APP_VERSION); } catch {}
-  try { window.KCFP?.neu?.("mischstand", { text: `Seite ${document.currentScript?.dataset.v || "?"} / Programm ${APP_VERSION}` }); } catch {}
-  if (!schon) { try { localStorage.setItem("kc_club_neustart_update", "mischstand"); } catch {} location.replace(location.pathname + "?neu=" + Date.now() + location.hash); } // 2.945.0 KC-CLUB-UPDATE-HINWEIS: Ladeanzeige sagt „Update“ statt „Netz langsam“
+  let schon = false; try { schon = sessionStorage.getItem("kc_club_mischstand") === APP_VERSION; sessionStorage.setItem("kc_club_mischstand", APP_VERSION); } catch (e) { stillFehler(e); }
+  try { window.KCFP?.neu?.("mischstand", { text: `Seite ${document.currentScript?.dataset.v || "?"} / Programm ${APP_VERSION}` }); } catch (e) { stillFehler(e); }
+  if (!schon) { try { localStorage.setItem("kc_club_neustart_update", "mischstand"); } catch (e) { stillFehler(e); } location.replace(location.pathname + "?neu=" + Date.now() + location.hash); } // 2.945.0 KC-CLUB-UPDATE-HINWEIS: Ladeanzeige sagt „Update“ statt „Netz langsam“
   if (schon) throw new Error("Seite und Programm passen nicht zusammen – Neuladen hat nicht geholfen"); // KC-CLUB-MISCHSTAND-KEIN-ALARM: dieser Fall bleibt ein Alarm
   throw new Error("Seite und Programm passen nicht zusammen – wird neu geladen");
 }
@@ -270,7 +294,7 @@ if (typeof document !== "undefined") document.addEventListener("visibilitychange
 // „nochmal Zurück = Beenden“ stimmte nicht): jeder Verlaufseintrag dieses Starts trägt die Start-Kennung – zentral hier, damit kein Aufruf sie vergisst
 const SITZUNG = Math.random().toString(36).slice(2, 10);
 if (typeof history !== "undefined") for (const f of ["pushState", "replaceState"]) { const orig = history[f].bind(history); history[f] = (st, ...rest) => orig(st && typeof st === "object" ? { ...st, sz: SITZUNG } : st, ...rest); }
-try { const u = new URL(location.href); if (u.searchParams.has("neu")) { u.searchParams.delete("neu"); history.replaceState(null, "", u.pathname + u.search + u.hash); } } catch {}
+try { const u = new URL(location.href); if (u.searchParams.has("neu")) { u.searchParams.delete("neu"); history.replaceState(null, "", u.pathname + u.search + u.hash); } } catch (e) { stillFehler(e); }
 const API = "https://ptblnpiroqftcvlsrhac.supabase.co/functions/v1/kc-club";
 const TZ = "Europe/Berlin";
 // ---------- KC-CLUB-SCHLAFMODUS (20.11.2026, Wunsch Hansi: „vergessene, sichtbar offene Geräte sollen keine Abfragen mehr machen“) ----------
@@ -303,7 +327,7 @@ function schlafAusnahme() { // Gründe, NICHT einzuschlafen – man schaut zu od
     if (ST?.eigen) return "standort"; // Standort teilen läuft
     if (WKK?.art) return "wecker";
     if (FENSTER?.schlaeft) return "fenster"; // App ist in einem anderen Fenster offen – hier ruht ohnehin alles
-  } catch {}
+  } catch (e) { stillFehler(e); }
   return "";
 }
 function schlafPruefen(jetzt = Date.now()) {
@@ -318,25 +342,25 @@ function schlafPruefen(jetzt = Date.now()) {
 function schlafEin(grund) {
   if (SCHLAF.an || typeof document === "undefined") return;
   SCHLAF.an = true; SCHLAF.seit = Date.now(); SCHLAF.neu = false; SCHLAF.grund = grund || "auto";
-  try { if (window.KCFP) window.KCFP.ruht = true; } catch {} // Fehlerprotokoll (index.html) sammelt nur noch, sendet nach dem Aufwachen
-  try { spur("schlaf_ein", grund === "hand" ? "hand" : null); } catch {} // Zähler über die vorhandene Spur – geht mit der nächsten Sendung nach dem Aufwachen raus
-  try { onlineWegMelden(true); } catch {} // einmal „weg“ (keepalive) – die anderen sehen mich nicht mehr als online
-  try { rtTrennen(); clearTimeout(RT.zaehlen); clearTimeout(RT.hinterUhr); } catch {}
-  try { schlafSchichtZeigen(); } catch {}
+  try { if (window.KCFP) window.KCFP.ruht = true; } catch (e) { stillFehler(e); } // Fehlerprotokoll (index.html) sammelt nur noch, sendet nach dem Aufwachen
+  try { spur("schlaf_ein", grund === "hand" ? "hand" : null); } catch (e) { stillFehler(e); } // Zähler über die vorhandene Spur – geht mit der nächsten Sendung nach dem Aufwachen raus
+  try { onlineWegMelden(true); } catch (e) { stillFehler(e); } // einmal „weg“ (keepalive) – die anderen sehen mich nicht mehr als online
+  try { rtTrennen(); clearTimeout(RT.zaehlen); clearTimeout(RT.hinterUhr); } catch (e) { stillFehler(e); }
+  try { schlafSchichtZeigen(); } catch (e) { stillFehler(e); }
 }
 function schlafJetzt() { if (schlafAusnahme() === "anruf") return melde("📞 Während eines Anrufs schläft die App nicht."); schlafEin("hand"); } // ⚙️ „💤 Jetzt schlafen legen“
 function schlafAufwachen(grund) {
   if (!SCHLAF.an) return false;
   SCHLAF.an = false; SCHLAF.bedient = Date.now(); clearTimeout(SCHLAF.uhr);
-  try { if (window.KCFP) window.KCFP.ruht = false; } catch {}
-  try { document.getElementById("schlafSchicht")?.remove(); document.documentElement.classList.remove("kc-schlaf"); } catch {}
-  try { lsNachSchlaf(grund); } catch {} // Liegen-Schutz: ohne PIN genügt dieser eine Tipp, mit PIN direkt die PIN-Abfrage
+  try { if (window.KCFP) window.KCFP.ruht = false; } catch (e) { stillFehler(e); }
+  try { document.getElementById("schlafSchicht")?.remove(); document.documentElement.classList.remove("kc-schlaf"); } catch (e) { stillFehler(e); }
+  try { lsNachSchlaf(grund); } catch (e) { stillFehler(e); } // Liegen-Schutz: ohne PIN genügt dieser eine Tipp, mit PIN direkt die PIN-Abfrage
   // Rückkehr aus dem Hintergrund: die vorhandenen Rückkehr-Wege (visibilitychange) laden genau einmal neu und bauen die Leitung auf
   if (grund === "sicht" || document.hidden) return true;
-  try { if (INIT?.rtKanal && !RT.ok) { RT.warte = 1000; rtVerbinden(); } } catch {}
-  try { neuLaden(); } catch {} // genau EIN Laden (läuft schon eins, bündelt neuLaden)
-  try { if (chatId && aktuelleAnsicht === "chat") chatLaden(false); } catch {}
-  setTimeout(() => { try { if (!ruht()) onlinePing(); } catch {} }, 4000); // der Server nimmt ein „da“ erst 3 s nach „weg“ an
+  try { if (INIT?.rtKanal && !RT.ok) { RT.warte = 1000; rtVerbinden(); } } catch (e) { stillFehler(e); }
+  try { neuLaden(); } catch (e) { stillFehler(e); } // genau EIN Laden (läuft schon eins, bündelt neuLaden)
+  try { if (chatId && aktuelleAnsicht === "chat") chatLaden(false); } catch (e) { stillFehler(e); }
+  setTimeout(() => { try { if (!ruht()) onlinePing(); } catch (e) { stillFehler(e); } }, 4000); // der Server nimmt ein „da“ erst 3 s nach „weg“ an
   return true;
 }
 const schlafWenigBewegung = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
@@ -372,7 +396,7 @@ function schlafUhr() { // jede volle Minute: Uhrzeit, „Neues eingegangen“, b
   s.querySelector(".sl-uhr").textContent = `${String(j.getHours()).padStart(2, "0")}:${String(j.getMinutes()).padStart(2, "0")} Uhr`;
   s.querySelector(".sl-neu").hidden = !SCHLAF.neu;
   if (schlafWenigBewegung() && j.getMinutes() % 3 === 0) { const w = s.querySelector(".sl-wander"); w.style.setProperty("--sl-x", `${Math.round(Math.random() * 20 - 10)}vw`); w.style.setProperty("--sl-y", `${Math.round(Math.random() * 36 - 18)}vh`); }
-  try { if (RUF) return void schlafAufwachen("anruf"); } catch {}
+  try { if (RUF) return void schlafAufwachen("anruf"); } catch (e) { stillFehler(e); }
   SCHLAF.uhr = setTimeout(schlafUhr, 60000 - j.getSeconds() * 1000 - j.getMilliseconds() + 50);
 }
 if (typeof document !== "undefined" && typeof addEventListener === "function") {
@@ -388,7 +412,7 @@ if (typeof document !== "undefined" && typeof addEventListener === "function") {
     if (m.typ === "oeffnen") return void schlafAufwachen("push");
     if (m.typ !== "push") return;
     if (/ruft (per Video )?an$|holt dich in eine Konferenz|^👋/.test(String(m.titel || ""))) return void schlafAufwachen("anruf");
-    SCHLAF.neu = true; const n = document.querySelector("#schlafSchicht .sl-neu"); if (n) n.hidden = false; }); } catch {}
+    SCHLAF.neu = true; const n = document.querySelector("#schlafSchicht .sl-neu"); if (n) n.hidden = false; }); } catch (e) { stillFehler(e); }
 }
 // 2.837.0 KC-CLUB-START-SCHNELLER (Gesamtprüfung #44 F): Datumsformat einmal bauen statt bei jedem Aufruf (neu bauen kostet je Aufruf spürbar Zeit –
 // heuteIso() lief beim Start hunderte Male). Gleiches Ergebnis, nur schneller.
@@ -532,7 +556,7 @@ const AVF = { bild: (() => { try { const o = JSON.parse(localStorage.getItem("kc
 function avfSetzen(code, bild) {
   AVF.bild[code] = bild;
   const k = Object.keys(AVF.bild); if (k.length > 60) for (const x of k.slice(0, k.length - 60)) delete AVF.bild[x];
-  try { localStorage.setItem("kc_club_avf", JSON.stringify(AVF.bild)); } catch {}
+  try { localStorage.setItem("kc_club_avf", JSON.stringify(AVF.bild)); } catch (e) { stillFehler(e); }
   document.querySelectorAll(`img[data-avf="${code}"]`).forEach((i) => { i.src = bild; });
 }
 function avfMerken(pid, code) { if (!pid || AVF.bild[code] || AVF.offen.has(pid)) return; AVF.offen.set(pid, code); clearTimeout(AVF.timer); AVF.timer = setTimeout(avfHolen, 80); }
@@ -540,7 +564,7 @@ async function avfHolen() {
   const ids = [...AVF.offen.keys()].slice(0, 60); if (!ids.length || !INIT) return;
   try { const r = await api("avatar_bilder", { ids });
     for (const x of Object.values(r.bilder || {})) if (AVF_RE.test(x?.code || "") && /^data:image\/jpeg;base64,/.test(x?.bild || "")) avfSetzen(x.code, x.bild);
-  } catch {} finally { ids.forEach((i) => AVF.offen.delete(i)); }
+  } catch (e) { stillFehler(e); } finally { ids.forEach((i) => AVF.offen.delete(i)); }
 }
 // 2.24.10 (Hinweis Hansi „aus Datei geht auf die Galerie“): Android öffnet bei reiner Bild-Auswahl immer die eigene Foto-Auswahl.
 // Mit einer Nicht-Bild-Art in accept kommt der Datei-Explorer („Dateien“) – ob es ein Bild ist, prüft die App danach selbst.
@@ -626,7 +650,7 @@ async function avfSpeichern(knopf) {
       if (INIT) INIT.einstellungen = { ...(INIT.einstellungen || {}), avatar: { figur: r.code }, avatar_foto: { code: r.code, bild: AVF.neu } };
       const ich = MITGLIEDER?.find?.((x) => x.person_id === ICH?.person_id); if (ich) ich.avatar = r.code;
       AVF.neu = null; fensterZu($("avfBlatt")); fensterZu($("avBlatt")); melde("📷 Dein Foto ist jetzt dein Bild"); spur("bild_foto"); // KC-CLUB-SPUR-BILD
-      try { kachelnZeigen?.(); } catch {} if (aktuelleAnsicht === "mitglieder" && MITGLIEDER) mitgliederZeichnen();
+      try { kachelnZeigen?.(); } catch (e) { stillFehler(e); } if (aktuelleAnsicht === "mitglieder" && MITGLIEDER) mitgliederZeichnen();
     } catch (e) { meldeFehler(e); }
   });
 }
@@ -958,7 +982,7 @@ function kreisArt(m) {
   if (m && ICH && m.person_id === ICH.person_id && !(ICH.admin && m.fehler)) m = { ...m, online: true };
   // KC-CLUB-ONLINE-EINE-QUELLE (2.24.18, Hinweis Hansi): „gerade online“ immer aus dem laufenden Online-Takt (dieselbe Quelle wie LED
   // und Zahl) – die Mitgliederliste wird nur beim Öffnen geladen und wäre sonst älter. Stand älter als 3 Min. → Wert aus der Liste.
-  else if (m?.person_id && !m.verborgen) { try { if (ONL.stand && Date.now() - ONL.stand < 3 * 60 * 1000) m = { ...m, online: ONL.ids.has(m.person_id) }; } catch {} }
+  else if (m?.person_id && !m.verborgen) { try { if (ONL.stand && Date.now() - ONL.stand < 3 * 60 * 1000) m = { ...m, online: ONL.ids.has(m.person_id) }; } catch (e) { stillFehler(e); } }
   const k = m ? KREIS_ARTEN.find((x) => (!x.nurAdmin || ICH?.admin) && x.gilt(m)) : null; return k || { art: "unbekannt", text: "unbekannt" };
 }
 const avFigurVon = (m) => m?.avatar || (m?.person_id && MITGLIEDER?.find?.((x) => x.person_id === m.person_id)?.avatar) || (m?.person_id && m.person_id === ICH?.person_id ? INIT?.einstellungen?.avatar?.figur : null) || null;
@@ -1045,7 +1069,7 @@ const VERLAUF = { state: null, url: "", eigen: 0, nachZurueck: false, getippt: f
 if (typeof history !== "undefined" && typeof addEventListener === "function") {
   const zurueckEigen = history.back.bind(history); history.back = () => { VERLAUF.eigen = Date.now(); zurueckEigen(); };
   // 4.152.0 KC-CLUB-ZURUECK-START: der allererste Tipp nach dem Öffnen – ab da braucht die Startseite keinen Wächter mehr (fvPruefen)
-  const getippt = (e) => { if (!e.isTrusted) return; VERLAUF.nachZurueck = false; if (!VERLAUF.getippt) { VERLAUF.getippt = true; try { fvPlanen(); } catch {} } };
+  const getippt = (e) => { if (!e.isTrusted) return; VERLAUF.nachZurueck = false; if (!VERLAUF.getippt) { VERLAUF.getippt = true; try { fvPlanen(); } catch (e) { stillFehler(e); } } };
   addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") getippt(e); }, true); addEventListener("mousedown", getippt, true); addEventListener("click", getippt, true);
   addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " " || e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) getippt(e); }, true);
 }
@@ -1063,12 +1087,12 @@ function einst(k, def) { try { const v = localStorage.getItem("kc_club_" + k); r
 function kachelStufe() { try { const g = localStorage.getItem("kc_club_kachelgroesse"); return g === "klein" || g === "mini" ? g : "normal"; } catch { return "normal"; } }
 // KC-CLUB-RC-PRUEFUNG (20.10.2026): kachelKlein entfernt – nirgends benutzt
 function kachelGroesse(g) {
-  try { localStorage.setItem("kc_club_kachelgroesse", g); } catch {}
+  try { localStorage.setItem("kc_club_kachelgroesse", g); } catch (e) { stillFehler(e); }
   document.querySelectorAll("#kachelGroesseWahl button").forEach((b) => b.classList.toggle("an", b.dataset.g === g));
-  try { kachelnZeigen(); } catch {}
+  try { kachelnZeigen(); } catch (e) { stillFehler(e); }
   melde(g === "mini" ? "▪ Kacheln sehr klein – 4 nebeneinander" : g === "klein" ? "▦ Kacheln klein – 3 nebeneinander" : "▣ Kacheln normal – 2 nebeneinander");
 }
-function einstellung(k, an) { try { localStorage.setItem("kc_club_" + k, an ? "1" : "0"); } catch {} anwendenDesign(); }
+function einstellung(k, an) { try { localStorage.setItem("kc_club_" + k, an ? "1" : "0"); } catch (e) { stillFehler(e); } anwendenDesign(); }
 // ---------- KC-CLUB-DESIGN: fertige Farbdesigns (je mit Tag- und Nacht-Variante) ----------
 // Nur die Grundfarben wechseln; Status-/Warnfarben (grün = OK, rot = Störung, gelb = Hinweis) bleiben in jedem Design gleich.
 // Neues Design = neuer Eintrag hier (Registry), sonst nichts.
@@ -1159,7 +1183,7 @@ try {
   const x = JSON.parse(localStorage.getItem("kc_club_design") || "null");
   if (x) DS = { design: x.design || "klassik", modus: x.modus || "auto" };
   else { const alt = localStorage.getItem("kc_club_dunkel"); DS.modus = alt === "1" ? "nacht" : alt === "0" ? "tag" : "auto"; } // bisheriger Schalter „Dunkles Design“
-} catch {}
+} catch (e) { stillFehler(e); }
 // Sonnenauf- und -untergang für Werne (51,66° N · 7,63° O), NOAA-Näherung, auf wenige Minuten genau
 function sonne(d = new Date()) {
   const rad = Math.PI / 180, lat = 51.66 * rad, lon = 7.63;
@@ -1266,7 +1290,7 @@ function themaSchriftAnwenden() {
   themaSchriftLaden(id); r.dataset.themaSchrift = id;
   r.style.setProperty("--thema-schrift", `"${s.familie}"`); r.style.setProperty("--thema-schrift-gewicht", s.gewicht); r.style.setProperty("--thema-schrift-gr", s.gr);
 }
-function themaSchriftSetzen(an) { try { localStorage.setItem("kc_club_thema_schrift", an ? "1" : "0"); } catch {} themaSchriftAnwenden(); melde(an ? "✍️ Begrüßung in der Schrift des Themas" : "✍️ Begrüßung wieder in der normalen Schrift"); }
+function themaSchriftSetzen(an) { try { localStorage.setItem("kc_club_thema_schrift", an ? "1" : "0"); } catch (e) { stillFehler(e); } themaSchriftAnwenden(); melde(an ? "✍️ Begrüßung in der Schrift des Themas" : "✍️ Begrüßung wieder in der normalen Schrift"); }
 const THEMA_KAL = (d = new Date()) => { const f = themaFestZeit(d); if (f) return f; const a = jahreszeitArt(d); return a === "advent" ? "weihnachten" : a === "herbst" && d.getMonth() === 9 ? "indian" : a; }; // Oktober = Indian Summer
 const themaWahl = () => { try { const w = localStorage.getItem("kc_club_thema"); return w === "auto" || THEMEN.some((t) => t.id === w) ? w : "aus"; } catch { return "aus"; } };
 const themaClubFolgen = () => { try { return localStorage.getItem("kc_club_thema_club") !== "0"; } catch { return true; } };
@@ -1284,23 +1308,23 @@ function aktivesThema() {
 }
 const themaEigen = () => { try { return JSON.parse(localStorage.getItem("kc_club_thema_eigen") || "{}") || {}; } catch { return {}; } };
 function themaWert(k) { const t = aktivesThema(); if (!t) return undefined; const e = themaEigen(); return e.id === t.id && e[k] !== undefined ? e[k] : t[k]; }
-function themaEigenSetzen(k, v) { const t = aktivesThema(); if (!t) return false; const e = themaEigen(); try { localStorage.setItem("kc_club_thema_eigen", JSON.stringify({ ...(e.id === t.id ? e : {}), id: t.id, [k]: v })); } catch {} return true; }
+function themaEigenSetzen(k, v) { const t = aktivesThema(); if (!t) return false; const e = themaEigen(); try { localStorage.setItem("kc_club_thema_eigen", JSON.stringify({ ...(e.id === t.id ? e : {}), id: t.id, [k]: v })); } catch (e) { stillFehler(e); } return true; }
 function themaAnwenden() { // alles neu zeichnen, was vom Thema abhängt
-  try { anwendenDesign(); } catch {} try { designWahlZeigen(); } catch {} try { jzWahlZeigen(); } catch {} try { sendeEffektZeigen(); } catch {}
-  try { if (!JZB.vorschau) jahreszeitKopf(); } catch {}
+  try { anwendenDesign(); } catch (e) { stillFehler(e); } try { designWahlZeigen(); } catch (e) { stillFehler(e); } try { jzWahlZeigen(); } catch (e) { stillFehler(e); } try { sendeEffektZeigen(); } catch (e) { stillFehler(e); }
+  try { if (!JZB.vorschau) jahreszeitKopf(); } catch (e) { stillFehler(e); }
 }
 // 2.787.0: jede Minute prüfen, ob ein anderes Thema dran ist (Mitternacht: Halloween an/aus, „Nach Kalender“) – dann Farben, Kopf und Effekt neu
 const THEMA_UHR = { id: "?" };
-setInterval(() => { try { const id = aktivesThema()?.id || null; if (THEMA_UHR.id !== "?" && id !== THEMA_UHR.id) themaAnwenden(); THEMA_UHR.id = id; } catch {} }, 60000);
+setInterval(() => { try { const id = aktivesThema()?.id || null; if (THEMA_UHR.id !== "?" && id !== THEMA_UHR.id) themaAnwenden(); THEMA_UHR.id = id; } catch (e) { stillFehler(e); } }, 60000);
 function themaSetzen(w) {
-  try { localStorage.setItem("kc_club_thema", w); localStorage.removeItem("kc_club_thema_eigen"); } catch {}
+  try { localStorage.setItem("kc_club_thema", w); localStorage.removeItem("kc_club_thema_eigen"); } catch (e) { stillFehler(e); }
   themaAnwenden(); const t = THEMEN.find((x) => x.id === w);
   melde(w === "aus" ? "🎨 Kein Thema – deine eigenen Einstellungen gelten" : w === "auto" ? `🔄 Themen nach Kalender – gerade: ${THEMEN.find((x) => x.id === THEMA_KAL())?.name || ""}` : `${t?.sym || ""} Thema „${t?.name || w}“`);
   if (clubThemaId() && themaClubFolgen()) melde("🏛️ Hinweis: Gerade gilt das Club-Thema – abschalten unter „Club-Thema übernehmen“", true);
 }
-function themaClubSetzen(an) { try { localStorage.setItem("kc_club_thema_club", an ? "1" : "0"); localStorage.removeItem("kc_club_thema_eigen"); } catch {} themaAnwenden(); melde(an ? "🏛️ Club-Thema übernommen" : "🏛️ Club-Thema abgeschaltet – deine Wahl gilt"); }
+function themaClubSetzen(an) { try { localStorage.setItem("kc_club_thema_club", an ? "1" : "0"); localStorage.removeItem("kc_club_thema_eigen"); } catch (e) { stillFehler(e); } themaAnwenden(); melde(an ? "🏛️ Club-Thema übernommen" : "🏛️ Club-Thema abgeschaltet – deine Wahl gilt"); }
 async function themaFuerAlle(id) { // nur Admin
-  try { const r = await api("club_thema_setzen", { id }); INIT.clubThema = r.thema || null; try { localStorage.setItem("kc_club_clubThema", JSON.stringify(INIT.clubThema)); } catch {}
+  try { const r = await api("club_thema_setzen", { id }); INIT.clubThema = r.thema || null; try { localStorage.setItem("kc_club_clubThema", JSON.stringify(INIT.clubThema)); } catch (e) { stillFehler(e); }
     themaAnwenden(); melde(id ? `🏛️ Club-Thema für alle: ${id === "auto" ? "nach Kalender" : THEMEN.find((t) => t.id === id)?.name}` : "🏛️ Club-Thema aufgehoben – jeder hat wieder seine eigene Wahl"); }
   catch (e) { meldeFehler(e); }
 }
@@ -1342,11 +1366,11 @@ function anwendenDesign() {
   jzWahlZeigen(); jzDekoWahlZeigen(); $("setFeiertage").checked = einst("feiertage", true); $("setJwGruss").checked = einst("jwgruss", true); /* KC-CLUB-JAHRESWECHSEL */ $("setFerien").checked = einst("ferien", true); ferienLaenderZeigen(); /* 2.484.0 KC-CLUB-FERIEN */ $("setGross").checked = $("setGrossE").checked = einst("gross", false); szAnzeigeEinstellung(); $("setAnimiert").checked = einst("animiert", true); regEffektZeigen(); if ($("setKuckuck")) $("setKuckuck").checked = einst("kuckuck", true); suWahlZeigen(); kopfEffektEinstellungen(); schattenEinstellungen(); kachelEckenAnwenden(); vwVorwahlEinstellungen(); /* KC-CLUB-KOPF-EFFEKTE */ tippTonZeigen(); /* KC-CLUB-TIPP-GERAEUSCH */ if ($("setGbVogel")) $("setGbVogel").checked = gbvAn(); /* KC-CLUB-GEBURTSTAG-VOGEL */ if ($("setAdventGesteck")) $("setAdventGesteck").checked = agAn(); /* 2.572.0 KC-CLUB-ADVENTSGESTECK */ if ($("setFee")) $("setFee").checked = einst("fee", true); for (const k of ["kaefer", "klee"]) { const c = $("set" + k[0].toUpperCase() + k.slice(1)); if (c) c.checked = einst(k, true); } /* KC-CLUB-MARIENKAEFER, KC-CLUB-GLUECKSKLEE */ if ($("setHoernchen")) { $("setHoernchen").checked = einst("hoernchen", true); $("hoeZeile").hidden = !frei("hoernchen"); } /* KC-CLUB-HOERNCHEN */ ["kachelStart", "kachelWelle", "kachelWackeln", "kachelAbschied"].forEach((k) => { const c = $("set_" + k); if (c) c.checked = einst(k, true); }); /* 2.566.0 KC-CLUB-KACHEL-EXTRAS */ if ($("setAdvent")) $("setAdvent").checked = akAn(); sendeEffektZeigen(); if ($("setJahreszeit")) $("setJahreszeit").checked = einst("jahreszeit", true); if ($("setEselsohr")) $("setEselsohr").checked = esAn(); if ($("setKachelRueck")) $("setKachelRueck").checked = einst("kachelrueck", true); if ($("setReisswolf")) $("setReisswolf").checked = einst("reisswolf", true); for (const [id, k] of [["setNetzSymbol", "netzSymbol"], ["setNetzBalken", "netzBalken"], ["setPuls", "puls"], ["setNetzBlinken", "netzBlinken"], ["setChatEinklappen", "chatEinklappen"], ["setChatKW", "chatKW"], ["setKomSym", "komSym"], ["setKhFuerDich", "khFuerDich"], ["setKhChips", "khChips"], ["setKhFragen", "khFragen"], ["setKhSprachText", "khSprachText"], ["setKhTermin", "khTermin"]]) if ($(id)) $(id).checked = einst(k, khStandard(k)); if ($("setUhGlied")) $("setUhGlied").value = uhGlied(); /* 2.720.0 KC-CLUB-NACHRICHTEN-GLIEDERUNG */ pinAnzeige(); /* 2.726.0 KC-CLUB-LIEGEN-SCHUTZ */ // 2.429.0 if ($("setWasNeu")) $("setWasNeu").checked = einst("wasNeu2", false); $("setTon").checked = einst("ton", true);
   designWahlZeigen();
   try { $("setEselsohr").checked = esAn(); $("setBwEinladung").checked = !bwEinStand().aus; $("setKachelVorschlag").checked = !nuStand().aus; kaAuswahlZeigen(); } catch (e) { /* 2.314.0: vor dem Aufbau der Rückseite noch nicht da */ }
-  try { themaSchriftAnwenden(); } catch {} // 2.333.0 KC-CLUB-THEMEN-SCHRIFT
+  try { themaSchriftAnwenden(); } catch (e) { stillFehler(e); } // 2.333.0 KC-CLUB-THEMEN-SCHRIFT
   abhKlappen(); // 2.467.0 KC-CLUB-EINST-ABHAENGIG
 }
 function designWahlZeigen() {
-  try { themaWahlZeigen(); } catch {} // 2.323.0 KC-CLUB-THEMEN
+  try { themaWahlZeigen(); } catch (e) { stillFehler(e); } // 2.323.0 KC-CLUB-THEMEN
   if (!$("designWahl")) return;
   queueMicrotask(() => { if ($("designWahlE")) $("designWahlE").innerHTML = $("designWahl").innerHTML;
     for (const [q, z, k, kz] of [["designWahlMehr", "designWahlMehrE", "designMehrKlappe", "designMehrKlappeE"], ["designWahlBunt", "designWahlBuntE", "designBuntKlappe", "designBuntKlappeE"]])
@@ -1369,7 +1393,7 @@ function designWahlZeigen() {
 let dsTimer = null;
 function designSpeichern() {
   dsGeaendert = Date.now();
-  try { localStorage.setItem("kc_club_design", JSON.stringify(DS)); } catch {}
+  try { localStorage.setItem("kc_club_design", JSON.stringify(DS)); } catch (e) { stillFehler(e); }
   anwendenDesign(); lichtSensorStarten();
   clearTimeout(dsTimer);
   dsTimer = setTimeout(() => { if (KEY) api("einstellung_setzen", { schluessel: "design", wert: DS }).catch((e) => melde("Design nur auf diesem Handy gespeichert: " + e.message, true)); }, 800);
@@ -1382,7 +1406,7 @@ function designUebernehmen(wert) { // vom Server (init) – eine gerade eben get
   const neu = { design: DESIGNS.some((d) => d.id === wert.design) ? wert.design : "klassik", modus: ["auto", "tag", "nacht"].includes(wert.modus) ? wert.modus : "auto" };
   if (window.__rgDsAlt) { window.__rgDsAlt = neu; return; } // KC-CLUB-ERKLAERVIDEOS: Farb-Vorführung läuft – Server-Stand gilt danach
   if (neu.design === DS.design && neu.modus === DS.modus) return;
-  DS = neu; try { localStorage.setItem("kc_club_design", JSON.stringify(DS)); } catch {} anwendenDesign(); lichtSensorStarten();
+  DS = neu; try { localStorage.setItem("kc_club_design", JSON.stringify(DS)); } catch (e) { stillFehler(e); } anwendenDesign(); lichtSensorStarten();
 }
 // Mond/Sonne in der Kopfzeile – KC-CLUB-MODUS-REIHUM (0.68.0, Wunsch Hansi): jeder Tipp schaltet reihum
 // A (Automatik) → T (immer Tag) → N (immer Nacht) → A …; das Schild am Knopf zeigt die Einstellung
@@ -1474,22 +1498,22 @@ async function pwStart(nurZaehlen) { // nurZaehlen: Begrüßung ist offen → Pi
   if (!nurZaehlen && einst("wasNeu2", false)) try { const rn = await api("pinnwand_neu"), n = rn.neu || []; PW.neu = rn.anzahl ?? n.length; // 2.763.0 KC-CLUB-PINNWAND-NEU-PULS: Zahl immer (auch bei offener Begrüßung)
     // 2.847.0 KC-CLUB-PINNWAND-NIE-AUTO (Hansi 03.11.2026 auf „Öffnet bei den Mitgliedern immer automatisch die Pinnwand?“ → „Nie von selbst öffnen“):
     // neue Zettel nur noch als Zahl an der Kachel und Karte im Info-Laufband – kein Zettel-Fenster, keine Pinnwand beim Start (auch nicht bei ❗ wichtig oder Hilfe-Aufruf)
-    if (nurZaehlen) { /* nur zählen, nichts einblenden */ } else if (wasNeuZeigen(n)) { gezeigt = true; n.forEach((z) => PW_GEMELDET.add(z.id)); try { localStorage.setItem("kc_club_pw_gemeldet", JSON.stringify([...PW_GEMELDET].slice(-PW_GEMELDET_MAX))); } catch {} } // KC-CLUB-WAS-NEU
+    if (nurZaehlen) { /* nur zählen, nichts einblenden */ } else if (wasNeuZeigen(n)) { gezeigt = true; n.forEach((z) => PW_GEMELDET.add(z.id)); try { localStorage.setItem("kc_club_pw_gemeldet", JSON.stringify([...PW_GEMELDET].slice(-PW_GEMELDET_MAX))); } catch (e) { stillFehler(e); } } // KC-CLUB-WAS-NEU
     else if (PW_NIE_AUTO) {}
-    else if (n.length && ruheInfo()) { /* KC-CLUB-RUHE */ n.forEach((z) => PW_GEMELDET.add(z.id)); try { localStorage.setItem("kc_club_pw_gemeldet", JSON.stringify([...PW_GEMELDET].slice(-PW_GEMELDET_MAX))); } catch {}
-      pwFenster(n); gezeigt = true; } } catch {}
+    else if (n.length && ruheInfo()) { /* KC-CLUB-RUHE */ n.forEach((z) => PW_GEMELDET.add(z.id)); try { localStorage.setItem("kc_club_pw_gemeldet", JSON.stringify([...PW_GEMELDET].slice(-PW_GEMELDET_MAX))); } catch (e) { stillFehler(e); }
+      pwFenster(n); gezeigt = true; } } catch (e) { stillFehler(e); }
   try { const r = await api("pinnwand", { markieren: false }); pwUebernehmen(r); // 2.763.0: still laden zählt nicht als gesehen
     pwStandAusZetteln(); // KC-CLUB-PW-TA-SPARSAM
     if (!PW_NIE_AUTO && !gezeigt && !nurZaehlen && (PW.zettel.some(pwOffen) || pwHilfeNeu().some((a) => a.wichtig)) && aktuelleAnsicht === "start") { PW.wichtigStart = true; if (pwHilfeNeu().some((a) => a.wichtig)) PW.hilfeStart = true; /* 2.15.0: wichtiger Hilfe-Aufruf */ zeige("pinnwand"); gezeigt = true; }
     // KC-CLUB-HILFE-PINNWAND (1.90.0): neuer Hilfe-Aufruf → beim Start einmal (je Aufruf und Gerät) die Pinnwand mit dem Aushang zeigen
     const hNeu = pwHilfeNeu().filter((a) => !PW_GEMELDET.has("hilfe:" + a.id));
     if (!PW_NIE_AUTO && !gezeigt && !nurZaehlen && hNeu.length && aktuelleAnsicht === "start") {
-      hNeu.forEach((a) => PW_GEMELDET.add("hilfe:" + a.id)); try { localStorage.setItem("kc_club_pw_gemeldet", JSON.stringify([...PW_GEMELDET].slice(-PW_GEMELDET_MAX))); } catch {}
+      hNeu.forEach((a) => PW_GEMELDET.add("hilfe:" + a.id)); try { localStorage.setItem("kc_club_pw_gemeldet", JSON.stringify([...PW_GEMELDET].slice(-PW_GEMELDET_MAX))); } catch (e) { stillFehler(e); }
       PW.hilfeStart = true; zeige("pinnwand"); gezeigt = true; }
     // 2.798.0 KC-CLUB-TEILE Stufe 5: Start über einen Direkt-Link (#twinkey, #suche …) → keine Start-Hinweise dazwischen (wie wasNeuZeigen) –
     // das Ziel-Fenster kann jetzt einen Augenblick nachladen (Programmteil), der Hinweis darf sich nicht davor drängen
     if (!gezeigt && !nurZaehlen && !(START_HASH && START_HASH !== "#") && !pwErinnern() && !einstiegPruefen() && !einrichtenEinmal()) tippDesTages();
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // KC-CLUB-PINNWAND-LIVE (0.57.0): bei geöffneter App alle PW_LIVE_MS nach neuen Zetteln schauen (Aktion pinnwand_neu markiert
 // nichts als gesehen). Jeder Zettel wird nur einmal eingeblendet (gemerkt je Gerät, reine Komfortfunktion).
@@ -1540,7 +1564,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { PW_
 function pwNeuMelden(neu) {
   if (!neu.length) return;
   neu.forEach((z) => PW_GEMELDET.add(z.id));
-  try { localStorage.setItem("kc_club_pw_gemeldet", JSON.stringify([...PW_GEMELDET].slice(-PW_GEMELDET_MAX))); } catch {}
+  try { localStorage.setItem("kc_club_pw_gemeldet", JSON.stringify([...PW_GEMELDET].slice(-PW_GEMELDET_MAX))); } catch (e) { stillFehler(e); }
   if (PW_NIE_AUTO) melde(neu.length === 1 ? `📌 Neuer Zettel an der Pinnwand${neu[0].von?.vorname ? " von " + neu[0].von.vorname : ""}` : `📌 ${neu.length} neue Zettel an der Pinnwand`); else pwFenster(neu); // KC-CLUB-PINNWAND-NIE-AUTO
   if (einst("ton", true)) ton();
   if (aktuelleAnsicht === "pinnwand") pwLaden(); else pwZahl();
@@ -1689,11 +1713,11 @@ function pwNadel(id) { if (PW.auf.has(id)) PW.auf.delete(id); else PW.auf.add(id
 // Nur für den Admin, nur auf diesem Gerät (nichts wird abgenommen oder gelöscht, die Mitglieder sehen den Zettel weiter). Die Nadel steht oben im Rahmen
 // bei den gelesenen (KC-CLUB-PINNWAND-NADELN); antippen macht den Zettel wieder groß, „📌 wieder als Nadel“ legt ihn zurück.
 function pwZuLaden() { try { const l = JSON.parse(localStorage.getItem(PW_ZU_KEY) || "[]"); return new Set(Array.isArray(l) ? l.slice(0, 200).map(String) : []); } catch { return new Set(); } }
-function pwZuMerken() { try { const da = new Set(PW.zettel.map((z) => z.id)); localStorage.setItem(PW_ZU_KEY, JSON.stringify([...PW.zu].filter((id) => !PW.zettel.length || da.has(id)))); } catch {} }
+function pwZuMerken() { try { const da = new Set(PW.zettel.map((z) => z.id)); localStorage.setItem(PW_ZU_KEY, JSON.stringify([...PW.zu].filter((id) => !PW.zettel.length || da.has(id)))); } catch (e) { stillFehler(e); } }
 function pwZuLoesen(id) { PW.zu.delete(id); PW.auf.delete(id); pwZuMerken(); pwZeigen(); }
 function pwZuNadel(id) {
   PW.auf.delete(id); PW.zu.add(id); pwZuMerken();
-  try { navigator.vibrate?.(25); } catch {}
+  try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); }
   pwZeigen(); melde("📌 Zettel als Nadel abgelegt – antippen macht ihn wieder groß");
 }
 // 2.838.0 (Rückmeldung Hansi 03.11.: „Ein Tipp auf die Pinnwand-Nadel bringt den Zettel nicht als Nadel nach oben“): Antippen genügt – langes Drücken geht weiterhin
@@ -1762,7 +1786,7 @@ function melodieSpielen(liste, { laut = 0.22, schlag = 0.42, klang = "dreieck", 
       t += dauer;
     }
     if (begleitung) { let b = start; for (const [f, d] of begleitung) { const dauer = d * schlag; if (f) ton(f, b, dauer, "triangle", laut * 0.3, Math.min(dauer, 2)); b += dauer; } }
-    return { ende: t, stopp() { try { haupt.gain.setTargetAtTime(0.0001, audio.currentTime, 0.2); setTimeout(() => { try { haupt.disconnect(); } catch {} }, 1500); } catch {} } };
+    return { ende: t, stopp() { try { haupt.gain.setTargetAtTime(0.0001, audio.currentTime, 0.2); setTimeout(() => { try { haupt.disconnect(); } catch (e) { stillFehler(e); } }, 1500); } catch (e) { stillFehler(e); } } };
   } catch { return null; }
 }
 function hbSpielen(laut = 0.22, schlag = 0.42) { // 2.553.0: Lautstärke/Tempo wählbar (Geburtstags-Vogel: leiser, gemütlicher)
@@ -1772,7 +1796,7 @@ function geburtstagPruefen() {
   if (!meldungAn("a_einladungen")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!INIT?.meinGeburtstag || !ICH?.person_id) return false;
   const k = `kc_club_hb_${ICH.person_id}_${heuteIso()}`;
-  try { if (localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); } catch {}
+  try { if (localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); } catch (e) { stillFehler(e); }
   blattAuf("hbBlatt", `<div class="info-gross" style="text-align:center"><div style="font-size:4rem;line-height:1">🎂</div>
     <h2 style="margin:8px 0 4px;color:var(--rot)">Alles Gute zum Geburtstag, ${esc(ICH.vorname || ICH.name || "")}!</h2>
     <p style="margin:0 0 6px">Der Köcheclub Werne gratuliert dir ganz herzlich! 🥳</p>
@@ -1790,11 +1814,11 @@ async function pwBegruessen(w) {
   await direkt(w.person_id);
   const t = $("text"); if (!t) return;
   if (!t.value.trim()) t.value = `Herzlich willkommen${w.vorname ? ", " + w.vorname : ""}! 💐 `;
-  t.dispatchEvent(new Event("input")); t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch {}
+  t.dispatchEvent(new Event("input")); t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) { stillFehler(e); }
 }
 async function pwAntworten(id, personId, name) {
   if (aktuelleAnsicht !== "pinnwand") zeige("pinnwand");
-  try { pwUebernehmen(await api("pinnwand", {}, { warten: true })); pwZeigen(); } catch {}
+  try { pwUebernehmen(await api("pinnwand", {}, { warten: true })); pwZeigen(); } catch (e) { stillFehler(e); }
   pwForm(true, { id, personId, name: String(name || "").split(" ")[0] || "Absender" });
   $("pwForm").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -1888,7 +1912,7 @@ let BG_GEZEIGT = false;
 function begruessungPruefen() {
   if (!meldungAn("a_begruessung")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   if (BG_GEZEIGT || !ICH) return false;
-  let lokal = false; try { lokal = localStorage.getItem("kc_club_begruesst_" + ICH.person_id) === "1"; } catch {}
+  let lokal = false; try { lokal = localStorage.getItem("kc_club_begruesst_" + ICH.person_id) === "1"; } catch (e) { stillFehler(e); }
   if (lokal || INIT?.einstellungen?.begruessung?.gesehen) return false;
   BG_GEZEIGT = true;
   const installiert = START_ART === "app";
@@ -1908,7 +1932,7 @@ function begruessungPruefen() {
 }
 function begruessungFertig(weiter) {
   $("begruessungBlatt").classList.add("versteckt");
-  try { localStorage.setItem("kc_club_begruesst_" + ICH.person_id, "1"); } catch {}
+  try { localStorage.setItem("kc_club_begruesst_" + ICH.person_id, "1"); } catch (e) { stillFehler(e); }
   api("einstellung_setzen", { schluessel: "begruessung", wert: { gesehen: true } }).catch(() => {});
   if (!weiter) return;
   zeige("einstellungen");
@@ -1942,14 +1966,14 @@ function ansichtAnwenden() {
   if (einfach() && kaBearb) kaBearbeiten(false);
   ansichtInfo();
   if (INIT) { registerZeigen(); kachelnZeigen(); infoFelderAktualisieren(); heroZeigen(0); }
-  try { euZeichnen(); } catch {} // 2.552.0 KC-CLUB-EINST-UEBERSICHT: Zeilen der jeweiligen Ansicht
+  try { euZeichnen(); } catch (e) { stillFehler(e); } // 2.552.0 KC-CLUB-EINST-UEBERSICHT: Zeilen der jeweiligen Ansicht
 }
 // einfache Ansicht: oben immer „Nächstes Treffen“ (kein Blättern)
 function ansichtInfo() { if (!einfach()) return; const i = INFO_FELDER.findIndex((f) => f.id === "treffen"); if (i >= 0) INFO_I = i; }
 function ansichtUebernehmen(w) {
   if (!w?.gewaehlt) return ansichtAnwenden();
   ANSICHT = w.art === "erweitert" ? "erweitert" : "einfach";
-  try { localStorage.setItem("kc_club_ansicht", ANSICHT); } catch {}
+  try { localStorage.setItem("kc_club_ansicht", ANSICHT); } catch (e) { stillFehler(e); }
   ansichtAnwenden();
 }
 let ANSICHT_GEFRAGT = false;
@@ -1969,7 +1993,7 @@ function einstNurLokal() {
 }
 async function ansichtSetzen(art, ausFrage) {
   ANSICHT = art === "erweitert" ? "erweitert" : "einfach";
-  try { localStorage.setItem("kc_club_ansicht", ANSICHT); } catch {}
+  try { localStorage.setItem("kc_club_ansicht", ANSICHT); } catch (e) { stillFehler(e); }
   $("ansichtBlatt").classList.add("versteckt");
   if (INIT) INIT.einstellungen = { ...(INIT.einstellungen || {}), ansicht: { art: ANSICHT, gewaehlt: true } };
   api("einstellung_setzen", { schluessel: "ansicht", wert: { art: ANSICHT, gewaehlt: true } }).catch(einstNurLokal); // KC-CLUB-RC-PRUEFUNG (20.10.2026)
@@ -1978,7 +2002,7 @@ async function ansichtSetzen(art, ausFrage) {
   if (ausFrage) {
     // Erweitert: wie bisher die drei Tipps (Begrüßung); einfach: keine weiteren Fragen – Begrüßung gilt als gesehen
     if (ANSICHT === "erweitert") begruessungPruefen();
-    else { try { localStorage.setItem("kc_club_begruesst_" + ICH.person_id, "1"); } catch {} api("einstellung_setzen", { schluessel: "begruessung", wert: { gesehen: true } }).catch(() => {}); }
+    else { try { localStorage.setItem("kc_club_begruesst_" + ICH.person_id, "1"); } catch (e) { stillFehler(e); } api("einstellung_setzen", { schluessel: "begruessung", wert: { gesehen: true } }).catch(() => {}); }
   }
   melde(ANSICHT === "einfach" ? "🟢 Einfache Ansicht – „🔧 Erweiterte Ansicht“ findest du unten auf der Startseite" : "🔧 Erweiterte Ansicht – „🟢 Einfache Ansicht“ findest du unten auf der Startseite");
 }
@@ -2200,7 +2224,7 @@ async function einwSpeichern(neu) {
 // (sonst bliebe z. B. der Tipp des Tages für immer zurückgehalten). Gezählt nur auf diesem Gerät.
 const EINW_TAGE = 3, EINW_GEZEIGT = "kc_club_einw_gezeigt";
 const einwGezeigt = () => { try { return JSON.parse(localStorage.getItem(EINW_GEZEIGT) || "{}") || {}; } catch { return {}; } };
-function einwTagMerken(v) { const g = einwGezeigt(), t = heuteIso(), l = g[v] || []; if (!l.includes(t)) { g[v] = [...l, t].slice(-EINW_TAGE); try { localStorage.setItem(EINW_GEZEIGT, JSON.stringify(g)); } catch {} } }
+function einwTagMerken(v) { const g = einwGezeigt(), t = heuteIso(), l = g[v] || []; if (!l.includes(t)) { g[v] = [...l, t].slice(-EINW_TAGE); try { localStorage.setItem(EINW_GEZEIGT, JSON.stringify(g)); } catch (e) { stillFehler(e); } } }
 function einwOffen(v) {
   if (!meldungAn("a_hilfe")) return false; // 4.17.0 KC-CLUB-MELDUNGEN
   const st = einwStand(), e = EINWEISUNG.find((x) => x.id === v), tage = einwGezeigt()[v] || [];
@@ -2243,7 +2267,7 @@ function einwKlappen(knopf) {
 function einwVerstanden(v) { einwKarteWeg(); einwSpeichern({ gesehen: { ...einwStand().gesehen, [v]: new Date().toISOString() } }); }
 async function einwAlleAus() { einwKarteWeg(); if (await einwSpeichern({ an: false })) { einwSchalterZeigen(); melde("🎓 Keine Einweisungen mehr – wieder einschalten unter ⚙️ → „🗣️ Ansagen, Töne & Tipps“ → „🎓 Einweisung beim ersten Öffnen“"); } }
 async function einwSchalter(an) { if (await einwSpeichern({ an })) melde(an ? "🎓 Einweisungen sind an" : "🎓 Einweisungen sind aus"); }
-async function einwZuruecksetzen() { try { localStorage.removeItem(EINW_GEZEIGT); } catch {} if (await einwSpeichern({ an: true, gesehen: {} })) { einwSchalterZeigen(); einwZeigen(aktuelleAnsicht); melde("🎓 Alle Einweisungen kommen beim nächsten Öffnen der Bereiche wieder"); } }
+async function einwZuruecksetzen() { try { localStorage.removeItem(EINW_GEZEIGT); } catch (e) { stillFehler(e); } if (await einwSpeichern({ an: true, gesehen: {} })) { einwSchalterZeigen(); einwZeigen(aktuelleAnsicht); melde("🎓 Alle Einweisungen kommen beim nächsten Öffnen der Bereiche wieder"); } }
 function einwSchalterZeigen() { if ($("setEinw")) $("setEinw").checked = einwStand().an; }
 
 // → ausgelagert nach teile/videos.js (KC-CLUB-TEILE): KC-CLUB-TEILE Stufe 1 (Prüfbericht C, Wunsch Hansi 28.10.2026): Erklär-Videos – Abspieler, Drehbücher, Stimmen, Bewertung.
@@ -2336,7 +2360,7 @@ const rgErledigt = () => !!INIT?.einstellungen?.rundgang?.erledigt;
 function rgHinweisZeigen() {
   const b = $("rgHinweis"); if (!b) return;
   if (!meldungAn("a_hilfe")) { b.innerHTML = ""; return; } // 4.17.0 KC-CLUB-MELDUNGEN
-  let spaeter = ""; try { spaeter = localStorage.getItem(RG_SPAETER) || ""; } catch {}
+  let spaeter = ""; try { spaeter = localStorage.getItem(RG_SPAETER) || ""; } catch (e) { stillFehler(e); }
   const zeigen = !!(INIT && ICH && !RG.an && !rgErledigt() && spaeter !== heuteIso());
   if (!zeigen) { b.innerHTML = ""; return; }
   if (b.firstElementChild) return;
@@ -2352,7 +2376,7 @@ async function rgHinweisErledigt(wie) {
   try { await einstSpeichern("rundgang", w); } catch (e) { INIT.einstellungen.rundgang = vorher; rgHinweisZeigen(); if (wie === "nein") meldeFehler(e); } // Regel 11: nicht still „gespeichert“
   if (wie === "nein") melde("🎬 Alles klar – den Rundgang findest du jederzeit in ❓ Hilfe & Tipps");
 }
-function rgHinweisSpaeter() { try { localStorage.setItem(RG_SPAETER, heuteIso()); } catch {} rgHinweisZeigen(); melde("🎬 Ich frage morgen nochmal – oder jederzeit in ❓ Hilfe & Tipps"); }
+function rgHinweisSpaeter() { try { localStorage.setItem(RG_SPAETER, heuteIso()); } catch (e) { stillFehler(e); } rgHinweisZeigen(); melde("🎬 Ich frage morgen nochmal – oder jederzeit in ❓ Hilfe & Tipps"); }
 function rgHinweisLos() { rundgangStart(false, "warum"); } // 2.254.0 KC-CLUB-ERKLAERVIDEOS-4: zuerst die Einleitung
 // ---------- KC-CLUB-FILM-HINWEIS (2.738.0, Wunsch Hansi 28.10.2026 „Film für Klaus einbauen: wenn er die App öffnet, soll er einen Hinweis
 // bekommen und mit einem direkten Link den Film starten“) ----------
@@ -2484,7 +2508,7 @@ function sdStart() {
 const SD_LB = "kc_club_sd_gesehen", SD_LB_BIS = "2026-12-31";
 const sdLaufbandOffen = () => heuteIso() <= SD_LB_BIS && !lsLesen(SD_LB);
 function sdLaufbandAuf() {
-  try { localStorage.setItem(SD_LB, heuteIso()); } catch {}
+  try { localStorage.setItem(SD_LB, heuteIso()); } catch (e) { stillFehler(e); }
   if (einfach() || !zugangKachel("datenschutz")) return sdStart();
   zeige("start"); register("programme");
   setTimeout(() => {
@@ -3533,10 +3557,10 @@ async function startKnopf() {
   // Admin-Register immer – und auf der Startseite aus jedem anderen Register – zurück auf das erste Register (Startseite, meist „Club“).
   const heim = REGISTER[0]?.[0];
   if (heim && reg !== heim && (reg === "admin" || schonStart)) register(heim, -1);
-  if (schonStart) try { scrollTo({ top: 0, behavior: fxAn() ? "smooth" : "auto" }); } catch {}
+  if (schonStart) try { scrollTo({ top: 0, behavior: fxAn() ? "smooth" : "auto" }); } catch (e) { stillFehler(e); }
   // 2.305.0 KC-CLUB-START-VORDERSEITE (Fund Hansi „auf der Bühne komme ich nicht unten auf Start“): 🏠 Start dreht den Kopf immer zurück
   // auf die Vorderseite – Bühne, Musik und Ansage hören dabei auf (esDrehen(false) → esStop)
-  try { if (ES.offen) await esDrehen(false); } catch {}
+  try { if (ES.offen) await esDrehen(false); } catch (e) { stillFehler(e); }
 }
 function sbSchalter(an) {
   if (an && !DIKTAT_GEHT) { if ($("setSprache")) $("setSprache").checked = false; return melde("Dieses Gerät kann leider keine Sprache erkennen.", true); }
@@ -3718,7 +3742,7 @@ async function sbtNamen(alle) {
   if (alle) return mg.map(sbtName).sort((a, b) => a.localeCompare(b, "de"));
   let top = [];
   try { const l = (await unterhaltungenHolen(false, { warten: true })).unterhaltungen || [];
-    for (const u of l) if (!u.gruppe && (u.teilnehmer || []).length === 1) { const m = mg.find((x) => x.name === u.teilnehmer[0]); if (m && !top.includes(m)) top.push(m); if (top.length >= 8) break; } } catch {}
+    for (const u of l) if (!u.gruppe && (u.teilnehmer || []).length === 1) { const m = mg.find((x) => x.name === u.teilnehmer[0]); if (m && !top.includes(m)) top.push(m); if (top.length >= 8) break; } } catch (e) { stillFehler(e); }
   for (const m of mg) { if (top.length >= 8) break; if (!top.includes(m)) top.push(m); } // zu wenige Chats: mit weiteren Mitgliedern auffüllen
   return top.map(sbtName);
 }
@@ -3735,7 +3759,7 @@ async function sbtStart() {
   if (!MITGLIEDER) await mitgliederHolen().catch(() => {});
   sbWoerterLaden(); if (SB.laedt) await SB.laedt;
   const tr = SB.woerter?.training || { saetze: [], namen: [] };
-  let stand = null; try { stand = JSON.parse(localStorage.getItem(sbtKey()) || "null"); } catch {}
+  let stand = null; try { stand = JSON.parse(localStorage.getItem(sbtKey()) || "null"); } catch (e) { stillFehler(e); }
   const NAME = { kurz: "⚡ Kurz-Training", namen: "👥 Namen-Training", allenamen: "👥 Alle Namen", alles: "📚 Alles" };
   blattAuf("sbtBlatt", `<h3 style="margin:0 0 4px">🎓 Sprach-Training</h3>
     <p style="margin:0 0 8px">So lernt die App, wie <b>du</b> sprichst: Du siehst einen Satz, tippst auf 🎙️ und sprichst ihn nach. <b>Ausgeführt wird dabei nichts</b> – es wird nichts gesendet, zugesagt oder angerufen.</p>
@@ -3752,7 +3776,7 @@ function sbtEinschalten() {
 }
 async function sbtZuruecksetzen() {
   if (!(await frage("🔄 Alles Gelernte aus dem Training löschen?\n\nDie App versteht dann wieder nur die Standard-Sätze. Was du ihr über „Was meinst du damit?“ beigebracht hast, bleibt.", { ja: "🔄 Zurücksetzen", nein: "Behalten" }))) return;
-  try { await api("sprache_training_reset"); if (SB.woerter) SB.woerter.training = { saetze: [], namen: [] }; try { localStorage.removeItem(sbtKey()); } catch {} melde("🔄 Training zurückgesetzt"); sbtStart(); }
+  try { await api("sprache_training_reset"); if (SB.woerter) SB.woerter.training = { saetze: [], namen: [] }; try { localStorage.removeItem(sbtKey()); } catch (e) { stillFehler(e); } melde("🔄 Training zurückgesetzt"); sbtStart(); }
   catch (e) { meldeFehler(e); }
 }
 async function sbtLos(art, ab = 0) {
@@ -3763,7 +3787,7 @@ async function sbtLos(art, ab = 0) {
 }
 function sbtKarte() {
   const k = SBT.liste[SBT.i]; if (!k) return sbtFertig();
-  try { localStorage.setItem(sbtKey(), JSON.stringify({ art: SBT.art, i: SBT.i, n: SBT.liste.length })); } catch {}
+  try { localStorage.setItem(sbtKey(), JSON.stringify({ art: SBT.art, i: SBT.i, n: SBT.liste.length })); } catch (e) { stillFehler(e); }
   const f = blattAuf("sbtBlatt", `<div class="sbt-kopf"><span>${esc(k.b)}</span><span>${SBT.i + 1} von ${SBT.liste.length}</span></div>
     <div class="sbt-balken"><i style="width:${Math.round((SBT.i / SBT.liste.length) * 100)}%"></i></div>
     <p style="margin:12px 0 4px">Sag:</p><div class="sbt-satz">„${esc(k.s)}“</div>
@@ -3774,7 +3798,7 @@ function sbtKarte() {
 }
 function sbtHoeren() {
   const f = $("sbtBlatt"), k = SBT.liste[SBT.i]; if (!f || !k) return;
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   f.classList.remove("sb-still"); $("sbGehoert").textContent = "Ich höre zu …"; $("sbtErg").innerHTML = "";
   const still = () => $("sbtBlatt")?.classList.add("sb-still");
   sbZuhoeren((alt) => { still(); sbtPruefen(alt); }, (grund) => { still(); SBT.weiterHoeren = false; $("sbtErg").innerHTML = `<div class="sbt-nein">❌ ${esc(grund || "Nichts gehört")} – tippe nochmal auf 🎙️</div>`; });
@@ -3808,13 +3832,13 @@ function sbtPruefen(alt) {
   setTimeout(() => sbtWeiter("neu"), 1800);
 }
 function sbtWeiter(wie) {
-  if (wie === "weg") { SBT.erg.weg++; SBT.weiterHoeren = false; try { SB.erk?.abort(); } catch {} } else SBT.weiterHoeren = true;
+  if (wie === "weg") { SBT.erg.weg++; SBT.weiterHoeren = false; try { SB.erk?.abort(); } catch (e) { stillFehler(e); } } else SBT.weiterHoeren = true;
   if (!$("sbtBlatt")) return; // zwischendurch geschlossen
   SBT.i++; sbtKarte();
 }
-function sbtEnde() { try { SB.erk?.abort(); } catch {} fensterZu($("sbtBlatt")); melde("🎓 Training pausiert – unter 🎙️ → 📋 Alle Befehle → 🎓 Trainieren geht es weiter"); }
+function sbtEnde() { try { SB.erk?.abort(); } catch (e) { stillFehler(e); } fensterZu($("sbtBlatt")); melde("🎓 Training pausiert – unter 🎙️ → 📋 Alle Befehle → 🎓 Trainieren geht es weiter"); }
 function sbtFertig() {
-  try { localStorage.removeItem(sbtKey()); } catch {}
+  try { localStorage.removeItem(sbtKey()); } catch (e) { stillFehler(e); }
   const r = SBT.erg;
   blattAuf("sbtBlatt", `<h3 style="margin:0 0 6px">🎉 Geschafft!</h3>
     <div class="sbt-bilanz"><div><b>${r.gut}</b>✅ sofort verstanden</div><div><b>${r.neu}</b>🟡 neu gelernt</div><div><b>${r.weg}</b>⏭️ übersprungen</div></div>
@@ -3838,7 +3862,7 @@ const SB = { erk: null, text: "", antwort: null, woerter: null, laedt: false };
 // 2.77.0 (Wunsch Hansi): lange auf 🎙️ drücken → „Sprachsteuerung ausschalten?“ (kurz tippen hört wie bisher zu)
 function sbLangDruck(k) {
   let uhr = null; const weg = () => { clearTimeout(uhr); uhr = null; };
-  k.addEventListener("pointerdown", () => { weg(); SB.lang = false; uhr = setTimeout(() => { uhr = null; SB.lang = true; try { navigator.vibrate?.(30); } catch {} sbAusFragen(); }, 650); });
+  k.addEventListener("pointerdown", () => { weg(); SB.lang = false; uhr = setTimeout(() => { uhr = null; SB.lang = true; try { navigator.vibrate?.(30); } catch (e) { stillFehler(e); } sbAusFragen(); }, 650); });
   ["pointerup", "pointerleave", "pointercancel"].forEach((e) => k.addEventListener(e, weg));
   k.addEventListener("contextmenu", (e) => e.preventDefault());
 }
@@ -3846,7 +3870,7 @@ async function sbAusFragen() {
   if (await frage("🎙️ Sprachsteuerung ausschalten?\n\nDer 🎙️-Knopf verschwindet. Wieder einschalten: ⚙️ → „🗣️ Ansagen, Töne & Tipps“ → „🎙️ Sprachsteuerung“.", { ja: "🔇 Ausschalten", nein: "🎙️ Anlassen" })) sbSchalter(false);
 }
 function sbStopp() {
-  try { SB.erk?.abort(); } catch {} SB.erk = null; try { speechSynthesis.cancel(); } catch {}
+  try { SB.erk?.abort(); } catch (e) { stillFehler(e); } SB.erk = null; try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   const a = SB.antwort; SB.antwort = null; a?.(null); fensterZu($("sbBlatt"));
 }
 // Stufe 2: erst sprechen, dann (wieder) zuhören – damit das Handy sich nicht selbst hört. Spätestens nach 6 s geht es weiter.
@@ -3856,7 +3880,7 @@ function sbSagen(text, dann) {
 }
 // ein Mal zuhören: fertig(alternativen) oder fehler(grund); zeigt Zwischenstand in #sbGehoert
 function sbZuhoeren(fertig, fehler) {
-  try { SB.erk?.abort(); } catch {}
+  try { SB.erk?.abort(); } catch (e) { stillFehler(e); }
   const Erk = window.SpeechRecognition || window.webkitSpeechRecognition, e = new Erk(); SB.erk = e;
   e.lang = "de-DE"; e.interimResults = true; e.maxAlternatives = 3; e.continuous = false;
   // 2.98.0 KC-CLUB-SPRACHE-WACHHUND (Fund Hansi, iPad): manche Geräte (v. a. iPad/iPhone als Home-Bildschirm-App) starten die
@@ -3864,7 +3888,7 @@ function sbZuhoeren(fertig, fehler) {
   // → mit dem bisher Gehörten weiter bzw. verständliche Meldung (nur die Art wird im Fehlerprotokoll vermerkt, nie das Gesagte)
   let aus = false, lebt = false, zuletzt = null, uhr1 = 0, uhr2 = 0;
   const ende = (f) => { if (aus || SB.erk !== e) return; aus = true; SB.erk = null; clearTimeout(uhr1); clearTimeout(uhr2); $("sbBlatt")?.classList.add("sb-still"); f(); };
-  const haengt = (art) => { if (aus || SB.erk !== e) return; try { e.abort(); } catch {} try { fpNeu("sprache_haengt", { art, browser: fpBrowser(), system: fpSystem(), start: START_ART }); } catch {}
+  const haengt = (art) => { if (aus || SB.erk !== e) return; try { e.abort(); } catch (e) { stillFehler(e); } try { fpNeu("sprache_haengt", { art, browser: fpBrowser(), system: fpSystem(), start: START_ART }); } catch (e) { stillFehler(e); }
     ende(() => zuletzt ? fertig(zuletzt) : fehler(art === "startet_nicht"
       ? "Die Spracherkennung meldet sich auf diesem Gerät nicht. Auf iPhone/iPad klappt es oft nur in Safari – oder du tippst auf das 🎤 der Tastatur und sprichst dort."
       : "Ich habe nichts verstanden – bitte nochmal tippen und gleich sprechen.", art)); };
@@ -3887,7 +3911,7 @@ function sbHoeren() {
   if (!sbAn()) return;
   if (!MITGLIEDER) mitgliederHolen().catch(() => {}); // für Namen („Nachricht an Klaus“)
   sbWoerterLaden(); // 2.83.0: gelernte Sätze
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   SB.text = "";
   blattAuf("sbBlatt", `<h3 style="margin:0">🎙️ Ich höre zu …</h3>${SB_WELLE}
     <p class="sb-gehoert" id="sbGehoert">Sag, was du tun möchtest</p>
@@ -3917,7 +3941,7 @@ async function sbVerstanden(roh) {
 function sbFrage(kopf, text, ja, nein) {
   return new Promise((fertig) => {
     SB.antwort = fertig;
-    const zu = (w) => { if (SB.antwort !== fertig) return; SB.antwort = null; try { SB.erk?.abort(); } catch {} SB.erk = null; try { speechSynthesis.cancel(); } catch {} fensterZu($("sbBlatt")); fertig(w); };
+    const zu = (w) => { if (SB.antwort !== fertig) return; SB.antwort = null; try { SB.erk?.abort(); } catch (e) { stillFehler(e); } SB.erk = null; try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } fensterZu($("sbBlatt")); fertig(w); };
     const f = blattAuf("sbBlatt", `<h3 style="margin:0">${esc(kopf)}</h3><p style="margin:8px 0 0;font-size:1.1rem">${esc(text)}</p>${SB_WELLE}
       <p class="sb-gehoert" id="sbGehoert">Sag „Ja“ oder „Nein“ – oder tippe</p>
       <button class="knopf haupt" data-w="1" style="width:100%;text-align:center">${esc(ja)}</button>
@@ -4008,7 +4032,7 @@ async function sbAusfuehren(b) {
     if (!t) { melde("📅 Im Moment ist kein Termin geplant"); return zeige("termine"); }
     const satz = `Der nächste Termin ist ${t.titel}, ${wann(t.beginn)}.`; melde("📅 " + satz); sprechen(satz); return zumTreffen();
   }
-  if (b.art === "suche") { sucheAuf(b.q); setTimeout(() => { try { suSucheKnopf(); } catch {} }, 100); }
+  if (b.art === "suche") { sucheAuf(b.q); setTimeout(() => { try { suSucheKnopf(); } catch (e) { stillFehler(e); } }, 100); }
 }
 // → ausgelagert nach teile/buero.js (KC-CLUB-TEILE): KC-CLUB-TEILE Stufe 4 (2.797.0): Büro-Werkzeuge der Clubleitung (Büro, Eingang, Briefe, Termine, Kontakte, Nachher, Feste, Mitgliederliste, Freud & Leid, Sprache→Brief, Aktenschrank).
 // ---------- KC-CLUB-SCHRITT-HILFE (2.63.0, Wunsch Hansi; 2.64.0 verfeinert): Schritt-Unterstützung ----------
@@ -4312,11 +4336,11 @@ const shAn = () => lsLesen(SH_KEY) === "1";
 // 2.65.0: Vorlesen der Schritte (🔊 in der Leiste oder ⚙️ Einstellungen) – gleicher Sprach-Kern wie überall (sprechen)
 const SH_VORLESEN_KEY = "kc_club_schritt_vorlesen", shVorlesenAn = () => lsLesen(SH_VORLESEN_KEY) === "1";
 const shSprechText = (t) => String(t).replace(/<[^>]+>/g, " ").replace(/＋/g, "Plus").replace(/[\p{Extended_Pictographic}\uFE0F\u200D„“"]/gu, "").replace(/\s+/g, " ").trim();
-function shSag(t) { if (!shVorlesenAn()) return; try { speechSynthesis.cancel(); } catch {} sprechen(shSprechText(t)); }
+function shSag(t) { if (!shVorlesenAn()) return; try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } sprechen(shSprechText(t)); }
 function shVorlesen(an) {
   lsSetzen(SH_VORLESEN_KEY, an ? "1" : "0"); if ($("setSchrittVorlesen")) $("setSchrittVorlesen").checked = an;
   $("shLaut")?.setAttribute("aria-pressed", String(an)); if ($("shLaut")) $("shLaut").textContent = an ? "🔊" : "🔈";
-  if (an) { const t = $("shLeiste")?.querySelector("span")?.textContent; sprechen(t ? shSprechText(t) : "Die Schritte werden jetzt vorgelesen."); } else try { speechSynthesis.cancel(); } catch {}
+  if (an) { const t = $("shLeiste")?.querySelector("span")?.textContent; sprechen(t ? shSprechText(t) : "Die Schritte werden jetzt vorgelesen."); } else try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
 }
 // 2.65.0 (Wunsch Hansi: „Rahmen pulsieren zu wenig“): eigener Rahmen über dem Ziel – unabhängig von dessen eigenem Aussehen
 // (Fokus-Rahmen, „Neu“-Puls usw.), kräftig pulsierend; folgt dem Ziel beim Scrollen, bis der Schritt wechselt
@@ -4491,7 +4515,7 @@ function hzFrageEinsetzen(v) {
     document.body.insertAdjacentHTML("beforeend", `<button type="button" class="hz-frage" id="hzFrage" title="Hilfe zu diesem Bereich – lange drücken zum Ausblenden" aria-label="Hilfe zu diesem Bereich">?</button>`); k = $("hzFrage");
     let t = null, lang = false;
     const stopp = () => { clearTimeout(t); t = null; };
-    k.addEventListener("pointerdown", () => { lang = false; stopp(); t = setTimeout(() => { t = null; lang = true; try { navigator.vibrate?.(25); } catch {} hzFrageLang(); }, HZ_LANG_MS); });
+    k.addEventListener("pointerdown", () => { lang = false; stopp(); t = setTimeout(() => { t = null; lang = true; try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); } hzFrageLang(); }, HZ_LANG_MS); });
     ["pointerup", "pointerleave", "pointercancel"].forEach((e) => k.addEventListener(e, stopp));
     k.addEventListener("contextmenu", (e) => e.preventDefault());
     k.addEventListener("click", () => { if (lang) { lang = false; return; } hzFrage(k.dataset.v); });
@@ -4627,7 +4651,7 @@ async function hzBewerten(id, wert) {
   try {
     await api("hilfe_bewerten", { id, wert, notiz });
     const m = hzBewMeine(); if (wert) m[id] = wert; else delete m[id];
-    try { localStorage.setItem(HZ_BEW_KEY, JSON.stringify(m)); } catch {}
+    try { localStorage.setItem(HZ_BEW_KEY, JSON.stringify(m)); } catch (e) { stillFehler(e); }
     document.querySelectorAll(`[data-hz-bew="${id}"]`).forEach((el) => { el.outerHTML = hzBewHtml(id); });
     if (wert) melde(wert > 0 ? "👍 Danke!" : "👎 Danke – das hilft, die Hilfe besser zu machen.");
   } catch (e) { meldeFehler(e); }
@@ -4698,7 +4722,7 @@ function hzDruck(o) {
 // nicht in der eigenen Ruhezeit; dieselbe Person frühestens nach 10 Min. Abwesenheit wieder. Einstellung je Gerät.
 const ANSAGE = "kc_club_online_ansage", ANSAGE_TON = "kc_club_anmelde_ton", ANSAGE_PAUSE_MS = 10 * 60000, ANSAGE_FRISCH_MS = 3 * 60000;
 const lsLesen = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const lsSetzen = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const lsSetzen = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { stillFehler(e); } };
 const ansageAn = () => lsLesen(ANSAGE) === "1";
 const anmeldeTonAn = () => !!ICH?.admin && lsLesen(ANSAGE_TON) !== "0"; // Admin: Standard an
 const OA = { vorher: null, zuletzt: 0, gesehen: new Map(), gesagt: new Map(), namen: new Map(), perPush: new Map() };
@@ -4733,7 +4757,7 @@ function onlineAnsagen(liste) {
   OA.vorher = new Set(andere.map((x) => x.person_id)); OA.zuletzt = jetzt;
   if (!neu.length || document.hidden) return;
   onlineAnsageSprechen(neu.map(oaName));
-  try { spurFrage(neu); } catch {} // KC-CLUB-SPUR-FRAGE (2.92.0) – darf die Ansage nie stören
+  try { spurFrage(neu); } catch (e) { stillFehler(e); } // KC-CLUB-SPUR-FRAGE (2.92.0) – darf die Ansage nie stören
 }
 // ---------- KC-CLUB-WER-IST-DA (2.454.0, Wunschliste #13, Wunsch Hansi „Ansage beim Reinkommen: Im Moment sind Hansi, Klaus und Anne online
 // und 2 weitere Mitglieder“): beim Öffnen der App – und wenn sie mindestens 10 Min. im Hintergrund lag – EINMAL Meldung + Ansage, wer gerade da ist.
@@ -4829,17 +4853,17 @@ function stimmeWert(v) {
 }
 function deStimme() {
   const alle = deStimmen(); if (!alle.length) return null;
-  let wahl = ""; try { wahl = localStorage.getItem(STIMME_KEY) || ""; } catch {}
+  let wahl = ""; try { wahl = localStorage.getItem(STIMME_KEY) || ""; } catch (e) { stillFehler(e); }
   return alle.find((v) => v.voiceURI === wahl) || [...alle].sort((a, b) => stimmeWert(b) - stimmeWert(a))[0];
 }
-try { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.("voiceschanged", () => { if ($("setStimme")) stimmeWahlZeigen(); }); } catch {}
+try { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.("voiceschanged", () => { if ($("setStimme")) stimmeWahlZeigen(); }); } catch (e) { stillFehler(e); }
 // 2.306.0 KC-CLUB-SPRACHE-HAENGT (Fund Hansi „ich kann das Reden nicht mehr hören, obwohl Ansage an ist“): Chrome auf Android lässt die Sprachausgabe
 // nach einem Ansichts-/App-Wechsel gern auf „Pause“ stehen oder meldet dauerhaft „spricht“ – dann bleibt jeder neue Satz stumm in der Warteschlange.
 // sprachFrei() setzt sie vor jedem Satz wieder in Gang: Pause → weiter; „spricht“ ohne jedes Lebenszeichen seit 30 s → hängt → leeren.
 const SPRACH = { zuletzt: 0 };
 const sprachHaengt = () => { try { return (speechSynthesis.speaking || speechSynthesis.pending) && Date.now() - SPRACH.zuletzt > 30000; } catch { return false; } };
-function sprachFrei() { try { const s = speechSynthesis; if (sprachHaengt()) s.cancel(); if (s.paused) s.resume(); } catch {} }
-if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => { if (!document.hidden) try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch {} }); // zurück in der App: angehaltene Sprache weiter
+function sprachFrei() { try { const s = speechSynthesis; if (sprachHaengt()) s.cancel(); if (s.paused) s.resume(); } catch (e) { stillFehler(e); } }
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => { if (!document.hidden) try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) { stillFehler(e); } }); // zurück in der App: angehaltene Sprache weiter
 function sprechAusgabe(text) {
   sprachFrei(); SPRACH.zuletzt = Date.now();
   const u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; const st = deStimme(); if (st) { u.voice = st; u.lang = st.lang; }
@@ -4847,12 +4871,12 @@ function sprechAusgabe(text) {
   return u;
 }
 function sprechen(text) {
-  try { if (!("speechSynthesis" in window)) return; speechSynthesis.speak(sprechAusgabe(text)); } catch {}
+  try { if (!("speechSynthesis" in window)) return; speechSynthesis.speak(sprechAusgabe(text)); } catch (e) { stillFehler(e); }
 }
 function stimmeWahlZeigen() {
   stimme2Zeigen(); // 2.16.0
   const sel = $("setStimme"); if (!sel) return;
-  const alle = deStimmen(), best = deStimme(); let wahl = ""; try { wahl = localStorage.getItem(STIMME_KEY) || ""; } catch {}
+  const alle = deStimmen(), best = deStimme(); let wahl = ""; try { wahl = localStorage.getItem(STIMME_KEY) || ""; } catch (e) { stillFehler(e); }
   sel.innerHTML = `<option value="">Automatisch – beste Stimme${best && !wahl ? " (" + esc(best.name) + ")" : ""}</option>` + [...alle].sort((a, b) => stimmeWert(b) - stimmeWert(a))
     .map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === wahl ? "selected" : ""}>${esc(v.name)}${STIMME_SCHLECHT.test(v.name) ? " (Spaßstimme)" : ""}</option>`).join("");
   sel.disabled = !alle.length;
@@ -4865,7 +4889,7 @@ const STIMME_M = /markus|yannick|viktor|martin|stefan|conrad|hans|jonas|killian|
 const stimmeGuete = (v) => /premium/i.test(v.name) ? "⭐⭐ Premium" : /erweitert|enhanced|verbessert|neural|natural|online/i.test(v.name) ? "⭐ Erweitert" : STIMME_SCHLECHT.test(v.name) ? "Spaßstimme" : "Standard";
 const stimmeArt = (v) => (STIMME_W.test(v.name) ? "w" : STIMME_M.test(v.name) ? "m" : "");
 function stimmeFuer(art) { // → { voice, pitch } – ohne passende Stimme dieselbe Stimme etwas tiefer/höher, damit man Mann und Frau unterscheidet
-  const alle = deStimmen(); let wahl = ""; try { wahl = localStorage.getItem(STIMME_KEY + "_" + art) || ""; } catch {}
+  const alle = deStimmen(); let wahl = ""; try { wahl = localStorage.getItem(STIMME_KEY + "_" + art) || ""; } catch (e) { stillFehler(e); }
   const gewaehlt = alle.find((v) => v.voiceURI === wahl); if (gewaehlt) return { voice: gewaehlt, pitch: 1 };
   const passend = alle.filter((v) => stimmeArt(v) === art && !STIMME_SCHLECHT.test(v.name)).sort((a, b) => stimmeWert(b) - stimmeWert(a))[0];
   return passend ? { voice: passend, pitch: 1 } : { voice: deStimme(), pitch: art === "m" ? 0.8 : 1.15 };
@@ -4873,7 +4897,7 @@ function stimmeFuer(art) { // → { voice, pitch } – ohne passende Stimme dies
 function stimme2Zeigen() {
   for (const art of ["m", "w"]) {
     const sel = $(art === "m" ? "setStimmeM" : "setStimmeW"); if (!sel) continue;
-    const alle = deStimmen(); let wahl = ""; try { wahl = localStorage.getItem(STIMME_KEY + "_" + art) || ""; } catch {}
+    const alle = deStimmen(); let wahl = ""; try { wahl = localStorage.getItem(STIMME_KEY + "_" + art) || ""; } catch (e) { stillFehler(e); }
     const auto = stimmeFuer(art).voice;
     sel.innerHTML = `<option value="">Automatisch${auto && !wahl ? " (" + esc(auto.name) + ")" : ""}</option>` + [...alle].sort((a, b) => (stimmeArt(b) === art) - (stimmeArt(a) === art) || stimmeWert(b) - stimmeWert(a))
       .map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === wahl ? "selected" : ""}>${esc(v.name)} – ${stimmeGuete(v)}${stimmeArt(v) ? (stimmeArt(v) === "m" ? " · 👨" : " · 👩") : ""}</option>`).join("");
@@ -4881,10 +4905,10 @@ function stimme2Zeigen() {
   }
   if ($("setMeineStimme")) $("setMeineStimme").value = INIT?.einstellungen?.vorlesestimme?.art || "";
 }
-function stimme2Setzen(art, uri) { try { uri ? localStorage.setItem(STIMME_KEY + "_" + art, uri) : localStorage.removeItem(STIMME_KEY + "_" + art); } catch {} stimme2Zeigen(); stimme2Probe(art); }
+function stimme2Setzen(art, uri) { try { uri ? localStorage.setItem(STIMME_KEY + "_" + art, uri) : localStorage.removeItem(STIMME_KEY + "_" + art); } catch (e) { stillFehler(e); } stimme2Zeigen(); stimme2Probe(art); }
 function stimme2Probe(art) {
   try { speechSynthesis.cancel(); const st = stimmeFuer(art), u = new SpeechSynthesisUtterance(art === "m" ? "Hallo, so klingen die Männer im Chat." : "Hallo, so klingen die Frauen im Chat.");
-    u.lang = "de-DE"; if (st.voice) { u.voice = st.voice; u.lang = st.voice.lang; } u.pitch = st.pitch; speechSynthesis.speak(u); } catch {}
+    u.lang = "de-DE"; if (st.voice) { u.voice = st.voice; u.lang = st.voice.lang; } u.pitch = st.pitch; speechSynthesis.speak(u); } catch (e) { stillFehler(e); }
 }
 async function meineStimmeSetzen(art) {
   const wert = { art: art === "m" || art === "w" ? art : null };
@@ -4909,7 +4933,7 @@ async function chatVorlesenStart(ab) {
   if (!liste.length) return melde("Hier gibt es nichts zum Vorlesen.");
   chatVorlesenStopp(true);
   const lauf = ++CV.lauf; CV = { ...CV, an: true, liste, i: 0, stimmen: {}, letzterVon: null };
-  try { CV.stimmen = (await api("vorlese_stimmen", { ids: [...new Set(liste.map((m) => m.vonId).filter(Boolean))] })).stimmen || {}; } catch {}
+  try { CV.stimmen = (await api("vorlese_stimmen", { ids: [...new Set(liste.map((m) => m.vonId).filter(Boolean))] })).stimmen || {}; } catch (e) { stillFehler(e); }
   if (lauf !== CV.lauf || !CV.an) return;
   cvLeiste(); cvNaechste(lauf);
 }
@@ -4919,7 +4943,7 @@ function cvNaechste(lauf) {
   document.querySelectorAll(".blase.cv-jetzt").forEach((b) => b.classList.remove("cv-jetzt"));
   if (CV.i >= CV.liste.length) { CV.an = false; cvLeiste(); return melde("✅ Fertig vorgelesen"); }
   const m = CV.liste[CV.i], el = document.getElementById("msg-" + m.id);
-  if (el) { el.classList.add("cv-jetzt"); try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch {} }
+  if (el) { el.classList.add("cv-jetzt"); try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { stillFehler(e); } }
   const name = m.eigen ? "Du" : String(m.von || "").split(" ")[0], neuerSprecher = m.vonId !== CV.letzterVon; CV.letzterVon = m.vonId;
   const anl = (m.anlagen || []).map((a) => /^image\//.test(a.mime) ? "ein Foto" : /^audio\//.test(a.mime) ? "eine Sprachnachricht" : /^video\//.test(a.mime) ? "ein Video" : "eine Datei");
   const text = `${neuerSprecher ? name + (m.wichtig ? ", wichtig" : "") + ": " : ""}${m.text && m.text !== "📎" ? vorlesbar(m.text) : ""}${anl.length ? (m.text && m.text !== "📎" ? ". " : "") + (m.eigen ? "Du hast " : "hat ") + anl.join(" und ") + " geschickt." : ""}`;
@@ -4930,9 +4954,9 @@ function cvNaechste(lauf) {
   cvLeiste();
   try { speechSynthesis.speak(u); } catch { weiter(); }
 }
-function cvWeiter() { if (!CV.an) return; const lauf = ++CV.lauf; try { speechSynthesis.cancel(); } catch {} CV.i++; setTimeout(() => cvNaechste(lauf), 150); }
+function cvWeiter() { if (!CV.an) return; const lauf = ++CV.lauf; try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } CV.i++; setTimeout(() => cvNaechste(lauf), 150); }
 function chatVorlesenStopp(still) {
-  const war = CV.an; CV.an = false; CV.lauf++; try { if (war) speechSynthesis.cancel(); } catch {}
+  const war = CV.an; CV.an = false; CV.lauf++; try { if (war) speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   document.querySelectorAll(".blase.cv-jetzt").forEach((b) => b.classList.remove("cv-jetzt")); cvLeiste();
   if (war && !still) melde("⏹ Vorlesen beendet");
 }
@@ -4943,8 +4967,8 @@ function cvLeiste() {
   const m = CV.liste[CV.i];
   l.innerHTML = `<span>🔊 ${m ? esc(m.eigen ? "Du" : String(m.von || "").split(" ")[0]) : ""} ${Math.min(CV.i + 1, CV.liste.length)}/${CV.liste.length}</span><button onclick="cvWeiter()" aria-label="Nächste Nachricht">⏭</button><button onclick="chatVorlesenStopp()" aria-label="Vorlesen beenden">⏹</button>`;
 }
-function stimmeSetzen(uri) { try { uri ? localStorage.setItem(STIMME_KEY, uri) : localStorage.removeItem(STIMME_KEY); } catch {} stimmeWahlZeigen(); stimmeProbe(); }
-function stimmeProbe() { try { speechSynthesis.cancel(); } catch {} sprechen(`Hallo ${ICH?.vorname || ""}, so klinge ich beim Vorlesen in der Köcheclub-App.`); }
+function stimmeSetzen(uri) { try { uri ? localStorage.setItem(STIMME_KEY, uri) : localStorage.removeItem(STIMME_KEY); } catch (e) { stillFehler(e); } stimmeWahlZeigen(); stimmeProbe(); }
+function stimmeProbe() { try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } sprechen(`Hallo ${ICH?.vorname || ""}, so klinge ich beim Vorlesen in der Köcheclub-App.`); }
 // KC-CLUB-VORLESEN-HILFE (2.5.0, Wunsch Hansi): 🔊 an Einweisung und Tipp des Tages – liest Überschrift + Text vor
 // (ohne Emojis und Zeichen wie ‹ ›). Nochmal antippen = aufhören. Nur die Sprachausgabe des Handys, nichts geht nach außen.
 // 2.6.1 (Prüfung): eigene Ausgabe merken – nur DIESE wird beendet; Knopf zeigt „⏹ Aufhören“, solange vorgelesen wird
@@ -4952,7 +4976,7 @@ let VORLESE = null;
 const VORLESE_TEXT = "🔊 Vorlesen", VORLESE_STOPP = "⏹ Aufhören";
 function vorlesenStopp() {
   if (!VORLESE) return; const v = VORLESE; VORLESE = null;
-  try { if (speechSynthesis.speaking) speechSynthesis.cancel(); } catch {}
+  try { if (speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   if (v.knopf?.isConnected) { v.knopf.textContent = VORLESE_TEXT; v.knopf.setAttribute("aria-pressed", "false"); }
 }
 function vorlesenKarte(knopf) {
@@ -4969,7 +4993,7 @@ function vorlesenKarte(knopf) {
     VORLESE = { u, knopf }; knopf.textContent = VORLESE_STOPP; knopf.setAttribute("aria-pressed", "true");
     u.onend = u.onerror = () => { if (VORLESE?.u === u) { VORLESE = null; if (knopf.isConnected) { knopf.textContent = VORLESE_TEXT; knopf.setAttribute("aria-pressed", "false"); } } };
     speechSynthesis.speak(u);
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 const VORLESE_KNOPF = '<button class="vorlese-knopf" onclick="vorlesenKarte(this)" aria-pressed="false" aria-label="Vorlesen oder Vorlesen beenden">🔊 Vorlesen</button>';
 // ---------- KC-CLUB-SPRACHANSAGEN (1.71.0, Wunsch Hansi): das Handy sagt an, was mich betrifft ----------
@@ -4995,7 +5019,7 @@ const ANS_ARTEN = [
   { id: "termine", sym: "📅", t: "Termine & Abstimmungen", u: "neue Termine, Erinnerungen, Anfragen", bsp: "Morgen: Clubabend im Vereinsheim." },
 ];
 const ANS_KEY = "kc_club_sprachansagen", ANS = { q: [], t: null, gesagt: new Map(), st: null };
-function ansWahl() { let w = null; try { w = JSON.parse(lsLesen(ANS_KEY) || "null"); } catch {} return { ...Object.fromEntries(ANS_ARTEN.map((a) => [a.id, !!a.an])), ...(w && typeof w === "object" ? w : {}), online: ansageAn() }; } // 2.454.0: neue Arten bekommen ihre Vorgabe, gewählte bleiben
+function ansWahl() { let w = null; try { w = JSON.parse(lsLesen(ANS_KEY) || "null"); } catch (e) { stillFehler(e); } return { ...Object.fromEntries(ANS_ARTEN.map((a) => [a.id, !!a.an])), ...(w && typeof w === "object" ? w : {}), online: ansageAn() }; } // 2.454.0: neue Arten bekommen ihre Vorgabe, gewählte bleiben
 const ansAn = (id) => !!ansWahl()[id];
 // ---------- KC-CLUB-ANSAGE-VORGABE (2.173.0, Wunsch Hansi): Admin schaltet bei einem Mitglied „online“/„verlässt die App“ ein ----------
 // Die Vorgabe kommt mit „init“; je Gerät genau einmal übernommen (Stempel „am“), danach entscheidet wieder das Mitglied selbst.
@@ -5146,7 +5170,7 @@ function vorlesenNeue(liste) {
 function naVorlesen(id) {
   const m = NA.nachrichten.get(id); if (!m?.text) return;
   if (!("speechSynthesis" in window)) return melde("Dieses Gerät kann leider nicht vorlesen.", true);
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   sprechen(`${m.eigen ? "Du" : String(m.von || "").split(" ")[0]}: ${vorlesbar(m.text)}`);
 }
 function vorlesenZeigen() {
@@ -5157,12 +5181,12 @@ function vorlesenZeigen() {
 function vorlesenSchalter(an) {
   lsSetzen(VORLESEN, an ? "1" : "0"); vorlesenZeigen();
   if (an) { sprechen("Vorlesen ist an"); melde("🔊 Neue Nachrichten im offenen Chat werden vorgelesen" + ("speechSynthesis" in window ? "" : " – dieses Gerät kann leider nicht sprechen")); }
-  else { try { speechSynthesis.cancel(); } catch {} melde("🔇 Vorlesen aus"); }
+  else { try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } melde("🔇 Vorlesen aus"); }
 }
 function anmeldeTon() {
   try { const ctx = new (window.AudioContext || window.webkitAudioContext)();
     [[523, 0], [784, 0.18]].forEach(([f, d]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.13, ctx.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d + 0.35); o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.36); });
-    setTimeout(() => ctx.close().catch(() => {}), 900); } catch {}
+    setTimeout(() => ctx.close().catch(() => {}), 900); } catch (e) { stillFehler(e); }
 }
 function ansageSchalterZeigen() {
   if ($("setAnsage")) $("setAnsage").checked = ansageAn(); vorlesenZeigen();
@@ -5290,7 +5314,7 @@ async function onlinePing(opt) {
     ONL.zeigen = r.zeigen; ONL.liste = r.online || []; ONL.ids = new Set(ONL.liste.map((x) => x.person_id)); ONL.stand = ONL.echt = Date.now();
     ONL.gs = r.gespraeche || []; ONL.gsAnonym = r.gespraecheAnonym || 0; // KC-CLUB-GESPRAECHE
     dazuFrage(r.dazukommen); gsMeineStand(r.dazuMeine);
-    if (vorher !== [...ONL.ids].sort().join() && aktuelleAnsicht === "mitglieder" && MITGLIEDER) { try { mitgliederZeichnen(); } catch {} }
+    if (vorher !== [...ONL.ids].sort().join() && aktuelleAnsicht === "mitglieder" && MITGLIEDER) { try { mitgliederZeichnen(); } catch (e) { stillFehler(e); } }
     if (vorher !== [...ONL.ids].sort().join()) grOnlineAuffrischen(); // KC-CLUB-GRUPPE-ALLE-ONLINE
     werIstDa(ONL.liste, r.zeigen); // KC-CLUB-WER-IST-DA (2.454.0) – vor der Online-Ansage, damit niemand doppelt genannt wird
     onlineAnsagen(ONL.liste); // KC-CLUB-ONLINE-ANSAGE
@@ -5327,17 +5351,17 @@ async function onlinePing(opt) {
       ONL.erledigt.add("a" + a.id);
       if (ONL.wartet === a.id) { ONL.wartet = null; onlineTakt(); }
       if (KW?.id === a.id) klopfWartenEnde();
-      if (a.status === "angenommen" && klopfSprechen(a)) { melde(`✅ ${a.an.vorname} hat angenommen – ihr werdet gleich verbunden 📞`); try { navigator.vibrate?.(60); } catch {} klopfSprechenErwarten(a.an.person_id); } // 2.647.0
-      else if (a.status === "angenommen" && a.thread) { melde(`✅ ${a.an.vorname} hat angenommen – schreibt los!`); try { navigator.vibrate?.(60); } catch {} chatOeffnen(a.thread); }
+      if (a.status === "angenommen" && klopfSprechen(a)) { melde(`✅ ${a.an.vorname} hat angenommen – ihr werdet gleich verbunden 📞`); try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); } klopfSprechenErwarten(a.an.person_id); } // 2.647.0
+      else if (a.status === "angenommen" && a.thread) { melde(`✅ ${a.an.vorname} hat angenommen – schreibt los!`); try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); } chatOeffnen(a.thread); }
       else if (a.status === "anrufbeantworter") abAngebot(a.an, a.id); // 2.568.0 KC-CLUB-ANRUFBEANTWORTER
-      else if (a.status === "spaeter" && a.antwort) { melde(`👋 ${a.an.vorname}: „${a.antwort}“`); try { navigator.vibrate?.(60); } catch {} }
+      else if (a.status === "spaeter" && a.antwort) { melde(`👋 ${a.an.vorname}: „${a.antwort}“`); try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); } }
       else if (a.status === "spaeter") melde(`⏳ ${a.an.vorname} hat gerade keine Zeit – schreib eine Nachricht, sie/er meldet sich.`);
     }
     if (ONL.sicher && ONL.sicherMs !== onlSicherMs()) onlineTakt(); // 19.11.2026 KC-CLUB-LEITUNG-SPARSAM: jemand ohne Leitung online → 3-Min.-Takt (und zurück)
     ONL.fehlerFolge = 0;
   } catch (e) {
     // KC-CLUB-ONLINE-JEDE-ANFRAGE (09.11.2026): Online-Meldung scheitert zweimal hintereinander → einmal je Sitzung ins Fehlerprotokoll (vorher völlig still)
-    if (++ONL.fehlerFolge >= 2 && !ONL.fehlerGemeldet && navigator.onLine) { ONL.fehlerGemeldet = true; try { fpNeu("api", { aktion: "online", text: String(e?.message || e).slice(0, 160) }); } catch {} }
+    if (++ONL.fehlerFolge >= 2 && !ONL.fehlerGemeldet && navigator.onLine) { ONL.fehlerGemeldet = true; try { fpNeu("api", { aktion: "online", text: String(e?.message || e).slice(0, 160) }); } catch (e) { stillFehler(e); } }
   }
 }
 // ---------- KC-CLUB-REALTIME (2.226.0, Wunsch Hansi „direkte Leitung statt ständig nachfragen“) ----------
@@ -5379,7 +5403,7 @@ function rtVerbinden() {
   let ws; try { ws = new WebSocket(`${RT_URL}?apikey=${RT_KEY}&vsn=1.0.0`); } catch { return rtSpaeter(); }
   RTM.aufbauAb = document.hidden ? 0 : performance.now(); // 2.863.0 KC-CLUB-LEITUNG-MESSUNG: Aufbau-Dauer (nur bei sichtbarer App)
   RT.ws = ws;
-  const senden = (o) => { try { ws.send(JSON.stringify({ ...o, ref: String(++RT.ref) })); } catch {} };
+  const senden = (o) => { try { ws.send(JSON.stringify({ ...o, ref: String(++RT.ref) })); } catch (e) { stillFehler(e); } };
   ws.onopen = () => {
     senden({ topic: "realtime:" + kanal, event: "phx_join", payload: { config: { broadcast: { self: false }, presence: { key: "" }, private: false } } });
     if (INIT?.rtClub) senden({ topic: "realtime:" + INIT.rtClub, event: "phx_join", payload: { config: { broadcast: { self: false }, presence: { key: RT.anwKey }, private: false } } }); // KC-CLUB-ANWESENHEIT
@@ -5429,7 +5453,7 @@ function rtZustand() {
 function rtLedZeigen() {
   const led = $("ledRt"); if (!led) return;
   led.classList.toggle("versteckt", !ICH?.admin); if (!ICH?.admin) return; // Mitglieder: keine Technik-Lampe (KC-CLUB-KOPF-EINFACH)
-  if (RT.ok && Date.now() - (RT.letzte || 0) > RT_TOT_MS && !document.hidden) { try { RT.ws?.close(); } catch {} } // stumm → neu aufbauen
+  if (RT.ok && Date.now() - (RT.letzte || 0) > RT_TOT_MS && !document.hidden) { try { RT.ws?.close(); } catch (e) { stillFehler(e); } } // stumm → neu aufbauen
   const [farbe, text] = rtZustand();
   led.className = "led led-rt " + farbe; led.title = text; led.setAttribute("aria-label", text);
 }
@@ -5457,7 +5481,7 @@ function rtMessMelden() {
   }
   Object.assign(RTM, { sicht: 0, steht: 0, rtt: [], aufbau: [], abbrueche: 0, signale0: RT.signale });
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) return; rtMessMelden(); RTM.letzt = 0; RTM.herzAb = 0; RTM.aufbauAb = 0; try { window.KCFP?.senden?.(false); } catch {} });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) return; rtMessMelden(); RTM.letzt = 0; RTM.herzAb = 0; RTM.aufbauAb = 0; try { window.KCFP?.senden?.(false); } catch (e) { stillFehler(e); } });
 // ---------- KC-CLUB-FERNHILFE F1: Live-Bild und Zeiger über einen geheimen, verschlüsselten Kanal je Sitzung (Konzept docs/FERNHILFE_KONZEPT.md) ----------
 // Bisher ging jedes Live-Bild in die Datenbank und wurde alle 0,8 s abgeholt (≈ 100–375 Abfragen je Minute). Jetzt gehen Bild und Zeiger direkt
 // von Gerät zu Gerät über Supabase Realtime (Broadcast – keine Datenbank). Kanal und Schlüssel vergibt der Server je Sitzung nur an die beiden;
@@ -5478,7 +5502,7 @@ function fhLeitung(fh, beiDaten, beiBereit) {
       clearInterval(L.herz); L.herz = setInterval(() => raw({ topic: "phoenix", event: "heartbeat", payload: {} }), RT_HERZ_MS); };
     ws.onmessage = (e) => {
       let d; try { d = JSON.parse(e.data); } catch { return; }
-      if (d.event === "phx_reply" && d.topic === topic && d.payload?.status === "ok" && !L.ok) { L.ok = true; try { beiBereit?.(); } catch {} }
+      if (d.event === "phx_reply" && d.topic === topic && d.payload?.status === "ok" && !L.ok) { L.ok = true; try { beiBereit?.(); } catch (e) { stillFehler(e); } }
       else if (d.event === "broadcast" && d.topic === topic && d.payload?.event === "fh") empfangen(d.payload.payload);
     };
     ws.onclose = () => { if (L.ws !== ws) return; L.ok = false; L.ws = null; clearInterval(L.herz); if (!L.zu) setTimeout(verbinden, 2000); };
@@ -5491,7 +5515,7 @@ function fhLeitung(fh, beiDaten, beiBereit) {
     L.teile.delete(q.m); if (L.teile.size > 10) L.teile.clear();
     try { const klar = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(q.iv) }, L.key, unb64(t.join(""))), obj = JSON.parse(new TextDecoder().decode(klar));
       if (obj?.hallo) { L.f2 = !!obj.f2; if (L.d) L.d.neu = true; } // KC-CLUB-FERNHILFE F2: Gegenseite kann Änderungen zusammensetzen; nach „hallo“ immer ein Vollbild
-      beiDaten(obj); } catch {}
+      beiDaten(obj); } catch (e) { stillFehler(e); }
   }
   L.senden = async (obj) => {
     if (!L.ok || !L.key) return false;
@@ -5503,7 +5527,7 @@ function fhLeitung(fh, beiDaten, beiBereit) {
       L.msgs += n; L.bytes += c.length; L.max = Math.max(L.max, c.length); return true;
     } catch { return false; }
   };
-  L.schliessen = () => { L.zu = true; L.ok = false; clearInterval(L.herz); try { L.ws?.close(); } catch {} };
+  L.schliessen = () => { L.zu = true; L.ok = false; clearInterval(L.herz); try { L.ws?.close(); } catch (e) { stillFehler(e); } };
   L.mess = () => ({ n: L.msgs, kb: Math.round(L.bytes / 1024), max_kb: Math.round(L.max / 1024), weg: "broadcast", voll: L.vN || 0, aend: L.aN || 0 });
   if (typeof crypto?.subtle?.importKey === "function") crypto.subtle.importKey("raw", unb64(fh.schluessel), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]).then((k) => { L.key = k; verbinden(); }).catch(() => {});
   return L;
@@ -5574,7 +5598,7 @@ function rtBlatt() {
   f.querySelector("[data-zu]").onclick = zu;
   f.querySelector("[data-neu]").onclick = () => { RT.warte = 1000; rtTrennen(); rtVerbinden(); zu(); setTimeout(rtLedZeigen, 1500); };
 }
-function rtTrennen() { daWeg(); RT.zu = true; clearTimeout(RT.neu); clearInterval(RT.herz); const ws = RT.ws; RT.ws = null; RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); try { ws?.close(); } catch {}
+function rtTrennen() { daWeg(); RT.zu = true; clearTimeout(RT.neu); clearInterval(RT.herz); const ws = RT.ws; RT.ws = null; RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); try { ws?.close(); } catch (e) { stillFehler(e); }
   if (ONL.timer && ONL.sicher) onlineTakt(); } // 18.11.2026 KC-CLUB-LEITUNG-SPARSAM: ohne Leitung sofort wieder der alte Takt (Notweg), nicht der 10-Min.-Sicherheitsabgleich (nur dann neu stellen – sonst schöbe jeder Verbindungsversuch den Takt hinaus)
 // nach dem (Wieder-)Verbinden einmal nachsehen, damit in der Lücke nichts verloren geht
 function rtNachholen() { onlinePing(); dtSignalLaden(); if (typeof spNachsehen === "function" && typeof SP !== "undefined" && SP?.offen) spNachsehen(true); /* KC-CLUB-RT-DIENST, KC-CLUB-RT-SPIEL-SPARSAM: Lücke nachholen */ if (chatId && aktuelleAnsicht === "chat" && !chatTakt.laeuft) { chatTakt.laeuft = true; chatLaden(false).finally(() => { chatTakt.laeuft = false; }); } }
@@ -5627,7 +5651,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && IN
 // Nicht, solange ein Erklär-Video, die Rückseite (Bühne, Spiegel …), ein Video/Ton oder der Tisch live läuft – da schaut man zu, ohne zu tippen.
 const STROM_RUHE_MS = 180000, STROM = { bedient: Date.now(), ruhe: false, seit: 0, anfragen: [], wach: new Set(), medien: new Set(), akku: null, erst: null };
 function stromZuschauen() {
-  try { if (RG?.an || ES?.offen || document.body.classList.contains("vf-an") || (typeof TL !== "undefined" && TL?.live)) return true; } catch {}
+  try { if (RG?.an || ES?.offen || document.body.classList.contains("vf-an") || (typeof TL !== "undefined" && TL?.live)) return true; } catch (e) { stillFehler(e); }
   return [...document.querySelectorAll("video, audio")].some((m) => !m.paused && !m.ended);
 }
 function stromRuhePruefen() {
@@ -5641,18 +5665,18 @@ setInterval(stromRuhePruefen, 15000);
 // 2.799.0 KC-CLUB-STROM-UEBERSICHT: was hält das Handy wach? Bildschirm-wach-Sperren und Kamera/Mikrofon zählen (nur im Speicher, keine Abfrage) –
 // angezeigt in der Admin-Übersicht „🔋 Stromverbrauch“ (teile/strom.js)
 try { const f0 = window.fetch; if (f0) window.fetch = function (u, ...r) { // Anfragen an die eigenen Server je Minute zählen
-  try { if (String(u?.url || u).includes("/functions/v1/")) { STROM.anfragen.push(Date.now()); if (STROM.anfragen.length > 200) STROM.anfragen.splice(0, 100); } } catch {}
-  return f0.call(this, u, ...r); }; } catch {}
+  try { if (String(u?.url || u).includes("/functions/v1/")) { STROM.anfragen.push(Date.now()); if (STROM.anfragen.length > 200) STROM.anfragen.splice(0, 100); } } catch (e) { stillFehler(e); }
+  return f0.call(this, u, ...r); }; } catch (e) { stillFehler(e); }
 try { const wl = navigator.wakeLock, req = wl?.request?.bind(wl);
-  if (req) wl.request = async (...a) => { const s = await req(...a); STROM.wach.add(s); s.addEventListener?.("release", () => STROM.wach.delete(s)); return s; }; } catch {}
+  if (req) wl.request = async (...a) => { const s = await req(...a); STROM.wach.add(s); s.addEventListener?.("release", () => STROM.wach.delete(s)); return s; }; } catch (e) { stillFehler(e); }
 try { const md = navigator.mediaDevices, gum = md?.getUserMedia?.bind(md), gdm = md?.getDisplayMedia?.bind(md);
   if (gum) md.getUserMedia = async (...a) => { const st = await gum(...a); STROM.medien.add(st); return st; };
-  if (gdm) md.getDisplayMedia = async (...a) => { const st = await gdm(...a); STROM.medien.add(st); return st; }; } catch {}
+  if (gdm) md.getDisplayMedia = async (...a) => { const st = await gdm(...a); STROM.medien.add(st); return st; }; } catch (e) { stillFehler(e); }
 // 2.799.0 KC-CLUB-STROM-MESSUNG (Wunsch #55 Teil 3): Android meldet den Akkustand (iPhone nicht). Gemessen wird nur, solange die App sichtbar ist und
 // das Handy nicht lädt: Minuten und verbrauchte Prozent je Bereich (Startseite, Nachrichten, Runder Tisch …), je Tag auf dem Gerät gesammelt und
 // einmal am Tag (frühestens am nächsten Tag) als reine Zahlen an den Server (strom_melden) – keine Inhalte, kein Ort. Kostet eine Anfrage je Tag.
 const STROM_KEY = "kc_club_strom_tage";
-function stromBereich() { if (document.hidden) return null; try { if (RG?.an) return "erklaervideo"; if (ES?.offen) return "rueckseite"; if (typeof TL !== "undefined" && TL?.live) return "tisch_live"; } catch {}
+function stromBereich() { if (document.hidden) return null; try { if (RG?.an) return "erklaervideo"; if (ES?.offen) return "rueckseite"; if (typeof TL !== "undefined" && TL?.live) return "tisch_live"; } catch (e) { stillFehler(e); }
   return aktuelleAnsicht === "chat" ? "nachrichten" : String(aktuelleAnsicht || "start").replace(/[^a-z_]/g, "").slice(0, 30) || "start"; }
 function stromAbschnitt() {
   const a = STROM.akku; if (!a) return;
@@ -5662,7 +5686,7 @@ function stromAbschnitt() {
     if (min > 0 && min < 30) { // längere Lücken (Handy schlief) zählen nicht
       try { const tag = heuteIso(), d = JSON.parse(localStorage.getItem(STROM_KEY) || "{}"); const t = d[tag] || (d[tag] = {}); const x = t[alt.bereich] || (t[alt.bereich] = { min: 0, pct: 0 });
         x.min = Math.round((x.min + min) * 10) / 10; x.pct = Math.round((x.pct + Math.max(0, alt.lv - lv)) * 10) / 10;
-        for (const k of Object.keys(d).sort().slice(0, -8)) delete d[k]; localStorage.setItem(STROM_KEY, JSON.stringify(d)); } catch {}
+        for (const k of Object.keys(d).sort().slice(0, -8)) delete d[k]; localStorage.setItem(STROM_KEY, JSON.stringify(d)); } catch (e) { stillFehler(e); }
     }
   }
   STROM.abschnitt = { t: jetzt, lv, bereich: a.charging ? null : b };
@@ -5672,10 +5696,10 @@ async function stromMelden() { // vergangene Tage einmal melden (danach auf dem 
   if (!ICH || !STROM.akku) return;
   let d; try { d = JSON.parse(localStorage.getItem(STROM_KEY) || "{}"); } catch { return; }
   const tage = Object.keys(d).filter((k) => k < heuteIso()).sort().slice(-7); if (!tage.length) return;
-  try { await api("strom_melden", { tage: tage.map((tag) => ({ tag, bereiche: d[tag] })) }, { still: true }); for (const k of tage) delete d[k]; localStorage.setItem(STROM_KEY, JSON.stringify(d)); } catch {}
+  try { await api("strom_melden", { tage: tage.map((tag) => ({ tag, bereiche: d[tag] })) }, { still: true }); for (const k of tage) delete d[k]; localStorage.setItem(STROM_KEY, JSON.stringify(d)); } catch (e) { stillFehler(e); }
 }
 try { navigator.getBattery?.().then((a) => { STROM.akku = a; stromAbschnitt(); for (const e of ["levelchange", "chargingchange"]) a.addEventListener(e, stromAbschnitt);
-  setInterval(stromAbschnitt, 300000); document.addEventListener("visibilitychange", stromAbschnitt); setTimeout(stromMelden, 90000); }).catch(() => {}); } catch {}
+  setInterval(stromAbschnitt, 300000); document.addEventListener("visibilitychange", stromAbschnitt); setTimeout(stromMelden, 90000); }).catch(() => {}); } catch (e) { stillFehler(e); }
 // 2.359.0 KC-CLUB-AKKU-4: im Hintergrund nach 60 s die direkte Leitung schließen – ihr Herzschlag alle 25 s weckt sonst ständig das Funkmodul.
 // Neues kommt im Hintergrund per Push; beim Zurückkommen baut die Zeile darüber die Leitung sofort wieder auf (und die App lädt frisch).
 document.addEventListener("visibilitychange", () => {
@@ -5706,7 +5730,7 @@ function onlineTakt() {
 // KC-CLUB-LEITUNG-SPARSAM: die Anzeigen werten einen Online-Stand nur 3 Min. als aktuell (ONL.stand). Solange Leitung und Anwesenheit stehen und
 // die Leitung antwortet, ist die Liste bestätigt (jede Änderung hätte einen Abgleich ausgelöst) – dann jede Minute als bestätigt markieren,
 // höchstens bis 90 s nach dem fälligen Sicherheitsabgleich (ONL.echt = letzte echte Antwort). Bricht die Leitung ab, veraltet der Stand wie bisher.
-setInterval(() => { try { if (onlLeitungVoll() && ONL.echt && Date.now() - ONL.echt < (ONL.sicherMs || ONL_SICHER_MS) + 90000 && Date.now() - (RT.letzte || 0) < RT_STILL_MS) ONL.stand = Date.now(); } catch {} }, 60000);
+setInterval(() => { try { if (onlLeitungVoll() && ONL.echt && Date.now() - ONL.echt < (ONL.sicherMs || ONL_SICHER_MS) + 90000 && Date.now() - (RT.letzte || 0) < RT_STILL_MS) ONL.stand = Date.now(); } catch (e) { stillFehler(e); } }, 60000);
 document.addEventListener("visibilitychange", () => { // KC-CLUB-WER-IST-DA (2.454.0): nach ≥ 10 Min. im Hintergrund wieder „wer ist da“ – vor dem Ping
   if (document.hidden) WER_DA.weg = Date.now(); else if (WER_DA.weg && Date.now() - WER_DA.weg >= ANSAGE_PAUSE_MS) WER_DA.faellig = true;
 });
@@ -5718,7 +5742,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) onli
 // nie Name oder Inhalt. Wer „Zeigen, dass ich im Chat bin“ aus hat, meldet sich nicht an und sieht selbst keine Augen (gegenseitig).
 // Regel 11: Steht die Leitung nicht oder ist ihr Stand veraltet, bleiben die Augen aus – nie raten. Verlässt jemand den Chat, gehen sie nach 3 s aus.
 const imChatZeigen = () => INIT?.einstellungen?.im_chat_zeigen?.an !== false;
-function rtSenden(o) { try { if (RT.ws && RT.ws.readyState === 1) { const ref = String(++RT.ref); RT.ws.send(JSON.stringify({ ...o, ref })); return ref; } } catch {} return null; }
+function rtSenden(o) { try { if (RT.ws && RT.ws.readyState === 1) { const ref = String(++RT.ref); RT.ws.send(JSON.stringify({ ...o, ref })); return ref; } } catch (e) { stillFehler(e); } return null; }
 function daSoll() {
   return !!(CHAT?.daKanal && CHAT?.daIch && CHAT.id === chatId && aktuelleAnsicht === "chat" && !document.hidden && imChatZeigen() && !ICH?.gast
     && RT.ok && RT.ws?.readyState === 1 && !document.body.classList.contains("im-notbetrieb"));
@@ -5778,8 +5802,8 @@ async function imChatZeigenSetzen(an) {
     melde(an ? "👀 Andere sehen jetzt, wenn du im selben Chat bist – und du siehst es bei ihnen" : "Augen aus – niemand sieht mehr, wenn du im Chat bist, und du siehst es bei anderen auch nicht"); daPruefen(); }
   catch (e) { meldeFehler(e); if ($("setImChat")) $("setImChat").checked = !an; }
 }
-document.addEventListener("visibilitychange", () => { try { daPruefen(); } catch {} });
-window.addEventListener("pagehide", () => { try { daVerlassen(); } catch {} });
+document.addEventListener("visibilitychange", () => { try { daPruefen(); } catch (e) { stillFehler(e); } });
+window.addEventListener("pagehide", () => { try { daVerlassen(); } catch (e) { stillFehler(e); } });
 setInterval(() => { if (DA.topic && !document.hidden) augenZeigen(); }, 15000); // veraltete Leitung → Augen aus (ohne Netzaufruf)
 // ---------- KC-CLUB-ONLINE-ECHT (Wunsch Hansi 05.11.2026: „Wenn sie bei mir als online angezeigt wird und ich klopfe an, sollte sie auch wirklich online sein“) ----------
 // Beim Weglegen der App (Hintergrund oder Schließen) sofort „weg“ melden – mit keepalive, damit es auch nach dem Schließen ankommt – und sich auf der
@@ -5788,13 +5812,13 @@ setInterval(() => { if (DA.topic && !document.hidden) augenZeigen(); }, 15000); 
 let ONL_WEG_AM = 0;
 function rtAnwesenheit(an) {
   if (!RT.ws || RT.ws.readyState !== 1 || !RT.anw || !INIT?.rtClub) return;
-  try { RT.ws.send(JSON.stringify({ topic: "realtime:" + INIT.rtClub, event: "presence", payload: an ? { type: "presence", event: "track", payload: { t: 1 } } : { type: "presence", event: "untrack" }, ref: String(++RT.ref) })); } catch {}
+  try { RT.ws.send(JSON.stringify({ topic: "realtime:" + INIT.rtClub, event: "presence", payload: an ? { type: "presence", event: "track", payload: { t: 1 } } : { type: "presence", event: "untrack" }, ref: String(++RT.ref) })); } catch (e) { stillFehler(e); }
 }
 function onlineWegMelden(schliessen = false) {
   if (!KEY || !ICH || ICH.gast || NOT.an || (!schliessen && !document.hidden) || Date.now() - ONL_WEG_AM < 2000) return;
   ONL_WEG_AM = Date.now();
   rtAnwesenheit(false);
-  try { fetch(API, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "x-club-token": KEY, "x-club-version": APP_VERSION }, body: JSON.stringify({ action: "weg" }) }).catch(() => {}); } catch {}
+  try { fetch(API, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "x-club-token": KEY, "x-club-version": APP_VERSION }, body: JSON.stringify({ action: "weg" }) }).catch(() => {}); } catch (e) { stillFehler(e); }
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return onlineWegMelden();
@@ -5937,7 +5961,7 @@ function klopfWartenZeichnen() {
 // 2.568.0 KC-CLUB-ANRUFBEANTWORTER-EINSTELLUNG: der andere hat „nach 1 Minute Anrufbeantworter“ eingestellt
 async function klopfAbAuto() {
   if (!KW) return; const { id, pid, name } = KW;
-  let r = null; try { r = await api("anklopfen_ab", { id }); } catch {}
+  let r = null; try { r = await api("anklopfen_ab", { id }); } catch (e) { stillFehler(e); }
   if (!KW || KW.id !== id) return;
   if (!r?.ab) return klopfWartenFrage();
   klopfWartenEnde(); ONL.erledigt.add("a" + id); if (ONL.wartet === id) { ONL.wartet = null; onlineTakt(); }
@@ -5963,7 +5987,7 @@ async function klopfAuflegen(still) {
   if (!KW) return;
   const id = KW.id, name = KW.name; klopfWartenEnde(); if (ONL.wartet === id) { ONL.wartet = null; onlineTakt(); }
   ONL.erledigt.add("a" + id);
-  let r = null; try { r = await api("anklopfen_abbrechen", { id }); } catch {}
+  let r = null; try { r = await api("anklopfen_abbrechen", { id }); } catch (e) { stillFehler(e); }
   if (!still) { const z = klopfPushText(r?.push, name, true); melde(z ? `📵 Aufgelegt – ${z}` : "📵 Aufgelegt"); }
 }
 // 2.567.0 KC-CLUB-ANKLOPFEN-VERPASST (Wunsch Hansi „hat er es nicht bekommen?“): ob die Mitteilung auf dem Handy angekommen ist.
@@ -6033,7 +6057,7 @@ const abDiag = (schritt, x = {}) => api("diagnose", { art: "ab", daten: { schrit
 function abAngebot(an, klopf) { // der Angeklopfte hat den Anrufbeantworter eingeschaltet
   abDiag("angebot", { belegt: !!(ABAUF || SPR) });
   const n = esc(an?.vorname || an?.name || "");
-  try { navigator.vibrate?.(60); } catch {}
+  try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); }
   const f = dlgOeffnen(`<h3 class="dlg-kopf">📼 Anrufbeantworter eingeschaltet</h3>
     <p class="dlg-text">${n} kann gerade nicht. Möchtest du jetzt eine Nachricht für ${n} hinterlassen? Du hast ${ICH?.admin ? "bis zu 15 Minuten" : "bis zu 2 Minuten"}.</p>
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ja">🎤 Ja, jetzt aufsprechen</button><button class="knopf" data-w="chat">💬 Lieber schreiben</button><button class="knopf" data-w="zu">Nein</button></div>`, () => f.remove());
@@ -6053,7 +6077,7 @@ async function abAufnahme(pid, name, klopf) {
   const f = blattAuf("abAufnahmeBlatt", `<div id="abAufInhalt"></div>`); f.onclick = null; // nicht aus Versehen wegtippen
   ABAUF = { rec, strom, teile: [], start: Date.now(), typ: rec.mimeType || typ || "audio/webm", pid, name, klopf, uhr: null };
   rec.ondataavailable = (e) => { if (e.data?.size) ABAUF?.teile.push(e.data); };
-  rec.start(1000); try { navigator.vibrate?.(30); } catch {}
+  rec.start(1000); try { navigator.vibrate?.(30); } catch (e) { stillFehler(e); }
   // 2.596.0 KC-CLUB-AB-WIE-CHAT (Wunsch Hansi „Spracheingabe beim Anrufbeantworter genau so wie bei der Spracheingabe im Chat“): dieselbe
   // Aufnahme-Leiste wie im Chat – blinkender roter Punkt, Laufzeit, echte Mikrofon-Welle (gleiches Oszilloskop), „✖ Verwerfen“ und „➤ Senden“.
   // Darüber nur, für wen es ist und wie viel Zeit noch bleibt (2 Min., Admin 15 Min.). Das Blatt wird einmal gebaut, danach nur die Zeit erneuert.
@@ -6094,7 +6118,7 @@ async function abAufnahmeFertig() {
 }
 // Stand (beim Start und auf Signal „ab“): neue Nachrichten an mich + „abgehört“-Quittungen meiner Nachrichten
 const AB_GEZEIGT = new Set();
-async function abStandHolen() { try { abStandZeigen((await api("ab_stand", {})).ab); } catch {} }
+async function abStandHolen() { try { abStandZeigen((await api("ab_stand", {})).ab); } catch (e) { stillFehler(e); } }
 function abStandZeigen(st) {
   if (!st) return;
   const q = (st.quittungen || []).filter((x) => !AB_GEZEIGT.has("q" + x.id));
@@ -6104,7 +6128,7 @@ function abStandZeigen(st) {
     const f = dlgOeffnen(`<h3 class="dlg-kopf">✅ Abgehört</h3><p class="dlg-text">${q.map(zeile).join("<br><br>")}</p><div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">OK</button></div>`, () => zu());
     const zu = () => { f.remove(); api("ab_quittung_gesehen", { ids: q.map((x) => x.id) }).catch(() => {}); };
     f.querySelector("[data-w]").onclick = zu;
-    try { navigator.vibrate?.(40); } catch {}
+    try { navigator.vibrate?.(40); } catch (e) { stillFehler(e); }
   }
   const neu = (st.neuIds || []).filter((id) => !AB_GEZEIGT.has("n" + id));
   abMerkerZeigen(st.neu || 0);
@@ -6147,7 +6171,7 @@ async function abAbspielen() {
   const a = document.createElement("audio"); a.controls = true; a.src = url; a.preload = "auto"; a.style.width = "100%";
   const tempo = document.createElement("button"); tempo.type = "button"; tempo.className = "tempo"; tempo.title = "Abspiel-Tempo";
   const setzen = (t) => { a.playbackRate = t; a.defaultPlaybackRate = t; tempo.textContent = String(t).replace(".", ",") + "×"; };
-  tempo.onclick = () => { const n = SPRACH_TEMPI[(SPRACH_TEMPI.indexOf(a.playbackRate) + 1) % SPRACH_TEMPI.length]; setzen(n); try { localStorage.setItem("kc_club_sprachtempo", String(n)); } catch {} };
+  tempo.onclick = () => { const n = SPRACH_TEMPI[(SPRACH_TEMPI.indexOf(a.playbackRate) + 1) % SPRACH_TEMPI.length]; setzen(n); try { localStorage.setItem("kc_club_sprachtempo", String(n)); } catch (e) { stillFehler(e); } };
   setzen(sprachTempo()); ort.innerHTML = ""; ort.append(a, tempo); a.play().catch(() => {});
 }
 function abWeg(w) {
@@ -6177,12 +6201,12 @@ let KLOPF_WDH = null;
 function klopfWiederholen(id) {
   clearInterval(KLOPF_WDH); const bis = Date.now() + 30000;
   KLOPF_WDH = setInterval(() => {
-    if (KLOPF?.id !== id || $("klopfBlatt").classList.contains("versteckt") || Date.now() > bis) { clearInterval(KLOPF_WDH); KLOPF_WDH = null; try { navigator.vibrate?.(0); } catch {} return; }
+    if (KLOPF?.id !== id || $("klopfBlatt").classList.contains("versteckt") || Date.now() > bis) { clearInterval(KLOPF_WDH); KLOPF_WDH = null; try { navigator.vibrate?.(0); } catch (e) { stillFehler(e); } return; }
     klopfTonSpielen(klopfStand().ton);
   }, 5000);
 }
 function klopfTonSpielen(id) {
-  setTimeout(() => { try { navigator.vibrate?.(KLOPF_VIBRATION); } catch {} }, 700); // erst der Ton, dann vibrieren
+  setTimeout(() => { try { navigator.vibrate?.(KLOPF_VIBRATION); } catch (e) { stillFehler(e); } }, 700); // erst der Ton, dann vibrieren
   const t = KLOPF_TOENE.find((x) => x.id === id) || KLOPF_TOENE[0];
   if (!t.n.length) return;
   try {
@@ -6193,7 +6217,7 @@ function klopfTonSpielen(id) {
       g.gain.setValueAtTime(.0001, jetzt + ab); g.gain.exponentialRampToValueAtTime(laut, jetzt + ab + .01); g.gain.exponentialRampToValueAtTime(.0001, jetzt + ab + dauer);
       o.connect(g).connect(audio.destination); o.start(jetzt + ab); o.stop(jetzt + ab + dauer + .05);
     }
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // KC-CLUB-ZULETZT-DA (1.20.0): „zuletzt da“ – Text aus der groben Server-Angabe { online, tag, zeit (nur heute), lange }
 function zuletztText(z) {
@@ -6220,7 +6244,7 @@ function inkognitoZeigen() {
   document.body.classList.toggle("inko-knopf-aus", !inkoKnopfSichtbar());
   document.body.classList.toggle("inkognito", inkognitoAn());
   const k = $("inkoKnopf"); if (k) { k.classList.toggle("an", inkognitoAn()); k.setAttribute("aria-pressed", String(inkognitoAn())); k.title = inkognitoAn() ? "Inkognito ist AN – niemand sieht dich online. Antippen zum Ausschalten" : "Inkognito ist aus – antippen zum Einschalten"; }
-  try { if (INFO_FELDER[INFO_I]?.id === "treffen" || INFO_FELDER[INFO_I]?.id === "admin") heroZeigen(); } catch {}
+  try { if (INFO_FELDER[INFO_I]?.id === "treffen" || INFO_FELDER[INFO_I]?.id === "admin") heroZeigen(); } catch (e) { stillFehler(e); }
 }
 // 2.4.1: beim Einschalten 4 s Ameisenrahmen um den Kopfbereich (danach bleibt der Rahmen – seit 2.4.2 gelb)
 const INKO_AMEISEN_MS = 4000;
@@ -6348,7 +6372,7 @@ async function klopfAntwort(annehmen) {
 }
 // aus dem Push („… klopft an“) geöffnet: #anklopfen=<id>
 async function anklopfenAusLink(id) {
-  try { const r = await api("online"); const k = (r.klopfen || []).find((x) => x.id === id); if (k) klopfZeigen(k); else melde("Das Anklopfen ist schon vorbei – schreib einfach eine Nachricht."); } catch {}
+  try { const r = await api("online"); const k = (r.klopfen || []).find((x) => x.id === id); if (k) klopfZeigen(k); else melde("Das Anklopfen ist schon vorbei – schreib einfach eine Nachricht."); } catch (e) { stillFehler(e); }
 }
 async function onlineZeigen(an) {
   try { await api("einstellung_setzen", { schluessel: "online", wert: { zeigen: an } }); melde(an ? "🟢 Andere sehen jetzt, wann du online bist" : "Online-Anzeige ausgeschaltet"); MITGLIEDER = null; onlinePing(); }
@@ -6430,7 +6454,7 @@ function tippHinweisSignal(s) {
 }
 async function tippHinweisZeigen(thread) {
   let u = UH.liste.find((x) => x.id === thread);
-  if (!u && Date.now() - TH.listeGeholt > 300000) { TH.listeGeholt = Date.now(); try { UH.liste = (await unterhaltungenHolen()).unterhaltungen || UH.liste; } catch {} u = UH.liste.find((x) => x.id === thread); }
+  if (!u && Date.now() - TH.listeGeholt > 300000) { TH.listeGeholt = Date.now(); try { UH.liste = (await unterhaltungenHolen()).unterhaltungen || UH.liste; } catch (e) { stillFehler(e); } u = UH.liste.find((x) => x.id === thread); }
   if (!u || u.gruppe || (u.teilnehmer || []).length !== 1 || (thread === chatId && aktuelleAnsicht === "chat") || document.hidden) return;
   const [sym, was] = TH_TEXT[TH.art.get(thread)?.art] || TH_TEXT.tippt, name = String(u.teilnehmer[0]).split(" ")[0];
   let el = $("schreibtHinweis");
@@ -6489,7 +6513,7 @@ function entwurfMerken() {
     const d = entwurfAlle(), t = $("text").value;
     if (t.trim()) d[id] = t.slice(0, 4000); else delete d[id];
     const k = Object.keys(d); if (k.length > 50) delete d[k[0]];
-    try { localStorage.setItem(entwurfSchluessel(), JSON.stringify(d)); } catch {}
+    try { localStorage.setItem(entwurfSchluessel(), JSON.stringify(d)); } catch (e) { stillFehler(e); }
   }, 400);
 }
 function entwurfLaden(id) {
@@ -6515,10 +6539,10 @@ function textLeeren() {
   const alt = t.value, altChat = chatId; // 2.425.0 KC-CLUB-GENERALCHECK: ✕ löschte ohne Rückfrage und ohne Rückweg – jetzt mit „Rückgängig“
   clearTimeout(entwurfTimer); if (chatId) entwurfWeg(chatId);
   t.value = ""; t.style.height = "auto"; entwurfMarkeZeigen();
-  try { naErwPruefen(); } catch {}
-  try { t.focus(); } catch {}
+  try { naErwPruefen(); } catch (e) { stillFehler(e); }
+  try { t.focus(); } catch (e) { stillFehler(e); }
   if (alt.trim()) { melde("🧹 Text gelöscht – hier antippen: ↩️ Rückgängig"); const m = [...document.querySelectorAll(".meldung")].pop();
-    if (m) m.onclick = () => { m.remove(); if (chatId === altChat && !t.value) { t.value = alt; t.dispatchEvent(new Event("input", { bubbles: true })); try { t.focus(); } catch {} } }; }
+    if (m) m.onclick = () => { m.remove(); if (chatId === altChat && !t.value) { t.value = alt; t.dispatchEvent(new Event("input", { bubbles: true })); try { t.focus(); } catch (e) { stillFehler(e); } } }; }
 }
 // 2.23.99: steht ein App-Sprung im Entwurf, sagen wir, dass daraus nach dem Senden ein Knopf wird (im Schreibfeld geht nur Text)
 function sprungHinweisZeigen() {
@@ -6537,16 +6561,16 @@ function neuEntwurfMerken() {
   clearTimeout(entwurfTimer);
   entwurfTimer = setTimeout(() => {
     const t = $("text")?.value || "";
-    try { if (t.trim()) localStorage.setItem(neuEntwurfSchluessel(), JSON.stringify({ e, b: neuEntwurf?.betreff || "", t: t.slice(0, 4000), am: Date.now() })); else localStorage.removeItem(neuEntwurfSchluessel()); } catch {}
+    try { if (t.trim()) localStorage.setItem(neuEntwurfSchluessel(), JSON.stringify({ e, b: neuEntwurf?.betreff || "", t: t.slice(0, 4000), am: Date.now() })); else localStorage.removeItem(neuEntwurfSchluessel()); } catch (e) { stillFehler(e); }
   }, 400);
 }
 function neuEntwurfHolen() {
   try { const d = JSON.parse(localStorage.getItem(neuEntwurfSchluessel()) || "null");
     if (d && d.e && String(d.t || "").trim() && Date.now() - Number(d.am || 0) < NEU_ENTWURF_TAGE * 86400000) return d;
-    if (d) localStorage.removeItem(neuEntwurfSchluessel()); } catch {}
+    if (d) localStorage.removeItem(neuEntwurfSchluessel()); } catch (e) { stillFehler(e); }
   return null;
 }
-function neuEntwurfWeg() { try { localStorage.removeItem(neuEntwurfSchluessel()); } catch {} }
+function neuEntwurfWeg() { try { localStorage.removeItem(neuEntwurfSchluessel()); } catch (e) { stillFehler(e); } }
 function neuEntwurfAn(d) {
   if (d.e.alle) return "alle Mitglieder";
   const n = (d.e.personen || []).map((p) => MITGLIEDER?.find((m) => m.person_id === p)?.name?.split(" ")[0]).filter(Boolean);
@@ -6570,9 +6594,9 @@ async function neuEntwurfFortsetzen() {
 function neuEntwurfVerwerfen() {
   const d = neuEntwurfHolen(); neuEntwurfWeg(); if (aktuelleAnsicht === "nachrichten") unterhLaden();
   if (d) { melde("🗑️ Angefangene Nachricht verworfen – hier antippen: ↩️ Rückgängig"); const m = [...document.querySelectorAll(".meldung")].pop();
-    if (m) m.onclick = () => { m.remove(); try { localStorage.setItem(neuEntwurfSchluessel(), JSON.stringify(d)); } catch {} if (aktuelleAnsicht === "nachrichten") unterhLaden(); }; }
+    if (m) m.onclick = () => { m.remove(); try { localStorage.setItem(neuEntwurfSchluessel(), JSON.stringify(d)); } catch (e) { stillFehler(e); } if (aktuelleAnsicht === "nachrichten") unterhLaden(); }; }
 }
-function entwurfWeg(id) { const d = entwurfAlle(); if (!(id in d)) return; delete d[id]; try { localStorage.setItem(entwurfSchluessel(), JSON.stringify(d)); } catch {} }
+function entwurfWeg(id) { const d = entwurfAlle(); if (!(id in d)) return; delete d[id]; try { localStorage.setItem(entwurfSchluessel(), JSON.stringify(d)); } catch (e) { stillFehler(e); } }
 // ---------- KC-CLUB-NACH-UNTEN (1.12.0): ⬇️ nur, wenn man weit nach oben gescrollt hat ----------
 const weitOben = () => document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) > 500;
 function nachUntenPruefen() {
@@ -6608,7 +6632,7 @@ const TIPP_TOENE = { aus: "🔇 Aus", tastatur: "⌨️ Computer-Tastatur", schr
 const TT = { chat: null, stand: new Map(), zeile: 0, rauschen: null };
 const tippTonWahl = () => { try { const w = localStorage.getItem("kc_club_tippton"); return TIPP_TOENE[w] ? w : "aus"; } catch { return "aus"; } };
 function tippTonZeigen() { const s = $("setTippTon"); if (s) s.value = tippTonWahl(); tippTonKnopfZeigen(); }
-function tippTonSetzen(w) { try { localStorage.setItem("kc_club_tippton", TIPP_TOENE[w] ? w : "aus"); if (w !== "aus") localStorage.setItem("kc_club_tippton_zuletzt", w); } catch {} if (w !== "aus") tippTonProbe(w); tippTonKnopfZeigen(); }
+function tippTonSetzen(w) { try { localStorage.setItem("kc_club_tippton", TIPP_TOENE[w] ? w : "aus"); if (w !== "aus") localStorage.setItem("kc_club_tippton_zuletzt", w); } catch (e) { stillFehler(e); } if (w !== "aus") tippTonProbe(w); tippTonKnopfZeigen(); }
 // 2.509.0 KC-CLUB-TIPPTON-KNOPF (Wunsch Hansi „im Chat neben dem kleinen Pfeil und der kleinen Tastatur ein Mini-Lautsprecher, der den Tastatur-
 // Anschlag-Sound abschaltet“): 🔊 = Tippgeräusche an → antippen schaltet aus (🔇); nochmal → wieder die zuletzt gewählte Art (sonst Tastatur).
 // Dieselbe Einstellung wie ⚙️ → Benachrichtigungen → „⌨️ Tippgeräusche“; gilt für dieses Gerät.
@@ -6634,8 +6658,8 @@ function chatFilterSetzen(w, still) {
 }
 function tippTonKnopf() {
   const an = tippTonWahl() !== "aus";
-  let zuletzt = "tastatur"; try { const z = localStorage.getItem("kc_club_tippton_zuletzt"); if (TIPP_TOENE[z] && z !== "aus") zuletzt = z; } catch {}
-  if (an) { try { localStorage.setItem("kc_club_tippton_zuletzt", tippTonWahl()); localStorage.setItem("kc_club_tippton", "aus"); } catch {} }
+  let zuletzt = "tastatur"; try { const z = localStorage.getItem("kc_club_tippton_zuletzt"); if (TIPP_TOENE[z] && z !== "aus") zuletzt = z; } catch (e) { stillFehler(e); }
+  if (an) { try { localStorage.setItem("kc_club_tippton_zuletzt", tippTonWahl()); localStorage.setItem("kc_club_tippton", "aus"); } catch (e) { stillFehler(e); } }
   else tippTonSetzen(zuletzt);
   tippTonZeigen(); melde(an ? "🔇 Tippgeräusche aus" : `🔊 Tippgeräusche an – ${TIPP_TOENE[zuletzt]}`);
 }
@@ -6661,7 +6685,7 @@ function tippAnschlag(art, ab) {
     o.frequency.setValueAtTime(sm ? 900 : 180, t); o.frequency.exponentialRampToValueAtTime(sm ? 400 : 90, t + .03);
     g2.gain.setValueAtTime(sm ? .05 : .12, t); g2.gain.exponentialRampToValueAtTime(.0001, t + .04);
     o.connect(g2).connect(audio.destination); o.start(t); o.stop(t + .05);
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 function tippGlocke(ab) { // Schreibmaschine: „Ding“ am Zeilenende
   try {
@@ -6670,7 +6694,7 @@ function tippGlocke(ab) { // Schreibmaschine: „Ding“ am Zeilenende
     for (const [hz, laut] of [[2637, .18], [5274, .05]]) { const o = audio.createOscillator(), g = audio.createGain(); o.type = "sine"; o.frequency.value = hz;
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(laut, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 1.1);
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 1.2); }
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 function tippGeraeusche(entwurf) {
   if (TT.chat !== chatId) { TT.chat = chatId; TT.stand = new Map(); TT.zeile = 0; }
@@ -6715,7 +6739,7 @@ function chatTnPfeil() {
   p.classList.toggle("versteckt", !lang); p.setAttribute("aria-expanded", String(auf)); p.title = auf ? "Teilnehmer einklappen" : "Alle Teilnehmer zeigen"; p.textContent = auf ? "▾" : "▸";
 }
 function chatTnKlappen(an) {
-  const z = $("chatUnterzeile"); if (!z) return; z.classList.toggle("auf", an ?? !z.classList.contains("auf")); chatTnPfeil(); try { chatAbstand(); } catch {}
+  const z = $("chatUnterzeile"); if (!z) return; z.classList.toggle("auf", an ?? !z.classList.contains("auf")); chatTnPfeil(); try { chatAbstand(); } catch (e) { stillFehler(e); }
 }
 addEventListener("resize", () => { if (chatId) chatTnPfeil(); });
 // ---------- KC-CLUB-ANRUF (0.31.0, Test): Sprechen per Ton, direkt App zu App (WebRTC) ----------
@@ -6734,7 +6758,7 @@ async function rufIce() {
     const r = await Promise.race([api("anruf_wege", {}), new Promise((_, nein) => setTimeout(() => nein(new Error("Zeit")), 2500))]);
     const liste = Array.isArray(r?.ice) ? r.ice.filter((s) => s && (typeof s.urls === "string" || Array.isArray(s.urls))) : [];
     RUF_ICE = { liste, bis: liste.length && r.bis ? Math.min(Date.parse(r.bis) || 0, Date.now() + 6 * 3600000) : Date.now() + 10 * 60000 };
-  } catch {}
+  } catch (e) { stillFehler(e); }
   return rufIceJetzt();
 }
 let RUF = null; // { id, pc, strom, rolle, poll, uhr, start, gegen, verbunden, klang }
@@ -6832,7 +6856,7 @@ function sstKontextJetzt() {
     SST.ctx = new (window.AudioContext || window.webkitAudioContext)(); SST.worklet = false;
     SST.laden = (SST.ctx.audioWorklet ? SST.ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([SST_TONHOEHE], { type: "application/javascript" }))).then(() => { SST.worklet = true; }) : Promise.resolve()).catch(() => {});
   }
-  try { SST.ctx.resume?.(); } catch {}
+  try { SST.ctx.resume?.(); } catch (e) { stillFehler(e); }
   return SST.ctx;
 }
 async function sstKontext() { const ctx = sstKontextJetzt(); await SST.laden; return ctx; }
@@ -6894,8 +6918,8 @@ function sstBauen(ctx, ein, aus, id) {
 }
 function sstUmbauen() {
   if (!SST.quelle || !SST.ziel) return;
-  try { SST.quelle.disconnect(); } catch {}
-  for (const n of SST.knoten) { try { n.stop?.(); } catch {} try { n.disconnect(); } catch {} }
+  try { SST.quelle.disconnect(); } catch (e) { stillFehler(e); }
+  for (const n of SST.knoten) { try { n.stop?.(); } catch (e) { stillFehler(e); } try { n.disconnect(); } catch (e) { stillFehler(e); } }
   SST.knoten = sstBauen(SST.ctx, SST.quelle, SST.ziel, SST.wahl);
 }
 // Im Gespräch: statt der Mikrofon-Spur die Effekt-Spur senden (für jede Verbindung, auch neu aufgebaute/Konferenz)
@@ -6909,7 +6933,7 @@ async function sstSender(pc) {
       SST.spur = SST.ziel.stream.getAudioTracks()[0]; sstUmbauen();
     }
     const snd = pc.getSenders().find((x) => x.track?.kind === "audio" || x.track === null); if (snd && snd.track !== SST.spur) await snd.replaceTrack(SST.spur);
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 async function sstSetzen(id) {
   SST.wahl = SST_STIMMEN.some((x) => x.id === id) ? id : "normal";
@@ -6921,8 +6945,8 @@ async function sstSetzen(id) {
 }
 function sstKnopf() { const b = $("anrufStimmeKnopf"); if (b) { const s = SST_STIMMEN.find((x) => x.id === SST.wahl); b.textContent = SST.wahl === "normal" ? "🎭" : s.sym; b.className = "rund2 " + (SST.wahl === "normal" ? "grau" : "an"); } }
 function sstAufraeumen() {
-  for (const n of SST.knoten) { try { n.stop?.(); } catch {} } SST.knoten = [];
-  try { SST.ctx?.close(); } catch {} Object.assign(SST, { wahl: "normal", ctx: null, quelle: null, ziel: null, spur: null, mik: null });
+  for (const n of SST.knoten) { try { n.stop?.(); } catch (e) { stillFehler(e); } } SST.knoten = [];
+  try { SST.ctx?.close(); } catch (e) { stillFehler(e); } Object.assign(SST, { wahl: "normal", ctx: null, quelle: null, ziel: null, spur: null, mik: null });
 }
 // Auswahl-Fenster: im Gespräch sofort umschalten; vorher (Annehmen mit Spaßstimme) nur merken; außerhalb: Probehören
 function sstWahl(modus = "gespraech") {
@@ -6954,7 +6978,7 @@ function sstWav(d, rate) {
 }
 async function sstBerechnen(puf, id) {
   const ctx = new OfflineAudioContext(1, Math.ceil(puf.duration * puf.sampleRate) + puf.sampleRate * 2, puf.sampleRate); // +2 s für Hall/Echo
-  let wk = false; try { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([SST_TONHOEHE], { type: "application/javascript" }))); wk = true; } catch {}
+  let wk = false; try { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([SST_TONHOEHE], { type: "application/javascript" }))); wk = true; } catch (e) { stillFehler(e); }
   const altWk = SST.worklet; SST.worklet = wk;
   const q = ctx.createBufferSource(); q.buffer = puf; const z = ctx.createGain(), komp = ctx.createDynamicsCompressor(); // 2.652.0: Spitzen zähmen statt übersteuern
   komp.threshold.value = -26; komp.ratio.value = 4; komp.attack.value = 0.003; komp.release.value = 0.15; z.connect(komp).connect(ctx.destination); sstBauen(ctx, q, z, id); q.start();
@@ -7063,7 +7087,7 @@ async function anrufNeuAufbau(frueh = false) {
     if (RUF !== R) return;
     await api("anruf_neu_angebot", { id: R.id, angebot: pc.localDescription.sdp });
     R.neuAb = Date.now(); R.neuOffen = true;
-  } catch {} finally { R.neuLaeuft = false; }
+  } catch (e) { stillFehler(e); } finally { R.neuLaeuft = false; }
   if (RUF === R) anrufPruefen(); // Antwort (oder Ende des Anrufs) gleich abholen
 }
 function rufNeuVersuchUm(R, N) {
@@ -7080,7 +7104,7 @@ async function rufNeuAntworten(angebot) {
   try {
     await pc.setRemoteDescription({ type: "offer", sdp: angebot }); await rufBeschreibung(pc, false); await iceFertig(pc);
     if (RUF === R) await api("anruf_neu_antwort", { id: R.id, antwort: pc.localDescription.sdp, fuer: sdpUfrag(angebot) });
-  } catch {} finally { R.neuLaeuft = false; }
+  } catch (e) { stillFehler(e); } finally { R.neuLaeuft = false; }
 }
 // Handy meldet Netzwechsel/wieder online → Anrufer baut gleich neu auf, Angerufener fragt 15 s lang öfter nach dem neuen Angebot
 function anrufNetzWechsel() {
@@ -7088,7 +7112,7 @@ function anrufNetzWechsel() {
   if (R.rolle === "rufer") setTimeout(() => { if (RUF === R) anrufNeuAufbau(true); }, 1000);
   else { R.schnellBis = Date.now() + 15000; rufTaktWahl(); }
 }
-try { navigator.connection?.addEventListener?.("change", anrufNetzWechsel); } catch {}
+try { navigator.connection?.addEventListener?.("change", anrufNetzWechsel); } catch (e) { stillFehler(e); }
 window.addEventListener("online", anrufNetzWechsel);
 // 4) Schwaches Netz: alle 3 s getStats() – Verlust (eingehend + was die Gegenseite meldet) und Laufzeit. Zweimal hintereinander
 //    schlecht → Hinweis „📶 Verbindung schwach“ und eigenes Bild in Stufen: 500 → 150 kbit/s → pausiert (Ton läuft weiter).
@@ -7121,7 +7145,7 @@ async function anrufQualitaet() {
     if (Q.schlecht >= 2) { Q.schwach = true; Q.schlecht = 0; if (video && Q.stufe < 2) { Q.stufe++; await rufVideoRate(R.pc, rufQRate(R, Q.stufe), Q.stufe < 2); } }
     else if (Q.gut >= 3 && Q.schwach) { Q.gut = 0; if (video && Q.stufe > 0) { Q.stufe--; await rufVideoRate(R.pc, rufQRate(R, Q.stufe), true); } if (!Q.stufe) Q.schwach = false; }
     rufQAnzeigen();
-  } catch {} finally { Q.laeuft = false; }
+  } catch (e) { stillFehler(e); } finally { Q.laeuft = false; }
 }
 function rufQAnzeigen(weg) {
   const el = $("anrufSchwach"); if (!el) return; const Q = !weg && RUF?.q;
@@ -7135,11 +7159,11 @@ function klang(art) {
     const ctx = new (window.AudioContext || window.webkitAudioContext)(), an = [];
     const ton = () => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = art === "klingeln" ? 880 : 425; g.gain.value = art === "klingeln" ? 0.18 : 0.08;
       o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + (art === "klingeln" ? 0.35 : 1)); an.push(o); };
-    ton(); const t = setInterval(() => { ton(); if (art === "klingeln") { setTimeout(ton, 450); try { navigator.vibrate?.([300, 150, 300]); } catch {} } }, art === "klingeln" ? 1800 : 4000);
+    ton(); const t = setInterval(() => { ton(); if (art === "klingeln") { setTimeout(ton, 450); try { navigator.vibrate?.([300, 150, 300]); } catch (e) { stillFehler(e); } } }, art === "klingeln" ? 1800 : 4000);
     RUF && (RUF.klang = { ctx, t });
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
-function klangAus() { if (RUF?.klang) { clearInterval(RUF.klang.t); try { RUF.klang.ctx.close(); } catch {} RUF.klang = null; } try { navigator.vibrate?.(0); } catch {} }
+function klangAus() { if (RUF?.klang) { clearInterval(RUF.klang.t); try { RUF.klang.ctx.close(); } catch (e) { stillFehler(e); } RUF.klang = null; } try { navigator.vibrate?.(0); } catch (e) { stillFehler(e); } }
 function anrufZustand(t) { $("anrufZustand").textContent = t; }
 // ---------- KC-CLUB-ANRUF-ANZEIGE (2.237.0, Wunsch Hansi): laufendes Gespräch in der Kopfzeile der App und in der Statusleiste des Handys ----------
 // App: 📞/🎥 mit Gesprächsdauer neben dem Status (antippen = zurück ins Gespräch); „⌄ Verkleinern“ im Anrufbildschirm, damit man
@@ -7169,9 +7193,9 @@ async function rufMeldung(video, name) {
     await reg.showNotification(`${video ? "🎥 Videoanruf" : "📞 Anruf"}${RUF?.konf ? " (Konferenz)" : name ? " mit " + name : ""}`, {
       body: `Läuft seit ${seit} Uhr – antippen, um zum Gespräch zurückzukehren`, tag: RUF_TAG, renotify: false, silent: true, requireInteraction: true,
       icon: "icon-192.png", badge: video ? "badge-video.png" : "badge-anruf.png", data: { url: "./#anruf" } });
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
-async function rufMeldungWeg() { try { const reg = await navigator.serviceWorker?.ready; (await reg?.getNotifications({ tag: RUF_TAG }) || []).forEach((n) => n.close()); } catch {} }
+async function rufMeldungWeg() { try { const reg = await navigator.serviceWorker?.ready; (await reg?.getNotifications({ tag: RUF_TAG }) || []).forEach((n) => n.close()); } catch (e) { stillFehler(e); } }
 function anrufKlein() { if (!RUF) return; $("anrufSchirm").classList.add("versteckt"); melde(`${RUF.art === "video" ? "🎥" : "📞"} Das Gespräch läuft weiter – oben antippen, um zurückzukehren`); }
 function anrufZurueck() { if (!RUF) return rufAnzeige(); if (RUF.vf || RUF.ms) return rufLeisten(); $("anrufSchirm").classList.remove("versteckt"); }
 setInterval(rufAnzeige, 1000);
@@ -7225,7 +7249,7 @@ async function anrufen(pid, mitBild, vf = false, ms = false) {
   const lauf = RUF, art = RUF.art; // 2.122.0 (Gesamtprüfung 4, Fehlerprotokoll): wird während der Vorbereitung aufgelegt, ist RUF schon weg
   try {
     const { pc, strom } = await anrufVerbindung(mitBild);
-    if (RUF !== lauf) { try { strom?.getTracks?.().forEach((t) => t.stop()); pc?.close?.(); } catch {} return; } // abgebrochen: Mikrofon/Kamera wieder frei
+    if (RUF !== lauf) { try { strom?.getTracks?.().forEach((t) => t.stop()); pc?.close?.(); } catch (e) { stillFehler(e); } return; } // abgebrochen: Mikrofon/Kamera wieder frei
     Object.assign(RUF, { pc, strom }); anrufKnoepfe("rufe");
     await rufBeschreibung(pc, true); if (mitBild) rufVideoRate(pc, RUF_Q.stufen[0]); await iceFertig(pc); // KC-CLUB-ANRUF-BESSER 4)
     if (RUF !== lauf) return;
@@ -7264,7 +7288,7 @@ async function anrufPruefen() {
     }
     const ende = { abgelehnt: `${RUF.gegen.vorname || RUF.gegen.name || "Er/sie"} hat gerade keine Zeit.`, verpasst: RUF.rolle === "rufer" ? `${RUF.gegen.vorname || RUF.gegen.name} hat nicht abgenommen.` : "Anruf verpasst.", beendet: "Anruf beendet." }[r.status];
     if (ende) { anrufAufraeumen(); melde(ende); }
-  } catch {} finally { if (RUF === R) { R.pruefe = false; rufTaktWahl(); if (R.nochmal) { R.nochmal = false; setTimeout(anrufPruefen, 0); } } }
+  } catch (e) { stillFehler(e); } finally { if (RUF === R) { R.pruefe = false; rufTaktWahl(); if (R.nochmal) { R.nochmal = false; setTimeout(anrufPruefen, 0); } } }
 }
 // Es ruft jemand an (aus dem Online-Takt oder aus dem Push-Link)
 async function anrufEingehend(id) {
@@ -7280,7 +7304,7 @@ async function anrufEingehend(id) {
     if (klopfSprechenAnnehmen() || dazuAnnehmen()) return; // 2.647.0 / KC-CLUB-GESPRAECHE: Rückruf nach „aufgenommen“ KC-CLUB-ANKLOPFEN-ART: Rückruf auf mein „Sprechen“-Anklopfen → gleich verbunden, ohne Klingeln
     anrufZustand(RUF.konferenzId ? `👥 ${r.gegenueber.vorname} holt dich in eine Konferenz …` : RUF.art === "video" ? `🎥 ${r.gegenueber.vorname} ruft per Video an …` : `📞 ${r.gegenueber.vorname} ruft an …`); klang("klingeln");
     rufTaktWahl(true); rufLeisten(); // KC-CLUB-ANRUF-BESSER 3)
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // ---- KC-CLUB-ANRUF-KURZANTWORT (0.81.0): mit Text ablehnen – Texte vom Admin (INIT.anrufAntworten), sonst Grundeinstellung ----
 const ANRUF_ANTWORTEN_STANDARD = ["⏳ Bin gerade beschäftigt", "📞 Ich melde mich gleich", "🔁 Versuch es bitte später nochmal", "📅 Ich melde mich morgen", "🚗 Bin unterwegs"];
@@ -7303,7 +7327,7 @@ let ZWEIT = null;
 function anklopfTon() {
   try { const ctx = new (window.AudioContext || window.webkitAudioContext)();
     [0, 0.35].forEach((d) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 660; g.gain.value = 0.12; o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.18); });
-    setTimeout(() => ctx.close().catch(() => {}), 1200); navigator.vibrate?.([120, 80, 120]); } catch {}
+    setTimeout(() => ctx.close().catch(() => {}), 1200); navigator.vibrate?.([120, 80, 120]); } catch (e) { stillFehler(e); }
 }
 function zweitZeigen(ruf) { ZWEIT = ruf; ONL.erledigt.add("r" + ruf.id); zweitMalen(false); anklopfTon(); }
 function zweitMalen(offen) {
@@ -7354,7 +7378,7 @@ const konfBeinSteht = (b) => !!b && (b.verbunden || b.pc?.connectionState === "c
 function konfBeinWeg(id, beenden) {
   const K = RUF?.konf, b = K?.beine.get(id); if (!b) return;
   K.beine.delete(id);
-  try { b.pc.close(); } catch {}
+  try { b.pc.close(); } catch (e) { stillFehler(e); }
   if (b.haupt) $("anrufTon").srcObject = null; else b.audio?.remove();
   if (beenden) api("anruf_ende", { id }).catch(() => {});
   konfAnzeigen();
@@ -7383,7 +7407,7 @@ async function konfTakt() {
     }
     K.teilnehmer = r.teilnehmer; K.eingeladen = r.eingeladen; K.max = r.max || 4; konfAnzeigen();
     if (!K.beine.size && !K.baue.size) { anrufAufraeumen(); melde("👥 Konferenz beendet."); }
-  } catch {} finally { K.laeuft = false; }
+  } catch (e) { stillFehler(e); } finally { K.laeuft = false; }
 }
 async function konfAntworten(b, r) {
   const K = RUF.konf, gegen = r.teilnehmer.find((t) => t.person_id === b.von) || { person_id: b.von, name: "" };
@@ -7396,7 +7420,7 @@ async function konfAntworten(b, r) {
 }
 async function konfAnrufen(t) {
   const K = RUF.konf; K.baue.add(t.person_id);
-  const bein = konfPc(t), weg = () => { try { bein.pc.close(); bein.audio.remove(); } catch {} };
+  const bein = konfPc(t), weg = () => { try { bein.pc.close(); bein.audio.remove(); } catch (e) { stillFehler(e); } };
   try {
     await bein.pc.setLocalDescription(await bein.pc.createOffer()); await iceFertig(bein.pc);
     if (RUF?.konf !== K) return weg();
@@ -7436,7 +7460,7 @@ async function konfEinladen(pid) {
     if (!RUF) { bein.pc.close(); return; }
     bein.id = r.id; if (!RUF.konf) konfStart(r.konferenz); RUF.konf.beine.set(r.id, bein);
     melde(`📞 ${m.vorname || m.name} wird dazugeholt …`); konfTakt();
-  } catch (e) { try { bein.pc.close(); bein.audio.remove(); } catch {} meldeFehler(e); }
+  } catch (e) { try { bein.pc.close(); bein.audio.remove(); } catch (e) { stillFehler(e); } meldeFehler(e); }
 }
 // zweiter Anruf während des Gesprächs → in die Konferenz nehmen
 async function zweitDazu() {
@@ -7463,7 +7487,7 @@ function herzGeraet() {
   catch { return "browser"; }
 }
 function herzListeLesen() { try { const l = JSON.parse(localStorage.getItem(HERZ.lager) || "[]"); return Array.isArray(l) ? l : []; } catch { return []; } }
-function herzMerken(e) { const l = [...herzListeLesen(), e].slice(-HERZ.max); try { localStorage.setItem(HERZ.lager, JSON.stringify(l)); } catch {} }
+function herzMerken(e) { const l = [...herzListeLesen(), e].slice(-HERZ.max); try { localStorage.setItem(HERZ.lager, JSON.stringify(l)); } catch (e) { stillFehler(e); } }
 function herzSchlag(ok) {
   const h = $("herzKnopf"); if (!h) return;
   h.classList.toggle("fehlt", !ok); h.classList.remove("schlag"); void h.offsetWidth; if (ok) h.classList.add("schlag");
@@ -7568,9 +7592,9 @@ async function anrufAuflegen() {
 // (2) wird die App wieder sichtbar, fragt sie sofort nach dem Stand und baut eine abgerissene Verbindung gleich neu auf (statt bis zu 6 s zu warten).
 async function rufWach() {
   if (!RUF || document.hidden || RUF.wach) return;
-  try { const w = await navigator.wakeLock?.request("screen"); if (!w) return; if (!RUF) { w.release().catch(() => {}); return; } RUF.wach = w; w.addEventListener?.("release", () => { if (RUF?.wach === w) RUF.wach = null; }); } catch {}
+  try { const w = await navigator.wakeLock?.request("screen"); if (!w) return; if (!RUF) { w.release().catch(() => {}); return; } RUF.wach = w; w.addEventListener?.("release", () => { if (RUF?.wach === w) RUF.wach = null; }); } catch (e) { stillFehler(e); }
 }
-function rufWachWeg(R) { try { R?.wach?.release?.(); } catch {} if (R) R.wach = null; }
+function rufWachWeg(R) { try { R?.wach?.release?.(); } catch (e) { stillFehler(e); } if (R) R.wach = null; }
 document.addEventListener("visibilitychange", () => {
   const R = RUF; if (!R || document.hidden) return;
   rufWach();
@@ -7580,12 +7604,12 @@ document.addEventListener("visibilitychange", () => {
 function anrufAufraeumen() {
   if (!RUF) return;
   rufWachWeg(RUF); // 2.677.0 KC-CLUB-ANRUF-BILDSCHIRM
-  if (RUF.konf) { clearInterval(RUF.konf.takt); for (const b of RUF.konf.beine.values()) { try { b.pc.close(); } catch {} } RUF.konf = null; }
+  if (RUF.konf) { clearInterval(RUF.konf.takt); for (const b of RUF.konf.beine.values()) { try { b.pc.close(); } catch (e) { stillFehler(e); } } RUF.konf = null; }
   document.querySelectorAll("#anrufSchirm .konf-ton").forEach((a) => a.remove()); $("anrufKonf").innerHTML = ""; $("konfWahlBlatt").classList.add("versteckt");
   klangAus(); clearInterval(RUF.poll); clearInterval(RUF.uhr); rufNeuWeg(RUF); clearInterval(RUF.q?.uhr); rufQAnzeigen(true); // KC-CLUB-ANRUF-BESSER
-  try { RUF.strom?.getTracks().forEach((t) => t.stop()); } catch {}
+  try { RUF.strom?.getTracks().forEach((t) => t.stop()); } catch (e) { stillFehler(e); }
   sstAufraeumen(); // 2.650.0 KC-CLUB-SPASSSTIMME
-  try { RUF.pc?.close(); } catch {}
+  try { RUF.pc?.close(); } catch (e) { stillFehler(e); }
   $("anrufTon").srcObject = null; $("anrufVideo").srcObject = null; $("anrufSelbst").srcObject = null;
   $("anrufVideo").classList.add("versteckt"); $("anrufSelbst").classList.add("versteckt"); $("anrufSchirm").classList.remove("mitbild");
   $("anrufSchirm").classList.add("versteckt"); const warVf = RUF.vf, warMs = RUF.ms; RUF = null;
@@ -7647,7 +7671,7 @@ function todoGeruest() {
   todoFuer(TODO.fuer); todoFilter(TODO.filter);
 }
 // KC-CLUB-TODO-MEHRERE (0.52.0): „Wer soll es machen?“ – mehrere per Häkchen (statt einer Auswahl/Nummern-Eingabe)
-async function todoWerFuellen() { if (!MITGLIEDER) try { await mitgliederHolen(); } catch {} todoWerKnopf(); }
+async function todoWerFuellen() { if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); } todoWerKnopf(); }
 const todoNamen = (ids) => ids.map((id) => (id === ICH?.person_id ? "ich" : (MITGLIEDER?.find((m) => m.person_id === id)?.vorname || MITGLIEDER?.find((m) => m.person_id === id)?.name || "?"))).join(", ");
 function todoWerKnopf() { const k = $("todoWer"); if (k) k.textContent = TODO.neuWer.length ? `👉 ${todoNamen(TODO.neuWer)}` : "👉 Wer soll es machen? (offen)"; }
 // KC-CLUB-PERSONENWAHL (0.53.0): ein Häkchen-Fenster für „Wer?“ – { titel, auswahl, max, leerText, fertig(ids) }
@@ -7810,7 +7834,7 @@ async function mikroHilfe(weiter, diag = {}) {
     <button class="knopf" onclick="$('mikroHilfe').remove();mikroAssistent()">🧭 Schritt für Schritt helfen</button>
     ${MIKRO_TASTATUR}<button class="knopf" data-m="tippen">⌨️ Weiter tippen</button>${mikroCodeHtml()}`);
   mikroKnoepfe(f);
-  try { navigator.permissions?.query({ name: "microphone" }).then((st) => { st.onchange = () => { if (st.state === "granted" && $("mikroHilfe")) mikroWeiterDiktieren(); }; }).catch(() => {}); } catch {}
+  try { navigator.permissions?.query({ name: "microphone" }).then((st) => { st.onchange = () => { if (st.state === "granted" && $("mikroHilfe")) mikroWeiterDiktieren(); }; }).catch(() => {}); } catch (e) { stillFehler(e); }
   mikroMelden();
 }
 function mikroHilfeGoogle() {
@@ -7925,7 +7949,7 @@ function mikroWeiterDiktieren() {
 }
 function mikroWeiterTippen(tastatur) {
   const w = MIKRO_WEITER; MIKRO_WEITER = null; $("mikroHilfe")?.remove();
-  const feld = w && $(w.ziel); if (feld) { feld.focus(); try { feld.setSelectionRange(feld.value.length, feld.value.length); } catch {} }
+  const feld = w && $(w.ziel); if (feld) { feld.focus(); try { feld.setSelectionRange(feld.value.length, feld.value.length); } catch (e) { stillFehler(e); } }
   if (tastatur) melde("⌨️ Jetzt auf der Handy-Tastatur das 🎤 antippen und sprechen.");
 }
 async function diktatStart(ziel, nachSenden, opt = {}) { // 2.22.0: auch für andere Felder (z. B. Notfall-Meldung) – ziel = Feld-ID, nachSenden = was „Senden“ tut
@@ -7969,7 +7993,7 @@ function diktatHoeren() {
   try { e.start(); } catch { melde("✍️ Mikrofon gerade nicht verfügbar.", true); diktatEnde("fertig"); }
 }
 function diktatEnde(was) {
-  DT.aktiv = false; try { DT.erk?.stop?.(); } catch {}
+  DT.aktiv = false; try { DT.erk?.stop?.(); } catch (e) { stillFehler(e); }
   $("diktatBlatt")?.remove();
   const feld = $(DT.ziel || "text"); if (!feld) return;
   if (was === "weg") { feld.value = DT.basis; feld.dispatchEvent(new Event("input", { bubbles: true })); return melde("✕ Diktat verworfen"); }
@@ -7984,12 +8008,12 @@ const TW_DATEN_KEY = "kc_club_twinkey_wissen";
 let TW = { wissen: null, meine: [], offen: null, mf: { aus: false, anMich: [], meine: [] } }, TW_INDEX = null;
 const twTextHtml = (t) => esc(t).replace(/\n/g, "<br>");
 async function twLaden(still = false) { // Gelerntes vom Server (offline: zuletzt gespeicherter Stand); 2.24.5: still = Hintergrund
-  if (!TW.wissen) { try { const w = JSON.parse(localStorage.getItem(TW_DATEN_KEY) || "null"); if (Array.isArray(w)) { TW.wissen = w; TW_INDEX = null; } } catch {} }
+  if (!TW.wissen) { try { const w = JSON.parse(localStorage.getItem(TW_DATEN_KEY) || "null"); if (Array.isArray(w)) { TW.wissen = w; TW_INDEX = null; } } catch (e) { stillFehler(e); } }
   try {
     const d = await api("twinkey_daten", {}, { still });
     TW = { wissen: d?.wissen || [], meine: d?.meine || [], offen: d?.offen || null, beantwortet: d?.beantwortet || null, mf: { aus: !!d?.mfAus, anMich: d?.mfAnMich || [], meine: d?.mfMeine || [] } }; TW_INDEX = null;
     lsSetzen(TW_DATEN_KEY, JSON.stringify(TW.wissen));
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // KC-CLUB-TWINKEY-VIDEOS (2.252.0, Wunsch Hansi „Du kannst es im Hilfetext nachlesen. Aber es gibt auch Erklär-Videos. Was möchtest du dir
 // ansehen?“): Antwort-Eintrag → passende Erklär-Videos (Registry RUNDGAENGE, nur die für das Mitglied sichtbaren) und der ausführliche Hilfetext.
@@ -8073,7 +8097,7 @@ async function spracheStart() {
   khMitschreiben(SPR); // KC-CLUB-KLUGE-HELFER: Text zur Sprachnachricht (nur wo die Spracherkennung geht, sonst still ohne)
   $("aufnahmeLeiste").classList.remove("versteckt"); $("mikroKnopf").classList.add("versteckt");
   osziStart(strom); sprichtMelden(); // KC-CLUB-SPRICHT (1.11.0)
-  try { navigator.vibrate?.(30); } catch {}
+  try { navigator.vibrate?.(30); } catch (e) { stillFehler(e); }
   SPR.uhr = setInterval(() => { if (!SPR) return; const s = Math.floor((Date.now() - SPR.start) / 1000); $("aufnahmeZeit").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; if (s >= 180) { melde("⏱️ Höchstens 3 Minuten – die Aufnahme wird jetzt gesendet."); spracheSenden(); } else if (Date.now() - (SPR.gemeldet || 0) > 3000) sprichtMelden(); }, 500);
 }
 function spracheBeenden() {
@@ -8138,7 +8162,7 @@ async function spracheAbspielen(knopf, id, musik) { // 2.774.0: musik = Lied sta
     // KC-CLUB-SPRACHTEMPO (1.12.0, Wunsch Hansi): 1× / 1,5× / 2× – Wahl wird auf dem Gerät gemerkt
     const tempo = document.createElement("button"); tempo.type = "button"; tempo.className = "tempo"; tempo.title = "Abspiel-Tempo";
     const setzen = (t) => { a.playbackRate = t; a.defaultPlaybackRate = t; tempo.textContent = String(t).replace(".", ",") + "×"; };
-    tempo.onclick = () => { const n = SPRACH_TEMPI[(SPRACH_TEMPI.indexOf(a.playbackRate) + 1) % SPRACH_TEMPI.length]; setzen(n); try { localStorage.setItem("kc_club_sprachtempo", String(n)); } catch {} };
+    tempo.onclick = () => { const n = SPRACH_TEMPI[(SPRACH_TEMPI.indexOf(a.playbackRate) + 1) % SPRACH_TEMPI.length]; setzen(n); try { localStorage.setItem("kc_club_sprachtempo", String(n)); } catch (e) { stillFehler(e); } };
     a.addEventListener("play", () => { if (a.playbackRate !== a.defaultPlaybackRate) a.playbackRate = a.defaultPlaybackRate; });
     setzen(sprachTempo());
     knopf.replaceWith(a); if (!musik) a.after(tempo); a.play().catch(() => {});
@@ -8168,7 +8192,7 @@ const SP_NAMEN = { ttt: "❌⭕ Tic-Tac-Toe", schach: "♟️ Schach", bsk: "�
 function spielLive(liste) {
   const a = (liste || []).find((x) => !ONL.erledigt.has("s" + x.id)); if (!a || document.getElementById("spLiveBlatt")) return;
   ONL.erledigt.add("s" + a.id);
-  try { navigator.vibrate?.([200, 100, 200]); } catch {}
+  try { navigator.vibrate?.([200, 100, 200]); } catch (e) { stillFehler(e); }
   blattAuf("spLiveBlatt", `<div style="text-align:center;display:grid;gap:8px"><div style="font-size:2.6rem" aria-hidden="true">${esc((SP_NAMEN[a.spiel] || "🎲").split(" ")[0])}</div>
     <h3 style="margin:0">${esc(a.von.vorname)} fordert dich heraus!</h3>
     <p style="margin:0"><b>${esc(SP_NAMEN[a.spiel] || "Spiel")}</b>${a.spiel === "ttt" && a.groesse ? ` · ${a.groesse} × ${a.groesse}` : ""}${a.uhrMin ? ` · ⏱️ ${a.uhrMin} Min. Schachuhr` : ""} – Köcheclub Edition. Lust auf eine Partie?</p>
@@ -8198,11 +8222,11 @@ function spEinladung(versuch = 0) {
   if (!meldungAn("a_einladungen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!ICH || !INIT || !spEinlAn() || document.body.classList.contains("im-notbetrieb")) return;
   try { if (localStorage.getItem(SPE_TAG) === heuteIso() || Date.now() < Number(localStorage.getItem(SPE_SPAETER) || 0)) return; } catch { return; }
-  try { if (!ICH.admin && !ruheSeit(localStorage.getItem(SPE_GEZEIGT))) return; } catch {} // KC-CLUB-RUHE: höchstens einmal je Woche
+  try { if (!ICH.admin && !ruheSeit(localStorage.getItem(SPE_GEZEIGT))) return; } catch (e) { stillFehler(e); } // KC-CLUB-RUHE: höchstens einmal je Woche
   if (RUHE_INFO && !ICH.admin) return; // schon ein Info-Fenster bei diesem Öffnen
   if (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start") { if (versuch < 24) setTimeout(() => spEinladung(versuch + 1), 5000); return; }
   if (!ruheInfo()) return;
-  try { localStorage.setItem(SPE_GEZEIGT, new Date().toISOString()); } catch {}
+  try { localStorage.setItem(SPE_GEZEIGT, new Date().toISOString()); } catch (e) { stillFehler(e); }
   const dran = INIT.spieleDran || 0;
   const f = blattAuf("spEinlBlatt", `<div style="text-align:center"><div style="font-size:2.6rem;line-height:1.2" aria-hidden="true">♟️ 🃏 ❌⭕ 🔪</div>
       <h3 style="margin:6px 0">Hey ${esc(ICH.vorname || ICH.name || "")}, heute Lust auf eine Partie?</h3>
@@ -8439,7 +8463,7 @@ function ersEntwurfDaten() {
 function ersEntwurfMerken(sofort = false) {
   if (!ERS.geladen) return;
   const d = ersEntwurfDaten(), leer = !d.pos.length && !d.bemerkung && !d.vorschuss;
-  try { if (leer) localStorage.removeItem(ERS_ENTWURF_LS); else localStorage.setItem(ERS_ENTWURF_LS, JSON.stringify({ ...d, person: ICH?.person_id })); } catch {}
+  try { if (leer) localStorage.removeItem(ERS_ENTWURF_LS); else localStorage.setItem(ERS_ENTWURF_LS, JSON.stringify({ ...d, person: ICH?.person_id })); } catch (e) { stillFehler(e); }
   clearTimeout(ERS_EW.t);
   const senden = () => einstSpeichern("erstattung_entwurf", leer ? { pos: [] } : d).then(() => { ERS_EW.zeit = leer ? null : d.zeit; ersEntwurfZeile(); }).catch((e) => console.warn("erstattung_entwurf", e));
   if (sofort) return senden();
@@ -8447,7 +8471,7 @@ function ersEntwurfMerken(sofort = false) {
 }
 function ersEntwurfHolen(server) {
   if (ERS.pos.length || ERS.entwurfGeholt) return; ERS.entwurfGeholt = true;
-  let lokal = null; try { lokal = JSON.parse(localStorage.getItem(ERS_ENTWURF_LS) || "null"); if (lokal?.person !== ICH?.person_id) lokal = null; } catch {}
+  let lokal = null; try { lokal = JSON.parse(localStorage.getItem(ERS_ENTWURF_LS) || "null"); if (lokal?.person !== ICH?.person_id) lokal = null; } catch (e) { stillFehler(e); }
   const e = [server, lokal].filter((x) => x && Array.isArray(x.pos) && (x.pos.length || x.bemerkung)).sort((a, b) => String(b.zeit || "").localeCompare(String(a.zeit || "")))[0];
   if (!e) return;
   ERS.pos = e.pos.filter((x) => x && x.art).slice(0, 20);
@@ -8659,7 +8683,7 @@ function verlassenFragen(weiter) { // true = Frage gezeigt (weiter() kommt nach 
     <div class="dlg-knoepfe"><button class="knopf haupt" data-w="nein">👀 Nein, jetzt ansehen</button><button class="knopf" data-w="spaeter">⏰ Später nochmal erinnern</button><button class="knopf" data-w="ja">🚪 Ja, verlassen</button></div>
     <p class="hinweis" style="margin:8px 0 0">„Später“: in 2 Stunden kommt eine Erinnerung aufs Handy – außer du schaust vorher wieder rein.</p>`);
   f.querySelector('[data-w="ja"]').onclick = () => { f.remove(); weiter(); };
-  f.querySelector('[data-w="nein"]').onclick = () => { f.remove(); try { t[0].ziel(); } catch {} };
+  f.querySelector('[data-w="nein"]').onclick = () => { f.remove(); try { t[0].ziel(); } catch (e) { stillFehler(e); } };
   f.querySelector('[data-w="spaeter"]').onclick = async () => { f.remove();
     try { await api("verlassen_erinnern", { minuten: 120, was: t.map((x) => x.text).join(", ") }); melde("⏰ Gut – in 2 Stunden kommt eine Erinnerung."); } catch (e) { meldeFehler(e); }
     weiter(); };
@@ -8667,7 +8691,7 @@ function verlassenFragen(weiter) { // true = Frage gezeigt (weiter() kommt nach 
 }
 function appSchliessen() { verlassenFragen(appSchliessenJetzt); } // KC-CLUB-VERLASSEN-ERINNERN: vorher fragen, wenn etwas offen ist
 function appSchliessenJetzt() {
-  try { window.close(); } catch {}
+  try { window.close(); } catch (e) { stillFehler(e); }
   setTimeout(() => { if (!document.hidden) melde("Dieses Fenster lässt sich nicht selbst schließen. So geht's: zweimal „Zurück“ tippen – oder unten vom Rand nach oben wischen und die Köcheclub-App wegwischen."); }, 400);
 }
 
@@ -8682,7 +8706,7 @@ const JS_FEHLER_TEXT = "Da hat in der App etwas nicht geklappt – bitte nochmal
 const NETZ_FEHLER = /Failed to fetch|NetworkError|Load failed|network/i;
 const istProgFehler = (e, t) => !NETZ_FEHLER.test(t) && (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError || e instanceof SyntaxError || JS_FEHLER.test(t) || /^Cannot (convert|destructure)|^Invalid (time value|array length)/.test(t));
 const PROG_GEMELDET = new WeakSet();
-function progFehlerMelden(e, t) { if (e && typeof e === "object") { if (PROG_GEMELDET.has(e)) return; PROG_GEMELDET.add(e); } try { window.KCFP?.neu("gefangen", { text: t, stack: fehlerStapel(e?.stack || new Error().stack) }); } catch {} }
+function progFehlerMelden(e, t) { if (e && typeof e === "object") { if (PROG_GEMELDET.has(e)) return; PROG_GEMELDET.add(e); } try { window.KCFP?.neu("gefangen", { text: t, stack: fehlerStapel(e?.stack || new Error().stack) }); } catch (e) { stillFehler(e); } }
 const fehlerText = (e, sonst = "Das hat gerade nicht geklappt.") => {
   const t = String(e?.message || (typeof e === "string" ? e : "") || "");
   if (!t) return sonst;
@@ -8713,12 +8737,12 @@ function absturzFang(text) {
   if (!t || AS_HARMLOS.test(t) || !window.KCFP?.startOk) return; // vor dem Start kümmert sich der Start-Wächter in index.html
   const jetzt = Date.now();
   AS.liste = AS.liste.filter((z) => jetzt - z < 120000); AS.liste.push(jetzt);
-  if (jetzt - AS.zuletzt > 20000) { AS.zuletzt = jetzt; try { melde(JS_FEHLER_TEXT, true); } catch {} }
+  if (jetzt - AS.zuletzt > 20000) { AS.zuletzt = jetzt; try { melde(JS_FEHLER_TEXT, true); } catch (e) { stillFehler(e); } }
   if (AS.liste.length >= 3 && jetzt - AS.angeboten > 600000) {
     AS.angeboten = jetzt;
-    try { window.KCFP?.neu("instabil", { text: `${AS.liste.length} Programmfehler in 2 Minuten`, letzter: t.slice(0, 200) }); } catch {}
+    try { window.KCFP?.neu("instabil", { text: `${AS.liste.length} Programmfehler in 2 Minuten`, letzter: t.slice(0, 200) }); } catch (e) { stillFehler(e); }
     try { blattAuf("asBlatt", `<h3 style="margin:0">⚠️ Die App läuft gerade nicht rund</h3><p style="margin:8px 0">Mehrere Fehler kurz hintereinander – sie sind schon gemeldet. Neu laden hilft meistens; nichts geht dabei verloren.</p>
-      <div class="knoepfe"><button class="knopf haupt" onclick="location.reload()">🔄 App neu laden</button><button class="knopf" onclick="fensterZu($('asBlatt'))">Weiter benutzen</button></div>`).style.zIndex = "2300"; } catch {}
+      <div class="knoepfe"><button class="knopf haupt" onclick="location.reload()">🔄 App neu laden</button><button class="knopf" onclick="fensterZu($('asBlatt'))">Weiter benutzen</button></div>`).style.zIndex = "2300"; } catch (e) { stillFehler(e); }
   }
 }
 window.addEventListener("error", (ev) => { if (ev?.target && ev.target !== window && ev.target.tagName) return;
@@ -8745,7 +8769,7 @@ window.addEventListener("unhandledrejection", (ev) => { const r = ev?.reason, t 
   // (Fehler der App). Rechnete sie NICHT, hat das Gerät ihr keine Zeit gegeben → KC-F-102; Speicher fast voll → KC-F-103; anderes Fenster aktiv →
   // KC-F-104 (kein Fehler, kein Alarm, keine Meldung). Ohne Messmöglichkeit (Firefox/Safari) bleibt es KC-F-100. Texte: Fehlerkatalog (kc_club_fehler_katalog).
   const lang = [], messbar = (() => { try { return !!PerformanceObserver.supportedEntryTypes?.includes("longtask"); } catch { return false; } })();
-  if (messbar) try { new PerformanceObserver((l) => { for (const e of l.getEntries()) lang.push({ von: performance.timeOrigin + e.startTime, ms: e.duration }); if (lang.length > 30) lang.splice(0, lang.length - 30); }).observe({ type: "longtask" }); } catch {}
+  if (messbar) try { new PerformanceObserver((l) => { for (const e of l.getEntries()) lang.push({ von: performance.timeOrigin + e.startTime, ms: e.duration }); if (lang.length > 30) lang.splice(0, lang.length - 30); }).observe({ type: "longtask" }); } catch (e) { stillFehler(e); }
   let fokusVorher = true;
   const ursacheVon = (von, bis, luecke, fokus) => {
     const appMs = lang.reduce((s, x) => s + Math.max(0, Math.min(bis, x.von + x.ms) - Math.max(von, x.von)), 0);
@@ -8756,12 +8780,12 @@ window.addEventListener("unhandledrejection", (ev) => { const r = ev?.reason, t 
   };
   setInterval(() => {
     const jetzt = Date.now(), luecke = jetzt - letzt - 1000, von = letzt, fokus = fokusVorher; letzt = jetzt;
-    try { fokusVorher = document.hasFocus(); } catch {}
+    try { fokusVorher = document.hasFocus(); } catch (e) { stillFehler(e); }
     if (luecke > 60000 || druckPause(jetzt)) { sichtbarSeit = jetzt; return; } // eingefroren (Pause) oder Druck-Dialog – kein Hänger
     if (luecke > 5000 && !document.hidden && jetzt - sichtbarSeit > luecke + 1500) {
       setTimeout(() => { // die Meldung über lange Aufgaben kommt erst kurz nach deren Ende
         const u = ursacheVon(von, jetzt, luecke, fokus), k = fehlerKatalogEintrag(u.ursache), s = Math.round(luecke / 1000);
-        try { window.KCFP?.neu("haenger", { text: `App reagierte ${s} s nicht – ${k.name} (${k.fehler_id})`, ms: Math.round(luecke), spar: !!SPAR?.an, fehler_id: k.fehler_id, ...u }); } catch {}
+        try { window.KCFP?.neu("haenger", { text: `App reagierte ${s} s nicht – ${k.name} (${k.fehler_id})`, ms: Math.round(luecke), spar: !!SPAR?.an, fehler_id: k.fehler_id, ...u }); } catch (e) { stillFehler(e); }
         if (luecke > 10000 && u.ursache !== "haenger_hintergrund") fehlerFenster(k, `Die App hat ${s} Sekunden lang nicht reagiert – sie läuft wieder.`);
       }, 400);
     }
@@ -8779,7 +8803,7 @@ function fehlerFenster(k, vorweg) {
       ${k.ursache ? `<p style="margin:8px 0"><b>Ursache:</b> ${esc(k.ursache)}</p>` : ""}<p style="margin:8px 0"><b>Lösung:</b> ${esc(k.mitglied_text)}</p>
       <p class="hinweis" style="margin:8px 0">Fehler-ID: <b>${esc(k.fehler_id || "–")}</b> · ist schon gemeldet. Bei Fragen diese Nummer an ${esc(typeof adminName === "function" ? adminName() : "Hansi")} sagen.</p>
       <div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('fkBlatt'))">OK, verstanden</button></div>`).style.zIndex = "2300";
-  } catch { try { melde(`${k.symbol || "⚠️"} ${k.name}: ${k.mitglied_text}`); } catch {} }
+  } catch { try { melde(`${k.symbol || "⚠️"} ${k.name}: ${k.mitglied_text}`); } catch (e) { stillFehler(e); } }
 }
 const FEHLER_KATALOG_EINGEBAUT = {
   haenger: { fehler_id: "KC-F-100", symbol: "🧊", name: "App hat gehangen (Ursache nicht messbar)", ursache: "Dieser Browser kann nicht messen, ob die App oder das Gerät schuld war.", mitglied_text: "Die App hat kurz gehangen und läuft wieder. Falls das öfter passiert: andere Programme schließen oder das Gerät neu starten." },
@@ -8789,13 +8813,13 @@ const FEHLER_KATALOG_EINGEBAUT = {
   haenger_hintergrund: { fehler_id: "KC-F-104", symbol: "🪟", name: "Fenster war im Hintergrund", mitglied_text: null },
 };
 let FEHLER_KATALOG = null;
-try { FEHLER_KATALOG = JSON.parse(localStorage.getItem("kcFehlerKatalog") || "null"); } catch {}
+try { FEHLER_KATALOG = JSON.parse(localStorage.getItem("kcFehlerKatalog") || "null"); } catch (e) { stillFehler(e); }
 let FEHLER_KATALOG_HOLT = false;
 function fehlerKatalogEintrag(schluessel) {
   const aus = (FEHLER_KATALOG?.liste || []).find((k) => k.schluessel === schluessel);
   if ((!FEHLER_KATALOG || Date.now() - (FEHLER_KATALOG.t || 0) > 86400000) && !FEHLER_KATALOG_HOLT && typeof api === "function" && typeof INIT !== "undefined" && INIT) { // höchstens 1× am Tag nachsehen
     FEHLER_KATALOG_HOLT = true;
-    api("fehler_katalog", {}).then((r) => { if (Array.isArray(r?.katalog)) { FEHLER_KATALOG = { t: Date.now(), liste: r.katalog }; try { localStorage.setItem("kcFehlerKatalog", JSON.stringify(FEHLER_KATALOG)); } catch {} } })
+    api("fehler_katalog", {}).then((r) => { if (Array.isArray(r?.katalog)) { FEHLER_KATALOG = { t: Date.now(), liste: r.katalog }; try { localStorage.setItem("kcFehlerKatalog", JSON.stringify(FEHLER_KATALOG)); } catch (e) { stillFehler(e); } } })
       .catch(() => {}).finally(() => { FEHLER_KATALOG_HOLT = false; });
   }
   return { ...(FEHLER_KATALOG_EINGEBAUT[schluessel] || { fehler_id: "", symbol: "•", name: schluessel, mitglied_text: null }), ...(aus || {}) };
@@ -8807,9 +8831,9 @@ function meldeFehler(e) {
   melde(t, true);
 }
 function melde(t, fehler) {
-  if (!fehler) try { hsErfolg(); } catch {} // 2.710.0: etwas geklappt → keine Hilfe aufdrängen
+  if (!fehler) try { hsErfolg(); } catch (e) { stillFehler(e); } // 2.710.0: etwas geklappt → keine Hilfe aufdrängen
   if (fehler && JS_FEHLER.test(String(t))) { // Programmfehler über einen anderen Weg → trotzdem melden und verständlich zeigen
-    try { window.KCFP?.neu("gefangen", { text: String(t), stack: fehlerStapel(new Error().stack) }); } catch {}
+    try { window.KCFP?.neu("gefangen", { text: String(t), stack: fehlerStapel(new Error().stack) }); } catch (e) { stillFehler(e); }
     t = JS_FEHLER_TEXT;
   }
   // 2.481.0 KC-CLUB-MELDUNG-EINMAL (TÜV B-09: zwei gleiche rote Meldungen übereinander, wenn mehrere Teile gleichzeitig scheitern): dieselbe Meldung,
@@ -8837,7 +8861,7 @@ async function kurzcodeEinloesen(hier) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.k) throw new Error(d.error || "Das hat nicht geklappt – bitte nochmal.");
     a.textContent = "✅ Angemeldet – die App startet …";
-    try { localStorage.setItem("kc_club_key", d.k); } catch {}
+    try { localStorage.setItem("kc_club_key", d.k); } catch (e) { stillFehler(e); }
     location.href = location.pathname + "?k=" + d.k;
   } catch (e) { kcWarten(false); a.textContent = "⚠️ " + (e?.name === "TimeoutError" || e?.name === "AbortError" ? "Das Netz ist gerade zu langsam – bitte gleich nochmal versuchen." : e.message); $("kcCodeKnopf").disabled = false; $("kcCode").select?.(); KC_LAEUFT = false; }
 }
@@ -8950,7 +8974,7 @@ function linkUebernehmen(text) {
   const t = String(text ?? $("linkEinfuegen").value).trim();
   const k = (/[?&]k=([0-9a-f]{32,96})/i.exec(t) || /^([0-9a-f]{32,96})$/i.exec(t) || [])[1];
   if (!k) return melde("Das sieht nicht wie ein persönlicher Link aus. Bitte den ganzen Link aus der Mail/WhatsApp kopieren.", true);
-  try { localStorage.setItem("kc_club_key", k.toLowerCase()); } catch {}
+  try { localStorage.setItem("kc_club_key", k.toLowerCase()); } catch (e) { stillFehler(e); }
   location.href = location.pathname + "?k=" + k.toLowerCase();
 }
 async function linkAusZwischenablage() {
@@ -8964,7 +8988,7 @@ function iosStartMitSchluessel() {
     const m = { name: "Köcheclub Werne", short_name: "Köcheclub", start_url: APP_URL_CLUB + "?k=" + KEY, scope: APP_URL_CLUB, display: "standalone",
       background_color: "#f5eee3", theme_color: "#741521", icons: [{ src: APP_URL_CLUB + "icon-192.png", sizes: "192x192", type: "image/png" }, { src: APP_URL_CLUB + "icon-512.png", sizes: "512x512", type: "image/png" }] };
     document.querySelector('link[rel="manifest"]').setAttribute("href", "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m)));
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 async function zugangAnfordern() {
   const mail = $("zaMail").value.trim();
@@ -8999,12 +9023,12 @@ let wartenZahl = 0, wartenTimer = null, wartenLangTimer = null;
 // (Takt, Nachladen, Zähler) laufen immer unsichtbar – egal, ob sie in WARTEN_STILL stehen. Die Lade-Hilfe bei langsamem Netz bleibt.
 const WARTEN_TIPP_MS = 4000;
 let wartenTippZeit = 0;
-try { addEventListener("pointerdown", () => { wartenTippZeit = Date.now(); }, true); } catch {}
+try { addEventListener("pointerdown", () => { wartenTippZeit = Date.now(); }, true); } catch (e) { stillFehler(e); }
 function wartenStart(action, erzwingen, still) {
   if (still || WARTEN_STILL.has(action) && !erzwingen) return false;
   if (!erzwingen && Date.now() - wartenTippZeit > WARTEN_TIPP_MS) return false;
   wartenZahl++;
-  if (!wartenLangTimer) wartenLangTimer = setTimeout(() => { if (!wartenZahl) return; $("wartenText").textContent = "🐌 Dauert länger als üblich … (Netz langsam?)"; try { window.KCFP?.neu("warten_lange", { text: "Vorgang > 20 s", aktion: String(action).slice(0, 40) }); } catch {} }, 20000); // KC-CLUB-ABSTURZSCHUTZ
+  if (!wartenLangTimer) wartenLangTimer = setTimeout(() => { if (!wartenZahl) return; $("wartenText").textContent = "🐌 Dauert länger als üblich … (Netz langsam?)"; try { window.KCFP?.neu("warten_lange", { text: "Vorgang > 20 s", aktion: String(action).slice(0, 40) }); } catch (e) { stillFehler(e); } }, 20000); // KC-CLUB-ABSTURZSCHUTZ
   if (!wartenTimer) wartenTimer = setTimeout(() => { const wb = wbAktuell(); wbEinsetzen(wb); $("wartenText").textContent = WARTEN_TEXT[action] || (/speichern|setzen|aendern/.test(action) ? "Wird gespeichert …" : wb.x);
     $("warten").classList.remove("versteckt"); requestAnimationFrame(() => $("warten").classList.add("an")); }, 350);
   return true;
@@ -9066,7 +9090,7 @@ const LADE_LANGSAM_MS = 12000, LADE_TIPP_MS = 1500;
 const LADE_NIE = new Set(["lebenszeichen", "online", "ping", "nutzung_melden", "spur_melden", "tippen", "tippen_stand", "anruf_status", "anruf_wege", "diagnose", "communicator_status", "standort_update", "protokoll_speichern", "pinnwand_gesehen", "schnappschuss_bild", "schnappschuss_holen"]);
 const LADE = { laufe: new Set(), frage: null, zu: false };
 let ladeTippZeit = 0;
-try { addEventListener("pointerdown", () => { ladeTippZeit = Date.now(); }, true); addEventListener("keydown", () => { ladeTippZeit = Date.now(); }, true); } catch {}
+try { addEventListener("pointerdown", () => { ladeTippZeit = Date.now(); }, true); addEventListener("keydown", () => { ladeTippZeit = Date.now(); }, true); } catch (e) { stillFehler(e); }
 function ladeSichtbar(action, opt) {
   if (opt.still || LADE_NIE.has(action) || NOT.an || document.hidden) return false;
   return !!opt.warten || !WARTEN_STILL.has(action) || Date.now() - ladeTippZeit < LADE_TIPP_MS;
@@ -9118,7 +9142,7 @@ const NOT_FEHLER_GRENZE = 2, NOT_PRUEF_MS = 60000, NOT_PROBE = "kc_club_notprobe
 const notProbe = () => { try { return localStorage.getItem(NOT_PROBE) === "1"; } catch { return false; } };
 async function notKonfig(frisch) {
   if (!frisch && NOT.konfig && Date.now() - NOT.geholt < 5 * 60000) return NOT.konfig;
-  try { const r = await fetch("notbetrieb.json?t=" + Date.now(), { cache: "no-store", signal: zeitSignal(8000) }); if (r.ok) { NOT.konfig = await r.json(); NOT.geholt = Date.now(); } } catch {}
+  try { const r = await fetch("notbetrieb.json?t=" + Date.now(), { cache: "no-store", signal: zeitSignal(8000) }); if (r.ok) { NOT.konfig = await r.json(); NOT.geholt = Date.now(); } } catch (e) { stillFehler(e); }
   return NOT.konfig;
 }
 // KC-CLUB-NOTBETRIEB-GEGENPROBE (2.3.3, Fund Hansi: oranges Notbetrieb-Band, obwohl der Server einwandfrei lief).
@@ -9221,18 +9245,18 @@ async function serverDiagnose() {
   // 3) Datenbank: angemeldet „ping“ – der Server misst, wie schnell die Datenbank antwortet
   let d = null;
   if (KEY) { d = await diagMessen(API, { method: "POST", headers: { "Content-Type": "application/json", "x-club-token": KEY, "x-club-version": APP_VERSION }, body: JSON.stringify({ action: "ping" }) }, 20000);
-    let j = null; try { j = d.da && d.status === 200 ? await d.r.json() : null; } catch {}
+    let j = null; try { j = d.da && d.status === 200 ? await d.r.json() : null; } catch (e) { stillFehler(e); }
     erg.db = j ? setze("db", (j.dbMs ?? 0) > 2000 ? "🟡" : "🟢", `antwortet (${j.dbMs ?? "?"} ms in der Datenbank, ${d.ms} ms gesamt)`)
       : setze("db", "🔴", d.da ? `Fehler ${d.status} – der Server kommt nicht an die Daten` : d.zeit ? "keine Antwort in 20 s – der Server kommt nicht an die Daten" : "nicht erreichbar"); }
   else erg.db = setze("db", "⚪", "nicht prüfbar (dieses Gerät ist nicht angemeldet)");
   // 4) Notbetrieb-Server (Cloudflare)
-  let notUrl = NOT.konfig?.url; if (!notUrl) try { notUrl = (await (await fetch("notbetrieb.json?d=" + Date.now(), { cache: "no-store", signal: zeitSignal(6000) })).json()).url; } catch {}
+  let notUrl = NOT.konfig?.url; if (!notUrl) try { notUrl = (await (await fetch("notbetrieb.json?d=" + Date.now(), { cache: "no-store", signal: zeitSignal(6000) })).json()).url; } catch (e) { stillFehler(e); }
   if (notUrl) { const o = await diagMessen(notUrl, {}, 8000); erg.not = o.da && o.status < 500 ? setze("not", "🟢", `erreichbar (${o.ms} ms) – springt ein, wenn der Club-Server fehlt`) : setze("not", "🔴", o.da ? `Fehler ${o.status}` : "nicht erreichbar"); }
   else erg.not = setze("not", "⚪", "nicht eingerichtet oder nicht prüfbar");
   // 5) Störungsseite des Anbieters (öffentlich) – ausgewertet mit sbStatus (nur unsere Region zählt)
   const a = await diagMessen("https://status.supabase.com/api/v2/summary.json", {}, 8000);
   let aText = null, aStoerung = false;
-  try { if (a.da && a.status === 200) { const s = sbStatus(await a.r.json()); aStoerung = s.gelb; aText = s.text; } } catch {}
+  try { if (a.da && a.status === 200) { const s = sbStatus(await a.r.json()); aStoerung = s.gelb; aText = s.text; } } catch (e) { stillFehler(e); }
   erg.anbieter = aText ? setze("anbieter", aStoerung ? "🟡" : "🟢", aText) : setze("anbieter", "⚪", "nicht abrufbar – bitte selbst nachsehen: status.supabase.com");
   // Fazit in einem Satz
   const rot = (k) => erg[k]?.ampel === "🔴";
@@ -9252,12 +9276,12 @@ async function diagKopieren() { try { await navigator.clipboard.writeText(DIAG_T
 // sich das Gerät wann, wodurch (Aktion + Fehlertext, kein Inhalt) und ob das Handy Netz meldete; ist der Server wieder da (auch nach einem
 // Neustart der App), geht EIN kurzer Bericht an den Server (diagnose_notbetrieb, mit Dauer). Die Probe des Admins wird nicht gemeldet.
 const NOT_BERICHT = "kc_club_not_bericht";
-function notBerichtMerken(b) { if (b.grund === "probe") return; try { localStorage.setItem(NOT_BERICHT, JSON.stringify(b)); } catch {} }
+function notBerichtMerken(b) { if (b.grund === "probe") return; try { localStorage.setItem(NOT_BERICHT, JSON.stringify(b)); } catch (e) { stillFehler(e); } }
 function notBerichtSenden() {
-  let b = null; try { b = JSON.parse(localStorage.getItem(NOT_BERICHT) || "null"); } catch {}
+  let b = null; try { b = JSON.parse(localStorage.getItem(NOT_BERICHT) || "null"); } catch (e) { stillFehler(e); }
   if (!b?.seit || NOT.an || !KEY) return;
   api("diagnose", { art: "notbetrieb", daten: { ...b, dauerSek: Math.max(0, Math.round((Date.now() - Date.parse(b.seit)) / 1000)), jetztVersion: APP_VERSION } }, { still: true })
-    .then(() => { try { localStorage.removeItem(NOT_BERICHT); } catch {} }).catch(() => {}); // erst nach Erfolg vergessen
+    .then(() => { try { localStorage.removeItem(NOT_BERICHT); } catch (e) { stillFehler(e); } }).catch(() => {}); // erst nach Erfolg vergessen
 }
 setTimeout(notBerichtSenden, 30000); // nach einem Neustart der App: offener Bericht vom letzten Mal
 function notAus(meldung) {
@@ -9285,7 +9309,7 @@ const NOT_SCHREIBEN = ["nachricht_senden", "treffen_antwort", "status_setzen", "
 function notWartet() {
   try { return (JSON.parse(localStorage.getItem(NOT_WARTET) || "[]") || []).filter((x) => x && Date.now() - x.zeit < NOT_WARTET_TAGE * 864e5); } catch { return []; }
 }
-function notWartetSetzen(liste) { try { liste.length ? localStorage.setItem(NOT_WARTET, JSON.stringify(liste.slice(-100))) : localStorage.removeItem(NOT_WARTET); } catch {} }
+function notWartetSetzen(liste) { try { liste.length ? localStorage.setItem(NOT_WARTET, JSON.stringify(liste.slice(-100))) : localStorage.removeItem(NOT_WARTET); } catch (e) { stillFehler(e); } }
 const notNeueId = () => { try { return crypto.randomUUID(); } catch { return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); } };
 function notWartendeHtml(id) {
   return notWartet().filter((w) => w.aktion === "nachricht_senden" && w.chat === id).map((w) => `<div class="blase eigen wartet${w.wichtig ? " wichtig" : ""}">${w.wichtig ? '<div class="wichtig-marke">❗ WICHTIG</div>' : ""}<div class="txt">${naText(w.text || "")}</div><div class="fuss">⏳ wartet – wird übertragen, sobald alles wieder läuft</div></div>`).join("");
@@ -9337,10 +9361,10 @@ function notBandHoehe(el) {
 }
 // Probe nur auf diesem Gerät (Admin): alles läuft über den Ersatz-Server, die anderen merken nichts
 async function notProbeSetzen(an) {
-  try { an ? localStorage.setItem(NOT_PROBE, "1") : localStorage.removeItem(NOT_PROBE); } catch {}
+  try { an ? localStorage.setItem(NOT_PROBE, "1") : localStorage.removeItem(NOT_PROBE); } catch (e) { stillFehler(e); }
   if (!an) { if (NOT.grund === "probe") notAus("🧪 Notbetrieb-Probe beendet"); return notProbeZeigen(); }
   if (await notEinschalten("probe")) { melde("🧪 Notbetrieb-Probe läuft – nur auf diesem Gerät"); neuLaden(true); }
-  else { try { localStorage.removeItem(NOT_PROBE); } catch {} melde("Der Ersatz-Server ist noch nicht eingerichtet oder nicht erreichbar.", true); }
+  else { try { localStorage.removeItem(NOT_PROBE); } catch (e) { stillFehler(e); } melde("Der Ersatz-Server ist noch nicht eingerichtet oder nicht erreichbar.", true); }
   notProbeZeigen();
 }
 function notProbeZeigen() { const b = $("notProbeKnopf"); if (b) b.textContent = notProbe() ? "🧪 Notbetrieb-Probe beenden" : "🧪 Notbetrieb-Probe auf diesem Gerät"; notErnstfallZeigen(); }
@@ -9351,7 +9375,7 @@ const NOT_ERNSTFALL = "kc_club_noternstfall";
 const notErnstfall = () => { try { return localStorage.getItem(NOT_ERNSTFALL) === "1"; } catch { return false; } };
 function notErnstfallZeigen() { const b = $("notErnstfallKnopf"); if (b) b.textContent = notErnstfall() ? "🧯 Ernstfall-Simulation beenden (Supabase wieder da)" : "🧯 Ernstfall simulieren (Supabase weg, nur dieses Gerät)"; }
 function notErnstfallSetzen(an) {
-  try { an ? localStorage.setItem(NOT_ERNSTFALL, "1") : localStorage.removeItem(NOT_ERNSTFALL); } catch {}
+  try { an ? localStorage.setItem(NOT_ERNSTFALL, "1") : localStorage.removeItem(NOT_ERNSTFALL); } catch (e) { stillFehler(e); }
   notErnstfallZeigen(); if (NOT.an) notBandZeigen();
   if (an) { melde("🧯 Simulation: Supabase ist auf diesem Gerät jetzt „weg“ – die App muss gleich von selbst umschalten"); NOT.fehler = 0; neuLaden(true); return; }
   melde("🧯 Simulation beendet: Supabase ist wieder da – die App prüft und schaltet von selbst zurück");
@@ -9382,7 +9406,7 @@ const VERKEHR_LAGER = "kc_club_verkehr_v1";
 // das Lebenszeichen selbst zählt nicht). Er steigt nur und reist mit dem Lebenszeichen als trafficTx mit; der KC System Check
 // zeigt auf der Linie „KC Club-App → Supabase“ nur dann Bewegung, wenn der Zähler zwischen zwei Lebenszeichen gestiegen ist.
 function verkehrStand() { try { const n = Number(localStorage.getItem(VERKEHR_LAGER)); return Number.isSafeInteger(n) && n >= 0 ? n : 0; } catch { return 0; } }
-function verkehrZaehlen() { try { localStorage.setItem(VERKEHR_LAGER, String(verkehrStand() + 1)); } catch {} }
+function verkehrZaehlen() { try { localStorage.setItem(VERKEHR_LAGER, String(verkehrStand() + 1)); } catch (e) { stillFehler(e); } }
 // KC-CLUB-NAHE-REGION (1.16.0): Server-Code im selben Rechenzentrum wie die Datenbank ausführen (Supabase „Regional Invocation“,
 // kostenlos) – sonst läuft er beim Mitglied (Frankfurt) und jede Datenbank-Abfrage geht nach London und zurück.
 // Beim Umzug der Datenbank SERVER_REGION mitändern. Rückweg: Antwortet die Region nicht, sofort ohne Region (Standard) und
@@ -9413,7 +9437,7 @@ const SCHWER_MERK = "kc_club_schwer_zeiten";
 function schwerZeitenGemerkt() { try { const z = JSON.parse(localStorage.getItem(SCHWER_MERK) || "null"); return Array.isArray(z) ? z : null; } catch { return null; } }
 let START_WARTET = null;
 function startWartetText() {
-  let l = null; try { l = schwerLage(INIT?.schwerZeiten || schwerZeitenGemerkt()); } catch {}
+  let l = null; try { l = schwerLage(INIT?.schwerZeiten || schwerZeitenGemerkt()); } catch (e) { stillFehler(e); }
   if (l) return `⏳ Gerade wird ${l.was} – das dauert noch ca. ${l.rest} Minute${l.rest === 1 ? "" : "n"}. Die App lädt danach von selbst weiter.`;
   return START_WARTET && !START_WARTET.fertig && Date.now() - START_WARTET.ab > 3000 ? "⏳ Der Server antwortet gerade langsam – einen Moment bitte, die App lädt von selbst weiter." : "";
 }
@@ -9426,7 +9450,7 @@ function startWartetZeigen() {
   el.textContent = t;
 }
 function startWartetWeg() { if (START_WARTET) clearInterval(START_WARTET.takt); START_WARTET = { ab: 0, takt: 0, fertig: true }; $("startWartet")?.remove(); }
-const schwerOder = (text) => { let l = null; try { l = schwerLage(); } catch {} /* nur Hinweis, darf die Fehlermeldung nie verhindern */ return l ? `Zurzeit hat die Datenbank viel zu tun: Es wird gerade ${l.was}. Das dauert ca. noch ${l.rest} Minute${l.rest === 1 ? "" : "n"}. Versuche dein Anliegen bitte später noch einmal. Danke für dein Verständnis.` : text; };
+const schwerOder = (text) => { let l = null; try { l = schwerLage(); } catch (e) { stillFehler(e); } /* nur Hinweis, darf die Fehlermeldung nie verhindern */ return l ? `Zurzeit hat die Datenbank viel zu tun: Es wird gerade ${l.was}. Das dauert ca. noch ${l.rest} Minute${l.rest === 1 ? "" : "n"}. Versuche dein Anliegen bitte später noch einmal. Danke für dein Verständnis.` : text; };
 // KC-CLUB-ONLINE-GERAET-IPAD (Fund Hansi 22.11.2026 „Marianne am PC … und direkt danach am Tablet online“ – sie war nur am iPad): der Hinweis g kam nur mit
 // dem Online-Abgleich; die „ist jetzt online“-Push entsteht aber bei der ERSTEN Anfrage (meist init) – dort sah der Server nur „Macintosh“ → „am PC“.
 // Jetzt trägt JEDE Anfrage den Hinweis im Inhalt (_g, keine neue Kopfzeile – CORS beim Einspielen). Einmal ermittelt, ändert sich im Fenster nicht.
@@ -9445,7 +9469,7 @@ async function apiRoh(action, daten = {}, zweiterVersuch = false, abbruch = null
   const zeitMs = API_LESEN.test(action) ? 25000 : 140000;
   try { r = await fetch(adresse, { method: "POST", headers: { "Content-Type": "application/json", "x-club-token": KEY, "x-club-version": APP_VERSION, ...(TG_GERAET ? { "x-tg-geraet": TG_GERAET } : {}) }, body: JSON.stringify({ action, ...daten, ...(typeof document !== "undefined" && !document.hidden ? { _sichtbar: 1 } : {}) /* KC-CLUB-ONLINE-JEDE-ANFRAGE */, _g: geraetHinweis() /* KC-CLUB-ONLINE-GERAET-IPAD */ }), signal: zeitSignalMit(zeitMs, abbruch) }); if (action !== "lebenszeichen") verkehrZaehlen(); }
   catch (fe) { if (abbruch?.aborted) { VB.laufend = Math.max(0, VB.laufend - 1); vbDatenLed(); throw Object.assign(new Error("Abgebrochen."), { abgebrochen: true }); } // KC-CLUB-LADE-SICHERHEIT
-    if (fe?.name === "TimeoutError" || fe?.name === "AbortError") { vbEnde(false, 0, "Server antwortet nicht"); try { if (navigator.onLine) schneckeMessen(zeitMs); } catch {} /* KC-CLUB-SCHNECKE: nur Anzeige, darf api() nie stören */ throw Object.assign(new Error(schwerOder(API_LESEN.test(action) ? "Der Server antwortet gerade nicht – bitte gleich nochmal versuchen." : "Der Server antwortet gerade nicht – bitte kurz prüfen, ob es angekommen ist, bevor du es nochmal sendest.")), { leitung: true, zeit: true }); }
+    if (fe?.name === "TimeoutError" || fe?.name === "AbortError") { vbEnde(false, 0, "Server antwortet nicht"); try { if (navigator.onLine) schneckeMessen(zeitMs); } catch (e) { stillFehler(e); } /* KC-CLUB-SCHNECKE: nur Anzeige, darf api() nie stören */ throw Object.assign(new Error(schwerOder(API_LESEN.test(action) ? "Der Server antwortet gerade nicht – bitte gleich nochmal versuchen." : "Der Server antwortet gerade nicht – bitte kurz prüfen, ob es angekommen ist, bevor du es nochmal sendest.")), { leitung: true, zeit: true }); }
     // Region weg → Standardweg. 2.425.0 KC-CLUB-GENERALCHECK: nur Lesen still wiederholen – „Failed to fetch“ kann auch NACH dem Absenden kommen
     // (WLAN↔Mobilnetz), dann ginge eine Nachricht doppelt raus; Schreiben meldet den Fehler, der nächste Versuch nimmt den Standardweg
     if (mitRegion && navigator.onLine) { REGION_AUS_BIS = Date.now() + REGION_PAUSE_MS; if (API_LESEN.test(action)) { vbEnde(true, performance.now() - t0, ""); return apiRoh(action, daten, zweiterVersuch, abbruch); } }
@@ -9456,7 +9480,7 @@ async function apiRoh(action, daten = {}, zweiterVersuch = false, abbruch = null
   const j = await r.json().catch(() => null);
   // KC-CLUB-SCHNECKE: nur Lesen (Schreiben darf länger dauern). 2.301.0 KC-CLUB-SCHNECKE-NETZ: meldet der Server seine eigene Rechenzeit (srvMs, z. B. beim Start),
   // zählt nur die Zeit im Netz – die Schnecke heißt „Netz langsam“, nicht „Server rechnet“ (Fall Hansi: Admin-Start 1–2,3 s Serverzeit → Schnecke ohne langsames Netz)
-  try { if (r.ok && API_LESEN.test(action) && !SCHNECKE_NICHT.has(action)) { const srv = Number(j?.srvMs) || Number(r.headers?.get?.("x-club-ms")); /* KC-CLUB-TEMPO-SCHNECKE: Server-Zeit jeder Antwort abziehen – die 🐌 bewertet nur das Netz */ schneckeMessen(Math.max(0, performance.now() - t0 - (Number.isFinite(srv) && srv > 0 ? srv : 0))); } } catch {}
+  try { if (r.ok && API_LESEN.test(action) && !SCHNECKE_NICHT.has(action)) { const srv = Number(j?.srvMs) || Number(r.headers?.get?.("x-club-ms")); /* KC-CLUB-TEMPO-SCHNECKE: Server-Zeit jeder Antwort abziehen – die 🐌 bewertet nur das Netz */ schneckeMessen(Math.max(0, performance.now() - t0 - (Number.isFinite(srv) && srv > 0 ? srv : 0))); } } catch (e) { stillFehler(e); }
   // Region gestört → Standardweg. 1.97.0: LED-Zähler ausgleichen; Schreib-Aktionen NICHT still wiederholen (sonst evtl. doppelt gespeichert)
   if (mitRegion && r.status >= 502 && r.status <= 504 && !j?.error) { REGION_AUS_BIS = Date.now() + REGION_PAUSE_MS; vbEnde(false, performance.now() - t0, "Region gestört " + r.status); if (API_LESEN.test(action)) return apiRoh(action, daten, zweiterVersuch, abbruch); }
   // 2.310.2 KC-CLUB-FP-RUHIG: Lesen bei kaputter Antwort (Server startet gerade neu, z. B. beim Hochladen) einmal still wiederholen (502 bleibt wie bisher)
@@ -9467,9 +9491,9 @@ async function apiRoh(action, daten = {}, zweiterVersuch = false, abbruch = null
   vbEnde(!leitungKaputt, performance.now() - t0, leitungKaputt ? "Serverfehler " + r.status : "");
   if (!j && !leitungKaputt && r.ok) throw new Error("Unerwartete Antwort vom Server.");
   if (r.status === 423 && j?.einspielen) { einspielenZeigen(j.vorname, j.fertig); throw Object.assign(new Error(j.error || "Kurze Wartung – gleich wieder da."), { einspielen: true }); } // 2.736.0 KC-CLUB-EINSPIELEN-FENSTER
-  if (r.status === 423 && j?.gesperrt) { try { localStorage.removeItem(STAND_KEY); localStorage.removeItem("kc_club_chat_merk"); } catch {} try { caches.delete("kcclub-anhaenge").catch(() => {}); } catch {} /* 2.977.0 KC-CLUB-ANHANG-MERKEN: gesperrt → gemerkte Anlagen weg · 2.540.0 KC-CLUB-SPERRE-OFFLINE: kein alter Stand für den Offline-Start */ sperreZeigen(j.gesperrt, j.error, j.bis); throw Object.assign(new Error(j.error || "Zurzeit nicht verfügbar."), { gesperrt: true }); } // KC-CLUB-PERSON-SPERRE (2.23.77)
-  if (r.status === 423 && j?.notaus) { try { notausSetzen({ aktiv: true, seit: j.seit }); } catch {} throw Object.assign(new Error(j.error || NOTAUS_TEXT), { notaus: true, status: 423 }); } // KC-NOTAUS: Nachrichten angehalten – Balken zeigen, freundliche Meldung
-  if (r.status === 401) { $("app").classList.add("versteckt"); $("gesperrt").classList.remove("versteckt"); $("linkUngueltig").classList.remove("versteckt"); try { if (window.KCFP) window.KCFP.ohneLink = true; zugangHilfeZeigen(j?.hilfe); } catch {} throw new Error(j?.error || "Kein Zugang"); } // KC-CLUB-ZUGANG-HILFE
+  if (r.status === 423 && j?.gesperrt) { try { localStorage.removeItem(STAND_KEY); localStorage.removeItem("kc_club_chat_merk"); } catch (e) { stillFehler(e); } try { caches.delete("kcclub-anhaenge").catch(() => {}); } catch (e) { stillFehler(e); } /* 2.977.0 KC-CLUB-ANHANG-MERKEN: gesperrt → gemerkte Anlagen weg · 2.540.0 KC-CLUB-SPERRE-OFFLINE: kein alter Stand für den Offline-Start */ sperreZeigen(j.gesperrt, j.error, j.bis); throw Object.assign(new Error(j.error || "Zurzeit nicht verfügbar."), { gesperrt: true }); } // KC-CLUB-PERSON-SPERRE (2.23.77)
+  if (r.status === 423 && j?.notaus) { try { notausSetzen({ aktiv: true, seit: j.seit }); } catch (e) { stillFehler(e); } throw Object.assign(new Error(j.error || NOTAUS_TEXT), { notaus: true, status: 423 }); } // KC-NOTAUS: Nachrichten angehalten – Balken zeigen, freundliche Meldung
+  if (r.status === 401) { $("app").classList.add("versteckt"); $("gesperrt").classList.remove("versteckt"); $("linkUngueltig").classList.remove("versteckt"); try { if (window.KCFP) window.KCFP.ohneLink = true; zugangHilfeZeigen(j?.hilfe); } catch (e) { stillFehler(e); } throw new Error(j?.error || "Kein Zugang"); } // KC-CLUB-ZUGANG-HILFE
   if (!r.ok) throw Object.assign(new Error(j?.error || (leitungKaputt ? schwerOder("Der Server ist gerade kurz nicht erreichbar – bitte gleich nochmal versuchen.") : FEHLER_KLARTEXT[r.status] || "Fehler " + r.status)), { leitung: leitungKaputt, status: r.status, dbWeg: r.status === 503 && j?.db === "weg" }); // 2.603.0: status (Sende-Schlange erkennt 409)
   return j;
 }
@@ -9511,7 +9535,7 @@ function schneckePruefen() {
 // Die Schnecken kriechen nach links → nur unter Windows spiegeln. (Zum Prüfen: localStorage kc_club_schnecke_spiegeln = "1" / "0".)
 function schneckeRichtung() {
   if (schneckeRichtung.fertig) return; schneckeRichtung.fertig = true;
-  let w = ""; try { w = localStorage.getItem("kc_club_schnecke_spiegeln") || ""; } catch {}
+  let w = ""; try { w = localStorage.getItem("kc_club_schnecke_spiegeln") || ""; } catch (e) { stillFehler(e); }
   const win = /Windows/i.test(navigator.userAgentData?.platform || navigator.userAgent || "");
   if (w ? w === "1" : win) document.documentElement.classList.add("schnecke-spiegeln");
 }
@@ -9520,10 +9544,10 @@ function schneckeZeigen() {
   let z = document.getElementById("schnecke");
   if (!z && document.body) { document.body.insertAdjacentHTML("beforeend", `<button type="button" id="schnecke" class="schnecke versteckt" title="Netz gerade langsam – antippen für Infos" aria-label="Netz gerade langsam" onclick="schneckeInfo()"><span class="sn-spur" aria-hidden="true"></span><span class="sn-zug"><i style="--n:0">🐌</i><i style="--n:1">🐌</i><i style="--n:2">🐌</i></span></button>`); /* 2.195.0: die 3 als Trupp mit Schleimspur; 2.288.0/2.290.0: Spur bleibt liegen, wächst bis unter die erste */ z = document.getElementById("schnecke"); }
   if (z) z.classList.toggle("versteckt", !SCHNECKE.an);
-  try { document.documentElement.classList.toggle("netz-langsam", SCHNECKE.an); } catch {}
+  try { document.documentElement.classList.toggle("netz-langsam", SCHNECKE.an); } catch (e) { stillFehler(e); }
 }
 function schneckeInfo() { melde(`🐌 Das Netz ist gerade langsam (${SCHNECKE.grund || "Messung"}). Die App funktioniert, braucht aber länger – bitte etwas Geduld, nicht mehrfach tippen. Die Schnecke verschwindet von selbst, sobald es wieder schnell ist.`); }
-try { navigator.connection?.addEventListener?.("change", schneckePruefen); } catch {}
+try { navigator.connection?.addEventListener?.("change", schneckePruefen); } catch (e) { stillFehler(e); }
 setInterval(schneckePruefen, 30000);
 addEventListener("online", schneckePruefen); addEventListener("offline", schneckePruefen);
 const VB_VERALTET_MS = 3 * 60 * 1000; // ohne erfolgreiche Antwort länger als 3 Minuten → „veraltet“ (nie als OK anzeigen)
@@ -9532,12 +9556,12 @@ const VB_VERALTET_MS = 3 * 60 * 1000; // ohne erfolgreiche Antwort länger als 3
 const NETZARTEN = { wlan: "📶 WLAN", mobil: "📱 Mobilfunk", unbekannt: "❔ weiß nicht" };
 const VB_VERLAUF_MAX = 6;
 function netzErkannt() { const t = navigator.connection?.type; return t === "wifi" || t === "ethernet" ? "wlan" : t === "cellular" ? "mobil" : null; }
-function vbNetz() { if (VB.netz) return VB.netz; let l = null; try { l = localStorage.getItem("kc_club_netzart"); } catch {} return netzErkannt() || (NETZARTEN[l] ? l : "unbekannt"); }
-function vbNetzWahl(n) { VB.netz = n; try { localStorage.setItem("kc_club_netzart", n); } catch {} vbBlattZeigen(); }
+function vbNetz() { if (VB.netz) return VB.netz; let l = null; try { l = localStorage.getItem("kc_club_netzart"); } catch (e) { stillFehler(e); } return netzErkannt() || (NETZARTEN[l] ? l : "unbekannt"); }
+function vbNetzWahl(n) { VB.netz = n; try { localStorage.setItem("kc_club_netzart", n); } catch (e) { stillFehler(e); } vbBlattZeigen(); }
 // KC-CLUB-VB-AUFTEILUNG: „728 ms“ → darunter „Netz 340 · Server 388“ (Netz = Weg Handy ↔ Rechenzentrum, Server = Arbeit von Supabase samt Datenbank)
 const vbAufteilung = (t) => t?.srv != null && t.srv >= 0 && t.ping != null ? `<br><small class="hinweis" style="white-space:nowrap">Netz ${Math.max(0, t.ping - t.srv).toLocaleString("de-DE")} · Server ${Number(t.srv).toLocaleString("de-DE")}</small>` : "";
 function vbVerlauf() { try { return JSON.parse(localStorage.getItem("kc_club_vbtests") || "[]").slice(0, VB_VERLAUF_MAX); } catch { return []; } }
-function vbVerlaufMerken(t) { try { localStorage.setItem("kc_club_vbtests", JSON.stringify([t, ...vbVerlauf()].slice(0, VB_VERLAUF_MAX))); } catch {} }
+function vbVerlaufMerken(t) { try { localStorage.setItem("kc_club_vbtests", JSON.stringify([t, ...vbVerlauf()].slice(0, VB_VERLAUF_MAX))); } catch (e) { stillFehler(e); } }
 const VB = { comm: null, commZeit: 0, letzteOk: 0, letzterFehler: 0, fehlerText: "", anfragen: 0, fehler: 0, laufend: 0, zeiten: [], server: null, wartung: null, update: false, bytes: 0, test: null };
 function vbStart() { VB.laufend++; vbDatenLed(); }
 function vbEnde(ok, ms, fehlerText) {
@@ -9581,7 +9605,7 @@ try {
       VB.bytes += e.transferSize || 0; vbBlinken();
     }
   }).observe({ type: "resource", buffered: false });
-} catch {}
+} catch (e) { stillFehler(e); }
 addEventListener("online", vbStatusLed); addEventListener("offline", vbStatusLed);
 setInterval(() => { if (!document.hidden) vbStatusLed(); }, 5000); // 2.360.0: im Hintergrund nichts malen
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { vbStatusLed(); rtLedZeigen(); } });
@@ -9624,7 +9648,7 @@ function netzSvg(art, stufe, farbe) {
 }
 function netzArtJetzt() {
   const e = netzErkannt(); if (e) return { art: e, quelle: "erkannt" };
-  let l = null; try { l = localStorage.getItem("kc_club_netzart"); } catch {}
+  let l = null; try { l = localStorage.getItem("kc_club_netzart"); } catch (e) { stillFehler(e); }
   return l === "wlan" || l === "mobil" ? { art: l, quelle: "gewaehlt" } : { art: null, quelle: "" };
 }
 function netzQualitaet() {
@@ -9709,9 +9733,9 @@ function kaKopfPasst() {
   a.classList.add("kk-knapp"); // erst: beim QR-Knopf nur das Symbol (spart ≈ 25 px)
   if (eng()) { a.classList.remove("kk-knapp"); k.classList.add("kk-eng"); } // passt trotzdem nicht → Knöpfe oben weg (unten gibt es sie immer)
 }
-addEventListener("resize", () => { try { kopfEckeAnordnen(); kaKopfPasst(); } catch {} }, { passive: true });
+addEventListener("resize", () => { try { kopfEckeAnordnen(); kaKopfPasst(); } catch (e) { stillFehler(e); } }, { passive: true });
 function netzSymbolZeigen() {
-  try { const na = netzArtJetzt(); netzBalkenZeigen(na.art, netzQualitaet()); } catch {} // KC-CLUB-NETZ-BALKEN
+  try { const na = netzArtJetzt(); netzBalkenZeigen(na.art, netzQualitaet()); } catch (e) { stillFehler(e); } // KC-CLUB-NETZ-BALKEN
   const b = $("naNetz"); if (!b) return;
   const an = einst("netzSymbol", true); b.classList.toggle("versteckt", !an); if (!an) return;
   const { art, quelle } = netzArtJetzt(), q = netzQualitaet(), schl = [art, q.stufe, q.farbe, einst("netzBalken", true)].join("|");
@@ -9722,7 +9746,7 @@ function netzSymbolZeigen() {
   if (VB.netzAnsicht && !$("verbindungBlatt").classList.contains("versteckt")) netzBlattZeigen();
 }
 function netzBlatt() { VB.netzAnsicht = true; netzBlattZeigen(); $("verbindungBlatt").classList.remove("versteckt"); }
-function netzWahl(n) { try { localStorage.setItem("kc_club_netzart", n); } catch {} netzSymbolZeigen(); netzBlattZeigen(); }
+function netzWahl(n) { try { localStorage.setItem("kc_club_netzart", n); } catch (e) { stillFehler(e); } netzSymbolZeigen(); netzBlattZeigen(); }
 function netzBlattZeigen() {
   const { art, quelle } = netzArtJetzt(), q = netzQualitaet(), c = navigator.connection, m = VB.netzMessung;
   const zeile = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
@@ -9757,7 +9781,7 @@ async function netzMessen() {
   } catch (e) { VB.netzMessung = { fehler: e.message || "keine Antwort", zeit: Date.now() }; }
   netzSymbolZeigen(); if (VB.netzAnsicht) netzBlattZeigen();
 }
-try { navigator.connection?.addEventListener?.("change", netzSymbolZeigen); } catch {}
+try { navigator.connection?.addEventListener?.("change", netzSymbolZeigen); } catch (e) { stillFehler(e); }
 addEventListener("online", netzSymbolZeigen); addEventListener("offline", netzSymbolZeigen);
 setInterval(netzSymbolZeigen, 30000); setTimeout(netzSymbolZeigen, 0);
 // ---------- 2.592.0 KC-CLUB-NETZ-TIEFENTEST (Wunsch Hansi: „massive Probleme mit dem Internet – Kabel-Fernseher zeigt Sanduhr, in der App
@@ -9791,7 +9815,7 @@ async function ttDownload(bytes, maxMs) { // liest als Strom: auch ein abgebroch
   const c = new AbortController(), t0 = performance.now(), uhr = setTimeout(() => c.abort(), maxMs); let n = 0;
   try { const r = await fetch(`${TT_CF}/__down?bytes=${bytes}&r=${Math.random()}`, { cache: "no-store", signal: c.signal }); const rd = r.body.getReader();
     for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (NTT.stopp) { c.abort(); break; } } }
-  catch {} finally { clearTimeout(uhr); }
+  catch (e) { stillFehler(e); } finally { clearTimeout(uhr); }
   const s = (performance.now() - t0) / 1000; return { n, s, mbit: n > 100000 ? Math.round((n * 8 / 1e6) / s * 10) / 10 : null };
 }
 async function ttUpload(bytes) {
@@ -9802,7 +9826,7 @@ async function ttUpload(bytes) {
   return Math.round((bytes * 8 / 1e6) / ((performance.now() - t0) / 1000) * 10) / 10;
 }
 function ttVerlauf() { try { return JSON.parse(localStorage.getItem(TT_VERLAUF_KEY) || "[]").slice(0, TT_VERLAUF_MAX); } catch { return []; } }
-function ttVerlaufMerken(e) { try { localStorage.setItem(TT_VERLAUF_KEY, JSON.stringify([e, ...ttVerlauf()].slice(0, TT_VERLAUF_MAX))); } catch {} }
+function ttVerlaufMerken(e) { try { localStorage.setItem(TT_VERLAUF_KEY, JSON.stringify([e, ...ttVerlauf()].slice(0, TT_VERLAUF_MAX))); } catch (e) { stillFehler(e); } }
 async function ttWach(an) { // Bildschirm während des Tests anlassen (sonst schläft das Handy und die Messung stockt)
   try { if (an && navigator.wakeLock && !NTT.sperre) NTT.sperre = await navigator.wakeLock.request("screen"); else if (!an && NTT.sperre) { await NTT.sperre.release(); NTT.sperre = null; } } catch { NTT.sperre = null; }
 }
@@ -9862,7 +9886,7 @@ async function ttKurz() {
       const g = await gross; NTT.erg.down = g.mbit; NTT.erg.last = ttMedian(unterLast.slice(1)); }
     // 3) Verlorene Pakete: direkt nach dem großen Download auf derselben Verbindung nachfragen – der Messpunkt meldet gesendet/neu geschickt
     if (!NTT.stopp) { const proben = [];
-      for (let i = 0; i < 3; i++) { try { const r = await fetch(`${TT_CF}/__down?bytes=0&r=${Math.random()}`, { cache: "no-store", signal: zeitSignal(4000) }); await r.arrayBuffer(); const l = ttL4(r); if (l) proben.push(l); } catch {} }
+      for (let i = 0; i < 3; i++) { try { const r = await fetch(`${TT_CF}/__down?bytes=0&r=${Math.random()}`, { cache: "no-store", signal: zeitSignal(4000) }); await r.arrayBuffer(); const l = ttL4(r); if (l) proben.push(l); } catch (e) { stillFehler(e); } }
       const best = proben.filter((l) => l.sent > 300).sort((a, b) => b.sent - a.sent)[0];
       NTT.erg.verlust = best ? Math.round((best.retrans || 0) / best.sent * 10000) / 100 : null; }
     // 4) Upload
@@ -10273,7 +10297,7 @@ async function fstSenden() {
     const r = await api("fstatus_neu", { eintraege, tage: FSTN.tage, an: FSTN.alle ? { alle: true } : { personen: FSTN.personen } }, { warten: true });
     FSTN = null; fensterZu($("fstNeuBlatt")); spur("fotostatus_neu");
     melde(`📷 Dein Status ist da – er bleibt bis ${fstUhr(r.ablauf)}.`);
-    try { await fstHolen(); } catch {}
+    try { await fstHolen(); } catch (e) { stillFehler(e); }
     if ($("fstBlatt")) fstMein();
   } catch (e) { meldeFehler(e); }
 }
@@ -10351,7 +10375,7 @@ function meinStatusZeigen() {
   const s = eigenerStatus(), art = statusArt(s);
   // KC-CLUB-STATUS-PFEIL (1.50.0, 2.24.15): Pfeil mittig auf der Unterkante – als Zeichnung (genau mittig), in der Farbe des Status
   $("statusChip").innerHTML = `${esc(statusText(s))}<svg class="stpfeil" viewBox="0 0 20 12" aria-hidden="true"><path class="u" d="M3 2.75l7 6.5L17 2.75"/><path d="M3 2.75l7 6.5L17 2.75"/></svg>`; $("statusChip").className = "statuschip stmarke st-" + art;
-  try { fstLeisteZeigen(); } catch {} // 4.153.0 KC-CLUB-FOTOSTATUS
+  try { fstLeisteZeigen(); } catch (e) { stillFehler(e); } // 4.153.0 KC-CLUB-FOTOSTATUS
   if ($("meinStatusKnopf")) { $("meinStatusKnopf").innerHTML = `<small class="st-titel">Mein Status</small>${esc(statusKurz(s))} ▾`; $("meinStatusKnopf").className = "knopf klein stmarke st-" + art; }
 }
 const statusText = (s) => { const x = STATUS[s?.status] || STATUS.verfuegbar; return `${x[0]} ${x[1]}${s?.bis ? " bis " + fDatumKurz(s.bis) : s?.uhr ? " bis " + s.uhr : ""}${s?.hinweis ? " · " + s.hinweis : ""}`; };
@@ -10646,7 +10670,7 @@ const dokGesehen = () => { try { return JSON.parse(lsLesen(DOK_GESEHEN) || "[]")
 function dokNeu(d) { return !!(d?.datei && d.neuBis && heuteIso() <= d.neuBis && !dokGesehen().includes(d.id)); }
 function dokHinweis() { return DOKUMENTE.find((d) => (!d.nur || d.nur()) && !d.ort && dokNeu(d)) || null; }
 function dokErledigt(id) {
-  const g = dokGesehen(); if (!g.includes(id)) { g.push(id); try { localStorage.setItem(DOK_GESEHEN, JSON.stringify(g.slice(-30))); } catch {} }
+  const g = dokGesehen(); if (!g.includes(id)) { g.push(id); try { localStorage.setItem(DOK_GESEHEN, JSON.stringify(g.slice(-30))); } catch (e) { stillFehler(e); } }
   if (typeof wichtigZeigen === "function" && INIT) { wichtigZeigen(); infoFelderAktualisieren(); }
 }
 function dokOeffnen(id, ausHistorie) {
@@ -10678,7 +10702,7 @@ const dokAktuell = () => (DOKA.anl && DOKA.anl.id === DOKA.id ? DOKA.anl : DOKUM
 function dokFensterZurueck() { const z = DOKA.zurueck; DOKA.zurueck = null; for (const b of z?.blaetter || []) if (b.isConnected) b.classList.remove("versteckt"); }
 const dokZurueckZiel = () => DOKA.zurueck?.ansicht || (DOKA.anl ? "chat" : dokAktuell()?.ort === "technik" ? "programme" : dokAktuell()?.ort === "sicherheit" ? "start" : "dokumente"); // 2.756.0
 async function dokAnzeigen(d, ausHistorie) {
-  DOKA.beob?.disconnect(); DOKA.beob = null; try { DOKA.pdf?.destroy(); } catch {} DOKA.pdf = null; // 2.865.0: vorige Anzeige beenden
+  DOKA.beob?.disconnect(); DOKA.beob = null; try { DOKA.pdf?.destroy(); } catch (e) { stillFehler(e); } DOKA.pdf = null; // 2.865.0: vorige Anzeige beenden
   DOKA.id = d.id; DOKA.bilder = []; DOKA.fehler = ""; DOKA.anl = d.datei instanceof Blob || d.url ? d : null; const lauf = ++DOKA.lauf;
   if (DOKA.anl && !ausHistorie && aktuelleAnsicht !== "dokansicht") { // Anlage aus einem offenen Fenster: Fenster beiseite, Rückweg merken (KC-CLUB-ANLAGE-UEBER-FENSTER)
     const offen = [...document.querySelectorAll(".blatt:not(.versteckt)")]; offen.forEach((b) => b.classList.add("versteckt"));
@@ -10783,7 +10807,7 @@ async function dokAlleSeiten() {
   while (DOKA.warte.size && lauf === DOKA.lauf) await dokZeichnen(lauf);
   if (lauf === DOKA.lauf) $("dokaStand").textContent = `${DOKA.seiten} Seite${DOKA.seiten > 1 ? "n" : ""}`;
 }
-function dokAufraeumen() { DOKA.lauf++; DOKA.id = null; DOKA.bilder = []; DOKA.anl = null; DOKA.beob?.disconnect(); DOKA.beob = null; try { DOKA.pdf?.destroy(); } catch {} DOKA.pdf = null; DOKA.warte?.clear(); DOKA.nah?.clear(); DOKA.laeuft = null; $("dokaSeiten").innerHTML = ""; }
+function dokAufraeumen() { DOKA.lauf++; DOKA.id = null; DOKA.bilder = []; DOKA.anl = null; DOKA.beob?.disconnect(); DOKA.beob = null; try { DOKA.pdf?.destroy(); } catch (e) { stillFehler(e); } DOKA.pdf = null; DOKA.warte?.clear(); DOKA.nah?.clear(); DOKA.laeuft = null; $("dokaSeiten").innerHTML = ""; }
 function dokExtern() { const d = dokAktuell(); if (d) extOeffnen(dokUrl(d)); }
 function dokDruckSeite() {
   const d = dokAktuell(), fertig = DOKA.bilder.filter(Boolean); if (!d || !fertig.length || fertig.length < (DOKA.seiten || 0)) return null; // 2.865.0: alle Seiten gezeichnet
@@ -10856,13 +10880,13 @@ function ueberblickHtml(v, druck) {
     <p class="hinweis" style="margin:10px 2px 0">Fragen zur App? Einfach ${adminName()} ansprechen.</p>`;
 }
 async function ueberblickLaden() {
-  if (!VERSION_INFO) { try { VERSION_INFO = await (await fetch("version.json?x=" + Date.now(), { cache: "no-store", signal: zeitSignal(15000) })).json(); } catch {} }
+  if (!VERSION_INFO) { try { VERSION_INFO = await (await fetch("version.json?x=" + Date.now(), { cache: "no-store", signal: zeitSignal(15000) })).json(); } catch (e) { stillFehler(e); } }
   // 2.481.0 KC-CLUB-VERLAUF-KURZ: version.json trägt nur die neuesten Einträge – der ganze Verlauf (Ältere Neuigkeiten) steht in verlauf.json
   // und wird nur hier geladen; fehlt er (offline), reicht der kurze Verlauf
   if (VERSION_INFO?.verlaufVoll && !VERSION_INFO._voll) try {
     const voll = (await (await fetch(VERSION_INFO.verlaufVoll + "?v=" + encodeURIComponent(VERSION_INFO.version), { cache: "no-cache", signal: zeitSignal(15000) })).json()).verlauf;
     if (Array.isArray(voll) && voll.length >= (VERSION_INFO.verlauf || []).length) VERSION_INFO = { ...VERSION_INFO, verlauf: voll, _voll: true };
-  } catch {}
+  } catch (e) { stillFehler(e); }
   return VERSION_INFO;
 }
 async function ueberblickZeigen() { $("ueInhalt").innerHTML = ueberblickHtml(await ueberblickLaden()); }
@@ -10875,7 +10899,7 @@ const KZ_SEIT = { fotos: "kc_club_kz_fotos", dienste: "kc_club_kz_dienste" };
 function kzSeit(k) { try { let v = localStorage.getItem(KZ_SEIT[k]); if (!v) { v = new Date().toISOString(); localStorage.setItem(KZ_SEIT[k], v); } return v; } catch { return null; } }
 function kzGesehen(v) {
   const k = v === "fotos" ? "fotos" : v === "dienste" ? "dienste" : null; if (!k) return;
-  try { localStorage.setItem(KZ_SEIT[k], new Date().toISOString()); } catch {}
+  try { localStorage.setItem(KZ_SEIT[k], new Date().toISOString()); } catch (e) { stillFehler(e); }
   if (INIT?.kz) INIT.kz[k] = 0;
 }
 const kzZahl = (k, plus = 0) => (einfach() || INIT?.kz?.[k] == null ? 0 : INIT.kz[k] + plus);
@@ -11053,7 +11077,7 @@ const zugangAktion = (a) => zugang() === "mitglied" || (!zugangExtraHat("minus",
 // KC-CLUB-KACHELN: eigene Reihenfolge + ausgeblendete Kacheln je Mitglied (Server-Einstellung „kacheln“, hier zwischengespeichert).
 // Neue Kacheln (noch nicht in der gespeicherten Reihenfolge) erscheinen hinten; ausgeblendete bleiben über „Anordnen“ erreichbar.
 let KA = { reihenfolge: {}, aus: [], register: [] }, kaBearb = false, kaFrisch = null;
-try { const x = JSON.parse(localStorage.getItem("kc_club_kacheln") || "null"); if (x) KA = { reihenfolge: x.reihenfolge || {}, aus: x.aus || [], register: Array.isArray(x.register) ? x.register : [] }; } catch {}
+try { const x = JSON.parse(localStorage.getItem("kc_club_kacheln") || "null"); if (x) KA = { reihenfolge: x.reihenfolge || {}, aus: x.aus || [], register: Array.isArray(x.register) ? x.register : [] }; } catch (e) { stillFehler(e); }
 function kaSortiert(r) {
   const ord = KA.reihenfolge[r] || [], pos = (k) => { const i = ord.indexOf(k.id); return i < 0 ? 1000 + KACHELN[r].indexOf(k) : i; };
   return kachelnAlle(r).sort((a, b) => pos(a) - pos(b));
@@ -11065,11 +11089,11 @@ const kaListe = () => einfach() ? einfachKacheln() : kaSortiert(reg);
 function kaUebernehmen(wert) { // vom Server (init)
   if (!wert || typeof wert !== "object") return;
   KA = { reihenfolge: wert.reihenfolge || {}, aus: Array.isArray(wert.aus) ? wert.aus : [], register: Array.isArray(wert.register) ? wert.register : [] };
-  try { localStorage.setItem("kc_club_kacheln", JSON.stringify(KA)); } catch {}
+  try { localStorage.setItem("kc_club_kacheln", JSON.stringify(KA)); } catch (e) { stillFehler(e); }
 }
 let kaSpeicherTimer = null;
 function kaSpeichern() {
-  try { localStorage.setItem("kc_club_kacheln", JSON.stringify(KA)); } catch {}
+  try { localStorage.setItem("kc_club_kacheln", JSON.stringify(KA)); } catch (e) { stillFehler(e); }
   clearTimeout(kaSpeicherTimer);
   kaSpeicherTimer = setTimeout(() => api("einstellung_setzen", { schluessel: "kacheln", wert: KA }).catch((e) => melde("Anordnung nur auf diesem Handy gespeichert: " + e.message, true)), 800);
 }
@@ -11129,7 +11153,7 @@ async function kaStandard() {
     unterdruecken = false;
     const k = e.target.closest?.("#raster .kachel"); if (!k || kaBearb) return;
     el = k; x0 = e.clientX; y0 = e.clientY; k.classList.add("gedrueckt");
-    t = setTimeout(() => { const id = el?.dataset.id, alt = el?.getBoundingClientRect().top; ab(); unterdruecken = true; try { navigator.vibrate?.(30); } catch {} kaBearbeiten(true, id);
+    t = setTimeout(() => { const id = el?.dataset.id, alt = el?.getBoundingClientRect().top; ab(); unterdruecken = true; try { navigator.vibrate?.(30); } catch (e) { stillFehler(e); } kaBearbeiten(true, id);
       // „Anordnen“ blendet oben die Leiste ein → Seite so nachrücken, dass die Kachel unter dem Finger bleibt
       const neu = document.querySelector(`#raster .kachel[data-id="${id}"]`)?.getBoundingClientRect().top;
       if (alt != null && neu != null) scrollBy(0, neu - alt);
@@ -11156,7 +11180,7 @@ function kaZiehenStart(id, x, y) {
   const imBereich = (v, max) => (v >= 10 && v <= max - 10 ? v : max / 2);
   ZIEHEN = { id, el, geist, dx: imBereich(x - r.left, r.width), dy: imBereich(y - r.top, r.height), x, y }; zogGerade = true; kaRandTakt(true);
   geist.style.left = x - ZIEHEN.dx + "px"; geist.style.top = y - ZIEHEN.dy + "px";
-  try { navigator.vibrate?.(20); } catch {}
+  try { navigator.vibrate?.(20); } catch (e) { stillFehler(e); }
 }
 function kaZiehenBewegen(x, y) {
   const z = ZIEHEN; z.x = x; z.y = y;
@@ -11200,7 +11224,7 @@ let REGZ = null, regZogGerade = false;
   document.addEventListener("pointerdown", (e) => {
     const b = e.target.closest?.("#register button"); if (!b || REGZ) return;
     x0 = e.clientX; y0 = e.clientY;
-    t = setTimeout(() => { t = null; REGZ = { el: b }; regZogGerade = true; b.classList.add("zieht"); try { navigator.vibrate?.(25); } catch {} melde("↔️ Register verschieben: nach links oder rechts ziehen, dann loslassen"); }, 450);
+    t = setTimeout(() => { t = null; REGZ = { el: b }; regZogGerade = true; b.classList.add("zieht"); try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); } melde("↔️ Register verschieben: nach links oder rechts ziehen, dann loslassen"); }, 450);
   });
   document.addEventListener("pointermove", (e) => {
     if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(t); t = null; }
@@ -11267,7 +11291,7 @@ const REG_EFFEKTE = [["jalousie", "🪟 Jalousie"], ["karten", "🃏 Kartenstape
   ["wechsel", "🔁 Abwechselnd"], ["zufall", "🎲 Zufall"], ["aus", "🚫 Aus"]]; // 2.566.0: + Hereindrehen, Spielautomat, Seifenblasen, Magnet, Pfanne, Abwechselnd · 2.568.0: + Einfliegen, Horizontal/Vertikal drehen, Fallblatt-Uhr
 const REG_ARTEN = REG_EFFEKTE.map(([k]) => k).filter((k) => !["wechsel", "zufall", "aus"].includes(k)); // die echten Effekte (für Zufall/Abwechselnd)
 // 2.566.0 KC-CLUB-KACHEL-WECHSEL (Wunsch Hansi „dass die auch Abwechslung gehen“): jedes Mal der nächste Effekt der Reihe (gemerkt je Gerät)
-function regEffektNaechster() { let n = 0; try { n = (Number(localStorage.getItem("kc_club_regEffektNr")) || 0) % REG_ARTEN.length; localStorage.setItem("kc_club_regEffektNr", String(n + 1)); } catch {} return REG_ARTEN[n]; }
+function regEffektNaechster() { let n = 0; try { n = (Number(localStorage.getItem("kc_club_regEffektNr")) || 0) % REG_ARTEN.length; localStorage.setItem("kc_club_regEffektNr", String(n + 1)); } catch (e) { stillFehler(e); } return REG_ARTEN[n]; }
 const regEffektWahl = () => { try { const w = localStorage.getItem("kc_club_regEffekt"); return REG_EFFEKTE.some(([k]) => k === w) ? w : "jalousie"; } catch { return "jalousie"; } };
 function regEffekt(richtung, art) {
   let w = art || regEffektWahl();
@@ -11357,7 +11381,7 @@ function regEffekt(richtung, art) {
   });
   return true;
 }
-function regEffektSetzen(w) { try { localStorage.setItem("kc_club_regEffekt", w); } catch {} regEffektZeigen(); melde(`🎬 ${REG_EFFEKTE.find(([k]) => k === w)?.[1] || w}`); }
+function regEffektSetzen(w) { try { localStorage.setItem("kc_club_regEffekt", w); } catch (e) { stillFehler(e); } regEffektZeigen(); melde(`🎬 ${REG_EFFEKTE.find(([k]) => k === w)?.[1] || w}`); }
 function regEffektZeigen() {
   const z = $("regEffektWahl"); if (!z) return; const w = regEffektWahl();
   z.innerHTML = REG_EFFEKTE.map(([k, t]) => `<button type="button" class="chip${k === w ? " an" : ""}" aria-pressed="${k === w}" onclick="regEffektSetzen('${k}')">${t}</button>`).join("");
@@ -11370,9 +11394,9 @@ let KX_START = false;
 // 1) beim Öffnen der App: Kacheln einmal mit dem gewählten Effekt (auch Abwechselnd/Zufall), höchstens einmal pro Stunde
 function kachelStartEffekt() {
   if (KX_START || !kxAn("kachelStart") || aktuelleAnsicht !== "start") return; KX_START = true;
-  let alt = 0; try { alt = Number(localStorage.getItem("kc_club_kachelStartAm")) || 0; } catch {}
+  let alt = 0; try { alt = Number(localStorage.getItem("kc_club_kachelStartAm")) || 0; } catch (e) { stillFehler(e); }
   if (Date.now() - alt < 3600000) return;
-  try { localStorage.setItem("kc_club_kachelStartAm", String(Date.now())); } catch {}
+  try { localStorage.setItem("kc_club_kachelStartAm", String(Date.now())); } catch (e) { stillFehler(e); }
   setTimeout(() => { if (aktuelleAnsicht === "start") regEffekt(1, regEffektWahl() === "aus" ? "jalousie" : undefined); }, 250);
 }
 // 6) Welle beim Antippen einer Kachel (von der Fingerstelle aus)
@@ -11399,7 +11423,7 @@ function kachelNeuWackeln(verzug = 0) {
 async function kachelAbschied() {
   if (!kxAn("kachelAbschied")) return;
   const ra = $("raster"), k = ra ? [...ra.children].filter((x) => x.offsetParent).slice(0, 40) : []; if (!k.length) return;
-  zeige("start"); let n = 0; try { n = Number(localStorage.getItem("kc_club_abschiedNr")) || 0; localStorage.setItem("kc_club_abschiedNr", String(n + 1)); } catch {}
+  zeige("start"); let n = 0; try { n = Number(localStorage.getItem("kc_club_abschiedNr")) || 0; localStorage.setItem("kc_club_abschiedNr", String(n + 1)); } catch (e) { stillFehler(e); }
   const art = ["zu", "weg", "fall"][n % 3], P = "perspective(800px) ";
   const an = k.map((x, i) => { const s = i % 2 ? 1 : -1;
     const f = art === "zu" ? [{ transform: "none", opacity: 1 }, { transform: P + "rotateX(92deg)", opacity: 0 }]
@@ -11526,7 +11550,7 @@ function sendeMuenchhausen(r) {
   knall.innerHTML = `<svg viewBox="0 0 80 60" width="80" height="60"><g fill="#e8e2d8" stroke="#b8b0a4" stroke-width="2"><circle cx="24" cy="34" r="14"/><circle cx="42" cy="26" r="17"/><circle cx="58" cy="36" r="13"/></g><text x="40" y="38" text-anchor="middle" font-size="15" font-weight="900" fill="#b22222" font-family="sans-serif">BUMM!</text></svg>`;
   knall.style.left = Math.max(0, r.left + r.width / 2 - 40) + "px"; knall.style.top = r.top - 30 + "px"; document.body.appendChild(knall);
   knall.animate([{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: 0.25 }, { transform: "scale(1.4) translateY(-10px)", opacity: 0 }], { duration: 900, easing: "ease-out", fill: "forwards" }).onfinish = () => knall.remove();
-  try { navigator.vibrate?.([70]); } catch {}
+  try { navigator.vibrate?.([70]); } catch (e) { stillFehler(e); }
   const f = document.createElement("div"); f.className = "papierflieger"; f.setAttribute("aria-hidden", "true"); f.innerHTML = MUENCHHAUSEN_SVG(h);
   f.style.left = links + "px"; f.style.top = oben + "px"; document.body.appendChild(f);
   const N = 22, bild = [], weg = links + b + 30, steig = Math.min(oben + h * 0.5, innerHeight * 0.45);
@@ -11638,7 +11662,7 @@ function vnSchluesselZeigen(von) {
   f.animate([{ opacity: 0, transform: "translateY(14px) scale(.4) rotate(-40deg)" }, { opacity: 1, transform: "translateY(0) scale(1.15) rotate(0deg)", offset: 0.3 },
     { opacity: 1, transform: "scale(1) rotate(90deg)", offset: 0.6 }, { opacity: 1, transform: "scale(1.05) rotate(90deg)", offset: 0.8 }, { opacity: 0, transform: "translateY(-16px) scale(.7) rotate(90deg)" }],
     { duration: 1300, easing: "ease-out", fill: "forwards" }).onfinish = () => f.remove();
-  try { navigator.vibrate?.(25); } catch {} // „klick“
+  try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); } // „klick“
   setTimeout(() => f.remove(), 1800);
 }
 const FZ_SVG = { postauto: (b) => POSTAUTO_SVG(b), blaulicht: (b) => BLAULICHT_SVG(b), fahrrad: (b) => FAHRRAD_SVG(b), express: (b) => RENNWAGEN_SVG(b), agent: (b) => AGENT_SVG(b) }; // 2.362.0 · 2.530.0 Geheimagent
@@ -11652,14 +11676,14 @@ function sendeFahrzeug(r, art) {
   for (let i = 1; i <= N; i++) { const t = i / N, x = dx * (0.2 * t + 0.8 * t * t), y = -Math.abs(Math.sin(t * Math.PI * 7)) * 4; bild.push({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(i < 4 ? 3 - i : 0)}deg)`, opacity: 1, offset: 0.1 + t * 0.9 }); }
   const dauer = art === "express" ? 1200 : art === "blaulicht" ? 1900 : art === "fahrrad" ? 2900 : art === "agent" ? 3000 : 2300;
   f.animate(bild, { duration: dauer, easing: "ease-in", fill: "forwards" }).onfinish = () => f.remove();
-  if (art === "fahrrad") try { navigator.vibrate?.([30, 60, 30]); } catch {} // „kling-kling“
+  if (art === "fahrrad") try { navigator.vibrate?.([30, 60, 30]); } catch (e) { stillFehler(e); } // „kling-kling“
   f.querySelectorAll(".fz-tempo path").forEach((x, i) => x.animate([{ opacity: 0, transform: "translateX(0)" }, { opacity: 1 }, { opacity: 0, transform: "translateX(24px)" }], { duration: 300, iterations: Infinity, delay: i * 90 }));
   f.querySelectorAll(".fz-rad").forEach((rad) => { rad.style.transformBox = "fill-box"; rad.style.transformOrigin = "center"; rad.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], { duration: 380, iterations: Infinity }); });
   f.querySelectorAll(".fz-rauch circle").forEach((c, i) => c.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: .8, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.6) translate(8px,-6px)" }], { duration: 700, iterations: Infinity, delay: i * 180 }));
   if (art === "blaulicht") {
     f.querySelectorAll(".bl-a").forEach((x) => x.animate([{ opacity: 1 }, { opacity: 0.15 }], { duration: 160, iterations: Infinity, direction: "alternate" }));
     f.querySelectorAll(".bl-b").forEach((x) => x.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 160, iterations: Infinity, direction: "alternate" }));
-    try { navigator.vibrate?.([60, 60, 60]); } catch {}
+    try { navigator.vibrate?.([60, 60, 60]); } catch (e) { stillFehler(e); }
   }
   setTimeout(() => f.remove(), dauer + 400);
 }
@@ -11811,7 +11835,7 @@ async function ankunftEffekt(el, art) {
         await new Promise((ok) => setTimeout(ok, 1100)); beine.forEach((a) => a.play());
       } else {
         fxHuepfen(el); el.classList.add("aufblitzen"); setTimeout(() => el.classList.remove("aufblitzen"), 1600);
-        try { navigator.vibrate?.([60, 60, 60]); } catch {}
+        try { navigator.vibrate?.([60, 60, 60]); } catch (e) { stillFehler(e); }
         await new Promise((ok) => setTimeout(ok, 700));
       }
       raeder.forEach((a) => a.play());
@@ -11819,7 +11843,7 @@ async function ankunftEffekt(el, art) {
     }
   } finally { fertig(); }
 }
-function sendeEffektSetzen(w) { if (!themaEigenSetzen("effekt", w)) try { localStorage.setItem("kc_club_sendeEffekt", w); } catch {} sendeEffektZeigen(); sendeEffektMelden(); melde(SENDE_EFFEKTE.find(([k]) => k === w)?.[1] || w); }
+function sendeEffektSetzen(w) { if (!themaEigenSetzen("effekt", w)) try { localStorage.setItem("kc_club_sendeEffekt", w); } catch (e) { stillFehler(e); } sendeEffektZeigen(); sendeEffektMelden(); melde(SENDE_EFFEKTE.find(([k]) => k === w)?.[1] || w); }
 function sendeEffektZeigen() {
   const z = $("sendeEffektWahl"); if (!z) return; const w = sendeEffektWahl();
   z.innerHTML = SENDE_EFFEKTE.map(([k, t]) => `<button type="button" class="chip${k === w ? " an" : ""}" aria-pressed="${k === w}" onclick="sendeEffektSetzen('${k}')">${t}</button>`).join("");
@@ -11947,11 +11971,11 @@ const keksHalbe = (rechts) => `<svg viewBox="0 0 60 70" width="46" height="54" s
 // 4.3.0 KC-CLUB-SPRUCH-OHNE-WDH (Wunsch Hansi 03.12.2026 „damit man keine Wiederholungen bekommt“): Nummer eines Spruchs, der auf diesem Gerät
 // noch nicht dran war; erst wenn alle durch sind, geht es von vorn los. Gemerkt werden nur Nummern (je Gerät). Für Glückskeks und Fee.
 function spruchOhneWdh(liste, schluessel) {
-  let gehabt = []; try { gehabt = JSON.parse(localStorage.getItem(schluessel) || "[]"); } catch {}
+  let gehabt = []; try { gehabt = JSON.parse(localStorage.getItem(schluessel) || "[]"); } catch (e) { stillFehler(e); }
   if (!Array.isArray(gehabt)) gehabt = [];
   let frei = liste.map((_, i) => i).filter((i) => !gehabt.includes(i)); if (!frei.length) { gehabt = []; frei = liste.map((_, i) => i); }
   const i = frei[Math.floor(Math.random() * frei.length)];
-  try { localStorage.setItem(schluessel, JSON.stringify([...gehabt, i])); } catch {}
+  try { localStorage.setItem(schluessel, JSON.stringify([...gehabt, i])); } catch (e) { stillFehler(e); }
   return i;
 }
 function keksSpruch() { return KEKS_SPRUECHE[spruchOhneWdh(KEKS_SPRUECHE, KEKS_KEY)]; }
@@ -11971,7 +11995,7 @@ function keksZeigen(k = {}) {
 async function keksOeffnen(knopf) {
   const f = $("keksBlatt"); if (!f || f.dataset.offen) return; f.dataset.offen = "1";
   const spruch = keksSpruch(), zahlen = keksZahlen(), animiert = fxAn();
-  try { navigator.vibrate?.(40); } catch {}
+  try { navigator.vibrate?.(40); } catch (e) { stillFehler(e); }
   f.querySelectorAll(".keks").forEach((b) => { b.getAnimations().forEach((a) => a.cancel()); b.disabled = true; if (b !== knopf) animiert ? b.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.6)" }], { duration: 400, fill: "forwards" }) : (b.style.opacity = "0"); });
   $("keksTipp").textContent = "";
   const l = knopf.querySelector(".keks-l"), r = knopf.querySelector(".keks-r");
@@ -12250,9 +12274,9 @@ let FEE_LAEUFT = false;
 // dann wirbelt Zauberschnee wild umher – dreht sich zurück und fliegt weiter. Jedes Mal eine andere Flugbahn (nie zweimal dieselbe hintereinander).
 const FEE_EIN = ["welle", "bogen", "looping", "sturz"], FEE_AUS = ["welle", "steil", "bogen", "sturz"];
 function feeBahn() {
-  let alt = ""; try { alt = localStorage.getItem("kc_club_fee_bahn") || ""; } catch {}
+  let alt = ""; try { alt = localStorage.getItem("kc_club_fee_bahn") || ""; } catch (e) { stillFehler(e); }
   let b; do { b = { ein: FEE_EIN[Math.floor(Math.random() * FEE_EIN.length)], aus: FEE_AUS[Math.floor(Math.random() * FEE_AUS.length)] }; } while (`${b.ein}/${b.aus}` === alt);
-  try { localStorage.setItem("kc_club_fee_bahn", `${b.ein}/${b.aus}`); } catch {}
+  try { localStorage.setItem("kc_club_fee_bahn", `${b.ein}/${b.aus}`); } catch (e) { stillFehler(e); }
   return { ...b, amp: 8 + Math.random() * 16, takt: 300 + Math.random() * 260, halt: .3 + Math.random() * .4, hoch: Math.random() };
 }
 function feeKommt(vorschau) {
@@ -12360,7 +12384,7 @@ function zettelAnpinnen(el) {
   const n = document.createElement("span"); n.className = "zettel-nadel"; n.textContent = "📌"; n.setAttribute("aria-hidden", "true"); el.appendChild(n);
   n.animate([{ transform: "translate(-50%, -60px) scale(1.8)", opacity: 0 }, { transform: "translate(-50%, -60px) scale(1.8)", opacity: 1, offset: 0.55 }, { transform: "translate(-50%, 0) scale(1)", opacity: 1, offset: 0.85 }, { transform: "translate(-50%, 0) scale(1)", opacity: 0 }],
     { duration: 1700, easing: "ease-in", fill: "forwards" }).onfinish = () => n.remove();
-  try { navigator.vibrate?.(12); } catch {}
+  try { navigator.vibrate?.(12); } catch (e) { stillFehler(e); }
 }
 // 4) 🔢 Zahlen auf Kacheln/im Kopf zählen hoch, wenn sie (neu) erscheinen oder steigen – sinken springt sofort
 const ZAHL_ALT = new Map();
@@ -12413,9 +12437,9 @@ const SJ_AUS_KEY = "kc_club_simjue_aus";
 const jzSimJueAus = (d = new Date()) => { try { return localStorage.getItem(SJ_AUS_KEY) === String(d.getFullYear()); } catch { return false; } };
 const jzSimJueZeit = (d = new Date()) => themaFestZeit(d) === "simjue" && !jzSimJueAus(d);
 function jzSimJueSchalten() {
-  const aus = !jzSimJueAus(); try { if (aus) localStorage.setItem(SJ_AUS_KEY, String(new Date().getFullYear())); else localStorage.removeItem(SJ_AUS_KEY); } catch {}
+  const aus = !jzSimJueAus(); try { if (aus) localStorage.setItem(SJ_AUS_KEY, String(new Date().getFullYear())); else localStorage.removeItem(SJ_AUS_KEY); } catch (e) { stillFehler(e); }
   melde(aus ? "🚫 Sim-Jü im Kopf ausgeschaltet – im Info-Feld kannst du es wieder einschalten." : "🎡 Sim-Jü im Kopf ist wieder an.");
-  JZB.vorschau = ""; jahreszeitKopf(); try { ilZeigen(); } catch {}
+  JZB.vorschau = ""; jahreszeitKopf(); try { ilZeigen(); } catch (e) { stillFehler(e); }
 }
 const jzSimJue = () => jzSimJueZeit();
 const jzbDarf = () => { const sj = jzSimJue(); return (fxAn() || (sj && !SPAR?.an && !!document.body?.animate)) && (einst("jahreszeit", true) || sj); };
@@ -12430,7 +12454,7 @@ function discoTag(d = new Date()) {
 }
 const discoJetzt = (d = new Date()) => jzWahl() !== "disco" && discoTag(d) && Math.floor(d.getTime() / (DISCO_WECHSEL_MIN * 60000)) % 2 === 0;
 const jahreszeitAktuell = (d = new Date()) => (jzSimJueZeit(d) ? "kirmes" : discoJetzt(d) ? "disco" : jzWahl() === "auto" ? jahreszeitArt(d) : jzWahl());
-function jzWahlSetzen(w) { if (!themaEigenSetzen("jz", w)) try { localStorage.setItem("kc_club_jzWahl", w); } catch {} JZB.vorschau = null; jzWahlZeigen(); jahreszeitKopf(); melde(w === "auto" ? "🔄 Automatik: die Jahreszeit stellt sich von selbst um" : `${JZ_WAHL.find(([k]) => k === w)[1]} fest eingestellt`); }
+function jzWahlSetzen(w) { if (!themaEigenSetzen("jz", w)) try { localStorage.setItem("kc_club_jzWahl", w); } catch (e) { stillFehler(e); } JZB.vorschau = null; jzWahlZeigen(); jahreszeitKopf(); melde(w === "auto" ? "🔄 Automatik: die Jahreszeit stellt sich von selbst um" : `${JZ_WAHL.find(([k]) => k === w)[1]} fest eingestellt`); }
 function jzWahlZeigen() {
   const z = $("jzWahl"); if (!z) return;
   const w = jzWahl(), a = jzAnfaenge(new Date().getFullYear()), tag = (x) => `${x.getDate()}.${x.getMonth() + 1}.`;
@@ -12444,7 +12468,7 @@ function jzTieferWinter(art) {
   if (!["winter", "advent", "silvester"].includes(art)) return false;
   if (JZB.vorschau === "winter" || jzWahl() === "winter") return true;
   try { const r = WET?.r, j = r?.daten?.jetzt, frisch = !!j && !!r.stand && Date.now() - new Date(r.stand) <= WETTER_VERALTET_MIN * 60000;
-    if (frisch && Number.isFinite(+j.temp) && +j.temp <= 0) return true; } catch {} // Wetter noch nicht geladen
+    if (frisch && Number.isFinite(+j.temp) && +j.temp <= 0) return true; } catch (e) { stillFehler(e); } // Wetter noch nicht geladen
   const d = new Date(); return art === "winter" && d.getMonth() + 1 !== 3;
 }
 function jzEiszapfen(h, art) {
@@ -12481,7 +12505,7 @@ function jzDeko(h, art) {
   leiste.classList.add("jz-deko-an");
   leiste.insertAdjacentHTML("beforeend", `<svg class="jz-deko" aria-hidden="true" data-art="${d[0]}" data-farben="${d[1]}"></svg>`);
   requestAnimationFrame(jzDekoMalen);
-  try { new ResizeObserver(() => jzDekoMalen()).observe(leiste.querySelector(".jz-deko")); } catch {} // 2.337.0: sobald die Startseite sichtbar wird, malen
+  try { new ResizeObserver(() => jzDekoMalen()).observe(leiste.querySelector(".jz-deko")); } catch (e) { stillFehler(e); } // 2.337.0: sobald die Startseite sichtbar wird, malen
 }
 function jzDekoMalen() {
   const e = document.querySelector("#v-start .statusleiste .jz-deko"); if (!e) return;
@@ -12523,7 +12547,7 @@ function jzDekoMalen() {
   e.setAttribute("viewBox", `0 0 ${W} ${H}`); e.style.height = `${H}px`;
   e.innerHTML = `${verlauf}<path d="${seil}" fill="none" stroke="${art === "lichter" ? "#2f3b2a" : "rgba(60,40,25,.85)"}" stroke-width="${art === "lichter" ? 1 : .9}"/>${teile}`;
 }
-function jzDekoSetzen(w) { try { localStorage.setItem("kc_club_jzDeko", w); } catch {} jzDekoWahlZeigen(); jahreszeitKopf();
+function jzDekoSetzen(w) { try { localStorage.setItem("kc_club_jzDeko", w); } catch (e) { stillFehler(e); } jzDekoWahlZeigen(); jahreszeitKopf();
   melde(w === "aus" ? "🚫 Keine Deko an der Leiste" : w === "auto" ? "🔄 Deko passend zur Jahreszeit" : `${JZ_DEKO_WAHL.find(([k]) => k === w)[1]} hängt jetzt an der Leiste`);
   if (w !== "aus" && !einst("jahreszeit", true)) melde("„🍂 Jahreszeiten im Kopf“ ist aus – erst einschalten, dann hängt die Deko.", true); }
 function jzDekoWahlZeigen() {
@@ -12584,7 +12608,7 @@ addEventListener("resize", () => requestAnimationFrame(() => { jzEisLaenge(); jz
         };
         a.oncancel = () => t.remove();
       }
-    } catch {}
+    } catch (e) { stillFehler(e); }
     jzTropfTakt();
   }, 3500 + Math.random() * 4500); // 2.283.0: etwas öfter (alle 3½–8 s)
 })();
@@ -12621,7 +12645,7 @@ function jahreszeitKopf() {
 function jahreszeitUmschalten(an) { einstellung("jahreszeit", an); jahreszeitKopf(); }
 // Automatik: wechselt die Jahreszeit (z. B. um Mitternacht oder genau zum Winteranfang), stellt sich der Kopf von selbst um – und Frost lässt Eiszapfen wachsen
 setInterval(() => { try { const h = document.querySelector("#v-start .hero"); if (!h || JZB.vorschau) return; const art = jahreszeitAktuell(), eis = jzTieferWinter(art);
-  if (art !== JZ_LETZTE.art) jahreszeitKopf(); else if (eis !== JZ_LETZTE.eis) jzEiszapfen(h, art); else jzEisLaenge(); JZ_LETZTE.eis = eis; } catch {} }, 60000);
+  if (art !== JZ_LETZTE.art) jahreszeitKopf(); else if (eis !== JZ_LETZTE.eis) jzEiszapfen(h, art); else jzEisLaenge(); JZ_LETZTE.eis = eis; } catch (e) { stillFehler(e); } }, 60000);
 // ---------- KC-CLUB-ESELSOHR (2.292.0, Wunsch Hansi): unten rechts am Kopf ein Eselsohr – nach links ziehen dreht den Kopf um ----------
 // Die Rückseite ist eine große Fläche mit 🖼️ Diashow (Fotoalbum), 🖍️ Tafel (Skizze mit Stiften, Farben und Schwamm – auf Wunsch ins
 // Archiv oder als Nachricht) und 🕰️ großer Uhr (Digital grün, Fallblatt mit abwechselnd Datum, Bahnhofsuhr, Groß & klar).
@@ -12774,7 +12798,7 @@ function esZiehen(o, hinten) {
     // 2.487.0 KC-CLUB-SARDINENDOSE: vorne lange drücken (ohne zu ziehen) → die Bühne rollt sich wie eine Sardinenbüchse auf
     clearTimeout(ES.langUhr); ES.lang = false;
     // 2.488.0: hinten lange drücken → der Deckel rollt sich wieder zu (Rückgängig, Wunsch Hansi)
-    ES.langUhr = setTimeout(() => { if (x0 === null || Math.abs(dx) > 8) return; ES.lang = true; x0 = null; o.style.removeProperty("--zug"); try { navigator.vibrate?.(25); } catch {} hinten ? doseZurollen() : doseAufrollen(); }, DOSE_LANG_MS); });
+    ES.langUhr = setTimeout(() => { if (x0 === null || Math.abs(dx) > 8) return; ES.lang = true; x0 = null; o.style.removeProperty("--zug"); try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); } hinten ? doseZurollen() : doseAufrollen(); }, DOSE_LANG_MS); });
   o.addEventListener("pointermove", (e) => { if (x0 === null) return; dx = e.clientX - x0; const z = hinten ? Math.max(0, dx) : Math.max(0, -dx); o.style.setProperty("--zug", Math.min(70, z / 2) + "px"); e.stopPropagation(); });
   const los = (e) => { clearTimeout(ES.langUhr); if (x0 === null) return; const d = dx; x0 = null; o.style.removeProperty("--zug"); e.stopPropagation();
     if (!hinten && d < -35) return esDrehen(true);
@@ -12795,7 +12819,7 @@ function esZiehen(o, hinten) {
 // zurück wie gewohnt über das Eselsohr hinten. Technik: der Kopf wird entlang einer schrägen Linie (x/b + y/h = t) weggeschnitten (clip-path),
 // auf der Linie läuft die Messing-Rolle mit Dosenschlüssel mit.
 const DOSE_MS = 1700, DOSE_LANG_MS = 650;
-try { localStorage.removeItem("kc_club_dose_zu"); } catch {} // 2.487.0 merkte „aufgerollt“ – gibt es nicht mehr (danach ist die Rückseite offen)
+try { localStorage.removeItem("kc_club_dose_zu"); } catch (e) { stillFehler(e); } // 2.487.0 merkte „aufgerollt“ – gibt es nicht mehr (danach ist die Rückseite offen)
 function doseLinie(t, b, h) { // sichtbarer Teil links oben und die Rolle auf der Schnittlinie
   const poly = t <= 1 ? [[0, 0], [t * b, 0], [0, t * h]] : [[0, 0], [b, 0], [b, (t - 1) * h], [(t - 1) * b, h], [0, h]];
   const A = t <= 1 ? [t * b, 0] : [b, (t - 1) * h], B = t <= 1 ? [0, t * h] : [(t - 1) * b, h];
@@ -13411,12 +13435,12 @@ function krUmdrehen(el, zurueck) {
   const ruhig = !einst("animiert", true) || matchMedia("(prefers-reduced-motion: reduce)").matches || SPAR?.an;
   el.classList.add("kr-dreht");
   setTimeout(() => {
-    if (zurueck || el.classList.contains("kr-hinten")) { el.classList.remove("kr-hinten"); KR.offen = null; clearTimeout(KR.zu); try { kachelnZeigen(); } catch {} return; }
+    if (zurueck || el.classList.contains("kr-hinten")) { el.classList.remove("kr-hinten"); KR.offen = null; clearTimeout(KR.zu); try { kachelnZeigen(); } catch (e) { stillFehler(e); } return; }
     el.classList.add("kr-hinten"); KR.offen = id;
     el.innerHTML = `<div class="kr-titel">${k?.sym || ""} ${esc(k?.t || "")}</div>${krAktionen(id).map((a, i) => `<span class="kr-akt" role="button" tabindex="0" data-kr="${i}">${a[0]} ${esc(a[1])}</span>`).join("")}<span class="kr-zurueck kr-zeichen" role="button" tabindex="0" data-kr="zu" aria-label="Zurückdrehen" title="Zurückdrehen">🔄</span>`; // 2.849.0: gleiches Zeichen wie vorne
     requestAnimationFrame(() => el.classList.remove("kr-dreht"));
     clearTimeout(KR.zu); KR.zu = setTimeout(() => { if (KR.offen === id && el.isConnected) krUmdrehen(el, true); }, 8000);
-    try { spur("kachel_rueck"); } catch {}
+    try { spur("kachel_rueck"); } catch (e) { stillFehler(e); }
   }, ruhig ? 0 : 160);
 }
 // ein Klick-Wächter für das Raster (Erfassungsphase am window – läuft vor dem Zoom-Öffnen): Doppeltipp erkennen, Rückseiten-Aktionen
@@ -13458,7 +13482,7 @@ function reisswolf(el) {
     }
     box.insertAdjacentHTML("beforeend", '<div class="rw-schlitz"></div>');
     (el.parentElement || document.body).appendChild(box); el.style.visibility = "hidden";
-    try { navigator.vibrate?.([15, 30, 15, 30, 15]); } catch {}
+    try { navigator.vibrate?.([15, 30, 15, 30, 15]); } catch (e) { stillFehler(e); }
     return new Promise((ok) => setTimeout(() => { box.remove(); ok(); }, 1250));
   } catch { return Promise.resolve(); }
 }
@@ -13484,7 +13508,7 @@ function gartenTagPruefen() {
 // Zwischenspeicher je Gerät { tag, h, gemeldet }: Kachel-Text ohne Abruf; teile/hoernchen.js wird nur geladen, wenn heute noch nicht geholt oder neue Nüsse da sind.
 const hoernchenSpeicher = () => { try { return JSON.parse(localStorage.getItem("kc_club_hoernchen") || "null"); } catch { return null; } };
 function hoernchenMerken(h) {
-  try { localStorage.setItem("kc_club_hoernchen", JSON.stringify({ ...(hoernchenSpeicher() || {}), tag: heuteIso(), h: h || null })); } catch {}
+  try { localStorage.setItem("kc_club_hoernchen", JSON.stringify({ ...(hoernchenSpeicher() || {}), tag: heuteIso(), h: h || null })); } catch (e) { stillFehler(e); }
   if (aktuelleAnsicht === "start" && typeof kachelnZeigen === "function") kachelnZeigen();
 }
 function hoernchenKurz() {
@@ -13550,13 +13574,13 @@ function kachelnZeigen() {
 // bis eine andere gewählt wird – auch in der einfachen Ansicht“) ----------
 const KACHEL_ZULETZT = "kc_club_kachel_zuletzt";
 function kachelZuletztMarkieren() {
-  let id = ""; try { id = localStorage.getItem(KACHEL_ZULETZT) || ""; } catch {}
+  let id = ""; try { id = localStorage.getItem(KACHEL_ZULETZT) || ""; } catch (e) { stillFehler(e); }
   document.querySelectorAll("#raster .kachel.zuletzt").forEach((k) => { if (k.dataset.id !== id) k.classList.remove("zuletzt"); });
   if (id) document.querySelector(`#raster .kachel[data-id="${CSS.escape(id)}"]`)?.classList.add("zuletzt");
 }
 document.addEventListener("click", (e) => {
   const k = e.target.closest?.("#raster .kachel[data-id]"); if (!k || kaBearb || (typeof RG !== "undefined" && RG.an)) return;
-  try { localStorage.setItem(KACHEL_ZULETZT, k.dataset.id); } catch {}
+  try { localStorage.setItem(KACHEL_ZULETZT, k.dataset.id); } catch (e) { stillFehler(e); }
   kachelZuletztMarkieren();
   nuKachel(k.dataset.id); // 2.418.0 KC-CLUB-KACHEL-VORSCHLAG: nur auf diesem Gerät mitzählen
 }, true);
@@ -13580,7 +13604,7 @@ const INFO_ALLE = [
 let INFO_FELDER = INFO_ALLE.filter((f) => !f.nur), infoFelderGeladen = false;
 function infoFelderAktualisieren() {
   const aktuell = INFO_FELDER[INFO_I]?.id;
-  let gemerkt = null; try { gemerkt = localStorage.getItem("kc_club_infofeld"); } catch {}
+  let gemerkt = null; try { gemerkt = localStorage.getItem("kc_club_infofeld"); } catch (e) { stillFehler(e); }
   INFO_FELDER = INFO_ALLE.filter((f) => !f.nur || f.nur());
   INFO_I = Math.max(0, INFO_FELDER.findIndex((f) => f.id === (infoFelderGeladen ? aktuell : gemerkt || aktuell)));
   infoFelderGeladen = true;
@@ -13716,7 +13740,7 @@ const KOPF_EFFEKT_NAMEN = { jalousie: "🪟 Jalousie (Standard)", vorhang: "🎭
 // ohne Thema: im Advent die Marktbude (Weihnachtsmarkt), sonst die Servierglocke
 const kopfEffektThema = () => { const k = themaWert("kopf"); return KOPF_EFFEKTE.includes(k) ? k : jahreszeitArt(new Date()) === "advent" ? "bude" : "glocke"; };
 function kopfEffektStand() { try { const j = JSON.parse(localStorage.getItem(KOPF_EFFEKT) || "{}"); return { an: !!j.an, wahl: KOPF_EFFEKTE.includes(j.wahl) || j.wahl === "auto" || j.wahl === "thema" ? j.wahl : "jalousie", n: Number(j.n) || 0 }; } catch { return { an: false, wahl: "jalousie", n: 0 }; } }
-function kopfEffektSpeichern(neu) { try { localStorage.setItem(KOPF_EFFEKT, JSON.stringify({ ...kopfEffektStand(), ...neu })); } catch {} }
+function kopfEffektSpeichern(neu) { try { localStorage.setItem(KOPF_EFFEKT, JSON.stringify({ ...kopfEffektStand(), ...neu })); } catch (e) { stillFehler(e); } }
 function kopfEffektNaechster() {
   const st = kopfEffektStand(); if (!st.an) return "jalousie";
   if (st.wahl === "thema") return kopfEffektThema();
@@ -13764,8 +13788,8 @@ function schattenAnwenden() {
   // Nacht-Schatten verschwindet darauf. Darum eigener, immer dunkler Schatten für die Felder im Kopf (Farbe wie gewählt, „Automatisch“ = Schwarz), eigene Stärke
   const ks = SCHT_STAERKE[st.kopf]; r.style.setProperty("--sch-kopf", ks ? `${Math.round(dx * ks[1])}px ${Math.round(dy * ks[1])}px ${ks[2]}px ${st.pos === "rundum" ? Math.round(ks[1] / 3) : 0}px rgba(${rgb ? rgb.join(", ") : "0, 0, 0"}, ${Math.min(.8, +(ks[3] * 1.25).toFixed(2))})` : "none");
 }
-function schattenSpeichern(neu) { try { localStorage.setItem(SCHATTEN, JSON.stringify({ ...schattenStand(), ...neu })); } catch {} schattenAnwenden(); if (!("an" in neu)) return; schattenEinstellungen(); }
-if (typeof document !== "undefined") try { schattenAnwenden(); } catch {} // gleich beim Laden – auch die Anmeldeseite
+function schattenSpeichern(neu) { try { localStorage.setItem(SCHATTEN, JSON.stringify({ ...schattenStand(), ...neu })); } catch (e) { stillFehler(e); } schattenAnwenden(); if (!("an" in neu)) return; schattenEinstellungen(); }
+if (typeof document !== "undefined") try { schattenAnwenden(); } catch (e) { stillFehler(e); } // gleich beim Laden – auch die Anmeldeseite
 function schattenEinstellungen() {
   const st = schattenStand(), cb = $("setSchatten"), z = $("schattenWahl"); if (cb) cb.checked = st.an; if (!z) return;
   const wahl = (name, liste) => Object.entries(liste).map(([k, [t]]) => `<label class="ke-wahl"><input type="radio" name="sch_${name}" value="${k}" ${st[name] === k ? "checked" : ""} onchange="schattenSpeichern({ ${name}: this.value })"> ${t}</label>`).join("");
@@ -13787,8 +13811,8 @@ function kachelEckenAnwenden() {
   if (t) t.textContent = v === null ? "Standard" : v === 0 ? "◼️ ganz eckig" : v >= 50 ? "⚪ fast rund" : v < 10 ? "fast eckig" : v <= 24 ? "leicht abgerundet" : "stark abgerundet";
   if (k) k.disabled = v === null;
 }
-function kachelEckenSetzen(v) { try { if (v === null) localStorage.removeItem(KACHEL_ECKEN); else localStorage.setItem(KACHEL_ECKEN, String(v)); } catch {} kachelEckenAnwenden(); }
-if (typeof document !== "undefined") try { kachelEckenAnwenden(); } catch {} // gleich beim Laden
+function kachelEckenSetzen(v) { try { if (v === null) localStorage.removeItem(KACHEL_ECKEN); else localStorage.setItem(KACHEL_ECKEN, String(v)); } catch (e) { stillFehler(e); } kachelEckenAnwenden(); }
+if (typeof document !== "undefined") try { kachelEckenAnwenden(); } catch (e) { stillFehler(e); } // gleich beim Laden
 // 2.547.0 KC-CLUB-KOPF-EMBLEM (Wunsch Hansi „auf die Holzklappe und die Glocke die Kochmütze mit since 1991“): CD-Kochmütze + Schriftzug
 const KE_MARKE = '<span class="ke-marke" aria-hidden="true"><img src="kc-kochmuetze-weiss.webp" alt=""><small>since 1991</small></span>';
 async function kopfEffektAnimieren(effekt, h, zu, gross, klein, oben) {
@@ -13875,10 +13899,10 @@ const KOPF_LANG = { t: 0, lang: false };
 function kopfKnopfLang(e) {
   clearTimeout(KOPF_LANG.t); KOPF_LANG.lang = false;
   if (e.type !== "pointerdown") return;
-  KOPF_LANG.t = setTimeout(() => { if (kopfRolloStand() === "offen") return; KOPF_LANG.lang = true; try { navigator.vibrate?.(25); } catch {} kopfRollo("auf"); }, 600);
+  KOPF_LANG.t = setTimeout(() => { if (kopfRolloStand() === "offen") return; KOPF_LANG.lang = true; try { navigator.vibrate?.(25); } catch (e) { stillFehler(e); } kopfRollo("auf"); }, 600);
 }
 try { addEventListener("pointerdown", (e) => { if (e.target?.closest?.("#kopfPfeil")) kopfKnopfLang(e); }, true);
-  for (const t of ["pointerup", "pointercancel", "pointerleave"]) addEventListener(t, (e) => { if (e.target?.closest?.("#kopfPfeil")) kopfKnopfLang(e); }, true); } catch {}
+  for (const t of ["pointerup", "pointercancel", "pointerleave"]) addEventListener(t, (e) => { if (e.target?.closest?.("#kopfPfeil")) kopfKnopfLang(e); }, true); } catch (e) { stillFehler(e); }
 function kopfRollo(art = "ganz") {
   if (art === "weiter" && KOPF_LANG.lang) { KOPF_LANG.lang = false; return; } // war lange gedrückt – der Klick danach zählt nicht
   if (document.querySelector("#v-start .hero")?.dataset.rollt) return; // läuft schon – nichts merken, was nicht passiert
@@ -13887,7 +13911,7 @@ function kopfRollo(art = "ganz") {
     : art === "halb" ? (von === "offen" ? "halb" : von === "halb" ? "offen" : "halb") : (von === "ganz" ? "offen" : "ganz");
   if (ziel === von) return;
   kopfRolloFahren(ziel);
-  try { ziel === "offen" ? localStorage.removeItem(KOPF_ROLLO) : localStorage.setItem(KOPF_ROLLO, ziel === "ganz" ? "1" : ziel); } catch {}
+  try { ziel === "offen" ? localStorage.removeItem(KOPF_ROLLO) : localStorage.setItem(KOPF_ROLLO, ziel === "ganz" ? "1" : ziel); } catch (e) { stillFehler(e); }
 }
 // 2.400.0 KC-CLUB-KOPF-GLANZ (Wunsch Hansi): der Lichtschein über dem Kopf läuft beim Öffnen der App einmal durch (Klasse „lauf“ in index.html).
 // Ist er durch (oder bricht ab, z. B. beim Wechsel auf eine andere Seite), wird „lauf“ entfernt – beim Zurückkehren zur Startseite startet er nicht erneut.
@@ -13904,7 +13928,7 @@ const KOPF_GLANZ_INFO = { gemeldet: false };
 function kopfGlanzMelden(ergebnis, extra = {}) {
   if (KOPF_GLANZ_INFO.gemeldet) return; KOPF_GLANZ_INFO.gemeldet = true;
   const g = document.getElementById("kopfGlanz"), fenster = [...document.querySelectorAll(".blatt")].filter((b) => b.getClientRects().length).map((b) => b.id || b.className).join(",");
-  let reduziert = false; try { reduziert = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch {}
+  let reduziert = false; try { reduziert = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { stillFehler(e); }
   api("diagnose", { art: "glanz", daten: { ergebnis, ohne_anim: document.documentElement.classList.contains("ohne-anim"), reduziert, ansicht: aktuelleAnsicht,
     sichtbar: !document.hidden, fenster: fenster.slice(0, 180), anzeige: g ? getComputedStyle(g).display : "fehlt", breite: g?.offsetWidth || 0, ...extra } }, { still: true }).catch(() => {});
 }
@@ -13921,7 +13945,7 @@ function kopfGlanzStarten(seit = Date.now()) {
         g.style.setProperty("--fx", `${fx}px`); g.style.setProperty("--fy", `${fy}px`); g.style.setProperty("--dx", `${zx - fx}px`); g.style.setProperty("--dy", `${zy - fy}px`);
         g.style.setProperty("--mx", `${Math.round((fx + zx) / 2)}px`); g.style.setProperty("--my", `${Math.round((fy + zy) / 2)}px`); // Blitz-Mitte = Mitte des Weges
       }
-    } catch {}
+    } catch (e) { stillFehler(e); }
     g.classList.remove("lauf"); void g.offsetWidth; g.classList.add("lauf"); // offsetWidth: Animation neu starten
     const a = g.querySelector("u")?.getAnimations?.()[0]; // 2.410.0: der Stern (längste Teil-Animation)
     setTimeout(() => kopfGlanzMelden(a ? "gelaufen" : "keine_animation", { warte_ms: Date.now() - seit, anim: a ? a.playState : "-" }), 800);
@@ -14220,7 +14244,7 @@ function suFuerStunde(h) { const l = suGewaehlt(); const tag = Math.floor(Date.p
 function suWahlSetzen(id, an) {
   const l = new Set(suGewaehlt()); if (an) l.add(id); else l.delete(id);
   if (!l.size) { melde("Mindestens eine Uhr bleibt ausgewählt", true); return suWahlZeigen(); }
-  try { localStorage.setItem(SU_KEY, JSON.stringify(STUNDENUHREN.map((x) => x.id).filter((x) => l.has(x)))); } catch {}
+  try { localStorage.setItem(SU_KEY, JSON.stringify(STUNDENUHREN.map((x) => x.id).filter((x) => l.has(x)))); } catch (e) { stillFehler(e); }
   suWahlZeigen(); melde(l.size > 1 ? `🔄 ${l.size} Uhren gewählt – jede Stunde kommt eine andere` : `${STUNDENUHREN.find((x) => l.has(x.id))?.sym} Zur vollen Stunde kommt: ${STUNDENUHREN.find((x) => l.has(x.id))?.t}`);
 }
 function suWahlZeigen() {
@@ -14487,7 +14511,7 @@ async function akGadgetMitmachen(n, knopf) {
 let AK24_GEMELDET = false;
 async function akTuer24Melden() {
   if (AK24_GEMELDET || !akHeute()) return; // Vorschau des Admins außerhalb Dezember: nichts melden
-  try { const r = await api("advent_tuer24", {}, { still: true }); AK24_GEMELDET = true; if (r?.neu) { try { neuLaden(); } catch {} } } catch {}
+  try { const r = await api("advent_tuer24", {}, { still: true }); AK24_GEMELDET = true; if (r?.neu) { try { neuLaden(); } catch (e) { stillFehler(e); } } } catch (e) { stillFehler(e); }
 }
 function akEinladungKarte() {
   return `<div class="ak-karte ak-einladung"><div style="width:100%"><div class="ak-gross" aria-hidden="true">☕🥐🍳</div>
@@ -14515,7 +14539,7 @@ function akTextKarte(T, n) { // KC-CLUB-ADVENT-SUESS: 💬 Spruch (Zeilen, Leerz
     <p class="ak-von">${esc(T.von)}${T.quelle ? ` · <a href="${esc(T.quelle)}" target="_blank" rel="noopener">Quelle</a>` : ""}</p>
     <button type="button" class="knopf klein" onclick="akVorlesen(${n})">🔊 Vorlesen</button></div></div>`;
 }
-function akVorlesen(n) { const T = AK_TUERCHEN[n - 1]; try { speechSynthesis.cancel(); } catch {} sprechen([T.t, ...(T.zeilen || T.absaetze || []).filter(Boolean)].join(" \n")); } // vorhandene Vorlese-Stimme (Einstellungen)
+function akVorlesen(n) { const T = AK_TUERCHEN[n - 1]; try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } sprechen([T.t, ...(T.zeilen || T.absaetze || []).filter(Boolean)].join(" \n")); } // vorhandene Vorlese-Stimme (Einstellungen)
 // KC-CLUB-ADVENT-FRECH (Wunsch Hansi 01.12.2026: „Wenn jemand schon ein weiteres Türchen öffnen will, soll er einen Spruch bekommen. 20 verschiedene Sprüche wie
 // ‚Na, kannst du es nicht abwarten?‘, ‚So, so, neugierig?‘, ‚Morgen darfst du doch wieder das Türchen öffnen‘, ‚Nicht so voreilig‘“) – zufällig, nie zweimal hintereinander derselbe
 const AK_FRECH = ["Na, kannst du es nicht abwarten? 😄", "So, so – neugierig? 🧐", "Nicht so voreilig! 🙃", "Morgen darfst du doch wieder ein Türchen öffnen! 😉",
@@ -14534,7 +14558,7 @@ function akTuer(n) {
     spur("advent_zufrueh", "tuer" + n); // KC-CLUB-ADVENT-ZUFRUEH (Hansi 01.12.: „ja aufzeichnen“): wer zu früh an welchem Türchen geklopft hat – in der Nutzungs-Spur
     const t = document.querySelector(`.ak-tuer[data-n="${n}"]`); if (t) { t.classList.remove("ak-wackel"); void t.offsetWidth; t.classList.add("ak-wackel"); }
     return; }
-  if (h) { const l = new Set(akOffen()); l.add(n); try { localStorage.setItem(akKey(), JSON.stringify([...l].sort((a, b) => a - b))); } catch {} }
+  if (h) { const l = new Set(akOffen()); l.add(n); try { localStorage.setItem(akKey(), JSON.stringify([...l].sort((a, b) => a - b))); } catch (e) { stillFehler(e); } }
   document.querySelector(`.ak-tuer[data-n="${n}"]`)?.classList.add("auf");
   const T = AK_TUERCHEN[n - 1];
   $("akInhalt").dataset.n = n; // KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG: späte Antwort landet nie im inzwischen geöffneten anderen Türchen
@@ -14545,7 +14569,7 @@ function akTuer(n) {
   if (AK_GADGETS[n]) { $("akInhalt").insertAdjacentHTML("beforeend", akGadgetBlock(n)); akGadgetLaden(n); }
   akZweiHinweis(); // KC-CLUB-ADVENT-ZWEI // KC-CLUB-ADVENT-GADGETS: zusätzlich, nicht statt
   $("akInhalt").scrollIntoView({ block: "nearest", behavior: "smooth" });
-  if (n === h) try { ilZeigen(); } catch {} // Erinnerung im Laufband verschwindet
+  if (n === h) try { ilZeigen(); } catch (e) { stillFehler(e); } // Erinnerung im Laufband verschwindet
 }
 function akNaschFach() { // 2.869.0: alle Nasch-Anleitungen – die aus dem Kalender erst, wenn ihr Türchen dran war
   const h = akHeute(), vorschau = akVorschau();
@@ -14829,7 +14853,7 @@ function ewOrdnerHtml(o, tiefe = 0) {
     <div class="ew-inhalt">${o.eintraege.map(ewEintragHtml).join("")}${o.ordner.map((x) => ewOrdnerHtml(x, tiefe + 1)).join("")}</div></details>`;
 }
 function ewStart() {
-  if (!EW.gefuellt) { EW.gefuellt = true; try { einstFuellen(); } catch {} } // gleiche Werte wie beim Öffnen von ⚙️
+  if (!EW.gefuellt) { EW.gefuellt = true; try { einstFuellen(); } catch (e) { stillFehler(e); } } // gleiche Werte wie beim Öffnen von ⚙️
   EW.offen = new Set(); EW.baum = ewSammeln();
   const f = blattAuf("ewBlatt", `<button type="button" class="dlg-x" onclick="fensterZu($('ewBlatt'))" aria-label="Schließen" title="Schließen">✕</button>
     <h3 style="margin:0 0 4px">🧭 Einstellungen erklärt</h3>
@@ -14873,7 +14897,7 @@ function ewSuchen(q) {
     : `<p class="hinweis">Nichts gefunden für „${esc(q)}“ – anderes Wort versuchen, z. B. „Ton“, „Farbe“ oder „Push“.</p>`;
 }
 function ewDruck() { // als Schriftstück: Inhaltsverzeichnis + je Bereich alle Einstellungen mit Erklärung und aktuellem Stand
-  if (!EW.baum) { if (!EW.gefuellt) { EW.gefuellt = true; try { einstFuellen(); } catch {} } EW.baum = ewSammeln(); }
+  if (!EW.baum) { if (!EW.gefuellt) { EW.gefuellt = true; try { einstFuellen(); } catch (e) { stillFehler(e); } } EW.baum = ewSammeln(); }
   const zeile = (e) => { const w = ewWert(e.st); return `<tr><td><b>${esc(e.name)}</b>${e.hinweis ? `<br><span style="color:#555">${esc(e.hinweis)}</span>` : ""}</td><td style="white-space:nowrap;text-align:right">${w && w !== "›" ? esc(w) : ""}</td></tr>`; };
   const ordner = (o, t = 2) => `<h${t} style="margin:${t === 2 ? "14px" : "8px"} 0 4px">${esc(o.name)}</h${t}>${o.eintraege.length ? `<table style="width:100%;border-collapse:collapse;font-size:10pt">${o.eintraege.map(zeile).join("")}</table>` : ""}${o.ordner.map((x) => ordner(x, Math.min(4, t + 1))).join("")}`;
   const iv = `<p><b>Inhalt:</b> ${EW.baum.ordner.map((o) => `${esc(o.name)} (${ewZahl(o)})`).join(" · ")}</p>`;
@@ -14927,7 +14951,7 @@ function kuckuckZeigen(h = kkJetzt().h, tonImmer = false, uhrId = null) { // ton
   u.querySelector(".kk-x").onclick = (e) => { e.stopPropagation(); zu(); if (!tonImmer) kkDauerndAusFragen(); };
   u.onclick = zu; document.body.appendChild(u);
   requestAnimationFrame(() => requestAnimationFrame(() => u.classList.add("an")));
-  if (mitTon) try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); kkAufnahmeLaden(); } catch {}
+  if (mitTon) try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); kkAufnahmeLaden(); } catch (e) { stillFehler(e); }
   // 2.470.0: echte Aufnahme rechtzeitig vor ihrem Einsatz laden (sonst selbst erzeugter Ton); 2.481.0: erst nach dem Start der Tonausgabe (vorher lud sie nie)
   if (mitTon) suAufnahmenLaden(U);
   // 2.416.0 KC-CLUB-KUCKUCK-ZAEHLEN (Fund Hansi „um 15 Uhr nur ein Kuckuck“): Zeitzone und Zählung stimmten (Berlin, 15 Uhr → 3 Rufe).
@@ -14942,7 +14966,7 @@ function kuckuckZeigen(h = kkJetzt().h, tonImmer = false, uhrId = null) { // ton
     if (i === 0 && mitTon && suLaedtNoch(U) && (u._warte = (u._warte || 0) + 1) <= 16) { u._t = setTimeout(ruf, 250); return; }
     // 2.467.0 KC-CLUB-STUNDENUHREN: vor dem ersten Schlag die Melodie (Westminster, Glockenspiel, Turmbläser …) – nur mit laufendem Ton
     if (U?.vorspiel && !vorspielDa && i === 0) { vorspielDa = true;
-      if (mitTon && audio && audio.state === "running") { let d = 0; try { audio.__zuletzt = Date.now(); d = U.vorspiel(audio.currentTime + 0.05); } catch {}
+      if (mitTon && audio && audio.state === "running") { let d = 0; try { audio.__zuletzt = Date.now(); d = U.vorspiel(audio.currentTime + 0.05); } catch (e) { stillFehler(e); }
         u.classList.add("spielt"); const halten = setInterval(() => { if (!u.isConnected) return clearInterval(halten); audio.__zuletzt = Date.now(); }, 1000); // Akku-Schutz: Ton bleibt wach
         u._t = setTimeout(() => { clearInterval(halten); u.classList.remove("spielt"); ruf(); }, Math.round(d * 1000) + (U.pause ?? SU_PAUSE_MS)); return; } } // 2.573.0: Pause wie bei echten Uhren (2.574.0: je Uhr, echte Standuhr ohne)
     if (i >= n) {
@@ -14960,7 +14984,7 @@ function kuckuckZeigen(h = kkJetzt().h, tonImmer = false, uhrId = null) { // ton
       audio.__zuletzt = Date.now(); const spielen = U ? () => { gespielt++; U.schlag(audio.currentTime + 0.02, i); } : () => { gespielt++; if (KK_AUFNAHME.puffer) kkAufnahmeSpielen(audio.currentTime + 0.02); else kkTon(audio.currentTime + 0.02); };
       if (audio.state === "running") spielen();
       else { const ab = Date.now(); Promise.resolve(audio.resume?.()).then(() => { if (audio.state === "running" && Date.now() - ab < 400 && u.isConnected) spielen(); }, () => {}); }
-    } catch {}
+    } catch (e) { stillFehler(e); }
     u._t = setTimeout(ruf, U ? (mitTon ? U.takt(i) : KK_TAKT_MS) : KK_AUFNAHME.puffer && mitTon ? Math.round(KK_AUFNAHME.puffer.duration * 1000) : KK_TAKT_MS);
   };
   // 2.428.0 KC-CLUB-KUCKUCK-FREIGABE (Fund Hansi „um 10 Uhr nur einmal, Uhr und 10 waren da, Ton nicht“ – Diagnose: 10 Rufe, 0 gespielt,
@@ -14971,7 +14995,7 @@ function kuckuckZeigen(h = kkJetzt().h, tonImmer = false, uhrId = null) { // ton
     u.querySelector(".kk-tonhinweis")?.remove(); u.insertAdjacentHTML("beforeend", `<div class="kk-tonhinweis">${esc(text)}</div>`);
     u.onclick = (e) => {
       e.stopPropagation(); u.querySelector(".kk-tonhinweis")?.remove(); u.onclick = zu; clearTimeout(u._t);
-      try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); kkAufnahmeLaden(); } catch {} // im Tippen = erlaubt
+      try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); kkAufnahmeLaden(); } catch (e) { stillFehler(e); } // im Tippen = erlaubt
       suAufnahmenLaden(U); u._warte = 0;
       i = 0; gespielt = 0; vorspielDa = false; u._nochmal = true; u.classList.add("offen");
       Promise.race([Promise.resolve(audio?.resume?.()), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}).then(() => { if (u.isConnected) u._t = setTimeout(ruf, kkLautsprecherWecken(true)); });
@@ -15001,7 +15025,7 @@ function kkLautsprecherWecken(mitTon) {
 let KK_DIAG = false;
 function kkDiagnose(h, n, gespielt, mitTon, uhr = "kuckuck") { // einmal je Sitzung: hat der Ton so oft gerufen, wie es Uhr ist?
   if (KK_DIAG) return; KK_DIAG = true;
-  try { api("diagnose", { art: "kuckuck", daten: { stunde: h, rufe: n, gespielt, ton: !!mitTon, zustand: audio?.state || "kein", aufnahme: !!KK_AUFNAHME.puffer, uhr } }).catch(() => {}); } catch {}
+  try { api("diagnose", { art: "kuckuck", daten: { stunde: h, rufe: n, gespielt, ton: !!mitTon, zustand: audio?.state || "kein", aufnahme: !!KK_AUFNAHME.puffer, uhr } }).catch(() => {}); } catch (e) { stillFehler(e); }
 }
 function kuckuckPruefen() {
   if (!ICH?.person_id || ruht() || !einst("kuckuck", true)) return;
@@ -15011,9 +15035,9 @@ function kuckuckPruefen() {
   kuckuckZeigen(h, false, suFuerStunde(h)); // 2.467.0: gewählte Stundenuhr (mehrere → jede Stunde eine andere)
 }
 // 2.428.0 KC-CLUB-KUCKUCK-FREIGABE: hat Android den Ton im Hintergrund angehalten, gibt ihn das nächste Tippen wieder frei (nur wenn er schon da ist)
-addEventListener("pointerdown", () => { try { if (audio && audio.state === "suspended") audio.resume(); } catch {} }, { capture: true, passive: true });
+addEventListener("pointerdown", () => { try { if (audio && audio.state === "suspended") audio.resume(); } catch (e) { stillFehler(e); } }, { capture: true, passive: true });
 setInterval(kuckuckPruefen, 15000); document.addEventListener("visibilitychange", () => { if (!document.hidden) kuckuckPruefen(); });
-try { const w = localStorage.getItem(KOPF_ROLLO); if (w === "1") kopfRolloSetzen("ganz"); else if (w === "halb") kopfRolloSetzen("halb"); else if (w === "felder") kopfRolloSetzen("felder"); } catch {}
+try { const w = localStorage.getItem(KOPF_ROLLO); if (w === "1") kopfRolloSetzen("ganz"); else if (w === "halb") kopfRolloSetzen("halb"); else if (w === "felder") kopfRolloSetzen("felder"); } catch (e) { stillFehler(e); }
 function heroZeigen(richtung) {
   kopfNeuPruefen(); // 2.544.0 KC-CLUB-KOPF-PFEIL-NEU: heroZeigen läuft nach jedem Abgleich und jedem Online-Takt
   const f = INFO_FELDER[INFO_I] || INFO_FELDER[0], inhalt = f.html();
@@ -15054,7 +15078,7 @@ async function infoStartSetzen(start) {
 function infoGehe(i, richtung) {
   const n = INFO_FELDER.length, neu = ((i % n) + n) % n;
   if (!richtung) richtung = neu >= INFO_I ? 1 : -1;
-  INFO_I = neu; try { localStorage.setItem("kc_club_infofeld", INFO_FELDER[neu].id); } catch {}
+  INFO_I = neu; try { localStorage.setItem("kc_club_infofeld", INFO_FELDER[neu].id); } catch (e) { stillFehler(e); }
   heroZeigen(richtung);
 }
 // KC-CLUB-SCHNELLZUGRIFF-LINK (2.23.35, Wunsch Hansi): Wort „Schnellzugriff“ antippen → oben im Kopf die Karte „⚡ Schnellstart“ mit den Symbolen
@@ -15073,7 +15097,7 @@ async function schnellstartOben() {
   if (i !== INFO_I) infoGehe(i);
   window.scrollTo({ top: 0, behavior: "smooth" });
   const h = document.querySelector("#v-start .hero"); if (h?.animate) setTimeout(() => { try { const cs = getComputedStyle(document.documentElement), f = cs.getPropertyValue("--pulsRing").trim() || "208, 2, 27", a = cs.getPropertyValue("--pulsRingA").trim() || ".55";
-    h.animate([{ boxShadow: `0 0 0 0 rgba(${f}, ${a})` }, { boxShadow: `0 0 0 10px rgba(${f}, 0)` }], { duration: 700, iterations: 2 }); } catch {} }, 350); // kurz aufleuchten (Farbe wie der Tipp-Puls)
+    h.animate([{ boxShadow: `0 0 0 0 rgba(${f}, ${a})` }, { boxShadow: `0 0 0 10px rgba(${f}, 0)` }], { duration: 700, iterations: 2 }); } catch (e) { stillFehler(e); } }, 350); // kurz aufleuchten (Farbe wie der Tipp-Puls)
 }
 function infoBlaettern(d) { if (einfach()) return; infoGehe(INFO_I + d, d); } // einfache Ansicht: nur „Nächstes Treffen“
 // KC-CLUB-INFO-SPRUNG (1.19.0): « sofort zur ersten, » sofort zur letzten Karte (schon dort → nichts tun)
@@ -15416,7 +15440,7 @@ const adAlt = () => { const r = adLage(); return !r || Date.now() - new Date(r.z
 async function adExternPruefen(erzwingen) {
   if (!erzwingen && Date.now() - AD.extZeit < AD_EXT_MIN * 60000) return;
   AD.extZeit = Date.now();
-  let notUrl = NOT.konfig?.url; if (!notUrl) try { notUrl = (await (await fetch("notbetrieb.json?d=" + Date.now(), { cache: "no-store", signal: zeitSignal(6000) })).json()).url; } catch {}
+  let notUrl = NOT.konfig?.url; if (!notUrl) try { notUrl = (await (await fetch("notbetrieb.json?d=" + Date.now(), { cache: "no-store", signal: zeitSignal(6000) })).json()).url; } catch (e) { stillFehler(e); }
   const json = async (m) => { try { return m.da && m.status === 200 ? await m.r.json() : null; } catch { return null; } };
   const [n, g, s] = await Promise.all([notUrl ? diagMessen(notUrl, {}, 8000) : Promise.resolve(null),
     diagMessen("https://kc-failover-gateway.ha-joko.workers.dev/health", {}, 8000), diagMessen("https://status.supabase.com/api/v2/summary.json", {}, 8000)]);
@@ -15755,7 +15779,7 @@ const LS = { letzte: Date.now(), offen: false, gemerkt: 0, MIN_SICHT: 15, MIN_PI
 const lsLiegenPin = () => { try { return JSON.parse(localStorage.getItem("kc_club_pin") || "null"); } catch { return null; } };
 function lsAktiv() { // Berührung, Tippen, Scrollen = „jemand ist da“
   LS.letzte = Date.now();
-  if (Date.now() - LS.gemerkt > 30000) { LS.gemerkt = Date.now(); try { localStorage.setItem("kc_club_ls_letzt", String(LS.letzte)); } catch {} }
+  if (Date.now() - LS.gemerkt > 30000) { LS.gemerkt = Date.now(); try { localStorage.setItem("kc_club_ls_letzt", String(LS.letzte)); } catch (e) { stillFehler(e); } }
 }
 ["pointerdown", "keydown", "touchstart", "wheel"].forEach((ev) => document.addEventListener(ev, () => { if (!LS.offen && !SCHLAF.an) lsAktiv(); }, { passive: true, capture: true })); // KC-CLUB-SCHLAFMODUS: der Weck-Tipp zählt nicht als „war da“ – lsNachSchlaf entscheidet
 // KC-CLUB-SCHLAFMODUS + Liegen-Schutz zusammengelegt (Wunsch Hansi 20.11. „Ja zusammenlegen“): solange die App schläft, verdeckt der Bildschirmschoner alles –
@@ -15789,7 +15813,7 @@ function lsPruefen(beimZurueckkommen) {
   if (min >= LS.MIN_SICHT) lsSperren(!!pin);
 }
 setInterval(() => lsPruefen(false), 20000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") lsPruefen(true); else { try { localStorage.setItem("kc_club_ls_letzt", String(LS.letzte)); } catch {} } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") lsPruefen(true); else { try { localStorage.setItem("kc_club_ls_letzt", String(LS.letzte)); } catch (e) { stillFehler(e); } } });
 function lsSperren(mitPin) {
   LS.offen = true; document.getElementById("lsSperre")?.remove();
   const d = document.createElement("div"); d.id = "lsSperre"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
@@ -15809,7 +15833,7 @@ function lsSperren(mitPin) {
     }));
   }
 }
-function lsEntsperren() { document.getElementById("lsSperre")?.remove(); LS.offen = false; lsAktiv(); try { localStorage.setItem("kc_club_pin_fehl", "0"); } catch {} }
+function lsEntsperren() { document.getElementById("lsSperre")?.remove(); LS.offen = false; lsAktiv(); try { localStorage.setItem("kc_club_pin_fehl", "0"); } catch (e) { stillFehler(e); } }
 async function pinWert(pin, salz) { // PBKDF2-SHA256, 150 000 Runden → Prüfwert (die PIN selbst wird nie gespeichert)
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
   const b = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salz), iterations: 150000 }, k, 256);
@@ -15820,7 +15844,7 @@ async function pinPruefen(pin) {
   let fehl = Number(localStorage.getItem("kc_club_pin_fehl") || 0);
   if (fehl >= LS.FEHL_MAX) { $("lsFehler").textContent = "Zu oft falsch. Bitte „PIN vergessen?“ antippen."; return false; }
   if ((await pinWert(pin, p.salz)) === p.wert) return true;
-  fehl++; try { localStorage.setItem("kc_club_pin_fehl", String(fehl)); } catch {}
+  fehl++; try { localStorage.setItem("kc_club_pin_fehl", String(fehl)); } catch (e) { stillFehler(e); }
   $("lsFehler").textContent = fehl >= LS.FEHL_MAX ? "Zu oft falsch. Bitte „PIN vergessen?“ antippen." : `Falsche PIN – noch ${LS.FEHL_MAX - fehl} Versuch${LS.FEHL_MAX - fehl === 1 ? "" : "e"}.`;
   navigator.vibrate?.(120); return false;
 }
@@ -15836,12 +15860,12 @@ async function pinEinstellen() { // ⚙️ → 🔒 Privatsphäre: einrichten, �
   const alt = lsLiegenPin();
   if (alt && !(await frage("App-PIN ändern oder entfernen?\n\nZum Ändern bzw. Entfernen bitte zuerst die bisherige PIN eingeben."))) return;
   if (alt) { const a = await pinFragen("Bisherige App-PIN"); if (a == null) return; if ((await pinWert(a, alt.salz)) !== alt.wert) return melde("Die bisherige PIN stimmt nicht.", true); }
-  if (alt && await frage("App-PIN entfernen?\n\nDann gibt es nur noch den Sichtschutz nach 15 Minuten.")) { try { localStorage.removeItem("kc_club_pin"); } catch {} pinAnzeige(); return melde("App-PIN entfernt."); }
+  if (alt && await frage("App-PIN entfernen?\n\nDann gibt es nur noch den Sichtschutz nach 15 Minuten.")) { try { localStorage.removeItem("kc_club_pin"); } catch (e) { stillFehler(e); } pinAnzeige(); return melde("App-PIN entfernt."); }
   const n1 = await pinFragen("Neue App-PIN (4 Ziffern)"); if (n1 == null) return;
   const n2 = await pinFragen("Neue App-PIN wiederholen"); if (n2 == null) return;
   if (n1 !== n2) return melde("Die beiden PINs waren nicht gleich – bitte noch einmal.", true);
   const salz = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
-  try { localStorage.setItem("kc_club_pin", JSON.stringify({ salz, wert: await pinWert(n1, salz), seit: new Date().toISOString() })); localStorage.setItem("kc_club_pin_fehl", "0"); } catch {}
+  try { localStorage.setItem("kc_club_pin", JSON.stringify({ salz, wert: await pinWert(n1, salz), seit: new Date().toISOString() })); localStorage.setItem("kc_club_pin_fehl", "0"); } catch (e) { stillFehler(e); }
   pinAnzeige(); melde("🔢 App-PIN eingerichtet. Vergessen? Einfach die App über deinen persönlichen Link neu öffnen.");
 }
 function pinFragen(titel) {
@@ -15866,9 +15890,9 @@ async function neuesGeraetFragen() {
   if (wahl === "spaeter") return;
   try {
     await api("neues_geraet_antwort", { antwort: wahl }, { warten: true }); INIT.neuesGeraet = null;
-    if (wahl === "nein") { let endpoint = ""; try { const r = await navigator.serviceWorker?.getRegistration?.(); endpoint = (await r?.pushManager?.getSubscription())?.endpoint || ""; } catch {}
+    if (wahl === "nein") { let endpoint = ""; try { const r = await navigator.serviceWorker?.getRegistration?.(); endpoint = (await r?.pushManager?.getSubscription())?.endpoint || ""; } catch (e) { stillFehler(e); }
       const r = await api("andere_geraete_abmelden", { endpoint }, { warten: true });
-      if (r?.k) { KEY = r.k; try { localStorage.setItem("kc_club_key", r.k); } catch {} if (r.rtKanal && INIT) { INIT.rtKanal = r.rtKanal; try { rtVerbinden(); } catch {} } }
+      if (r?.k) { KEY = r.k; try { localStorage.setItem("kc_club_key", r.k); } catch (e) { stillFehler(e); } if (r.rtKanal && INIT) { INIT.rtKanal = r.rtKanal; try { rtVerbinden(); } catch (e) { stillFehler(e); } } }
       melde("🔒 Danke! Alle anderen Geräte sind abgemeldet – nur dieses bleibt. Hansi weiß Bescheid."); }
     else melde("✅ Danke – alles in Ordnung.");
   } catch (e) { meldeFehler(e); }
@@ -16020,7 +16044,7 @@ async function grSenden() {
 }
 async function grAntwort(wahl) {
   const g = INIT?.gericht; if (!g?.runde) return; fensterZu($("grBlatt"));
-  try { grSetzen(await api("gericht_antwort", { runde: g.runde.id, wahl }, { still: true })); } catch {}
+  try { grSetzen(await api("gericht_antwort", { runde: g.runde.id, wahl }, { still: true })); } catch (e) { stillFehler(e); }
   melde(wahl === "nein" ? "🙅 Alles klar – diesmal ohne dich. Über die Kachel 🍲 kannst du doch noch mitmachen." : "⏰ Ich frage dich später noch einmal.");
 }
 // --- Admin: Runde, alle Zutaten mit Namen, eigene Zutaten freigeben, Rezept finden, PDF an alle ---
@@ -16121,7 +16145,7 @@ async function grDruck() {
   const { zeilen, rest } = grZuordnen(r.zutaten, d.zutaten), anzahl = (d.zutaten || []).filter((z) => z.freigabe !== "abgelehnt").length;
   let foto = "";
   if (r.foto) try { const u = (await api("anlage_url", { id: r.foto })).url; const b = await (await fetch(u, { signal: zeitSignal(20000) })).blob();
-    foto = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ok(""); fr.readAsDataURL(b); }); } catch {}
+    foto = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ok(""); fr.readAsDataURL(b); }); } catch (e) { stillFehler(e); }
   const h = (t) => `<h2 style="font-size:4.6mm;margin:5mm 0 2mm;border-bottom:2px solid #741521;padding-bottom:1mm">${t}</h2>`;
   const html = `<p style="font-size:3.8mm;margin:0 0 3mm">Viele Köche verderben den Brei – <b>bei uns nicht!</b> Aus ${anzahl} Zutaten, die ihr ausgesucht habt, ist dieses Rezept entstanden.</p>
     ${foto ? `<img src="${foto}" alt="" style="display:block;max-width:100%;max-height:70mm;margin:0 auto 3mm;border-radius:2mm;object-fit:cover">` : ""}
@@ -16555,7 +16579,7 @@ function einspielenZeigen(vorname, fertig) {
   const pruefen = async (vonHand) => {
     if (laeuft) return; laeuft = true; const u = $("einspielUhr");
     if (u) u.textContent = "⏳ Ich schaue nach …";
-    try { const r = await api("ping", { einspielen: true }); if (r && r.einspielen === false) return location.reload(); if (r?.einspielenFertig) schaetzung = r.einspielenFertig; } catch {} // Server gerade im Neustart → weiter warten
+    try { const r = await api("ping", { einspielen: true }); if (r && r.einspielen === false) return location.reload(); if (r?.einspielenFertig) schaetzung = r.einspielenFertig; } catch (e) { stillFehler(e); } // Server gerade im Neustart → weiter warten
     finally { laeuft = false; }
     if (Date.now() - ab > EINSPIEL_SPAETESTENS_MS) return location.reload();
     rest = EINSPIEL_TAKT_S; dauerZeigen(); if (u) u.textContent = vonHand ? "⏳ Noch einen kleinen Moment – ich versuche es gleich wieder …" : "⏳ Ich versuche es gleich von selbst wieder …";
@@ -16769,7 +16793,7 @@ function avWahl() {
     ${bau ? "" : '<p class="hinweis" style="margin:0 0 8px;font-size:.85rem">Demnächst: Figur selbst zusammenstellen (Frisur, Bart, Brille, Mütze …).</p>'}
     <button class="knopf" onclick="fensterZu($('avBlatt'))">Schließen</button>`);
   f.classList.add("sc-blatt"); avWahlVorschau(); avJackeAutoZeigen(); avVerlaufLaden();
-  try { klappenMerken(f); } catch {} // 2.412.0: auf/zu wird gemerkt (wie die übrigen Klappbereiche)
+  try { klappenMerken(f); } catch (e) { stillFehler(e); } // 2.412.0: auf/zu wird gemerkt (wie die übrigen Klappbereiche)
   if (prem) avgLaden().then((l) => { // 2.412.0 KC-CLUB-AVATAR-GALERIE: zusätzliche Bild-Figuren (Dateien), falls welche eingetragen sind
     const z = $("avGalerie"); if (!z || !l?.length) return;
     z.innerHTML = avRaster("🖼️ Weitere Bild-Figuren", l.map((x) => x.code), jetzt, Object.fromEntries(l.map((x) => [x.code, x.name])));
@@ -16803,7 +16827,7 @@ async function avJackeAuto(an, box) {
   try { await api("einstellung_setzen", { schluessel: "avatar", wert: { figur: code }, ohneVerlauf: true }); INIT.einstellungen = { ...(INIT.einstellungen || {}), avatar: { figur: code } };
     const ich = MITGLIEDER?.find?.((x) => x.person_id === ICH?.person_id); if (ich) ich.avatar = code;
     melde(an ? "🔄 Deine Kochjacke wechselt jetzt jeden Tag die Farbe" : "Kochjacke bleibt jetzt weiß"); spur(an ? "jacke_auto_an" : "jacke_auto_aus");
-    AVW.wahl = undefined; avWahlVorschau(); avJackeAutoZeigen(); try { kachelnZeigen?.(); } catch {} }
+    AVW.wahl = undefined; avWahlVorschau(); avJackeAutoZeigen(); try { kachelnZeigen?.(); } catch (e) { stillFehler(e); } }
   catch (e) { meldeFehler(e); if (box) { box.checked = !an; box.disabled = false; } }
 }
 function avWaehlen(code, knopf) {
@@ -16877,7 +16901,7 @@ function avKombiInfo() {
     <p class="av-kombi-vergleich">⏱️ Wer jede Sekunde eine neue Figur anschaut, bräuchte rund <b>${Math.round(jahre).toLocaleString("de-DE")} Milliarden Jahre</b> – etwa ${Math.round(all)}-mal so lange, wie es das Weltall gibt.</p>
     <p class="hinweis" style="margin:4px 0 8px">Dazu kommen ${d.figuren} fertige Koch-Figuren und eigene Fotos. Deine Figur ist also mit Sicherheit einzigartig.</p>
     <div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('avKombiBlatt'))">Schließen</button></div>`);
-  f.style.zIndex = "2200"; f.classList.add("sc-blatt"); try { spur("avatar_kombi"); } catch {}
+  f.style.zIndex = "2200"; f.classList.add("sc-blatt"); try { spur("avatar_kombi"); } catch (e) { stillFehler(e); }
 }
 function avTeileZuB(t) {
   const haarf = Object.keys(AV_HAAR);
@@ -16950,7 +16974,7 @@ async function avSetzen(figur) {
     const ich = MITGLIEDER?.find?.((x) => x.person_id === ICH?.person_id); if (ich) ich.avatar = figur;
     melde(figur ? "🧑‍🍳 Dein Bild ist gespeichert" : "Bild entfernt – wieder deine Buchstaben");
     spur(!figur ? "bild_entfernt" : /^[bcp]/.test(figur) && !AV_PREMIUM.some((x) => x.code === figur) ? "bild_gebaut" : "bild_gewaehlt"); // 2.414.0: hochwertige Vorlage = gewählt // KC-CLUB-SPUR-BILD (2.40.1, Wunsch Hansi): Bild-Änderung im Wege-Protokoll (nur Art, kein Bild)
-    fensterZu($("avBlatt")); try { kachelnZeigen?.(); } catch {}
+    fensterZu($("avBlatt")); try { kachelnZeigen?.(); } catch (e) { stillFehler(e); }
   } catch (e) { meldeFehler(e); }
 }
 // ---------- KC-CLUB-VORFUEHREN (2.56.0, Wunsch Hansi): 📺 Live zeigen ----------
@@ -16986,7 +17010,7 @@ async function vfSenden(f) {
   if (fhGueltig(r.fh) && !VF.fhL) VF.fhL = fhLeitung(r.fh, (d) => { if (d?.hallo) { VF.fhHallo = true; fhNeuSenden(); VF.zGes = -1; } });
   if (r.status !== VF.status) {
     if (r.status === "laeuft") {
-      melde(`📺 ${VF.gegen} schaut jetzt zu`); try { navigator.vibrate?.(60); } catch {}
+      melde(`📺 ${VF.gegen} schaut jetzt zu`); try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); }
       Object.assign(VF, { start: Date.now(), bis: r.bis ? Date.parse(r.bis) : Date.now() + ST_LIVE_MIN * 60000 }); SPG.letzt = ""; SPG.schmutzig = true;
       stSetzen("zeigen", "live", { start: VF.start, bis: VF.bis });
     }
@@ -17003,7 +17027,7 @@ function vfVorhang() {
 // Zuschauer: Einladung annehmen, Live-Bild im Vollbild zeigen
 async function vfAnfrage(einl) {
   if (!einl?.id || VF.gefragt.has(einl.id) || VF.rolle) return; VF.gefragt.add(einl.id);
-  try { navigator.vibrate?.([80, 60, 80]); } catch {}
+  try { navigator.vibrate?.([80, 60, 80]); } catch (e) { stillFehler(e); }
   const wer = einl.von?.vorname || "Hansi";
   // 2.198.0 (Fund Hansi „der Knopf zum Zusagen war nur ganz kurz zu sehen“ → Steven tippte daneben = galt als Absage): Absage NUR mit
   // „Jetzt nicht“. Daneben tippen / Zurück schließt nur – die Einladung bleibt offen und kommt nach 15 s noch einmal (solange sie gilt).
@@ -17027,7 +17051,7 @@ function vfSchirm() {
 }
 async function vfFhDaten(d) { // KC-CLUB-FERNHILFE F1: Bild und Zeiger kommen direkt
   if (VF.rolle !== "schaut" || !d) return;
-  if (d.f || d.d) { const f = await fhBildFolge(VF.fhL, d); if (f && VF.rolle === "schaut") { VF.fhBild = true; try { await spgZeigen($("spgSchirmBuehne"), f); } catch {} } } // KC-CLUB-FERNHILFE F2
+  if (d.f || d.d) { const f = await fhBildFolge(VF.fhL, d); if (f && VF.rolle === "schaut") { VF.fhBild = true; try { await spgZeigen($("spgSchirmBuehne"), f); } catch (e) { stillFehler(e); } } } // KC-CLUB-FERNHILFE F2
   if ("z" in d) vfZeigerMalen(d.z);
 }
 async function vfHolen(sofort) {
@@ -17046,16 +17070,16 @@ async function vfHolen(sofort) {
       if (r.frame) { VF.fseit = r.frame.n; await spgZeigen($("spgSchirmBuehne"), r.frame); }
       if ("zeiger" in r) vfZeigerMalen(r.zeiger);
     }
-    for (const e of r.ev || []) { VF.seit = Math.max(VF.seit, e.n); if (!VF.fseit) try { vfNachspielen(e); } catch {} } // ältere Vorführ-Art (ohne Live-Bild)
+    for (const e of r.ev || []) { VF.seit = Math.max(VF.seit, e.n); if (!VF.fseit) try { vfNachspielen(e); } catch (e) { stillFehler(e); } } // ältere Vorführ-Art (ohne Live-Bild)
     if (r.status !== "laeuft") { melde(`📺 ${VF.gegen} hat die Vorführung beendet.`); vfAufraeumen(); }
-  } catch {} finally { VF.laeuft = false; if (VF.nochmal) { VF.nochmal = false; vfHolen(true); } }
+  } catch (e) { stillFehler(e); } finally { VF.laeuft = false; if (VF.nochmal) { VF.nochmal = false; vfHolen(true); } }
 }
 function vfNachspielen(e) {
   if (e.art === "ansicht" && e.v && e.v !== aktuelleAnsicht && document.getElementById("v-" + e.v)) { document.querySelectorAll(".blatt[data-dyn]").forEach((b) => b.id !== "vfLeiste" && b.remove()); zeige(e.v); }
   else if (e.art === "scroll" && e.r != null) { const h = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: Math.round(h * e.r), behavior: "smooth" }); }
   else if (e.art === "tipp") {
     let el = null;
-    try { if (e.sel) el = [...document.querySelectorAll(e.sel)].find((x) => x.offsetParent); } catch {}
+    try { if (e.sel) el = [...document.querySelectorAll(e.sel)].find((x) => x.offsetParent); } catch (e) { stillFehler(e); }
     if (!el && e.text) el = [...document.querySelectorAll("button, a, summary, .kachel, .mini-kachel, label")].find((x) => x.offsetParent && (x.textContent || "").replace(/\s+/g, " ").trim().startsWith(e.text.slice(0, 24)));
     if (el) { el.classList.remove("vf-blink"); void el.offsetWidth; el.classList.add("vf-blink"); setTimeout(() => el.classList.remove("vf-blink"), 1500); }
   }
@@ -17176,7 +17200,7 @@ function vfLeisteUhr() {
 }
 async function vfBeenden() {
   const id = VF.id, an = VF.rolle === "zeigt" ? VF.an : null, mess = VF.rolle === "zeigt" && VF.fhL ? VF.fhL.mess() : null; vfAufraeumen();
-  try { await api("vorfuehren_ende", { id, ...(an ? { an } : {}), ...(mess ? { mess } : {}) }); } catch {}
+  try { await api("vorfuehren_ende", { id, ...(an ? { an } : {}), ...(mess ? { mess } : {}) }); } catch (e) { stillFehler(e); }
   melde("📺 Vorführung beendet.");
 }
 function vfAufraeumen(stand = "beendet") {
@@ -17215,7 +17239,7 @@ const FI_GRUPPEN = { sitzen: "🪑 Im Sitzen", stehen: "🧍 Im Stehen", dehnen:
 const FI_OFFEN_KEY = "kc_club_fitness_offen", FI_WAHL_KEY = "kc_club_fitness_wahl", FI_HINWEIS_KEY = "kc_club_fitness_hinweis";
 let FI = { einheiten: null, tab: "training", lauf: null, ausw: { zeit: "woche", off: 0, stufe: 0, gruppe: "" } };
 const fiLs = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? d; } catch { return d; } };
-const fiLsSetzen = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const fiLsSetzen = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { stillFehler(e); } };
 const fiWahl = () => ({ stufe: 1, dauer: 10, ton: true, ...fiLs(FI_WAHL_KEY, {}) });
 // Plan: Aufwärmen → Hauptteil (reihum) → Ausklang (Dehnen) – passend zur gewählten Dauer
 function fiPlan(stufe, dauer) {
@@ -17283,21 +17307,21 @@ async function fiLos() {
   if (FI.lauf) return; // 2.425.0 KC-CLUB-GENERALCHECK: Doppeltipp startete zwei Uhren (doppelt so schnell)
   const w = fiWahl(), plan = fiPlan(w.stufe, w.dauer);
   const L = FI.lauf = { plan, i: 0, phase: "bereit", rest: 5, pause: false, stufe: w.stufe, ton: w.ton, start: new Date().toISOString(), sek: 0, gemacht: [], g: { sitzen: 0, stehen: 0, dehnen: 0 }, takt: null, wach: null };
-  try { L.wach = await navigator.wakeLock?.request("screen"); } catch {}
-  if (FI.lauf !== L) { try { L.wach?.release(); } catch {} return; } // inzwischen abgebrochen
+  try { L.wach = await navigator.wakeLock?.request("screen"); } catch (e) { stillFehler(e); }
+  if (FI.lauf !== L) { try { L.wach?.release(); } catch (e) { stillFehler(e); } return; } // inzwischen abgebrochen
   fiSag("Los geht’s. Erste Übung: " + FI_UEBUNGEN.find((u) => u.id === plan[0].id).t);
   FI.lauf.takt = setInterval(fiTick, 1000); fiLaufZeigen();
 }
-function fiSag(t) { if (FI.lauf?.ton) { try { speechSynthesis.cancel(); } catch {} sprechen(t); } }
+function fiSag(t) { if (FI.lauf?.ton) { try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } sprechen(t); } }
 function fiTick() {
   const L = FI.lauf; if (!L || L.pause) return;
   if (!$("fiBlatt")) return fiStopp(true);
   L.rest--;
   if (L.phase === "uebung") { L.sek++; const u = FI_UEBUNGEN.find((x) => x.id === L.plan[L.i].id); L.g[u.g]++; }
-  if (L.rest === 3 && L.phase !== "bereit") try { navigator.vibrate?.(30); } catch {}
+  if (L.rest === 3 && L.phase !== "bereit") try { navigator.vibrate?.(30); } catch (e) { stillFehler(e); }
   if (L.rest > 0) return fiZaehler();
   if (L.phase === "uebung") { L.gemacht.push(L.plan[L.i].id); if (L.i >= L.plan.length - 1) return fiFertig(true); L.phase = "pause"; L.rest = L.plan[L.i].pause; fiSag("Pause. Gleich: " + FI_UEBUNGEN.find((x) => x.id === L.plan[L.i + 1].id).t); }
-  else { if (L.phase === "pause") L.i++; L.phase = "uebung"; L.rest = L.plan[L.i].sek; const u = FI_UEBUNGEN.find((x) => x.id === L.plan[L.i].id); fiSag(`${u.t}. ${L.rest} Sekunden.`); try { navigator.vibrate?.([40, 40, 40]); } catch {} }
+  else { if (L.phase === "pause") L.i++; L.phase = "uebung"; L.rest = L.plan[L.i].sek; const u = FI_UEBUNGEN.find((x) => x.id === L.plan[L.i].id); fiSag(`${u.t}. ${L.rest} Sekunden.`); try { navigator.vibrate?.([40, 40, 40]); } catch (e) { stillFehler(e); } }
   fiLaufZeigen();
 }
 function fiZaehler() { const z = $("fiZahl"); if (z) z.textContent = FI.lauf.rest; const b = $("fiBalken"); if (b) { const L = FI.lauf, ges = L.phase === "uebung" ? L.plan[L.i].sek : L.phase === "pause" ? L.plan[L.i].pause : 5; b.style.width = `${Math.max(0, 100 - (L.rest / ges) * 100)}%`; } }
@@ -17315,14 +17339,14 @@ function fiLaufZeigen() {
     <div class="knoepfe fi-knoepfe"><button class="knopf haupt" onclick="fiPause()">${L.pause ? "▶️ Weiter" : "⏸ Pause"}</button><button class="knopf" onclick="fiWeiter()">⏭ Überspringen</button><button class="knopf" onclick="fiAbbrechen()">✖ Beenden</button></div></div>`;
   fiZaehler();
 }
-function fiPause() { const L = FI.lauf; if (!L) return; L.pause = !L.pause; try { speechSynthesis.cancel(); } catch {} fiLaufZeigen(); }
+function fiPause() { const L = FI.lauf; if (!L) return; L.pause = !L.pause; try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } fiLaufZeigen(); }
 function fiWeiter() { const L = FI.lauf; if (!L) return; L.pause = false; L.rest = 1; fiTick(); }
 async function fiAbbrechen() {
   const L = FI.lauf; if (!L) return;
   if (!(await frage(L.sek >= 60 ? `Training beenden?\nDie ${Math.round(L.sek / 60)} Minuten werden gespeichert.` : "Training beenden?\nUnter einer Minute wird nichts gespeichert.", { ja: "✖ Beenden", nein: "▶️ Weitermachen" }))) return;
   fiFertig(false);
 }
-function fiStopp(still) { const L = FI.lauf; if (!L) return; clearInterval(L.takt); try { L.wach?.release(); } catch {} try { speechSynthesis.cancel(); } catch {} if (still && L.sek >= 60) fiSpeichern(L, false); FI.lauf = null; }
+function fiStopp(still) { const L = FI.lauf; if (!L) return; clearInterval(L.takt); try { L.wach?.release(); } catch (e) { stillFehler(e); } try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } if (still && L.sek >= 60) fiSpeichern(L, false); FI.lauf = null; }
 async function fiFertig(voll) {
   const L = FI.lauf; if (!L) return; fiStopp(false);
   if (L.sek < 60) { melde("Unter einer Minute – nichts gespeichert."); return fiZeigen(); }
@@ -17430,7 +17454,7 @@ function rzZutatText(z, f) {
 const RZ_THEMEN = { weihnachtsbaeckerei: { sym: "🎄", t: "Weihnachtsbäckerei", stich: "Weihnachtsbäckerei" } };
 const RZ_ANSICHT = "kc_club_rz_ansicht";
 const rzAnsicht = () => { try { return localStorage.getItem(RZ_ANSICHT) === "liste" ? "liste" : "kacheln"; } catch { return "kacheln"; } };
-function rzAnsichtSetzen(a) { try { localStorage.setItem(RZ_ANSICHT, a); } catch {} rzListeZeigen(); }
+function rzAnsichtSetzen(a) { try { localStorage.setItem(RZ_ANSICHT, a); } catch (e) { stillFehler(e); } rzListeZeigen(); }
 const rzZahlDe = (x) => Number(x).toLocaleString("de-DE", { maximumFractionDigits: 1 });
 function rzSterneKurz(r) { // „⭐ 4,5 · 👩‍🍳 7×“ – leer, solange es nichts zu zeigen gibt
   return [r.sterne ? `⭐ ${rzZahlDe(r.sterne)}` : "", r.nachgebacken ? `👩‍🍳 ${r.nachgebacken}×` : ""].filter(Boolean).join(" · ");
@@ -17469,7 +17493,7 @@ function rzListeZeigen() {
         <span class="rz-text"><b>${esc(r.titel)}</b>${kacheln ? `${st ? `<small class="rz-sterne">${st}</small>` : ""}<small>von ${esc(r.vonName.split(" ")[0])}</small>`
           : `<small>${esc((RZ_KAT[r.kategorie] || "").replace(/^\S+ /, ""))} · ${r.portionen} Port.${r.dauer ? ` · ${r.dauer} Min.` : ""} · von ${esc(r.vonName.split(" ")[0])}${st ? " · " + st : ""}</small>`}</span></button>`; }).join("")
       || `<p class="hinweis">${th ? "Noch keine Rezepte in diesem Thema – mach den Anfang!" : alle.length ? "Nichts gefunden." : "Noch keine Rezepte – leg das erste an: „＋ Neues Rezept“."}</p>`}</div>`;
-  $("rzSuche").oninput = (e) => { RZ.q = e.target.value; const pos = e.target.selectionStart; rzListeZeigen(); const s = $("rzSuche"); s.focus(); try { s.setSelectionRange(pos, pos); } catch {} };
+  $("rzSuche").oninput = (e) => { RZ.q = e.target.value; const pos = e.target.selectionStart; rzListeZeigen(); const s = $("rzSuche"); s.focus(); try { s.setSelectionRange(pos, pos); } catch (e) { stillFehler(e); } };
   z.querySelectorAll("img[data-anlage]").forEach((i) => bildLaden(i));
 }
 function rzZeigen(id) {
@@ -17504,13 +17528,13 @@ async function rzEinkauf(id) { // Einkaufsliste: nur noch nicht abgehakte Zutate
   if (!rest.length) return melde("Alles abgehakt – nichts mehr einzukaufen 🙂");
   const t = [`🛒 Einkaufsliste: ${r.titel} (${RZ.port} Portionen)`, ...rest.map((x) => `☐ ${rzZutatText(x, f)}`)].join("\n");
   try { if (navigator.share) { await navigator.share({ title: "Einkaufsliste", text: t }); return; } } catch (e) { if (e?.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(t); return melde("🛒 Einkaufsliste kopiert – z. B. in WhatsApp oder einen Chat einfügen"); } catch {}
+  try { await navigator.clipboard.writeText(t); return melde("🛒 Einkaufsliste kopiert – z. B. in WhatsApp oder einen Chat einfügen"); } catch (e) { stillFehler(e); }
   await eingabe("Einkaufsliste markieren und kopieren:", t);
 }
 async function rzTeilen(id) {
   const r = (RZ.liste || []).find((x) => x.id === id); if (!r) return; const t = rzText(r, true);
   try { if (navigator.share) { await navigator.share({ title: r.titel, text: t }); return; } } catch (e) { if (e?.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(t); return melde("📋 Rezept kopiert – im Chat oder in WhatsApp einfügen"); } catch {}
+  try { await navigator.clipboard.writeText(t); return melde("📋 Rezept kopiert – im Chat oder in WhatsApp einfügen"); } catch (e) { stillFehler(e); }
   await eingabe("Rezept markieren und kopieren:", t);
 }
 function druckRezept(id) {
@@ -17642,7 +17666,7 @@ const aeRueckKnopf = (x, name) => x?.ansprech && ["offen", "freigegeben"].includ
 async function aeRueckChat(pid, name) {
   document.querySelectorAll(".blatt[data-dyn]").forEach((b) => b.remove()); $("aeBlatt")?.remove(); // nur geöffnete Fenster, die festen bleiben
   await direkt(pid);
-  const e = $("text"); if (e && !e.value?.trim()) { e.value = `Rückfrage zu meiner Änderung „${name}“: `; e.dispatchEvent(new Event("input", { bubbles: true })); try { e.focus(); } catch {} }
+  const e = $("text"); if (e && !e.value?.trim()) { e.value = `Rückfrage zu meiner Änderung „${name}“: `; e.dispatchEvent(new Event("input", { bubbles: true })); try { e.focus(); } catch (e) { stillFehler(e); } }
 }
 function aeOffenHtml(liste) {
   if (!liste?.length) return "";
@@ -17675,7 +17699,7 @@ async function fgSetzen(id, fuer, knopf) {
   if (fuer === "alle" && !(await frage("Für alle freigeben?\n\nAlle Mitglieder sehen die Funktion dann sofort (nach dem nächsten Öffnen der App). Es wird nichts verschickt.", { ja: "✅ Ja, freigeben", nein: "Abbrechen" }))) return;
   await einmal(knopf, async () => {
     try { await api("freigabe_setzen", { funktion: id, fuer }, { warten: true }); if (INIT) INIT.freigaben = { ...(INIT.freigaben || {}), [id]: fuer };
-      melde(fuer === "alle" ? "✅ Für alle freigegeben" : "🔒 Nur noch für dich sichtbar"); fgLaden(); try { kachelnZeigen?.(); } catch {}
+      melde(fuer === "alle" ? "✅ Für alle freigegeben" : "🔒 Nur noch für dich sichtbar"); fgLaden(); try { kachelnZeigen?.(); } catch (e) { stillFehler(e); }
       if (id === "adventskalender" && fuer === "alle") setTimeout(() => akEinladung(), 400); } // 3.69.0 KC-CLUB-ADVENT-EINLADUNG: gleich anbieten, allen Bescheid zu geben
     catch (e) { meldeFehler(e); }
   });
@@ -17830,7 +17854,7 @@ async function adNeustartJetzt() {
   const start = Date.now();
   await new Promise((ok) => setTimeout(ok, 30000));
   while (Date.now() - start < 6 * 60000 && $("neustartBlatt")) {
-    let s = null; try { s = (await apiRoh("notfall_neustart", { modus: "pruefen" })).schnittstelle; } catch {}
+    let s = null; try { s = (await apiRoh("notfall_neustart", { modus: "pruefen" })).schnittstelle; } catch (e) { stillFehler(e); }
     if (s?.ok) { $("nsInhalt").innerHTML = `<p>✅ Supabase läuft wieder (Schnittstelle antwortet in ${s.ms} ms).</p>`; melde("✅ Supabase läuft wieder"); if (NOT.an) notZurueckPruefen(); return; }
     if ($("nsWarten")) $("nsWarten").textContent = `Noch nicht wieder da – ich prüfe weiter (${Math.round((Date.now() - start) / 1000)} s) …`;
     await new Promise((ok) => setTimeout(ok, 15000));
@@ -17931,7 +17955,7 @@ async function notfallStandort(knopf) {
   try {
     const p = await stPositionWarten(), c = p.coords, zeit = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
     SOS.wo = { lat: c.latitude, lon: c.longitude, genau: Math.max(1, Math.round(c.accuracy || 0)), zeit };
-    try { const r = await api("sos_ort", { lat: SOS.wo.lat, lon: SOS.wo.lon, genau: SOS.wo.genau }, { warten: true }); SOS.wo.adresse = r.adresse || null; } catch {}
+    try { const r = await api("sos_ort", { lat: SOS.wo.lat, lon: SOS.wo.lon, genau: SOS.wo.genau }, { warten: true }); SOS.wo.adresse = r.adresse || null; } catch (e) { stillFehler(e); }
     const f = $("notfallText"); if (!f) return;
     f.value = (f.value.trim() ? f.value.trim() + "\n\n" : "") + "📍 " + sosWoText();
     if (knopf) knopf.textContent = "✅ Standort angehängt";
@@ -17979,7 +18003,7 @@ async function notfallProbe() {
       <div class="hinweis" style="margin:0">🧪 Vorschau – so sehen es alle beim Öffnen der App · von ${esc(ICH?.vorname || "")}</div>
       <div class="alarm-text">${esc(text)}</div>
       <button class="knopf" onclick="alarmVorlesen({ text: $('alarmVorschau').dataset.text, von: ICH?.vorname })">🔊 Vorlesen</button>
-      <button class="knopf" onclick="try{speechSynthesis.cancel()}catch{};$('alarmVorschau').remove()">✅ Vorschau schließen</button></div>`).classList.add("alarm-blatt");
+      <button class="knopf" onclick="try{speechSynthesis.cancel()}catch (e) { stillFehler(e); };$('alarmVorschau').remove()">✅ Vorschau schließen</button></div>`).classList.add("alarm-blatt");
     $("alarmVorschau").dataset.text = text; alarmVorlesen({ text, von: ICH?.vorname });
     chatStand = "";
   } catch (e) { meldeFehler(e); }
@@ -17989,9 +18013,9 @@ async function notfallKopieren() { try { await navigator.clipboard.writeText(not
 function alarmPruefen() {
   if (!meldungAn("a_notfall")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   const a = INIT?.alarm; if (!a?.id) return;
-  let gesehen = ""; try { gesehen = localStorage.getItem("kc_club_alarm_gesehen") || ""; } catch {}
+  let gesehen = ""; try { gesehen = localStorage.getItem("kc_club_alarm_gesehen") || ""; } catch (e) { stillFehler(e); }
   if (gesehen === a.id || document.getElementById("alarmBlatt")) return;
-  try { navigator.vibrate?.([400, 200, 400, 200, 800]); } catch {}
+  try { navigator.vibrate?.([400, 200, 400, 200, 800]); } catch (e) { stillFehler(e); }
   blattAuf("alarmBlatt", `<div style="display:grid;gap:10px"><div class="alarm-kopf">🚨 NOTFALL-MELDUNG</div>
     <div class="hinweis" style="margin:0">von ${esc(a.von)} · ${esc(zeitKurz(a.zeit))} Uhr</div>
     <div class="alarm-text">${esc(a.text)}</div>
@@ -18008,18 +18032,18 @@ function alarmSprechText(a) {
 }
 function alarmVorlesen(a, automatisch) {
   if (!a || !("speechSynthesis" in window)) return;
-  try { speechSynthesis.cancel(); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
   const u = sprechAusgabe(alarmSprechText(a)); let gestartet = false;
   u.onstart = () => { gestartet = true; };
-  try { speechSynthesis.speak(u); } catch {}
+  try { speechSynthesis.speak(u); } catch (e) { stillFehler(e); }
   if (automatisch) {
-    const nachTipp = () => { document.removeEventListener("pointerdown", nachTipp, true); if (!gestartet && document.getElementById("alarmBlatt") && !speechSynthesis.speaking) { try { speechSynthesis.speak(sprechAusgabe(alarmSprechText(a))); } catch {} } };
+    const nachTipp = () => { document.removeEventListener("pointerdown", nachTipp, true); if (!gestartet && document.getElementById("alarmBlatt") && !speechSynthesis.speaking) { try { speechSynthesis.speak(sprechAusgabe(alarmSprechText(a))); } catch (e) { stillFehler(e); } } };
     setTimeout(() => { if (!gestartet) document.addEventListener("pointerdown", nachTipp, true); }, 600);
   }
 }
 function alarmGelesen(oeffnen) {
-  try { speechSynthesis.cancel(); } catch {}
-  const a = INIT?.alarm; try { if (a?.id) localStorage.setItem("kc_club_alarm_gesehen", a.id); } catch {}
+  try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); }
+  const a = INIT?.alarm; try { if (a?.id) localStorage.setItem("kc_club_alarm_gesehen", a.id); } catch (e) { stillFehler(e); }
   $("alarmBlatt")?.remove();
   if (oeffnen && a?.thread) { zeige("nachrichten"); chatOeffnen(a.thread); }
 }
@@ -18139,7 +18163,7 @@ const wetterTagName = (i, datum) => (i === 0 ? "Heute" : i === 1 ? "Morgen" : fD
 let WT_DRUCK = null;
 function wtDruck(e, i) {
   clearTimeout(WT_DRUCK?.timer);
-  WT_DRUCK = { i, x: e.clientX, y: e.clientY, lang: false, timer: setTimeout(() => { if (!WT_DRUCK) return; WT_DRUCK.lang = true; try { navigator.vibrate?.(15); } catch {} wetterTagDetails(i); }, LANG_DRUECKEN_MS) };
+  WT_DRUCK = { i, x: e.clientX, y: e.clientY, lang: false, timer: setTimeout(() => { if (!WT_DRUCK) return; WT_DRUCK.lang = true; try { navigator.vibrate?.(15); } catch (e) { stillFehler(e); } wetterTagDetails(i); }, LANG_DRUECKEN_MS) };
 }
 function wtBewegt(e) { if (WT_DRUCK && Math.hypot(e.clientX - WT_DRUCK.x, e.clientY - WT_DRUCK.y) > 12) { clearTimeout(WT_DRUCK.timer); WT_DRUCK = null; } } // gewischt/gescrollt, nicht getippt
 function wtLos(i, abbruch) {
@@ -18310,7 +18334,7 @@ const UA_KONTAKT = [["anruf", "📞 Anruf"], ["nachricht", "💬 Nachricht"], ["
 const UA_GESENDET = "kc_club_ua_gesendet", UA_PAUSE_TAGE = 30;
 const uaKuerzlich = () => { try { return Date.now() - Number(localStorage.getItem(UA_GESENDET) || 0) < UA_PAUSE_TAGE * 86400000; } catch { return false; } };
 async function uaStart() {
-  let alt = null; try { alt = (await api("unterstuetzung_meine", {}, { still: true }))?.anfrage || null; } catch {}
+  let alt = null; try { alt = (await api("unterstuetzung_meine", {}, { still: true }))?.anfrage || null; } catch (e) { stillFehler(e); }
   const an = new Set(alt?.punkte || []), ko = new Set(alt?.kontakt || []);
   const html = `<h3 style="margin:0 0 4px">🙋 Unterstützung bei der Club-App</h3>
     <p class="hinweis" style="margin:0 0 10px">Kreuze an, wobei du Hilfe möchtest – Hansi meldet sich bei dir.${alt ? "<br>📝 Du hast schon angefragt – hier kannst du ergänzen." : ""}</p>
@@ -18328,7 +18352,7 @@ async function uaSenden() {
   if (!punkte.length && !text) return melde("Bitte mindestens einen Punkt ankreuzen oder kurz schreiben, wobei du Hilfe möchtest.", true);
   try {
     const r = await api("unterstuetzung_senden", { punkte, kontakt, text }, { warten: true });
-    try { localStorage.setItem(UA_GESENDET, String(Date.now())); } catch {}
+    try { localStorage.setItem(UA_GESENDET, String(Date.now())); } catch (e) { stillFehler(e); }
     fensterZu(f); melde(r?.ergaenzt ? "🙋 Deine Anfrage ist ergänzt – Hansi meldet sich bei dir." : "🙋 Anfrage gesendet – Hansi meldet sich bei dir."); ilZeigen?.();
   } catch (e) { meldeFehler(e); }
 }
@@ -18370,7 +18394,7 @@ function tippLaufband(add) {
       knoepfe: t.rueckmeldung && st === "rot" ? [["💬 Jetzt antworten", `tippZeigen(${jsArg(t.id)})`], ["🙅 Möchte nicht antworten", `tippAntwort(${jsArg(t.id)}, 'keine')`]] : [[t.rueckmeldung ? "💬 Rückmeldung geben" : "💡 Ansehen", `tippZeigen(${jsArg(t.id)})`]] });
   }
 }
-function tippErledigt(id) { if (INIT?.hilfeTipps) INIT.hilfeTipps = INIT.hilfeTipps.filter((x) => x.id !== id); try { ilZeigen(); } catch {} }
+function tippErledigt(id) { if (INIT?.hilfeTipps) INIT.hilfeTipps = INIT.hilfeTipps.filter((x) => x.id !== id); try { ilZeigen(); } catch (e) { stillFehler(e); } }
 const tippAbsatz = (s) => esc(s).replace(/\n/g, "<br>");
 function tippAnlagenHtml(anl) {
   const dateien = (anl || []).filter((a) => a.art === "datei"), blaetter = (anl || []).filter((a) => a.art === "anleitung");
@@ -18414,7 +18438,7 @@ const IL_TAKT_MS = 6000, IL_AUS = "kc_club_il_aus";
 const IL = { liste: [], i: 0, uhr: 0, halt: 0, x0: null, gewischt: 0, schluessel: "", html: "", takt: 0, alle: [] }; // alle: KC-CLUB-LAUFBAND-LISTE (alle Meldungen, auch die über 7)
 function ilAusgeblendet() { try { const a = JSON.parse(localStorage.getItem(IL_AUS) || "null"); return a && a.tag === heuteIso() ? a.ids : []; } catch { return []; } }
 function ilAusblenden(id) {
-  const ids = [...new Set([...ilAusgeblendet(), id])]; try { localStorage.setItem(IL_AUS, JSON.stringify({ tag: heuteIso(), ids })); } catch {}
+  const ids = [...new Set([...ilAusgeblendet(), id])]; try { localStorage.setItem(IL_AUS, JSON.stringify({ tag: heuteIso(), ids })); } catch (e) { stillFehler(e); }
   melde("Für heute ausgeblendet"); ilZeigen();
 }
 // 2.441.0 KC-CLUB-LAUFBAND-TREFFEN (Wunsch Hansi „was über dem neuen Feld steht, soll als ein Punkt ins Feld – jetzt ist alles viel zu hoch“):
@@ -18445,7 +18469,7 @@ function ilTreffen(t) {
 // Neuheiten: je Gerät an höchstens 3 Tagen, nach dem Antippen nie wieder; immer nur eine pro Runde. Alles lokal, keine Server-Abfrage.
 const IL_ROT = "kc_club_il_rot", IL_FERTIG = "kc_club_il_fertig", IL_NEU = "kc_club_il_neu", IL_LETZTES = "kc_club_il_letztes";
 function ilTag(k) { try { const a = JSON.parse(localStorage.getItem(k) || "null"); return a && a.tag === heuteIso() ? a.m || {} : {}; } catch { return {}; } }
-function ilTagSetzen(k, m) { try { localStorage.setItem(k, JSON.stringify({ tag: heuteIso(), m })); } catch {} }
+function ilTagSetzen(k, m) { try { localStorage.setItem(k, JSON.stringify({ tag: heuteIso(), m })); } catch (e) { stillFehler(e); } }
 function ilErledigt(L) {
   if (!INIT || !ICH) return [];
   const jetzt = {}; for (const m of L) if (m.fertig) jetzt[m.id] = m.fertig;
@@ -18462,13 +18486,13 @@ const IL_NEUHEITEN = [ // wann(Monat 1–12, Tag) · los = was „▶ Ansehen“
 ];
 const ilVersionNr = (v) => +String(v || "").split(".")[1] || 0;
 function ilNeuLesen() { try { return JSON.parse(localStorage.getItem(IL_NEU) || "{}") || {}; } catch { return {}; } }
-function ilNeuGesehen(id) { const s = ilNeuLesen(); s[id] = { ...(s[id] || {}), fertig: true }; try { localStorage.setItem(IL_NEU, JSON.stringify(s)); } catch {} }
+function ilNeuGesehen(id) { const s = ilNeuLesen(); s[id] = { ...(s[id] || {}), fertig: true }; try { localStorage.setItem(IL_NEU, JSON.stringify(s)); } catch (e) { stillFehler(e); } }
 // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96, Hansi: „Wenn ein Spiel ansteht … Frage, ob man einen Tipp abgeben möchte“): Zeile im Info-Laufband aus dem
 // Merkzettel des letzten Abrufs (kein zusätzlicher Aufruf beim Start). Mittipper: „⚽ 3 Spiele bald – noch nicht getippt“ (bis Anpfiff); alle anderen:
 // 4 Wochen lang einmal die Einladung. Der Merkzettel wird höchstens alle 6 Std. still im Hintergrund erneuert.
 function tpLaufband() {
   if (!["mitglied", "aushilfe"].includes(zugang()) || !frei("tippspiel")) return null; // Freigaben-Liste (Hansi 17.11.: erst „noch nicht freigegeben“)
-  let c = null; try { c = JSON.parse(localStorage.getItem("kc_club_tipp_cache") || "null"); } catch {}
+  let c = null; try { c = JSON.parse(localStorage.getItem("kc_club_tipp_cache") || "null"); } catch (e) { stillFehler(e); }
   if ((!c || Date.now() - c.am > 6 * 3600000) && !TP_HOLT) { TP_HOLT = true; setTimeout(tpMerkzettelErneuern, 8000); } // still im Hintergrund, nach dem Start
   if (c?.dabei) {
     const offen = (c.bald || []).filter((x) => !x.getippt && Date.parse(x.anpfiff) > Date.now() && Date.parse(x.anpfiff) - Date.now() < 48 * 3600000);
@@ -18486,7 +18510,7 @@ function ilNeuheit() {
     .map((h) => ({ id: "h:" + h.id, sym: "🆕", t: "Neu: " + hzTxt(h.t), u: String(hzTxt(h.x)).replace(/<[^>]+>/g, "").slice(0, 90), los: `hzZuEintrag('h:${esc(h.id)}')` }));
   for (const n of [...IL_NEUHEITEN.filter((x) => x.wann(m, tag)), ...hilfe]) {
     const r = s[n.id] || { n: 0 }; if (r.fertig || (r.tag !== heuteIso() && r.n >= 3)) continue;
-    if (r.tag !== heuteIso()) { s[n.id] = { n: r.n + 1, tag: heuteIso() }; try { localStorage.setItem(IL_NEU, JSON.stringify(s)); } catch {} }
+    if (r.tag !== heuteIso()) { s[n.id] = { n: r.n + 1, tag: heuteIso() }; try { localStorage.setItem(IL_NEU, JSON.stringify(s)); } catch (e) { stillFehler(e); } }
     const los = `ilNeuGesehen('${esc(n.id)}');${n.los}`;
     return { id: "neu:" + n.id, stufe: "gold", sym: n.sym, t: n.t, u: n.u, auf: los, knoepfe: [["▶ Ansehen", los]] };
   }
@@ -18549,8 +18573,8 @@ function ilWerneRaetsel() { // Bühne umdrehen und das Bilderrätsel öffnen
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function ilNachTreffen(t) {
-  if (t?.id) try { localStorage.setItem(IL_LETZTES, JSON.stringify({ id: t.id, titel: t.titel, beginn: t.beginn, meine: t.meine })); } catch {}
-  let l = null; try { l = JSON.parse(localStorage.getItem(IL_LETZTES) || "null"); } catch {}
+  if (t?.id) try { localStorage.setItem(IL_LETZTES, JSON.stringify({ id: t.id, titel: t.titel, beginn: t.beginn, meine: t.meine })); } catch (e) { stillFehler(e); }
+  let l = null; try { l = JSON.parse(localStorage.getItem(IL_LETZTES) || "null"); } catch (e) { stillFehler(e); }
   if (!l || l.meine !== "ja" || (t && t.id === l.id)) return null;
   const std = (Date.now() - Date.parse(l.beginn)) / 3600000;
   return std >= 3 && std <= 36 ? { id: "danke:" + l.id, stufe: "weiss", sym: "🙏", t: `Danke fürs Kommen – ${l.titel}!`, u: "Schöne Fotos gemacht? Lade sie hoch", auf: "zeige('fotos')", knoepfe: [["📸 Fotos", "zeige('fotos');setTimeout(fotoForm,250)"]] } : null;
@@ -18563,7 +18587,7 @@ async function ilStadtLaden() {
   const c = ilStadtLesen(); if (ilStadtLaeuft || (c && c.tag === heuteIso()) || !ICH || !zugangAktion("stadt_woche")) return;
   ilStadtLaeuft = true;
   try { const r = await api("stadt_woche"); localStorage.setItem(IL_STADT, JSON.stringify({ tag: heuteIso(), liste: (r.termine || []).slice(0, 8) })); ilZeigen(); }
-  catch { try { localStorage.setItem(IL_STADT, JSON.stringify({ tag: heuteIso(), liste: c?.liste || [] })); } catch {} } // nicht erreichbar → heute nicht nochmal
+  catch { try { localStorage.setItem(IL_STADT, JSON.stringify({ tag: heuteIso(), liste: c?.liste || [] })); } catch (e) { stillFehler(e); } } // nicht erreichbar → heute nicht nochmal
 }
 function ilStadt() {
   setTimeout(ilStadtLaden, 4000); // nach dem Start, nicht im Startweg
@@ -18645,7 +18669,7 @@ function ilMeldungen() {
     stand: /^https:\/\//.test(lt.link || "") ? `📅 ${esc(wann(lt.beginn))}` : "" }); // mit Knopf: Datum daneben (sonst fehlt der Platz)
   { const reTag = ilRestaurantTag(); // KC-CLUB-HILFE-SAISON: derselbe Termin nicht zweimal (angekündigter Termin + Restaurant-Meldung) – die Restaurant-Meldung bleibt
     if (reTag) for (const lt of INIT?.laufbandTermine || []) if (isoBerlin(new Date(lt.beginn)) === reTag) { const i = L.findIndex((m) => m.id === "lauf:" + lt.id); if (i >= 0) L.splice(i, 1); } }
-  try { const re = ilRestaurant(); if (re) add(re); } catch {} // KC-CLUB-RESTAURANT-LAUFBAND: Restaurant-Besuch 16.01.2027, Antippen zeigt die eigene Bestellung
+  try { const re = ilRestaurant(); if (re) add(re); } catch (e) { stillFehler(e); } // KC-CLUB-RESTAURANT-LAUFBAND: Restaurant-Besuch 16.01.2027, Antippen zeigt die eigene Bestellung
   // KC-CLUB-PROTOKOLL-NEU-INFO: mit Titel des neuesten ungelesenen Protokolls, Antippen öffnet es direkt
   const pn = INIT?.protokollNeu, pnText = protokollNeuText(pn);
   if (INIT?.protokolleUngelesen) add({ id: "protokoll", stufe: "gold", sym: "📄", t: pn ? (INIT.protokolleUngelesen === 1 ? pnText : `${pnText} (+${INIT.protokolleUngelesen - 1} weitere)`) : INIT.protokolleUngelesen === 1 ? "Ein neues Protokoll zum Lesen" : `${INIT.protokolleUngelesen} neue Protokolle zum Lesen`,
@@ -18724,7 +18748,7 @@ function ilMitfahrt(m) {
 // ilTerminOeffnen den Termin nur nach 0,7 und 1,8 s – lud der Kalender länger, blieb man im Kalender. Jetzt: warten, bis der Termin da ist (bis ~9 s), Termin öffnen,
 // zum Abschnitt „🚗 Mitfahren“ rollen und ihn kurz aufleuchten lassen. Bei Aktionen genauso in der Aktion.
 function ilMitfahrtOeffnen(art, id) {
-  const hin = (w) => { const b = w?.querySelector(".mf-block"); if (!b) return false; try { b.scrollIntoView({ block: "center", behavior: "smooth" }); } catch {} b.classList.remove("mf-blitz"); void b.offsetWidth; b.classList.add("mf-blitz"); return true; };
+  const hin = (w) => { const b = w?.querySelector(".mf-block"); if (!b) return false; try { b.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { stillFehler(e); } b.classList.remove("mf-blitz"); void b.offsetWidth; b.classList.add("mf-blitz"); return true; };
   let n = 0;
   if (art === "aktion") { Promise.resolve(aktionOeffnen(id)).catch(() => {}).then(() => { const v = () => { if (!hin(document) && ++n < 30) setTimeout(v, 300); }; setTimeout(v, 300); }); return; }
   zeige("termine");
@@ -18753,7 +18777,7 @@ function ilZeigen() {
   IL.html = kl + html; b.className = kl; b.innerHTML = html;
   const inh = b.firstElementChild;
   // 2.589.0 KC-CLUB-INFO-LESEN (Fund Hansi: „Uhrenumstellung mit … – beim Antippen öffnet sich nix“): Meldungen ohne eigenes Ziel öffnen beim Antippen die ganze Nachricht
-  inh.onclick = () => { if (Date.now() - IL.gewischt < 400) return; if (m.auf) { try { new Function(m.auf)(); } catch {} } else ilLesen(m); };
+  inh.onclick = () => { if (Date.now() - IL.gewischt < 400) return; if (m.auf) { try { new Function(m.auf)(); } catch (e) { stillFehler(e); } } else ilLesen(m); };
   inh.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inh.onclick(); } };
   if (!b.dataset.il) { b.dataset.il = "1"; // wischen blättert, berühren hält an
     b.addEventListener("pointerdown", (e) => { IL.halt = Date.now() + 9000; IL.x0 = e.clientX; }, { passive: true });
@@ -18767,10 +18791,10 @@ function ilListeUmschalten() {
   const b = document.getElementById("infoLaufband"); if (!b) return;
   const alt = $("ilListe"); IL.halt = Date.now() + 9000;
   if (alt) { alt.remove(); IL.html = ""; return ilZeigen(); }
-  try { IL.liste = ilMeldungen(); } catch {}
+  try { IL.liste = ilMeldungen(); } catch (e) { stillFehler(e); }
   const l = document.createElement("div"); l.id = "ilListe"; l.className = "il-liste"; l.setAttribute("role", "list");
   l.innerHTML = IL.alle.map((m, i) => `<button type="button" role="listitem" class="il-balken il-${m.stufe}" data-i="${i}"><span class="il-sym" aria-hidden="true">${m.sym || "ℹ️"}</span><span class="il-text"><b>${esc(m.t)}</b>${m.u ? `<small>${esc(String(m.u).replace(/<[^>]+>/g, ""))}</small>` : ""}</span><span class="il-pfeil" aria-hidden="true">›</span></button>`).join("");
-  l.querySelectorAll("[data-i]").forEach((k) => (k.onclick = () => { const m = IL.alle[+k.dataset.i]; l.remove(); IL.html = ""; ilZeigen(); if (!m) return; if (m.auf) { try { new Function(m.auf)(); } catch {} } else ilLesen(m); }));
+  l.querySelectorAll("[data-i]").forEach((k) => (k.onclick = () => { const m = IL.alle[+k.dataset.i]; l.remove(); IL.html = ""; ilZeigen(); if (!m) return; if (m.auf) { try { new Function(m.auf)(); } catch (e) { stillFehler(e); } } else ilLesen(m); }));
   b.insertAdjacentElement("afterend", l); IL.html = ""; ilZeigen();
 }
 function ilLesen(m) { // 2.589.0 KC-CLUB-INFO-LESEN: ganzer Text einer Info-Meldung (nichts abgeschnitten)
@@ -18785,14 +18809,14 @@ function ilBlaettern(r) {
   const inh = document.querySelector("#infoLaufband .il-inhalt"); if (!inh) return ilZeigen();
   inh.classList.add(r > 0 ? "il-raus-l" : "il-raus-r"); setTimeout(() => { ilZeigen(); document.querySelector("#infoLaufband .il-inhalt")?.classList.add(r > 0 ? "il-rein-r" : "il-rein-l"); }, 220);
 }
-async function ilAntwort(id, a) { try { await antwort(id, a); } catch {} try { await neuLaden(); } catch {} ilZeigen(); }
+async function ilAntwort(id, a) { try { await antwort(id, a); } catch (e) { stillFehler(e); } try { await neuLaden(); } catch (e) { stillFehler(e); } ilZeigen(); }
 setInterval(() => {
   try {
     if (document.hidden || aktuelleAnsicht !== "start" || jzbAkkuKnapp || Date.now() < IL.halt || !document.getElementById("infoLaufband")) return; // 2.617.0 KC-CLUB-INFOBAND-WEITER: läuft auch nach 45 s ohne Antippen weiter (nur ein Textwechsel alle 6 s) – hält nur bei knappem Akku an
     if (++IL.takt % 15 === 0) ilZeigen(); // Antwort, Blinkstufe, Zahlen frisch halten (zeichnet nur bei Änderung)
     IL.uhr += 1000; if (IL.uhr < IL_TAKT_MS) return; IL.uhr = 0;
     if (IL.liste.length > 1) ilBlaettern(1);
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }, 1000);
 // 2.209.0 KC-CLUB-PUSH-SPRUNG (Gesamtprüfung 5): Sprungziele aus dem Link (#nachricht=…, #termine, …) – beim Start UND wenn ein
 // Push angetippt wird, während die App schon offen ist (der Service Worker schickt dann „oeffnen“ statt die Seite neu zu laden)
@@ -18891,7 +18915,7 @@ function zkWeiter(box) {
   const o = zkOptionen(box); if (o.length < 2) return;
   let i = o.findIndex((b) => b.classList.contains("an") || b.getAttribute("aria-pressed") === "true"); if (i < 0) i = 0;
   o[(i + 1) % o.length].click();
-  const p = box.querySelector(":scope > .zk .zk-pfeil"); try { if (p && fxAn()) p.animate([{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], { duration: 420, easing: "ease-out" }); } catch {}
+  const p = box.querySelector(":scope > .zk .zk-pfeil"); try { if (p && fxAn()) p.animate([{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], { duration: 420, easing: "ease-out" }); } catch (e) { stillFehler(e); }
   requestAnimationFrame(() => box.isConnected && zkZeichnen(box));
 }
 function zkAlleZeigen(box) {
@@ -18906,7 +18930,7 @@ function zkEinrichten(box) {
   if (box.querySelector(":scope > .zk")) return zkZeichnen(box);
   const z = document.createElement("button"); z.type = "button"; z.className = "zk";
   let lang = null, langGemacht = false;
-  z.addEventListener("pointerdown", () => { langGemacht = false; clearTimeout(lang); lang = setTimeout(() => { langGemacht = true; try { navigator.vibrate?.(20); } catch {} zkAlleZeigen(box); }, 550); });
+  z.addEventListener("pointerdown", () => { langGemacht = false; clearTimeout(lang); lang = setTimeout(() => { langGemacht = true; try { navigator.vibrate?.(20); } catch (e) { stillFehler(e); } zkAlleZeigen(box); }, 550); });
   ["pointerup", "pointerleave", "pointercancel"].forEach((t) => z.addEventListener(t, () => clearTimeout(lang)));
   z.addEventListener("contextmenu", (e) => e.preventDefault());
   z.addEventListener("click", (e) => { e.stopPropagation(); if (langGemacht) { langGemacht = false; return; } zkWeiter(box); });
@@ -18925,13 +18949,13 @@ function schalterZeilen(wurzel = document) {
     z.addEventListener("click", (e) => { if (e.target === cb || e.target.closest("input, button, select, textarea, a, label, summary")) return; if (!cb.disabled) cb.click(); });
   });
 }
-function zkAlle() { document.querySelectorAll("[data-zyklus]").forEach((b) => { try { zkEinrichten(b); } catch {} }); }
+function zkAlle() { document.querySelectorAll("[data-zyklus]").forEach((b) => { try { zkEinrichten(b); } catch (e) { stillFehler(e); } }); }
 function zkStart() {
-  zkAlle(); try { schalterZeilen(); } catch {}
+  zkAlle(); try { schalterZeilen(); } catch (e) { stillFehler(e); }
   // neu gezeichnete Bereiche (Vorlagen per innerHTML) bekommen ihren Knopf von selbst – gebündelt, höchstens alle 120 ms
   // 2.209.0 (Gesamtprüfung 5): direkt im Beobachter (läuft vor dem nächsten Bild) – kein kurzes Aufblitzen der alten Knöpfe
   // 2.425.0 KC-CLUB-GENERALCHECK: gebündelt (einmal je Bild) – Uhren mit 100–250 ms Takt lösten sonst ständig eine Suche über die ganze Seite aus
-  let zkPlan = 0; ZK.beob = new MutationObserver(() => { if (zkPlan) return; zkPlan = requestAnimationFrame(() => { zkPlan = 0; document.querySelectorAll("[data-zyklus]").forEach((b) => { if (!b.querySelector(":scope > .zk")) try { zkEinrichten(b); } catch {} }); }); });
+  let zkPlan = 0; ZK.beob = new MutationObserver(() => { if (zkPlan) return; zkPlan = requestAnimationFrame(() => { zkPlan = 0; document.querySelectorAll("[data-zyklus]").forEach((b) => { if (!b.querySelector(":scope > .zk")) try { zkEinrichten(b); } catch (e) { stillFehler(e); } }); }); });
   ZK.beob.observe(document.body, { childList: true, subtree: true });
 }
 // ---------- KC-CLUB-GEDENKEN (2.204.0, Wunsch Hansi „wenn jemand aus unserer Gruppe verstorben ist, eine brennende Kerze anzeigen“) ----------
@@ -18960,7 +18984,7 @@ const DG_JACKE = { rot: { t: "rote Kochjacke", farbe: "#c62828" }, weiss: { t: "
 async function dgPruefen(versuch = 0) {
   if (!ICH || !INIT || document.body.classList.contains("im-notbetrieb")) return;
   if (INIT.naechsterDienst?.datum !== heuteIso()) return;
-  try { if (localStorage.getItem(DG_KEY) === heuteIso()) return; } catch {}
+  try { if (localStorage.getItem(DG_KEY) === heuteIso()) return; } catch (e) { stillFehler(e); }
   if (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start") { if (versuch < 24) setTimeout(() => dgPruefen(versuch + 1), 5000); return; }
   RUHE_INFO = true; // wichtiger als Spiel-Einladung & Co. – danach kein weiteres Info-Fenster bei diesem Öffnen
   dgZeigen();
@@ -18968,7 +18992,7 @@ async function dgPruefen(versuch = 0) {
 async function dgZeigen(vonHand = false) {
   let g; try { g = (await api("dienst_gruss", {}, { still: !vonHand })).gruss; } catch (e) { if (vonHand) meldeFehler(e); return; }
   if (!g) { if (vonHand) melde("Heute hast du keinen Dienst – schönen Tag! 🙂"); return; }
-  try { localStorage.setItem(DG_KEY, g.tag); } catch {}
+  try { localStorage.setItem(DG_KEY, g.tag); } catch (e) { stillFehler(e); }
   const j = g.jacke && DG_JACKE[g.jacke], w = g.wetter || {};
   const zeiten = g.schichten.map((x) => `<div class="dg-zeit">🕐 <b>${esc(x.start)}–${esc(x.ende)} Uhr</b>${x.bereich ? " · " + esc(x.bereich) : ""}</div>`).join("");
   const wetter = w.unbekannt ? `<p class="hinweis">❔ ${esc(w.fehler || "Wetter gerade nicht abrufbar")} – bitte selbst kurz nachsehen.</p>`
@@ -18996,7 +19020,7 @@ const CD_STAND_KEY = "kc_club_cd_stand";
 // Gilt nur für dasselbe Gerät + denselben Zugang (Kurzzeichen der letzten 6 Stellen) – nach Wechsel des Zugangs wird neu geholt.
 const cdZugangZeichen = () => { try { return String(KEY || "").slice(-6); } catch { return ""; } };
 const cdStandLesen = () => { try { const [t, z] = String(localStorage.getItem(CD_STAND_KEY) || "").split("|"); const n = +t || 0; return n > 0 && n <= Date.now() && (z || "") === cdZugangZeichen() ? n : 0; } catch { return 0; } };
-const cdStandMerken = (t) => { CD.stand = t; try { if (t > 0) localStorage.setItem(CD_STAND_KEY, `${t}|${cdZugangZeichen()}`); else localStorage.removeItem(CD_STAND_KEY); } catch {} };
+const cdStandMerken = (t) => { CD.stand = t; try { if (t > 0) localStorage.setItem(CD_STAND_KEY, `${t}|${cdZugangZeichen()}`); else localStorage.removeItem(CD_STAND_KEY); } catch (e) { stillFehler(e); } };
 const CD = { i: 0, daten: (() => { try { return JSON.parse(localStorage.getItem("kc_club_cd") || "null"); } catch { return null; } })(), laedt: false, stand: -1, uhr: null }; // -1 = noch nicht aus dem Gerät gelesen
 const cdTageBis = (iso) => Math.round((Date.parse(iso + "T12:00:00Z") - Date.parse(heuteIso() + "T12:00:00Z")) / 86400000);
 const cdNaechsterTag = (md) => { const h = heuteIso(), j = +h.slice(0, 4); for (const y of [j, j + 1]) { const schalt = new Date(Date.UTC(y, 1, 29)).getUTCDate() === 29; const d = `${y}-${md === "02-29" && !schalt ? "02-28" : md}`; if (d >= h) return d; } return null; };
@@ -19056,10 +19080,10 @@ const cdArtAn = (k) => einst("cd_" + k, true);
 function cdListe(bisTreffen) {
   const t = INIT?.naechstesTreffen, l = [{ id: "t", zahl: String(bisTreffen).replace(/^in (\d+) Tagen$/, "$1 Tage"), text: cdTreffenText(t), los: () => zumTreffen() }]; // 2.203.0: kurz „Clubtreffen · 23 Tage“
   if (cdNur() || (t && cdTageBis(berlinIso(t.beginn)) <= 2)) { // KC-CLUB-TREFFEN-KALENDERTAG: Kalendertage wie oben // nur Treffen (bzw. Treffen steht kurz bevor) …
-    if (cdArtAn("privat")) try { l.push(...cdPrivat()); } catch {} // … aber selbst angehakte private Termine laufen immer mit
+    if (cdArtAn("privat")) try { l.push(...cdPrivat()); } catch (e) { stillFehler(e); } // … aber selbst angehakte private Termine laufen immer mit
     return l;
   }
-  for (const [k, , f] of CD_ARTEN) if (cdArtAn(k)) try { l.push(...f().filter(Boolean)); } catch {}
+  for (const [k, , f] of CD_ARTEN) if (cdArtAn(k)) try { l.push(...f().filter(Boolean)); } catch (e) { stillFehler(e); }
   return l;
 }
 function cdInhalt(bisTreffen) {
@@ -19113,13 +19137,13 @@ async function fbSortieren(reihe, ziel) {
   }
   if (reihe.isConnected) fbKippen(reihe, ziel, 110, 60);
 }
-function cdStil(stil) { try { localStorage.setItem("kc_club_cd_stil", stil); } catch {} cdEinstellungenZeigen(); cdFrisch(); }
+function cdStil(stil) { try { localStorage.setItem("kc_club_cd_stil", stil); } catch (e) { stillFehler(e); } cdEinstellungenZeigen(); cdFrisch(); }
 function cdTippen() { const l = cdListe(CD.bisTreffen || ""); (l[CD.i] || l[0]).los(); }
 function cdStart() {
   if (!CD.uhr) CD.uhr = setInterval(cdWeiter, CD_TAKT_MS);
   if (CD.stand < 0) CD.stand = CD.daten?.termine ? cdStandLesen() : 0; // 4.115.0: alter Gerätestand ohne Club-Termine → gleich einmal neu holen // KC-CLUB-LEITUNG-SPARSAM: Stand vom letzten App-Start (ohne Daten im Gerät gleich holen)
   if (!CD.laedt && Date.now() - CD.stand > CD_NEU_MS) { CD.laedt = true; // 2.242.0: auch bei „Nur Clubtreffen“ (angehakte private Termine)
-    setTimeout(() => api("countdowns", {}, { still: true }).then((r) => { CD.daten = { reisen: r.reisen || [], geburtstage: r.geburtstage || [], veranstaltungen: r.veranstaltungen || [], privat: r.privat || [], termine: r.termine || [] }; try { localStorage.setItem("kc_club_cd", JSON.stringify(CD.daten)); } catch {} cdStandMerken(Date.now()); cdFrisch(); })
+    setTimeout(() => api("countdowns", {}, { still: true }).then((r) => { CD.daten = { reisen: r.reisen || [], geburtstage: r.geburtstage || [], veranstaltungen: r.veranstaltungen || [], privat: r.privat || [], termine: r.termine || [] }; try { localStorage.setItem("kc_club_cd", JSON.stringify(CD.daten)); } catch (e) { stillFehler(e); } cdStandMerken(Date.now()); cdFrisch(); })
       .catch(() => { CD.stand = Date.now() - CD_NEU_MS + 600000; }).finally(() => { CD.laedt = false; }), 4000); } // nach dem Start, nicht mittendrin
 }
 function cdWeiter() {
@@ -19285,7 +19309,7 @@ function gsMeineStand(liste) {
   const namen = KD.namen; gsWartenEnde();
   if (x.status === "angenommen" && x.von) {
     KLOPF_DAZU = { pid: x.von.person_id, bis: Date.now() + 90000 };
-    melde(`✅ ${x.von.vorname} nimmt dich auf – gleich bist du in der Runde 📞`); try { navigator.vibrate?.(60); } catch {}
+    melde(`✅ ${x.von.vorname} nimmt dich auf – gleich bist du in der Runde 📞`); try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); }
   } else melde(`⏳ Gerade nicht – ${namen} melden sich bei dir.`);
 }
 // Rückruf nach „aufgenommen“ → ohne Klingeln annehmen (wie KC-CLUB-ANKLOPFEN-ART beim Sprechen)
@@ -19372,7 +19396,7 @@ async function wahlSetzen(b) {
 // KC-CLUB-BUERO-KLAPPE (1.35.0): auch für nachträglich gezeichnete Bereiche (Büro) – jeder Bereich wird nur einmal eingerichtet
 function klappenMerken(wurzel = document) {
   const lies = (k) => { try { return localStorage.getItem("kc_club_" + k); } catch { return null; } };
-  const schreib = (k, v) => { try { localStorage.setItem("kc_club_" + k, v); } catch {} };
+  const schreib = (k, v) => { try { localStorage.setItem("kc_club_" + k, v); } catch (e) { stillFehler(e); } };
   wurzel.querySelectorAll("details[data-klappe]:not([data-klappe-an])").forEach((d) => {
     d.dataset.klappeAn = "1";
     const name = d.dataset.klappe, s = d.querySelector("summary");
@@ -19447,14 +19471,14 @@ function rkFestHinweis(z, r, vonPx) { // festgestellt: Karte federt zurück (Gum
   const d = z.karten[z.i];
   if (d) { d.style.translate = ""; if (!rkRuhig() && typeof d.animate === "function")
     d.animate(vonPx != null ? [{ translate: `0 ${vonPx}px` }, { translate: "0 0" }] : [{ translate: "0 0" }, { translate: `0 ${(r > 0 ? -1 : 1) * 18}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(.3,1.5,.5,1)" }); }
-  try { navigator.vibrate?.([8, 40, 8]); } catch {}
+  try { navigator.vibrate?.([8, 40, 8]); } catch (e) { stillFehler(e); }
   if (Date.now() - rkFestZeit > 1800) { rkFestZeit = Date.now(); melde(RK_FEST_TEXT); }
 }
 function rkFestSchalten(z, d) {
   const id = rkKarteId(z, d); if (!id || d !== z.karten[z.i]) return;
   const zu = RK_FEST[z.schluessel] !== id;
   if (zu) RK_FEST[z.schluessel] = id; else delete RK_FEST[z.schluessel];
-  rkFestZeigen(z); try { navigator.vibrate?.(zu ? [12, 30, 12] : 10); } catch {}
+  rkFestZeigen(z); try { navigator.vibrate?.(zu ? [12, 30, 12] : 10); } catch (e) { stillFehler(e); }
   // KC-CLUB-ROLLKARTEI-SCHLOSS-FIX: kurze, eindeutige Bestätigung (der Sperrhinweis kommt erst danach wieder – keine zwei Meldungen übereinander)
   rkFestZeit = Date.now(); melde(zu ? "🔒 festgestellt" : "🔓 frei");
   const b = d.querySelector(":scope > summary > .rk-fest"); if (b && !rkRuhig() && typeof b.animate === "function") b.animate([{ scale: "1" }, { scale: "1.25" }, { scale: "1" }], { duration: 260, easing: "ease-out" });
@@ -19471,7 +19495,7 @@ function rkEinrichten(wurzelId, schluessel) {
   const z = RK[schluessel] = RK[schluessel] || { w, i: 0, karten: [], schluessel };
   if (!z.knopf) {
     const kopf = w.querySelector(".kopf2"); z.knopf = document.createElement("button"); z.knopf.type = "button"; z.knopf.className = "knopf klein rk-umschalter";
-    z.knopf.onclick = () => { try { localStorage.setItem("kc_club_rk_" + schluessel, rkAn(schluessel) ? "aus" : "an"); } catch {} rkAufbauen(z); };
+    z.knopf.onclick = () => { try { localStorage.setItem("kc_club_rk_" + schluessel, rkAn(schluessel) ? "aus" : "an"); } catch (e) { stillFehler(e); } rkAufbauen(z); };
     kopf?.appendChild(z.knopf);
     // Seite wird sichtbar → Kartei (neu) aufbauen; ein Element bekommt „hervor“ (Suche, Tipps, „zeig mir wo“) → zu seiner Karte blättern
     new MutationObserver(() => { if (!w.classList.contains("versteckt")) rkAufbauen(z); }).observe(w, { attributes: true, attributeFilter: ["class"] });
@@ -19495,7 +19519,7 @@ function rkIn(box, schluessel, opts = {}) {
 }
 // 2.184.0 KC-CLUB-ROLLKARTEI-WAHL: an/aus je Liste über die Einstellungen (gleicher Speicher wie „☰ Liste / 🗂️ Kartei“ oben)
 function rkSchalten(k, an) {
-  try { localStorage.setItem("kc_club_rk_" + k, an ? "an" : "aus"); } catch {}
+  try { localStorage.setItem("kc_club_rk_" + k, an ? "an" : "aus"); } catch (e) { stillFehler(e); }
   if (k === "chats") { if (aktuelleAnsicht === "nachrichten") unterhLaden(); uhKarteiKnopf(); } else if (RK[k]) rkAufbauen(RK[k]);
   melde(an ? `🗂️ Rollkartei an – ${rkBedienText()}` : "☰ Gewohnte Liste – die Rollkartei ist aus");
   if (an && RK[k]) { const d = $("setRk" + k[0].toUpperCase() + k.slice(1)); if (d) setTimeout(() => rkZu(RK[k], d), 80); }
@@ -19505,7 +19529,7 @@ function rkAufbauen(z) {
   const sch = $("setRk" + z.schluessel[0].toUpperCase() + z.schluessel.slice(1)); if (sch) sch.checked = an; // Schalter unter 🧩 Startseite & Ansicht
   if ($("setRkRolle")) $("setRkRolle").checked = rkRolleAn(); if ($("setRkRast")) $("setRkRast").checked = einst("rkRast", true); if ($("setRkGross")) $("setRkGross").checked = einst("rkGross", true); // KC-CLUB-ROLLKARTEI-ROLLE/-GROSS
   if (z.knopf) { const tx = an ? (z.schluessel === "einst" ? "Übersicht" : "Liste") : "Kartei"; if (z.knopf.querySelector(".kl-i")) klSetzen(z.knopf, an ? "☰" : "🗂️", tx, tx); else z.knopf.textContent = (an ? "☰ " : "🗂️ ") + tx; /* 2.729.0 */ z.knopf.title = an ? "Als gewohnte Liste zeigen" : "Als Rollkartei zeigen"; }
-  if (z.schluessel === "einst") setTimeout(() => { try { euModus(); } catch {} }, 0); // 2.552.0 KC-CLUB-EINST-UEBERSICHT: Übersicht ↔ Kartei
+  if (z.schluessel === "einst") setTimeout(() => { try { euModus(); } catch (e) { stillFehler(e); } }, 0); // 2.552.0 KC-CLUB-EINST-UEBERSICHT: Übersicht ↔ Kartei
   if (!an) { if (z.an) rkAbbauen(z); return; }
   if (!z.an) {
     z.an = true; w.classList.add("rk");
@@ -19575,7 +19599,7 @@ function rkStellen(z, still) {
   z.platz.querySelector(".rk-zahl").textContent = `${z.i + 1} / ${n}`;
   if (z.rolle) { z.griffe?.forEach((g) => (g.hidden = true)); if (!z.lauf) z.p = z.i; rkRolleZeichnen(z); if (!z.lauf) rkRolleRuhe(z); } // KC-CLUB-ROLLKARTEI-ROLLE: Lage aus z.i (auch wenn andere Stellen z.i setzen)
   const zz = z.zaehler?.querySelector(".rk-z-zahl"); if (zz) zz.textContent = `${z.i + 1} / ${n}`; // KC-CLUB-ROLLKARTEI-SCHLOSS: Zähler passt auch nach dem Wiederöffnen
-  try { z.opts?.vorn?.(z.karten[z.i], z); } catch {}
+  try { z.opts?.vorn?.(z.karten[z.i], z); } catch (e) { stillFehler(e); }
 }
 // i darf über das Ende hinaus zeigen (Überlauf); richtung: 1 = vorwärts, -1 = rückwärts, ohne = kürzester Weg (Reiter)
 function rkGehe(z, i, richtung) {
@@ -19585,7 +19609,7 @@ function rkGehe(z, i, richtung) {
   const vor = (ziel - z.i + n) % n, zurueck = (z.i - ziel + n) % n;
   const r = richtung || (vor <= zurueck ? 1 : -1), schritte = r > 0 ? vor : zurueck;
   if (z.rolle) { z.karten[ziel].scrollTop = 0; rkRolleFahren(z, Math.round(z.lauf ? z.lauf.ziel : z.p) + r * schritte); return true; } // KC-CLUB-ROLLKARTEI-ROLLE: gleitend statt Stufe für Stufe
-  let rest = schritte; const weiter = () => { z.i = (z.i + r + n) % n; rkStellen(z); try { navigator.vibrate?.(6); } catch {} rkKlick(); if (--rest > 0) setTimeout(weiter, rkRuhig() ? 0 : 50 + Math.round(170 * ((schritte - rest) / schritte) ** 2)); else rkJalousie(z); }; // sanft auslaufend
+  let rest = schritte; const weiter = () => { z.i = (z.i + r + n) % n; rkStellen(z); try { navigator.vibrate?.(6); } catch (e) { stillFehler(e); } rkKlick(); if (--rest > 0) setTimeout(weiter, rkRuhig() ? 0 : 50 + Math.round(170 * ((schritte - rest) / schritte) ** 2)); else rkJalousie(z); }; // sanft auslaufend
   if (schritte > 1) z.w.classList.add("rk-schnell"); weiter();
   setTimeout(() => z.w.classList.remove("rk-schnell"), schritte * 140 + 500);
   z.karten[ziel].scrollTop = 0; return true;
@@ -19609,9 +19633,9 @@ function rkZu(z, el) {
   setTimeout(() => { d.scrollTop = Math.max(0, el.getBoundingClientRect().top - d.getBoundingClientRect().top + d.scrollTop - d.clientHeight / 3); }, z.rolle ? 760 : Math.abs(i - z.i) * 90 + 120);
 }
 // 2.552.0 KC-CLUB-EINST-UEBERSICHT: einmalig – wer früher die Kartei gewählt hatte, sieht zuerst die neue Übersicht (🗂️ Kartei oben geht weiter)
-try { if (typeof localStorage !== "undefined" && !localStorage.getItem("kc_club_eu_neu")) { if (localStorage.getItem("kc_club_rk_einst") === "an") localStorage.removeItem("kc_club_rk_einst"); localStorage.setItem("kc_club_eu_neu", "1"); } } catch {}
+try { if (typeof localStorage !== "undefined" && !localStorage.getItem("kc_club_eu_neu")) { if (localStorage.getItem("kc_club_rk_einst") === "an") localStorage.removeItem("kc_club_rk_einst"); localStorage.setItem("kc_club_eu_neu", "1"); } } catch (e) { stillFehler(e); }
 if (typeof document !== "undefined") { const rkStart = () => rkEinrichten("v-einstellungen", "einst"); if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", rkStart); else rkStart(); }
-if (typeof document !== "undefined") { const zkLos = () => { try { zkStart(); } catch {} }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", zkLos); else zkLos(); } // KC-CLUB-ZYKLUS (2.206.0)
+if (typeof document !== "undefined") { const zkLos = () => { try { zkStart(); } catch (e) { stillFehler(e); } }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", zkLos); else zkLos(); } // KC-CLUB-ZYKLUS (2.206.0)
 // 2.187.0 KC-CLUB-ROLLKARTEI-JALOUSIE (Wunsch Hansi): kommt eine Karte nach vorn, fährt eine Jalousie sehr schnell hoch (≈ 0,35 s) und gibt
 // den Inhalt frei. Beim schnellen Durchdrehen nur auf der letzten Karte – man soll nie lange warten. Je Gerät per 🪟 oben an/aus (Standard an).
 const rkJalAn = () => false; // 2.191.0 (Wunsch Hansi „nervt bei jeder Karte – weglassen“): Jalousie aus, Umschalter entfernt
@@ -19637,7 +19661,7 @@ let rkAudio = null;
 function rkKlick() {
   if (!einst("ton", true)) return;
   try { rkAudio = rkAudio || new (window.AudioContext || window.webkitAudioContext)(); const o = rkAudio.createOscillator(), g = rkAudio.createGain(), t = rkAudio.currentTime;
-    o.type = "square"; o.frequency.value = 1900; g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.025); o.connect(g).connect(rkAudio.destination); o.start(t); o.stop(t + 0.03); } catch {}
+    o.type = "square"; o.frequency.value = 1900; g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.025); o.connect(g).connect(rkAudio.destination); o.start(t); o.stop(t + 0.03); } catch (e) { stillFehler(e); }
 }
 // ---------- KC-CLUB-ROLLKARTEI-ROLLE (2.995.0, Wunsch Hansi 20.11.2026: „Die Rollkartei läuft nicht gut – wie die Meldungen am iPad, die nach oben drehen;
 // sorgfältig, bedienerfreundlich, flüssige Bewegung und Rastgeräusche – und so, dass du es wieder rückgängig machen kannst“) ----------
@@ -19658,7 +19682,7 @@ function rkRolleSetzen(an) {
 let rkRastZeit = 0;
 function rkRast() { // weiches, kurzes Klacken wie eine Rastung – kein Piepen
   const jetzt = performance.now(); if (jetzt - rkRastZeit < 35) return; rkRastZeit = jetzt;
-  try { navigator.vibrate?.(4); } catch {}
+  try { navigator.vibrate?.(4); } catch (e) { stillFehler(e); }
   if (!einst("ton", true) || !einst("rkRast", true)) return;
   try { rkAudio = rkAudio || new (window.AudioContext || window.webkitAudioContext)(); if (rkAudio.state === "suspended") rkAudio.resume().catch(() => {});
     const t = rkAudio.currentTime, n = Math.round(rkAudio.sampleRate * 0.012), puf = rkAudio.createBuffer(1, n, rkAudio.sampleRate), d = puf.getChannelData(0);
@@ -19666,7 +19690,7 @@ function rkRast() { // weiches, kurzes Klacken wie eine Rastung – kein Piepen
     const q = rkAudio.createBufferSource(), f = rkAudio.createBiquadFilter(), g = rkAudio.createGain(); q.buffer = puf; f.type = "bandpass"; f.frequency.value = 2600; f.Q.value = 1.4; g.gain.value = 0.22;
     q.connect(f).connect(g).connect(rkAudio.destination); q.start(t);
     const o = rkAudio.createOscillator(), g2 = rkAudio.createGain(); o.type = "sine"; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.03); // leiser „Tock“ darunter
-    g2.gain.setValueAtTime(0.05, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); o.connect(g2).connect(rkAudio.destination); o.start(t); o.stop(t + 0.05); } catch {}
+    g2.gain.setValueAtTime(0.05, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); o.connect(g2).connect(rkAudio.destination); o.start(t); o.stop(t + 0.05); } catch (e) { stillFehler(e); }
 }
 function rkRolleEinrichten(z) {
   const an = rkRolleAn(); if (an === !!z.rolle) return;
@@ -19737,8 +19761,8 @@ function rkRolleEinrichten(z) {
   };
   // Maus/Stift: Pointer-Ereignisse (Finger nicht – die laufen über Touch, s. u.)
   w.addEventListener("pointerdown", z.pd = (e) => { if (e.pointerType !== "touch" && e.button <= 0) rkLos(e.pointerId, "p", e.clientX, e.clientY, e.target, zt(e)); });
-  w.addEventListener("pointermove", z.pm = (e) => { if (e.pointerType === "touch") return; const g = z.zug, war = g?.zieht; if (rkZieh(e.pointerId, "p", e.clientX, e.clientY, zt(e)) && !war && z.zug?.zieht) { try { w.setPointerCapture(e.pointerId); } catch {} } });
-  const los = (e) => { if (e.pointerType === "touch") return; try { w.releasePointerCapture(e.pointerId); } catch {} rkEnde(e.pointerId, "p", e.clientY, e.type === "pointercancel", zt(e)); };
+  w.addEventListener("pointermove", z.pm = (e) => { if (e.pointerType === "touch") return; const g = z.zug, war = g?.zieht; if (rkZieh(e.pointerId, "p", e.clientX, e.clientY, zt(e)) && !war && z.zug?.zieht) { try { w.setPointerCapture(e.pointerId); } catch (e) { stillFehler(e); } } });
+  const los = (e) => { if (e.pointerType === "touch") return; try { w.releasePointerCapture(e.pointerId); } catch (e) { stillFehler(e); } rkEnde(e.pointerId, "p", e.clientY, e.type === "pointercancel", zt(e)); };
   w.addEventListener("pointerup", z.pu = los); w.addEventListener("pointercancel", z.pc = los);
   // Finger: Touch-Ereignisse; touchmove NICHT passiv – gehört die Geste der Kartei, kein natives Scrollen der Seite/Karte (KC-CLUB-ROLLKARTEI-SCHLOSS-FIX)
   const finger = (e, id) => [...e.changedTouches].find((t) => t.identifier === id);
@@ -19785,7 +19809,7 @@ function rkRolleZeichnen(z) {
   });
   z.w.classList.toggle("rk-gross", g > 0.5);
   const i = ((Math.round(z.p) % n) + n) % n;
-  if (i !== z.i || !z.zaehler?.dataset.n) { const neu = i !== z.i; z.i = i; rkRolleStand(z); if (neu) { z.karten[i].scrollTop = 0; rkRast(); try { z.opts?.vorn?.(z.karten[z.i], z); } catch {} } }
+  if (i !== z.i || !z.zaehler?.dataset.n) { const neu = i !== z.i; z.i = i; rkRolleStand(z); if (neu) { z.karten[i].scrollTop = 0; rkRast(); try { z.opts?.vorn?.(z.karten[z.i], z); } catch (e) { stillFehler(e); } } }
 }
 function rkRolleStand(z) { // Reiter, Zähler, wer bedienbar ist – ohne die Lage anzufassen
   const n = z.karten.length;
@@ -19858,9 +19882,9 @@ function gbvPruefen() {
   // 4.25.0 KC-CLUB-GBV-NUR-KIND (Wunsch Hansi 07.12.2026): den Vogel sieht nur das Geburtstagskind – am Geburtstag und bis 5 Tage danach (Server: meinGeburtstagTage).
   // Alle anderen bekommen nur den Hinweis auf die gemeinsame Karte (Start-Frage gkNachfragePruefen + Info-Leiste, Zeile „a_karte“).
   const tage = INIT?.meinGeburtstagTage; if (!Number.isInteger(tage) || tage < 0 || tage > 5 || !ICH?.person_id) return;
-  const k = "kc_club_gbv_" + heuteIso(); let zuletzt = 0; try { zuletzt = Number(localStorage.getItem(k)) || 0; } catch {}
+  const k = "kc_club_gbv_" + heuteIso(); let zuletzt = 0; try { zuletzt = Number(localStorage.getItem(k)) || 0; } catch (e) { stillFehler(e); }
   if (Date.now() - zuletzt < GBV_ABSTAND_MS) return;
-  try { localStorage.setItem(k, String(Date.now())); } catch {}
+  try { localStorage.setItem(k, String(Date.now())); } catch (e) { stillFehler(e); }
   setTimeout(() => gbvFlug(["dir"], gbvKarte(), tage), 1500);
 }
 // 4.24.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026: „im Text noch dabei, dass eine Geburtstagskarte verfügbar ist. Ein Button … und die Karte öffnet sich“).
@@ -19946,7 +19970,7 @@ async function gkMeineOeffnen(id) {
     <div style="display:grid;gap:8px">${k.gedankt ? '<p class="hinweis" style="margin:0;text-align:center">✅ Dein Dank ist verschickt.</p>'
       : `<button type="button" class="knopf haupt" data-w="danke">🙏 Danke an alle sagen</button>`}${k.anlass === "geburtstag" && (INIT?.meinGeburtstagTage ?? null) !== null && gebGeschenkDa()
       ? `<button type="button" class="knopf" data-w="geschenk" style="border:2px solid #d4a017">🎁 Dein Geburtstagsgeschenk: seltene Blume aussuchen (virtuell)</button>` : ""}<button type="button" class="knopf" data-w="zu">Schließen</button></div>`);
-  try { $("gkMeineBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch {}
+  try { $("gkMeineBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch (e) { stillFehler(e); }
   f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => b.dataset.w === "danke" ? gkDankeFragen(k, f) : b.dataset.w === "geschenk" ? (fensterZu(f), gartenGeschenk()) : fensterZu(f)));
 }
 // 4.87.0 KC-CLUB-GK-ANSEHEN (Fund Hansi 18.12.2026 „Karte im Chat nicht abrufbar?“): der Knopf „💌 Deine Geburtstagskarte öffnen“ steht auch beim Absender im Chat.
@@ -19971,7 +19995,7 @@ async function gkGesendetZeigen(k) {
     <p style="margin:4px 0 8px;text-align:center"><b>${k.namen.length}</b> haben unterschrieben${k.namen.length ? ": " + esc(k.namen.join(", ")) : ""}</p>
     <p class="hinweis" style="margin:0 0 8px;text-align:center">So sieht ${esc(k.fuerName)} die Karte. Du kannst sie hier nur ansehen.</p>
     <div style="display:grid;gap:8px"><button type="button" class="knopf haupt" data-w="zu">Schließen</button></div>`);
-  try { $("gkGesendetBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch {}
+  try { $("gkGesendetBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch (e) { stillFehler(e); }
   f.querySelector("[data-w='zu']").onclick = () => fensterZu(f);
 }
 // 4.63.0 KC-CLUB-GK-DANKE (Wunsch Hansi 16.12.2026): „Danke“ auf der eigenen Karte → Spruch-Vorschlag (wechselt, eigener Text möglich) → mit einem Tipp an alle,
@@ -20080,7 +20104,7 @@ function kbSvg(breite = 84) {
 // diese Knöpfe (die durchsichtige Tipp-Fläche reicht ihn weiter), überall sonst auf dem Baum kommt der große Baum.
 function kbTipp(e) {
   const fl = e?.currentTarget; let drunter = null;
-  if (fl) { fl.style.pointerEvents = "none"; try { drunter = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("button, a[href], [onclick], [role='button']") || null; } catch {} fl.style.pointerEvents = ""; }
+  if (fl) { fl.style.pointerEvents = "none"; try { drunter = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("button, a[href], [onclick], [role='button']") || null; } catch (e) { stillFehler(e); } fl.style.pointerEvents = ""; }
   if (drunter && !drunter.closest(".kb-baum")) return drunter.click();
   if ($("wbSchicht")) return; // läuft schon
   spur("weihnachtsbaum_tipp"); (krTag() ? krZeigen : ftTag() ? ftZeigen : wbZeigen)(null, true); // am 25.12. die Krippe, am 26.12. die Festtafel
@@ -20114,7 +20138,7 @@ function adventGrussPruefen() {
   // 3.64.0: wer gleich in einen Chat geht (z. B. über eine Benachrichtigung), bekommt den Gruß, sobald er auf die Startseite zurückkommt (zeige)
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { ADV_GRUSS.offen = true; if (++ADV_GRUSS.versuche < 100) setTimeout(adventGrussPruefen, 3000); return; }
   ADV_GRUSS.offen = false;
-  try { localStorage.setItem("kc_club_advent_gruss", tag); } catch {}
+  try { localStorage.setItem("kc_club_advent_gruss", tag); } catch (e) { stillFehler(e); }
   const kerzen = ["Die erste Kerze brennt", "Zwei Kerzen brennen", "Drei Kerzen brennen", "Alle vier Kerzen brennen"][n - 1];
   let f; const zu = () => f?.remove();
   const anrede = ICH.vorname ? ", " + esc(ICH.vorname) : "";
@@ -20138,7 +20162,7 @@ function akFensterPruefen() {
   const tag = `${akBerlin(akJetzt()).j}-12-${h}`;
   try { if (localStorage.getItem("kc_club_advent_fenster") === tag) return; } catch { return; }
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { if (++AK_FENSTER.versuche < 100) setTimeout(akFensterPruefen, 3000); return; }
-  try { localStorage.setItem("kc_club_advent_fenster", tag); } catch {}
+  try { localStorage.setItem("kc_club_advent_fenster", tag); } catch (e) { stillFehler(e); }
   let f; const zu = () => f?.remove();
   const anrede = ICH.vorname ? ", " + esc(ICH.vorname) : "";
   f = dlgOeffnen(`<h3 class="dlg-kopf">🎄 Schön, dass du da bist${anrede}!</h3>
@@ -20212,7 +20236,7 @@ function wbZeigen(danach, vorschau = false) {
   bild.onload = () => { if (entschieden) return; entschieden = true; clearTimeout(warte); anzeigen(); };
   bild.src = "weihnachtsbaum.webp";
   function anzeigen() {
-    if (!vorschau) { try { localStorage.setItem(WBAUM.key, wbMerk()); } catch {} spur("weihnachtsbaum"); }
+    if (!vorschau) { try { localStorage.setItem(WBAUM.key, wbMerk()); } catch (e) { stillFehler(e); } spur("weihnachtsbaum"); }
     const funken = [[50,6],[46,22],[56,27],[41,37],[61,40],[50,47],[34,55],[67,57],[45,64],[58,70],[28,78],[73,79],[50,33],[47,57],[38,85],[63,86]]
       .map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${(i * .37).toFixed(2)}s"></i>`).join("");
     const teil = (x) => x - Math.floor(x); // Lichter gleichmäßig im Baum-Dreieck verteilt (Spitze 50 %/14 %, unten 8–92 %/84 %)
@@ -20241,7 +20265,7 @@ function wbZeigen(danach, vorschau = false) {
     let lied = null;
     const musikZeigen = () => { musikKnopf.textContent = lied ? "🔇 Musik aus" : "🔊 Musik"; musikKnopf.classList.toggle("wb-musik-an", !lied); };
     const musikAn = () => { lied = melodieSpielen(WB_LIED, { laut: 0.2, schlag: 0.6, klang: "spieluhr", begleitung: WB_BASS }); musikZeigen(); };
-    musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch {} musikAn(); } };
+    musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch (e) { stillFehler(e); } musikAn(); } };
     musikZeigen();
     // Ablauf der Fee: von links herein (0,7 s) → wartet vor dem Baum und sagt „Hallo …“ → fliegt gezielt an den Baum (3,6 s) → Zauberstab berührt ihn
     // (4,5 s): Feenstaub verteilt sich → heller Blitz (5,2 s): Lichter, Funkeln, Musik, Gruß → Fee fliegt nach rechts hinaus und verliert Feenstaub (8,2 s)
@@ -20323,7 +20347,7 @@ function szeneZeigen(z, danach, vorschau = false) {
     let lied = null;
     const musikZeigen = () => { musikKnopf.textContent = lied ? "🔇 Musik aus" : "🔊 Musik"; musikKnopf.classList.toggle("wb-musik-an", !lied); };
     const musikAn = () => { lied = melodieSpielen(z.lied, { laut: 0.2, schlag: z.schlag, klang: "spieluhr", begleitung: z.bass }); musikZeigen(); };
-    musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch {} musikAn(); } };
+    musikKnopf.onclick = () => { if (lied) { lied.stopp(); lied = null; musikZeigen(); } else { try { audio?.resume?.(); } catch (e) { stillFehler(e); } musikAn(); } };
     musikZeigen();
     const uhren = [], spaeter = (ms, f) => uhren.push(setTimeout(() => { if (!fertig) f(); }, ms));
     const hell = () => { el.classList.remove("wb-aus"); el.classList.add("wb-an"); // Bild wird hell, Musik und Gruß beginnen
@@ -20346,7 +20370,7 @@ function krZeigen(danach, vorschau = false) {
         <div class="kr-strahl" aria-hidden="true" style="--sx:${sx}%;--sy:${sy}%;--kx:${kx}%;--ky:${ky}%"></div>
         <div class="kr-stern" aria-hidden="true" style="--sx:${sx}%;--sy:${sy}%">${KR_STERN}</div><div class="wb-hell" aria-hidden="true" style="background:radial-gradient(circle at ${sx}% ${sy}%, #fff 0 12%, rgba(255,244,200,.7) 40%, rgba(255,244,200,0) 75%)"></div>`,
     gruss: nachgeholt ? "Gesegnete Weihnachtszeit" : "Frohe und gesegnete Weihnachten", lied: KR_LIED, bass: KR_BASS, schlag: 0.34,
-    merken: () => { try { localStorage.setItem(KR_KEY, String(krSaison(heute))); if (heute.m === 12) localStorage.setItem(WBAUM.key, wbMerk(heute)); } catch {} spur(nachgeholt ? "weihnachtskrippe_nachgeholt" : "weihnachtskrippe"); },
+    merken: () => { try { localStorage.setItem(KR_KEY, String(krSaison(heute))); if (heute.m === 12) localStorage.setItem(WBAUM.key, wbMerk(heute)); } catch (e) { stillFehler(e); } spur(nachgeholt ? "weihnachtskrippe_nachgeholt" : "weihnachtskrippe"); },
     // Ablauf: Stern zieht herein (0,6 s, braucht 3 s) → bleibt stehen → Lichtstrahl, Stall wird hell, Musik und Gruß (3,9 s)
     ablauf: ({ el, spaeter, hell }) => { spaeter(600, () => el.classList.add("kr-kommt")); spaeter(3900, hell); } }, danach, vorschau);
 }
@@ -20370,7 +20394,7 @@ function ftZeigen(danach, vorschau = false) {
   szeneZeigen({ bild: TAFEL.bild, klasse: "ft", titel: "Frohe Weihnachten – die Festtafel", zeichen: "🕯️", alt: "Festlich gedeckte Weihnachtstafel mit Braten, Klößen und Rotkohl, fünf Kerzen, Kamin und Fenster mit Schnee",
     ebenen: `<div class="ft-glut" aria-hidden="true" style="left:${TAFEL.kamin[0]}%;top:${TAFEL.kamin[1]}%"></div><div class="ft-dampf" aria-hidden="true">${dampf}</div><div class="ft-kerzen" aria-hidden="true">${flammen}</div><div class="fee wb-fee ft-fee" aria-hidden="true">${typeof FEE_SVG === "string" ? FEE_SVG : ""}</div>`,
     gruss: "Guten Appetit und einen schönen 2. Weihnachtstag", lied: FT_LIED, bass: FT_BASS, schlag: 0.2,
-    merken: () => { try { localStorage.setItem(WBAUM.key, wbMerk(heute)); } catch {} spur("weihnachtstafel"); },
+    merken: () => { try { localStorage.setItem(WBAUM.key, wbMerk(heute)); } catch (e) { stillFehler(e); } spur("weihnachtstafel"); },
     // Ablauf (Hansi 24.12.2026: „Dann mach, dass die Fee von Kerze zu Kerze schwebt und anzündet“): die Fee der App kommt von links (0,5 s), schwebt von
     // Kerze zu Kerze und zündet jede mit dem Zauberstab an (1,8 s, dann alle 0,9 s) → nach der letzten wird das Bild hell, Dampf, Musik und Gruß (5,7 s) →
     // die Fee fliegt nach rechts hinaus (6,6 s). Der Zauberstab-Stern sitzt 92 px rechts / 12 px unter der linken oberen Ecke der Fee.
@@ -20486,7 +20510,7 @@ function wgGross(quelle) {
   };
   buehne.addEventListener("pointerdown", (e) => {
     if (!zeiger.size) { weg = 0; ziel = e.target; } else weg = 99; // zweiter Finger: kein Tipp mehr
-    zeiger.set(e.pointerId, [e.clientX, e.clientY]); try { buehne.setPointerCapture(e.pointerId); } catch {} neuStart();
+    zeiger.set(e.pointerId, [e.clientX, e.clientY]); try { buehne.setPointerCapture(e.pointerId); } catch (e) { stillFehler(e); } neuStart();
   });
   buehne.addEventListener("pointermove", (e) => {
     if (!zeiger.has(e.pointerId) || !start) return;
@@ -20518,15 +20542,15 @@ function wgGross(quelle) {
     else if (e.key === "+" || e.key === "=") knopf(1); else if (e.key === "-") knopf(-1); else if (e.key === "0") knopf(0);
   };
   document.addEventListener("keydown", WGZ.taste, true);
-  try { if (typeof CloseWatcher === "function") { const w = new CloseWatcher(); w.onclose = () => { if (WGZ.waechter === w) { WGZ.waechter = null; wgGrossZu(); } }; WGZ.waechter = w; } } catch {}
+  try { if (typeof CloseWatcher === "function") { const w = new CloseWatcher(); w.onclose = () => { if (WGZ.waechter === w) { WGZ.waechter = null; wgGrossZu(); } }; WGZ.waechter = w; } } catch (e) { stillFehler(e); }
   WGZ.fokus = document.activeElement; WGZ.el = el; document.body.appendChild(el); setzen(1, 0, 0);
-  try { el.querySelector('[data-z="zu"]').focus({ preventScroll: true }); } catch {}
+  try { el.querySelector('[data-z="zu"]').focus({ preventScroll: true }); } catch (e) { stillFehler(e); }
 }
 function wgGrossZu() {
   const el = WGZ.el; if (!el) return;
-  WGZ.el = null; const w = WGZ.waechter; WGZ.waechter = null; try { w?.destroy(); } catch {}
+  WGZ.el = null; const w = WGZ.waechter; WGZ.waechter = null; try { w?.destroy(); } catch (e) { stillFehler(e); }
   if (WGZ.taste) document.removeEventListener("keydown", WGZ.taste, true); WGZ.taste = null;
-  el.remove(); const f = WGZ.fokus; WGZ.fokus = null; try { if (f?.isConnected) f.focus({ preventScroll: true }); } catch {}
+  el.remove(); const f = WGZ.fokus; WGZ.fokus = null; try { if (f?.isConnected) f.focus({ preventScroll: true }); } catch (e) { stillFehler(e); }
 }
 // Kartenauswahl (Schritt 2): 🔍 in der Ecke zeigt die Vorlage groß – mit der schon gewählten Überschrift, noch ohne Gruß
 function wgGrossVorlage(id) { wgGross(wgKarteHtml({ vorlage: id, titel: WG?.titel || "", text: "" })); }
@@ -20541,7 +20565,7 @@ async function wgStart() {
   if (wgNurEmpfang()) return wgPostZeigen();
   // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: nichts vorbelegt, schritt = wie weit freigegeben (1 Für wen · 2 Karte · 3 Überschrift · 4 Gruß · 5 Rest)
   WG = { schritt: 1, vorlage: "", titel: "", gruppe: "herzlich", text: "", eigen: "", alle: false, personen: [], gruppen: [], liste: [], extern: null, art: "", foto: null, wand: false, anrede: "", absender: wgAbsenderMerk(), spaeter: false, wannGewaehlt: false, wann: wgWannVorschlag() };
-  try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
+  try { WG.liste = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch (e) { stillFehler(e); }
   // 4.121.0 Fund Hansi 22.12.2026 (rote Meldung beim Öffnen aus der Laufschrift): Mitgliederliste war noch nicht geladen → erst holen
   if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { return meldeFehler(e); }
   wgFrageMerken(); // KC-CLUB-WEIHNACHTSGRUSS-FRAGE: wer das Sende-Fenster kennt, wird beim Start nicht mehr gefragt
@@ -20604,7 +20628,7 @@ function wgWannZeigen() {
 function wgEigenGetippt() { if (WG.eigen.trim() && WG.schritt < 5) { WG.schritt = 5; wgZeichnen(); } else wgVorschau(); }
 // 4.123.0 KC-CLUB-WEIHNACHTSGRUSS-ABSENDER (Hansi 22.12.2026: „Absender frei gestalten, z. B. Hansi und Birgit“): Unterschrift frei wählbar, das Gerät merkt sie sich
 function wgAbsenderMerk() { try { return localStorage.getItem("kc_club_wg_absender") || ICH?.vorname || ICH?.name || ""; } catch { return ICH?.vorname || ICH?.name || ""; } }
-function wgVon() { const a = (WG?.absender || "").trim().slice(0, 40); try { if (a) localStorage.setItem("kc_club_wg_absender", a); } catch {} return a || ICH?.vorname || ICH?.name || ""; }
+function wgVon() { const a = (WG?.absender || "").trim().slice(0, 40); try { if (a) localStorage.setItem("kc_club_wg_absender", a); } catch (e) { stillFehler(e); } return a || ICH?.vorname || ICH?.name || ""; }
 function wgAbsenden(knopf) { if (WG?.extern) wgTeilen(); else einmal(knopf, wgSenden); }
 // 4.144.0 KC-CLUB-WEIHNACHTSGRUSS-DRAN (Hansi 24.12.2026: „dass die Überschrift blinkt für step by step: zuerst an wen, dann Karte, dann Überschrift
 // usw. Alle Steps durch. Wenn eine Wahl getroffen wurde, dann Blinken aufhören“ – Konzept freigegeben mit „Ja, baue ein“): es blinkt immer genau eine
@@ -20850,7 +20874,7 @@ async function wgFotoDatei(feld) {
     const cv = await fotoKlein(d);
     if (!WGFE) return;
     Object.assign(WGFE, { bild: cv, z: 1, cx: .5, cy: .5 }); wgfZeigen();
-    setTimeout(() => { try { $("wgfRest")?.scrollIntoView({ behavior: einst("animiert", true) ? "smooth" : "auto", block: "start" }); } catch {} }, 80);
+    setTimeout(() => { try { $("wgfRest")?.scrollIntoView({ behavior: einst("animiert", true) ? "smooth" : "auto", block: "start" }); } catch (e) { stillFehler(e); } }, 80);
   } catch { melde("Dieses Bild lässt sich hier nicht öffnen – bitte ein anderes Foto wählen (z. B. JPG oder PNG).", true); }
 }
 function wgfZeigen() {
@@ -20880,7 +20904,7 @@ async function wgfZeichnen() {
 function wgfGesten(cv) { // ein Finger schiebt das Foto, zwei Finger vergrößern (Mausrad am Rechner)
   const P = new Map(); let abst = 0;
   const jePixel = () => { const r = wgfRahmen(WGFE.stil), a = wgfAusschnitt(WGFE), br = cv.getBoundingClientRect(); return (cv.width / (br.width || 1)) * (a.sw / (r ? r.rx * 2 : cv.width)); }; // Foto-Bildpunkte je Bildschirm-Pixel
-  cv.addEventListener("pointerdown", (e) => { try { cv.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, [e.clientX, e.clientY]); abst = 0; });
+  cv.addEventListener("pointerdown", (e) => { try { cv.setPointerCapture(e.pointerId); } catch (e) { stillFehler(e); } P.set(e.pointerId, [e.clientX, e.clientY]); abst = 0; });
   cv.addEventListener("pointermove", (e) => {
     const alt = P.get(e.pointerId); if (!alt || !WGFE?.bild) return; e.preventDefault(); P.set(e.pointerId, [e.clientX, e.clientY]);
     if (P.size === 1) { const m = jePixel(); WGFE.cx -= (e.clientX - alt[0]) * m / WGFE.bild.width; WGFE.cy -= (e.clientY - alt[1]) * m / WGFE.bild.height; }
@@ -20894,7 +20918,7 @@ function wgfGesten(cv) { // ein Finger schiebt das Foto, zwei Finger vergrößer
 function wgFotoNehmen() {
   if (!WG || !WGFE?.bild) return melde("Bitte erst ein Foto wählen.", true);
   wgfFassen();
-  let klein = ""; try { klein = wgfZuschnitt({ ...WGFE, stil: "voll" }, 240, 180).toDataURL("image/jpeg", .7); } catch {}
+  let klein = ""; try { klein = wgfZuschnitt({ ...WGFE, stil: "voll" }, 240, 180).toDataURL("image/jpeg", .7); } catch (e) { stillFehler(e); }
   WG.foto = { bild: WGFE.bild, stil: WGFE.stil, z: WGFE.z, cx: WGFE.cx, cy: WGFE.cy, klein }; WG.vorlage = "foto"; WG.art = "foto"; WGFE = null;
   fensterZu($("wgFotoBlatt")); spur("weihnachtsgruss_foto"); wgWeiter(3);
 }
@@ -20948,7 +20972,7 @@ async function wgPostZeigen(startId) {
     try { await api("wg_geplant_loeschen", { sendung: b.dataset.wgweg }, { warten: true }); melde("🗑️ Geplanter Gruß gelöscht"); wgPostZeigen(); } catch (e) { meldeFehler(e); }
   }; });
   const neu = er.filter((g) => g.neu).map((g) => g.id);
-  if (neu.length) { api("wg_gesehen", { ids: neu }, { still: true }).catch(() => {}); if (INIT?.weihnachtspost) INIT.weihnachtspost.erhalten.forEach((g) => { if (neu.includes(g.id)) g.neu = false; }); try { ilZeigen(); } catch {} }
+  if (neu.length) { api("wg_gesehen", { ids: neu }, { still: true }).catch(() => {}); if (INIT?.weihnachtspost) INIT.weihnachtspost.erhalten.forEach((g) => { if (neu.includes(g.id)) g.neu = false; }); try { ilZeigen(); } catch (e) { stillFehler(e); } }
   const s = startId ? er.find((g) => g.id === startId) : null; if (s) wgEinzeln(s);
 }
 function wgEinzeln(g) {
@@ -20980,7 +21004,7 @@ async function wgWandZeigen() {
   f.querySelectorAll("[data-wgw]").forEach((b) => { b.onclick = () => wgWandKarte(karten.find((k) => k.sendung === b.dataset.wgw)); });
   // KC-CLUB-WEIHNACHTSKARTE-MEHR: wer die Wand geöffnet hat, hat die Karten „an alle“ gesehen – die Zahl an der Kachel verschwindet (persönliche Post bleibt neu)
   const neu = karten.filter((k) => k.neu && k.id).map((k) => k.id);
-  if (neu.length) { api("wg_gesehen", { ids: neu }, { still: true }).catch(() => {}); if (INIT?.weihnachtspost) INIT.weihnachtspost.erhalten.forEach((g) => { if (neu.includes(g.id)) g.neu = false; }); try { ilZeigen(); kachelnZeigen(); } catch {} }
+  if (neu.length) { api("wg_gesehen", { ids: neu }, { still: true }).catch(() => {}); if (INIT?.weihnachtspost) INIT.weihnachtspost.erhalten.forEach((g) => { if (neu.includes(g.id)) g.neu = false; }); try { ilZeigen(); kachelnZeigen(); } catch (e) { stillFehler(e); } }
   spur("weihnachtswand");
 }
 function wgWandKarte(k) {
@@ -21000,7 +21024,7 @@ function wgPostPruefen() {
   if (!neu.length || !wgOffen()) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht, #wgPost, #wgBlatt") || aktuelleAnsicht !== "start") { if (++WGP.versuche < 60) setTimeout(wgPostPruefen, 4000); return; }
   const k = `kc_club_wg_gezeigt_${neu[0].id}`;
-  try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch {}
+  try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) { stillFehler(e); }
   // Hansi 22.12.2026: „Wenn jemand eine Karte bekommen hat, schreibe ihm: Du hast Weihnachtspost von x oder von mehreren Mitgliedern. Jetzt ansehen?“
   const namen = [...new Set(neu.map((g) => g.von))], von = namen.length === 1 ? namen[0] : namen.length === 2 ? `${namen[0]} und ${namen[1]}` : `${namen.length} Mitgliedern`;
   let f; const zu = () => f?.remove();
@@ -21017,7 +21041,7 @@ function wgPostPruefen() {
 const WGF = { versuche: 0 }, WG_FRAGE = "kc_club_wg_frage";
 function wgFrageDran(b = akBerlin(akJetzt())) { return b.m === 12 && b.t >= 15 && b.t <= 26; }
 function wgFrageGemerkt(j = akBerlin(akJetzt()).j) { try { return localStorage.getItem(WG_FRAGE) === String(j); } catch { return true; } } // ohne Gerätespeicher lieber gar nicht fragen als bei jedem Start
-function wgFrageMerken() { try { localStorage.setItem(WG_FRAGE, String(akBerlin(akJetzt()).j)); } catch {} }
+function wgFrageMerken() { try { localStorage.setItem(WG_FRAGE, String(akBerlin(akJetzt()).j)); } catch (e) { stillFehler(e); } }
 function wgFragePruefen() {
   if (!ICH || wgNurEmpfang() || !wgOffen() || !wgFrageDran() || wgFrageGemerkt()) return;
   // 4.141.0 KC-CLUB-WEIHNACHTSGRUSS-POST-ZUERST (Hansi 23.12.2026, Fall Klaus: bekam „Karte versenden?“, den Hinweis auf seine Post aber nicht mehr –
@@ -21056,7 +21080,7 @@ function weihnachtsKartePruefen() {
   if (!karte && !baum && !nachhol) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht") || aktuelleAnsicht !== "start") { WK.offen = true; if (++WK.versuche < 100) setTimeout(weihnachtsKartePruefen, 3000); return; }
   WK.offen = false;
-  if (karte) try { localStorage.setItem("kc_club_weihnachtskarte", merk); } catch {}
+  if (karte) try { localStorage.setItem("kc_club_weihnachtskarte", merk); } catch (e) { stillFehler(e); }
   if (nachhol) return krZeigen(() => { if (karte) wkZeigen(t); else if (!t && baum) wkZeigen(b.t); }); // statt des nachgeholten Baums (der gilt damit als gesehen)
   if (baum) (krTag(b) ? krZeigen : ftTag(b) ? ftZeigen : wbZeigen)(() => { if (karte) wkZeigen(t); else if (!t) wkZeigen(b.t); }); else wkZeigen(t); // KC-CLUB-WEIHNACHTSKRIPPE: am 25.12. die Krippe statt des Baums
 }
@@ -21101,7 +21125,7 @@ const jwNeuesJahr = (b) => (b.m === 12 ? b.j + 1 : b.j);
 const jwSchluessel = (ph) => (ph === "silvester" ? "kc_club_jw_silvester" : "kc_club_jw_neujahr");
 const jwMerkWert = (ph, b) => String(ph === "silvester" ? b.j : jwNeuesJahr(b));
 function jwGesehen(ph, b) { try { return localStorage.getItem(jwSchluessel(ph)) === jwMerkWert(ph, b); } catch { return true; } }
-function jwMerken(ph, b) { try { localStorage.setItem(jwSchluessel(ph), jwMerkWert(ph, b)); } catch {} }
+function jwMerken(ph, b) { try { localStorage.setItem(jwSchluessel(ph), jwMerkWert(ph, b)); } catch (e) { stillFehler(e); } }
 // fester Spruch je Mitglied und Tag (kein Speichern nötig)
 function jwNr(n, tag, wer = ICH?.person_id) { let h = 7; for (const c of String(wer || "") + "|" + tag) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; }
 // Vorname einsetzen; ohne Vorname „Hallo du!“ bzw. Anrede weglassen
@@ -21198,7 +21222,7 @@ function jwVorschau() {
   f.querySelector('[data-w="zu"]').onclick = zu;
 }
 // Handy war im Hintergrund (Zeitgeber schlafen) → beim Zurückkommen nachsehen
-document.addEventListener("visibilitychange", () => { try { if (document.visibilityState === "visible" && jwPhase(jwTeile())) { JW.versuche = 0; setTimeout(jwPruefen, 2000); } } catch {} });
+document.addEventListener("visibilitychange", () => { try { if (document.visibilityState === "visible" && jwPhase(jwTeile())) { JW.versuche = 0; setTimeout(jwPruefen, 2000); } } catch (e) { stillFehler(e); } });
 // KC-CLUB-RESTAURANT-ESSEN (Wunsch Hansi 16.12.2026: „Die gewählten Essen den Mitgliedern zuordnen … und den Mitgliedern an dem Tag des Restaurant-Besuchs
 // nochmals anzeigen“ – „Deine Speisekarte für heute Abend. Mit Logo und dann das Essen auflisten“ – „schon 3 Tage vorher … wenn einmal angesehen, nicht noch
 // mal zeigen, aber nochmals aufrufen sollte möglich sein“). Vom 13. bis 16.01.2027 (Berliner Zeit) beim ersten Start einmal die eigene Speisekarte für
@@ -21282,7 +21306,7 @@ function restaurantEssenPruefen() {
   try { if (localStorage.getItem(RESS_MERK) === ressMerk()) return; } catch { return; }
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht") || aktuelleAnsicht !== "start") { RESS.offen = true; if (++RESS.versuche < 100) setTimeout(restaurantEssenPruefen, 3000); return; }
   RESS.offen = false;
-  try { localStorage.setItem(RESS_MERK, ressMerk()); } catch {}
+  try { localStorage.setItem(RESS_MERK, ressMerk()); } catch (e) { stillFehler(e); }
   ressZeigen(w, ressTage(b)); spur("restaurant_essen");
 }
 // „Nochmals aufrufen sollte möglich sein“: Zeile auf der Startseite (wichtigZeigen) in denselben Tagen – öffnet die Karte, so oft man will
@@ -21292,7 +21316,7 @@ function ressZeile() {
 }
 function ressOeffnen() {
   const b = akBerlin(akJetzt()), w = ressWahl(ICH?.vorname, b); if (!w) return;
-  try { localStorage.setItem(RESS_MERK, ressMerk()); } catch {}
+  try { localStorage.setItem(RESS_MERK, ressMerk()); } catch (e) { stillFehler(e); }
   ressZeigen(w, ressTage(b)); spur("restaurant_essen_auf");
 }
 // KC-CLUB-RESTAURANT-LAUFBAND (Wunsch Hansi 16.12.2026: „den Termin 16.01.2027 in Panhoffs Tenne in Stockum essen gehen in die Laufschrift. Wenn man drauf
@@ -21312,7 +21336,7 @@ function ressLaufbandAuf() {
   const b = akBerlin(akJetzt()), d = ressBis(b); if (d < 0 || !ICH) return;
   const w = ressWahlVon(ICH.vorname), wann = ressWann(d);
   spur("restaurant_essen_lauf");
-  if (w) { if (d <= RE_ESSEN.vorher) try { localStorage.setItem(RESS_MERK, ressMerk()); } catch {} return ressZeigen(w, d); }
+  if (w) { if (d <= RE_ESSEN.vorher) try { localStorage.setItem(RESS_MERK, ressMerk()); } catch (e) { stillFehler(e); } return ressZeigen(w, d); }
   let f; const zu = () => f?.remove();
   f = dlgOeffnen(`<div class="ress-karte"><img class="ress-logo" src="${RE_ESSEN.logo}" alt="${esc(RE_ESSEN.ort)}" onerror="this.remove()">
     <h3 class="ress-kopf">Essen gehen in ${esc(RE_ESSEN.ort)}</h3><p class="ress-text">${wann.satz.charAt(0).toUpperCase() + wann.satz.slice(1)} ins Restaurant <b>${esc(RE_ESSEN.ort)}</b> in ${esc(RE_ESSEN.wo)}.</p>
@@ -21332,7 +21356,7 @@ function wichtigZeigen() {
   if (INIT?.eingangskorb > 0) h.push(`<div class="zeile" style="cursor:pointer" onclick="eingangOeffnen()">📥 <b>Eingangskorb: ${INIT.eingangskorb === 1 ? "1 Dokument" : INIT.eingangskorb + " Dokumente"} für dich</b> – ansehen, übernehmen oder ablehnen<span style="margin-left:auto">›</span></div>`); // 2.432.0 KC-CLUB-EINGANGSKORB
   if (INIT?.ungelesen) h.push(`<div class="zeile" style="cursor:pointer" onclick="zeige('nachrichten')">💬 <b>${INIT.ungelesen} neue Nachricht${INIT.ungelesen > 1 ? "en" : ""}</b><span style="margin-left:auto">›</span></div>`);
   if (INIT?.offeneAbstimmungen) h.push(`<div class="zeile" style="cursor:pointer" onclick="zeige('vorschlaege')">🗳️ <b>${INIT.offeneAbstimmungen === 1 ? "1 Abstimmung wartet" : INIT.offeneAbstimmungen + " Abstimmungen warten"}</b> auf deine Stimme<span style="margin-left:auto">›</span></div>`);
-  try { const z = ressZeile(); if (z) h.push(z); } catch {} // KC-CLUB-RESTAURANT-ESSEN: in den Tagen vor dem Restaurant-Besuch die eigene Speisekarte wieder aufrufen
+  try { const z = ressZeile(); if (z) h.push(z); } catch (e) { stillFehler(e); } // KC-CLUB-RESTAURANT-ESSEN: in den Tagen vor dem Restaurant-Besuch die eigene Speisekarte wieder aufrufen
   for (const g of INIT?.geburtstageHeute || []) h.push(g.person_id === ICH?.person_id
     ? `<div class="zeile">🎂 <b>Alles Gute zum Geburtstag, ${esc(g.vorname)}!</b></div>`
     : `<div class="zeile" style="cursor:pointer" onclick="gratulieren('${g.person_id}', true)">🎂 <b>${esc(g.name)}</b> hat heute Geburtstag<button class="knopf haupt klein" style="margin-left:auto">💬 Gratulieren</button></div>`);
@@ -21382,11 +21406,11 @@ async function neuLadenRoh(vonHand) {
   const initAnfrage = api("init", { fotosSeit: kzSeit("fotos"), dienstSeit: kzSeit("dienste"), aufStand: astF ? 1 : 0 }, { warten: !!vonHand }); initAnfrage.catch(() => {}); // Fehler behandelt unten das await
   if (!INIT) sofortStart(); // KC-CLUB-SOFORTSTART (2.113.0): gespeicherten Stand sofort zeigen, frisch laden im Hintergrund
   const swHinweis = !ICH ? setTimeout(startWartetZeigen, 3000) : 0; // 2.976.0 KC-CLUB-START-WARUM: nur beim ersten Anmelden
-  initAnfrage.then(() => { try { localStorage.setItem(SCHWER_MERK, JSON.stringify(INIT?.schwerZeiten || null)); } catch {} }, () => {}).finally(() => { clearTimeout(swHinweis); startWartetWeg(); });
+  initAnfrage.then(() => { try { localStorage.setItem(SCHWER_MERK, JSON.stringify(INIT?.schwerZeiten || null)); } catch (e) { stillFehler(e); } }, () => {}).finally(() => { clearTimeout(swHinweis); startWartetWeg(); });
   try {
-    INIT = await initAnfrage; if (window.KCFP?.schlaeft) return; uhrAbgleich(INIT); INIT_AM = Date.now(); try { notausSetzen(INIT.notaus); } catch {} /* KC-NOTAUS */ /* KC-CLUB-PW-TA-SPARSAM */ /* KC-CLUB-ADVENT-SERVERUHR */ /* 2.394.0 Fenster inzwischen geleert */ if (!START_MESS.initBis) { START_MESS.initAb = tInit; START_MESS.initBis = performance.now(); } /* KC-CLUB-KACHEL-ZAHLEN */ ICH = INIT.ich; einstOffenAnwenden(); /* 2.6.1: noch laufende Speicherungen nicht überschreiben */ adminNamenSetzen(); document.body.classList.toggle("ist-admin", !!ICH?.admin); inkognitoZeigen(); einwZeigen(aktuelleAnsicht); schluesselSichern(KEY); /* KC-CLUB-SCHLUESSEL-SICHERN */ if (document.body.classList.contains("rg-ohne-admin")) document.body.classList.remove("ist-admin"); /* KC-CLUB-ERKLAERVIDEOS-ROLLEN: im Video für alle bleibt Admin aus */ stKnopf(); /* KC-CLUB-STUDIO */ cfUebernehmen(INIT?.einstellungen?.chat_farben); /* KC-CLUB-CHAT-FARBEN */ // KC-CLUB-KOPF-EINFACH
-    alarmPruefen(); /* KC-CLUB-NOTFALL-MELDUNG */ try { expressPruefen(); } catch {} /* 2.362.0 KC-CLUB-EXPRESS */ setTimeout(() => { try { irLaden(); } catch {} }, 3000); /* KC-CLUB-IST-RUECKFRAGE */ setTimeout(() => { try { abStandZeigen(INIT?.ab); } catch {} }, 2500); /* 2.568.0 KC-CLUB-ANRUFBEANTWORTER */ try { dsLageSetzen(INIT?.dienstStempel); } catch {} /* 2.590.0 KC-CLUB-DIENST-STEMPEL */ try { rundKarteZeichnen(); } catch {} /* 2.762.0 KC-CLUB-RUNDER-TISCH */ setTimeout(() => { try { snPruefen(); } catch {} }, 1500); /* 2.482.0 KC-CLUB-STARTNACHRICHT */ document.body.classList.toggle("sos-frei", sosDarf()); /* KC-CLUB-SOS-FREIGABE */ fpNachAnmeldung(); // KC-CLUB-FEHLERPROTOKOLL
-    if (astF) try { astNachInit(INIT); } catch {} // KC-CLUB-AUFGABEN-STAND
+    INIT = await initAnfrage; if (window.KCFP?.schlaeft) return; uhrAbgleich(INIT); INIT_AM = Date.now(); try { notausSetzen(INIT.notaus); } catch (e) { stillFehler(e); } /* KC-NOTAUS */ /* KC-CLUB-PW-TA-SPARSAM */ /* KC-CLUB-ADVENT-SERVERUHR */ /* 2.394.0 Fenster inzwischen geleert */ if (!START_MESS.initBis) { START_MESS.initAb = tInit; START_MESS.initBis = performance.now(); } /* KC-CLUB-KACHEL-ZAHLEN */ ICH = INIT.ich; einstOffenAnwenden(); /* 2.6.1: noch laufende Speicherungen nicht überschreiben */ adminNamenSetzen(); document.body.classList.toggle("ist-admin", !!ICH?.admin); inkognitoZeigen(); einwZeigen(aktuelleAnsicht); schluesselSichern(KEY); /* KC-CLUB-SCHLUESSEL-SICHERN */ if (document.body.classList.contains("rg-ohne-admin")) document.body.classList.remove("ist-admin"); /* KC-CLUB-ERKLAERVIDEOS-ROLLEN: im Video für alle bleibt Admin aus */ stKnopf(); /* KC-CLUB-STUDIO */ cfUebernehmen(INIT?.einstellungen?.chat_farben); /* KC-CLUB-CHAT-FARBEN */ // KC-CLUB-KOPF-EINFACH
+    alarmPruefen(); /* KC-CLUB-NOTFALL-MELDUNG */ try { expressPruefen(); } catch (e) { stillFehler(e); } /* 2.362.0 KC-CLUB-EXPRESS */ setTimeout(() => { try { irLaden(); } catch (e) { stillFehler(e); } }, 3000); /* KC-CLUB-IST-RUECKFRAGE */ setTimeout(() => { try { abStandZeigen(INIT?.ab); } catch (e) { stillFehler(e); } }, 2500); /* 2.568.0 KC-CLUB-ANRUFBEANTWORTER */ try { dsLageSetzen(INIT?.dienstStempel); } catch (e) { stillFehler(e); } /* 2.590.0 KC-CLUB-DIENST-STEMPEL */ try { rundKarteZeichnen(); } catch (e) { stillFehler(e); } /* 2.762.0 KC-CLUB-RUNDER-TISCH */ setTimeout(() => { try { snPruefen(); } catch (e) { stillFehler(e); } }, 1500); /* 2.482.0 KC-CLUB-STARTNACHRICHT */ document.body.classList.toggle("sos-frei", sosDarf()); /* KC-CLUB-SOS-FREIGABE */ fpNachAnmeldung(); // KC-CLUB-FEHLERPROTOKOLL
+    if (astF) try { astNachInit(INIT); } catch (e) { stillFehler(e); } // KC-CLUB-AUFGABEN-STAND
     if (!kaBearb) kaUebernehmen(INIT.einstellungen?.kacheln);
     if ($("setLiveTippen")) $("setLiveTippen").checked = liveTippen();
     if ($("setImChat")) $("setImChat").checked = imChatZeigen(); // 3.62.0 KC-CLUB-AUGEN
@@ -21402,15 +21426,15 @@ async function neuLadenRoh(vonHand) {
     if (!begruesst) ustPruefen(); // KC-CLUB-UNTERSTUETZUNG (2.85.0): einmal fragen, wie viel Hilfe gewünscht ist
     designUebernehmen(INIT.einstellungen?.design); infoFelderAktualisieren(); infoStartUebernehmen(INIT.einstellungen?.infofeld); ansichtInfo();
     VB.wartung = INIT.wartung || null; VB.server = INIT.server || null; vbCommSetzen(INIT.communicator || null);
-    $("begruessung").textContent = kopfGruss(); try { gedenkenZeigen(); } catch {}
+    $("begruessung").textContent = kopfGruss(); try { gedenkenZeigen(); } catch (e) { stillFehler(e); }
     meinStatusZeigen();
     $("ichName").textContent = ICH.name + (ICH.aemter?.length ? ` (${ICH.aemter.join(", ")})` : ICH.admin ? " (Admin)" : "");
     $("neuTreffenKnopf").classList.remove("versteckt"); // KC-CLUB-PRIVATTERMIN: „＋ Neu“ für alle (Mitglieder: privat)
     heroZeigen(); registerZeigen(); kachelnZeigen(); wichtigZeigen(); zaehlerZeigen(); kachelStartEffekt(); kachelNeuWackeln(1300); // 2.566.0 KC-CLUB-KACHEL-EXTRAS (einmal je Start)
-    try { const alt = localStorage.getItem("kc_club_clubThema"), neu = JSON.stringify(INIT.clubThema || null); if (alt !== neu) { localStorage.setItem("kc_club_clubThema", neu); themaAnwenden(); } } catch {} // 2.323.0 KC-CLUB-THEMEN
+    try { const alt = localStorage.getItem("kc_club_clubThema"), neu = JSON.stringify(INIT.clubThema || null); if (alt !== neu) { localStorage.setItem("kc_club_clubThema", neu); themaAnwenden(); } } catch (e) { stillFehler(e); } // 2.323.0 KC-CLUB-THEMEN
     rtVerbinden(); // KC-CLUB-REALTIME (2.226.0): Leitung aufbauen bzw. halten
     if (!PUSH_PRUEF.lief) { PUSH_PRUEF.lief = true; setTimeout(() => pushPruefen().catch(() => {}), 6000); } // 2.321.0 KC-CLUB-PUSH-WIEDER (einmal je Start, nicht im Startweg)
-    setTimeout(() => { try { ausweisAuffrischen(); } catch {} }, 8000); // 4.11.0 KC-CLUB-AUSWEIS-AUFFRISCHEN (nicht im Startweg; höchstens alle 6 Std.)
+    setTimeout(() => { try { ausweisAuffrischen(); } catch (e) { stillFehler(e); } }, 8000); // 4.11.0 KC-CLUB-AUSWEIS-AUFFRISCHEN (nicht im Startweg; höchstens alle 6 Std.)
     if (vonHand) { melde("Aktualisiert"); updatePruefen(false); }
     standMerken(); offlineStandZeigen(false); owSenden(); // KC-CLUB-OFFLINE (2.1.0)
     if (ICH) startBereitLoesen(); // KC-CLUB-START-BEREIT
@@ -21430,7 +21454,7 @@ function startFehlerZeigen() {
 const STAND_KEY = "kc_club_stand";
 function standMerken() {
   if (!INIT || INIT._offline) return;
-  try { const t = JSON.stringify({ zeit: Date.now(), person: ICH?.person_id, schluessel: KEY.slice(-8), init: INIT }); if (t.length < 400000) localStorage.setItem(STAND_KEY, t); } catch {}
+  try { const t = JSON.stringify({ zeit: Date.now(), person: ICH?.person_id, schluessel: KEY.slice(-8), init: INIT }); if (t.length < 400000) localStorage.setItem(STAND_KEY, t); } catch (e) { stillFehler(e); }
 }
 function offlineStandLaden(e) {
   if (INIT?._vorab) { // KC-CLUB-SOFORTSTART: der Sofort-Stand bleibt, wird aber ehrlich als „nicht aktuell“ markiert
@@ -21439,7 +21463,7 @@ function offlineStandLaden(e) {
   if (INIT || !(e?.leitung || !navigator.onLine)) return false;
   return standZeigen(standLesen(), false);
 }
-const standLesen = () => { let g = null; try { g = JSON.parse(localStorage.getItem(STAND_KEY) || "null"); } catch {} return g; };
+const standLesen = () => { let g = null; try { g = JSON.parse(localStorage.getItem(STAND_KEY) || "null"); } catch (e) { stillFehler(e); } return g; };
 // Gespeicherten Stand anzeigen – bei „kein Netz“ (vorab = false) und beim Sofort-Start (vorab = true). Gleicher Weg wie beim Laden.
 function standZeigen(g, vorab) {
   if (!g?.init?.ich || g.schluessel !== KEY.slice(-8)) return false; // nur der eigene Stand (anderer Link auf dem Gerät → nichts zeigen)
@@ -21448,7 +21472,7 @@ function standZeigen(g, vorab) {
     if (!kaBearb) kaUebernehmen(INIT.einstellungen?.kacheln); ansichtUebernehmen(INIT.einstellungen?.ansicht); designUebernehmen(INIT.einstellungen?.design);
     $("begruessung").textContent = kopfGruss(); meinStatusZeigen(); gedenkenZeigen();
     heroZeigen(); registerZeigen(); kachelnZeigen(); wichtigZeigen(); zaehlerZeigen(); kachelStartEffekt(); kachelNeuWackeln(1300); // 2.566.0 KC-CLUB-KACHEL-EXTRAS (einmal je Start)
-  } catch {}
+  } catch (e) { stillFehler(e); }
   offlineStandZeigen(true); if (ICH) startBereitLoesen(); return true;
 }
 // KC-CLUB-SOFORTSTART (2.113.0, Tempo-Check Wunsch Hansi): beim Öffnen sofort den zuletzt geladenen Stand zeigen (höchstens
@@ -21472,11 +21496,11 @@ function offlineStandZeigen(an) {
 window.addEventListener("online", () => { if (KEY && !ruht()) neuLaden(); owSenden(); }); // KC-CLUB-SCHLAFMODUS: schlafend/im Hintergrund nicht – Aufwachen bzw. Rückkehr lädt // 2.1.1: INIT nicht leeren – das Neuladen ersetzt den Offline-Stand
 // 2.209.0 KC-CLUB-ONLINE-OFFLINE (Gesamtprüfung 5, AGENTS Regel 11): ohne Netz wissen wir nicht, wer online ist – Anzeige
 // „X sind gerade online“, grüne Zahl und Ameisenlauf verschwinden sofort statt grün stehen zu bleiben; mit Netz kommt der Stand neu
-window.addEventListener("offline", () => { try { ONL.liste = []; ONL.ids = new Set(); ONL.stand = ONL.echt = 0; onlineLeisteZeigen(); if (INIT) heroZeigen(); } catch {} });
+window.addEventListener("offline", () => { try { ONL.liste = []; ONL.ids = new Set(); ONL.stand = ONL.echt = 0; onlineLeisteZeigen(); if (INIT) heroZeigen(); } catch (e) { stillFehler(e); } });
 // 2.481.0 KC-CLUB-OFFLINE-KLARTEXT (TÜV B-16: ging das Netz während der Benutzung weg, sagte nur die rote LED etwas; Regel 11: veralteten Stand sichtbar
 // markieren): dieselbe Zeile wie beim Offline-Start – „Kein Netz – das ist dein Stand von …“; kommt das Netz zurück, ersetzt das Neuladen sie
-window.addEventListener("offline", () => { try { if (INIT && !INIT._offline && NEU_ZULETZT) { INIT._offline = NEU_ZULETZT; offlineStandZeigen(true); } } catch {} });
-window.addEventListener("online", () => { try { if (KEY) onlinePing(); } catch {} });
+window.addEventListener("offline", () => { try { if (INIT && !INIT._offline && NEU_ZULETZT) { INIT._offline = NEU_ZULETZT; offlineStandZeigen(true); } } catch (e) { stillFehler(e); } });
+window.addEventListener("online", () => { try { if (KEY) onlinePing(); } catch (e) { stillFehler(e); } });
 // Nachrichten ohne Netz: nicht verlieren, sondern auf dem Gerät vormerken und bei Netz automatisch senden.
 // Nur wenn das Handy sicher offline ist (dann hat der Server die Nachricht garantiert nicht bekommen → nie doppelt).
 const OW_KEY = "kc_club_warteschlange";
@@ -21681,7 +21705,7 @@ function zaehlerZeigen() {
     if (n && !z) { z = document.createElement("span"); z.className = "zahl"; k.appendChild(z); }
     if (z) { if (n) z.textContent = n; else z.remove(); }
   });
-  try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {}
+  try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch (e) { stillFehler(e); }
   // KC-CLUB-STUMM (1.9.0): Ton nur für neue Nachrichten aus nicht stummgeschalteten Unterhaltungen
   const laut = INIT?.ungelesenLaut ?? n;
   if (letzteUngelesen !== null && laut > letzteUngelesen && einst("ton", true)) ton();
@@ -21704,13 +21728,13 @@ async function einstSpeichern(schluessel, wert) {
 const ZEIGE_OHNE_ICH = new Set(["start", "sos"]);
 let startBereitLoesen; const startBereit = new Promise((ok) => { startBereitLoesen = ok; });
 // 2.923.0 KC-CLUB-FRAGE-AB-START: das „?“ unten rechts kam bisher erst mit dem ersten Seitenwechsel (hzFrageEinsetzen läuft in zeige) – auf der Startseite direkt nach dem Öffnen fehlte es
-startBereit.then(() => { try { if (aktuelleAnsicht === "start" && !$("hzFrage")) hzFrageEinsetzen("start"); } catch {} });
-startBereit.then(() => setTimeout(() => { try { gkStartHinweis(); } catch {} }, 4000)); // 2.979.0 KC-CLUB-GK-HINWEIS: gemeinsame Karte → Hinweis nach dem Start
+startBereit.then(() => { try { if (aktuelleAnsicht === "start" && !$("hzFrage")) hzFrageEinsetzen("start"); } catch (e) { stillFehler(e); } });
+startBereit.then(() => setTimeout(() => { try { gkStartHinweis(); } catch (e) { stillFehler(e); } }, 4000)); // 2.979.0 KC-CLUB-GK-HINWEIS: gemeinsame Karte → Hinweis nach dem Start
 let ZEIGE_WARTET = null;
 function zeige(v, ausHistorie) {
   if (v !== "dokansicht" && DOKA.zurueck) dokFensterZurueck(); // 2.822.0 KC-CLUB-ANLAGE-UEBER-FENSTER
   if (v === "erstattung" && einWegFuerAlle() && !einWegLeitung() && !EIN_WEG.antraege) return awStart(undefined, { schritt: 4 }); // KC-CLUB-EIN-WEG: Mitglieder haben nur noch den einen Weg
-  try { hsSicht(v, ausHistorie); } catch {} // 2.710.0 KC-CLUB-HILFE-VON-SELBST
+  try { hsSicht(v, ausHistorie); } catch (e) { stillFehler(e); } // 2.710.0 KC-CLUB-HILFE-VON-SELBST
   document.body.classList.remove("knoepfe-weg"); KNW.y = 0; // 2.725.0 KC-CLUB-KNOEPFE-WEG: neue Seite → Knöpfe wieder da
   setTimeout(() => document.querySelectorAll(".klappen-alle").forEach(klappenAlleZeigen), 50); // KC-CLUB-KLAPPEN-ALLE: Beschriftung passend zum Stand
   if (v !== "chat" && CV.an) chatVorlesenStopp(true); /* KC-CLUB-CHAT-VORLESEN: nur im offenen Chat */
@@ -21737,9 +21761,9 @@ function zeige(v, ausHistorie) {
   if (vorher === "fotos" && v !== "fotos" && FAW.an) { FAW.an = false; FAW.ziel = null; FAW.ids.clear(); $("faLeiste").classList.add("versteckt"); document.body.classList.remove("fa-waehlen"); } // KC-CLUB-FOTO-ALBEN
   if (v !== "chat" && typeof CS !== "undefined" && CS.offen) chatSucheZu();
   if (v !== "chat") $("nachUnten")?.classList.add("versteckt");
-  try { stromAbschnitt(); } catch {} // 2.799.0 KC-CLUB-STROM-MESSUNG: Abschnitt dem alten Bereich zurechnen
+  try { stromAbschnitt(); } catch (e) { stillFehler(e); } // 2.799.0 KC-CLUB-STROM-MESSUNG: Abschnitt dem alten Bereich zurechnen
   aktuelleAnsicht = v; if (window.KCFP) KCFP.sicht = v;
-  if (v === "nachrichten" || v === "chat") try { notausZeigen(); } catch {} // KC-NOTAUS: Balken/Knopf passend zum Stand
+  if (v === "nachrichten" || v === "chat") try { notausZeigen(); } catch (e) { stillFehler(e); } // KC-NOTAUS: Balken/Knopf passend zum Stand
   // 19.11.2026 KC-CLUB-AUFGABEN-STAND-ZURUECK (Wunsch Hansi): wer nach dem Öffnen gleich in den Chat o. Ä. ging, verpasste die Startmeldung
   // (die App versuchte es nur ~3½ Min.) – jetzt erscheint sie auch beim Zurückkommen auf die Startseite, solange sie noch offen ist (keine Abfrage)
   if (v === "start" && vorher !== "start" && typeof AST !== "undefined" && AST.dran.length && !AST.offen) setTimeout(() => astPruefen(0), 1500);
@@ -21753,7 +21777,7 @@ function zeige(v, ausHistorie) {
   ["start", "dokumente", "dokansicht", "termine", "vorschlaege", "aktionen", "aktion", "fotos", "feedback", "gruppe", "mitglied", "protokolle", "protokoll", "dienste", "nachrichten", "chat", "neu", "mitglieder", "einstellungen", "pinnwand", "erstattung", "ueberblick", "programme", "standort", "archiv", "sos", "sicherheit", "helfen", "buero", "spiele", "hilfezentrum"].forEach((x) => $("v-" + x).classList.toggle("versteckt", x !== v));
   if (v !== "spiele") { clearInterval(SP.takt); SP.takt = null; } else spZeigen(); // KC-CLUB-SPIELE (2.7.0)
   einwZeigen(v); // KC-CLUB-EINWEISUNG (2.4.0)
-  try { jzVorschauLeiste(v); } catch {} // 2.355.0 KC-CLUB-VORSCHAU-ENDE: Knopf nur auf der Startseite
+  try { jzVorschauLeiste(v); } catch (e) { stillFehler(e); } // 2.355.0 KC-CLUB-VORSCHAU-ENDE: Knopf nur auf der Startseite
   hzFrageEinsetzen(v); // KC-CLUB-HILFEZENTRUM (2.23.4): „?“ unten rechts, passend zur Ansicht
   shBereich(v); // KC-CLUB-SCHRITT-HILFE (2.63.0)
   kzGesehen(v); // KC-CLUB-KACHEL-ZAHLEN (2.22.12): Fotoalbum/Dienstpläne geöffnet → Zahl weg
@@ -21764,7 +21788,7 @@ function zeige(v, ausHistorie) {
   if (v !== "chat" && TIPP.id) tippenAus(); // Unterhaltung verlassen → „schreibt …“ sofort beenden
   if (v !== "chat") tipptZeigen([]);
   if (v !== "chat") chatId = null;
-  try { daPruefen(); } catch {} // 3.62.0 KC-CLUB-AUGEN: Chat verlassen → sofort abmelden, Augen weg
+  try { daPruefen(); } catch (e) { stillFehler(e); } // 3.62.0 KC-CLUB-AUGEN: Chat verlassen → sofort abmelden, Augen weg
   if (v === "termine") treffenLaden();
   if (v === "termine" || v === "vorschlaege") vtZeigen(); // KC-CLUB-VERTRETUNG
   if (v === "sos") { sosZeigen(); sosLaden(); } // 2.480.0 KC-CLUB-ZEIGE-FUELLEN: Notrufnummern auf jedem Weg (Hilfe, Twinkey, Zurück, Kachel)
@@ -21791,14 +21815,14 @@ function zeige(v, ausHistorie) {
   if (v === "einstellungen") einstFuellen(); // 2.534.0: eigene Funktion – der Einstellungs-Wegweiser füllt die Werte genauso
   if (v === "einstellungen") euUebersicht(); // 2.552.0 KC-CLUB-EINST-UEBERSICHT: immer mit der Übersicht beginnen (auch „Zurück“ aus einem Bereich)
   if (v === "start") neuLaden();
-  if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch {}
-  if (v === "start") try { if (WK.offen) { WK.versuche = 0; setTimeout(weihnachtsKartePruefen, 1600); } } catch {} // KC-CLUB-WEIHNACHTSKARTE
-  if (v === "start") try { if (JW.offen) { JW.versuche = 0; setTimeout(jwPruefen, 1800); } } catch {} // KC-CLUB-JAHRESWECHSEL
-  if (v === "start") try { if (RESS.offen) { RESS.versuche = 0; setTimeout(restaurantEssenPruefen, 1700); } } catch {} // KC-CLUB-RESTAURANT-ESSEN
+  if (v === "start") try { if (ADV_GRUSS.offen) { ADV_GRUSS.versuche = 0; setTimeout(adventGrussPruefen, 1500); } } catch (e) { stillFehler(e); }
+  if (v === "start") try { if (WK.offen) { WK.versuche = 0; setTimeout(weihnachtsKartePruefen, 1600); } } catch (e) { stillFehler(e); } // KC-CLUB-WEIHNACHTSKARTE
+  if (v === "start") try { if (JW.offen) { JW.versuche = 0; setTimeout(jwPruefen, 1800); } } catch (e) { stillFehler(e); } // KC-CLUB-JAHRESWECHSEL
+  if (v === "start") try { if (RESS.offen) { RESS.versuche = 0; setTimeout(restaurantEssenPruefen, 1700); } } catch (e) { stillFehler(e); } // KC-CLUB-RESTAURANT-ESSEN
   // 3.69.0 KC-CLUB-START-NACHHOLEN (Hansi 29.11.: „Ja bauen“): Start-Hinweis (ungelesen/Dank) und Film-Hinweis, die auf die Startseite gewartet haben,
   // kommen beim Zurückkommen auf die Startseite – nicht erst beim nächsten App-Start (vorher nach 1 bzw. 5 Min. aufgegeben)
-  if (v === "start") try { if (GBV.offen) { GBV.offen = false; GBV.versuche = 0; setTimeout(gbVorschlagPruefen, 5000); } } catch {} // 3.69.0 KC-CLUB-GEB-VORSCHLAG: wartet ebenfalls auf die Startseite
-  if (v === "start") try { if (SH_START.offen) { SH_START.offen = false; SH_START.versuche = 0; setTimeout(startHinweisPruefen, 2000); } if (FILM_START.offen) { FILM_START.offen = false; FILM_START.versuche = 0; setTimeout(filmHinweisPruefen, 3500); } } catch {} // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
+  if (v === "start") try { if (GBV.offen) { GBV.offen = false; GBV.versuche = 0; setTimeout(gbVorschlagPruefen, 5000); } } catch (e) { stillFehler(e); } // 3.69.0 KC-CLUB-GEB-VORSCHLAG: wartet ebenfalls auf die Startseite
+  if (v === "start") try { if (SH_START.offen) { SH_START.offen = false; SH_START.versuche = 0; setTimeout(startHinweisPruefen, 2000); } if (FILM_START.offen) { FILM_START.offen = false; FILM_START.versuche = 0; setTimeout(filmHinweisPruefen, 3500); } } catch (e) { stillFehler(e); } // 3.64.0 KC-CLUB-ADVENTSWOCHE: Gruß nachholen (try: zeige kann vor der Deklaration laufen)
   // KC-CLUB-ZURUECK: jede Ansicht bekommt einen Verlaufseintrag, damit „Zurück“ eine Ansicht zurückgeht statt die App zu schließen
   const hash = v === "start" || v === "chat" ? "" : v === "protokoll" ? "#protokoll=" + prId : v === "aktion" ? "#aktion=" + aktionId : v === "mitglied" ? "#mitglied=" + mitgliedId : v === "dokansicht" ? "#dokument=" + encodeURIComponent(DOKA.id) : "#" + v;
   if (!ausHistorie) {
@@ -21823,7 +21847,7 @@ document.querySelectorAll(".blatt").forEach((b) => { b.dataset.fest = "1"; });
 const FENSTER_ZURUECK = ".blatt:not(.versteckt), [data-vollfenster]:not(.versteckt)";
 document.querySelectorAll("[data-vollfenster]").forEach((b) => { b.dataset.fest = "1"; });
 // 2.24.6 (Fehlerprotokoll Hansi: avSetzen → fensterZu(null), wenn „Mein Bild“ schon zu war): ein nicht (mehr) offenes Fenster ist schon zu
-function einstFuellen() { leitungStartZeigen(); setTimeout(abhKlappen, 900); /* 2.469.0 KC-CLUB-EINST-ABHAENGIG (Häkchen kommen teils erst vom Server) */ notProbeZeigen(); infoStartZeigen(); cdEinstellungenZeigen(); try { schalterZeilen($("v-einstellungen")); } catch {} tippSchalterZeigen(); einwSchalterZeigen(); stimmeWahlZeigen(); ansageSchalterZeigen(); ansStandZeigen(); ruheZeigen(); sammelZeigen(); /* 3.30.0 KC-CLUB-SAMMELMAIL */ schlafEinstZeigen(); /* KC-CLUB-SCHLAFMODUS */ if (ICH?.admin) { $("adminBereich").classList.remove("versteckt"); pwFristenZeigen(); anrufAntwortenZeigen(); einstiegFristenZeigen(); $("adminErstattung").classList.remove("versteckt"); kmSatzAdminLaden(); $("adminWetter").classList.remove("versteckt"); wetterAdminLaden(); } appInfoZeigen(); installStandZeigen(); pushStatusZeigen(); wahlZeigen(); fristZeigen(); /* 2.883.0 KC-CLUB-FRIST-ERINNERUNG */ neuWahlZeigen(); meinWetterortZeigen(); geburtstagSchalterZeigen(); kontaktSchalterZeigen(); notfallZeigen(); kalenderAboZeigen(); anklopfenZeigen(); zuletztSchalterZeigen(); inkognitoZeigen(); elternMeineZeigen(); spEinstZeigen(); schnellWahlZeigen(); mgAnsichtWahlZeigen(); }
+function einstFuellen() { leitungStartZeigen(); setTimeout(abhKlappen, 900); /* 2.469.0 KC-CLUB-EINST-ABHAENGIG (Häkchen kommen teils erst vom Server) */ notProbeZeigen(); infoStartZeigen(); cdEinstellungenZeigen(); try { schalterZeilen($("v-einstellungen")); } catch (e) { stillFehler(e); } tippSchalterZeigen(); einwSchalterZeigen(); stimmeWahlZeigen(); ansageSchalterZeigen(); ansStandZeigen(); ruheZeigen(); sammelZeigen(); /* 3.30.0 KC-CLUB-SAMMELMAIL */ schlafEinstZeigen(); /* KC-CLUB-SCHLAFMODUS */ if (ICH?.admin) { $("adminBereich").classList.remove("versteckt"); pwFristenZeigen(); anrufAntwortenZeigen(); einstiegFristenZeigen(); $("adminErstattung").classList.remove("versteckt"); kmSatzAdminLaden(); $("adminWetter").classList.remove("versteckt"); wetterAdminLaden(); } appInfoZeigen(); installStandZeigen(); pushStatusZeigen(); wahlZeigen(); fristZeigen(); /* 2.883.0 KC-CLUB-FRIST-ERINNERUNG */ neuWahlZeigen(); meinWetterortZeigen(); geburtstagSchalterZeigen(); kontaktSchalterZeigen(); notfallZeigen(); kalenderAboZeigen(); anklopfenZeigen(); zuletztSchalterZeigen(); inkognitoZeigen(); elternMeineZeigen(); spEinstZeigen(); schnellWahlZeigen(); mgAnsichtWahlZeigen(); }
 function fensterZu(b) { if (!b) return; if (b._zu) b._zu(); else if (b.dataset.vollfenster && typeof window[b.dataset.vollfenster] === "function") window[b.dataset.vollfenster](); else if (b.dataset.fest) b.classList.add("versteckt"); else b.remove(); }
 // 2.425.0 KC-CLUB-GENERALCHECK (Eingaben schützen): wer in einem Fenster etwas getippt hat und es aus Versehen schließt (daneben tippen,
 // ✕, Escape, Handy-„Zurück“), wird gefragt – vorher war der Text (z. B. SOS-Text, Termin-Vorschlag, Schild) ohne Rückfrage weg.
@@ -21887,8 +21911,8 @@ const TIPP_ZIEL = 'button, [role="button"], [role="tab"], [role="radio"], [role=
     const z = finden(e.target); if (!z) return;
     x0 = e.clientX; y0 = e.clientY; lauf = { z, a: pulsen(z) };
   }, { capture: true, passive: true });
-  document.addEventListener("pointermove", (e) => { if (lauf && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { try { lauf.a?.cancel(); } catch {} lauf = null; } }, { capture: true, passive: true });
-  document.addEventListener("pointercancel", () => { try { lauf?.a?.cancel(); } catch {} lauf = null; }, true);
+  document.addEventListener("pointermove", (e) => { if (lauf && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { try { lauf.a?.cancel(); } catch (e) { stillFehler(e); } lauf = null; } }, { capture: true, passive: true });
+  document.addEventListener("pointercancel", () => { try { lauf?.a?.cancel(); } catch (e) { stillFehler(e); } lauf = null; }, true);
   document.addEventListener("click", (e) => {
     if (schreiben(e.target)) return;
     const vorher = finden(e.target), x = e.clientX, y = e.clientY, tastatur = e.detail === 0, schon = lauf?.z === vorher;
@@ -21958,9 +21982,9 @@ function blattHakenPruefen() {
   }
 }
 let blattXPlan = 0;
-new MutationObserver(() => { if (blattXPlan || !document.querySelector(".blatt:not(.versteckt)")) return; blattXPlan = requestAnimationFrame(() => { blattXPlan = 0; try { blattXPruefen(); } catch {} try { blattHakenPruefen(); } catch {} }); })
+new MutationObserver(() => { if (blattXPlan || !document.querySelector(".blatt:not(.versteckt)")) return; blattXPlan = requestAnimationFrame(() => { blattXPlan = 0; try { blattXPruefen(); } catch (e) { stillFehler(e); } try { blattHakenPruefen(); } catch (e) { stillFehler(e); } }); })
   .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-addEventListener("resize", () => { try { blattXPruefen(); } catch {} try { blattHakenPruefen(); } catch {} });
+addEventListener("resize", () => { try { blattXPruefen(); } catch (e) { stillFehler(e); } try { blattHakenPruefen(); } catch (e) { stillFehler(e); } });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.defaultPrevented) return;
   const offen = [...document.querySelectorAll(FENSTER_ZURUECK)]; if (!offen.length) return;
@@ -21991,7 +22015,7 @@ document.addEventListener("keydown", (e) => {
 const FV = { zurueck: false, danach: null, plan: false, waechter: null, vor: false, vorUhr: 0, startHinweis: false };
 const fvStartWache = (s) => typeof CloseWatcher === "function" && IST_ANDROID && !VERLAUF.getippt && !FV.startHinweis && s.v === "start" && !s.fenster && aktuelleAnsicht === "start";
 const fvOhneAntippen = () => (typeof CloseWatcher === "function" || !!navigator.userAgentData) && !!navigator.userActivation && (!navigator.userActivation.isActive || VERLAUF.nachZurueck);
-function fvWaechterWeg() { const w = FV.waechter; FV.waechter = null; try { w?.destroy(); } catch {} }
+function fvWaechterWeg() { const w = FV.waechter; FV.waechter = null; try { w?.destroy(); } catch (e) { stillFehler(e); } }
 function fvWaechterAn() {
   if (FV.waechter) return;
   try {
@@ -22000,7 +22024,7 @@ function fvWaechterAn() {
       else if (fvStartWache(history.state || {})) { FV.startHinweis = true; verlassenFragen(() => melde("Zum Beenden nochmal auf „Zurück“ tippen")); } // KC-CLUB-ZURUECK-START
       fvPlanen(); }; // bleibt ein Fenster stehen (Rückfrage, Weihnachtsbaum vor „Weiter“), braucht es wieder einen Wächter
     FV.waechter = w;
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // Zurück schließt alle offenen Fenster – Fenster mit Eingaben nicht wortlos (2.425.0): eine Frage, oberstes zuerst
 function fensterAlleZu(offen) {
@@ -22014,7 +22038,7 @@ function fvPruefen() {
   const s = history.state;
   if (!s || s.sz !== SITZUNG || !(s.v || s.basis)) return; // vor dem Start-Verlauf (Anmelden, Gast, früherer Start) nichts anlegen
   if ($("app")?.classList.contains("versteckt")) return;
-  try { if (RG.an) return; } catch {} // der Rundgang führt Fenster nur vor
+  try { if (RG.an) return; } catch (e) { stillFehler(e); } // der Rundgang führt Fenster nur vor
   const offen = !!document.querySelector(FENSTER_ZURUECK);
   if (!offen) { if (fvStartWache(s)) fvWaechterAn(); else fvWaechterWeg(); } // KC-CLUB-ZURUECK-START: Startseite vor dem ersten Tipp
   if (offen && !s.fenster) {
@@ -22033,7 +22057,7 @@ function fvVor() {
   const st = VERLAUF.state, url = VERLAUF.url;
   FV.vor = true; clearTimeout(FV.vorUhr);
   FV.vorUhr = setTimeout(() => { if (!FV.vor) return; FV.vor = false; history.pushState(st, "", url); fvPlanen(); }, 800);
-  try { history.forward(); } catch {}
+  try { history.forward(); } catch (e) { stillFehler(e); }
 }
 let letztesZurueck = 0;
 // KC-CLUB-ZURUECK-KNOPF (1.98.0, Gesamtprüfung: „‹ legte einen neuen Verlaufseintrag an – Handy-Zurück öffnete die verlassene
@@ -22051,7 +22075,7 @@ window.addEventListener("popstate", (e) => {
   if (FV.vor) { FV.vor = false; clearTimeout(FV.vorUhr); VERLAUF.state = e.state; VERLAUF.url = location.href; fvPlanen(); return; } // wieder auf dem verlassenen Eintrag
   // KC-CLUB-FENSTER-VERLAUF: stilles „Zurück“ (Fenster mit ✕ o. Ä. geschlossen) – nur den Stand übernehmen, nichts anzeigen
   if (FV.zurueck) { FV.zurueck = false; VERLAUF.state = e.state; VERLAUF.url = location.href; const d = FV.danach; FV.danach = null; if (d) d(); else fvPlanen(); return; }
-  try { wgGrossZu(); } catch {} // 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM: ohne CloseWatcher schließt „Zurück“ die Großansicht zusammen mit dem Fenster darunter
+  try { wgGrossZu(); } catch (e) { stillFehler(e); } // 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM: ohne CloseWatcher schließt „Zurück“ die Großansicht zusammen mit dem Fenster darunter
   // 2.895.0 KC-CLUB-FILM-ZURUECK: Zurück schließt zuerst nur den Film – seit 4.104.0 (KC-CLUB-ZURUECK-AUSSTIEG) als Vollfenster unten bei den Fenstern
   if (RG.an) rundgangEnde(true); // KC-CLUB-RUNDGANG: „Zurück“ beendet den Rundgang
   if (BL.zurueck) { BL.zurueck = false; return; } // KC-CLUB-BLAETTERN: mit ✕ geschlossen
@@ -22102,7 +22126,7 @@ let termineArt = (() => { try { return localStorage.getItem("kc_club_termine_mod
 let kalJ = null, kalM = null, kalTagWahl = null, KAL = null;
 const berlinIso = (iso) => TAG_ISO_FMT.format(new Date(iso));
 function termineModus(m) {
-  termineArt = m; try { localStorage.setItem("kc_club_termine_modus", m); } catch {}
+  termineArt = m; try { localStorage.setItem("kc_club_termine_modus", m); } catch (e) { stillFehler(e); }
   treffenLaden();
 }
 // KC-CLUB-ZUM-TREFFEN (0.27.2): „Nächstes Treffen“ antippen → Kalender springt in den Monat, der Tag ist ausgewählt
@@ -22128,7 +22152,7 @@ async function kalLaden() {
   $("kalMonat").textContent = MONATE[kalM]; $("kalJahr").textContent = kalJ;
   try { KAL = await api("kalender", { von: start, bis: ende }, { warten: true }); KAL.start = start; (KAL.privat || []).forEach((x) => PT.map.set(x.id, x)); kalZeichnen(); } catch (e) { meldeFehler(e); }
   // 2.131.0 KC-CLUB-TODO-IM-KALENDER (Wunsch Hansi): meine offenen To-dos mit Frist erscheinen am Fälligkeitstag – Liste nachladen, falls noch nicht da
-  if (!TODO.eintraege.length) try { const r = await api("todo_liste"); TODO.eintraege = r.eintraege || []; TODO.kategorien = r.kategorien || TODO.kategorien; if (KAL && $("kalGitter")) kalZeichnen(); } catch {}
+  if (!TODO.eintraege.length) try { const r = await api("todo_liste"); TODO.eintraege = r.eintraege || []; TODO.kategorien = r.kategorien || TODO.kategorien; if (KAL && $("kalGitter")) kalZeichnen(); } catch (e) { stillFehler(e); }
 }
 // Einträge je Tag (YYYY-MM-DD) zusammenstellen
 // Gesetzliche Feiertage NRW – für jedes Jahr berechnet (Ostern nach der Gauß'schen Osterformel), ohne Server
@@ -22158,7 +22182,7 @@ const FERIEN = { jahre: {}, laeuft: new Set() }, FERIEN_GERAET_MS = 30 * 8640000
 function ferienLaender() { try { const l = JSON.parse(localStorage.getItem("kc_club_ferien_laender") || "null"); return Array.isArray(l) ? l.filter((x) => BUNDESLAENDER.some(([k]) => k === x)) : ["NW"]; } catch { return ["NW"]; } }
 function ferienLand(k, an) {
   const l = new Set(ferienLaender()); an ? l.add(k) : l.delete(k);
-  try { localStorage.setItem("kc_club_ferien_laender", JSON.stringify([...l])); } catch {}
+  try { localStorage.setItem("kc_club_ferien_laender", JSON.stringify([...l])); } catch (e) { stillFehler(e); }
   ferienLaenderZeigen(); if (KAL) kalZeichnen();
 }
 function ferienLaenderZeigen() {
@@ -22168,11 +22192,11 @@ function ferienLaenderZeigen() {
 }
 function ferienJahr(jahr) { // Liste aus dem Speicher; sonst (oder wenn älter als 30 Tage) im Hintergrund holen und danach neu zeichnen
   if (FERIEN.jahre[jahr]) return FERIEN.jahre[jahr];
-  let c = null; try { c = JSON.parse(localStorage.getItem("kc_club_ferien_" + jahr) || "null"); } catch {}
+  let c = null; try { c = JSON.parse(localStorage.getItem("kc_club_ferien_" + jahr) || "null"); } catch (e) { stillFehler(e); }
   if (c && Array.isArray(c.liste)) { FERIEN.jahre[jahr] = c.liste; if (Date.now() - (c.geholt || 0) < FERIEN_GERAET_MS) return c.liste; }
   if (!FERIEN.laeuft.has(jahr) && ICH && zugangAktion("ferien")) {
     FERIEN.laeuft.add(jahr);
-    api("ferien", { jahr }, { still: true }).then((r) => { FERIEN.jahre[jahr] = r.liste || []; try { localStorage.setItem("kc_club_ferien_" + jahr, JSON.stringify({ geholt: Date.now(), liste: FERIEN.jahre[jahr] })); } catch {}
+    api("ferien", { jahr }, { still: true }).then((r) => { FERIEN.jahre[jahr] = r.liste || []; try { localStorage.setItem("kc_club_ferien_" + jahr, JSON.stringify({ geholt: Date.now(), liste: FERIEN.jahre[jahr] })); } catch (e) { stillFehler(e); }
       if (KAL && $("kalGitter")) kalZeichnen(); }).catch(() => {}).finally(() => FERIEN.laeuft.delete(jahr));
   }
   return FERIEN.jahre[jahr] || [];
@@ -22443,7 +22467,7 @@ function comboWahl(id) {
 async function treffenForm(t) {
   document.getElementById("treffenInfo")?.remove(); // 1.44.0: aus der Termin-Kachel heraus „Ändern“
   if (!MITGLIEDER) await mitgliederHolen();
-  if (!TR_ORTE.length) try { orteMerken((await api("treffen_liste")).treffen); } catch {}
+  if (!TR_ORTE.length) try { orteMerken((await api("treffen_liste")).treffen); } catch (e) { stillFehler(e); }
   const tagIso = (iso) => TAG_ISO_FMT.format(new Date(iso));
   const art = t?.art || "treffen", ganz = !!t?.ganztaegig;
   const datum = t?.beginn ? tagIso(t.beginn) : "", zeit = t?.beginn && !ganz ? fZeit.format(new Date(t.beginn)) : "18:00";
@@ -23179,8 +23203,8 @@ function vorschlagForm(art, paket, gegen) {
 // (Fenster mit allen Mitgliedern zum Anklicken). Nur die Ausgewählten sehen die Abstimmung, stimmen ab und bekommen Bescheid.
 let VF_ZIEL = { art: "alle", gruppe: null, ids: [] };
 async function vfGruppenLaden() {
-  if (!MG_GRUPPEN.length) try { MG_GRUPPEN = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe && Array.isArray(u.personen)); } catch {}
-  if (!MITGLIEDER) try { await mitgliederHolen(); } catch {}
+  if (!MG_GRUPPEN.length) try { MG_GRUPPEN = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe && Array.isArray(u.personen)); } catch (e) { stillFehler(e); }
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); }
   vfZielZeigen();
 }
 const vfName = (pid) => (MITGLIEDER || []).find((m) => m.person_id === pid)?.name || pid;
@@ -23278,9 +23302,9 @@ const buSchreiben = () => ICH?.buero === "schreiben";
 // Beim Start (einmal je App-Start, nur Clubleitung, nicht nach einem Sprung-Link) – Tages-Übersicht bleibt Clubleitung
 function buGrussFragen(nochmal) {
   if (!ICH?.vorstand || !buDarf()) return;
-  try { if (sessionStorage.getItem("kc_buero_gefragt") || localStorage.getItem("kc_buero_frage_aus") || localStorage.getItem(TI_HEUTE_AUS) === heuteIso()) return; } catch {}
+  try { if (sessionStorage.getItem("kc_buero_gefragt") || localStorage.getItem("kc_buero_frage_aus") || localStorage.getItem(TI_HEUTE_AUS) === heuteIso()) return; } catch (e) { stillFehler(e); }
   if (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start") { if (!nochmal) setTimeout(() => buGrussFragen(true), 5000); return; }
-  try { sessionStorage.setItem("kc_buero_gefragt", "1"); } catch {}
+  try { sessionStorage.setItem("kc_buero_gefragt", "1"); } catch (e) { stillFehler(e); }
   tagesinfoZeigen();
 }
 // ---------- KC-CLUB-EINGANG-HINWEIS (2.23.43, Wunsch Hansi): liegen mehr als 5 Sachen im Eingangskorb, weist die App die Clubleitung beim
@@ -23296,7 +23320,7 @@ const ekhLies = (k) => { try { return localStorage.getItem(k); } catch { return 
 const EKH_AUS = "kc_club_ek_hinweis_aus"; // 2.23.46: dauerhaft aus (⚙️ → „🗂️ Clubleitung beim Start“)
 async function ekHinweisPruefen(versuch = 0) {
   if (!(ICH?.vorstand || ICH?.admin) || !buDarf() || ekhLies(EKH_AUS) === "1") return;
-  try { if (sessionStorage.getItem("kc_ek_hinweis_gezeigt")) return; } catch {}
+  try { if (sessionStorage.getItem("kc_ek_hinweis_gezeigt")) return; } catch (e) { stillFehler(e); }
   if (ekhLies(EKH_HEUTE) === heuteIso() || Date.now() < Number(ekhLies(EKH_SPAETER) || 0)) return;
   if (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start") { if (versuch < 15) setTimeout(() => ekHinweisPruefen(versuch + 1), 6000); return; }
   let z; try { z = await api("eingang_zahlen", {}, { still: true }); } catch { return; } // KC-CLUB-START-STILL
@@ -23304,7 +23328,7 @@ async function ekHinweisPruefen(versuch = 0) {
   const summe = l.reduce((a, x) => a + x.n, 0);
   if (summe < EKH_AB) return;
   if (document.querySelector(FENSTER_OFFEN) || aktuelleAnsicht !== "start") { if (versuch < 15) setTimeout(() => ekHinweisPruefen(versuch + 1), 6000); return; }
-  try { sessionStorage.setItem("kc_ek_hinweis_gezeigt", "1"); } catch {}
+  try { sessionStorage.setItem("kc_ek_hinweis_gezeigt", "1"); } catch (e) { stillFehler(e); }
   const f = blattAuf("ekHinweisBlatt", `<h3 style="margin:0">📥 Im Eingangskorb liegen ${summe} Sachen</h3>
     <p class="hinweis" style="margin:0">Für die Clubleitung. Antippen öffnet den Eingangskorb.</p>
     <div class="ekh-liste">${l.map((x) => `<button type="button" class="ti-zeile" data-art="${esc(x.art)}">${x.sym} <span><b>${x.n}</b> ${esc(x.t)}</span><b>›</b></button>`).join("")}</div>
@@ -23314,7 +23338,7 @@ async function ekHinweisPruefen(versuch = 0) {
   f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => {
     f.remove(); const w = b.dataset.w;
     if (w === "jetzt") return ekHinweisOeffnen("");
-    try { if (w === "heute") localStorage.setItem(EKH_HEUTE, heuteIso()); else localStorage.setItem(EKH_SPAETER, String(Date.now() + EKH_RUHE_MS)); } catch {}
+    try { if (w === "heute") localStorage.setItem(EKH_HEUTE, heuteIso()); else localStorage.setItem(EKH_SPAETER, String(Date.now() + EKH_RUHE_MS)); } catch (e) { stillFehler(e); }
     melde(w === "heute" ? "🌙 Heute nicht mehr – der Eingangskorb bleibt im Büro erreichbar." : "⏰ Später – in ein paar Stunden erinnere ich dich wieder.");
   }));
 }
@@ -23349,17 +23373,17 @@ async function tagesinfoZeigen(manuell = false) {
     <div class="knoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" style="text-align:center" onclick="$('buGruss').remove();buStart()">🗂️ Ins Büro</button>
     <button class="knopf" style="text-align:center" onclick="$('buGruss').remove()">Zur Club-App</button>
     <button class="knopf" style="text-align:center" onclick="tiHeuteAus()">🌙 Heute nicht mehr anzeigen</button></div>
-    <label class="schalter" style="margin-top:4px"><span><small>Auf diesem Gerät nicht mehr beim Start zeigen</small></span><input type="checkbox" onchange="try{this.checked?localStorage.setItem('kc_buero_frage_aus','1'):localStorage.removeItem('kc_buero_frage_aus')}catch{}"></label>`);
+    <label class="schalter" style="margin-top:4px"><span><small>Auf diesem Gerät nicht mehr beim Start zeigen</small></span><input type="checkbox" onchange="try{this.checked?localStorage.setItem('kc_buero_frage_aus','1'):localStorage.removeItem('kc_buero_frage_aus')}catch (e) { stillFehler(e); }"></label>`);
   let seit = null;
   try {
     const s0 = sessionStorage.getItem(TI_SEIT_SITZUNG);
     if (manuell && s0 !== null) seit = s0 || null;
     else { seit = localStorage.getItem(TI_SEIT); if (!manuell) sessionStorage.setItem(TI_SEIT_SITZUNG, seit || ""); }
-  } catch {}
+  } catch (e) { stillFehler(e); }
   const [ti, st, fe] = await Promise.allSettled([api("tagesinfo", { seit }, { still: true }), api("buero_start", {}, { still: true }), api("buero_feste", { tage: 7 }, { still: true })]); // KC-CLUB-START-STILL: das Fenster zeigt selbst „⏳ Ich schaue kurz nach …“
   const e = $("tiInhalt"); if (!e) return;
   if (ti.status !== "fulfilled") { e.innerHTML = `<p class="hinweis">⚪ Die Übersicht konnte gerade nicht geladen werden (${esc(ti.reason?.message || "keine Verbindung")}).</p>`; return; }
-  if (!manuell) try { localStorage.setItem(TI_SEIT, new Date().toISOString()); } catch {}
+  if (!manuell) try { localStorage.setItem(TI_SEIT, new Date().toISOString()); } catch (e) { stillFehler(e); }
   const d = ti.value, start = st.status === "fulfilled" ? st.value : null, feste = fe.status === "fulfilled" && Array.isArray(fe.value?.geburtstage) ? fe.value : null;
   if (start) BU.start = start;
   const neu = [], heute = [], kasse = [], technik = [];
@@ -23599,7 +23623,7 @@ function hilfeNeu() { HL.form = { id: null, art: "", artText: "", absprache: fal
 // ---------- KC-CLUB-HILFE-KANAELE (2.23.44, Wunsch Hansi): „📣 Wie möchtest du es veröffentlichen?“ – Pinnwand, Push, E-Mail (mehrere möglich)
 // Gilt für neue Hilfe-Aufrufe und neue Angebote. Die Wahl merkt sich das Gerät. Nichts gewählt = nur hier in Helfen & Leihen sichtbar.
 const HK_KEY = "kc_club_hilfe_kanaele", HK_ARTEN = [["pinnwand", "📌 Pinnwand"], ["push", "🔔 Push"], ["email", "✉️ E-Mail"]];
-const hkStandard = () => { try { const w = JSON.parse(localStorage.getItem(HK_KEY) || "null"); if (Array.isArray(w)) return w.filter((k) => HK_ARTEN.some(([x]) => x === k)); } catch {} return ["pinnwand", "push"]; };
+const hkStandard = () => { try { const w = JSON.parse(localStorage.getItem(HK_KEY) || "null"); if (Array.isArray(w)) return w.filter((k) => HK_ARTEN.some(([x]) => x === k)); } catch (e) { stillFehler(e); } return ["pinnwand", "push"]; };
 function hkHtml(wo) {
   const f = HL[wo], k = f.kanaele || [];
   const was = [k.includes("pinnwand") ? "hängt als grüner Aushang an der Pinnwand (antippbar)" : "", k.includes("push") ? "kommt als Mitteilung aufs Handy" : "", k.includes("email") ? "geht per E-Mail raus" : ""].filter(Boolean);
@@ -23770,7 +23794,7 @@ async function angebotNachricht(id) {
   await direkt(a.von.person_id);
   const t = $("text"); if (!t) return;
   textVorbelegen(`Betreff: ${angebotBetreff(a)}\n\nHallo ${a.von.vorname || a.von.name.split(" ")[0]}, ich hätte gern deine Hilfe bei „${a.titel}“. Wann würde es dir passen?`); // 2.23.44: mit Betreff
-  t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; try { entwurfMarkeZeigen(); } catch {}
+  t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; try { entwurfMarkeZeigen(); } catch (e) { stillFehler(e); }
 }
 // KC-CLUB-HILFE-KANAELE (2.23.44, Wunsch Hansi): Anfrage an den Einsteller mit Betreff „Dein Angebot „…“ vom TT.MM.JJJJ“
 const angebotBetreff = (a) => `Dein Angebot „${a.titel}“${a.erstellt_am ? " vom " + fKurzJahr.format(new Date(a.erstellt_am)) : ""}`;
@@ -23862,7 +23886,7 @@ async function boKontakt(id) {
   const t = $("text"); if (!t) return;
   const vn = a.von.vorname || a.von.name.split(" ")[0];
   textVorbelegen(a.art === "biete" ? `Hallo ${vn}, ist „${a.titel}“ aus der Club-Börse noch zu haben?` : `Hallo ${vn}, du suchst „${a.titel}“ – das hätte ich!`);
-  t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; try { entwurfMarkeZeigen(); } catch {}
+  t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; try { entwurfMarkeZeigen(); } catch (e) { stillFehler(e); }
 }
 async function boStatus(id, was, tage) {
   const a = BO.d?.anzeigen.find((x) => x.id === id);
@@ -24531,7 +24555,7 @@ async function rundPlatz(id, laut) {
     const r = await api("tisch_platz", { id }, laut ? { warten: true } : { still: true });
     if (r.ok) { if (r.live) { RUND.live = r.live; if (!teilDa("tischlive")) teilLaden("tischlive").catch(() => {}); } // 2.766.0: Live-Leitung + Teil schon bereitlegen
       if (RUND.sitze !== id) rundTascheVorladen(id); // 2.774.0 KC-CLUB-TISCH-TASCHE: gepackte Dateien schon aufs Gerät holen
-      if (RUND.sitze !== id) { if (laut) melde(rundArt(rundTisch(id)).anmeldung ? "🎓 Du bist dabei" : `${rundArt(rundTisch(id)).sym} Du sitzt am Tisch`); else if (RUND.warte === id) { melde("🪑 Ein Platz ist frei geworden – du sitzt jetzt am Tisch"); try { navigator.vibrate?.(60); } catch {} } } RUND.sitze = id; RUND.warte = null; }
+      if (RUND.sitze !== id) { if (laut) melde(rundArt(rundTisch(id)).anmeldung ? "🎓 Du bist dabei" : `${rundArt(rundTisch(id)).sym} Du sitzt am Tisch`); else if (RUND.warte === id) { melde("🪑 Ein Platz ist frei geworden – du sitzt jetzt am Tisch"); try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); } } } RUND.sitze = id; RUND.warte = null; }
     else { if (RUND.sitze === id) RUND.sitze = null; RUND.warte = r.ergebnis === "voll" ? id : null; if (laut) melde(r.meldung, r.ergebnis !== "voll" && r.ergebnis !== "anmeldung"); }
     rundHerzPlanen(); rundLageSetzen(r.lage);
   } catch (e) { if (laut) meldeFehler(e); rundTischZeichnen(); }
@@ -24656,7 +24680,7 @@ function rundGastLinkZeigen(r) {
   f.querySelectorAll('[data-a="zu"],[data-a="zu2"]').forEach((b) => (b.onclick = () => f.remove()));
   const text = `Hallo ${r.gast.name}, du bist zum Runden Tisch beim Köcheclub Werne eingeladen. Dein persönlicher Link (nur für dich, gilt nur an diesem Tag):\n${r.link}`;
   f.querySelector('[data-a="kopie"]').onclick = async () => { try { await navigator.clipboard.writeText(r.link); melde("📋 Link kopiert"); } catch { $("rgLink").select(); melde("Bitte den markierten Link kopieren.", true); } };
-  f.querySelector('[data-a="teilen"]').onclick = async () => { try { if (navigator.share) await navigator.share({ title: "Einladung Runder Tisch", text }); else { await navigator.clipboard.writeText(text); melde("📋 Einladung kopiert – jetzt z. B. in WhatsApp einfügen"); } } catch {} };
+  f.querySelector('[data-a="teilen"]').onclick = async () => { try { if (navigator.share) await navigator.share({ title: "Einladung Runder Tisch", text }); else { await navigator.clipboard.writeText(text); melde("📋 Einladung kopiert – jetzt z. B. in WhatsApp einfügen"); } } catch (e) { stillFehler(e); } };
 }
 async function rundGastZurueck(gastId) {
   if (!(await frage("Gast-Link zurückziehen? Der Gast kommt dann nicht mehr an den Tisch (auch nicht, wenn er gerade da ist).", { ja: "✕ Zurückziehen", nein: "Behalten" }))) return;
@@ -24702,7 +24726,7 @@ async function rundSeminareZeigen() {
     el.innerHTML = RUND.seminare.length ? `<h4>🎓 Besuchte Seminare${nurTest("runder_tisch") ? ' <small class="ds-test">🔒 Test</small>' : ""}</h4>${RUND.seminare.map((x, i) => `<div class="karte"><b>${esc(x.thema)}</b>
       <div class="hinweis">${esc(fRundDatum.format(new Date(x.beginn)))} · ${x.ichReferent ? "🎤 du warst Referent" : `Referent: ${esc(x.referent)}`}</div>
       ${x.bestaetigung ? `<div class="knoepfe"><button class="knopf klein haupt" onclick="rundBestaetigung(null, RUND.seminare[${i}])">📄 Teilnahmebestätigung</button></div>` : x.ichReferent ? "" : '<div class="hinweis">Keine Bestätigung – weniger als die Hälfte der Zeit dabei.</div>'}</div>`).join("")}` : "";
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // ---- 2.774.0 KC-CLUB-TISCH-TASCHE (Wunsch Hansi 30.10.2026 „vorher Sachen packen – PDF, Song, Foto –, damit man nicht lange suchen muss“;
 // Wahl: jeder seine eigene Tasche, die Leitung markiert einzelne Teile „vorab für alle“). Gepackt wird über den vorhandenen Weg (anlageHochladen,
@@ -24773,7 +24797,7 @@ async function rundTascheVorladen(id) {
       const r = await api("anlage_url", { id: x.a }, { still: true }); const d = await urlAlsDatei(r.url, x.name, x.mime);
       RUND_DATEIEN.set(x.a, { blob: d.blob, mime: d.mime, name: x.name }); summe += d.blob.size;
     }
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // ---- 2.778.0 KC-CLUB-RUNDER-TISCH-UHR (Wunsch Hansi 30.10.2026 „ein Timer, wie lange es noch dauert, bis der Runde Tisch beginnt, und eine
 // Runterzähl-Uhr, wie lange der Tisch noch läuft“): zählt nur auf dem Gerät (jede Sekunde, nur wenn die App sichtbar ist) – keine Datenbank-Abfrage.
@@ -24810,7 +24834,7 @@ setInterval(() => {
   }, 400);
 }, 1000);
 async function rundStartKarte(id) { if (!RUND.lage) await rundOeffnen(id); else rundTischZeigen(id); }
-setInterval(() => { try { rundKarteZeichnen(); if (RUND.offen) rundTischZeichnen(); } catch {} }, 60000);
+setInterval(() => { try { rundKarteZeichnen(); if (RUND.offen) rundTischZeichnen(); } catch (e) { stillFehler(e); } }, 60000);
 addEventListener("resize", () => { if (RUND.offen) { clearTimeout(RUND.gross); RUND.gross = setTimeout(rundTischZeichnen, 200); } }); // Handy gedreht → Plätze neu ausmessen
 // ---------- 2.590.0 KC-CLUB-DIENST-STEMPEL (Wunsch Hansi, Konzept „Dienst-Anmeldung in der Club-App“, Stufe 1) ----------
 // Kommen/Gehen in der App: Karte auf der Startseite (ab 60 Min. (3.29.0; vorher 30) vor Dienstbeginn bzw. solange angemeldet), Blatt mit Vorschlag aus dem
@@ -24885,18 +24909,18 @@ function irKmKarte(d) {
     <span class="ds-sym">🚗</span><span class="ds-text"><b>km für deinen Dienst erfassen?</b><small>${esc(tag)}${d.bereich ? " · " + esc(d.bereich) : ""} · Fahrt ist vorbereitet, nur km eintragen</small></span></button>
     <button type="button" class="knopf klein" aria-label="Keine km" onclick="irKmKarteMerken('${esc(d.ref)}');irKarteZeichnen()">Nein, danke</button></div>`;
 }
-function irKmKarteMerken(ref) { const l = irKmGefragt() || []; try { localStorage.setItem(IR_KM_MERKER, JSON.stringify([...l.filter((x) => x !== ref), ref].slice(-40))); } catch {} }
+function irKmKarteMerken(ref) { const l = irKmGefragt() || []; try { localStorage.setItem(IR_KM_MERKER, JSON.stringify([...l.filter((x) => x !== ref), ref].slice(-40))); } catch (e) { stillFehler(e); } }
 function irKmKarteJa(ref) {
   const d = (IRL?.dienste || []).find((x) => x.ref === ref); irKmKarteMerken(ref); irKarteZeichnen(); if (!d) return;
   erstattungVorbelegen({ fahrer: true, datum: String(d.datum || "").slice(0, 10), titel: "Fahrt zum Budendienst" });
   setTimeout(() => melde("🚗 Fahrt ist vorbereitet – bitte nur die km eintragen und „📨 Antrag senden“ tippen. Die Dienstzeit hast du schon bestätigt."), 900);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - IR_ZULETZT > 10 * 60000) irLaden(); });
-setInterval(() => { try { dsKarteZeichnen(); if (!ruht()) dsWarteSenden(); } catch {} }, 60000);
+setInterval(() => { try { dsKarteZeichnen(); if (!ruht()) dsWarteSenden(); } catch (e) { stillFehler(e); } }, 60000);
 // ohne Netz: Buchung merken und nachschicken (mit der gewählten Zeit)
 const DS_WARTE = "kc_club_ds_warte";
 function dsWarte() { try { return JSON.parse(localStorage.getItem(DS_WARTE) || "[]"); } catch { return []; } }
-function dsWarteSetzen(l) { try { l.length ? localStorage.setItem(DS_WARTE, JSON.stringify(l.slice(-4))) : localStorage.removeItem(DS_WARTE); } catch {} }
+function dsWarteSetzen(l) { try { l.length ? localStorage.setItem(DS_WARTE, JSON.stringify(l.slice(-4))) : localStorage.removeItem(DS_WARTE); } catch (e) { stillFehler(e); } }
 async function dsWarteSenden() {
   const l = dsWarte(); if (!l.length || !navigator.onLine) return;
   const rest = [];
@@ -24982,7 +25006,7 @@ async function dsBuchen() {
     fensterZu($("dsBlatt")); dsLageSetzen(r.lage);
     const ort = r.vorOrt === true ? " · 📍 vor Ort" : r.vorOrt === false ? " · 📍 nicht vor Ort bestätigt (der Planer sieht es)" : "";
     melde(r.art === "in" ? `🟢 Angemeldet ${dsUhr(DSB.zeit)} Uhr – schönen Dienst!${ort}` : `🔴 Abgemeldet ${dsUhr(DSB.zeit)} Uhr${r.summe != null ? ` · ${Math.floor(r.summe / 60)} Std. ${r.summe % 60} Min. gearbeitet` : ""} – danke!${ort}`);
-    try { navigator.vibrate?.(60); } catch {}
+    try { navigator.vibrate?.(60); } catch (e) { stillFehler(e); }
   } catch (e) {
     if (/Netz|Verbindung|offline|fetch|Failed/i.test(String(e?.message)) && !navigator.onLine) { dsWarteSetzen([...dsWarte(), daten]); fensterZu($("dsBlatt")); dsKarteZeichnen(); return melde("📶 Kein Netz – die Buchung ist gemerkt und wird übertragen, sobald du wieder Netz hast."); }
     if (knopf) { knopf.disabled = false; knopf.textContent = "✅ Nochmal versuchen"; }
@@ -25091,7 +25115,7 @@ function dpWoche(n) { dpGanzSetzen(false); dpStart = n === 0 ? montag(heuteIso()
 // KC-CLUB-UEBERSICHT-ZEITRAUM (Wunsch Hansi 27.11.2026): neben der Woche „📅 Ganzer Zeitraum“ – alle Tage des Markts/Plans (z. B. 02.–14.12.) auf einmal.
 // Eine Abfrage „dienste“ über den ganzen Zeitraum statt je Woche (keine zusätzliche Aktion); die Wahl merkt sich das Gerät.
 let dpGanz = (() => { try { return localStorage.getItem("kc_dp_zeitraum") === "ganz"; } catch { return false; } })(), dpGanzZeit = null;
-function dpGanzSetzen(an) { dpGanz = !!an; try { localStorage.setItem("kc_dp_zeitraum", dpGanz ? "ganz" : "woche"); } catch {} }
+function dpGanzSetzen(an) { dpGanz = !!an; try { localStorage.setItem("kc_dp_zeitraum", dpGanz ? "ganz" : "woche"); } catch (e) { stillFehler(e); } }
 function dpGanzWahl() { dpGanzSetzen(!dpGanz); dienstLaden(); }
 // Bereich zum Laden: Woche – oder ganzer Zeitraum (Wunschzeiten-Tage, sonst ab heute 8 Wochen; der Server erlaubt höchstens zwei Monate)
 function dpBereich(ganz, start, zeit, heute) {
@@ -25297,15 +25321,15 @@ const UH_GLIED_ARTEN = { zeit: "🕒 Zeit", art: "👥 Art", name: "🔤 Name" }
 const uhGlied = () => { try { const v = localStorage.getItem("kc_club_uhGlied"); return v === null ? "zeit" : v; } catch { return "zeit"; } };
 const uhGliedAn = () => !!UH_GLIED_ARTEN[uhGlied()] && !UH.archivAnsicht && !UH.favAnsicht;
 function uhGliedOffen() { try { return JSON.parse(localStorage.getItem("kc_club_uhGliedOffen") || "{}") || {}; } catch { return {}; } }
-function uhGliedSetzen(v) { try { localStorage.setItem("kc_club_uhGlied", v); } catch {} if ($("setUhGlied")) $("setUhGlied").value = v; if (aktuelleAnsicht === "nachrichten") unterhLaden(); }
+function uhGliedSetzen(v) { try { localStorage.setItem("kc_club_uhGlied", v); } catch (e) { stillFehler(e); } if ($("setUhGlied")) $("setUhGlied").value = v; if (aktuelleAnsicht === "nachrichten") unterhLaden(); }
 function uhGliedUm(k, offenNorm) {
   const o = uhGliedOffen(), jetzt = k in o ? o[k] : offenNorm; o[k] = !jetzt;
-  try { localStorage.setItem("kc_club_uhGliedOffen", JSON.stringify(o)); } catch {}
+  try { localStorage.setItem("kc_club_uhGliedOffen", JSON.stringify(o)); } catch (e) { stillFehler(e); }
   unterhLaden().then(() => document.getElementById("uhg-" + k)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
 }
 function uhGliedAlle(auf) { // „Alle auf-/zuklappen“: merkt jeden sichtbaren Abschnitt
   const o = {}; document.querySelectorAll("#unterhListe .uhg-kopf[data-k]").forEach((b) => (o[b.dataset.k] = auf));
-  try { localStorage.setItem("kc_club_uhGliedOffen", JSON.stringify(o)); } catch {} unterhLaden();
+  try { localStorage.setItem("kc_club_uhGliedOffen", JSON.stringify(o)); } catch (e) { stillFehler(e); } unterhLaden();
 }
 // 2.753.0 KC-CLUB-NACHRICHTEN-REIHE (Wunsch Hansi 29.10. „in den Balken rechts einen Pfeil nach oben und unten, um die Chats zu verschieben –
 // damit ich z. B. die Einzelchats oben als erstes habe“): Reihenfolge der Abschnitte je Gliederung (Zeit/Art) mit ▲▼, je Gerät gemerkt wie die
@@ -25322,7 +25346,7 @@ function uhgVerschieben(k, d) {
   if (i < 0 || j < 0 || j >= keys.length) return;
   [keys[i], keys[j]] = [keys[j], keys[i]];
   const r = uhgReihe(); r[art] = [...keys, ...(r[art] || []).filter((x) => !keys.includes(x))].slice(0, 60);
-  try { localStorage.setItem(UHG_REIHE, JSON.stringify(r)); } catch {}
+  try { localStorage.setItem(UHG_REIHE, JSON.stringify(r)); } catch (e) { stillFehler(e); }
   unterhLaden().then(() => document.getElementById("uhg-" + k)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
 }
 const uhgMonat = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" });
@@ -25438,7 +25462,7 @@ const rundeSchluessel = (u) => (u?.teilnehmer || []).map((x) => x.person_id).sor
 // mit genau denselben Leuten), nie als Fenster beim Öffnen (Ruhe-Regel), „Nein, danke“ gilt für diese Runde dauerhaft (dieses Gerät)
 function rundeAngebotZeigen(u) {
   const el = $("chatRunde"); if (!el) return;
-  let nein = []; try { nein = JSON.parse(lsLesen(RUNDE_NEIN) || "[]"); } catch {}
+  let nein = []; try { nein = JSON.parse(lsLesen(RUNDE_NEIN) || "[]"); } catch (e) { stillFehler(e); }
   const eigene = (u.nachrichten || []).filter((m) => m.eigen).length;
   const zeigen = !!u.runde?.ersteller && !u.gruppe && (u.teilnehmer || []).length >= 3 && (eigene >= 2 || u.runde.gleiche >= 1) && !nein.includes(rundeSchluessel(u));
   el.innerHTML = zeigen ? `<div class="runde-angebot"><span>🔗 Du schreibst öfter an diese Runde. Daraus eine <b>feste Gruppe</b> machen?</span>
@@ -25461,7 +25485,7 @@ function chatMitgliederZeigen() {
   if ($("cmMenue")) $("cmMenue").onclick = () => { f.remove(); chatMenue(); };
 }
 function rundeNein() {
-  let nein = []; try { nein = JSON.parse(lsLesen(RUNDE_NEIN) || "[]"); } catch {}
+  let nein = []; try { nein = JSON.parse(lsLesen(RUNDE_NEIN) || "[]"); } catch (e) { stillFehler(e); }
   nein = [...new Set([...nein, rundeSchluessel(CHAT)])].slice(-100);
   lsSetzen(RUNDE_NEIN, JSON.stringify(nein));
   $("chatRunde").innerHTML = ""; melde("Gut – für diese Runde frage ich nicht mehr.");
@@ -25534,7 +25558,7 @@ function uhLangDruck() {
   l.addEventListener("pointerdown", (e) => {
     const z = e.target.closest?.(".unterh[data-id]"); if (!z || e.button > 0) return;
     x0 = e.clientX; y0 = e.clientY; weg(); UH.langGerade = false; // neue Berührung: nur das Loslassen DIESES langen Drückens wird verschluckt
-    t = setTimeout(() => { t = null; UH.langGerade = true; try { navigator.vibrate?.(30); } catch {} uhMarkieren(z.dataset.id); }, UH_LANG_MS);
+    t = setTimeout(() => { t = null; UH.langGerade = true; try { navigator.vibrate?.(30); } catch (e) { stillFehler(e); } uhMarkieren(z.dataset.id); }, UH_LANG_MS);
   });
   l.addEventListener("pointermove", (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) weg(); });
   ["pointerup", "pointercancel", "pointerleave"].forEach((a) => l.addEventListener(a, weg));
@@ -25673,7 +25697,7 @@ function chatMerkAlle() {
     const g = JSON.parse(localStorage.getItem(CHAT_MERK_KEY) || "null");
     if (g && KEY && g.schluessel === KEY.slice(-8) && g.person === ICH?.person_id)
       for (const [id, e] of g.chats || []) if (e?.u && Array.isArray(e.u.nachrichten) && Date.now() - e.zeit < CHAT_MERK_TAGE * 86400000) CHAT_MERK.set(id, e);
-  } catch {}
+  } catch (e) { stillFehler(e); }
   return CHAT_MERK;
 }
 function chatMerken(id, u) {
@@ -25687,7 +25711,7 @@ function chatMerken(id, u) {
       let liste = [...m.entries()], t;
       while ((t = JSON.stringify({ schluessel: KEY.slice(-8), person: ICH?.person_id, chats: liste })).length > CHAT_MERK_MAX && liste.length > 1) liste = liste.slice(1);
       if (t.length <= CHAT_MERK_MAX) localStorage.setItem(CHAT_MERK_KEY, t);
-    } catch {}
+    } catch (e) { stillFehler(e); }
   }, 1500);
 }
 function chatAusMerk(id) { const e = chatMerkAlle().get(id); return e && Date.now() - e.zeit < CHAT_MERK_TAGE * 86400000 ? e : null; }
@@ -25817,7 +25841,7 @@ const vnIst = (t) => typeof t === "string" && t.startsWith(VN_PRE);
 const vnKurz = (t) => (vnIst(t) ? (VN.klar.has(t) ? "🔓 " + naOhneFarbe(VN.klar.get(t)) : "🔒 Verschlüsselte Nachricht") : naOhneFarbe(t)); // 2.722.0: Vorschau ohne [rot]…[/rot]
 const vnKeyName = (id) => "kc_club_vschluessel:" + (id || "neu");
 function vnGemerkt(id) { try { return localStorage.getItem(vnKeyName(id)) || ""; } catch { return ""; } }
-function vnMerken(id, k) { try { if (id && k) localStorage.setItem(vnKeyName(id), k); } catch {} }
+function vnMerken(id, k) { try { if (id && k) localStorage.setItem(vnKeyName(id), k); } catch (e) { stillFehler(e); } }
 async function vnAbleiten(pw, salz) {
   const roh = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salz, iterations: 310000, hash: "SHA-256" }, roh, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
@@ -25874,7 +25898,7 @@ const VN_ANL = "\n\u2063KCANL1:", VN_ANL_NAME = "kc-verschluesselt.bin";
 VN.anl = new Map(); VN.anlUrl = new Map();
 function vnKlarSetzen(t, klar) { // Klartext und Anlagen-Schlüssel trennen; angezeigt wird nur der Text
   const i = String(klar).indexOf(VN_ANL); let text = String(klar);
-  if (i >= 0) { text = text.slice(0, i); try { for (const a of JSON.parse(String(klar).slice(i + VN_ANL.length))) if (a?.id && a?.k) VN.anl.set(String(a.id), a); } catch {} setTimeout(vnAnlNeuZeichnen, 0); }
+  if (i >= 0) { text = text.slice(0, i); try { for (const a of JSON.parse(String(klar).slice(i + VN_ANL.length))) if (a?.id && a?.k) VN.anl.set(String(a.id), a); } catch (e) { stillFehler(e); } setTimeout(vnAnlNeuZeichnen, 0); }
   VN.klar.set(t, text);
 }
 function vnAnlNeuZeichnen() { if (chatId && [...document.querySelectorAll(".vn-anl-zu")].some((e) => VN.anl.has(e.dataset.id))) naNeuZeichnen(); }
@@ -25925,7 +25949,7 @@ const VB_TYP = "KC-SCHLUESSELBUND-1", VB_ANZAHL = 5, VBR = { warte: new Set(), f
 const vbName = (pid) => "kc_club_vbund:" + pid;
 const vbVorname = (p) => (p.person_id === ICH?.person_id ? "dir selbst" : String(p.name || "Partner").split(" ")[0]);
 function vbHolen(pid) { try { const b = JSON.parse(localStorage.getItem(vbName(pid)) || "null"); return Array.isArray(b?.schluessel) && b.schluessel.length ? b : null; } catch { return null; } }
-function vbAlle() { const r = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ""; if (k.startsWith("kc_club_vbund:")) { const b = vbHolen(k.slice(14)); if (b) r.push(b); } } } catch {} return r; }
+function vbAlle() { const r = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ""; if (k.startsWith("kc_club_vbund:")) { const b = vbHolen(k.slice(14)); if (b) r.push(b); } } } catch (e) { stillFehler(e); } return r; }
 function vbPartner() { // nur Zweier-Chats (und die Test-Unterhaltung mit sich selbst)
   if (!chatId || CHAT?.id !== chatId || CHAT.gruppe) return null;
   const a = (CHAT.teilnehmer || []).filter((x) => x.person_id !== ICH?.person_id);
@@ -26355,7 +26379,7 @@ function erkKnopfHtml(m) {
 }
 function erkAusblenden(id) {
   const w = erkWeg(); w.add(id); ERK_W = new Set([...w].slice(-300));
-  try { localStorage.setItem(ERK_WEG, JSON.stringify([...ERK_W])); } catch {}
+  try { localStorage.setItem(ERK_WEG, JSON.stringify([...ERK_W])); } catch (e) { stillFehler(e); }
   document.querySelector(`#msg-${id} .erk-zeile`)?.remove();
 }
 async function erkStart(id) {
@@ -26546,7 +26570,7 @@ const KH = { items: [], foto: new Map(), treffen: null, treffenAm: 0, chat: null
 function khStandard(k) { return !(k === "khSprachText" && typeof IST_ANDROID !== "undefined" && IST_ANDROID); }
 const khAn = (k) => einst(k, khStandard(k)); // khFuerDich · khChips · khFragen · khSprachText
 const khLesen = (k, d) => { try { return JSON.parse(localStorage.getItem("kc_club_" + k) || "null") ?? d; } catch { return d; } };
-const khSchreiben = (k, v) => { try { localStorage.setItem("kc_club_" + k, JSON.stringify(v)); } catch {} };
+const khSchreiben = (k, v) => { try { localStorage.setItem("kc_club_" + k, JSON.stringify(v)); } catch (e) { stillFehler(e); } };
 function khWegMerken(key) { const w = khLesen("kh_weg", []); if (!w.includes(key)) khSchreiben("kh_weg", [...w, key].slice(-300)); }
 const khWeg = () => new Set(khLesen("kh_weg", []));
 const khVorname = (n) => String(n || "").split(" ")[0];
@@ -26931,25 +26955,25 @@ function frageVerb(text) {
 // Entwürfe, Einstellungen, geteilte Dateien) und meldet die Benachrichtigungen dieses Geräts ab. Andere Geräte und die Daten im Club bleiben.
 async function geraetAbmelden() {
   if (!(await frage("Von diesem Gerät abmelden?\n\nDein Zugang und alle Club-Daten auf diesem Gerät werden gelöscht – auch Notfallpass, Entwürfe und Einstellungen. Auf deinen anderen Geräten und im Club bleibt alles. Wieder anmelden geht nur mit deinem Zugangslink.", { ja: "🚪 Abmelden", nein: "Abbrechen", gefahr: true }))) return;
-  try { const r = await navigator.serviceWorker?.getRegistration?.(); const a = await r?.pushManager?.getSubscription(); await a?.unsubscribe(); } catch {}
-  try { await kachelAbschied(); } catch {} // 2.566.0 KC-CLUB-KACHEL-EXTRAS: Abschied (vor dem Löschen der Einstellungen)
-  try { Object.keys(localStorage).filter((k) => /^(kc_club_|kc_buero_|kc-clubapp\.|kcclub)/.test(k) || /^(kc_wichtig_frage|kc_versand_immer|kc-einw-zu)/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {} // KC-CLUB-RC-PRUEFUNG (20.10.2026): auch „Wichtig“-Frage und Einweisung-zu
-  try { sessionStorage.clear(); } catch {}
-  try { await caches.delete("kcclub-geteilt"); } catch {}
-  try { await caches.delete("kcclub-anhaenge"); } catch {} // 2.977.0 KC-CLUB-ANHANG-MERKEN: gemerkte Anlagen/Fotos dieses Geräts mit löschen
-  try { await caches.delete("kcclub-magazin-heft"); } catch {} // KC-CLUB-MAGAZIN-TEILEN: fürs Teilen aufgehobene Hefte
+  try { const r = await navigator.serviceWorker?.getRegistration?.(); const a = await r?.pushManager?.getSubscription(); await a?.unsubscribe(); } catch (e) { stillFehler(e); }
+  try { await kachelAbschied(); } catch (e) { stillFehler(e); } // 2.566.0 KC-CLUB-KACHEL-EXTRAS: Abschied (vor dem Löschen der Einstellungen)
+  try { Object.keys(localStorage).filter((k) => /^(kc_club_|kc_buero_|kc-clubapp\.|kcclub)/.test(k) || /^(kc_wichtig_frage|kc_versand_immer|kc-einw-zu)/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { stillFehler(e); } // KC-CLUB-RC-PRUEFUNG (20.10.2026): auch „Wichtig“-Frage und Einweisung-zu
+  try { sessionStorage.clear(); } catch (e) { stillFehler(e); }
+  try { await caches.delete("kcclub-geteilt"); } catch (e) { stillFehler(e); }
+  try { await caches.delete("kcclub-anhaenge"); } catch (e) { stillFehler(e); } // 2.977.0 KC-CLUB-ANHANG-MERKEN: gemerkte Anlagen/Fotos dieses Geräts mit löschen
+  try { await caches.delete("kcclub-magazin-heft"); } catch (e) { stillFehler(e); } // KC-CLUB-MAGAZIN-TEILEN: fürs Teilen aufgehobene Hefte
   location.replace(location.pathname);
 }
 // 2.352.0 KC-CLUB-GERAETE-ABMELDEN (Sicherheits-Abgleich): Handy verloren oder gestohlen? Dieses Gerät bekommt einen neuen Schlüssel,
 // alle anderen Geräte sind sofort abgemeldet und bekommen keine Benachrichtigungen mehr.
 async function andereGeraeteAbmelden() {
   if (!(await frage("Alle anderen Geräte abmelden?\n\nZum Beispiel, wenn ein Handy verloren oder gestohlen ist: Nur DIESES Gerät bleibt angemeldet. Auf allen anderen Geräten ist die Club-App sofort gesperrt und bekommt keine Benachrichtigungen mehr. Dort wieder anmelden geht mit einem neuen Code (⚙️ → „🔢 Code für ein anderes Gerät“) oder Link.", { ja: "🔒 Andere abmelden", nein: "Abbrechen", gefahr: true }))) return;
-  let endpoint = ""; try { const r = await navigator.serviceWorker?.getRegistration?.(); endpoint = (await r?.pushManager?.getSubscription())?.endpoint || ""; } catch {}
+  let endpoint = ""; try { const r = await navigator.serviceWorker?.getRegistration?.(); endpoint = (await r?.pushManager?.getSubscription())?.endpoint || ""; } catch (e) { stillFehler(e); }
   try {
     const r = await api("andere_geraete_abmelden", { endpoint }, { warten: true });
     if (!r?.k) throw new Error("Das hat gerade nicht geklappt – bitte gleich noch einmal versuchen.");
-    KEY = r.k; try { localStorage.setItem("kc_club_key", r.k); } catch {}
-    if (r.rtKanal && INIT) { INIT.rtKanal = r.rtKanal; try { rtVerbinden(); } catch {} } // 2.426.0 KC-CLUB-RT-KANAL-WECHSEL: dieses Gerät sofort auf die neue direkte Leitung
+    KEY = r.k; try { localStorage.setItem("kc_club_key", r.k); } catch (e) { stillFehler(e); }
+    if (r.rtKanal && INIT) { INIT.rtKanal = r.rtKanal; try { rtVerbinden(); } catch (e) { stillFehler(e); } } // 2.426.0 KC-CLUB-RT-KANAL-WECHSEL: dieses Gerät sofort auf die neue direkte Leitung
     melde("🔒 Alle anderen Geräte sind abgemeldet. Dieses Gerät bleibt angemeldet.");
   } catch (e) { meldeFehler(e); }
 }
@@ -27169,7 +27193,7 @@ function lvEingabe() { // beim Schreiben: erster Link im Text → Vorschau holen
     if (!u || u.startsWith(SPRUNG_URL)) { Object.assign(LVS, { url: "", daten: null, weg: false }); return lvEntwurfZeigen(); }
     if (u === LVS.url && LVS.chat === chatId) return;
     Object.assign(LVS, { url: u, chat: chatId, daten: null, weg: false }); lvEntwurfZeigen();
-    try { const r = await api("link_vorschau", { url: u }, { still: true }); if (LVS.url === u) { LVS.daten = r?.vorschau || null; lvEntwurfZeigen(); } } catch {}
+    try { const r = await api("link_vorschau", { url: u }, { still: true }); if (LVS.url === u) { LVS.daten = r?.vorschau || null; lvEntwurfZeigen(); } } catch (e) { stillFehler(e); }
   }, 800);
 }
 function lvEntwurfZeigen() {
@@ -27330,13 +27354,13 @@ async function sicherheitPruefen() {
     const t1 = performance.now(), s2 = await api("sicherheit_pruefen", {}, { warten: false }).catch(() => null), ms2 = Math.round(performance.now() - t1);
     if (s2 && ms2 < r.serverMs) { r.serverMs = ms2; r.s = { ...s2, dbMs: Math.min(s2.dbMs ?? Infinity, r.s.dbMs ?? Infinity) }; } else if (s2?.dbMs != null && r.s.dbMs != null) r.s.dbMs = Math.min(r.s.dbMs, s2.dbMs); }
   catch (e) { r.zugang = /zugang|link|berechtig/i.test(e.message) ? false : null; }
-  try { r.neueste = (await (await fetch("version.json?t=" + Date.now(), { cache: "no-store", signal: zeitSignal(15000) })).json()).version || null; } catch {}
+  try { r.neueste = (await (await fetch("version.json?t=" + Date.now(), { cache: "no-store", signal: zeitSignal(15000) })).json()).version || null; } catch (e) { stillFehler(e); }
   SI.r = r; SI.zeit = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
   for (let i = 1; i <= SICHERHEIT_PRUEFUNGEN.length; i++) { if (aktuelleAnsicht !== "sicherheit") break; sicherheitZeigen(i); await new Promise((ok) => setTimeout(ok, 180)); }
   SI.laeuft = false; sicherheitZeigen(SICHERHEIT_PRUEFUNGEN.length);
   if (ICH?.admin) { fremdZeigen(); zgZeigen(); } // 2.579.0 KC-CLUB-FREMDZUGRIFF · 2.607.0 KC-CLUB-ZUGANG-AUFRAEUMEN
   const alleOk = SICHERHEIT_PRUEFUNGEN.every((p) => p.wert(r) === true);
-  try { navigator.vibrate?.(alleOk ? 40 : [60, 60, 60]); } catch {}
+  try { navigator.vibrate?.(alleOk ? 40 : [60, 60, 60]); } catch (e) { stillFehler(e); }
 }
 
 // KC-CLUB-SICHERHEIT-MELDEN (1.15.0): Ergebnis an die Admins – der Server prüft dabei selbst neu
@@ -27445,7 +27469,7 @@ async function naZurueckholen(id) {
   wichtigUmschalten(!!r.wichtig); entwurfMarkeZeigen(); spur("zurueckgeholt", chatId);
   chatStand = ""; await chatLaden(false);
   if (r.antwort_auf && NA.nachrichten.has(r.antwort_auf)) naAntworten(r.antwort_auf); else naAntwortWeg();
-  t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch {}
+  t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) { stillFehler(e); }
   melde("↩️ Zurückgeholt – jetzt ändern und mit ➤ neu senden");
 }
 function naPfeilMenue(id) {
@@ -27479,7 +27503,7 @@ async function naWichtig(id, an) {
 async function chatKopieren() {
   if (!CHAT?.nachrichten?.length) return melde("In diesem Chat gibt es noch nichts zu kopieren.", true);
   const t = chatVerlaufText();
-  try { await navigator.clipboard.writeText(t); return melde(`📋 Chat kopiert (${CHAT.nachrichten.length} Nachrichten)`); } catch {}
+  try { await navigator.clipboard.writeText(t); return melde(`📋 Chat kopiert (${CHAT.nachrichten.length} Nachrichten)`); } catch (e) { stillFehler(e); }
   await eingabe("Text markieren und kopieren:", t);
 }
 function druckChat() {
@@ -27512,12 +27536,12 @@ async function naKopieren(id) {
   const t = String(NA.nachrichten.get(id)?.text || "");
   if (!t) return melde("Diese Nachricht hat keinen Text zum Kopieren.", true);
   const ok = () => melde("📋 Kopiert – im anderen Chat lange tippen und „Einfügen“ wählen");
-  try { await navigator.clipboard.writeText(t); return ok(); } catch {}
+  try { await navigator.clipboard.writeText(t); return ok(); } catch (e) { stillFehler(e); }
   try {
     const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
     document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length); const g = document.execCommand("copy"); ta.remove();
     if (g) return ok();
-  } catch {}
+  } catch (e) { stillFehler(e); }
   (await eingabe("Text markieren und kopieren:", t));
 }
 async function reagieren(id, emoji) {
@@ -27725,7 +27749,7 @@ function geraetName(ua) {
   return sys + (br ? " · " + br : "");
 }
 async function geraeteBlatt() {
-  let eigen = ""; try { eigen = (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.endpoint || ""; } catch {}
+  let eigen = ""; try { eigen = (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.endpoint || ""; } catch (e) { stillFehler(e); }
   let r; try { r = await api("geraete_liste", { endpoint: eigen }, { warten: true }); } catch (e) { return meldeFehler(e); }
   document.getElementById("geFenster")?.remove();
   const f = document.createElement("div"); f.id = "geFenster"; f.className = "blatt"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true");
@@ -27744,7 +27768,7 @@ async function geraeteBlatt() {
 }
 async function geraetEntfernen(id, dieses) {
   if (!(await frage(dieses ? "Dieses Gerät bekommt dann keine Push-Meldungen mehr. Entfernen?" : "Dieses Gerät bekommt dann keine Push-Meldungen mehr. Entfernen?"))) return;
-  try { await api("geraet_entfernen", { id }); melde("🗑️ Gerät entfernt"); if (dieses) try { await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch {} geraeteBlatt(); pushStatusZeigen?.(); }
+  try { await api("geraet_entfernen", { id }); melde("🗑️ Gerät entfernt"); if (dieses) try { await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe(); } catch (e) { stillFehler(e); } geraeteBlatt(); pushStatusZeigen?.(); }
   catch (e) { meldeFehler(e); }
 }
 
@@ -27845,7 +27869,7 @@ function emoEinfuegen(e, ziel) {
   t.value = t.value.slice(0, a) + e + t.value.slice(b);
   const pos = a + e.length; t.setSelectionRange?.(pos, pos); emoStelle = [pos, pos, t.value];
   t.style.height = "auto"; t.style.height = t.scrollHeight + "px";
-  try { const z = [e, ...emoZuletzt().filter((x) => x !== e)].slice(0, EMO_ZULETZT_MAX); localStorage.setItem("kc_club_emoji_zuletzt", JSON.stringify(z)); } catch {}
+  try { const z = [e, ...emoZuletzt().filter((x) => x !== e)].slice(0, EMO_ZULETZT_MAX); localStorage.setItem("kc_club_emoji_zuletzt", JSON.stringify(z)); } catch (e) { stillFehler(e); }
   if (emoGruppe === 0 && !$(emoOrt().feld)?.classList.contains("versteckt")) emoZeichnen();
   emoOrt().nachher?.(); if (emoZiel === "text") tippenMelden?.();
 }
@@ -28118,7 +28142,7 @@ function nfpSpeichern() {
 }
 async function nfpLoeschen() {
   if (!(await frage("Notfallpass auf diesem Gerät löschen?"))) return;
-  try { localStorage.removeItem(nfpSchluessel()); } catch {}
+  try { localStorage.removeItem(nfpSchluessel()); } catch (e) { stillFehler(e); }
   nfpZu(); melde("Notfallpass gelöscht"); sosZeigen();
 }
 
@@ -28299,7 +28323,7 @@ async function cfFotoHolen(id) { // anderes Gerät: Foto einmal über die eigene
   try { const r = await api("anlage_url", { id }, { still: true }); const b = await (await fetch(r.url, { signal: zeitSignal(30000) })).blob();
     const klein = await verkleinern(new File([b], "hg.jpg", { type: b.type || "image/jpeg" }), CF_FOTO_PX, CF_FOTO_Q), daten = await cfDatenUrl(klein);
     if (CF.foto === id && await cfBildOk(daten)) { cfFotoMerken({ id, daten }); cfAnwenden(); cfBlattZeichnen(); }
-  } catch {} finally { cfFotoHolen.laeuft = null; }
+  } catch (e) { stillFehler(e); } finally { cfFotoHolen.laeuft = null; }
 }
 async function cfFotoGewaehlt(input) {
   const roh = input.files?.[0]; input.value = ""; if (!roh) return;
@@ -28329,14 +28353,14 @@ function cfAnwenden() {
   if (hg) hg.style.opacity = h?.foto && !root.classList.contains("dunkel") ? String((CF_STAERKE.find((x) => x.id === CF.staerke) || CF_STAERKE[1]).op) : ""; // 2.582.0: Stärke des Fotos
 }
 async function cfSetzen(feld, id) {
-  CF = { ...CF, [feld]: id }; try { localStorage.setItem(CF_KEY, JSON.stringify(CF)); } catch {}
+  CF = { ...CF, [feld]: id }; try { localStorage.setItem(CF_KEY, JSON.stringify(CF)); } catch (e) { stillFehler(e); }
   cfAnwenden(); cfBlattZeichnen();
   clearTimeout(cfSetzen.t); cfSetzen.t = setTimeout(async () => {
     try { await api("einstellung_setzen", { schluessel: "chat_farben", wert: CF }, { still: true }); INIT.einstellungen = { ...(INIT.einstellungen || {}), chat_farben: CF }; }
     catch { melde("🎨 Nur auf diesem Handy gemerkt – Server gerade nicht erreichbar", true); }
   }, 600);
 }
-function cfUebernehmen(w) { if (!w || typeof w !== "object") return; CF = { eigen: w.eigen, andere: w.andere, hintergrund: w.hintergrund, foto: w.foto || null, staerke: w.staerke || "mittel" }; try { localStorage.setItem(CF_KEY, JSON.stringify(CF)); } catch {} cfAnwenden(); }
+function cfUebernehmen(w) { if (!w || typeof w !== "object") return; CF = { eigen: w.eigen, andere: w.andere, hintergrund: w.hintergrund, foto: w.foto || null, staerke: w.staerke || "mittel" }; try { localStorage.setItem(CF_KEY, JSON.stringify(CF)); } catch (e) { stillFehler(e); } cfAnwenden(); }
 function cfStandard() { CF = { eigen: "standard", andere: "standard", hintergrund: "standard" }; cfSetzen("eigen", "standard"); }
 function cfOeffnen() {
   fensterZu($("chatBlatt"));
@@ -28402,7 +28426,7 @@ async function bildLaden(img, frisch = false) {
     if (frisch || !c || c.bis < Date.now()) bildCache[id] = { url: (await api("anlage_url", { id })).url, bis: Date.now() + BILD_LINK_MS };
     if (!frisch) img.addEventListener("error", () => { if (!img.dataset.nochmal) { img.dataset.nochmal = "1"; bildLaden(img, true); } }, { once: true });
     img.src = bildCache[id].url;
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // 2.747.0 KC-CLUB-FOTO-NOCHMAL (Fund 28.10.: im Fotoalbum blieben bei Hansi zwei Vorschaubilder leer): Bild-Links der Fotos gelten 1 Stunde.
 // Bleibt ein Bild im Fotoalbum, bei Videos, im Quiz oder auf der Infoseite leer: nach 1,5 s einmal neu versuchen (kurzer Netz-Wackler). Klappt das
@@ -28419,13 +28443,13 @@ document.addEventListener("error", (ev) => {
 // erst nach dem Laden (await) blockt Android es stillschweigend. Also sofort ein leeres Fenster, dann die Adresse hinein;
 // ist es trotzdem gesperrt, kommt ein Knopf „↗ Jetzt öffnen“ (ein echter Link, den man selbst antippt).
 async function anlageOeffnen(id) {
-  let w = null; try { w = window.open("", "_blank"); } catch {}
+  let w = null; try { w = window.open("", "_blank"); } catch (e) { stillFehler(e); }
   anlGeoeffnetMerken(id); // KC-CLUB-CHAT-ANLAGEN-SICHTBAR: „geöffnet“ nur auf diesem Gerät merken
   try {
     const r = await api("anlage_url", { id });
-    if (w && !w.closed) { try { w.opener = null; } catch {} w.location.href = r.url; return; }
+    if (w && !w.closed) { try { w.opener = null; } catch (e) { stillFehler(e); } w.location.href = r.url; return; }
     anlageLinkZeigen(r.url, "Datei");
-  } catch (e) { try { w?.close(); } catch {} meldeFehler(e); }
+  } catch (e) { try { w?.close(); } catch (e) { stillFehler(e); } meldeFehler(e); }
 }
 function anlageLinkZeigen(url, name) {
   blattAuf("anlLinkBlatt", `<h3 style="margin:0 0 6px">📄 ${esc(name)}</h3><p class="hinweis" style="margin:0 0 10px">Die Datei ist bereit.</p>
@@ -28450,7 +28474,7 @@ async function anlageDateiZeigen() {
       return diag(DOKA.bilder.some(Boolean) ? "angezeigt" : "nicht_angezeigt", { weg: t.datei ? "datei" : "link", seiten: DOKA.seiten || 0, vorladen: fTxt(t.fehler), anzeige: DOKA.fehler || "" });
     } catch (e) { diag("fehler", { fehler: fTxt(e), vorladen: fTxt(t.fehler) }); return meldeFehler(e); }
   }
-  if (t.datei) { const url = URL.createObjectURL(t.datei); const w = window.open(url, "_blank"); if (w) { try { w.opener = null; } catch {} return; } return anlageLinkZeigen(url, t.name || "Datei"); }
+  if (t.datei) { const url = URL.createObjectURL(t.datei); const w = window.open(url, "_blank"); if (w) { try { w.opener = null; } catch (e) { stillFehler(e); } return; } return anlageLinkZeigen(url, t.name || "Datei"); }
   return anlageOeffnen(t.id);
 }
 // KC-CLUB-CHATFOTO-SPEICHERN (17.11.2026, Fund Hansi: „im Chat steht es als jpg – beim Herunterladen kommt immer html“): Fotos im Chat öffneten
@@ -28612,7 +28636,7 @@ function zustellUmschalten(auf) {
 // Der Text wird vorher in die Zwischenablage kopiert (falls WhatsApp ihn nicht übernimmt) und bleibt im Feld (Entwurf).
 async function waSenden() {
   const text = $("text").value.trim(); if (!text) return melde("Bitte zuerst etwas schreiben – dann ‚WA‘ antippen.", true);
-  try { await navigator.clipboard?.writeText(text); } catch {}
+  try { await navigator.clipboard?.writeText(text); } catch (e) { stillFehler(e); }
   const ids = CHAT && chatId ? (CHAT.teilnehmer || []).map((t) => t.person_id).filter((id) => id !== ICH.person_id) : (empfWahl?.personen || []).filter((id) => id !== ICH.person_id);
   if (ids.length === 1) { if (!MITGLIEDER) await mitgliederHolen().catch(() => {}); if (MITGLIEDER?.find((x) => x.person_id === ids[0])?.wege?.whatsapp) return whatsappWeitergeben(text, ids); }
   const t = encodeURIComponent(text), web = `https://wa.me/?text=${t}`;
@@ -28636,7 +28660,7 @@ function waLieberPartner() {
 }
 async function waLieberVorbereiten() {
   try { if (!MITGLIEDER) await mitgliederHolen(); const m = waLieberPartner(); if (!m || WA_NR[m.person_id]) return;
-    const d = await api("mitglied_details", { person_id: m.person_id }, { still: true }); if (d.kontakt?.handy) WA_NR[m.person_id] = waNummer(d.kontakt.handy); } catch {}
+    const d = await api("mitglied_details", { person_id: m.person_id }, { still: true }); if (d.kontakt?.handy) WA_NR[m.person_id] = waNummer(d.kontakt.handy); } catch (e) { stillFehler(e); }
 }
 function waLieberJetzt(text) {
   if (!text || WA_HOLEN.aus || !einst("waAuto", true) || VN.an || EXPRESS || anlagen.length || (typeof WE !== "undefined" && WE.ids?.length)) return;
@@ -28645,7 +28669,7 @@ function waLieberJetzt(text) {
   melde(`🟢 ${m.vorname || m.name} liest lieber WhatsApp – dort steht der Text schon drin, nur noch Senden. (Geht auch in die Club-App.)`);
   try { if (IST_ANDROID) location.href = `intent://send?phone=${n}&text=${t}#Intent;scheme=whatsapp;S.browser_fallback_url=${encodeURIComponent(`https://wa.me/${n}?text=${t}`)};end`;
     else if (IST_IOS) location.href = `whatsapp://send?phone=${n}&text=${t}`;
-    else window.open(`https://wa.me/${n}?text=${t}`, "_blank", "noopener"); } catch {}
+    else window.open(`https://wa.me/${n}?text=${t}`, "_blank", "noopener"); } catch (e) { stillFehler(e); }
 }
 async function waLieberSetzen(an) { // eigene Einstellung
   try { const r = await api("einstellung_setzen", { schluessel: "wa_lieber", wert: { an } }); INIT.einstellungen = { ...(INIT.einstellungen || {}), wa_lieber: r.wert };
@@ -28738,7 +28762,7 @@ async function whatsappWeitergeben(text, ids) {
 async function waMehrere(nachricht, ids) {
   const t = encodeURIComponent(nachricht), leute = await Promise.all(ids.slice(0, 30).map(async (id) => {
     const m = MITGLIEDER?.find((x) => x.person_id === id) || { person_id: id, name: "Mitglied" };
-    let nr = null; if (m.wege?.whatsapp) try { const d = await api("mitglied_details", { person_id: id }, { still: true }); if (d.kontakt?.handy) nr = waNummer(d.kontakt.handy); } catch {}
+    let nr = null; if (m.wege?.whatsapp) try { const d = await api("mitglied_details", { person_id: id }, { still: true }); if (d.kontakt?.handy) nr = waNummer(d.kontakt.handy); } catch (e) { stillFehler(e); }
     return { name: String(m.vorname || m.name || "Mitglied").split(" ")[0], nr };
   }));
   const link = (n) => IST_ANDROID ? `intent://send?phone=${n}&text=${t}#Intent;scheme=whatsapp;S.browser_fallback_url=${encodeURIComponent(`https://wa.me/${n}?text=${t}`)};end` : `https://wa.me/${n}?text=${t}`;
@@ -28919,7 +28943,7 @@ function versandZeigen() {
   n?.classList.toggle("an", normal); n?.setAttribute("aria-pressed", String(normal));
   if (t) t.placeholder = EXPRESS && WICHTIG ? "🏎️❗ Wichtige Express-Sendung schreiben …" : EXPRESS ? "🏎️ Express-Sendung schreiben …" : WICHTIG ? "❗ Wichtige Nachricht schreiben …" : "Nachricht schreiben …";
   l?.classList.toggle("versteckt", !(t?.value.trim() || anlagen.length || !normal || versandImmerAn()));
-  try { vwKnopfZeigen(); } catch {} // 2.678.0 KC-CLUB-VERSAND-VORWAHL
+  try { vwKnopfZeigen(); } catch (e) { stillFehler(e); } // 2.678.0 KC-CLUB-VERSAND-VORWAHL
 }
 // KC-CLUB-GRUSSFORMEL (2.799.0, Wunsch Hansi „in die kleine Zeile mit der Tastatur einen Button Grußformel: Danke und Gruß, Liebe Grüße, Bis bald mal
 // wieder, Freundliche Grüße – auswählen und auf Tipp einsetzen“): mit dem eigenen Vornamen; eingesetzt an der Schreibstelle, eigene Zeile, Tastatur bleibt offen
@@ -28946,8 +28970,8 @@ function versandNormal() {
   melde("📝 Normal – wie immer");
 }
 // Nach dem Senden und beim Chatwechsel: wieder 📝 Normal
-function versandZurueck() { wichtigUmschalten(false); expressUmschalten(false); try { VW.einmal = null; vwKnopfZeigen(); } catch {} } // 2.678.0: auch die Einmal-Wahl „📤“
-document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => { try { expressPruefen(); } catch {} }, 1200); }); // 2.362.0 KC-CLUB-EXPRESS
+function versandZurueck() { wichtigUmschalten(false); expressUmschalten(false); try { VW.einmal = null; vwKnopfZeigen(); } catch (e) { stillFehler(e); } } // 2.678.0: auch die Einmal-Wahl „📤“
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => { try { expressPruefen(); } catch (e) { stillFehler(e); } }, 1200); }); // 2.362.0 KC-CLUB-EXPRESS
 document.addEventListener("visibilitychange", () => { if (!document.hidden && SS?.id) ssHolen(true); }); // 2.364.0 KC-CLUB-AKKU-7: Mitschauen nach dem Zurückkommen sofort frisch
 // ---------- 2.362.0 KC-CLUB-EXPRESS (Wunsch Hansi „per Rennwagen – Express-Sendung, wird sofort zugestellt; beim Empfänger ploppt ein Fenster auf:
 // Öffnen, Später, Nein; Empfang bestätigen als Kästchen“) ----------
@@ -29031,7 +29055,7 @@ function snPruefen() {
     <div id="snFrage" hidden><textarea id="snFrageText" rows="3" maxlength="1000" placeholder="Deine Rückfrage an ${esc(vn)} …" data-diktat></textarea>
       <button class="knopf haupt" id="snFrageSenden">↩️ Rückfrage senden (gilt auch als gelesen)</button></div>`);
   f.classList.add("sn-blatt"); f.onclick = null; f.dataset.ohneX = "1"; // Pflicht: nicht wegtippen, kein ✕ (blattXPruefen) – nur „gelesen“ schließt
-  if (x.wichtig) try { navigator.vibrate?.([120, 60, 120]); } catch {}
+  if (x.wichtig) try { navigator.vibrate?.([120, 60, 120]); } catch (e) { stillFehler(e); }
   const ok = $("snOk");
   if (ok) { $("snGelesen").onchange = (e) => { ok.disabled = !e.target.checked; }; ok.onclick = () => snBestaetigen(x, ""); }
   const ziel = snSprungZiel(x.knopf); // 2.600.0 KC-CLUB-STARTNACHRICHT-ANTWORT: Ja (+ direkt hin) / Später / Nein
@@ -29094,7 +29118,7 @@ async function snBestaetigen(x, frage, danach, antwort) {
     setTimeout(snPruefen, 600);
   } catch (e) { knoepfe.forEach((b) => (b.disabled = false)); if ($("snOk") && !$("snGelesen")?.checked) $("snOk").disabled = true; meldeFehler(e); }
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => { try { snPruefen(); } catch {} }, 1800); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => { try { snPruefen(); } catch (e) { stillFehler(e); } }, 1800); });
 // Verfassen + Überblick (wer hat gelesen, Rückfragen)
 async function snStart() {
   blattAuf("snAdmin", '<p class="hinweis">⏳ Wird geladen …</p>');
@@ -29151,7 +29175,7 @@ function expressPruefen() {
   const x = l[0];
   if (aktuelleAnsicht === "chat" && chatId === x.thread) return; // steht schon offen vor einem
   EXP.akt = x;
-  try { navigator.vibrate?.([120, 60, 120, 60, 240]); } catch {}
+  try { navigator.vibrate?.([120, 60, 120, 60, 240]); } catch (e) { stillFehler(e); }
   blattAuf("expressBlatt", `<div class="express-kopf">🏎️ EXPRESS-SENDUNG</div>
     <p style="margin:6px 0 2px">von <b>${esc(x.von)}</b>${x.chat ? ` · ${esc(x.chat)}` : ""}</p>
     <p class="hinweis" style="margin:0 0 10px">${esc(gpWann(x.zeit).replace(" um ", ", ").replace(/^(\S+)/, (w) => w.charAt(0).toUpperCase() + w.slice(1)))}${l.length > 1 ? ` · noch ${l.length - 1} weitere` : ""}</p>
@@ -29241,11 +29265,11 @@ function sqLaden() {
   try { const g = JSON.parse(localStorage.getItem(SQ_KEY) || "null");
     if (g && g.schluessel === KEY.slice(-8) && g.person === ICH.person_id && Array.isArray(g.liste))
       SQ.liste = g.liste.filter((x) => x?.lid && x.chat && x.daten).map((x) => ({ ...x, status: x.status === "fehler" ? "fehler" : "wartet", naechster: 0 })); // „sendet“ beim Schließen → neu versuchen (cid verhindert doppelt)
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 function sqSpeichern() {
   try { const l = SQ.liste.filter((x) => x.status !== "fertig");
-    l.length ? localStorage.setItem(SQ_KEY, JSON.stringify({ schluessel: KEY.slice(-8), person: ICH?.person_id, liste: l })) : localStorage.removeItem(SQ_KEY); } catch {}
+    l.length ? localStorage.setItem(SQ_KEY, JSON.stringify({ schluessel: KEY.slice(-8), person: ICH?.person_id, liste: l })) : localStorage.removeItem(SQ_KEY); } catch (e) { stillFehler(e); }
 }
 const sqNeueId = () => { try { return crypto.randomUUID(); } catch { const h = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join(""); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; } };
 // Einreihen: Express vor die erste noch WARTENDE normale Nachricht desselben Chats, sonst ans Ende
@@ -29312,8 +29336,8 @@ function sqZeigen() {
   if (alt) alt.outerHTML = html; else z.insertAdjacentHTML("beforeend", html);
 }
 const sqDarf = () => !!chatId && !anlagen.length && !neuEntwurf?.mehrfach; // nur Text in einem bestehenden Chat
-addEventListener("online", () => { try { if (!ruht() && SQ.liste.some((x) => x.status === "wartet")) { SQ.liste.forEach((x) => { if (x.status === "wartet") x.naechster = 0; }); sqWeiter(); } } catch {} });
-setInterval(() => { try { if (ICH && !SQ.laeuft && !ruht()) { sqLaden(); if (SQ.liste.some((x) => x.status === "wartet" && (x.naechster || 0) <= Date.now())) sqWeiter(); } } catch {} }, 15000); // nach dem Öffnen: Liegengebliebenes weiter senden
+addEventListener("online", () => { try { if (!ruht() && SQ.liste.some((x) => x.status === "wartet")) { SQ.liste.forEach((x) => { if (x.status === "wartet") x.naechster = 0; }); sqWeiter(); } } catch (e) { stillFehler(e); } });
+setInterval(() => { try { if (ICH && !SQ.laeuft && !ruht()) { sqLaden(); if (SQ.liste.some((x) => x.status === "wartet" && (x.naechster || 0) <= Date.now())) sqWeiter(); } } catch (e) { stillFehler(e); } }, 15000); // nach dem Öffnen: Liegengebliebenes weiter senden
 // ---------- 2.649.0 KC-CLUB-VERSANDWAHL (Wunsch Hansi „unter Nachrichten so wie im Büro wählen: Alles, Mail, Push, WhatsApp – mit Anlage“) ----------
 // Bei mehreren Empfängern oder mit Anlage fragt die App vor dem Senden „Wie verschicken?“ (genau eine Wahl) und zeigt vorher, was rausgeht.
 // „✉️ Nur E-Mail“ heißt nur E-Mail (Server: kein Push dazu, auch bei ❗ wichtig; auch an Empfänger, die gerade in der App sind).
@@ -29327,13 +29351,13 @@ let VW = { nurApp: false, einmal: null };
 // (3) im Fenster „☑️ Immer so – nicht mehr fragen“ macht die Wahl zur Voreinstellung.
 const VW_KEY = "kc_club_versand_vorwahl", VW_WAHLEN = [...VW_ARTEN.map(([k]) => k), "fragen"];
 const vwVorwahl = () => { try { const v = localStorage.getItem(VW_KEY); return VW_WAHLEN.includes(v) ? v : "eingestellt"; } catch { return "eingestellt"; } };
-function vwVorwahlSetzen(v, still) { try { localStorage.setItem(VW_KEY, v); } catch {} vwVorwahlEinstellungen(); versandZeigen(); if (!still) melde(`📤 Voreinstellung: ${vwName(v)}`); }
+function vwVorwahlSetzen(v, still) { try { localStorage.setItem(VW_KEY, v); } catch (e) { stillFehler(e); } vwVorwahlEinstellungen(); versandZeigen(); if (!still) melde(`📤 Voreinstellung: ${vwName(v)}`); }
 // 2.678.0 KC-CLUB-VERSAND-KLUG (Wunsch Hansi „und danach noch cleverer“): (5) ein Chat merkt sich seinen eigenen Weg (📌, je Gerät) – gilt vor der
 // Voreinstellung; wer in einem Chat dreimal denselben Weg wählt, bekommt das Merken angeboten. (4) Sicherheitsnetz: bekämen mit dem gewählten Weg
 // Empfänger gar nichts (kein passender Weg und länger nicht in der App), fragt die App einmal nach – „Trotzdem so“ gilt dann 12 Std. für diesen Chat.
 const VW_CHAT_KEY = "kc_club_versand_chat", VW_LERN_KEY = "kc_club_versand_lernen", VW_OK_KEY = "kc_club_versand_ok";
 const vwLies = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch { return {}; } };
-const vwSchreib = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch {} };
+const vwSchreib = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { stillFehler(e); } };
 const vwChatWahl = (id = chatId) => { const w = id ? vwLies(VW_CHAT_KEY)[id] : null; return VW_WAHLEN.includes(w) ? w : null; };
 function vwChatMerken(art, id = chatId) { if (!id) return; const m = vwLies(VW_CHAT_KEY); if (art) m[id] = art; else delete m[id]; vwSchreib(VW_CHAT_KEY, m); vwKnopfZeigen(); }
 const vwWirksam = () => VW.einmal || vwChatWahl() || vwVorwahl();
@@ -29449,7 +29473,7 @@ async function senden() {
   await inkoChatFrage(chatId ? "c:" + chatId : "neu"); // 2.153.0 KC-CLUB-INKOGNITO-CHAT: auch beim Schreiben in einem schon offenen Chat (einmal je Chat)
   VW.nurApp = false;
   if (!VN.an && !EXPRESS && !neuEntwurf?.mehrfach && !/^\s*(🚨|notfall)/i.test(text)) { // 2.649.0 KC-CLUB-VERSANDWAHL
-    if (!MITGLIEDER) try { await mitgliederHolen(); } catch {}
+    if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); }
     const empf = vwEmpfaenger();
     if (anlagen.length || empf.length > 1) {
       let wahl = VW.einmal || vwChatWahl() || vwVorwahl(); // 2.678.0 KC-CLUB-VERSAND-VORWAHL: Fenster nur noch bei „❓ Jedes Mal fragen“ · KC-CLUB-VERSAND-KLUG: Chat-Weg
@@ -29475,7 +29499,7 @@ async function senden() {
   if (!chatId && neuEntwurf && !neuEntwurf.mehrfach && !VN.an) {
     const e = neuEntwurf.empfaenger || {}, wer = [...new Set((e.personen || []).filter((x) => x !== ICH?.person_id))];
     if (wer.length >= 2 && !(e.aemter || []).length && !e.alle && !e.vorstand) {
-      let r = null; try { r = await api("gruppenchat_finden", { personen: wer }); } catch {}
+      let r = null; try { r = await api("gruppenchat_finden", { personen: wer }); } catch (e) { stillFehler(e); }
       if (r?.id) {
         const was = r.gruppe ? `die Gruppe ${r.gruppe.symbol || "👥"} „${r.gruppe.name}“` : `schon einen Chat mit ${todoNamen(wer)}`;
         if (await frage(`💬 Es gibt ${r.gruppe ? "schon " : ""}${was} – mit genau diesen Personen.\n\nDeine Nachricht dort hineinschreiben, statt einen neuen Chat aufzumachen?`, { ja: "💬 Ja, dort schreiben", nein: "Neuen Chat aufmachen" })) {
@@ -29541,7 +29565,7 @@ async function senden() {
       spur("gesendet", vorher); // KC-CLUB-SPUR: nur „gesendet“ + Unterhaltung, nie der Text
       if (ZW.whatsapp && text) whatsappWeitergeben(text, empfIds.filter((id) => id !== ICH.person_id));
       setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
-      sendenFrei(); try { $("text").focus({ preventScroll: true }); } catch {} // Tastatur bleibt offen – gleich weiterschreiben
+      sendenFrei(); try { $("text").focus({ preventScroll: true }); } catch (e) { stillFehler(e); } // Tastatur bleibt offen – gleich weiterschreiben
       return;
     }
     const r = chatId ? await api("nachricht_senden", { id: chatId, ...daten }) : await api("nachricht_senden", { ...daten, ...neuEntwurf });
@@ -29592,7 +29616,7 @@ async function geteiltEmpfangen() {
       dateien.push(new File([await r.blob()], decodeURIComponent(r.headers.get("x-name") || `Foto_${i + 1}.jpg`), { type: r.headers.get("content-type") || "image/jpeg" }));
     }
     await caches.delete("kcclub-geteilt");
-  } catch {}
+  } catch (e) { stillFehler(e); }
   for (const d of dateien) if (await vbEinlesen(d)) return; // 2.518.0 KC-CLUB-SCHLUESSELBUND: Schlüssel bleiben auf dem Handy, nie in den Ablagekorb
   api("diagnose", { art: "teilen", daten: { anzahl: dateien.length, text: !!info.text, felder: Array.isArray(info.felder) ? info.felder.slice(0, 20).join(" | ") : null, typen: dateien.map((d) => d.type || "?").slice(0, 10).join(" | "), fehler: info.fehler ? String(info.fehler).slice(0, 300) : null, groesse: info.groesse ?? null,
     info: Object.keys(info).join(",") || "leer", felderAnzahl: Array.isArray(info.felder) ? info.felder.length : -1, sw: info.sw || "-" } }).catch(() => {}); // 2.525.0: leerer Speicher (info „leer“) ≠ leeres Paket (felderAnzahl 0) // 2.515.0: Felder/Typen zur Fehlersuche · 2.522.0: Fehler
@@ -29870,7 +29894,7 @@ async function ablkChatZiel(id, chat) {
 }
 async function ablkPerson(id, art) {
   const x = ablkEintrag(id); if (!x) return;
-  try { if (!MITGLIEDER) await mitgliederHolen(); } catch {}
+  try { if (!MITGLIEDER) await mitgliederHolen(); } catch (e) { stillFehler(e); }
   const amtIds = new Set((ABLK.daten?.aemter || []).map((m) => m.person_id)), leute = (MITGLIEDER || []).filter((m) => m.person_id !== ICH.person_id && !amtIds.has(m.person_id));
   const amt = (ABLK.daten?.aemter || []).map((m) => `<button class="knopf haupt" style="text-align:left" onclick="ablkPersonZiel('${id}', '${art}', '${m.person_id}')">⭐ ${esc(m.name)}${m.amt ? ` <small>(${esc(m.amt)})</small>` : ""}</button>`).join("");
   blattAuf("ablkBlatt", `<h3 style="margin-top:0">${art === "aufgabe" ? "✅ Als Aufgabe an wen?" : "👤 An wen weitergeben?"}</h3>
@@ -30103,7 +30127,7 @@ async function erkdBild(d) { // Foto oder 1. PDF-Seite als Bild (höchstens 2000
   c.width = Math.round(b.width * sc); c.height = Math.round(b.height * sc); c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); b.close?.(); return c;
 }
 async function erkdQr(c) {
-  try { if ("BarcodeDetector" in window) { const f = await new window.BarcodeDetector({ formats: ["qr_code"] }).detect(c); if (f[0]?.rawValue) return f[0].rawValue; } } catch {}
+  try { if ("BarcodeDetector" in window) { const f = await new window.BarcodeDetector({ formats: ["qr_code"] }).detect(c); if (f[0]?.rawValue) return f[0].rawValue; } } catch (e) { stillFehler(e); }
   if (!jsqrLaden) jsqrLaden = (window.jsQR ? Promise.resolve() : skriptLaden(OCR_PFAD + "jsQR.js?v=1.4.0")).catch((e) => { jsqrLaden = null; throw e; });
   await jsqrLaden; const x = c.getContext("2d").getImageData(0, 0, c.width, c.height);
   return window.jsQR(x.data, x.width, x.height)?.data || null;
@@ -30125,7 +30149,7 @@ async function erkDateiStart(dateien, ocrJetzt) {
     if (qr) { if (!MITGLIEDER) await mitgliederHolen().catch(() => {}); const m = (MITGLIEDER || []).find((x) => x.person_id === qr.person); return fertig({ ...qr, name: m?.name || "" }); }
     let text = pdf ? await erkdPdfText(d).catch(() => "") : "";
     if (text.replace(/\s/g, "").length < 30) { // Foto oder eingescannte PDF: Text erst lesen
-      let auto = false; try { auto = localStorage.getItem(OCR_OK) === "1"; } catch {}
+      let auto = false; try { auto = localStorage.getItem(OCR_OK) === "1"; } catch (e) { stillFehler(e); }
       if (!ocrJetzt && !auto) return zeig(`<button type="button" class="knopf erkd-los" onclick="erkDateiStart(EINL?.dateien || [], true)">🔍 Text erkennen – Kassenbon? Protokoll? <small>(beim ersten Mal ca. 5 MB laden)</small></button>`);
       zeig('<p class="hinweis" style="margin:0 0 8px">🔍 Ich lese den Text … (ein paar Sekunden)</p>');
       text = c ? await ocrText(c) : "";
@@ -30322,7 +30346,7 @@ async function einlKorbErledigt(id) {
   try { await api("archiv_aendern", { id, stichworte: (d.stichworte || []).filter((w) => w !== EINL_MARKE) }); melde("✔ Erledigt – bleibt in deinem Ordner"); buEingangAuffrischen(); } catch (e) { meldeFehler(e); }
 }
 // nach dem Ablegen woanders: die Eingangskorb-Fassung in den Papierkorb (dort 30 Tage wiederherstellbar) – keine doppelte Datei
-async function einlKorbWeg(id) { try { await api("archiv_loeschen", { id }); } catch {} AR.daten = null; buEingangAuffrischen(); }
+async function einlKorbWeg(id) { try { await api("archiv_loeschen", { id }); } catch (e) { stillFehler(e); } AR.daten = null; buEingangAuffrischen(); }
 
 // ---------- KC-CLUB-BILDSCHIRMFOTO (1.24.0, Wunsch Hansi): Auslöser antippen → in Ruhe hingehen → Foto der App → einzeichnen → senden ----------
 // Am Handy darf eine Web-App nur sich selbst abbilden (kein Fremd-Bildschirm, kein Video). Die App zeichnet sich dafür selbst
@@ -30379,7 +30403,7 @@ async function bfAusloesen() {
     });
     a.style.visibility = "";
     document.body.insertAdjacentHTML("beforeend", '<div class="bf-blitz"></div>'); setTimeout(() => document.querySelector(".bf-blitz")?.remove(), 450);
-    try { navigator.vibrate?.(40); } catch {}
+    try { navigator.vibrate?.(40); } catch (e) { stillFehler(e); }
     BF.bild = c; BF.striche = [];
     bfVorschau();
   } catch (e) { if (a) a.style.visibility = ""; melde(e.message || "Bildschirmfoto hat nicht geklappt.", true); }
@@ -30397,7 +30421,7 @@ function bfFarbeRgba(f) {
     const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d", { willReadFrequently: true });
     x.clearRect(0, 0, 1, 1); x.fillStyle = "rgba(0, 0, 0, 0)"; x.fillStyle = f; x.fillRect(0, 0, 1, 1);
     const [r, g, b, a] = x.getImageData(0, 0, 1, 1).data; out = `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 1000) / 1000})`;
-  } catch {}
+  } catch (e) { stillFehler(e); }
   if (BF_FARB_MERK.size < 500) BF_FARB_MERK.set(f, out);
   return out;
 }
@@ -30531,7 +30555,7 @@ async function appKameraAusloesen() {
   if (!blob) return melde("Foto konnte nicht erstellt werden.", true);
   const jetzt = new Date(), name = `Foto_${jetzt.toISOString().slice(0, 19).replace(/[-:T]/g, "")}.jpg`;
   const datei = new File([blob], name, { type: "image/jpeg", lastModified: jetzt.getTime() }), weiter = AK.weiter;
-  try { navigator.vibrate?.(40); } catch {}
+  try { navigator.vibrate?.(40); } catch (e) { stillFehler(e); }
   appKameraZu();
   weiter({ files: [datei], value: "" });
 }
@@ -30573,7 +30597,7 @@ function waEinsetzen(roh) {
 }
 async function waEinfuegen() {
   // Lesen kann auf manchen Geräten auf eine Bestätigung warten – nach 8 s lieber das Einfügefeld zeigen
-  try { const t = await Promise.race([navigator.clipboard.readText(), new Promise((_, nein) => setTimeout(() => nein(new Error("zeit")), 8000))]); if (t?.trim()) return waEinsetzen(t); } catch {}
+  try { const t = await Promise.race([navigator.clipboard.readText(), new Promise((_, nein) => setTimeout(() => nein(new Error("zeit")), 8000))]); if (t?.trim()) return waEinsetzen(t); } catch (e) { stillFehler(e); }
   // Ausweg (keine Berechtigung/kein Lesen möglich): Feld zum Einfügen
   blattAuf("waEinfBlatt", `<h3 style="margin-top:0">📋 Aus WhatsApp einfügen</h3>
     <p class="hinweis" style="margin:0 0 6px">1. In WhatsApp Nachrichten lange drücken (mehrere antippen) → oben ⧉ <b>Kopieren</b>.<br>2. Hier ins Feld <b>lange drücken → Einfügen</b>.</p>
@@ -30665,7 +30689,7 @@ function notausSetzen(n) {
 // solange aktiv: nur auf sichtbaren Nachrichten-/Chat-Seiten nachsehen, ob entriegelt wurde (eine kleine Anfrage, Server antwortet aus dem Merker)
 async function notausNachsehen() {
   if (!NOTAUS.aktiv || document.hidden || !["nachrichten", "chat"].includes(aktuelleAnsicht)) return;
-  try { const r = await api("notaus_info", {}, { still: true }); notausSetzen(r); if (!r?.aktiv) melde("✅ NOT-AUS aufgehoben – Nachrichten gehen wieder."); } catch {}
+  try { const r = await api("notaus_info", {}, { still: true }); notausSetzen(r); if (!r?.aktiv) melde("✅ NOT-AUS aufgehoben – Nachrichten gehen wieder."); } catch (e) { stillFehler(e); }
 }
 function notausZeigen() {
   const admin = !!ICH?.admin;
@@ -30687,8 +30711,8 @@ function notausZeigen() {
     t.disabled = NOTAUS.aktiv;
   }
   $("eingabe")?.classList.toggle("notaus-gesperrt", NOTAUS.aktiv);
-  try { sendenFrei(); } catch {}
-  try { aaZeigen(); } catch {} // KC-CLUB-AUTOANTWORT: Knopf und Balken passend zum Stand
+  try { sendenFrei(); } catch (e) { stillFehler(e); }
+  try { aaZeigen(); } catch (e) { stillFehler(e); } // KC-CLUB-AUTOANTWORT: Knopf und Balken passend zum Stand
 }
 // ---------- KC-CLUB-AUTOANTWORT (Wunschliste #101, Wunsch Hansi 23.11.2026 „alle, Schalter + Zeitraum + Kombination, 1× in 12 Std., nur Einzelchats,
 // freier Text mit Vorlage“ + schneller Schalter ohne Zahnrad). 🤖 oben in 💬 Nachrichten: kurz tippen = an/aus (Meldung), lange drücken oder gleich
@@ -30816,7 +30840,7 @@ function wlChatHinweis(u) {
 async function wlLaden() { try { AWL.stand = await api("weiterleitung_laden"); } catch (e) { meldeFehler(e); } if ($("setWlStand")) $("setWlStand").textContent = wlKurz(); return AWL.stand; }
 async function wlFenster() {
   const st = await wlLaden(); if (!st) return;
-  if (!MITGLIEDER?.length) { try { await mitgliederHolen(); } catch {} }
+  if (!MITGLIEDER?.length) { try { await mitgliederHolen(); } catch (e) { stillFehler(e); } }
   const w = st.wert, ich = ICH?.person_id;
   const opt = (MITGLIEDER || []).filter((m) => m.person_id !== ich).sort((a, b) => String(a.name || a.display_name).localeCompare(String(b.name || b.display_name)))
     .map((m) => `<option value="${esc(m.person_id)}"${m.person_id === w.person ? " selected" : ""}>${esc(m.name || m.display_name || m.person_id)}</option>`).join("");
@@ -30872,7 +30896,7 @@ function notausKnopfVerbinden() {
   const k = $("notausKnopf"); if (!k || k.dataset.an) return; k.dataset.an = "1";
   const los = (e) => {
     if (NOTAUS.halt || NOTAUS.laeuft) return;
-    if (e.pointerId !== undefined) { e.preventDefault(); try { k.setPointerCapture(e.pointerId); } catch {} }
+    if (e.pointerId !== undefined) { e.preventDefault(); try { k.setPointerCapture(e.pointerId); } catch (e) { stillFehler(e); } }
     k.classList.add("haelt"); const t0 = performance.now();
     const schritt = () => {
       if (!NOTAUS.halt) return;
@@ -30897,7 +30921,7 @@ function notausHaltEnde(k, zurueck) {
 async function notausAusloesen() {
   if (NOTAUS.laeuft) return; NOTAUS.laeuft = true;
   try {
-    try { navigator.vibrate?.(250); } catch {}
+    try { navigator.vibrate?.(250); } catch (e) { stillFehler(e); }
     const r = await api("notaus_ausloesen", {}, { warten: true });
     notausSetzen({ aktiv: true, seit: r?.seit });
     melde(`⛔ NOT-AUS ausgelöst – ${Number(r?.angehalten) || 0} angehalten`);
@@ -30960,7 +30984,7 @@ function chipsZeigen() {
   $("anlagenChips").innerHTML = anlagen.map((a, i) => `<span class="chip anl-chip"><button type="button" class="anl-auf" onclick="anlageAnsehen(${i})" aria-label="Anhang ansehen: ${esc(a.name)}">${a.vnWartet ? "🔒" : ""}${a.bild ? `<img src="${a.bild}" alt="">` : a.laedt ? "⏳" : "📎"} ${esc(a.name)}</button><button type="button" class="anl-weg" onclick="anlageEntfernen(${i})" aria-label="Anhang entfernen" title="Anhang entfernen">✕</button></span>`).join("");
   if (anlagen.length === 1 && anlagen[0].bild) $("anlagenChips").insertAdjacentHTML("beforeend", `<button type="button" class="chip einmal-chip${EINMAL ? " an" : ""}" onclick="einmalUmschalten()" aria-pressed="${EINMAL}" title="Der Empfänger kann das Foto nur ein einziges Mal öffnen">👁️ Einmal ansehen: ${EINMAL ? "An" : "Aus"}</button>`);
 }
-function anlageEntfernen(i) { const a = anlagen[i]; if (!a) return; anlagen.splice(i, 1); try { if (a.bild) URL.revokeObjectURL(a.bild); } catch {} chipsZeigen(); melde("📎 Anhang entfernt"); }
+function anlageEntfernen(i) { const a = anlagen[i]; if (!a) return; anlagen.splice(i, 1); try { if (a.bild) URL.revokeObjectURL(a.bild); } catch (e) { stillFehler(e); } chipsZeigen(); melde("📎 Anhang entfernt"); }
 function anlageAnsehen(i) {
   const a = anlagen[i]; if (!a) return;
   const f = blattAuf("anlAnsehBlatt", `<h3 style="margin:0">📎 Anhang</h3>${a.bild ? `<img src="${a.bild}" alt="" style="max-width:100%;max-height:60vh;border-radius:12px;display:block;margin:8px auto">` : `<p style="margin:10px 0"><b>${esc(a.name)}</b></p>`}
@@ -31272,7 +31296,7 @@ function protokollKarte(p) {
 const prAlsListe = () => { try { return localStorage.getItem("kc_club_pr_ansicht") !== "kacheln"; } catch { return true; } };
 function prAnsichtKnopf() { const k = $("prAnsichtKnopf"); if (!k) return; const l = prAlsListe(); k.textContent = l ? "▦" : "☰"; k.title = l ? "Als Kacheln zeigen" : "Als Liste zeigen"; k.setAttribute("aria-label", k.title); }
 function prAnsichtUmschalten() {
-  const l = !prAlsListe(); try { localStorage.setItem("kc_club_pr_ansicht", l ? "liste" : "kacheln"); } catch {}
+  const l = !prAlsListe(); try { localStorage.setItem("kc_club_pr_ansicht", l ? "liste" : "kacheln"); } catch (e) { stillFehler(e); }
   melde(l ? "☰ Protokolle als Liste" : "▦ Protokolle als Kacheln"); protokolleLaden();
 }
 function prZeilenTitel(p) { // „Sitzung des Köcheclubs, 25.09.26“ → „Protokoll Sitzung vom 25.09.2026“; sonst Titel ohne angehängtes Datum + „vom …“
@@ -31309,7 +31333,7 @@ async function cjOeffnen() {
 function cjStandSetzen(r) { // Antwort des Servers übernehmen + Kachel/Info nachziehen
   CJ.stand = r;
   if (INIT?.clubjahr && r.aktiv) { INIT.clubjahr.meins = r.meins?.status ?? null; if (r.leitung) INIT.clubjahr.pruefen = (r.alle || []).filter((x) => x.status === "eingereicht").length; INIT.clubjahr.ende = r.ende; }
-  try { kachelnZeigen(); } catch {}
+  try { kachelnZeigen(); } catch (e) { stillFehler(e); }
 }
 function cjKarte(m, leitung) {
   const [sym, was] = CJ_STATUS[m.status] || ["", m.status];
@@ -31417,7 +31441,7 @@ async function caOeffnen(vorschau, treffenId) {
     CA.stand = r; caZeichnen(); clearInterval(CA.takt);
     // KC-CLUB-RT-CLUBABEND-MITFAHRT (10.11.2026): Änderungen kommen als Signal „clubabend“ sofort – steht die Leitung, fragt der Takt nur alle 2 Min. zur Sicherheit
     CA.holen = async () => { if (!$("caBlatt")) return clearInterval(CA.takt); if (CA.laeuft) { CA.nochmal = true; return; } CA.laeuft = true;
-      try { const n = await api("clubabend", daten()); if (n.aktiv && !n.auswahl && $("caBlatt")) { CA.stand = n; caZeichnen(); } } catch {}
+      try { const n = await api("clubabend", daten()); if (n.aktiv && !n.auswahl && $("caBlatt")) { CA.stand = n; caZeichnen(); } } catch (e) { stillFehler(e); }
       CA.laeuft = false; if (CA.nochmal) { CA.nochmal = false; CA.holen(); } };
     CA.tick = 0; CA.takt = setInterval(() => { if (!$("caBlatt")) return clearInterval(CA.takt); if (ruht()) return; if (rtAn() && ++CA.tick % 6) return; CA.holen(); }, CA_TAKT_MS);
   } catch (e) { meldeFehler(e); }
@@ -32115,7 +32139,7 @@ async function pfoUebernehmen() {
   if ($("pfoN").value.trim() && $("prN")) $("prN").value = $("pfoN").value.trim();
   const anl = $("pfoAnl").checked; $("pfoBlatt").remove(); window.__pfo = null;
   $("prK").closest("details")?.setAttribute("open", "");
-  try { await prSpeichernJetzt(false); melde("🔎 Übernommen – bitte noch einmal durchlesen, gelbe Stellen [? …] prüfen"); } catch {}
+  try { await prSpeichernJetzt(false); melde("🔎 Übernommen – bitte noch einmal durchlesen, gelbe Stellen [? …] prüfen"); } catch (e) { stillFehler(e); }
   if (anl) await protokollDateien({ files: x.dateien, set value(v) {} });
 }
 async function protokollAnlageWeg(aid) {
@@ -32275,7 +32299,7 @@ function astFenster(liste, start) {
       f.querySelectorAll(".ast-k").forEach((x) => { x.classList.toggle("haupt", x === b); x.setAttribute("aria-pressed", String(x === b)); });
       $("astMehr").style.display = ""; $("astTextLabel").textContent = AST_TEXT[wahl]; $("astZielFeld").style.display = wahl === "nicht" ? "" : "none"; $("astHinweis").style.display = "none";
       $("astLos").textContent = { erledigt: "✅ Erledigt melden", teilweise: "🔶 Teilweise melden", nicht: "❌ Noch nicht – melden" }[wahl];
-      try { $("astText").focus(); } catch {}
+      try { $("astText").focus(); } catch (e) { stillFehler(e); }
     }));
     $("astSpaeter").onclick = () => zu(start);
     $("astLos").onclick = (ev) => einmal(ev.currentTarget, async () => {
@@ -32465,14 +32489,14 @@ let MG_FILTER = (() => { try { const f = localStorage.getItem("kc_club_mg_filter
 // KC-CLUB-ONLINE-SEITE (1.91.0, Wunsch Hansi): Kachel „Mitglieder/online“ oben im Kopf öffnet IMMER die Mitglieder-Seite nur mit den
 // Online-Mitgliedern – einmalig, ohne die gemerkte Wahl (👥 Alle / 🟢 Online) für die untere Leiste zu ändern
 function mgNurOnline() { MG_EINMAL = "online"; zeige("mitglieder"); }
-function mgFilterSetzen(f) { MG_EINMAL = null; MG_FILTER = f === "online" || f === "fav" ? f : "alle"; try { localStorage.setItem("kc_club_mg_filter", MG_FILTER); } catch {}
+function mgFilterSetzen(f) { MG_EINMAL = null; MG_FILTER = f === "online" || f === "fav" ? f : "alle"; try { localStorage.setItem("kc_club_mg_filter", MG_FILTER); } catch (e) { stillFehler(e); }
   if (!Array.isArray(MITGLIEDER)) return mitgliederLaden(); // 19.11.2026 KC-CLUB-MG-FILTER-LEER (Fund Hansi 5:58: „Wer ist online?“ aus dem Schnellzugriff, bevor die Liste geladen war → Programmfehler): erst laden, dann zeichnen
   mitgliederZeichnen(); }
 // KC-CLUB-MG-KACHELN (1.45.0, Wunsch Hansi): Mitglieder als Kacheln oder Liste – jeder wählt selbst (⚙️ → Darstellung, je Gerät)
 const MG_ANSICHTEN = ["kacheln", "liste", "tafel", "kartei"]; // 2.185.0: „kartei“ = Rollkartei // KC-CLUB-ANWESENHEIT (2.23.89): „tafel“ = nur Name + LED
 let MG_ANSICHT = (() => { try { const a = localStorage.getItem("kc_club_mg_ansicht"); return MG_ANSICHTEN.includes(a) ? a : "kacheln"; } catch { return "kacheln"; } })();
 function mgAnsichtSetzen(a) {
-  MG_ANSICHT = MG_ANSICHTEN.includes(a) ? a : "kacheln"; try { localStorage.setItem("kc_club_mg_ansicht", MG_ANSICHT); } catch {}
+  MG_ANSICHT = MG_ANSICHTEN.includes(a) ? a : "kacheln"; try { localStorage.setItem("kc_club_mg_ansicht", MG_ANSICHT); } catch (e) { stillFehler(e); }
   mgAnsichtWahlZeigen(); if (MITGLIEDER && aktuelleAnsicht === "mitglieder") mitgliederZeichnen();
   if (aktuelleAnsicht === "sos") sosZeigen(); // KC-CLUB-SOS-KACHELN: gleiche Einstellung im SOS-Bereich
   melde(MG_ANSICHT === "kartei" ? `🗂️ Mitglieder als Rollkartei – ${rkBedienText()}` : MG_ANSICHT === "kacheln" ? "👥 Mitglieder werden als Kacheln gezeigt" : MG_ANSICHT === "tafel" ? "📋 Anwesenheitstafel: Name und Lämpchen – antippen öffnet das Mitglied" : "👥 Mitglieder werden als Liste gezeigt");
@@ -32492,7 +32516,7 @@ function mgTafelHtml(liste) {
 // KC-CLUB-ONLINE-SEIT (2.25.5, Wunsch Hansi): „online seit 14:32“ bzw. „zuletzt online heute um 18:05 / gestern / am 01.10.“.
 // Nur was der Server liefert (Privatsphäre: wer „zuletzt da“ verbirgt, liefert nichts → keine Zeile). Unbekannt = keine Angabe, nie „online“.
 function mgDaText(m) {
-  const z = m.zuletztDa, on = (() => { try { if (ONL.stand && Date.now() - ONL.stand < 3 * 60 * 1000) return ONL.ids.has(m.person_id); } catch {} return !!m.online; })(); // gleiche Quelle wie LED/Ring (2.24.18)
+  const z = m.zuletztDa, on = (() => { try { if (ONL.stand && Date.now() - ONL.stand < 3 * 60 * 1000) return ONL.ids.has(m.person_id); } catch (e) { stillFehler(e); } return !!m.online; })(); // gleiche Quelle wie LED/Ring (2.24.18)
   if (on) return z && z.seit ? `online seit ${z.seitTag && z.seitTag !== heuteIso() ? "gestern " : ""}${z.seit}` : "online";
   if (!z) return "";
   if (z.lange) return "länger nicht online";
@@ -32536,8 +32560,8 @@ function mgKachelnHtml(liste) {
 let MG_GRUPPEN = [], MG_GRUPPE = null;
 // 2.23.100 (Wunsch Hansi): Übersicht „zu welchen Gruppen gehöre ich“ – nur Gruppen, in denen man selbst ist (private Gruppen bleiben privat)
 async function mgGruppenLaden() {
-  if (!MG_GRUPPEN.length) try { MG_GRUPPEN = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe && Array.isArray(u.personen)); } catch {}
-  if (!MITGLIEDER) try { await mitgliederHolen(); } catch {}
+  if (!MG_GRUPPEN.length) try { MG_GRUPPEN = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe && Array.isArray(u.personen)); } catch (e) { stillFehler(e); }
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); }
   return MG_GRUPPEN;
 }
 const mgName = (pid) => (pid === ICH?.person_id ? "du" : MITGLIEDER?.find?.((x) => x.person_id === pid)?.name || "ehemaliges Mitglied");
@@ -32588,7 +32612,7 @@ function mgGruppenZeichnen() {
 // KC-CLUB-ONLINE-EINE-QUELLE (2.121.0, Hinweis Hansi „oben Online (0), unten 1“): auch Zahl, Filter, Anklopfen und Anruf-Knöpfe der
 // Mitgliederseite aus dem laufenden Online-Takt (wie Kreis, LED und Zahl in der Leiste) – die Liste wird nur beim Öffnen geladen.
 // Stand älter als 3 Min. → Wert aus der Liste (nie „online“ aus altem Stand erfinden).
-const mgOn = (m) => { try { if (m && !m.verborgen && ONL.stand && Date.now() - ONL.stand < 3 * 60 * 1000) return ONL.ids.has(m.person_id) && m.person_id !== ICH?.person_id; } catch {} return !!m?.online && Date.now() - MITGLIEDER_STAND < 3 * 60 * 1000; }; // 2.122.0: alter Stand → nie „online“ erfinden
+const mgOn = (m) => { try { if (m && !m.verborgen && ONL.stand && Date.now() - ONL.stand < 3 * 60 * 1000) return ONL.ids.has(m.person_id) && m.person_id !== ICH?.person_id; } catch (e) { stillFehler(e); } return !!m?.online && Date.now() - MITGLIEDER_STAND < 3 * 60 * 1000; }; // 2.122.0: alter Stand → nie „online“ erfinden
 function mgAnrufKnoepfe(m) {
   const on = mgOn(m), vn = esc(String(m.name || "").split(" ")[0]).replace(/'/g, "&#39;");
   const aus = `melde('${vn} ist gerade nicht online – Anrufen geht nur, wenn ihr beide die App offen habt. Schreib ${vn} lieber 💬 oder klopf später an.')`;
@@ -33134,7 +33158,7 @@ function taProtokoll(id) {
     try { const r = await api("terminanfrage_protokoll", { id, protokoll: p, senden, pdf, kopie: senden && !!$("tapKopie")?.checked }, { warten: true });
       a.protokoll = r.protokoll;
       let todos = 0; if (senden && $("tapTodo")?.checked) for (const x of p.tops.filter((y) => y.wer)) {
-        try { await api("todo_anlegen", { text: `${a.anlass}: ${x.t}${x.ergebnis ? " – " + x.ergebnis : ""}`.slice(0, 200), zustaendige: [x.wer], faellig: x.bis || null, kategorie: "sonstiges", fuer: "ich" }, { still: true }); todos++; } catch {} }
+        try { await api("todo_anlegen", { text: `${a.anlass}: ${x.t}${x.ergebnis ? " – " + x.ergebnis : ""}`.slice(0, 200), zustaendige: [x.wer], faellig: x.bis || null, kategorie: "sonstiges", fuer: "ich" }, { still: true }); todos++; } catch (e) { stillFehler(e); } }
       melde(senden ? `📨 Protokoll ist an ${anText} geschickt${r.protokoll?.pdf ? " · 📄 als PDF angehängt" : ""}${todos ? ` · ${todos} To-do${todos === 1 ? "" : "s"} angelegt` : ""}` : "💾 Entwurf gespeichert");
       if (senden) f.remove(); TA.markiert = id; await taLaden(); return true; } catch (e) { meldeFehler(e); return false; }
   };
@@ -33912,7 +33936,7 @@ function bsEntwurfSichern() {
   lsSetzen(BS_ENTWURF, JSON.stringify({ felder: Object.fromEntries(BS_TEXTE.map((id) => [id, $(id)?.value || ""])), antworten: BS.f.antworten, personen: BS.f.personen, art: BS.f.art, geraete: BS.f.geraete, programme: BS.f.programme, geplant: BS.f.geplant }));
 }
 function bsEntwurfLaden() {
-  let e = null; try { e = JSON.parse(lsLesen(BS_ENTWURF) || "null"); } catch {}
+  let e = null; try { e = JSON.parse(lsLesen(BS_ENTWURF) || "null"); } catch (e) { stillFehler(e); }
   if (!e || !Object.values(e.felder || {}).some((v) => v && v !== heuteIso())) return;
   Object.entries(e.felder).forEach(([id, v]) => { if ($(id) && v) $(id).value = v; });
   Object.assign(BS.f, { antworten: { ...BS.f.antworten, ...(e.antworten || {}) }, personen: e.personen || [], art: e.art || BS.f.art, geraete: e.geraete || [], programme: e.programme || BS.f.programme || [], geplant: !!e.geplant });
@@ -34040,7 +34064,7 @@ const SM_ART = { bei_hansi: "🏠 bei Hansi", beim_mitglied: "🚗 Hansi kommt z
 const SM_KEY = "kc_club_sm_hinweis";
 async function smLaden(oeffnen = false, still = false) { // 2.23.63: Fehler sichtbar – nie „keine Einladung“ anzeigen, wenn der Stand unbekannt ist
   try { const r = await api("schulung_meine", { oeffnen }, { still }); SM.liste = r.einladungen || []; SM.fehler = !!r.unvollstaendig; } catch { SM.liste = SM.liste || []; SM.fehler = true; }
-  try { ilZeigen(); } catch {} // 2.521.0: Info-Feld kennt jetzt den Schulungsstand
+  try { ilZeigen(); } catch (e) { stillFehler(e); } // 2.521.0: Info-Feld kennt jetzt den Schulungsstand
   return SM.liste;
 }
 const smOffen = () => (SM.liste || []).filter((e) => e.status === "offen" && (e.frei || []).length); // 2.521.0: nur mit angebotenen freien Terminen
@@ -34121,7 +34145,7 @@ function smKalender(id) {
 // Hinweis beim Start, solange eine Einladung offen ist (nicht über offenen Fenstern; später = 4 Std., heute nicht mehr)
 async function smHinweisPruefen() {
   if (!ICH || document.querySelector(FENSTER_OFFEN)) return;
-  let ruhe = {}; try { ruhe = JSON.parse(lsLesen(SM_KEY) || "{}") || {}; } catch {}
+  let ruhe = {}; try { ruhe = JSON.parse(lsLesen(SM_KEY) || "{}") || {}; } catch (e) { stillFehler(e); }
   if (ruhe.heute === heuteIso() || Date.now() < Number(ruhe.bis || 0)) return;
   await smLaden(false, true); const offen = smOffen(); // KC-CLUB-START-STILL · 2.521.0: nur, wenn Hansi freie Termine anbietet
   if (!offen.length || document.querySelector(FENSTER_OFFEN)) return;
@@ -34141,7 +34165,7 @@ const SCHU_NEU = { link_geoeffnet: "👀 hat den Link geöffnet", termin_gewaehl
 const SCHU_WARTET = { gewaehlt: "⏳ hat gewählt – bitte freigeben", gegenvorschlag: "💬 Gegenvorschlag – bitte entscheiden", abgelaufen: "⌛ keine Antwort – erneut einladen?", protokoll: "📝 Termin war – Protokoll fehlt", nachfrage: "📨 4 Wochen um – Nachfrage senden?" };
 async function scHinweisPruefen() {
   if (!ICH?.admin || document.querySelector(FENSTER_OFFEN)) return;
-  let ruhe = {}; try { ruhe = JSON.parse(lsLesen(SCHU_KEY) || "{}") || {}; } catch {}
+  let ruhe = {}; try { ruhe = JSON.parse(lsLesen(SCHU_KEY) || "{}") || {}; } catch (e) { stillFehler(e); }
   if (ruhe.heute === heuteIso() || Date.now() < Number(ruhe.bis || 0)) return;
   let r; try { r = await api("schulung_hinweis", { seit: lsLesen(SCHU_SEIT) || null }, { still: true }); } catch { return; } // KC-CLUB-START-STILL
   if ((!r.wartet?.length && !r.neu?.length && !r.bald?.length) || document.querySelector(FENSTER_OFFEN)) return;
@@ -34170,7 +34194,7 @@ function taInitReicht(initAb) {
   const o = INIT?.terminanfragenOffen;
   if (!initAb || !INIT_AM || INIT_AM < initAb || !Array.isArray(o) || o.length >= 5) return false; // 5 = Obergrenze des Servers → vielleicht mehr
   if (!o.length) return true;
-  let ruhe = {}; try { ruhe = JSON.parse(lsLesen(TAH_KEY) || "{}") || {}; } catch {}
+  let ruhe = {}; try { ruhe = JSON.parse(lsLesen(TAH_KEY) || "{}") || {}; } catch (e) { stillFehler(e); }
   const still = ruhe.heute === heuteIso() || Date.now() < Number(ruhe.bis || 0);
   return still && o.every((a) => (ruhe.ids || []).includes(a.id));
 }
@@ -34185,7 +34209,7 @@ async function taHinweisPruefen(versuch = 0, initAb = 0) {
   const offen = l.filter((a) => !a.vonMir && !a.spiel && a.status === "offen" && !a.meine && !a.meinVorschlag
     && new Date(a.beginn).getTime() > Date.now() && !(a.frist && new Date(a.frist).getTime() < Date.now()));
   if (!offen.length) return;
-  let ruhe = {}; try { ruhe = JSON.parse(lsLesen(TAH_KEY) || "{}") || {}; } catch {}
+  let ruhe = {}; try { ruhe = JSON.parse(lsLesen(TAH_KEY) || "{}") || {}; } catch (e) { stillFehler(e); }
   const neu = offen.filter((a) => !(ruhe.ids || []).includes(a.id));
   const still = ruhe.heute === heuteIso() || Date.now() < Number(ruhe.bis || 0);
   if (still && !neu.length) return;
@@ -34252,7 +34276,7 @@ function erinZeileHtml(e, fn, standard) {
 function erinAnfrage(id) { const a = TA.liste.find((x) => x.id === id); if (a) erinFragen({ id: a.id, anlass: a.anlass, beginn: a.beginn, ende: a.ende, ort: a.ort, erinnerung: a.erinnerung }); }
 function erinFragen(t) {
   if (!t?.id || !t.beginn || new Date(t.beginn).getTime() < Date.now()) return;
-  let w = null; try { w = JSON.parse(localStorage.getItem(ERIN_KEY) || "null"); } catch {}
+  let w = null; try { w = JSON.parse(localStorage.getItem(ERIN_KEY) || "null"); } catch (e) { stillFehler(e); }
   const st = { minuten: t.erinnerung?.minuten ?? w?.minuten ?? 60, vortag: t.erinnerung?.vortag ?? w?.vortag ?? true, wege: new Set(t.erinnerung?.wege ?? w?.wege ?? ["push"]) };
   if (w?.kalender && !t.erinnerung) st.wege.add("kalender");
   const f = blattAuf("erinBlatt", `<div class="erin-kopf"><span class="erin-sym">⏰</span><div><h3>Erinnerung für dich</h3><small>📌 ${esc(t.anlass || "Termin")}<br>📅 ${esc(wann(t.beginn))}${t.ort ? " · 📍 " + esc(t.ort) : ""}</small></div></div>
@@ -34276,7 +34300,7 @@ function erinFragen(t) {
     if (!keine && (minuten || vortag) && !wege.length && !kal) return melde("Bitte wähle, wie du erinnert werden möchtest.", true);
     try {
       await api("erinnerung_setzen", { anfrage_id: t.id, minuten: wege.length ? minuten : 0, vortag: wege.length ? vortag : false, wege }, { warten: true });
-      try { if (!keine) localStorage.setItem(ERIN_KEY, JSON.stringify({ minuten, vortag, wege, kalender: kal })); } catch {}
+      try { if (!keine) localStorage.setItem(ERIN_KEY, JSON.stringify({ minuten, vortag, wege, kalender: kal })); } catch (e) { stillFehler(e); }
       f.remove();
       melde(keine ? "Keine Erinnerung – du siehst den Termin trotzdem im Kalender" : `⏰ Erinnerung gespeichert: ${erinTextKurz({ minuten, vortag, wege: [...wege, ...(kal ? ["kalender"] : [])] })}`);
       if (kal) setTimeout(() => erinKalender(t, minuten || 60), 1200); // Datei danach – ihre Meldung soll man lesen können
@@ -34348,14 +34372,14 @@ async function taLoeschen(ids) {
 }
 async function taGruppen() {
   if (TA.gruppen.length) return TA.gruppen;
-  try { TA.gruppen = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch {}
+  try { TA.gruppen = ((await unterhaltungenHolen()).unterhaltungen || []).filter((u) => u.gruppe).map((u) => ({ id: u.id, name: u.gruppe.name, symbol: u.gruppe.symbol, anzahl: u.anzahl })); } catch (e) { stillFehler(e); }
   return TA.gruppen;
 }
 function taAusZentrale() { taForm({ personen: ZE.gruppe ? [] : [...ZE.personen], gruppe: ZE.gruppe ? { ...ZE.gruppe } : null }); }
 async function taForm(vorwahl) {
   try { await zeMitglieder(); } catch (e) { return meldeFehler(e); }
   await taGruppen();
-  if (!TR_ORTE.length) try { orteMerken((await api("treffen_liste")).treffen); } catch {}
+  if (!TR_ORTE.length) try { orteMerken((await api("treffen_liste")).treffen); } catch (e) { stillFehler(e); }
   TA.wahl = { personen: [...(vorwahl?.personen || [])], gruppe: vorwahl?.gruppe || null };
   if (aktuelleAnsicht !== "termine") { termineArt = "liste"; zeige("termine"); }
   const morgen = tagPlus(heuteIso(), 1);
@@ -34464,7 +34488,7 @@ async function stLive(minuten) {
     const pos = await stPositionWarten();
     const r = await api("standort_start", { an: w.gruppe ? { gruppe: w.gruppe.id } : { personen: w.personen }, minuten, lat: pos.coords.latitude, lon: pos.coords.longitude, genauigkeit: pos.coords.accuracy });
     ST.eigen = { id: r.id, bis: r.bis, an: stWahlText(w) }; ST.letzteMeldung = Date.now();
-    try { localStorage.setItem("kc_club_standort_eigen", JSON.stringify(ST.eigen)); } catch {}
+    try { localStorage.setItem("kc_club_standort_eigen", JSON.stringify(ST.eigen)); } catch (e) { stillFehler(e); }
     stVerfolgen(); melde(`🔴 Du teilst deinen Standort mit ${ST.eigen.an}`);
   } catch (e) { meldeFehler(e); }
 }
@@ -34480,12 +34504,12 @@ async function stMelden(sofort) {
   if (!ST.letzte || (!sofort && Date.now() - ST.letzteMeldung < ST_MELDEN_MS)) return;
   ST.letzteMeldung = Date.now();
   try { const r = await api("standort_update", { id: ST.eigen.id, lat: ST.letzte.coords.latitude, lon: ST.letzte.coords.longitude, genauigkeit: ST.letzte.coords.accuracy });
-    if (r.beendet) stAus("Standort teilen ist beendet"); } catch {}
+    if (r.beendet) stAus("Standort teilen ist beendet"); } catch (e) { stillFehler(e); }
 }
 function stAus(meldung) {
-  if (ST.watch !== null) { try { navigator.geolocation.clearWatch(ST.watch); } catch {} ST.watch = null; }
+  if (ST.watch !== null) { try { navigator.geolocation.clearWatch(ST.watch); } catch (e) { stillFehler(e); } ST.watch = null; }
   clearInterval(ST.timer); ST.timer = null; ST.eigen = null; ST.letzte = null;
-  try { localStorage.removeItem("kc_club_standort_eigen"); } catch {}
+  try { localStorage.removeItem("kc_club_standort_eigen"); } catch (e) { stillFehler(e); }
   document.getElementById("stBalken")?.remove();
   if (meldung) melde(meldung);
   if (aktuelleAnsicht === "standort") stLaden();
@@ -34520,9 +34544,9 @@ let stAnsichtTimer = null;
 function stAnsichtStopp() { clearInterval(stAnsichtTimer); stAnsichtTimer = null; }
 // Beim Start: laufende eigene Freigabe fortsetzen (z. B. nach Neuladen) und zählen, wer mit mir teilt
 async function stStart() {
-  try { const e = JSON.parse(localStorage.getItem("kc_club_standort_eigen") || "null"); if (e && new Date(e.bis) > Date.now()) { ST.eigen = e; stVerfolgen(); } else localStorage.removeItem("kc_club_standort_eigen"); } catch {}
+  try { const e = JSON.parse(localStorage.getItem("kc_club_standort_eigen") || "null"); if (e && new Date(e.bis) > Date.now()) { ST.eigen = e; stVerfolgen(); } else localStorage.removeItem("kc_club_standort_eigen"); } catch (e) { stillFehler(e); }
   try { const l = (await api("standort_liste")).standorte || []; ST.fremde = l.filter((x) => !x.vonMir).length;
-    if (ST.eigen && !l.some((x) => x.vonMir)) stAus(); } catch {}
+    if (ST.eigen && !l.some((x) => x.vonMir)) stAus(); } catch (e) { stillFehler(e); }
 }
 
 // ---------- Terminfindung (KC-CLUB-TERMINFINDUNG) ----------
@@ -34641,7 +34665,7 @@ async function ltHolen() {
   if (!ICH || document.body.classList.contains("im-notbetrieb")) return;
   if (LT.laeuft) { LT.nochmal = true; return; } LT.laeuft = true;
   try { const r = await api("live_termin_holen", {}, { still: true }); LT.d = r.live; LT.stand = r.live?.stand || null; ltZeigen(); }
-  catch {} finally { LT.laeuft = false; if (LT.nochmal) { LT.nochmal = false; ltHolen(); } }
+  catch (e) { stillFehler(e); } finally { LT.laeuft = false; if (LT.nochmal) { LT.nochmal = false; ltHolen(); } }
 }
 function ltZeigen() {
   const d = LT.d;
@@ -34673,7 +34697,7 @@ function ltZeigen() {
   if (f && LT.option === d.option.id) { f.querySelector(".blatt-innen").innerHTML = html; return; } // nur auffrischen (Zahlen, Auswahl)
   LT.option = d.option.id;
   const neu = blattAuf("ltBlatt", html); neu.onclick = (e) => { if (e.target === neu) { LT.zu = d.option.id; neu.remove(); } };
-  if (!d.meine) { try { navigator.vibrate?.([120, 80, 120]); } catch {} }
+  if (!d.meine) { try { navigator.vibrate?.([120, 80, 120]); } catch (e) { stillFehler(e); } }
 }
 async function ltAntwort(w) {
   const d = LT.d; if (!d?.option) return;
@@ -34696,7 +34720,7 @@ async function ltBeenden() {
 // nach dem Festlegen: jede App fragt einmal „In deinen Kalender eintragen?“ (auch wer erst später öffnet – höchstens 3 Std.)
 function ltFestgelegt(d) {
   const t = d.treffen; if (!t || LT.fest === t.id) return;
-  LT.fest = t.id; try { localStorage.setItem("kc_club_lt_fest", t.id); } catch {}
+  LT.fest = t.id; try { localStorage.setItem("kc_club_lt_fest", t.id); } catch (e) { stillFehler(e); }
   TREFFEN_IDX.set(t.id, t);
   const f = dlgOeffnen(`<h3 class="dlg-kopf">📅 Der nächste Termin steht!</h3>
     <div class="lt-termin">${esc(t.titel)}<br>${esc(ltWann(t.beginn))}${t.ort ? `<br><small>📍 ${esc(t.ort)}</small>` : ""}</div>
@@ -34704,7 +34728,7 @@ function ltFestgelegt(d) {
     <div class="dlg-knoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" data-ja>📲 Ja, in meinen Kalender</button><button class="knopf" data-nein>Nein, danke</button></div>`, () => f.remove());
   f.querySelector("[data-ja]").onclick = () => { f.remove(); inKalender(t.id); };
   f.querySelector("[data-nein]").onclick = () => f.remove();
-  try { navigator.vibrate?.(80); } catch {}
+  try { navigator.vibrate?.(80); } catch (e) { stillFehler(e); }
 }
 let tuArt = "treffen";
 const tuReihe = () => `<div class="zwei tuReihe"><label class="feld">Datum<input type="date" class="tuDatum"></label><label class="feld">Uhrzeit<input type="time" class="tuZeit" value="18:00"></label></div>`;
@@ -34978,7 +35002,7 @@ async function kalNeuerLink() {
 function kalGoogleAbo(u) { kalVerbundenMerken("google"); extOeffnen("https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(kalWebcal(u))); }
 function kalOutlookAbo(u) { kalVerbundenMerken("outlook"); extOeffnen("https://outlook.live.com/calendar/0/addfromweb?url=" + encodeURIComponent(u) + "&name=" + encodeURIComponent("Köcheclub Werne")); }
 function kalLinkKopieren(u) { navigator.clipboard.writeText(u).then(() => melde("📋 Link kopiert"), () => eingabe("Link zum Kopieren:", u)); }
-function kalVerbundenMerken(weg) { try { localStorage.setItem("kc_club_kalender_weg", weg); } catch {} setTimeout(() => melde(weg === "apple" ? "🍎 Im Kalender „Abonnieren“ und „Hinzufügen“ tippen – fertig" : "Im Kalender „Hinzufügen“ bestätigen – fertig"), 300); }
+function kalVerbundenMerken(weg) { try { localStorage.setItem("kc_club_kalender_weg", weg); } catch (e) { stillFehler(e); } setTimeout(() => melde(weg === "apple" ? "🍎 Im Kalender „Abonnieren“ und „Hinzufügen“ tippen – fertig" : "Im Kalender „Hinzufügen“ bestätigen – fertig"), 300); }
 // ⚙️ Einstellungen: kurzer Stand + Knopf (die Wege selbst stehen im Fenster)
 function kalenderAboZeigen() {
   const a = KALV.info || INIT?.kalenderAbo;
@@ -35045,7 +35069,7 @@ async function aeBittePruefen() {
   f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = async () => {
     f.remove(); const was = b.dataset.w;
     if (was === "jetzt") return aeStart(arten[0]);
-    if (was === "nichts") { const wert = { ...w, arten: [] }; try { await api("einstellung_setzen", { schluessel: "aenderung_bitte", wert }); INIT.einstellungen.aenderung_bitte = wert; } catch {} melde("Danke für die Rückmeldung!"); }
+    if (was === "nichts") { const wert = { ...w, arten: [] }; try { await api("einstellung_setzen", { schluessel: "aenderung_bitte", wert }); INIT.einstellungen.aenderung_bitte = wert; } catch (e) { stillFehler(e); } melde("Danke für die Rückmeldung!"); }
   }));
 }
 function aeZeichnen() {
@@ -35320,13 +35344,13 @@ async function videoVerkleinern(datei, { maxSek = 60, fortschritt = () => {} } =
     await fertig;
     const mime = typ.split(";")[0], blob = new Blob(teile, { type: mime });
     return { datei: new File([blob], `video.${mime === "video/mp4" ? "mp4" : "webm"}`, { type: mime }), dauer: Math.max(0.1, Math.round(Math.min(dauer, v.currentTime || dauer) * 10) / 10), vorschau };
-  } finally { try { await ac?.close(); } catch {} v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
+  } finally { try { await ac?.close(); } catch (e) { stillFehler(e); } v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
 }
 async function videoHochladen() {
   const roh = VI.datei; if (!roh) return melde("Bitte zuerst ein Video auswählen.", true);
   const knopf = $("viKnopf"), st = (h) => ($("viFortschritt").innerHTML = h);
   knopf.disabled = true;
-  let sperre = null; try { sperre = await navigator.wakeLock?.request("screen"); } catch {} // Bildschirm bleibt an, solange verkleinert wird
+  let sperre = null; try { sperre = await navigator.wakeLock?.request("screen"); } catch (e) { stillFehler(e); } // Bildschirm bleibt an, solange verkleinert wird
   try {
     const max = VI.daten?.platz?.maxSek || 60, maxB = VI.daten?.platz?.maxBytes || 15 * 1048576;
     st("⏳ Video wird verkleinert …");
@@ -35342,7 +35366,7 @@ async function videoHochladen() {
       beschreibung: $("viBeschr").value.trim(), datum: $("viDatum").value || heuteIso(), bezug_art: art || null, bezug_id: art ? bid.join("|") : null }, { warten: true });
     VI.datei = null; $("videoForm").classList.add("versteckt"); melde("✔ Video ist im Album"); await videosLaden();
   } catch (e) { st(`<div style="color:var(--textRot, #c62828)">⚠️ ${esc(e?.message || fehlerText(e))}</div>`); }
-  finally { knopf.disabled = false; try { await sperre?.release(); } catch {} }
+  finally { knopf.disabled = false; try { await sperre?.release(); } catch (e) { stillFehler(e); } }
 }
 async function videoAnsehen(i) {
   const v = VI.daten?.videos?.[i]; if (!v) return;
@@ -35680,7 +35704,7 @@ async function exifLesen(datei) {
       }
       o += 2 + len;
     }
-  } catch {}
+  } catch (e) { stillFehler(e); }
   for (const k of Object.keys(m)) if (m[k] === undefined || Number.isNaN(m[k]) || m[k] === "") delete m[k];
   return m;
 }
@@ -35747,7 +35771,7 @@ function fzAnbringen(buehne, bild, opt = {}) {
   };
   buehne.addEventListener("pointerdown", (e) => {
     if (!zeiger.size) { weg = 0; mehr = false; x0 = e.clientX; y0 = e.clientY; } else mehr = true; // zweiter Finger: weder Tipp noch Wisch
-    zeiger.set(e.pointerId, [e.clientX, e.clientY]); try { buehne.setPointerCapture(e.pointerId); } catch {} neuStart();
+    zeiger.set(e.pointerId, [e.clientX, e.clientY]); try { buehne.setPointerCapture(e.pointerId); } catch (e) { stillFehler(e); } neuStart();
   });
   buehne.addEventListener("pointermove", (e) => {
     if (!zeiger.has(e.pointerId) || !start) return;
@@ -35949,8 +35973,8 @@ const KC_CD = {
   briefAmt: "Clubsprecher", briefAmtVorgabe: "Klaus Zander", // Fußzeile Briefbogen: aktueller Clubsprecher laut Ämtern, sonst diese Vorgabe
 };
 // Wer ist gerade Clubsprecher? (aus den Ämtern der Mitgliederliste – so stimmt die Fußzeile auch nach einer Wahl)
-const cdClubsprecher = () => { try { const m = (MITGLIEDER || []).find((x) => (x.aemter || []).some((a) => /^clubsprecher\b/i.test(a)) && !/stellv/i.test((x.aemter || []).join(" "))); if (m) return m.name; } catch {} return KC_CD.briefAmtVorgabe; };
-function cdLogo(mm = 16) { let src = KC_CD.logo; try { src = new URL(KC_CD.logo, location.href).href; } catch {} return `<span class="cd-logo" style="width:${mm}mm;height:${mm}mm"><img src="${esc(src)}" alt=""></span>`; } // volle Adresse: auch in der geteilten Druckseite sichtbar
+const cdClubsprecher = () => { try { const m = (MITGLIEDER || []).find((x) => (x.aemter || []).some((a) => /^clubsprecher\b/i.test(a)) && !/stellv/i.test((x.aemter || []).join(" "))); if (m) return m.name; } catch (e) { stillFehler(e); } return KC_CD.briefAmtVorgabe; };
+function cdLogo(mm = 16) { let src = KC_CD.logo; try { src = new URL(KC_CD.logo, location.href).href; } catch (e) { stillFehler(e); } return `<span class="cd-logo" style="width:${mm}mm;height:${mm}mm"><img src="${esc(src)}" alt=""></span>`; } // volle Adresse: auch in der geteilten Druckseite sichtbar
 function cdKopf(titel = "", unter = "", rechts = "") {
   return `<div class="cd-kopf">${cdLogo()}<div class="cd-marke"><div class="cd-name">${esc(KC_CD.name)}</div><div class="cd-zeile">${esc(KC_CD.zeile)}</div></div>
     ${titel || unter || rechts ? `<div class="cd-titel">${titel ? `<h1>${esc(titel)}</h1>` : ""}${unter ? `<div class="unter">${esc(unter)}</div>` : ""}${rechts ? `<div class="unter">${rechts}</div>` : ""}</div>` : ""}</div>`;
@@ -36702,7 +36726,7 @@ async function rcBild(param) {
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
   // Kopf: Kochmütze im weinroten Kreis, Schriftzug, Spruch – rechts Titel, Reise, Name
   g.fillStyle = KC_CD.weinrot; g.beginPath(); g.arc(mm(23), mm(22), mm(8), 0, 2 * Math.PI); g.fill();
-  try { const img = new Image(); img.src = KC_CD.logo; await img.decode(); g.drawImage(img, mm(17), mm(16), mm(12), mm(12)); } catch {}
+  try { const img = new Image(); img.src = KC_CD.logo; await img.decode(); g.drawImage(img, mm(17), mm(16), mm(12), mm(12)); } catch (e) { stillFehler(e); }
   g.textBaseline = "alphabetic"; g.textAlign = "left";
   g.fillStyle = KC_CD.weinrot; schrift(22, SERIF, true); g.fillText(KC_CD.name, mm(34), mm(22));
   g.fillStyle = KC_CD.grau; schrift(9.5); g.fillText(KC_CD.zeile, mm(34), mm(27));
@@ -36767,7 +36791,7 @@ const DRUCKARTEN = {
   dokument: { bauen: () => dokDruckSeite() }, // KC-CLUB-DOK-ANZEIGE (1.62.0): PDF-Seiten randlos auf A4
   wunschbogen: { bauen: () => wbDruckSeite() },
   dienstuebersicht: { bauen: () => druckDienstUebersicht() }, // KC-CLUB-DIENST-UEBERSICHT (2.23.39): A4 quer // KC-CLUB-WUNSCHBOGEN (2.23.28): leerer persönlicher Bogen, randlos A4 quer
-  bestaetigung: { bauen: async () => { try { await qrLaden(); } catch {} return druckBestaetigung(); } }, // 2.286.0: QR-Baustein vorher laden
+  bestaetigung: { bauen: async () => { try { await qrLaden(); } catch (e) { stillFehler(e); } return druckBestaetigung(); } }, // 2.286.0: QR-Baustein vorher laden
   verbindung: { bauen: () => druckVerbindung() }, // KC-CLUB-VERBINDUNG-MELDEN (2.23.76)
   chat: { bauen: () => druckChat() }, // 2.23.80: ganzer Chat
   meinedaten: { bauen: () => druckMeineDaten() }, // KC-CLUB-MEINE-DATEN (2.23.82)
@@ -36954,7 +36978,7 @@ function druckSeitenBilden(c, el, breite, quer) {
         if (i > 0) { // Kopf ab Seite 2: Logo · Titel · Datum · Seite x von y
           const mitte = RAND + KOPF / 2 - 6; let x = RAND;
           if (logo?.complete && logo.naturalWidth) { try { // wie im Kopf von Seite 1: weißes Logo im weinroten Kreis
-            g.fillStyle = "#741521"; g.beginPath(); g.arc(x + 15, mitte, 15, 0, Math.PI * 2); g.fill(); g.drawImage(logo, x + 3, mitte - 12, 24, 24); x += 38; } catch {} }
+            g.fillStyle = "#741521"; g.beginPath(); g.arc(x + 15, mitte, 15, 0, Math.PI * 2); g.fill(); g.drawImage(logo, x + 3, mitte - 12, 24, 24); x += 38; } catch (e) { stillFehler(e); } }
           g.fillStyle = "#741521"; g.font = "bold 15px Georgia, 'Times New Roman', serif";
           let t = titel || "Köcheclub Werne"; const frei = breite - x - RAND - 170;
           while (t.length > 4 && g.measureText(t).width > frei) t = t.slice(0, -2);
@@ -37075,9 +37099,9 @@ async function eigenTeilenMerken(dateien, titel, text) {
     await caches.delete("kcclub-eigen-teilen"); const c = await caches.open("kcclub-eigen-teilen"), liste = dateien.slice(0, 10);
     for (let i = 0; i < liste.length; i++) await c.put(`datei/${i}`, new Response(liste[i], { headers: { "content-type": liste[i].type || "application/octet-stream", "x-name": encodeURIComponent(liste[i].name || `Datei_${i + 1}`) } }));
     await c.put("info", new Response(JSON.stringify({ anzahl: liste.length, titel: String(titel || "").slice(0, 200), text: String(text || "").slice(0, 4000), zeit: Date.now() })));
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
-function eigenTeilenVergessen() { try { caches.delete("kcclub-eigen-teilen").catch(() => {}); } catch {} }
+function eigenTeilenVergessen() { try { caches.delete("kcclub-eigen-teilen").catch(() => {}); } catch (e) { stillFehler(e); } }
 async function eigenTeilenHolen(titel, text) { // → { dateien, grund }; grund nur für die Diagnose (keine Inhalte)
   try {
     const c = await caches.open("kcclub-eigen-teilen"), info = await (await c.match("info"))?.json();
@@ -37467,7 +37491,7 @@ const EXTERN_WEGE = {
 };
 // Schlüssel „kc_club_weg_“ (0.17.5): der alte Speicher hielt kurzes Aufblitzen fälschlich für Erfolg
 const EXTERN_ERFOLG_MS = 3000; // nur wenn die andere App mindestens so lange vorne bleibt, gilt der Weg als gelungen
-const externMerken = (art, k) => { try { localStorage.setItem("kc_club_weg_" + art, k); } catch {} };
+const externMerken = (art, k) => { try { localStorage.setItem("kc_club_weg_" + art, k); } catch (e) { stillFehler(e); } };
 const externGemerkt = (art) => { try { return localStorage.getItem("kc_club_weg_" + art); } catch { return null; } };
 let externTimer = null;
 function routeInMaps() {
@@ -37490,7 +37514,7 @@ const waAnzeige = (t) => "+" + waNummer(t);
 // Nummer kopieren + Schritt-für-Schritt-Hinweis (KC-CLUB-KONTAKT 0.17.8). Kopieren braucht den Fingertipp → direkt im Klick aufrufen.
 async function waKopierHilfe(nr) {
   const n = waAnzeige(nr); let ok = false;
-  try { await navigator.clipboard.writeText(n); ok = true; } catch {}
+  try { await navigator.clipboard.writeText(n); ok = true; } catch (e) { stillFehler(e); }
   const name = [MD?.vorname, MD?.nachname].filter(Boolean).join(" ");
   $("exTitel").textContent = ok ? "📋 Nummer kopiert" : "📋 Nummer";
   $("exText").innerHTML = `<b style="font-size:1.2rem">${esc(n)}</b><br>${ok ? "ist kopiert." : "bitte merken oder lange drücken zum Kopieren."} So geht es weiter:<br>
@@ -37925,7 +37949,7 @@ async function gratulieren(pid, ohneFrage) {
 }
 // 2.971.0 KC-CLUB-TIPPSPIEL: Merkzettel fürs Info-Laufband (welche Spiele bald, schon getippt?) – höchstens alle 6 Std., 8 s nach dem Start, still
 let TP_HOLT = false;
-function tpMerkzettelErneuern() { api("tipp_stand").then((d) => { try { localStorage.setItem("kc_club_tipp_cache", JSON.stringify({ am: Date.now(), dabei: !!d.dabei, bald: d.bald || [] })); } catch {} }).catch(() => {}); }
+function tpMerkzettelErneuern() { api("tipp_stand").then((d) => { try { localStorage.setItem("kc_club_tipp_cache", JSON.stringify({ am: Date.now(), dabei: !!d.dabei, bald: d.bald || [] })); } catch (e) { stillFehler(e); } }).catch(() => {}); }
 // 2.965.0 KC-CLUB-GENESUNGSKARTE (Wunsch Hansi 16.11.2026: „Gute Besserung direkt in ihren Chat reinstellen … nicht als Brief auf Briefkopf, sondern als
 // Genesungskarte mit z. B. Blumenstrauß“): die App malt eine Karte (Blumenstrauß, „Gute Besserung, Vorname!“, unten Kochmütze + „Köcheclub Werne“ in
 // Weinrot/Beige – KC-CD), zeigt sie zur Ansicht und legt sie mit einem Tipp als Bild in den Chat mit der Person; ➤ tippt man selbst (wie beim Gratulieren).
@@ -38214,7 +38238,7 @@ async function gkZeichnen(k) { // k = { motiv, titel, text, von, namen? } – na
   }
   g.fillStyle = "#4a2a20"; g.font = "italic 400 40px Georgia, 'Times New Roman', serif"; g.fillText(k.von, cx, Math.min(1172, Math.max(mit ? y + 14 : 1140, y)));
   g.fillStyle = GK_ROT; g.fillRect(50, H - 160, B - 100, 110);
-  try { const img = new Image(); img.src = "kc-kochmuetze-weiss.webp"; await img.decode(); const h = 80, w = img.width * h / img.height; g.drawImage(img, cx - 250 - w / 2, H - 145, w, h); } catch {}
+  try { const img = new Image(); img.src = "kc-kochmuetze-weiss.webp"; await img.decode(); const h = 80, w = img.width * h / img.height; g.drawImage(img, cx - 250 - w / 2, H - 145, w, h); } catch (e) { stillFehler(e); }
   g.fillStyle = "#fff"; g.font = "700 50px Georgia, 'Times New Roman', serif"; g.fillText("Köcheclub Werne", cx + 40, H - 88);
   return c;
 }
@@ -38231,7 +38255,7 @@ function gkDaumen(id) {
   if (GK_DAUMEN.has(id)) return GK_DAUMEN.get(id);
   const mo = GK_MOTIVE.find((m) => m.id === id), c = document.createElement("canvas"); c.width = c.height = 150; const g = c.getContext("2d");
   g.fillStyle = GK_BEIGE; g.fillRect(0, 0, 150, 150); g.save(); g.lineCap = "round"; g.translate(75, 75); g.scale(0.165, 0.165); g.translate(-540, -440);
-  try { mo?.zeichnen(g, 540, 470); } catch {} g.restore();
+  try { mo?.zeichnen(g, 540, 470); } catch (e) { stillFehler(e); } g.restore();
   const u = c.toDataURL("image/png"); GK_DAUMEN.set(id, u); return u;
 }
 const gkDateiName = (anlass, vn) => `${KARTEN_ANLAESSE[kaAnlass(anlass)].name.replace(/[^A-Za-zÄÖÜäöüß]+/g, "-")}-${vn || "Karte"}.jpg`.replace(/-+/g, "-");
@@ -38248,7 +38272,7 @@ async function kartenBaukasten(pid, anlass, fuer = "") {
     if (!anlass) anlass = m.geburtstag && m.geburtstag === heuteIso().slice(5) ? "geburtstag" : "genesung"; // heute Geburtstag → Geburtstagskarte
   }
   anlass = kaAnlass(anlass);
-  let gemerkt = {}; try { gemerkt = JSON.parse(localStorage.getItem(GK_KEY) || "{}") || {}; } catch {}
+  let gemerkt = {}; try { gemerkt = JSON.parse(localStorage.getItem(GK_KEY) || "{}") || {}; } catch (e) { stillFehler(e); }
   const motive = gkMotiveFuer(anlass), motiv = motive.some((x) => x.id === gemerkt.motiv) ? gemerkt.motiv : motive[0].id;
   GK = { pid, vorname, motiv, titel: 0, text: 0, eigenText: "", von: 0, eigenVon: "", anlass, gruppe: "herzlich" };
   const leitung = !!(ICH?.admin || ICH?.vorstand);
@@ -38317,7 +38341,7 @@ async function kartenBaukasten(pid, anlass, fuer = "") {
 function gkDrucken() { // Karte (A5, Club-Farben) drucken oder als PDF sichern
   if (!GK?.canvas) return;
   if (GK.text === -1 && !GK.eigenText.trim()) return melde("Bitte zuerst deinen Text schreiben – oder einen Vorschlag antippen.", true);
-  try { localStorage.setItem(GK_KEY, JSON.stringify({ motiv: GK.motiv })); } catch {}
+  try { localStorage.setItem(GK_KEY, JSON.stringify({ motiv: GK.motiv })); } catch (e) { stillFehler(e); }
   druckStarten("karte", { bild: GK.canvas.toDataURL("image/jpeg", 0.92), name: GK.vorname, anlass: KARTEN_ANLAESSE[GK.anlass].name });
 }
 // ---------- 2.967.0 KC-CLUB-GK-GEMEINSAM (Wunsch Hansi 16.11.2026 „Baue noch die gemeinsame Karte“): Clubleitung startet, alle bekommen eine Push und
@@ -38412,11 +38436,11 @@ async function gkGesichtBild(pid) {
     if (AVG_RE.test(code)) return await gkBildLaden(`avatare/${code}.webp`);
     const svg = code ? avatarSvg(code, 128) : "";
     if (/^<svg /.test(svg)) return await gkBildLaden("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')));
-  } catch {}
+  } catch (e) { stillFehler(e); }
   return null;
 }
 async function gkLeuteMitBild(leute) {
-  if (!MITGLIEDER) try { await mitgliederHolen(); } catch {}
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); }
   return Promise.all((leute || []).map(async (x) => ({ ...x, bild: await gkGesichtBild(x.pid) })));
 }
 function gkGesichterZeichnen(g, leute, y, cx, B) {
@@ -38449,7 +38473,7 @@ function gkGesichterZeichnen(g, leute, y, cx, B) {
 // (höchstens 2×), „Nein, danke“ nie wieder für diese Karte – gemerkt nur auf diesem Gerät. Je Sitzung höchstens einmal je Karte.
 const GKN_KEY = "kc_club_gk_nachfrage";
 function gknStand() { try { const o = JSON.parse(localStorage.getItem(GKN_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } }
-function gknMerken(id, w) { const st = gknStand(); st[id] = w; const k = Object.keys(st); if (k.length > 20) for (const x of k.slice(0, k.length - 20)) delete st[x]; try { localStorage.setItem(GKN_KEY, JSON.stringify(st)); } catch {} }
+function gknMerken(id, w) { const st = gknStand(); st[id] = w; const k = Object.keys(st); if (k.length > 20) for (const x of k.slice(0, k.length - 20)) delete st[x]; try { localStorage.setItem(GKN_KEY, JSON.stringify(st)); } catch (e) { stillFehler(e); } }
 // KC-CLUB-GK-NACHFRAGE-IMMER (19.11.2026, Fund Hansi: Thomas bekam die Frage nie – App öffnete bei ihm in „Termine“, Startseite erst nach 4 Min.;
 // Wunsch „wie eine Startnachricht, damit die Info öfter kommt“): auf JEDER Seite, sobald kein anderes Fenster offen ist; die App wartet dafür bis zu
 // 30 Min. (alle 5 Sek. prüfen). „Später“ = beim nächsten Öffnen der App wieder fragen (ohne Grenze), nur „Nein, danke“ beendet die Frage für diese Karte.
@@ -38459,7 +38483,7 @@ function gkNachfragePruefen(versuch = 0) {
   const st = gknStand(), k = (INIT?.gkOffen || []).find((x) => !(st[x.id] || {}).nein);
   if (!k) return;
   if (document.hidden || document.querySelector(FENSTER_OFFEN)) { if (versuch < GKN_VERSUCHE) setTimeout(() => gkNachfragePruefen(versuch + 1), GKN_WARTEN_MS); return; }
-  try { if (sessionStorage.getItem("kc_club_gkn_" + k.id)) return; sessionStorage.setItem("kc_club_gkn_" + k.id, "1"); } catch {}
+  try { if (sessionStorage.getItem("kc_club_gkn_" + k.id)) return; sessionStorage.setItem("kc_club_gkn_" + k.id, "1"); } catch (e) { stillFehler(e); }
   // 2.991.0 KC-CLUB-KARTEN-BAUKASTEN: andere Anlässe → passende Frage (ohne Angabe wie bisher „gute Besserung“)
   const wunsch = { geburtstag: "zum Geburtstag gratulieren", glueckwunsch: "gratulieren", danke: "Danke sagen", hochzeit: "gratulieren", geburt: "zum Nachwuchs gratulieren", beileid: "dein Mitgefühl zeigen" }[k.anlass];
   const f = blattAuf("gknBlatt", `<h3 style="margin-top:0">${wunsch ? `💌 Für ${esc(k.fuerName)} gibt es eine gemeinsame Karte.` : `💐 ${esc(k.fuerName)} braucht gerade gute Wünsche.`}</h3>
@@ -38481,7 +38505,7 @@ async function gkStartHinweis() {
   if (zugang() !== "mitglied") return;
   let d; try { d = await api("gk_gemeinsam_liste"); } catch { return; }
   GK_OFFEN = (d?.karten || []).filter((k) => !k.ichDabei);
-  if (GK_OFFEN.length) try { ilZeigen(); } catch {}
+  if (GK_OFFEN.length) try { ilZeigen(); } catch (e) { stillFehler(e); }
   // KC-CLUB-GK-NACHFRAGE-IMMER (19.11.2026): die Frage selbst stellt jetzt nur noch gkNachfragePruefen – auf jeder Seite, bei jedem Öffnen, bis
   // unterschrieben oder „Nein, danke“ (vorher gab es hier eine zweite Frage nur auf der Startseite, die nach 1 Min. aufgab). Hier bleibt die Laufband-Zeile.
 }
@@ -38502,11 +38526,11 @@ async function gkGemeinsamOeffnen(id) {
       ${gkStarterKnoepfe(k)}
       ${k.darfSenden ? `<button type="button" class="knopf ${k.ichDabei ? "haupt" : ""}" data-w="senden">💌 Jetzt an ${esc(k.fuerName)} schicken</button><button type="button" class="knopf" data-w="abbrechen">🗑️ Karte abbrechen</button>` : ""}
       <button type="button" class="knopf" data-w="">Schließen</button></div>`);
-  try { $("gkGemBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch {}
+  try { $("gkGemBild").src = (await gkZeichnen(daten)).toDataURL("image/jpeg", 0.88); } catch (e) { stillFehler(e); }
   f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => einmal(b, async () => {
     const w = b.dataset.w; if (!w) return fensterZu(f);
     try {
-      if (w === "ja") { GK_OFFEN = GK_OFFEN.filter((x) => x.id !== id); try { ilZeigen(); } catch {} } // 2.979.0: Hinweiszeile weg
+      if (w === "ja") { GK_OFFEN = GK_OFFEN.filter((x) => x.id !== id); try { ilZeigen(); } catch (e) { stillFehler(e); } } // 2.979.0: Hinweiszeile weg
       if (w === "ja" || w === "zurueck") { await api("gk_unterschreiben", { id, zurueck: w === "zurueck" }, { warten: true }); fensterZu(f); melde(w === "ja" ? "💐 Unterschrieben – dein Gesicht ist jetzt auf der Karte. Danke!" : "↩️ Unterschrift zurückgenommen");
         if (w === "ja" && INIT?.gkOffen) INIT.gkOffen = INIT.gkOffen.filter((x) => x.id !== id); // 2.977.0 KC-CLUB-GK-NACHFRAGE: nicht mehr fragen
         return gkGemeinsamOeffnen(id); }
@@ -38533,13 +38557,13 @@ async function gkGemeinsamSenden(k, daten, f) {
   if (!blob || !blob.size) throw new Error("Die Karte konnte nicht gezeichnet werden – bitte noch einmal versuchen. Es wurde nichts verschickt.");
   const name = gkDateiName(k.anlass, k.fuerName), r = await anlageHochladen(new File([blob], name, { type: "image/jpeg" }));
   if (!r?.id) throw new Error("Das Bild der Karte konnte nicht hochgeladen werden – bitte noch einmal versuchen. Es wurde nichts verschickt.");
-  let chat = null; try { chat = (await api("einzelchat_finden", { person_id: k.fuer }))?.id || null; } catch {}
+  let chat = null; try { chat = (await api("einzelchat_finden", { person_id: k.fuer }))?.id || null; } catch (e) { stillFehler(e); }
   const inhalt = { text: gruss, anlagen: [r.id], wege: ["push"] };
   const s = chat ? await api("nachricht_senden", { id: chat, ...inhalt }, { warten: true })
     : await api("nachricht_senden", { ...inhalt, empfaenger: { personen: [k.fuer], aemter: [], alle: false, vorstand: false }, betreff: "" }, { warten: true });
   if (!s?.mid && !s?.doppelt) throw new Error("Die Karte ist nicht angekommen – bitte noch einmal versuchen.");
   let markiert = true; try { await api("gk_gemeinsam_ende", { id: k.id, nachricht: s.mid || null }, { warten: true }); } catch { markiert = false; }
-  fensterZu(f); if (INIT?.gkOffen) INIT.gkOffen = INIT.gkOffen.filter((x) => x.id !== k.id); GK_OFFEN = GK_OFFEN.filter((x) => x.id !== k.id); try { ilZeigen(); } catch {}
+  fensterZu(f); if (INIT?.gkOffen) INIT.gkOffen = INIT.gkOffen.filter((x) => x.id !== k.id); GK_OFFEN = GK_OFFEN.filter((x) => x.id !== k.id); try { ilZeigen(); } catch (e) { stillFehler(e); }
   melde(markiert ? `💌 Die Karte ist bei ${k.fuerName} angekommen – mit ${k.namen.length} Unterschriften` : `💌 Die Karte ist bei ${k.fuerName} angekommen. (Sie steht noch als „offen“ – bitte nicht noch einmal schicken.)`);
   const ziel = s.id || chat; if (ziel) chatOeffnen(ziel); else direkt(k.fuer);
 }
@@ -38547,7 +38571,7 @@ async function gkInDenChat() {
   if (!GK?.canvas) return;
   if (GK.text === -1 && !GK.eigenText.trim()) return melde("Bitte zuerst deinen Text schreiben – oder einen Vorschlag antippen.", true);
   const { pid, vorname } = GK;
-  try { localStorage.setItem(GK_KEY, JSON.stringify({ motiv: GK.motiv })); } catch {}
+  try { localStorage.setItem(GK_KEY, JSON.stringify({ motiv: GK.motiv })); } catch (e) { stillFehler(e); }
   try {
     const blob = await new Promise((r) => GK.canvas.toBlob(r, "image/jpeg", 0.88));
     const name = gkDateiName(GK.anlass, vorname), A = KARTEN_ANLAESSE[GK.anlass], r = await anlageHochladen(new File([blob], name, { type: "image/jpeg" }));
@@ -38562,7 +38586,7 @@ async function gkInDenChat() {
 // (mit allen bisherigen Nachrichten); sonst – oder ohne Verbindung – wie bisher ein leerer Entwurf.
 async function direkt(pid) {
   if (pid && pid !== ICH?.person_id) await inkoChatFrage("p:" + pid); // 2.153.0 KC-CLUB-INKOGNITO-CHAT
-  if (pid && pid !== ICH?.person_id) try { const r = await api("einzelchat_finden", { person_id: pid }); if (r?.id) return chatOeffnen(r.id); } catch {}
+  if (pid && pid !== ICH?.person_id) try { const r = await api("einzelchat_finden", { person_id: pid }); if (r?.id) return chatOeffnen(r.id); } catch (e) { stillFehler(e); }
   return direktNeu(pid);
 }
 // Vorbereiteter Anfang (Gratulation, Hilfe, Börse …): ein schon angefangener, ungesendeter Entwurf im vorhandenen Chat bleibt erhalten – der Anfang kommt darunter
@@ -38613,9 +38637,9 @@ function ausweisAuffrischen(jetzt = Date.now()) {
   ausweisAuffrischenLauf = (async () => {
     try {
       const { nummer, pseudonym } = await api("mein_ausweis");
-      if (!nummer) { try { localStorage.removeItem(ausweisSpeicher()); } catch {} return "entfernt"; }
+      if (!nummer) { try { localStorage.removeItem(ausweisSpeicher()); } catch (e) { stillFehler(e); } return "entfernt"; }
       const x = { nummer, pseudonym: pseudonym || "", svg: alt.nummer === nummer ? alt.svg : (await qrLaden(), ausweisSvg(nummer)), am: Date.now() };
-      try { localStorage.setItem(ausweisSpeicher(), JSON.stringify(x)); } catch {}
+      try { localStorage.setItem(ausweisSpeicher(), JSON.stringify(x)); } catch (e) { stillFehler(e); }
       return alt.nummer === nummer ? "gleich" : "neu";
     } catch { return "fehler"; } // ohne Netz/Fehler: alter Stand bleibt, nächster Start versucht es wieder
     finally { ausweisAuffrischenLauf = null; }
@@ -38642,9 +38666,9 @@ async function ausweisZeigen() {
   blattAuf("ausweisBlatt", alt ? ausweisHtml(alt, false) : '<p class="hinweis">⏳ Ausweis wird geladen …</p>');
   try {
     const { nummer, pseudonym } = await api("mein_ausweis");
-    if (!nummer) { try { localStorage.removeItem(ausweisSpeicher()); } catch {} }
+    if (!nummer) { try { localStorage.removeItem(ausweisSpeicher()); } catch (e) { stillFehler(e); } }
     const x = nummer ? { nummer, pseudonym: pseudonym || "", svg: alt?.nummer === nummer ? alt.svg : (await qrLaden(), ausweisSvg(nummer)), am: Date.now() } : null; // 4.11.0: am = Zeitpunkt der Prüfung
-    if (x) try { localStorage.setItem(ausweisSpeicher(), JSON.stringify(x)); } catch {}
+    if (x) try { localStorage.setItem(ausweisSpeicher(), JSON.stringify(x)); } catch (e) { stillFehler(e); }
     const f = $("ausweisBlatt")?.querySelector(".blatt-innen"); if (f) f.innerHTML = ausweisHtml(x, true);
   } catch (e) { if (!alt) { $("ausweisBlatt")?.remove(); meldeFehler(e); } }
 }
@@ -39061,9 +39085,9 @@ async function elternHandy(pid) {
 function eingabeKlappen(zu) {
   const e = $("eingabe"); if (!e) return;
   e.classList.toggle("zu", !!zu);
-  if (zu) { try { document.activeElement?.blur?.(); } catch {} if (!$("emoFeld")?.classList.contains("versteckt")) emoUmschalten?.(false); }
+  if (zu) { try { document.activeElement?.blur?.(); } catch (e) { stillFehler(e); } if (!$("emoFeld")?.classList.contains("versteckt")) emoUmschalten?.(false); }
   else setTimeout(() => $("text")?.focus(), 30);
-  requestAnimationFrame(() => { try { chatAbstand(); } catch {} });
+  requestAnimationFrame(() => { try { chatAbstand(); } catch (e) { stillFehler(e); } });
 }
 // 2.455.0 KC-CLUB-TASTATUR-KNOPF (Wunschliste #14, Wunsch Hansi „unten im Chat neben dem kleinen Pfeil eine kleine Taste – Tastatur ein- oder ausblenden,
 // um mehr Platz zu schaffen“): Tastatur offen (Schreibmarke im Feld) → wegnehmen; zu → ins Feld, das Handy blendet sie wieder ein. Der Text bleibt.
@@ -39121,7 +39145,7 @@ const pushMoeglich = () => "serviceWorker" in navigator && "PushManager" in wind
 // KC-CLUB-ANRUF-TAKT (0.80.0): Push-Stand merken; ändert er sich, Online-Takt neu setzen
 async function pushAktivPruefen() {
   let an = false;
-  try { an = pushMoeglich() && Notification.permission === "granted" && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch {}
+  try { an = pushMoeglich() && Notification.permission === "granted" && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch (e) { stillFehler(e); }
   if (an !== PUSH_AKTIV) { PUSH_AKTIV = an; if (ONL.timer) onlineTakt(); }
 }
 function b64url(s) { const p = "=".repeat((4 - (s.length % 4)) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); }
@@ -39155,11 +39179,11 @@ const PUSH_PRUEF = { lief: false };
 async function pushPruefen() {
   if (!meldungAn("a_push")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!KEY || !ICH || !pushMoeglich() || pushWeg() || !INIT?.vapidPublicKey) return;
-  const reg = await navigator.serviceWorker.ready; let sub = null; try { sub = await reg.pushManager.getSubscription(); } catch {}
+  const reg = await navigator.serviceWorker.ready; let sub = null; try { sub = await reg.pushManager.getSubscription(); } catch (e) { stillFehler(e); }
   const r = await api("push_pruefen", { endpoint: sub?.endpoint || "", ua: navigator.userAgent });
   if (Notification.permission === "granted") {
     if (sub && r.diesesAktiv) return onlineFragen(r); // alles in Ordnung – 2.953.0: dann einmal fragen, ob „… ist online“ gewünscht ist
-    if (sub && r.diesesBekannt) { try { await sub.unsubscribe(); } catch {} sub = null; } // vom Push-Dienst abgelehnt (410) → neu anlegen
+    if (sub && r.diesesBekannt) { try { await sub.unsubscribe(); } catch (e) { stillFehler(e); } sub = null; } // vom Push-Dienst abgelehnt (410) → neu anlegen
     sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64url(INIT.vapidPublicKey) });
     await api("push_anmelden", { subscription: sub.toJSON(), userAgent: navigator.userAgent, wieder: true });
     pushStatusZeigen?.(); wichtigZeigen(); return;
@@ -39168,7 +39192,7 @@ async function pushPruefen() {
   // beim Server noch als aktiv → er schickte weiter (Push-Dienst nimmt an, Handy zeigt nichts), und hier hieß es „ein anderes Gerät bekommt ihn“.
   // Jetzt: alte Abos DIESES Geräts abmelden – dann sagt das Anklopfen dem Gegenüber ehrlich „bekommt gerade keine Benachrichtigungen“.
   const altHier = (r.diesesAktiv ? 1 : 0) + (r.gleichesGeraet || 0);
-  if (altHier) try { await api("push_abmelden", { endpoint: sub?.endpoint || "", erlaubnisWeg: true, ua: navigator.userAgent, erlaubnis: Notification.permission }); } catch {}
+  if (altHier) try { await api("push_abmelden", { endpoint: sub?.endpoint || "", erlaubnisWeg: true, ua: navigator.userAgent, erlaubnis: Notification.permission }); } catch (e) { stillFehler(e); }
   if ((r.aktiv || 0) - altHier > 0) return; // ein anderes Gerät bekommt ihn
   if (!r.frueher) return pushNeuFragen(r); // KC-CLUB-PUSH-NEU-FRAGEN (07.11.2026): nie Push gehabt → freundlich fragen (vorher: nie gefragt)
   const heute = heuteIso(); if (lsLesen("kc_club_push_wieder_gefragt") === heute) return; lsSetzen("kc_club_push_wieder_gefragt", heute);
@@ -39224,10 +39248,10 @@ function onlineFragen(r) {
   f.querySelectorAll("[data-w]").forEach((b) => (b.onclick = async () => {
     const ansage = !!f.querySelector("#ofAnsage")?.checked; // 2.953.0 (Wunsch Hansi): Ansage bei offener App gleich mit einschalten
     f.remove(); const was = b.dataset.w;
-    if (was === "ja") { if (ansage) { ansageSchalter(true); try { ansageSchalterZeigen(); } catch {} } return onlinePushSchalter(true); }
+    if (was === "ja") { if (ansage) { ansageSchalter(true); try { ansageSchalterZeigen(); } catch (e) { stillFehler(e); } } return onlinePushSchalter(true); }
     if (was === "nein") { await onlinePushSchalter(false); return; }
     const wert = { bis: new Date(Date.now() + ONLINE_FRAGE_SPAETER_TAGE * 86400000).toISOString() };
-    try { await api("einstellung_setzen", { schluessel: "online_frage", wert }); if (INIT) INIT.einstellungen = { ...(INIT.einstellungen || {}), online_frage: wert }; } catch {}
+    try { await api("einstellung_setzen", { schluessel: "online_frage", wert }); if (INIT) INIT.einstellungen = { ...(INIT.einstellungen || {}), online_frage: wert }; } catch (e) { stillFehler(e); }
   }));
 }
 async function pushUmschalten() {
@@ -39243,7 +39267,7 @@ function ton() {
     [0, 0.18].forEach((t, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = i ? 1320 : 880; g.gain.setValueAtTime(0.0001, audio.currentTime + t);
       g.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.16); o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.17); });
     navigator.vibrate?.([80, 60, 80]);
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 function tonTest() { ton(); }
 
@@ -39267,7 +39291,7 @@ let installEreignis = null, schonInstalliert = false;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEreignis = e; $("installKnopf").classList.remove("versteckt"); installStandZeigen(); if (INIT) wichtigZeigen(); });
 window.addEventListener("appinstalled", () => { installEreignis = null; schonInstalliert = true; lsSetzen("kc_club_als_app", "1"); installStandZeigen(); melde("✅ Köcheclub ist als App installiert – bitte ab jetzt über das neue Symbol öffnen und das alte löschen."); });
 async function installieren() { if (!installEreignis) return; installEreignis.prompt(); await installEreignis.userChoice.catch(() => {}); installEreignis = null; $("installKnopf").classList.add("versteckt"); }
-(async () => { try { if (START_ART === "browser" && navigator.getInstalledRelatedApps) { schonInstalliert = (await navigator.getInstalledRelatedApps()).length > 0; installStandZeigen(); } } catch {} })();
+(async () => { try { if (START_ART === "browser" && navigator.getInstalledRelatedApps) { schonInstalliert = (await navigator.getInstalledRelatedApps()).length > 0; installStandZeigen(); } } catch (e) { stillFehler(e); } })();
 // ---------- App-Info (KC-CLUB-APPINFO): Programm, Handy, Browser – für Hilfe und Fehlersuche (ohne Zugangsdaten) ----------
 let APPINFO = [];
 async function appInfoDaten() {
@@ -39279,14 +39303,14 @@ async function appInfoDaten() {
     if (h?.platformVersion && /Android/i.test(ua)) android = h.platformVersion;
     const b = (h?.fullVersionList || []).find((x) => /Chrome|Edge|Opera|Samsung/i.test(x.brand) && !/Not/i.test(x.brand));
     if (b) browser = `${b.brand} ${b.version}`;
-  } catch {}
+  } catch (e) { stillFehler(e); }
   if (!browser) { const m = /(SamsungBrowser|Edg|OPR|Firefox|CriOS|Chrome|Version)\/([\d.]+)/.exec(ua); browser = m ? `${{ Edg: "Edge", OPR: "Opera", CriOS: "Chrome (iPhone)", Version: "Safari" }[m[1]] || m[1]} ${m[2]}` : "unbekannt"; }
   const system = /Android/i.test(ua) ? `Android ${android}` : /iPhone|iPad/.test(ua) ? `iOS ${((/OS ([\d_]+)/.exec(ua) || [])[1] || "").replace(/_/g, ".")}` : navigator.platform || "unbekannt";
   const art = { app: "✅ richtig installierte App", verknuepfung: "⚠️ nur Verknüpfung", browser: "im Browser", unbekannt: "❔ nicht erkennbar" }[START_ART] || START_ART;
   let speicher = "–";
-  try { const e = await navigator.storage?.estimate?.(); if (e?.usage != null) speicher = `${(e.usage / 1048576).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB belegt`; } catch {}
+  try { const e = await navigator.storage?.estimate?.(); if (e?.usage != null) speicher = `${(e.usage / 1048576).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB belegt`; } catch (e) { stillFehler(e); }
   let kamera = "–";
-  try { const r = await navigator.permissions?.query({ name: "camera" }); kamera = { granted: "erlaubt", denied: "gesperrt", prompt: "wird gefragt" }[r?.state] || "–"; } catch {}
+  try { const r = await navigator.permissions?.query({ name: "camera" }); kamera = { granted: "erlaubt", denied: "gesperrt", prompt: "wird gefragt" }[r?.state] || "–"; } catch (e) { stillFehler(e); }
   const push = !("Notification" in window) ? "nicht möglich" : { granted: "erlaubt", denied: "gesperrt", default: "noch nicht gefragt" }[Notification.permission] || "–";
   const netz = navigator.onLine ? `online${navigator.connection?.effectiveType ? " (" + navigator.connection.effectiveType.toUpperCase() + ")" : ""}` : "offline";
   z.push(["📦 App-Version", APP_VERSION], ["🖥️ Server-Version", INIT?.server || "–"], ["📲 Läuft als", art],
@@ -39323,8 +39347,8 @@ function startMessFertig() {
   // (der Server lehnte solche Werte als „Messung ungültig“ ab und es landete fälschlich unter den Fehlern).
   // Alles andere (Spur „geöffnet“, App-Info) läuft wie immer weiter.
   const messbar = eintrag.ges < START_MESS_MAX_MS;
-  if (messbar) try { localStorage.setItem(STARTMESS_SPEICHER, JSON.stringify([eintrag, ...startMessLesen()].slice(0, 10))); } catch {}
-  if (messbar) try { if (!sessionStorage.getItem("kc_club_fp_startzeit")) { sessionStorage.setItem("kc_club_fp_startzeit", "1"); fpNeu("startzeit", { ms: eintrag.ges, netz: eintrag.netz, quelle: eintrag.quelle, ...p, ...startMessTeile() }); } } catch {}
+  if (messbar) try { localStorage.setItem(STARTMESS_SPEICHER, JSON.stringify([eintrag, ...startMessLesen()].slice(0, 10))); } catch (e) { stillFehler(e); }
+  if (messbar) try { if (!sessionStorage.getItem("kc_club_fp_startzeit")) { sessionStorage.setItem("kc_club_fp_startzeit", "1"); fpNeu("startzeit", { ms: eintrag.ges, netz: eintrag.netz, quelle: eintrag.quelle, ...p, ...startMessTeile() }); } } catch (e) { stillFehler(e); }
   if ($("appInfo")?.offsetParent) appInfoZeigen();
   // KC-CLUB-SPUR-OEFFNEN (2.30.0, Fall Reinhilde: nur kurz auf der Startseite → im Weg stand nichts): jedes Öffnen zählt als Schritt
   // und geht nach 3 s gleich los (nicht erst nach 2 Min.), damit auch ganz kurze Besuche sichtbar sind
@@ -39410,12 +39434,12 @@ function updateFenster() {
 }
 // Nach einem Update (auch automatisch): einmal zeigen, was seit der zuletzt benutzten Version neu ist
 async function nachUpdatePruefen(begruesst) {
-  let alt = null; try { alt = localStorage.getItem("kc_club_version_gesehen"); localStorage.setItem("kc_club_version_gesehen", APP_VERSION); } catch {}
+  let alt = null; try { alt = localStorage.getItem("kc_club_version_gesehen"); localStorage.setItem("kc_club_version_gesehen", APP_VERSION); } catch (e) { stillFehler(e); }
   if (!meldungAn("a_neu")) return; // 4.17.0 KC-CLUB-MELDUNGEN (Version gilt trotzdem als gesehen)
   if (!alt || begruesst || !versionNeuer(APP_VERSION, alt)) return; // erste Nutzung oder nichts Neues
   if (!ICH?.admin) return; // KC-CLUB-RUHE (2.24.13): Mitglieder bekommen kein „Neu in dieser Version“-Fenster mehr
   try { const v = VERSION_INFO || await (await fetch("version.json?x=" + Date.now(), { cache: "no-store", signal: zeitSignal(15000) })).json(); VERSION_INFO = VERSION_INFO || v;
-    neuigkeitenZeigen(`✅ Aktualisiert auf Version ${esc(APP_VERSION)} – das ist neu`, neuigkeitenSeit(v, alt, APP_VERSION), false); } catch {}
+    neuigkeitenZeigen(`✅ Aktualisiert auf Version ${esc(APP_VERSION)} – das ist neu`, neuigkeitenSeit(v, alt, APP_VERSION), false); } catch (e) { stillFehler(e); }
 }
 async function updatePruefen(vonHand) {
   try {
@@ -39453,7 +39477,7 @@ function versionMarkeTipp() { if (NEUE_VERSION) updateKachel(); else ausweisZeig
 function versionAnzeigen() {
   const vm = $("versionMarke");
   if (NEUE_VERSION) vm.textContent = `🆕 v${NEUE_VERSION}`; else vm.innerHTML = `${AUSWEIS_SYM}<span class="qr-wort"> QR</span>`; // KC-CLUB-KA-KOPF: „QR“ fällt weg, wenn es eng wird
-  try { kaKopfPasst(); } catch {}
+  try { kaKopfPasst(); } catch (e) { stillFehler(e); }
   vm.title = NEUE_VERSION ? "Update prüfen" : "Mein Ausweis-QR für Kasse & Stechuhr"; vm.setAttribute("aria-label", vm.title);
   $("versionMarke").classList.toggle("gelb", !!NEUE_VERSION);
   // KC-CLUB-KOPF-ORDNUNG (2.24.17, Wunsch Hansi): Versionsnummer klein unter der Kochmütze, bei Update gelb mit 🆕
@@ -39464,7 +39488,7 @@ function versionAnzeigen() {
 // fertig eingerichtet ist (bis 15 s), dann umschalten und GANZ neu laden, sobald sie übernommen hat – nie ein Mischstand
 async function jetztAktualisieren() {
   VB.update = true; vbStatusLed(); // blaue LED: Wartung/Update läuft
-  try { localStorage.setItem("kc_club_neustart_update", "1"); } catch {} // KC-CLUB-FEHLERPROTOKOLL: kein Fehlalarm „mehrfach geöffnet“
+  try { localStorage.setItem("kc_club_neustart_update", "1"); } catch (e) { stillFehler(e); } // KC-CLUB-FEHLERPROTOKOLL: kein Fehlalarm „mehrfach geöffnet“
   let fertig = false; const neu = () => { if (!fertig) { fertig = true; location.reload(); } };
   // 2.97.0 KC-CLUB-UPDATE-FRIST (Fund Hansi, iPad: blaue LED, Update hing nach langer Pause im Hintergrund): iOS beantwortet
   // getRegistration()/update() manchmal nie → jeder Schritt hat eine Frist, und spätestens nach 30 s wird neu geladen
@@ -39479,7 +39503,7 @@ async function jetztAktualisieren() {
       if (sw) await new Promise((ok) => { const t = setTimeout(ok, 15000); sw.addEventListener("statechange", () => { if (sw.state !== "installing") { clearTimeout(t); ok(); } }); });
       if (reg.waiting) { reg.waiting.postMessage("jetzt-aktivieren"); setTimeout(neu, 4000); return; }
     }
-  } catch {}
+  } catch (e) { stillFehler(e); }
   neu();
 }
 // Beim Zurückholen der App: gibt es eine neue Version und wird gerade nichts eingegeben, aktualisiert die App sich selbst –
@@ -39515,10 +39539,10 @@ function updateSelbst() {
   const frisch = updateFrisch(); // KC-CLUB-UPDATE-START: direkt nach dem Öffnen, noch nichts angetippt
   if (!NEUE_VERSION || RUF || SPR || wartenZahl || /#(anruf|anklopfen)=/.test(START_HASH || "") && Date.now() - (window.KCFP?.start || 0) < 120000) return;
   if (frisch ? arbeitOffen() : (!updateRuhig() || !ICH || aktuelleAnsicht !== "start" || chatId || RUF || arbeitOffen())) return;
-  let z = {}; try { z = JSON.parse(localStorage.getItem("kc_club_auto_update") || "{}") || {}; } catch {}
+  let z = {}; try { z = JSON.parse(localStorage.getItem("kc_club_auto_update") || "{}") || {}; } catch (e) { stillFehler(e); }
   const nochmal = z.v === NEUE_VERSION && z.von === APP_VERSION;
   if (nochmal && Date.now() - z.t < (z.misslungen ? UPDATE_MISSLUNGEN_MS : UPDATE_PAUSE_MS)) return;
-  if (nochmal && !z.misslungen) { z.misslungen = true; z.t = Date.now(); try { localStorage.setItem("kc_club_auto_update", JSON.stringify(z)); } catch {} fpNeu("update_misslungen", { hat: APP_VERSION, neu: NEUE_VERSION }); return; }
+  if (nochmal && !z.misslungen) { z.misslungen = true; z.t = Date.now(); try { localStorage.setItem("kc_club_auto_update", JSON.stringify(z)); } catch (e) { stillFehler(e); } fpNeu("update_misslungen", { hat: APP_VERSION, neu: NEUE_VERSION }); return; }
   const neu = JSON.stringify({ v: NEUE_VERSION, von: APP_VERSION, t: Date.now() });
   try { localStorage.setItem("kc_club_auto_update", neu); if (localStorage.getItem("kc_club_auto_update") !== neu) return; } catch { return; }
   fpNeu(frisch ? "update_start" : "update_selbst", { hat: APP_VERSION, neu: NEUE_VERSION }); melde(`🔄 Neue Version ${NEUE_VERSION} – wird geladen …`); jetztAktualisieren();
@@ -39659,7 +39683,7 @@ async function dpdFreiZeigen() { const el = $("dpdFreiZeile"); if (!el) return;
   catch { el.textContent = "📣 Freigabe-Stand gerade nicht abrufbar."; } }
 async function dpdFreigeben(btn, zurueck = false) {
   // 3.25.0 KC-CLUB-DP-GRUSS: vorher zählen, wer über geänderte Dienste sofort eine Nachricht bekommt (Push, sonst E-Mail)
-  let v = null; if (!zurueck) try { v = await api("dp_plaene_freigeben", { vorschau: true }); } catch {}
+  let v = null; if (!zurueck) try { v = await api("dp_plaene_freigeben", { vorschau: true }); } catch (e) { stillFehler(e); }
   const nachricht = !v ? "" : v.benachrichtigt ? `\n\n📨 ${v.benachrichtigt} ${v.benachrichtigt === 1 ? "Mitglied bekommt" : "Mitglieder bekommen"} sofort eine Nachricht mit den geänderten Dienstzeiten (Push, sonst E-Mail).` : "\n\nKein Dienst hat sich geändert – es gehen jetzt keine Nachrichten raus.";
   if (!(await frage(zurueck ? "Wunschplan und Dienstplan für die Mitglieder zurückziehen?" : "Wunschplan und Dienstplan für alle Mitglieder sichtbar machen? Sie finden ihn unter Meins → 🗓️ Mein Dienst und Club → 🗓️ Dienstpläne. Die Dienstzeiten darin kommen immer aus DP2 – ändert Thomas dort etwas, gilt es sofort überall."
     + nachricht + "\n\n🗓️ Am Morgen jedes Diensttags (ab 8 Uhr) bekommt jedes eingeteilte Mitglied seine Zeiten als Nachricht."))) return;
@@ -40124,8 +40148,8 @@ const arImRegister = (x, reg) => !reg || x.register === reg || String(x.register
 const AR_FARBEN = ["#8b1e2d", "#1f5f99", "#2e7d4f", "#b36b00", "#5b3f8c", "#3f4a54", "#0f7c80", "#a33b6b"];
 const AR_AUTO = { treffen: ["📅", "Termine"], protokoll: ["📄", "Protokolle"], abstimmung: ["🗳️", "Abstimmungen"], aktion: ["🧳", "Aktionen"], pinnwand: ["📌", "Pinnwand"], anhang: ["📎", "Anhänge"], dienst: ["🗓️", "Dienste"] };
 let AR = { ziel: null, daten: null, ordner: null, register: "", suche: "", jahr: "", art: "", korb: false, datei: null };
-try { const f = JSON.parse(localStorage.getItem("kc_club_archiv_filter") || "null"); if (f) { AR.jahr = f.jahr || ""; AR.art = f.art || ""; } } catch {}
-const arFilterMerken = () => { try { localStorage.setItem("kc_club_archiv_filter", JSON.stringify({ jahr: AR.jahr, art: AR.art })); } catch {} };
+try { const f = JSON.parse(localStorage.getItem("kc_club_archiv_filter") || "null"); if (f) { AR.jahr = f.jahr || ""; AR.art = f.art || ""; } } catch (e) { stillFehler(e); }
+const arFilterMerken = () => { try { localStorage.setItem("kc_club_archiv_filter", JSON.stringify({ jahr: AR.jahr, art: AR.art })); } catch (e) { stillFehler(e); } };
 function arStart() { AR.ordner = null; AR.korb = false; AR.suche = ""; AR.spruch = false; zeige("archiv"); }
 // 1.65.0: direkt einen Ordner einer Art öffnen (z. B. die Chronik aus dem Büro-Regal); fehlt er, bleibt das Regal offen
 function arStartArt(art) { AR.zielArt = art; arStart(); }
@@ -40137,7 +40161,7 @@ function arStartArt(art) { AR.zielArt = art; arStart(); }
 const EGH = { gezeigt: false, versuche: 0, t: 0 };
 // KC-CLUB-EINGANG-SOFORT (2.741.0, Wunsch Hansi „das Dokument kann auch während der Clubsitzung verteilt werden – dann müssen die Mitglieder sofort
 // Bescheid bekommen, nicht erst nach Neustart“): Signal der direkten Leitung (art „eingang“) oder Push bei offener App → nach 1,5 s (gebündelt) das Fenster
-function eingangNeu() { EGH.gezeigt = false; clearTimeout(EGH.t); EGH.t = setTimeout(() => { try { navigator.vibrate?.([120, 80, 120]); } catch {} eingangHinweisPruefen(true); }, 1500); }
+function eingangNeu() { EGH.gezeigt = false; clearTimeout(EGH.t); EGH.t = setTimeout(() => { try { navigator.vibrate?.([120, 80, 120]); } catch (e) { stillFehler(e); } eingangHinweisPruefen(true); }, 1500); }
 async function eingangHinweisPruefen(neu = false) {
   if (!meldungAn("a_rueckfragen")) return; // 4.17.0 KC-CLUB-MELDUNGEN
   if (!ICH || (!neu && !(INIT?.eingangskorb > 0)) || (EGH.gezeigt && !neu)) return;
@@ -40157,7 +40181,7 @@ async function eingangDurchgehen(nachsehen = false) {
   let d; try { d = AR.daten = await api("archiv_liste", {}, nachsehen ? {} : { warten: true }); } catch (e) { return nachsehen ? melde("✅ Erledigt") : meldeFehler(e); }
   const eigen = new Map((d.ordner || []).filter((o) => o.eigen).map((o) => [o.id, o]));
   const liste = (d.dokumente || []).filter((x) => x.status === "pruefung" && eigen.has(x.ordner_id));
-  if (INIT) { INIT.eingangskorb = liste.length; try { wichtigZeigen(); } catch {} }
+  if (INIT) { INIT.eingangskorb = liste.length; try { wichtigZeigen(); } catch (e) { stillFehler(e); } }
   if (!liste.length) return melde(nachsehen ? "✅ Eingangskorb erledigt" : "📥 Dein Eingangskorb ist leer.");
   egZeigen(liste, 0, eigen);
 }
@@ -40209,7 +40233,7 @@ function arStartFest(kennung) { AR.zielFest = kennung; arStart(); } // fester Cl
 async function arLaden() {
   if (!AR.daten) $("arInhalt").innerHTML = '<p class="hinweis">Wird geladen …</p>';
   try { AR.daten = await api("archiv_liste");
-    if (INIT) { const n = AR.daten.ordner.filter((o) => o.eigen).reduce((x, o) => x + (o.pruefung || 0), 0); if ((INIT.eingangskorb || 0) !== n) { INIT.eingangskorb = n; try { wichtigZeigen(); } catch {} } } // 2.432.0 KC-CLUB-EINGANGSKORB
+    if (INIT) { const n = AR.daten.ordner.filter((o) => o.eigen).reduce((x, o) => x + (o.pruefung || 0), 0); if ((INIT.eingangskorb || 0) !== n) { INIT.eingangskorb = n; try { wichtigZeigen(); } catch (e) { stillFehler(e); } } } // 2.432.0 KC-CLUB-EINGANGSKORB
     if (AR.zielEingang) { AR.zielEingang = false; const ze = AR.daten.ordner.find((o) => o.eigen && o.pruefung); if (ze) return arOrdnerOeffnen(ze.id); }
     if (AR.zielArt) { const za = AR.daten.ordner.find((o) => !o.besitzer && o.art === AR.zielArt); AR.zielArt = null; if (za) return arOrdnerOeffnen(za.id); }
     if (AR.zielFest) { const k = AR.zielFest; AR.zielFest = null; const zf = AR.daten.ordner.filter((o) => arIstFest(o, k)).sort((a, b) => b.jahr - a.jahr)[0];
@@ -40505,7 +40529,7 @@ function blUmblattLos(b, a, richtung) {
   schatten.animate([{ opacity: .45 }, { opacity: 0 }], { duration: dauer, easing: "ease-out", fill: "forwards" });
   const weg = () => { g.remove(); schatten.remove(); };
   an.onfinish = weg; an.oncancel = weg; setTimeout(weg, dauer + 400); // Sicherheitsnetz
-  try { navigator.vibrate?.(6); } catch {}
+  try { navigator.vibrate?.(6); } catch (e) { stillFehler(e); }
 }
 function blGehe(k, richtung) { const alt = BL.i; BL.i = k; blZeigen(richtung ?? Math.sign(k - alt)); }
 function blWeiter(r) { const schritt = blDoppel() ? 2 : 1, ziel = BL.i + r * schritt; if (ziel < 0 || ziel >= BL.seiten.length) return; blGehe(ziel, r); }
@@ -40542,7 +40566,7 @@ let BL_T = null;
 const blZoomLesen = () => { try { return Math.min(BL_ZOOM[1], Math.max(BL_ZOOM[0], Number(localStorage.getItem(BL_ZOOM_KEY)) || 1)); } catch { return 1; } };
 function blZoomSetzen(z, merken) {
   z = Math.round(Math.min(BL_ZOOM[1], Math.max(BL_ZOOM[0], z)) * 20) / 20; $("blBuehne").style.setProperty("--blz", z); BL.zoom = z;
-  if (merken) try { localStorage.setItem(BL_ZOOM_KEY, String(z)); } catch {}
+  if (merken) try { localStorage.setItem(BL_ZOOM_KEY, String(z)); } catch (e) { stillFehler(e); }
   return z;
 }
 const blAbstand = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -40938,7 +40962,7 @@ function arVorschlag(text, liste, jetzt = {}) {
     }
   }
   if (best) return { o: best.o, r: best.r, grund: best.grund };
-  let z = null; try { z = JSON.parse(lsLesen(AR_ZIEL_KEY) || "null"); } catch {}
+  let z = null; try { z = JSON.parse(lsLesen(AR_ZIEL_KEY) || "null"); } catch (e) { stillFehler(e); }
   const o = z && liste.find((y) => y.id === z.ordner);
   if (o && passt(o, z.register)) return { o, r: z.register, grund: "zuletzt gewählt" };
   if (jetzt.ordner) return null; // beim Verschieben nichts Beliebiges vorschlagen
@@ -41075,7 +41099,7 @@ async function arDrucken(x) {
       if (img && !img.complete) img.onload = los; else los(); };
     return document.body.appendChild(f);
   }
-  const url = URL.createObjectURL(t.datei), w = window.open(url, "_blank"); if (w) { try { w.opener = null; } catch {} } else anlageLinkZeigen(url, x.name || "Datei");
+  const url = URL.createObjectURL(t.datei), w = window.open(url, "_blank"); if (w) { try { w.opener = null; } catch (e) { stillFehler(e); } } else anlageLinkZeigen(url, x.name || "Datei");
   melde("📄 Die Datei ist geöffnet – zum Drucken dort im Menü (⋮ oder Teilen) „Drucken“ wählen.");
 }
 function arProtMenue(id) {
@@ -41097,7 +41121,7 @@ document.addEventListener("contextmenu", (e) => { const z = e.target.closest?.("
 document.addEventListener("pointerdown", (e) => {
   const z = e.target.closest?.(".ar-dok[data-dok]"); if (!z || e.button > 0 || e.target.closest("button")) return;
   clearTimeout(AR_LANG.t); AR_LANG.x = e.clientX; AR_LANG.y = e.clientY; AR_LANG.unterdruecken = false;
-  AR_LANG.t = setTimeout(() => { AR_LANG.unterdruecken = true; try { navigator.vibrate?.(15); } catch {} arDokMenue(z.dataset.dok); setTimeout(() => { AR_LANG.unterdruecken = false; }, 800); }, 550);
+  AR_LANG.t = setTimeout(() => { AR_LANG.unterdruecken = true; try { navigator.vibrate?.(15); } catch (e) { stillFehler(e); } arDokMenue(z.dataset.dok); setTimeout(() => { AR_LANG.unterdruecken = false; }, 800); }, 550);
 });
 document.addEventListener("pointermove", (e) => { if (AR_LANG.t && Math.hypot(e.clientX - AR_LANG.x, e.clientY - AR_LANG.y) > 10) { clearTimeout(AR_LANG.t); AR_LANG.t = null; } });
 ["pointerup", "pointercancel"].forEach((n) => document.addEventListener(n, () => { clearTimeout(AR_LANG.t); AR_LANG.t = null; }));
@@ -41671,21 +41695,21 @@ let nzStdPuffer = (() => { try { return Object.fromEntries(Object.entries(JSON.p
 // KC-CLUB-STUNDE (2.45.1, Fund Hansi „Uhrzeiten sind nicht drin“): Stunde 0–23 in deutscher Zeit. Früher Number("11 Uhr") = NaN –
 // darum blieben Nachrichten-Statistik (Uhrzeit) und Nutzung je Uhrzeit leer. Jetzt über formatToParts (nur die Zahl).
 function berlinStunde(d = new Date()) { // KC-CLUB-STATISTIK-SCHNELL: Umrechner nur einmal bauen (an der Funktion gemerkt)
-  try { if (!berlinStunde.f) berlinStunde.f = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }); const t = berlinStunde.f.formatToParts(new Date(d)).find((x) => x.type === "hour"); const h = Number(t?.value); if (h >= 0 && h <= 23) return h; } catch {}
+  try { if (!berlinStunde.f) berlinStunde.f = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }); const t = berlinStunde.f.formatToParts(new Date(d)).find((x) => x.type === "hour"); const h = Number(t?.value); if (h >= 0 && h <= 23) return h; } catch (e) { stillFehler(e); }
   return new Date(d).getHours();
 }
 const nzStunde = () => berlinStunde();
-const nzStdSchreiben = () => { try { localStorage.setItem("kc_club_nutzung_std", JSON.stringify(nzStdPuffer)); } catch {} };
+const nzStdSchreiben = () => { try { localStorage.setItem("kc_club_nutzung_std", JSON.stringify(nzStdPuffer)); } catch (e) { stillFehler(e); } };
 // KC-CLUB-NUTZUNG-PERSONEN (2.6.0, Wunsch Hansi: „welche Funktionen sie nutzen“, ohne Namen): je Gerät eine ZUFÄLLIGE Kennung
 // (nur hier erzeugt, nicht der Zugangsschlüssel, nicht die Fehlerprotokoll-Kennung) und je Tag einmal „Bereich genutzt“ –
 // der Server zählt daraus nur „von wie vielen verschiedenen Geräten“. Wer, wird nirgends gespeichert.
 const NZ_GERAET = (() => { try { let g = localStorage.getItem("kc_club_nz_geraet");
   if (!/^[a-z0-9]{24}$/.test(g || "")) { const a = new Uint8Array(24); crypto.getRandomValues(a); g = [...a].map((x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""); localStorage.setItem("kc_club_nz_geraet", g); }
   return g; } catch { return ""; } })();
-const nzHeuteLesen = () => { const tag = heuteIso(); let h = null; try { h = JSON.parse(localStorage.getItem("kc_club_nz_heute") || "null"); } catch {} return h?.tag === tag ? h : { tag, offen: Array.isArray(h?.offen) ? h.offen.slice(0, 40) : [], gesendet: [] }; }; // 2.6.1: Ungesendetes vom Vortag nicht wegwerfen
-const nzHeuteSchreiben = (h) => { try { localStorage.setItem("kc_club_nz_heute", JSON.stringify(h)); } catch {} };
+const nzHeuteLesen = () => { const tag = heuteIso(); let h = null; try { h = JSON.parse(localStorage.getItem("kc_club_nz_heute") || "null"); } catch (e) { stillFehler(e); } return h?.tag === tag ? h : { tag, offen: Array.isArray(h?.offen) ? h.offen.slice(0, 40) : [], gesendet: [] }; }; // 2.6.1: Ungesendetes vom Vortag nicht wegwerfen
+const nzHeuteSchreiben = (h) => { try { localStorage.setItem("kc_club_nz_heute", JSON.stringify(h)); } catch (e) { stillFehler(e); } };
 function nzZaehlen(v) {
-  if (!v) return; nzPuffer[v] = (nzPuffer[v] || 0) + 1; try { localStorage.setItem("kc_club_nutzung", JSON.stringify(nzPuffer)); } catch {}
+  if (!v) return; nzPuffer[v] = (nzPuffer[v] || 0) + 1; try { localStorage.setItem("kc_club_nutzung", JSON.stringify(nzPuffer)); } catch (e) { stillFehler(e); }
   const st = nzStunde(); nzStdPuffer[st] = (nzStdPuffer[st] || 0) + 1; nzStdSchreiben();
   const h = nzHeuteLesen(); if (!h.offen.includes(v) && !h.gesendet.includes(v)) { h.offen.push(v); nzHeuteSchreiben(h); }
 }
@@ -41695,7 +41719,7 @@ function nzZaehlen(v) {
 const NP_SICHT_MAX = 6 * 3600, NP_WEG_MAX = 12 * 3600, NP_SPEICHER = "kc_club_np_zeit";
 const NP = { sichtAb: document.hidden ? 0 : Date.now(), wegAb: document.hidden ? Date.now() : 0 };
 const npZeitLesen = () => { try { const z = JSON.parse(localStorage.getItem(NP_SPEICHER) || "{}"); return z && typeof z === "object" && !Array.isArray(z) ? z : {}; } catch { return {}; } };
-const npZeitSchreiben = (z) => { try { localStorage.setItem(NP_SPEICHER, JSON.stringify(z)); } catch {} };
+const npZeitSchreiben = (z) => { try { localStorage.setItem(NP_SPEICHER, JSON.stringify(z)); } catch (e) { stillFehler(e); } };
 function npZeitDazu(z, tag, s, h) { const w = Array.isArray(z[tag]) ? z[tag] : [0, 0]; w[0] = (Number(w[0]) || 0) + s; w[1] = (Number(w[1]) || 0) + h; z[tag] = w; for (const k of Object.keys(z).sort().slice(0, -4)) delete z[k]; return z; }
 function npBuchen(i, ab, bis, max) {
   const sek = Math.min(max, Math.round((bis - ab) / 1000)); if (!ab || !(sek > 0)) return;
@@ -41714,13 +41738,13 @@ async function nzSenden() {
   const h = nzHeuteLesen(), heute = h.offen.slice(0, 40), zeitAlle = npZeitLesen(), mitAnderem = Object.keys(nzPuffer).length || heute.length;
   const zeit = Object.keys(zeitAlle).length && (weg || mitAnderem) ? zeitAlle : null;
   if (!INIT || (!mitAnderem && !zeit)) return;
-  const z = nzPuffer; nzPuffer = {}; try { localStorage.setItem("kc_club_nutzung", "{}"); } catch {}
+  const z = nzPuffer; nzPuffer = {}; try { localStorage.setItem("kc_club_nutzung", "{}"); } catch (e) { stillFehler(e); }
   const std = nzStdPuffer; nzStdPuffer = {}; nzStdSchreiben();
   if (zeit) npZeitSchreiben({});
   try {
     const r = await api("nutzung_melden", { zaehler: z, ...(Object.keys(std).length ? { stunden: std } : {}), ...(NZ_GERAET && heute.length ? { geraet: NZ_GERAET, heute } : {}), ...(zeit ? { zeit } : {}) });
     const n = nzHeuteLesen(); if (n.tag === h.tag && r?.heuteOk !== false) { n.gesendet = [...new Set([...n.gesendet, ...heute])]; n.offen = n.offen.filter((b) => !heute.includes(b)); nzHeuteSchreiben(n); }
-  } catch { for (const [k, n] of Object.entries(z)) nzPuffer[k] = (nzPuffer[k] || 0) + n; try { localStorage.setItem("kc_club_nutzung", JSON.stringify(nzPuffer)); } catch {}
+  } catch { for (const [k, n] of Object.entries(z)) nzPuffer[k] = (nzPuffer[k] || 0) + n; try { localStorage.setItem("kc_club_nutzung", JSON.stringify(nzPuffer)); } catch (e) { stillFehler(e); }
     for (const [k, n] of Object.entries(std)) nzStdPuffer[k] = (nzStdPuffer[k] || 0) + n; nzStdSchreiben();
     if (zeit) { const zz = npZeitLesen(); for (const [t, w] of Object.entries(zeit)) npZeitDazu(zz, t, Number(w?.[0]) || 0, Number(w?.[1]) || 0); npZeitSchreiben(zz); } }
 }
@@ -41731,7 +41755,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) nzSen
 // Server speichert 30 Tage; ansehen nur der Admin (👥 Nutzung → 👣 Wege der Mitglieder).
 const SPUR_MAX = 300;
 let SPUR = (() => { try { const s = JSON.parse(localStorage.getItem("kc_club_spur") || "[]"); return Array.isArray(s) ? s.slice(-SPUR_MAX) : []; } catch { return []; } })();
-const spurSchreiben = () => { try { localStorage.setItem("kc_club_spur", JSON.stringify(SPUR)); } catch {} };
+const spurSchreiben = () => { try { localStorage.setItem("kc_club_spur", JSON.stringify(SPUR)); } catch (e) { stillFehler(e); } };
 // 21.11.2026 KC-CLUB-FREMDFEHLER (Wunsch Hansi „besser Bescheid wissen“): jede Fehlermeldung bekommt die letzten 8 Schritte mit (Feld „schritte“) –
 // nur Namen von Ansichten/Fenstern („einstellungen › fenster kcCodeBlatt“). Kennungen (Chat-UUIDs, Personen-IDs, Zahlen) fallen weg, nie Inhalte.
 const SPUR_LETZTE = [];
@@ -41741,7 +41765,7 @@ function spurSchrittName(w, mit) {
   const m = String(mit ?? "").replace(SPUR_UUID, "");
   return /^[A-Za-z][A-Za-z_]{1,40}$/.test(m) ? `${n} ${m}` : n; // nur Wörter wie „kcCodeBlatt“ – keine IDs mit Ziffern/Bindestrichen
 }
-try { if (window.KCFP) window.KCFP.schritte = () => SPUR_LETZTE.join(" › "); } catch {}
+try { if (window.KCFP) window.KCFP.schritte = () => SPUR_LETZTE.join(" › "); } catch (e) { stillFehler(e); }
 function spur(w, mit) {
   if (!w || !ICH) return;
   if (!/^(rg|tat)_/.test(w) && document.body?.classList.contains("rg-an")) return; // KC-CLUB-SPUR-VOLL: im Erklär-Video öffnet das Video selbst Seiten/Fenster – keine Wege des Mitglieds
@@ -41753,7 +41777,7 @@ function spur(w, mit) {
     SPUR_LETZTE.push(spurSchrittName(w, mit)); if (SPUR_LETZTE.length > 8) SPUR_LETZTE.shift(); // KC-CLUB-FREMDFEHLER: Spur zum Fehler
     spurSchreiben();
     spurBaldSenden(); // KC-CLUB-SPUR-LIVE (2.81.0)
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 let SPUR_LAEUFT = false, SPUR_BALD = null;
 // KC-CLUB-SPUR-KEEPALIVE (26.10.2026, Fund Hansi „Klaus hat laut Wegen nur die App geöffnet“ – er hatte 10 s später einen Chat geöffnet und die App
@@ -41768,7 +41792,7 @@ async function spurSenden(schliessen = false) {
       if (!r.ok) throw new Error("spur");
     } else await api("spur_melden", { s: teil });
     SPUR = SPUR.slice(teil.length); spurSchreiben();
-  } catch {} // ohne Netz: beim nächsten Mal
+  } catch (e) { stillFehler(e); } // ohne Netz: beim nächsten Mal
   finally { SPUR_LAEUFT = false; }
 }
 // KC-CLUB-SPUR-LIVE (2.81.0, Wunsch Hansi „schnell sehen, wenn gerade einer drin ist“): neue Schritte schon nach 15 s schicken
@@ -41923,7 +41947,7 @@ const SPUR_TATEN = {
   tisch_anlegen: () => ["tat_tisch_neu"], tisch_zusage: (d) => [d.zusage === "ja" ? "tat_tisch_zusage" : "tat_tisch_zusage_weg"], tisch_verlassen: () => ["tat_tisch_weg"], // 2.762.0 KC-CLUB-RUNDER-TISCH
   hilfe_bewerten: (d) => [d.wert > 0 ? "hz_gut" : d.wert < 0 ? "hz_schlecht" : "hz_bew_weg", d.id],
 };
-function spurTat(action, d) { try { const f = SPUR_TATEN[action]; if (!f) return; const [w, mit] = f(d || {}) || []; if (w) spur(w, mit || null); } catch {} } // aus api() nach jeder erfolgreichen Antwort
+function spurTat(action, d) { try { const f = SPUR_TATEN[action]; if (!f) return; const [w, mit] = f(d || {}) || []; if (w) spur(w, mit || null); } catch (e) { stillFehler(e); } } // aus api() nach jeder erfolgreichen Antwort
 // Fenster: ein Beobachter für alle – neue Fenster (blattAuf hängt sie an body) und feste Fenster aus index.html (Klasse „versteckt“ fällt weg).
 // Wird ein Fenster nur neu gezeichnet (gleiche ID binnen 1,5 s entfernt und wieder angehängt), zählt das nicht als neuer Schritt.
 const SPUR_FZU = new Map();
@@ -41939,7 +41963,7 @@ try {
   });
   beob.observe(document.body, { childList: true });
   document.querySelectorAll(".blatt[id]").forEach((b) => beob.observe(b, { attributes: true, attributeFilter: ["class"], attributeOldValue: true }));
-} catch {}
+} catch (e) { stillFehler(e); }
 // Kennung → Name (nur für den Admin-Bildschirm): Fenster, Hilfe, Videos, Filme
 function spurMitName(w, k) {
   try {
@@ -41953,7 +41977,7 @@ function spurMitName(w, k) {
     if (/^film_/.test(w)) { const f = FILME.find((x) => x.id === k); return f ? `${f.sym} ${f.t}` : k; }
     if (/^tat_(dw|stunden|ist|dienst|tausch)/.test(w)) { const f = /^f(\d+)$/.exec(k || ""), d = /^d(\d{4})-(\d{2})-(\d{2})$/.exec(k || ""); // KC-CLUB-SPUR-DIENST
       return f ? (Number(f[1]) > 1 ? `(${f[1]}. Fassung)` : "(1. Fassung)") : d ? `– Dienst am ${d[3]}.${d[2]}.` : k; }
-  } catch {}
+  } catch (e) { stillFehler(e); }
   return k;
 }
 const spurZeile = (x) => { const was = spurWas(x.w), mit = x.mit || (x.k ? spurMitName(x.w, x.k) : ""); return x.w === "fenster" ? `🪟 Fenster: ${mit}` : mit ? `${was} ${mit}` : was; };
@@ -42339,7 +42363,7 @@ async function ssHolen(sofort) {
     if (r.status === "bild") { clearInterval(SS.uhr); SS.id = null; ssFhZu(); stFotoNeu(r.bild); return stSetzen("foto", "bild"); }
     if (r.status === "beendet" && SS.seit) { clearInterval(SS.uhr); SS.id = null; ssFhZu(); return stSetzen("mitschauen", "beendet", { frame: null }); }
     if (["abgelehnt", "keine_antwort", "vorbei", "abgeholt", "beendet"].includes(r.status) || Date.now() > SS.bis + 10000 && !SS.seit) { clearInterval(SS.uhr); SS.id = null; ssFhZu(); return stSetzen(STD.modus, r.status === "abgelehnt" ? "abgelehnt" : "keine_antwort"); }
-  } catch {} finally { SS.laeuft = false; if (SS.nochmal) { SS.nochmal = false; ssHolen(true); } }
+  } catch (e) { stillFehler(e); } finally { SS.laeuft = false; if (SS.nochmal) { SS.nochmal = false; ssHolen(true); } }
 }
 let stLetztesBild = "";
 // Speichern über das Teilen-Menü (iPhone/iPad: „Bild sichern“ → Fotos), sonst als Download (2.135.0 KC-CLUB-SS-SPEICHERN)
@@ -42348,7 +42372,7 @@ async function bildSpeichern(b, wer) {
   const name = `Bildschirm_${(wer || "Mitglied").replace(/[^\wäöüÄÖÜß]+/g, "_")}_${heuteIso()}_${new Date().toTimeString().slice(0, 8).replace(/:/g, "")}.jpg`;
   let datei = null;
   try { const [kopf, roh] = b.split(","), typ = /^data:([^;,]+)/.exec(kopf)?.[1] || "image/jpeg", bin = atob(roh); // Bild kommt als data:-Adresse – ohne Netz in eine Datei wandeln
-    datei = new File([Uint8Array.from(bin, (z) => z.charCodeAt(0))], name, { type: typ }); } catch {}
+    datei = new File([Uint8Array.from(bin, (z) => z.charCodeAt(0))], name, { type: typ }); } catch (e) { stillFehler(e); }
   if (datei) {
     try { if (navigator.canShare?.({ files: [datei] })) { await teilenMitRueckfall({ files: [datei], title: name }); melde("💾 Bild gespeichert"); return; } } catch (e) { if (e?.name === "AbortError") return; }
   }
@@ -42381,7 +42405,7 @@ function spgSchnappen(privat) {
       const svg = k.namespaceURI === "http://www.w3.org/2000/svg", tag = svg ? k.tagName : k.tagName.toLowerCase();
       if (!svg && !["option", "optgroup", "br", "wbr", "style"].includes(tag) && !k.getClientRects().length) continue; // unsichtbar → weglassen
       if (tag === "style") { aus.push(`<style>${(k.textContent || "").replace(/<\/style/gi, "<\\/style")}</style>`); continue; }
-      if (tag === "canvas") { let d = ""; try { d = k.toDataURL("image/jpeg", 0.6); } catch {} const r = k.getBoundingClientRect(); aus.push(`<img${at("class", k.className || "")}${at("style", `${k.getAttribute("style") || ""};width:${r.width}px;height:${r.height}px`)}${d.length > 6 && d.length < 400000 ? at("src", d) : ""}>`); continue; }
+      if (tag === "canvas") { let d = ""; try { d = k.toDataURL("image/jpeg", 0.6); } catch (e) { stillFehler(e); } const r = k.getBoundingClientRect(); aus.push(`<img${at("class", k.className || "")}${at("style", `${k.getAttribute("style") || ""};width:${r.width}px;height:${r.height}px`)}${d.length > 6 && d.length < 400000 ? at("src", d) : ""}>`); continue; }
       let a = "";
       for (const x of k.attributes) {
         const n = x.name.toLowerCase(); let v = x.value;
@@ -42470,7 +42494,7 @@ async function spgZeigen(buehne, f) {
   const t = doc.createElement("template"); t.innerHTML = s.html;
   t.content.querySelectorAll("script, iframe, object, embed, link, meta, base, frame").forEach((x) => x.remove());
   t.content.querySelectorAll("*").forEach((x) => { for (const a of [...x.attributes]) if (/^on/i.test(a.name) || (/^(src|href|xlink:href|action|formaction)$/i.test(a.name) && /^\s*(javascript|vbscript):/i.test(a.value))) x.removeAttribute(a.name); });
-  const setz = (el, liste) => { for (const a of [...el.attributes]) el.removeAttribute(a.name); for (const [n, v] of liste || []) { if (!/^on/i.test(n)) try { el.setAttribute(n, v); } catch {} } };
+  const setz = (el, liste) => { for (const a of [...el.attributes]) el.removeAttribute(a.name); for (const [n, v] of liste || []) { if (!/^on/i.test(n)) try { el.setAttribute(n, v); } catch (e) { stillFehler(e); } } };
   setz(doc.documentElement, s.ha); setz(doc.body, s.ba); doc.body.replaceChildren(t.content);
   ifr.style.width = s.w + "px"; ifr.style.height = s.h + "px";
   const breit = buehne.clientWidth || s.w, hoch = buehne.classList.contains("spg-voll") ? buehne.clientHeight : Math.round(innerHeight * 0.62);
@@ -42493,7 +42517,7 @@ async function ssBildMachen() {
 }
 async function ssAnfrage(einl) {
   if (!einl?.id || SS.gefragt.has(einl.id) || MSCH.id) return; SS.gefragt.add(einl.id);
-  try { navigator.vibrate?.([80, 60, 80]); } catch {}
+  try { navigator.vibrate?.([80, 60, 80]); } catch (e) { stillFehler(e); }
   const wer = einl.von?.vorname || "Hansi", live = !!einl.live; MSCH.vonPid = einl.von?.person_id || null; // KC-CLUB-FERNHILFE F4: für den Ton
   const ja = await frage(live ? `🔴 ${wer} möchte dir helfen und eine Weile mitschauen, was in deiner Club-App angezeigt wird.\n\n${wer} sieht dann live, was in deiner Club-App angezeigt wird – nichts anderes von deinem Gerät, keine PIN. Oben steht dann ein roter Balken; damit kannst du jederzeit beenden. Spätestens nach 30 Minuten endet es von selbst. Erlauben?`
     : `📸 ${wer} möchte dir helfen und kurz sehen, was in deiner Club-App gerade angezeigt wird.\n\nEs wird ein einziges Bild gemacht – nur von der Club-App, nichts anderes von deinem Gerät. Erlauben?`, { ja: "✅ Ja, erlauben", nein: "Nein, jetzt nicht" });
@@ -42725,7 +42749,7 @@ async function nachrichtenStatistik(pid, tage) {
   if (NST.eigen && pid === undefined && tage) return meineNachrichtenStatistik(tage);
   NST.eigen = false;
   if (pid !== undefined) NST.pid = pid; if (tage) NST.tage = tage;
-  if (!MITGLIEDER) try { await mitgliederHolen(); } catch {}
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); }
   return nachrichtenStatistikLaden();
 }
 async function nachrichtenStatistikLaden() {
@@ -42858,7 +42882,7 @@ const HS_VIDEO_SICHT = { vorschlaege: "vorschlag", termine: "termin", nachrichte
   sicherheit: "probleme", programme: "technik" };
 const hsAn = () => { try { return localStorage.getItem(HS_AUS) !== "1"; } catch { return true; } };
 const hsLies = (k, leer) => { try { return JSON.parse(localStorage.getItem(k) || "null") || leer; } catch { return leer; } };
-const hsSchreib = (k, w) => { try { localStorage.setItem(k, JSON.stringify(w)); } catch {} };
+const hsSchreib = (k, w) => { try { localStorage.setItem(k, JSON.stringify(w)); } catch (e) { stillFehler(e); } };
 function hsVideo(v) { // passendes Erklär-Video zum Bereich (nur die für das Mitglied sichtbaren) – 2.729.0: nur feste Zuordnung oder gleiche ID
   const id = HS_VIDEO_SICHT[v] || v;
   return RUNDGAENGE.find((x) => x.id === id && (!x.nur || x.nur())) || null;
@@ -42966,7 +42990,7 @@ function hsWahl(w, v, vid, K = { key: v, v }) {
   if (w === "hilfe") return hzFrage(v);
   if (w === "nie") { hsSchreib(HS_NIE, [...new Set([...hsLies(HS_NIE, []), K.key])]); melde("👍 Hier biete ich keine Hilfe mehr von selbst an – zurückholen unter ⚙️ Einstellungen"); }
 }
-function hsSchalter(an) { try { localStorage.setItem(HS_AUS, an ? "0" : "1"); } catch {} hsEinstZeigen(); melde(an ? "🧑‍🍳 Twinkey hilft wieder von selbst" : "🧑‍🍳 Twinkey bietet keine Hilfe mehr von selbst an"); }
+function hsSchalter(an) { try { localStorage.setItem(HS_AUS, an ? "0" : "1"); } catch (e) { stillFehler(e); } hsEinstZeigen(); melde(an ? "🧑‍🍳 Twinkey hilft wieder von selbst" : "🧑‍🍳 Twinkey bietet keine Hilfe mehr von selbst an"); }
 function hsNieZurueck() { hsSchreib(HS_NIE, []); hsEinstZeigen(); melde("🧑‍🍳 Twinkey darf wieder überall Hilfe anbieten"); }
 function hsEinstZeigen() {
   for (const id of ["setHsE", "setHs"]) { const c = $(id); if (c) c.checked = hsAn(); }
@@ -42996,7 +43020,7 @@ function nzHsHtml(zeilen) {
 // ---------- KC-CLUB-FEHLERPROTOKOLL (0.93.0) ----------
 // Der Fehlerfänger (window.KCFP) steht ganz oben im <head> und läuft auch, wenn die App selbst nicht startet. Hier hängt die
 // App ihre eigenen Beobachtungen an (Serveranfragen, alte Version, Gerät/Browser) und zeigt verständliche Hilfe-Schritte.
-const fpNeu = (art, d) => { try { window.KCFP?.neu(art, d); } catch {} };
+const fpNeu = (art, d) => { try { window.KCFP?.neu(art, d); } catch (e) { stillFehler(e); } };
 const FP_LEISE = new Set(["nutzung_melden", "spur_melden", "lebenszeichen", "tippen", "tippen_stand", "anruf_status", "anruf_wege", "ping", "online", "standort_update", "fehler_melden", "diagnose"]);
 function fpApiFehler(action, e) {
   if (FP_LEISE.has(action) || notErnstfall() || NOT.an) return; // KC-CLUB-NOTBETRIEB(-ERNSTFALL): Notbetrieb/Simulation nicht ins Fehlerprotokoll
@@ -43024,11 +43048,11 @@ function fpNachAnmeldung() {
   try { if (!sessionStorage.getItem("kc_club_fp_umgebung")) { sessionStorage.setItem("kc_club_fp_umgebung", "1");
     fpNeu("umgebung", { system: fpSystem(), browser: fpBrowser(), start: START_ART, standalone: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
       push: "Notification" in window ? Notification.permission : "nicht_moeglich", speicher: KCFP.speicherOk, sw: "serviceWorker" in navigator,
-      bildschirm: `${screen.width}x${screen.height}`, sprache: navigator.language, netz: navigator.connection?.effectiveType || "", ms: dauer }); } } catch {}
+      bildschirm: `${screen.width}x${screen.height}`, sprache: navigator.language, netz: navigator.connection?.effectiveType || "", ms: dauer }); } } catch (e) { stillFehler(e); }
   setTimeout(() => { KCFP.senden(true); fpHinweisPruefen(); }, 2500);
   // 0.98.1 (Fund bei Frank: Fehlalarm, obwohl er gerade schrieb – Android lädt die App beim App-Wechsel oft neu):
   // Läuft die App nach der Anmeldung 30 s ordentlich, zählt das als „klappt“ → Zähler für „mehrmals geöffnet“ auf null.
-  setTimeout(() => { try { localStorage.setItem("kc_club_starts", "[]"); } catch {} }, 30000);
+  setTimeout(() => { try { localStorage.setItem("kc_club_starts", "[]"); } catch (e) { stillFehler(e); } }, 30000);
 }
 // ---------- KC-CLUB-ZUGANG-HILFE (26.10.2026, Wunsch Hansi „wenn sich jemand ohne gültigen Link anmelden will und schon bekannt ist – z. B. Marianne –
 // Vertrauen aufbauen, freundlicher Hinweis, Taste → Hansi bekommt eine Info; echte Hinweise und Lösungsvorschläge je nach Ursache“) ----------
@@ -43073,7 +43097,7 @@ function zugangHilfeZeigen(h) {
 }
 async function zugangHilfe(weg, knopf) {
   if (!ZH?.ticket || !knopf) return; knopf.disabled = true; const a = $("zhAntwort"); if (a) a.textContent = "⏳ Wird gesendet …";
-  let geraet = ""; try { geraet = localStorage.getItem("kc_club_geraet") || ""; } catch {}
+  let geraet = ""; try { geraet = localStorage.getItem("kc_club_geraet") || ""; } catch (e) { stillFehler(e); }
   try {
     const body = JSON.stringify({ action: "zugang_hilfe", ticket: ZH.ticket, weg, geraet, system: fpSystem(), browser: fpBrowser() });
     const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-club-version": APP_VERSION }, body, signal: zeitSignal(30000) });
@@ -43096,7 +43120,7 @@ function ohneLinkTipp() {
   k.innerHTML = t ? `<p style="margin:0">${t}</p>` : ""; k.classList.toggle("versteckt", !t);
 }
 function fpOhneLink() {
-  try { if (window.KCFP) window.KCFP.ohneLink = true; ohneLinkTipp(); } catch {} // KC-CLUB-ZUGANG-HILFE: kein falsches „Start hängt“, passender Tipp je Gerät
+  try { if (window.KCFP) window.KCFP.ohneLink = true; ohneLinkTipp(); } catch (e) { stillFehler(e); } // KC-CLUB-ZUGANG-HILFE: kein falsches „Start hängt“, passender Tipp je Gerät
   fpNeu($("linkUngueltig") && !$("linkUngueltig").classList.contains("versteckt") ? "link_ungueltig" : "ohne_link", { browser: fpBrowser(), system: fpSystem(), start: START_ART, text: "App ohne gültigen persönlichen Link geöffnet" });
   window.KCFP?.senden(true); setTimeout(fpHinweisPruefen, 800);
 }
@@ -43157,7 +43181,7 @@ async function installStandListe() {
 // KC-CLUB-INSTALL-EINLADUNG: Handy/Tablet im Browser (nicht PC, nicht schon installiert) – und wie oft die App so schon geöffnet wurde (je Gerät)
 const installNoetig = () => { try { return START_ART === "browser" && !schonInstalliert && !einrichtenGeraet().pc; } catch { return false; } };
 const installBrowserStarts = () => { try { return Number(localStorage.getItem("kc_club_browser_starts")) || 0; } catch { return 0; } };
-try { if (START_ART === "browser") localStorage.setItem("kc_club_browser_starts", String(installBrowserStarts() + 1)); } catch {}
+try { if (START_ART === "browser") localStorage.setItem("kc_club_browser_starts", String(installBrowserStarts() + 1)); } catch (e) { stillFehler(e); }
 function installJetzt() { document.getElementById("fpFenster")?.remove(); fpNeu("install_einladung", { weg: installEreignis ? "ein_tipp" : "assistent" }); if (installEreignis) installieren(); else einrichtenAssistent(); }
 async function installHilfeAnfragen() {
   document.getElementById("fpFenster")?.remove();
@@ -43170,7 +43194,7 @@ function fpHinweisPruefen() {
   if (!h) return;
   const heute = isoBerlin(new Date()); // 2.0.0: Berliner Tag
   try { const z = localStorage.getItem("kc_club_hinweis_" + h.id);
-    if (z === heute || (h.abstandTage && z && (Date.parse(heute) - Date.parse(z)) / 86400000 < h.abstandTage)) return; localStorage.setItem("kc_club_hinweis_" + h.id, heute); } catch {}
+    if (z === heute || (h.abstandTage && z && (Date.parse(heute) - Date.parse(z)) / 86400000 < h.abstandTage)) return; localStorage.setItem("kc_club_hinweis_" + h.id, heute); } catch (e) { stillFehler(e); }
   fpNeu("hinweis", { id: h.id, browser: fpBrowser(), system: fpSystem(), start: START_ART, text: "Hilfe gezeigt: " + h.titel });
   const schritte = typeof h.schritte === "function" ? h.schritte() : h.schritte;
   const f = document.createElement("div"); f.id = "fpFenster"; f.className = "blatt"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true");
@@ -43190,8 +43214,8 @@ function fpHinweisPruefen() {
 }
 async function fpLinkKopieren() {
   const link = APP_URL_CLUB + "?k=" + KEY;
-  let ok = false; try { await navigator.clipboard.writeText(link); ok = true; } catch {}
-  if (!ok) { try { const t = document.createElement("textarea"); t.value = link; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch {} }
+  let ok = false; try { await navigator.clipboard.writeText(link); ok = true; } catch (e) { stillFehler(e); }
+  if (!ok) { try { const t = document.createElement("textarea"); t.value = link; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch (e) { stillFehler(e); } }
   fpNeu("link_kopiert", { ok });
   melde(ok ? "🔗 Dein Link ist kopiert – jetzt in Safari/Chrome oben einfügen" : "Kopieren ging nicht – bitte den Link aus deiner Mail/WhatsApp nehmen", !ok);
 }
@@ -43202,14 +43226,14 @@ function nichtReinMelden() {
   const name = ($("nrName")?.value || "").replace(/\s+/g, " ").trim().slice(0, 60), a = $("nrAntwort");
   if (name.length < 2) { a.textContent = "Bitte deinen Namen eintragen, damit " + adminName() + " weiß, wer es ist."; $("nrName")?.focus(); return; }
   fpNeu("hilferuf_anonym", { text: `${name} kommt nicht in die App (Anmeldeseite „Persönlicher Link nötig“)`, browser: fpBrowser(), system: fpSystem(), start: START_ART });
-  try { window.KCFP?.senden(true); } catch {}
+  try { window.KCFP?.senden(true); } catch (e) { stillFehler(e); }
   $("nrKnopf").disabled = true; setTimeout(() => { if ($("nrKnopf")) $("nrKnopf").disabled = false; }, 60000);
   a.innerHTML = `✅ ${esc(adminName())} hat Bescheid bekommen und schickt dir einen neuen Link.<br>Den neuen Link dann bitte in <b>Chrome</b> öffnen (Samsung: im Browser „Internet“).`;
 }
 async function fpProblemMelden() {
   const text = (await eingabe("Was klappt nicht? (freiwillig, ein paar Worte reichen)\n\n" + adminName() + " bekommt eine Nachricht und sieht automatisch, welches Handy, welcher Browser und welche Version du hast.", ""));
   if (text === null) return;
-  try { window.KCFP?.senden(true); } catch {}
+  try { window.KCFP?.senden(true); } catch (e) { stillFehler(e); }
   if (!INIT) { fpNeu("hilferuf_anonym", { text: text.trim(), browser: fpBrowser(), system: fpSystem() }); window.KCFP?.senden(true); return melde("🆘 Deine Meldung ist unterwegs – " + adminName() + " meldet sich."); }
   try { await api("hilfe_anfordern", { text: text.trim(), info: { system: fpSystem(), browser: fpBrowser(), start: START_ART, speicher: !!window.KCFP?.speicherOk,
     push: "Notification" in window ? Notification.permission : "nicht_moeglich", online: navigator.onLine, bildschirm: `${screen.width}x${screen.height}`, sicht: aktuelleAnsicht } });
@@ -43231,6 +43255,7 @@ const FP_ARTEN = {
   warten_lange: ["⌛", "Vorgang dauerte über 20 s", "meist langsames Netz – Aktion steht im Eintrag"],
   instabil: ["⚠️", "Mehrere Programmfehler kurz hintereinander", "„App neu laden“ wurde angeboten – bitte weitergeben"],
   gefangen: ["🐞", "Programmfehler (abgefangen)", "Mitglied sah eine verständliche Meldung – bitte weitergeben"],
+  still: ["🤫", "Programmfehler (still abgefangen)", "Mitglied hat nichts bemerkt – Fundstelle steht im Eintrag, in Ruhe weitergeben"], // KC-CLUB-STILL-FEHLER
   alarm: ["📣", "Admin per Push + E-Mail benachrichtigt", "Fehler-Alarm (höchstens 1× in 6 Std. je Mitglied, 3× je Stunde)"], // KC-CLUB-FEHLER-ALARM 2.48.0
   start_kaputt: ["💥", "App startet gar nicht", "Browser zu alt oder falscher Browser – Mitglied anrufen"],
   start_langsam: ["🐢", "Start langsam", "schwaches Netz"],
@@ -43325,24 +43350,24 @@ function skDb() {
 }
 async function schluesselSichern(k) {
   if (!skGut(k) || schluesselSichern.k === k) return; schluesselSichern.k = k;
-  try { const db = await skDb(); await new Promise((ok) => { const t = db.transaction("k", "readwrite"); t.objectStore("k").put(k, "schluessel"); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; }); db.close(); } catch {}
-  try { if (window.caches) await (await caches.open(SK_CACHE)).put(SK_URL, new Response(k, { headers: { "Content-Type": "text/plain" } })); } catch {}
-  try { if (navigator.storage?.persist && !(await navigator.storage.persisted?.())) await navigator.storage.persist(); } catch {}
+  try { const db = await skDb(); await new Promise((ok) => { const t = db.transaction("k", "readwrite"); t.objectStore("k").put(k, "schluessel"); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; }); db.close(); } catch (e) { stillFehler(e); }
+  try { if (window.caches) await (await caches.open(SK_CACHE)).put(SK_URL, new Response(k, { headers: { "Content-Type": "text/plain" } })); } catch (e) { stillFehler(e); }
+  try { if (navigator.storage?.persist && !(await navigator.storage.persisted?.())) await navigator.storage.persist(); } catch (e) { stillFehler(e); }
 }
 async function schluesselZurueck() {
   const mitZeit = (p, ms = 1500) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(""), ms))]); // nie den Start aufhalten
   let k = "";
-  try { k = await mitZeit((async () => { const db = await skDb(); const v = await new Promise((ok) => { const r = db.transaction("k").objectStore("k").get("schluessel"); r.onsuccess = () => ok(r.result || ""); r.onerror = () => ok(""); }); db.close(); return v; })()); } catch {}
+  try { k = await mitZeit((async () => { const db = await skDb(); const v = await new Promise((ok) => { const r = db.transaction("k").objectStore("k").get("schluessel"); r.onsuccess = () => ok(r.result || ""); r.onerror = () => ok(""); }); db.close(); return v; })()); } catch (e) { stillFehler(e); }
   if (!skGut(k)) { try { k = await mitZeit((async () => { if (!window.caches) return ""; const r = await (await caches.open(SK_CACHE)).match(SK_URL); return r ? (await r.text()).trim() : ""; })()); } catch { k = ""; } }
   if (!skGut(k)) return "";
-  try { fpNeu("schluessel_zurueck", { text: "Gespeicherter Link fehlte – aus der Zweitablage wiederhergestellt" }); } catch {}
+  try { fpNeu("schluessel_zurueck", { text: "Gespeicherter Link fehlte – aus der Zweitablage wiederhergestellt" }); } catch (e) { stillFehler(e); }
   return k;
 }
 // ---------- 2.776.0 KC-CLUB-RUNDER-TISCH-GAST: Start für externe Tischgäste ----------
 // Der Gast-Link gilt nur für einen Tisch. KEY bleibt nur im Speicher dieser Sitzung (nie als Mitglieder-Link gemerkt); dazu eine zufällige
 // Geräte-Kennung (TG_GERAET), an die der Server den Link beim ersten Öffnen bindet. Es startet nichts vom Mitglieder-Teil der App – nur der Tisch.
 async function gastStart(token) {
-  KEY = token; try { sessionStorage.setItem("kc_tischgast", token); } catch {}
+  KEY = token; try { sessionStorage.setItem("kc_tischgast", token); } catch (e) { stillFehler(e); }
   try { TG_GERAET = localStorage.getItem("kc_tg_geraet") || ""; if (!/^[0-9a-f]{32}$/.test(TG_GERAET)) { const a = crypto.getRandomValues(new Uint8Array(16)); TG_GERAET = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem("kc_tg_geraet", TG_GERAET); } }
   catch { const a = crypto.getRandomValues(new Uint8Array(16)); TG_GERAET = [...a].map((x) => x.toString(16).padStart(2, "0")).join(""); }
   document.body.classList.add("tischgast"); $("appLaedt")?.remove();
@@ -43358,9 +43383,9 @@ async function gastStart(token) {
     <p class="hinweis" style="margin:0 0 10px">Hallo ${esc(r.ich.name)}! ${t ? `${esc(t.text)} · ${esc(rundArt(t).leiter)}: ${esc(t.gastgeberName)}` : ""}</p>
     <details class="karte"><summary>🔒 Was passiert mit meinen Daten?</summary><p>${esc(r.hinweis)}</p></details>
     <button class="knopf haupt" style="width:100%;margin-top:10px" onclick="rundTischZeigen(${jsArg(r.tisch)})">🪑 Zum Tisch</button>`;
-  let gesehen = false; try { gesehen = sessionStorage.getItem("kc_tg_ds") === "1"; } catch {}
+  let gesehen = false; try { gesehen = sessionStorage.getItem("kc_tg_ds") === "1"; } catch (e) { stillFehler(e); }
   if (!gesehen && !(await frage(`🔒 Hallo ${r.ich.name}!\n\n${r.hinweis}`, { ja: "Verstanden – zum Tisch", nein: "Abbrechen" }))) return;
-  try { sessionStorage.setItem("kc_tg_ds", "1"); } catch {}
+  try { sessionStorage.setItem("kc_tg_ds", "1"); } catch (e) { stillFehler(e); }
   rundTischZeigen(r.tisch);
 }
 // ---------- Start der App ----------
@@ -43370,10 +43395,10 @@ async function gastStart(token) {
   versionAnzeigen(); $("appVersion").textContent = APP_VERSION; oaBilderBeobachten(); // 2.448.0 KC-CLUB-OBJEKT-ANLAGEN
   const url = new URL(location.href), k = url.searchParams.get("k");
   // 2.776.0 KC-CLUB-RUNDER-TISCH-GAST: Gast-Link „?g=tg_…“ → eigener, schmaler Start (nichts aus dem Mitglieder-Speicher, kein App-Start, nur der Tisch)
-  let g = url.searchParams.get("g"); try { g = g || sessionStorage.getItem("kc_tischgast"); } catch {}
+  let g = url.searchParams.get("g"); try { g = g || sessionStorage.getItem("kc_tischgast"); } catch (e) { stillFehler(e); }
   if (g && /^tg_[0-9a-f]{48}$/.test(g)) { url.searchParams.delete("g"); history.replaceState(null, "", url.pathname); return gastStart(g); }
   try { if (k) localStorage.setItem("kc_club_key", k); KEY = k || localStorage.getItem("kc_club_key") || ""; } catch { KEY = k || ""; }
-  if (k) try { localStorage.removeItem("kc_club_pin"); localStorage.setItem("kc_club_pin_fehl", "0"); } catch {} // 2.726.0 KC-CLUB-LIEGEN-SCHUTZ: persönlicher Link = „PIN vergessen“ gelöst
+  if (k) try { localStorage.removeItem("kc_club_pin"); localStorage.setItem("kc_club_pin_fehl", "0"); } catch (e) { stillFehler(e); } // 2.726.0 KC-CLUB-LIEGEN-SCHUTZ: persönlicher Link = „PIN vergessen“ gelöst
   if (k) { url.searchParams.delete("k"); history.replaceState(null, "", url.pathname + url.hash); }
   if (window.KCFP) KCFP.version = APP_VERSION;
   // 2.0.0 (Gesamtprüfung): Service Worker zuerst – geht danach beim Aufbau etwas schief, kommt das nächste Update trotzdem an
@@ -43403,7 +43428,7 @@ async function gastStart(token) {
     navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.typ === "push" && /^📌 Bitte kurz den Stand/.test(e.data.titel || "")) AST.fragen = true; }); // KC-CLUB-AUFGABEN-STAND: beim nächsten Laden (gleich nach der Push) nachfragen
   }
   // Messung: wie wurde die App gestartet (einmal je Sitzung) – zeigt, ob die Installation geklappt hat
-  try { if (!sessionStorage.getItem("kc_club_start_gemeldet")) { sessionStorage.setItem("kc_club_start_gemeldet", "1"); setTimeout(() => api("diagnose", { art: "start", daten: { start: START_ART, referrer: (document.referrer || "").slice(0, 80) } }).catch(() => {}), 1500); } } catch {}
+  try { if (!sessionStorage.getItem("kc_club_start_gemeldet")) { sessionStorage.setItem("kc_club_start_gemeldet", "1"); setTimeout(() => api("diagnose", { art: "start", daten: { start: START_ART, referrer: (document.referrer || "").slice(0, 80) } }).catch(() => {}), 1500); } } catch (e) { stillFehler(e); }
   neuLaden().then(() => {
     const h = startSprung;
     hashSprung(h); // 2.209.0: eigene Funktion – auch für Push-Antippen bei offener App
@@ -43412,10 +43437,10 @@ async function gastStart(token) {
     if (!h || h === "#") setTimeout(() => ekHinweisPruefen(), 3000); // KC-CLUB-EINGANG-HINWEIS: viel im Eingangskorb?
     if ((!h || h === "#") && (buSchreiben() || (buDarf() && (ICH?.vorstand || ICH?.admin)))) setTimeout(() => buAufgabePruefen(), 4000); // 2.750.0 KC-CLUB-SITZUNG-AUFGABE-START: nächste Aufgabe für die Sitzung (2.797.0 Stufe 4: nur die Clubleitung lädt dafür das Büro-Teil)
     if (!h || h === "#") setTimeout(() => taHinweisPruefen(0, 1), 5000); // KC-CLUB-PW-TA-SPARSAM: aus dem init-Stand dieses Starts
-    if (!h || h === "#") setTimeout(() => { try { grPruefen(); } catch {} }, 6500); // KC-CLUB-GEMEINSCHAFTSGERICHT: Frage nach der Zutat
-    setTimeout(() => { try { ablegerPruefen(); } catch {} }, 11000); // 4.77.0 KC-CLUB-GEBBLUME-ABLEGER: Geschenk annehmen bzw. Frage ans Geburtstagskind
-    setTimeout(() => { try { gkNachfragePruefen(); } catch {} }, 8000); // 2.977.0 KC-CLUB-GK-NACHFRAGE: gemeinsame Genesungskarte (KC-CLUB-GK-NACHFRAGE-IMMER: auch wenn die App nicht auf der Startseite öffnet)
-    setTimeout(() => { try { pulsStarten(); } catch {} }, 3000); // KC-CLUB-PULS: Datenverkehr-Säulen (nur Admin)
+    if (!h || h === "#") setTimeout(() => { try { grPruefen(); } catch (e) { stillFehler(e); } }, 6500); // KC-CLUB-GEMEINSCHAFTSGERICHT: Frage nach der Zutat
+    setTimeout(() => { try { ablegerPruefen(); } catch (e) { stillFehler(e); } }, 11000); // 4.77.0 KC-CLUB-GEBBLUME-ABLEGER: Geschenk annehmen bzw. Frage ans Geburtstagskind
+    setTimeout(() => { try { gkNachfragePruefen(); } catch (e) { stillFehler(e); } }, 8000); // 2.977.0 KC-CLUB-GK-NACHFRAGE: gemeinsame Genesungskarte (KC-CLUB-GK-NACHFRAGE-IMMER: auch wenn die App nicht auf der Startseite öffnet)
+    setTimeout(() => { try { pulsStarten(); } catch (e) { stillFehler(e); } }, 3000); // KC-CLUB-PULS: Datenverkehr-Säulen (nur Admin)
     if (!h || h === "#") setTimeout(() => bwEinladungPruefen(), 15000); // 2.314.0 KC-CLUB-BEWEGUNG-EINLADUNG
     if (!h || h === "#") setTimeout(() => nuVorschlagPruefen(), 25000); // 2.418.0 KC-CLUB-KACHEL-VORSCHLAG (nach der Einladung, nie darüber)
     fensterStart(); // KC-CLUB-ZWEI-FENSTER
@@ -43442,13 +43467,13 @@ async function gastStart(token) {
 // der zwei Teile – in Kacheln, Texten und beim Twinkey im Kopf. Eingabefelder und Auswahllisten bleiben unberührt.
 // KOCH_EMO, KOCH_RE und KOCH stehen jetzt vor dem Start-Block (KC-CLUB-RC-PRUEFUNG, 20.10.2026)
 function kochEmojiPruefen() {
-  let erzwingen = ""; try { erzwingen = localStorage.getItem("kc_club_koch_bild") || ""; } catch {}
+  let erzwingen = ""; try { erzwingen = localStorage.getItem("kc_club_koch_bild") || ""; } catch (e) { stillFehler(e); }
   if (erzwingen) return (KOCH.ok = erzwingen !== "1");
   try {
     const c = document.createElement("canvas").getContext("2d"); c.font = `40px ${JZB_EMOJI}`;
     const ganz = c.measureText("🧑‍🍳").width, eins = c.measureText("🧑").width;
     KOCH.ok = !(eins > 0 && ganz > eins * 1.4); // zwei Teile nebeneinander → fast doppelt so breit
-  } catch {}
+  } catch (e) { stillFehler(e); }
   return KOCH.ok;
 }
 const kochBildSrc = (m) => `lib/emoji/${KOCH_EMO[m] || KOCH_EMO["🧑‍🍳"]}.svg`;
@@ -43459,7 +43484,7 @@ function emoFarbig(ch, c) { // farbige Punkte = das Gerät malt das Emoji; ein l
   return false;
 }
 function emoNeuPruefen() { // → Liste der Emoji, die das Gerät nicht kann
-  let erzwingen = ""; try { erzwingen = localStorage.getItem("kc_club_emoji_bild") || ""; } catch {}
+  let erzwingen = ""; try { erzwingen = localStorage.getItem("kc_club_emoji_bild") || ""; } catch (e) { stillFehler(e); }
   if (erzwingen === "0") return []; if (erzwingen === "1") return [...EMO_NEU];
   try {
     const cv = document.createElement("canvas"); cv.width = cv.height = 28;

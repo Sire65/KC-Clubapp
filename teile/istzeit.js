@@ -18,7 +18,7 @@ const irRaster = (ms, ab) => { const s = (IRL?.regeln?.schrittMin || 5) * 60000;
 const IR_NOCH_DA = "kc_ir_noch_da";
 function irNochDa(ref) { // „Bin noch da“: Karte bis 30 Min. vor dem geplanten Ende ausblenden (nur dieses Gerät)
   const d = (IRL?.dienste || []).find((x) => x.ref === ref); if (!d) return;
-  try { const m = JSON.parse(localStorage.getItem(IR_NOCH_DA) || "{}"); m[ref] = Date.parse(d.ende) - 30 * 60000; localStorage.setItem(IR_NOCH_DA, JSON.stringify(m)); } catch {}
+  try { const m = JSON.parse(localStorage.getItem(IR_NOCH_DA) || "{}"); m[ref] = Date.parse(d.ende) - 30 * 60000; localStorage.setItem(IR_NOCH_DA, JSON.stringify(m)); } catch (e) { stillFehler(e); }
   fensterZu($("irBlatt")); irKarteZeichnen(); melde("👍 Alles klar – ich frage später noch einmal.");
 }
 function irNochDaAktiv(d) { try { const m = JSON.parse(localStorage.getItem(IR_NOCH_DA) || "{}"); return d.zustand === "eingebucht" && Date.now() < (m[d.ref] || 0); } catch { return false; } }
@@ -165,9 +165,9 @@ async function irAntworten(ergebnis) {
 async function irKmFragen(d) {
   if (typeof erstattungVorbelegen !== "function" || zugang() === "gast") return;
   if (typeof einWegFuerAlle === "function" && einWegFuerAlle()) return; // KC-CLUB-EIN-WEG: km sind dort je Diensttag vorbelegt – keine Extra-Frage
-  let schon = []; try { schon = JSON.parse(localStorage.getItem("kc_ir_km_gefragt") || "[]"); } catch {}
+  let schon = []; try { schon = JSON.parse(localStorage.getItem("kc_ir_km_gefragt") || "[]"); } catch (e) { stillFehler(e); }
   if (!Array.isArray(schon)) schon = []; if (schon.includes(d.ref)) return;
-  try { localStorage.setItem("kc_ir_km_gefragt", JSON.stringify([...schon, d.ref].slice(-40))); } catch {}
+  try { localStorage.setItem("kc_ir_km_gefragt", JSON.stringify([...schon, d.ref].slice(-40))); } catch (e) { stillFehler(e); }
   if (typeof irKarteZeichnen === "function") irKarteZeichnen(); // 3.98.0: km-Karte auf der Startseite gleich wieder weg
   if (!(await frage("🚗 Willst du auch km für die Fahrt zu diesem Dienst erfassen?", { ja: "🚗 Ja, km erfassen", nein: "Nein, danke" }))) return;
   fensterZu($("irBlatt"));

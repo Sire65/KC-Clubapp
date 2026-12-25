@@ -49,14 +49,14 @@ async function tlStart(id) {
 async function tlStopp(still) {
   if (!TL.live) return;
   TL.live = false; // sofort: keine neuen Verbindungen mehr
-  try { await Promise.race([tlSende({ typ: "tschuess" }), new Promise((ok) => setTimeout(ok, 800))]); } catch {} // erst Abschied senden (verschlüsselt), dann Leitung zu
+  try { await Promise.race([tlSende({ typ: "tschuess" }), new Promise((ok) => setTimeout(ok, 800))]); } catch (e) { stillFehler(e); } // erst Abschied senden (verschlüsselt), dann Leitung zu
   const dauer = Math.round((Date.now() - (TL.mess.start || Date.now())) / 1000);
   api("diagnose", { art: "tisch_live", daten: { sek: dauer, pcs: TL.mess.pcs, fehl: TL.mess.fehl, relay: TL.mess.relay, max_live: TL.mess.max || 0 } }).catch(() => {}); // Messwerte (nur Zahlen)
   for (const k of [...TL.pcs.keys()]) tlPcZu(k);
   for (const s of [TL.mic, TL.cam, TL.schirm]) s?.getTracks().forEach((x) => x.stop());
   tlMusikAus();
   clearInterval(TL.herz); clearInterval(TL.takt); TL.L?.schliessen();
-  try { TL.ctx?.close(); } catch {}
+  try { TL.ctx?.close(); } catch (e) { stillFehler(e); }
   TL.pdf?.destroy?.();
   Object.assign(TL, { live: false, L: null, mic: null, micAn: false, cam: null, schirm: null, hand: false, zeige: null, pdf: null, pdfFuer: null, ctx: null, root: null, buehneStand: "" });
   TL.peers.clear(); TL.pegel.clear();
@@ -141,7 +141,7 @@ async function tlSchirm() {
     if (!tlRegel().darfSprechen) return melde("🖥️ Bildschirm zeigen geht im Redestab-Modus nur mit dem Redestab.", true);
     try { TL.schirm = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 8, max: 12 } }, audio: false }); }
     catch { return; } // abgebrochen
-    const tr = TL.schirm.getVideoTracks()[0]; try { tr.contentHint = "detail"; } catch {}
+    const tr = TL.schirm.getVideoTracks()[0]; try { tr.contentHint = "detail"; } catch (e) { stillFehler(e); }
     tr.onended = () => { if (TL.schirm) { TL.schirm = null; tlVideoTauschen(); tlSendenAbgleichen(); tlDa(false); tlZeichnen(); } };
   }
   tlVideoTauschen(); tlSendenAbgleichen(); tlDa(false); tlZeichnen();
@@ -166,7 +166,7 @@ function tlRate(v) {
     v.video.sender.setParameters(p).catch(() => {});
     if (v.eck) { const e = v.eck.sender.getParameters(); e.encodings = e.encodings?.length ? e.encodings : [{}]; // Ecke: klein und sparsam
       e.encodings[0].maxBitrate = Math.min(180, tlKbit(raus)) * 1000; e.encodings[0].scaleResolutionDownBy = 2; v.eck.sender.setParameters(e).catch(() => {}); }
-  } catch {}
+  } catch (e) { stillFehler(e); }
 }
 // Ich sende → zu jedem, der live ist, eine Verbindung (raus). Sende ich nicht mehr → alle meine raus-Verbindungen zu.
 function tlSendenAbgleichen() {
@@ -230,7 +230,7 @@ function tlPcZustand(k) {
 }
 function tlPcZu(k) {
   const v = TL.pcs.get(k); if (!v) return;
-  TL.pcs.delete(k); try { v.pc?.close(); } catch {}
+  TL.pcs.delete(k); try { v.pc?.close(); } catch (e) { stillFehler(e); }
   document.getElementById("tlTon_" + tlSicher(k))?.remove();
   tlZeichnen();
 }
@@ -245,7 +245,7 @@ function tlTonSpielen(k, strom) {
 // Wer spricht gerade? (Pegel je Stimme, nur zur Anzeige – grün pulsierend)
 function tlPegelQuelle(pid, strom) {
   if (!TL.ctx || !strom.getAudioTracks().length) return;
-  try { const q = TL.ctx.createMediaStreamSource(strom), an = TL.ctx.createAnalyser(); an.fftSize = 256; q.connect(an); TL.pegel.set(pid, { an, buf: new Uint8Array(an.fftSize), wert: 0 }); } catch {}
+  try { const q = TL.ctx.createMediaStreamSource(strom), an = TL.ctx.createAnalyser(); an.fftSize = 256; q.connect(an); TL.pegel.set(pid, { an, buf: new Uint8Array(an.fftSize), wert: 0 }); } catch (e) { stillFehler(e); }
 }
 function tlPegel() {
   let neu = false;

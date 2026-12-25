@@ -97,7 +97,7 @@ async function peVorschau() {
   const c = $("peVorschau"), a = peVorschauArtikel(); if (!c || !a) return;
   const K = PE.format * 10, px = Math.round(K * PE_MM); c.width = c.height = px;
   const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, px, px);
-  try { await qrLaden(); } catch {}
+  try { await qrLaden(); } catch (e) { stillFehler(e); }
   await peEtikett(g, a, 0, 0, K);
   if ($("peVorschauText")) $("peVorschauText").textContent = `Vorschau: ${a.name} (${PE.format} × ${PE.format} cm)`;
 }

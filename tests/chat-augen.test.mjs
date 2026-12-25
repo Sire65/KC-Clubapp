@@ -109,6 +109,6 @@ const p = (k) => ({ metas: [{ k, phx_ref: "x" }] });
 // Einbindung: Leitung reicht den Chat-Kanal weiter, Ansichtswechsel/Laden/Rückkehr prüfen, Leitung zu → Augen aus
 assert.ok(app.includes("if (DA.topic && d.topic === DA.topic) return daNachricht(d); // 3.62.0 KC-CLUB-AUGEN"), "Leitung → Chat-Kanal");
 assert.ok(app.includes("const war = RT.ok; daWeg(); augenZeigen();") && app.includes("function rtTrennen() { daWeg();"), "Leitung zu → Augen aus");
-assert.ok(app.includes("try { daPruefen(); } catch {} // 3.62.0 KC-CLUB-AUGEN: Chat verlassen") && app.includes("slAnzeigen(); setTimeout(daPruefen, 0); /* 3.62.0 KC-CLUB-AUGEN */"), "Ansicht/Chat geladen");
-assert.ok(app.includes('document.addEventListener("visibilitychange", () => { try { daPruefen(); } catch {} });') && app.includes('window.addEventListener("pagehide", () => { try { daVerlassen(); } catch {} });'), "Hintergrund/Schließen");
+assert.ok(app.includes("try { daPruefen(); } catch (e) { stillFehler(e); } // 3.62.0 KC-CLUB-AUGEN: Chat verlassen") && app.includes("slAnzeigen(); setTimeout(daPruefen, 0); /* 3.62.0 KC-CLUB-AUGEN */"), "Ansicht/Chat geladen");
+assert.ok(app.includes('document.addEventListener("visibilitychange", () => { try { daPruefen(); } catch (e) { stillFehler(e); } });') && app.includes('window.addEventListener("pagehide", () => { try { daVerlassen(); } catch (e) { stillFehler(e); } });'), "Hintergrund/Schließen");
 console.log("chat-augen: ok");

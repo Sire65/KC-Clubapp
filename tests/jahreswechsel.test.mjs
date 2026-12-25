@@ -77,7 +77,7 @@ const pr = stueck("jwPruefen");
 assert.ok(pr.includes('meldungAn("a_advent")') && pr.includes("!jwAn() || !ICH"), "T9: Schalter und Admin-Meldungen");
 assert.ok(/aktuelleAnsicht !== "start"\) \{ JW\.offen = true; if \(\+\+JW\.versuche < 100\) setTimeout\(jwPruefen, 3000\); return; \}/.test(pr), "wartet auf freie Startseite");
 assert.ok(app.includes("setTimeout(jwPruefen, 7700); /* KC-CLUB-JAHRESWECHSEL */"), "beim Start eingehängt");
-assert.ok(app.includes('if (v === "start") try { if (JW.offen) { JW.versuche = 0; setTimeout(jwPruefen, 1800); } } catch {}'), "beim Zurückkommen nachholen");
+assert.ok(app.includes('if (v === "start") try { if (JW.offen) { JW.versuche = 0; setTimeout(jwPruefen, 1800); } } catch (e) { stillFehler(e); }'), "beim Zurückkommen nachholen");
 const alle = ["jwPruefen", "jwZeigen", "jwTeilen", "jwInDenClubchat", "jwVorschau", "jwMitternachtStellen"].map(stueck).join("\n");
 assert.ok(!/\bapi\(|\bspur\(|fetch\(/.test(alle), "kein Server, keine Spur");
 assert.ok(stueck("jwZeigen").includes("Dein Köcheclub Werne"), "Unterschrift");

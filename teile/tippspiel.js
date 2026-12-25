@@ -3,7 +3,7 @@
 // Punkte: 3 genau · 2 Tordifferenz · 1 Tendenz. Tipps der anderen erst ab Anpfiff. Tippen bis zum Anpfiff.
 const TP = { d: null, tag: null, reiter: "spiele" };
 const TP_CACHE = "kc_club_tipp_cache";
-function tpCacheSchreiben(d) { try { localStorage.setItem(TP_CACHE, JSON.stringify({ am: Date.now(), dabei: !!d.dabei, bald: d.bald || [] })); } catch {} }
+function tpCacheSchreiben(d) { try { localStorage.setItem(TP_CACHE, JSON.stringify({ am: Date.now(), dabei: !!d.dabei, bald: d.bald || [] })); } catch (e) { stillFehler(e); } }
 async function tpStart(tag) {
   TP.tag = tag ?? null;
   const f = blattAuf("tpBlatt", `<h3 style="margin-top:0">⚽ Bundesliga-Tippspiel</h3><div id="tpInhalt"><div class="karte hinweis">Wird geladen …</div></div>`);

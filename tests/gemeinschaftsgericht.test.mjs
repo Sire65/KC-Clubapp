@@ -40,7 +40,7 @@ assert.ok(/if \(stuendlich\) await gerichtErinnerung\(\)/.test(server), "stündl
 for (const a of ["gericht_zutat_setzen", "gericht_antwort"]) assert.ok(new RegExp(`"schulung_antwort", "gericht_zutat_setzen", "gericht_antwort",`).test(server) && app.includes(`"schulung_antwort", "gericht_zutat_setzen", "gericht_antwort",`), a + ": Aushilfen dürfen (Server und App gleich)");
 
 // 3. App: Frage beim Start, eigene Wahl, Kachel, Admin, PDF
-assert.ok(/setTimeout\(\(\) => \{ try \{ grPruefen\(\); \} catch \{\} \}, 6500\);/.test(app), "Frage beim Start");
+assert.ok(/setTimeout\(\(\) => \{ try \{ grPruefen\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}, 6500\);/.test(app), "Frage beim Start");
 const pr = app.slice(app.indexOf("function grPruefen()"), app.indexOf("function grFrage("));
 assert.ok(/g\.nein/.test(pr) && /g\.spaeterBis/.test(pr) && /meine\.some\(\(z\) => z\.freigabe === "abgelehnt"\)/.test(pr), "nicht bei „Diesmal nicht“/„Später“; wieder bei abgelehnter Zutat");
 assert.ok(/grAntwort\('spaeter'\)/.test(app) && /grAntwort\('nein'\)/.test(app), "Später / Diesmal nicht");

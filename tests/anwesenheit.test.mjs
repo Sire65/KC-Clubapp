@@ -21,6 +21,6 @@ assert.ok(app.includes("ONL.sicher = !ONL.wartet && onlLeitungVoll();") && app.i
 assert.ok(app.includes("sparTakt(PUSH_AKTIV || rtAn() ? 60000 : 15000)"), "ohne Anwesenheit wie bisher");
 assert.ok(/const HERZ = \{ takt: 60,/.test(app) && app.includes("HB = setInterval(() => { if (!ruht()) herzSenden(); }, HERZ.takt * 1000);"), "Lebenszeichen alle 60 s bleibt");
 // Leitung weg → Anwesenheit weg (wieder alter Takt)
-assert.ok(app.includes("RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); RT.ws = null;") && app.includes("RT.ws = null; RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); try { ws?.close(); } catch {}"));
+assert.ok(app.includes("RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); RT.ws = null;") && app.includes("RT.ws = null; RT.ok = false; RT.anw = false; RT.anwStand = false; RT.anwKeys = new Set(); try { ws?.close(); } catch (e) { stillFehler(e); }"));
 assert.ok(fs.readFileSync(new URL("../.github/workflows/tests.yml", import.meta.url), "utf8").includes("node tests/anwesenheit.test.mjs"), "läuft in der CI");
 console.log("anwesenheit: ok");

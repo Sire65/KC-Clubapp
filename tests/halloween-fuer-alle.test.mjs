@@ -32,7 +32,7 @@ assert.equal(id({ jetzt: "2028-10-31T23:30:00Z" }), null, "2028 nach Mitternacht
 // nichts wird gespeichert: kein localStorage in der Halloween-Regel
 assert.ok(!/localStorage/.test(stueck("const halloweenFuerAlle = ", "\n")), "Halloween-Regel speichert nichts");
 // Wechsel um Mitternacht: jede Minute prüfen und bei anderem Thema neu zeichnen
-assert.match(app, /setInterval\(\(\) => \{ try \{ const id = aktivesThema\(\)\?\.id \|\| null; if \(THEMA_UHR\.id !== "\?" && id !== THEMA_UHR\.id\) themaAnwenden\(\); THEMA_UHR\.id = id; \} catch \{\} \}, 60000\);/, "Minuten-Prüfung fehlt");
+assert.match(app, /setInterval\(\(\) => \{ try \{ const id = aktivesThema\(\)\?\.id \|\| null; if \(THEMA_UHR\.id !== "\?" && id !== THEMA_UHR\.id\) themaAnwenden\(\); THEMA_UHR\.id = id; \} catch \(e\) \{ stillFehler\(e\); \} \}, 60000\);/, "Minuten-Prüfung fehlt");
 assert.match(app, /akt\.quelle === "halloween" \? " – heute für alle bis Mitternacht, danach wieder deine Wahl"/, "Hinweis in ⚙️ → Themen");
 assert.ok(fs.readFileSync(new URL("../.github/workflows/tests.yml", import.meta.url), "utf8").includes("node tests/halloween-fuer-alle.test.mjs"), "läuft in der CI");
 console.log("halloween-fuer-alle: ok");

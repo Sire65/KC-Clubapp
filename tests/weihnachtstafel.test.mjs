@@ -9,7 +9,7 @@ assert.ok(k.length > 2500, "Festtafel-Block vorhanden");
 assert.ok(fs.existsSync(new URL("../weihnachtstafel.webp", import.meta.url)) && fs.statSync(new URL("../weihnachtstafel.webp", import.meta.url)).size < 300000 && !lies("sw.js").includes("weihnachtstafel.webp"), "Bild von Hansi, klein, nur am Tag geladen");
 assert.ok(/const ftTag = \(b = akBerlin\(akJetzt\(\)\)\) => b\.m === 12 && b\.t === 26;/.test(k), "nur am 26.12.");
 assert.ok(/szeneZeigen\(\{ bild: TAFEL\.bild, klasse: "ft",/.test(k) && /gruss: "Guten Appetit und einen schönen 2\. Weihnachtstag", lied: FT_LIED, bass: FT_BASS,/.test(k), "gemeinsamer Rahmen, Gruß, Lied");
-assert.ok(/merken: \(\) => \{ try \{ localStorage\.setItem\(WBAUM\.key, wbMerk\(heute\)\); \} catch \{\} spur\("weihnachtstafel"\); \}/.test(k) && /weihnachtstafel: "/.test(app), "zählt wie der Baum als gesehen; Spurname");
+assert.ok(/merken: \(\) => \{ try \{ localStorage\.setItem\(WBAUM\.key, wbMerk\(heute\)\); \} catch \(e\) \{ stillFehler\(e\); \} spur\("weihnachtstafel"\); \}/.test(k) && /weihnachtstafel: "/.test(app), "zählt wie der Baum als gesehen; Spurname");
 // fünf Kerzen, die Fee zündet sie nacheinander an, danach wird es hell und die Fee fliegt hinaus
 const r = new Function("akBerlin", "akJetzt", "KR_T", k.slice(k.indexOf("const TAFEL ="), k.indexOf("function ftZeigen")) + "; return { TAFEL, FT_LIED, FT_BASS, FT_SCHRITT };")
   (() => null, () => null, { c4: 261.63, d4: 293.66, e4: 329.63, f4: 349.23, g4: 392, a4: 440, h4: 493.88, c5: 523.25 });
