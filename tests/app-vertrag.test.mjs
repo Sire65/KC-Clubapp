@@ -1447,7 +1447,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
 {
   assert.ok(/\{ id: "programme", sym: "💻", t: "Freigegebene Programme", u: "[^"]*", v: "programme" \}/.test(html) && /id="v-programme"/.test(html) && /"ueberblick", "programme"(, "[a-z]+")*\]\.forEach/.test(html), "Kachel/Ansicht Programme");
   assert.ok(/const PROGRAMME = \[\s*\{ id: "kasse-schulung",[^}]*url: "https:\/\/sire65\.github\.io\/Kasse\/schulung\/" \}/.test(html), "Kassen-Schulung in der Registry");
-  assert.ok(/datei: "dokumente\/Kurzanleitung_Bilderrechner_V5\.1\.pdf"/.test(html) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V5.1.pdf", import.meta.url)) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V5.pdf", import.meta.url)) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V4.3.pdf", import.meta.url)), "Bilderrechner-PDF fehlt (V4.3 aktuell, V4.2 bleibt als Datei)");
+  assert.ok(/datei: "dokumente\/Kurzanleitung_Bilderrechner_V5\.1\.pdf"/.test(html) && fs.existsSync(new URL("../dokumente/Kurzanleitung_Bilderrechner_V5.1.pdf", import.meta.url)), "Bilderrechner-PDF fehlt");
 }
 
 // 105. 0.84.0: Lebenszeichen (KC-CLUB-HEARTBEAT) – über den eigenen Server an den gemeinsamen KICC-Empfänger, kein Schlüssel im Browser
@@ -2693,8 +2693,6 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   // 1.81.0: Eintrag zeigt Version 2 (V1-Datei bleibt unverändert im Repo – Release-Artefakte sind unveränderlich)
   assert.ok(/\{ id: "bedienung-club-app-v([2-9]|1\d)", sym: "📖", t: "Bedienungsanleitung Club-App"[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V([2-9]|1\d)\.pdf"(, neuBis: "[\d-]+")? \}/.test(html), "Eintrag Bedienungsanleitung fehlt"); // 2.1.2: Version 3 (V1/V2 bleiben unverändert im Repo)
   assert.ok(/datei: "dokumente\/Koecheclub-App_Kurzanleitung\.pdf"/.test(html), "Kurzanleitung muss bleiben");
-  const pdf = fs.readFileSync(new URL("../dokumente/Koecheclub-App_Anleitung_V1.pdf", import.meta.url));
-  assert.ok(pdf.subarray(0, 5).toString() === "%PDF-" && pdf.length < 8e6, "Anleitung-PDF fehlt oder zu groß");
   const werkzeug = ["basis", "demo", "fotos", "inhalt", "bau"].map((n) => fs.readFileSync(new URL(`../tools/anleitung/${n}.mjs`, import.meta.url), "utf8")).join("\n");
   assert.ok(!/ptblnpiroqftcvlsrhac|service_role|eyJ[A-Za-z0-9_-]{20}/.test(werkzeug), "Bau-Werkzeug darf keine echten Zugänge enthalten");
 }
@@ -2984,9 +2982,6 @@ assert.ok(/id: "emoji",[^\n]*unter dem Schreibfeld<\/b> auf <b>😊<\/b>/.test(h
 }
 // 261. 1.81.0: Bedienungsanleitung Version 2
 {
-  const v2 = fs.readFileSync(new URL("../dokumente/Koecheclub-App_Anleitung_V2.pdf", import.meta.url));
-  assert.ok(v2.subarray(0, 5).toString() === "%PDF-" && v2.length < 8e6, "Anleitung V2 fehlt oder zu groß");
-  assert.ok(fs.existsSync(new URL("../dokumente/Koecheclub-App_Anleitung_V1.pdf", import.meta.url)), "V1 muss unverändert bleiben");
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8"), f2 = fs.readFileSync(new URL("../tools/anleitung/fotos2.mjs", import.meta.url), "utf8");
   assert.ok(/anleitung: ([2-9]|1\d)/.test(inh) && /10\. Fotos & Alben/.test(inh) && /11\. Archiv & Chronik/.test(inh) && /<b>Club<\/b> = alles rund um den Club/.test(inh) && !/Programme<\/b> = Dienstplan/.test(inh), "Inhalt V2");
   assert.ok(!/ptblnpiroqftcvlsrhac|service_role|eyJ[A-Za-z0-9_-]{20}/.test(f2), "fotos2 ohne echte Zugänge");
@@ -3201,9 +3196,6 @@ assert.ok(/HL\.infoNach = f\.id; melde\(r\.benachrichtigt \? "💾 Gespeichert �
 }
 // 284. 2.1.2: Bedienungsanleitung Version 3
 {
-  const v3 = fs.readFileSync(new URL("../dokumente/Koecheclub-App_Anleitung_V3.pdf", import.meta.url));
-  assert.ok(v3.subarray(0, 5).toString() === "%PDF-" && v3.length < 9e6, "Anleitung V3 fehlt oder zu groß");
-  for (const v of [1, 2]) assert.ok(fs.existsSync(new URL(`../dokumente/Koecheclub-App_Anleitung_V${v}.pdf`, import.meta.url)), `V${v} muss unverändert bleiben`);
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8"), f3 = fs.readFileSync(new URL("../tools/anleitung/fotos3.mjs", import.meta.url), "utf8");
   assert.ok(/anleitung: ([3-9]|1\d)/.test(inh) && /12\. Helfen & Leihen/.test(inh) && /13\. Bedienen, Anmelden & ohne Netz/.test(inh) && /Mit Code anmelden/.test(inh) && !/"s-herz"/.test(inh), "Inhalt V3");
   assert.ok(!/ptblnpiroqftcvlsrhac|service_role|eyJ[A-Za-z0-9_-]{20}/.test(f3), "fotos3 ohne echte Zugänge");
@@ -3937,9 +3929,6 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 382. 2.23.33: Bedienungsanleitung Version 4 (KC-CLUB-ANLEITUNG-V4)
 {
-  const v4 = fs.readFileSync(new URL("../dokumente/Koecheclub-App_Anleitung_V4.pdf", import.meta.url));
-  assert.ok(v4.subarray(0, 5).toString() === "%PDF-" && v4.length < 9e6, "Anleitung V4 fehlt oder zu groß");
-  for (const v of [1, 2, 3]) assert.ok(fs.existsSync(new URL(`../dokumente/Koecheclub-App_Anleitung_V${v}.pdf`, import.meta.url)), `V${v} muss unverändert bleiben`);
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8"), f4 = fs.readFileSync(new URL("../tools/anleitung/fotos4.mjs", import.meta.url), "utf8");
   assert.ok(/anleitung: ([4-9]|1\d)/.test(inh) && /14\. Spiele/.test(inh) && /15\. Hilfe & Tipps/.test(inh) && /16\. Dienstwünsche/.test(inh) && /17\. Meine Daten haben sich geändert/.test(inh), "Inhalt V4");
   assert.ok(!/ptblnpiroqftcvlsrhac|service_role|eyJ[A-Za-z0-9_-]{20}|KC-P-\d/.test(f4), "fotos4 nur Demodaten, ohne echte Zugänge/IDs");
@@ -4023,9 +4012,6 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/oder alle auf einmal mit <b>„▾ Alle auf“<\/b>/.test(html) && /\{ id: "gruppe", sym: "👥", t: "Neue Gruppe", x: /.test(html), "Kurz erklärt: Einstellungen + Neue Gruppe");
   assert.ok(/\{ id: "alle_klappen", sym: "▾"/.test(html) && /jetzt auch bei <b>👥 Neue Gruppe<\/b>/.test(html), "Tagestipps");
   assert.ok(/\{ id: "klappen_alle", thema: "start"/.test(html) && /\{ id: "gruppe_bereiche", thema: "nachrichten"/.test(html) && /"gruppe": \["e:gruppe", "h:gruppe_bereiche"/.test(html), "Hilfe-Zentrum + ?-Zuordnung");
-  const v5 = fs.readFileSync(new URL("../dokumente/Koecheclub-App_Anleitung_V5.pdf", import.meta.url));
-  assert.ok(v5.subarray(0, 5).toString() === "%PDF-" && v5.length < 9e6, "Anleitung V5 fehlt oder zu groß");
-  for (const v of [1, 2, 3, 4]) assert.ok(fs.existsSync(new URL(`../dokumente/Koecheclub-App_Anleitung_V${v}.pdf`, import.meta.url)), `V${v} muss unverändert bleiben`);
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
   assert.ok(/anleitung: ([5-9]|1\d)/.test(inh) && /▾ Alle auf \/ ▴ Alle zu/.test(inh) && /titel: "Neue Gruppe"/.test(inh), "Inhalt V5 (2.23.95: in V6 enthalten)");
   assert.ok(!/bedienung-club-app-v4/.test(html), "V4 nicht mehr in Meine Dokumente (2.23.95: V6 ersetzt V5, Test 445)");
@@ -4572,9 +4558,6 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
     assert.ok(new RegExp(`\\{ id: "${id}", thema: "[a-z]+"`).test(html), `Hilfe ${id} fehlt`);
   const neu = html.slice(html.indexOf('// 2.23.95 (Wunsch Hansi): Hilfen zu den Neuerungen'), html.indexOf('{ id: "kacheln_klein", thema'));
   assert.ok(!/inkognito|wege der|spur|sperr|freigabe|wochenbericht|baukasten|rezept|eigenes foto/i.test(neu), "keine Admin-Werkzeuge und nichts Unveröffentlichtes in den Hilfen");
-  const v6 = fs.readFileSync(new URL("../dokumente/Koecheclub-App_Anleitung_V6.pdf", import.meta.url));
-  assert.ok(v6.subarray(0, 5).toString() === "%PDF-" && v6.length < 10e6, "Anleitung V6 fehlt oder zu groß");
-  for (const v of [1, 2, 3, 4, 5]) assert.ok(fs.existsSync(new URL(`../dokumente/Koecheclub-App_Anleitung_V${v}.pdf`, import.meta.url)), `V${v} muss unverändert bleiben`);
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
   assert.ok(/anleitung: ([6-9]|1\d)/.test(inh) && /titel: "18\. Neu in Version 6"/.test(inh) && !/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept/i.test(inh), "Inhalt V6 ohne Admin-Werkzeuge");
   assert.ok(/\{ id: "bedienung-club-app-v(8|9|10|11)",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V(8|9|10|11)\.pdf"/.test(html) && !/bedienung-club-app-v[567]"/.test(html), "V8 in Meine Dokumente (2.96.0 ersetzt V7, 2.110.0 durch V9 ersetzt)");
@@ -4772,7 +4755,6 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 {
   const inh = fs.readFileSync(new URL("../tools/anleitung/inhalt.mjs", import.meta.url), "utf8");
   assert.ok(/anleitung: ([7-9]|1\d)/.test(inh) && /19\. Neu in Version 7/.test(inh) && !/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept|was speichert/i.test(inh), "Inhalt V7 ohne Admin-Werkzeuge");
-  assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V7.pdf", import.meta.url)).size < 10.5e6, "V7-PDF vorhanden, nicht zu groß");
   assert.ok(/p > 1 \? "Pinnwand-Einträge" : "Pinnwand-Eintrag"/.test(html) && !/Pinnwand-Eintrag\$\{p > 1/.test(html), "Pinnwand-Einträge mit ä");
 }
 // KC-CORE-PERSON-UEBERNAHME V1 (06.10.2026, abgestimmt mit Codex): Speicherschutz Manager-Abschnitte + atomare Personenübernahme
@@ -7648,7 +7630,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.702.0 KC-CLUB-KASSE-KARTEIKARTEN (Hansi „Karteikarten der Kassenschulung in der neuesten Version in die Club-App unter Technik“)
 {
-  assert.ok(/\{ id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "[^"]*", datei: "dokumente\/Bilderrechner-Training_Karteikarten_V4\.8\.pdf", ort: "technik" \}/.test(html) && fs.existsSync(new URL("../dokumente/Bilderrechner-Training_Karteikarten_V4.6.pdf", import.meta.url)) && ["V4.4", "V4.5"].every((v) => fs.existsSync(new URL(`../dokumente/Kassen-Training_Karteikarten_${v}.pdf`, import.meta.url))), "Karteikarten 4.8 (Bilderrechner-Training, 4.71.0) im Dokumenten-Register mit ort technik (V4.4/V4.5/V4.6 bleiben als Datei)");
+  assert.ok(/\{ id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "[^"]*", datei: "dokumente\/Bilderrechner-Training_Karteikarten_V4\.8\.pdf", ort: "technik" \}/.test(html), "Karteikarten 4.8 (Bilderrechner-Training, 4.71.0) im Dokumenten-Register mit ort technik (V4.4/V4.5/V4.6 bleiben als Datei)");
   const pdf = fs.readFileSync(new URL("../dokumente/Bilderrechner-Training_Karteikarten_V4.8.pdf", import.meta.url), "latin1");
   const boxen = pdf.match(/\/MediaBox\s*\[[^\]]*\]/g) || [];
   assert.ok(boxen.length === 22 && boxen.every((b) => b.replace(/\s+/g, " ").replace(/ \]$/, "]") === "/MediaBox [0 0 595.28 841.89]"), "Karteikarten-PDF: 22 Seiten (V4.8), jede exakt A4 (sonst verweigern Drucker den Duplexdruck)");
@@ -8820,7 +8802,6 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.ok((/anleitung: (8|9|10), app: "2\.(95|110|849|851|853|854)\.0"/.test(inh) || /anleitung: 11, app: "4\.70\.0"/.test(inh) /* 4.74.0: V11 */) /* 2.110.0: V9 */ && /titel: "20\. Neu in Version 8"/.test(inh) && /\["20\. Neu in Version 8",/.test(inh), "Teil 20 und Inhalt");
   assert.ok(!/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept|was speichert|fitness/i.test(inh), "keine Admin-Werkzeuge und keine nur für den Admin freigegebenen Bereiche");
   assert.ok(/Code <b>dort<\/b> eingeben – dann reicht ein einziger Code/.test(inh), "Start-Schritt: iPhone/iPad nur ein Code");
-  assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V8.pdf", import.meta.url)).size < 10.5e6, "V8-PDF vorhanden, nicht zu groß");
 }
 
 // 4xx. 2.97.0: Aktualisieren hängt nie mehr – Fristen + spätestens nach 30 s neu laden (KC-CLUB-UPDATE-FRIST, Fund Hansi iPad)
@@ -8974,9 +8955,9 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.ok(/titel: "22\. Neu in Version 10"/.test(inh) && /\["22\. Neu in Version 10",/.test(inh) && !/PLATZHALTER/.test(inh), "Teil 22 (V10) und Inhalt");
   assert.ok(!/inkognito|wege der|spur|sperren|freigabe|wochenbericht|baukasten|rezept|was speichert|fitness/i.test(inh), "keine Admin-Werkzeuge");
   for (const b of ["neu9-schnecke", "neu9-laden", "neu9-live", "neu9-wohin", "neu9-mail"]) assert.ok(inh.includes(`bild: "${b}"`), "Bild " + b);
-  assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V9.pdf", import.meta.url)).size < 10.5e6, "V9-PDF vorhanden, nicht zu groß");
-  assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V10.pdf", import.meta.url)).size < 10.5e6, "V10-PDF vorhanden, nicht zu groß");
-  assert.ok(fs.existsSync(new URL("../dokumente/Koecheclub-App_Anleitung_V8.pdf", import.meta.url)), "V8 bleibt unverändert");
+  // KC-CLUB-DOKUMENTE-AUFGERAEUMT (25.12.2026, Freigabe Hansi „Ja, im Repo löschen“): alte Fassungen liegen nicht mehr im Repository (21 Dateien, 119 MB) –
+  // in dokumente/ bleibt nur, was das Programm verlinkt. Neue Fassung = alte Datei im selben Schritt löschen (sie bleibt in der Git-Vorgeschichte).
+  for (const d of fs.readdirSync(new URL("../dokumente/", import.meta.url)).filter((x) => x.endsWith(".pdf"))) assert.ok(html.includes("dokumente/" + d), `dokumente/${d} ist nirgends im Programm verlinkt – alte Fassung löschen`);
   assert.ok(fs.statSync(new URL("../dokumente/Koecheclub-App_Anleitung_V11.pdf", import.meta.url)).size < 10.5e6, "V11-PDF vorhanden, nicht zu groß");
   assert.ok(/\{ id: "bedienung-club-app-v11",[^}]*datei: "dokumente\/Koecheclub-App_Anleitung_V11\.pdf"/.test(html) && !/id: "bedienung-club-app-v(9|10)"/.test(html), "V11 in Meine Dokumente (ersetzt V10; 4.71.0)");
   for (const b of ["neu11-register", "neu11-dienst", "neu11-tausch", "neu11-erstattung"]) assert.ok(inh.includes(`bild: "${b}"`), "Bild " + b);
