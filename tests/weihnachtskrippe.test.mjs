@@ -36,4 +36,7 @@ assert.ok(/weihnachtskrippe: "/.test(app), "Spurname");
 assert.ok(/const nachhol = krNachholTag\(b\) && !krGesehen\(b\);/.test(app) && /if \(!karte && !baum && !nachhol\) return;/.test(app)
   && /if \(nachhol\) return krZeigen\(\(\) => \{ if \(karte\) wkZeigen\(t\); else if \(!t && baum\) wkZeigen\(b\.t\); \}\);/.test(app), "verpasste Krippe wird nachgeholt – statt des nachgeholten Baums");
 assert.ok(/localStorage\.setItem\(KR_KEY, String\(krSaison\(heute\)\)\);/.test(k) && /nachgeholt = !vorschau && !krTag\(heute\)/.test(k) && /weihnachtskrippe_nachgeholt: "/.test(app), "Merker je Saison, eigener Text und Spurname beim Nachholen");
+// 4.158.0 Fund Hansi 25.12.2026 (Bildschirmfoto Verlauf: „weihnachtskarte_25“ stand als roher Name da): die Grußkarten der Feiertage haben lesbare Namen
+for (const t of [24, 25, 26, 27, 28]) assert.ok(new RegExp(`weihnachtskarte_${t}: "[^"]*Grußkarte`).test(app), "Verlauf: Name für die Grußkarte am " + t + ".12.");
+assert.ok(/if \(!vorschau\) spur\("weihnachtskarte_" \+ tag\);/.test(app), "Spur der Grußkarte je Tag");
 console.log("weihnachtskrippe: ok");

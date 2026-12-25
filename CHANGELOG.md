@@ -1,3 +1,11 @@
+## 4.158.0 – 2026-12-25 – 🗒️ Verlauf: die Grußkarten der Feiertage haben lesbare Namen (KC-CLUB-WEIHNACHTSKARTE-SPURNAME) · nur App
+
+Fund Hansi 25.12.2026 (Bildschirmfoto aus „Nutzung“): Zwischen „🌟 Weihnachtskrippe gezeigt“ und „Meine Weihnachtspost“ stand „weihnachtskarte_25“ als
+roher Programmname.
+- Die Einträge heißen jetzt „🎄 Grußkarte zu Heiligabend gezeigt“, „🌟 Grußkarte zum 1. Weihnachtstag gezeigt“, „❄️ Grußkarte zum 2. Weihnachtstag
+  gezeigt“ und „🎄 Grußkarte nach den Feiertagen gezeigt (27./28.12.)“. Auch die schon aufgezeichneten Einträge werden so angezeigt.
+- Test: tests/weihnachtskrippe.test.mjs.
+
 ## 4.157.0 – 2026-12-24 – 🕯️ 2. Weihnachtstag: die Festtafel – die Fee zündet die Kerzen an (KC-CLUB-WEIHNACHTSTAFEL) · nur App
 
 Hansi 24.12.2026: „Können wir für den zweiten Weihnachtstag noch ein weiteres Bild erstellen. Mach mal Vorschlag“ → Vorschlag „Festtafel des Köcheclubs“
