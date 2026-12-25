@@ -1,3 +1,11 @@
+## 4.162.0 – 2026-12-25 – 🧹 Technik-Pflege: Hilfetexte laden nach dem Start, stille Fehler auch im Hintergrund-Dienst (KC-CLUB-TEILE Stufe 6, KC-CLUB-STILL-FEHLER) · nur App
+
+Hansi 25.12.2026: „Ja Hilfezentrum“ – Einspielen freigegeben („Ja“). Für Mitglieder ändert sich nichts Sichtbares.
+- **Hilfetexte ausgelagert (KC-CLUB-TEILE Stufe 6):** die 418 Hilfetexte stehen in `teile/hilfetexte.js` statt in app.js (5,08 → 4,81 MB) und laden kurz nach
+  dem Start. Hilfe-Zentrum und Tipp des Tages warten darauf, Laufschrift und Kachel ergänzen sich; bei Netzfehler Knopf zum Wiederholen. Inhalt alt/neu
+  im Browser verglichen (gleich, Mitglied und Admin); Startzeit nicht messbar verändert. Neuer Test `tests/hilfetexte.browser.mjs`.
+- **Stille Programmfehler, Teil 2 (KC-CLUB-STILL-FEHLER):** auch der Service Worker und 211 verschluckte `.catch`-Stellen melden echte Programmfehler ins Fehlerprotokoll.
+
 ## 4.161.0 – 2026-12-25 – 🧹 Technik-Pflege: stille Programmfehler werden gemeldet, automatische Programm-Prüfung, alte Anleitungs-Fassungen entfernt (KC-CLUB-STILL-FEHLER, KC-CLUB-PRUEFWERKZEUG, KC-CLUB-DOKUMENTE-AUFGERAEUMT) · nur App
 
 Hansi 25.12.2026 nach dem Prüfbericht zur Club-App: „Kannst du das als erstes erledigen?“ – „Ja im Repo löschen“ – „Einspielen“. Für Mitglieder ändert sich nichts Sichtbares.
