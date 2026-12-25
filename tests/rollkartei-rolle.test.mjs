@@ -1,9 +1,10 @@
 // KC-CLUB-ROLLKARTEI-ROLLE (2.995.0, Wunsch Hansi 20.11.2026: Rollkartei „wie die Meldungen am iPad, die nach oben drehen – sorgfältig, bedienerfreundlich,
 // flüssige Bewegung und Rastgeräusche, und so, dass du es wieder rückgängig machen kannst“). Aufruf: node tests/rollkartei-rolle.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), html = seiteText();
 const teil = (a, b) => { const i = app.indexOf(a); assert.ok(i >= 0, a); return app.slice(i, app.indexOf(b, i)); };
 // Rückweg: je Gerät und für alle; klassische Rollkartei bleibt vollständig
 assert.ok(/const RK_ROLLE_STANDARD = true/.test(app) && /const rkRolleAn = \(\) => einst\("rkRolle", RK_ROLLE_STANDARD\);/.test(app), "Standard an, für alle umstellbar");

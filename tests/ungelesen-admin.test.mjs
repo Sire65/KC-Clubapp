@@ -1,10 +1,11 @@
 // KC-CLUB-UNGELESEN-ADMIN (27.10.2026, Wunsch Hansi „Übersicht nur für Admin, welche meiner Chatnachrichten noch nicht gelesen wurden“): statische Prüfung (offline).
 // Aufruf: node tests/ungelesen-admin.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs"; // 2.727.0 KC-CLUB-TEILE: app.js + teile/*.js
 const app = programmText();
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 const s = server.slice(server.indexOf('case "ungelesen_uebersicht": {'), server.indexOf('case "gemerkte_nachrichten": {'));
 assert.ok(s.length > 100 && /if \(!ich\.vorstand\) throw new Fehler\("Das ist nur für die Clubleitung\.", 403\);/.test(s), "nur Clubleitung (Klaus, Dieter, Admin)");

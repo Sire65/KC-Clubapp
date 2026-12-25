@@ -1,10 +1,11 @@
 // KC-CLUB-PULS (Wunsch Hansi 16.11.2026: Aussteuerungsanzeige wie am Mischpult im Kopf beim Admin – „Statusleisten senkrecht, nur Club-App messen,
 // ja abschaltbar unter Zahnrad bei Admin“). Aufruf: node tests/puls.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261116_kc_club_puls.sql");
+const app = programmText(), html = seiteText(), server = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261116_kc_club_puls.sql");
 const o = mig.replace(/--[^\n]*/g, "");
 // Datenbank: nur Zählerstände, nur Club-Server, nichts gespeichert
 assert.ok(/language sql stable security definer/.test(o) && !/\b(insert|update|delete)\b\s+(into|public|from)/i.test(o.replace(/'[^']*'/g, "")), "nur lesen");

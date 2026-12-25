@@ -1,11 +1,12 @@
 // KC-CLUB-CHAT-ANLAGEN-SICHTBAR (19.11.2026, Wunsch Hansi „wenn dort eine Anlage drin liegt, muss die besser gekennzeichnet sein, z. B. durch eine blinkende Büroklammer“).
 // Aufruf: node tests/chat-anlagen.test.mjs (offline). Rechnet die reinen Funktionen mit AUSGEDACHTEN Nachrichten nach (KC-CHATS-PRIVAT: keine echten Chats)
 // und prüft die Stellen in App, Seite und CI: A Anlage-Leiste, B 📎 mit Zahl in der Chat-Liste ohne Server-Abfrage, C Aufleuchten, D „Alle Anlagen“.
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), seite = lies("index.html");
+const app = programmText(), seite = seiteText();
 const funktion = (q, kopf) => { const a = q.indexOf(kopf); assert.ok(a >= 0, `${kopf} fehlt`); return q.slice(a, q.indexOf("\n}\n", a) + 2); };
 const zeile = (q, kopf) => { const a = q.indexOf(kopf); assert.ok(a >= 0, `${kopf} fehlt`); return q.slice(a, q.indexOf("\n", a)); };
 const quelle = [zeile(app, "const ANL_AUF_MAX = "), zeile(app, "const anlZaehlt = "), zeile(app, "const anlIstBild = "), zeile(app, "const anlSym = "),
@@ -84,7 +85,7 @@ console.log("✅ chat-anlagen: alle Prüfungen bestanden");
 // KC-CLUB-CHAT-ANLAGEN-BLINKEN (20.11.2026, Fund Hansi „Die Büroklammer hat nicht geblinkt“): blinkt, solange eine Datei ungeöffnet ist
 {
   const { readFileSync } = await import("node:fs");
-  const a = readFileSync(new URL("../app.js", import.meta.url), "utf8"), h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const a = readFileSync(new URL("../app.js", import.meta.url), "utf8"), h = seiteText();
   if (!/const blink = d\.dateien\.some\(neu\);/.test(a) || !/blink \? " anl-blink" : puls \? " anl-puls" : ""/.test(a)) throw new Error("📎 blinkt bei ungeöffneten Dateien");
   if (!/l\.querySelector\("\.anl-teil\.ungeoeffnet"\)\) l\.classList\.remove\("anl-blink"\)/.test(a)) throw new Error("nach dem Öffnen hört das Blinken auf");
   if (!/\.anl-blink \.anl-klammer \{ animation: anlBlink 1\.4s ease-in-out infinite;/.test(h) || /\.ohne-anim[^{]*\.anl-blink/.test(h)) throw new Error("Blinken dauerhaft, auch bei Animationen aus");

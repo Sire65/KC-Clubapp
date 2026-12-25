@@ -3,10 +3,11 @@
 // Prüft: Heftdramaturgie (Clubleben → Küche → Menschen → Unterhaltung, Witz zum Schluss), optionale Rubriken nur mit Inhalt, Inhaltsverzeichnis mit
 // echten Seitenzahlen, fertiges Heft ohne Redaktionsplätze (Admin-Entwurf mit), Druck ohne offene Angaben, helle Kästen statt Dunkelgrün,
 // Allergene und „Dazu passt“, Rezept des Monats auf dem Titel, Ferien nur NRW + Nachbarländer.
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const teil = lies("teile/magazin.js"), html = lies("index.html"), premium = lies("magazin/premium.css");
+const teil = lies("teile/magazin.js"), html = seiteText(), premium = lies("magazin/premium.css");
 const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const lade = (admin, heute) => new Function("esc", "jsArg", "heuteIso", "fTagDp", "ICH", "IMPRESSUM", "localStorage",
   teil + "; return { magSeiten, MAG, MAG_RUBRIKEN, MAG_AUSGABEN, magFerienHtml };")(esc, JSON.stringify, () => heute, { format: (d) => d.toISOString().slice(0, 10) },

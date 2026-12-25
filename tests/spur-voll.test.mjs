@@ -1,9 +1,10 @@
 // 2.755.0 KC-CLUB-SPUR-VOLL (Wunsch Hansi 29.10.2026 „einige Schritte werden mir nicht angezeigt; wichtig, ob sie Hilfetexte lesen oder Erklär-Videos ansehen;
 // alles soll aufgezeichnet werden, damit ich sehe, was jeder nutzt“): Fenster, Hilfe, Videos/Filme, Handlungen, Übersicht, fehlende Schritte behoben.
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const videos = fs.readFileSync(new URL("../teile/videos.js", import.meta.url), "utf8");
 const server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 const teile = fs.readdirSync(new URL("../teile/", import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(new URL("../teile/" + f, import.meta.url), "utf8")).join("\n");

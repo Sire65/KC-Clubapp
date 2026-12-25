@@ -1,7 +1,8 @@
 // 2.862.0 KC-CLUB-KACHEL-NURTEST (Wunsch #83): rotes ✕ unten links an noch nicht veröffentlichten Kacheln (nur Admin); ✕ der Stunden-Uhr verdeckt die Zahl nicht mehr
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const app = readFileSync(new URL("../app.js", import.meta.url), "utf8"), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8"), html = seiteText();
 const m = app.match(/const kachelNurTest = \(k\) => \{([^\n]*)\};/); assert.ok(m, "kachelNurTest vorhanden");
 const ICH = { admin: true }; let INIT = { freigaben: { fitness: "admin", avatar: "alle" } };
 const kachelNurTest = new Function("ICH", "INIT", `return (k) => {${m[1]}};`);

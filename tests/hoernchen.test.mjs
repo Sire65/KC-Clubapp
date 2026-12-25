@@ -1,5 +1,6 @@
 // KC-CLUB-HOERNCHEN „🐿️ Streifenhörnchen“ (Konzept docs/KONZEPT_STREIFENHOERNCHEN.md, Entscheidungen Hansi 11.12.2026):
 // Nuss-Rechnung, eine Tageszählung mit dem Garten, füttern nur mit 3 Nüssen, verschenken nur Clubleitung, erst nur Admin, sparsam, Bild und Teil vorhanden.
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const srv = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8"), app = fs.readFileSync("app.js", "utf8"), hz = fs.readFileSync("teile/hoernchen.js", "utf8");
@@ -64,7 +65,7 @@ assert.equal((mig.match(/add column if not exists nuss_\w+ integer not null defa
 console.log("hoernchen: ok");
 
 // Vorschau + Schalter unter ⚙️ → ✨ Effekte (Wunsch Hansi 11.12.2026: „als Vorschau auch unter Effekte zu sehen und einschaltbar“)
-const html = fs.readFileSync("index.html", "utf8");
+const html = seiteText();
 assert.match(html, /id="hoeZeile" hidden[\s\S]*?onclick="hoernchenVorschau\(\)"[\s\S]*?id="setHoernchen"[^>]*einstellung\('hoernchen', this\.checked\)/, "Effekte-Zeile mit Vorschau-Knopf und Häkchen");
 assert.match(app, /\$\("setHoernchen"\)\.checked = einst\("hoernchen", true\); \$\("hoeZeile"\)\.hidden = !frei\("hoernchen"\)/, "Zeile nur sichtbar, wenn freigegeben");
 assert.match(app, /"hoernchenVorschau"\]/, "Einstieg im Teile-Lader");

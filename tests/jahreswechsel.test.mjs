@@ -1,10 +1,11 @@
 // 4.98.0 KC-CLUB-JAHRESWECHSEL (Hansi 20.12.2026): Silvester-/Neujahrsgruß. Aufruf: node tests/jahreswechsel.test.mjs
 // Konzept: KICC docs/club-app-jahreswechsel/KONZEPT.md (Tests T1–T17, hier ohne Browser: Zeitregeln, Texte, Merker, Teilen, Sperren)
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
 
-const app = programmText(), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), html = seiteText();
 const stueck = (name) => { // ganze Funktion; einzeilige enden am Zeilenende
   const a = app.search(new RegExp(`\\n(async )?function ${name}\\(`)); assert.ok(a >= 0, name);
   const z = app.slice(a + 1, app.indexOf("\n", a + 1)); if (z.trimEnd().endsWith("}") && z.split("{").length === z.split("}").length) return "\n" + z + "\n";

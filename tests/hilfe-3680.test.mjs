@@ -1,12 +1,13 @@
 // KC-CLUB-HILFE-3680 (Wunsch Hansi 29.11.2026 „Überprüfe die Club-App und baue die Hilfetexte, Lupe, Twinkey, Videofilme neu, damit alles an den neuen
 // Programmstand angepasst ist – alles genau prüfen und sauber erklären, aber keine Admin-Funktionen“): Neuheiten 3.36.0–3.67.0.
 // Aufruf: node tests/hilfe-3680.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
 const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, hilfe = lies("teile/hilfe.js"), videos = lies("teile/videos.js");
-const programm = programmText() + lies("index.html");
+const programm = programmText() + seiteText();
 
 // --- HILFE ---
 const h0 = app.indexOf("const HILFE = ["), HILFE = app.slice(h0, app.indexOf("\n];", h0));

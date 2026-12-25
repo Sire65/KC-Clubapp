@@ -1,9 +1,10 @@
 // KC-CLUB-SPRACHE (10.11.2026, Wunsch Hansi „Flagge … Bedienelemente auf Englisch, nicht die Inhalte … Begrüßung Good morning Hans“).
 // Aufruf: node tests/sprache.test.mjs (offline). Browser-Prüfung: tools/hilfe/sprache-browser.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), html = lies("index.html"), teil = lies("teile/sprache.js"), sw = lies("sw.js");
+const app = lies("app.js"), html = seiteText(), teil = lies("teile/sprache.js"), sw = lies("sw.js");
 // eine Flagge im Kopf, Pfeile etwas nach links
 assert.match(html, /<button type="button" class="sp-knopf" id="spKnopf" onclick="spracheUmschalten\(\)"/);
 assert.match(html, /\.kopf-pfeil\.kp-eins \{ left: calc\(50% - 16px\);/); // KC-CLUB-KOPF-EIN-KNOPF: ein Knopf mittig statt zwei Pfeile

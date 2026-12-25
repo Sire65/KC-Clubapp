@@ -1,9 +1,10 @@
 // KC-CLUB-DISCO (2.811.0, 02.11.2026, Wunschliste #58). Aufruf: node tests/disco.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html");
+const app = programmText(), html = seiteText();
 // Thema, Szene, Deko, Hilfe
 assert.ok(app.includes('{ id: "disco", sym: "🪩", name: "Disco", design: "disko", jz: "disco"'), "Thema Disco");
 assert.ok(/const JZB_ARTEN = \[[^\]]*"disco"(?:, "see")?(?:, "graffiti")?\];/.test(app) && /const JZB_FESTE = \[[^\]]*"disco"(?:, "see")?(?:, "graffiti")?\];/.test(app) && app.includes("disco: [\"lichter\", \"bunt\"]"));

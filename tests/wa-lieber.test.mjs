@@ -1,10 +1,11 @@
 // KC-CLUB-WA-LIEBER (Wunsch Hansi 16.11.2026: „Wenn ich z. B. Marianne in der Club-App schreibe, soll automatisch die gleiche auch in WhatsApp …
 // ich nur noch auf Senden klicke“ – „nicht für jede Nachricht … zu viele Knöpfe … einige nutzen lieber WhatsApp“ – „gleich für alle“).
 // Aufruf: node tests/wa-lieber.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 // Server
 assert.ok(/wa_lieber: \(w\) => \(\{ an: w\?\.an === true \}\),/.test(server), "eigene Einstellung, Standard aus");
 assert.ok(/waLieber: waLieber\.has\(m\.person_id\) \}/.test(server), "Mitgliederliste sagt, wer lieber WhatsApp liest");

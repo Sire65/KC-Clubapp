@@ -1,11 +1,12 @@
 // KC-CLUB-SITZUNG-SCHRITTE + KC-CLUB-EINE-TAGESORDNUNG (2.749.0, Wunsch Hansi 29.10.2026: „Schritt für Schritt, damit der Clubsprecher
 // durchgeführt wird, und nur eine Tagesordnung, die in allen Benachrichtigungen gleich ist“). Verhaltensprüfung (offline, nachgebaute Daten).
 // Aufruf: node tests/sitzung-schritte.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 import { sitzungsUmgebung } from "./sitzung-umgebung.mjs";
-const app = programmText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8"), html = fs.readFileSync("index.html", "utf8");
+const app = programmText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8"), html = seiteText();
 const ts = (code) => code.replace(/\): Promise<[^>]+> \{/g, ") {").replace(/(\w+)\??: (string\[\] \| null|string|any|boolean|number)\b/g, "$1").replace(/ as unknown as Ich/g, "").replace(/new Set<string>/g, "new Set").replace(/ as any\[\]/g, "");
 
 // --- 1) Schrittfolge: immer genau ein nächster Schritt, in der richtigen Reihenfolge

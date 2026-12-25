@@ -1,10 +1,11 @@
 // KC-CLUB-BALKEN-ZEIT (Fund Hansi 27.11.2026): Uhrzeiten in den Dienst-Balken immer lesbar – Kurzform, sonst neben dem Balken, Antippen = volle Zeit.
 // KC-CLUB-UEBERSICHT-ZEITRAUM (Wunsch Hansi 27.11.2026): neben der Woche „📅 Ganzer Zeitraum“, im Gerät gemerkt.
 // Aufruf: node tests/balken-zeit.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const js = programmText(), css = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const js = programmText(), css = seiteText();
 
 const block = js.slice(js.indexOf("function balkenKurz("), js.indexOf("let balkenMessCanvas"));
 const { balkenKurz, balkenLage } = new Function(block + "; return { balkenKurz, balkenLage };")();

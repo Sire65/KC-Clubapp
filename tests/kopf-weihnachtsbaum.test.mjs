@@ -1,10 +1,11 @@
 // 4.136.0 KC-CLUB-KOPF-WEIHNACHTSBAUM (Wunsch Hansi 23.12.2026): ab 24.12. 00:01 Uhr steht statt des Adventsgestecks ein kleiner geschmückter
 // Weihnachtsbaum im Kopf, bis 6.1. Aufruf: node tests/kopf-weihnachtsbaum.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { programmText } from "./programm.mjs";
 
-const app = programmText(), ix = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), ix = seiteText();
 const stueck = (name) => { const a = app.indexOf(`function ${name}(`); assert.ok(a >= 0, name); return app.slice(a, app.indexOf("\n}\n", a) + 2); };
 const { kbZeit, agAdvent, kbSvg } = new Function("kbJetzt", stueck("kbZeit") + "\n" + stueck("agAdvent") + "\n" + stueck("kbSvg") + "\nreturn { kbZeit, agAdvent, kbSvg };")(() => new Date());
 const t = (s) => new Date(s);
@@ -40,7 +41,7 @@ assert.ok(/prefers-reduced-motion: reduce\) \{ \.kb-licht, \.kb-schein, \.kb-fun
 assert.ok(!/kc-ruhe \.wg-puls/.test(ix) && /\.wg-puls \{ animation: wgPuls 2s ease-in-out infinite;/.test(ix) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(ix), "Pulsieren läuft durch, abwechselnd");
 console.log("kopf-weihnachtsbaum: ok");
 // 4.146.0 KC-CLUB-KOPF-BAUM-TIPP (Hansi 24.12.2026: „wenn man oben im Kopf rechts auf den Tannenbaum tippt, der große Weihnachtsbaum mit Musik kommt“)
-{ const fs2 = await import("node:fs"); const a2 = fs2.readFileSync(new URL("../app.js", import.meta.url), "utf8"), i2 = fs2.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+{ const fs2 = await import("node:fs"); const a2 = fs2.readFileSync(new URL("../app.js", import.meta.url), "utf8"), i2 = seiteText();
   const t = a2.slice(a2.indexOf("function kbTipp(e) {"), a2.indexOf("function agZeigen(vorschau) {"));
   if (!/<button type="button" class="kb-tipp" onclick="kbTipp\(event\)"/.test(a2)) throw new Error("Tipp-Fläche am kleinen Baum fehlt");
   if (!/if \(drunter && !drunter\.closest\("\.kb-baum"\)\) return drunter\.click\(\);/.test(t)) throw new Error("Knöpfe unter dem Baum (Tag/Nacht, Aktualisieren, Lämpchen) müssen weiter erreichbar sein");
@@ -48,7 +49,7 @@ console.log("kopf-weihnachtsbaum: ok");
   if (!/\.kb-tipp \{ position: absolute; inset: 0; pointer-events: auto;/.test(i2)) throw new Error("Tipp-Fläche nicht antippbar");
   console.log("kopf-weihnachtsbaum: Tipp ok"); }
 // 4.147.0 KC-CLUB-WEIHNACHTSBAUM-FEE (Hansi 24.12.2026: Baum erst dunkel, die Fee sagt „Hallo <Vorname>“, berührt ihn – Lichter an, „Frohe Weihnachten, <Vorname>“)
-{ const fs3 = await import("node:fs"); const a3 = fs3.readFileSync(new URL("../app.js", import.meta.url), "utf8"), i3 = fs3.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+{ const fs3 = await import("node:fs"); const a3 = fs3.readFileSync(new URL("../app.js", import.meta.url), "utf8"), i3 = seiteText();
   const w = a3.slice(a3.indexOf("function wbZeigen(danach, vorschau = false) {"), a3.indexOf("// ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026"));
   const muss = (ok, was) => { if (!ok) throw new Error("Weihnachtsbaum-Fee: " + was); };
   muss(/el\.className = "wb wb-aus";/.test(w), "Baum startet dunkel");

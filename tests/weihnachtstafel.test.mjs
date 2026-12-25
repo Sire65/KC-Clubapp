@@ -1,9 +1,10 @@
 // KC-CLUB-WEIHNACHTSTAFEL (Hansi 24.12.2026: „Können wir für den zweiten Weihnachtstag noch ein weiteres Bild erstellen“ → Vorschlag Festtafel → Bild
 // geschickt → „Dann mach, dass die Fee von Kerze zu Kerze schwebt und anzündet“). Aufruf: node tests/weihnachtstafel.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), html = lies("index.html");
+const app = lies("app.js"), html = seiteText();
 const k = app.slice(app.indexOf("// ---------- KC-CLUB-WEIHNACHTSTAFEL"), app.indexOf("// ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026"));
 assert.ok(k.length > 2500, "Festtafel-Block vorhanden");
 assert.ok(fs.existsSync(new URL("../weihnachtstafel.webp", import.meta.url)) && fs.statSync(new URL("../weihnachtstafel.webp", import.meta.url)).size < 300000 && !lies("sw.js").includes("weihnachtstafel.webp"), "Bild von Hansi, klein, nur am Tag geladen");

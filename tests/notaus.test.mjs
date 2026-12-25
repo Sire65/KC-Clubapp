@@ -1,11 +1,12 @@
 // KC-NOTAUS (21.11.2026, Wunsch Hansi „roter Notfall-Knopf wie an Maschinen – sofort Nachrichten und E-Mails stoppen“): Migration, Club-Server, Eltern-Push,
 // App (Pilzknopf 1,5 s halten, Balken, gesperrtes Schreibfeld, Entriegeln mit drei Wegen). Quelltext-Prüfungen + reine Funktionen, offline.
 // Aufruf: node tests/notaus.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts"), eltern = lies("supabase/functions/kc-eltern/index.ts");
+const app = programmText(), html = seiteText(), server = lies("supabase/functions/kc-club/index.ts"), eltern = lies("supabase/functions/kc-eltern/index.ts");
 const termine = lies("supabase/functions/kc-termine/index.ts");
 const mig = lies("supabase/migrations/20261121_kc_notaus.sql").replace(/--[^\n]*/g, "");
 const fn = (name) => { const i = mig.indexOf(`function public.${name}(`); assert.ok(i > 0, name); return mig.slice(i, mig.indexOf("$$;", i)); };

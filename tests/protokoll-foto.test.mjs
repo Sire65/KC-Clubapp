@@ -1,9 +1,10 @@
 // KC-CLUB-PROTOKOLL-FOTO (2.801.0, Wunsch #49 Hansi, Stufe A + B): statische Prüfung (offline).
 // Aufruf: node tests/protokoll-foto.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8");
+const app = programmText(), html = seiteText();
 const teil = (a, b) => { const i = app.indexOf(a), j = app.indexOf(b, i + 1); assert.ok(i > 0 && j > i, `fehlt: ${a}`); return app.slice(i, j); };
 // eine Texterkennung für alle (lib/ocr auf dem Gerät), keine fremden Dienste
 assert.ok(/async function ocrLauf\(bilder, ausgabe, schritt\)/.test(app) && /async function ocrText\(bild\) \{ return \(await ocrLauf\(\[bild\]\)\)\[0\]\.text \|\| ""; \}/.test(app), "gemeinsamer Weg, Einlesen unverändert");

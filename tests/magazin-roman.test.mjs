@@ -1,8 +1,9 @@
 // KC-CLUB-MAGAZIN-ROMAN (06.11.2026): Fortsetzungsroman „Hinter dem Pass“ – Folge 1 von 12 in Club-Küche Nr. 1. Aufruf: node tests/magazin-roman.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const teil = lies("teile/magazin.js"), html = lies("index.html");
+const teil = lies("teile/magazin.js"), html = seiteText();
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const code = teil.slice(teil.indexOf("const MAG_START"), teil.indexOf("const MAG = {")) + "; const MAG = { jahr: 2027, monat: 1 };"
   + teil.slice(teil.indexOf("const MAG_RUBRIK_ART"), teil.indexOf("async function magStart"));

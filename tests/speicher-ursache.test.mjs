@@ -1,10 +1,11 @@
 // KC-CLUB-SPEICHER-URSACHE (4.99.0, Fund 20.12.2026: Chrome · Android 10 mit KC-F-013 + KC-F-017 „denied permission to use Service Worker“ + KC-F-015).
 // Gesperrter Speicher heißt meist „Cookies blockiert“, nicht „privater Modus“ – Texte nennen beides. Aufruf: node tests/speicher-ursache.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html"), mig = lies("supabase/migrations/20261220_kc_fehler_speicher_cookies.sql");
+const app = programmText(), html = seiteText(), mig = lies("supabase/migrations/20261220_kc_fehler_speicher_cookies.sql");
 const alt = lies("supabase/migrations/20261116_kc_club_fehler_katalog.sql");
 // Fehlerprotokoll (eingebaute Texte)
 assert.ok(/speicher: \["🔒", "Speicher gesperrt \(Cookies blockiert oder privater Modus\)", "[^"]*Cookies für sire65\.github\.io erlauben/.test(app), "speicher: Cookies als Ursache");

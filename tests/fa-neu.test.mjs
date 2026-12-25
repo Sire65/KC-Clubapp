@@ -1,7 +1,8 @@
 // KC-CLUB-FA-NEU (2.855.0, Fund Hilfe-Nachtrag 6): „＋ Neu“ im Fotoalbum passt zum Modus (Fotos/Videos). Aufruf: node tests/fa-neu.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8"), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8"), html = seiteText();
 assert.ok(html.includes('<button class="knopf haupt klein" onclick="faNeu()">＋ Neu</button>') && !html.includes('onclick="fotoForm()">＋ Neu'), "Kopf-Knopf „＋ Neu“ ruft faNeu()");
 const f = app.slice(app.indexOf("function faNeu() {"), app.indexOf("function faNeu() {") + 400);
 assert.ok(/if \(VI\.art !== "videos"\) return fotoForm\(\);/.test(f) && /videoForm\(\);/.test(f) && /platz\?\.moeglich/.test(f), "Videos-Modus → Video-Formular (nur mit freiem Platz), sonst Fotos");

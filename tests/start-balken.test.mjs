@@ -1,7 +1,8 @@
 // KC-CLUB-START-BALKEN (Wunsch Hansi 08.11.2026): Ladeanzeige beim Start mit Fortschritt in Prozent und Dauer. Aufruf: node tests/start-balken.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const seite = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const seite = seiteText();
 assert.ok(/id="appLaedtBalken" role="progressbar" aria-label="Ladefortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"/.test(seite) && seite.includes('<div class="app-laedt-zahl" id="appLaedtZahl" aria-hidden="true">0 %</div>'), "Balken mit Prozent (barrierearm)");
 assert.equal((seite.match(/<script>/g) || []).length, 1, "kein weiteres eingebettetes Skript (Regel: nur der Fehler-Wächter)");
 const kopf = seite.slice(seite.indexOf("<script>"), seite.indexOf("</script>"));

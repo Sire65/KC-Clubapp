@@ -1,9 +1,10 @@
 // 2.772.0 KC-CLUB-RUNDER-TISCH-ECKE (Wunsch #47, Hansi 30.10.2026 „Kassenprogramm im Seminar vorstellen, zwischen Kamera und Programm umschalten –
 // ja, mich in der Ecke, aber umschaltbar, denn auf dem kleinen Handy-Bildschirm könnte das stören“)
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const tl = lies("teile/tischlive.js"), html = lies("index.html"), app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
+const tl = lies("teile/tischlive.js"), html = seiteText(), app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
 
 // Sender: Kamera nur als Ecke, solange der Bildschirm gezeigt wird; eigener Kanal, sparsam
 let TL = { schirm: null, cam: null };

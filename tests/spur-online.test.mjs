@@ -1,9 +1,10 @@
 // KC-CLUB-SPUR-ONLINE (Wunsch Hansi 18.11.2026 „Wenn ich in der Liste Wege der Mitglieder bin, wo alles aufgelistet ist, was sie angesehen haben,
 // oben noch die grüne LED anzeigen, dass sie noch online sind“). Aufruf: node tests/spur-online.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 // Server: nur heute, gleiche 3-Minuten-Regel wie die Übersicht, nur ja/nein + verborgen
 const i = server.indexOf("// KC-CLUB-SPUR-ONLINE"), s = server.slice(i, server.indexOf("return json({ tag, name: name(pid!), online,", i) + 60);
 assert.ok(i > 0 && /if \(pid && tag === berlinTag\(new Date\(\)\)\)/.test(s), "nur heute");

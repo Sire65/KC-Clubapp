@@ -1,11 +1,12 @@
 // KC-CLUB-RC-PRUEFUNG (20.10.2026): statische Prüfung der Funde aus der Release-Candidate-Prüfung (offline, ohne Server).
 // Aufruf: node tests/rc-app.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs"; // 2.727.0 KC-CLUB-TEILE: app.js + teile/*.js
 
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), seite = lies("index.html");
+const app = programmText(), seite = seiteText();
 
 // 1. KOCH/KOCH_EMO stehen vor dem Start-Block (sonst Zugriff vor der Zuweisung, wenn der Start schon Twinkey malt)
 {
@@ -78,7 +79,7 @@ console.log("rc-app: alle Prüfungen bestanden");
 {
   const tg = lies("kc-traffic-guard-ui.js");
   assert.ok(/status\?\.level==="critical"\|\|\(status\?\.level==="warning"&&status\?\.geplant!==true\)/.test(tg), "Startseite: geplante Warnung still, kritisch immer");
-  assert.ok(tg.includes("🔵 Geplante Last") && lies("index.html").includes('kc-traffic-guard-ui.js?v=4'), "Admin-Anzeige + neue Datei-Version");
+  assert.ok(tg.includes("🔵 Geplante Last") && seiteText().includes('kc-traffic-guard-ui.js?v=4'), "Admin-Anzeige + neue Datei-Version");
 }
 
 // KC-CLUB-VB-AUFTEILUNG (24.10.2026): Antwortzeit im Verbindungstest als „Netz · Server“ aus derselben Messung

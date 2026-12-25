@@ -1,9 +1,10 @@
 // KC-CLUB-RESTAURANT-ESSEN (4.68.0, Wunsch Hansi 16.12.2026: ab drei Tage vor dem Restaurant-Besuch sieht jedes Mitglied einmal sein gewähltes Essen
 // und kann es auf der Startseite wieder aufrufen).
 // Aufruf: node tests/restaurant-essen.test.mjs (offline, ohne Browser)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../teile/hilfetexte.js", import.meta.url), "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, ix = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../teile/hilfetexte.js", import.meta.url), "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, ix = seiteText();
 const code = app.slice(app.indexOf("const RE_ESSEN = {"), app.indexOf("function agVorschau()"));
 assert.ok(code.length > 500, "Abschnitt gefunden");
 

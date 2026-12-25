@@ -25,8 +25,12 @@ const DATEIEN = ["./", "index.html", "app.js?v=" + VERSION, "manifest.webmanifes
 // (Regel 16), der Browser prüft zusätzlich den vollen Fingerabdruck (sri). Werte pflegt tools/teile-pruefsumme.mjs (der Vertragstest prüft sie).
 // Sie gehören zum Programm dieser Version: beim Einrichten mit in den Speicher (alles oder nichts), danach aus dem Speicher wie app.js.
 const TEILE = { anbieter: "BqSywTgaglqQpNrN", aufbaucheck: "NSDW7YTpye6djZPd", aufraeumen: "C2sg579yIhSNh79N", buero: "Q_Mfe4dyrfJq6HsW", diensttafel: "3V86VwomJz9M7APG", druckordner: "RgByN4L75hJR5WXn", einweg: "ZdLyp3Oe-uqy1ZeP", etiketten: "RsLmUNF6uN5zYnaO", fahrten: "ejBTxv-mdDTaJGXk", garten: "Ac1rx2xjMj-qkDhj", glueck: "ywMlvtDJ5e5z8Q4g", hilfe: "3-VbpY7GUZeFERyn", hilfetexte: "Z7cySEtWsWcZ-cXL", hilfetipp: "cOxaOEtxAQP_CZRK", hoernchen: "8g4o24UwN8n77Slf", istzeit: "eXr7D0BMY96JkI9j", kassenlive: "4bGbN84cMHvgdQl2", kundenpreisliste: "BxEjHxxnYSpZ-UXv", magazin: "aZ2oE1sgdJUxlBJ9", nutzperson: "Z-v9oW3_Vp_DObAp", nutzung: "V8qj7CYfmmydkhpp", probe: "11uzQ0U_9pY4FZjT", rechner: "H7GyX7-n_snYo2KC", rueckseite: "ODmOH88Su-BwMvUi", spiele: "KP-RtjKWjC0btrZa", sprache: "Jsenl5yzR5mhrZFD", strom: "GLBj_9x8uXkr36d3", stundenkonto: "FttjbazkDJVQ2lTd", szenen: "zBV7or89_JS24Q1Z", tippspiel: "AWauuUI0DX-fqtez", tischlive: "xP4LXyeyTp1iHZNW", videos: "8OQHg40L4ok7FqV_", wmfinanzen: "E1VkVm2OaO5cpUMs" };
+// KC-CLUB-GESTALTUNG-DATEI (Stufe 7): gestaltung.css wie ein Programmteil – Adresse mit Kurz-Fingerabdruck, unverändert aus dem alten Speicher übernehmen
+const GESTALTUNG = "gestaltung.css?h=a2YZceo640kBRj8H";
+DATEIEN.push(GESTALTUNG);
 DATEIEN.push(...Object.entries(TEILE).map(([t, h]) => `teile/${t}.js?h=${h}`));
 const istProgramm = (url) => url.pathname.endsWith("/app.js") && url.searchParams.get("v") === VERSION;
+const istGestaltung = (url) => url.pathname.endsWith("/gestaltung.css") && GESTALTUNG === "gestaltung.css" + url.search;
 const istTeil = (url) => { const m = /\/teile\/([a-z0-9-]+)\.js$/.exec(url.pathname); return !!m && Object.prototype.hasOwnProperty.call(TEILE, m[1]) && url.searchParams.get("h") === TEILE[m[1]]; };
 
 // KC-CLUB-UPDATE-SICHER (1.97.0): beim Einrichten die Dateien am Browser-Zwischenspeicher VORBEI holen (cache: "reload") –
@@ -37,13 +41,13 @@ const istTeil = (url) => { const m = /\/teile\/([a-z0-9-]+)\.js$/.exec(url.pathn
 // Alles-oder-nichts wie addAll: fehlt eine Datei, bricht die Einrichtung ab (kein halber Speicher).
 // Beim allerersten Start liegt es noch in keinem Speicher, aber im Browser-Zwischenspeicher (eben geladen) – „default“ nimmt es von dort.
 // „./“ und „index.html“ sind dieselbe Seite: einmal holen, unter beiden Namen merken.
-const einrichtenHolen = (u) => u === "app.js?v=" + VERSION || u.startsWith("teile/")
+const einrichtenHolen = (u) => u === "app.js?v=" + VERSION || u.startsWith("teile/") || u === GESTALTUNG
   ? caches.match(u).then((r) => r || fetch(new Request(u, { cache: "default" })))
   : fetch(new Request(u, { cache: "no-cache" }));
 self.addEventListener("install", (e) => {
   e.waitUntil(Promise.all(DATEIEN.filter((u) => u !== "index.html").map((u) => einrichtenHolen(u).then((r) => { if (!r.ok) throw new Error("Einrichten: " + u + " " + r.status);
     // Seite muss genau zu diesem Programm passen (sonst lieber gar nicht einrichten – nie Mischstand, Regel 16)
-    return u === "./" ? r.clone().text().then((t) => { if (!t.includes("app.js?v=" + VERSION)) throw new Error("Einrichten: Seite passt nicht zu " + VERSION); return [u, r]; }) : [u, r]; })))
+    return u === "./" ? r.clone().text().then((t) => { if (!t.includes("app.js?v=" + VERSION) || !t.includes(GESTALTUNG)) throw new Error("Einrichten: Seite passt nicht zu " + VERSION); return [u, r]; }) : [u, r]; })))
     .then((liste) => caches.open(CACHE).then((c) => Promise.all(liste.flatMap(([u, r]) => u === "./" ? [c.put(u, r.clone()), c.put("index.html", r)] : [c.put(u, r)])))));
 });
 self.addEventListener("activate", (e) => {
@@ -112,7 +116,7 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.includes("/stimmen/")) return; // 2.348.0 KC-CLUB-VIDEO-STIMMEN-DOWNLOAD: große Stimm-Dateien nicht doppelt merken – die Stimme hat ihren eigenen Speicher
   // KC-CLUB-UPDATE-SICHER (1.97.0): Seitenaufrufe immer frisch beim Server nachfragen (no-cache); nichts mit persönlichem Schlüssel
   // (?k=…) oder Notbetrieb-Schalter speichern; Speichern im waitUntil; offline nur bei Seitenaufrufen die Startseite liefern
-  if (istProgramm(url) || istTeil(url)) { // 2.731.0 KC-CLUB-TEILE: Teile wie das Programm aus dem Speicher dieser Version
+  if (istProgramm(url) || istTeil(url) || istGestaltung(url)) { // 2.731.0 KC-CLUB-TEILE: Teile wie das Programm aus dem Speicher dieser Version
     e.respondWith(caches.open(CACHE).then((c) => c.match(e.request).then((r) => r || fetch(e.request).then((n) => { if (n.ok) e.waitUntil(c.put(e.request, n.clone()).catch(stillFehler)); return n; }))));
     return;
   }
@@ -122,14 +126,14 @@ self.addEventListener("fetch", (e) => {
     if (r.ok && merken) { const k = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, k)).catch(stillFehler)); }
     return r; })
     // 2.209.0 (Gesamtprüfung 5): das Programm nie „ungefähr“ liefern – app.js?v=NEU darf offline nicht mit app.js?v=ALT beantwortet werden
-    .catch(() => caches.match(e.request, { ignoreSearch: !url.pathname.endsWith("/app.js") && !url.pathname.includes("/teile/") }).then((r) => r || Response.error())));
+    .catch(() => caches.match(e.request, { ignoreSearch: !url.pathname.endsWith("/app.js") && !url.pathname.includes("/teile/") && !url.pathname.endsWith("/gestaltung.css") }).then((r) => r || Response.error())));
 });
 // 2.209.0 KC-CLUB-SW-SEITE (Gesamtprüfung 5): Seitenaufruf frisch aus dem Netz; antwortet das Netz nicht binnen NAVI_WARTEN_MS,
 // die gemerkte Seite DIESER Version (schneller Start bei schwachem Netz). Gemerkt wird eine Seite nur, wenn sie zu dieser Version
 // passt (app.js?v=VERSION) – so landet nie eine neue Seite im alten Speicher (kein Mischstand alt/neu, AGENTS Regel 16).
 const NAVI_WARTEN_MS = 4000;
 function seiteMerken(url, r) {
-  return r.text().then((t) => t.includes("app.js?v=" + VERSION)
+  return r.text().then((t) => t.includes("app.js?v=" + VERSION) && t.includes(GESTALTUNG)
     ? caches.open(CACHE).then((c) => c.put(url.origin + url.pathname, new Response(t, { headers: { "content-type": r.headers.get("content-type") || "text/html; charset=utf-8" } })))
     : null).catch(stillFehler);
 }

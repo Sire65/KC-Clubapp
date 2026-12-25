@@ -1,9 +1,10 @@
 // KC-CLUB-PROTOKOLL-VERTAGT / -AUFGABEN-STAND / -JAHR / KC-CLUB-VORSCHLAG-BEHANDELT (2.802.0, Wunsch #50 Hansi): statische Prüfung (offline).
 // Aufruf: node tests/protokoll-archiv.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
 const mig = fs.readFileSync("supabase/migrations/20261102_kc_club_protokoll_vertagt.sql", "utf8");
 // DB: nur Ergänzungen
 assert.ok(/add column if not exists vertagt text\[\] not null default '\{\}'/.test(mig) && /add column if not exists behandelt_in uuid references public\.kc_club_sitzungsprotokolle\(id\) on delete set null/.test(mig) && !/drop |delete from|truncate/i.test(mig), "Migration ergänzt nur");

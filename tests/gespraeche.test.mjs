@@ -1,11 +1,12 @@
 // KC-CLUB-GESPRAECHE (Stufe 1 Telefonate, 30.10.2026, Wunsch Hansi „sehen, wer gerade mit wem spricht, anklopfen – die anderen nehmen mich auf“).
 // Aufruf: node tests/gespraeche.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { GS, gespraecheBilden, gespraecheSichtbar, dazuEmpfaenger, dazuStand } from "../supabase/functions/kc-club/gespraeche.js";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
+const app = programmText(), server = lies("supabase/functions/kc-club/index.ts"), html = seiteText();
 const T = Date.parse("2026-10-30T10:00:00Z"), vor = (min) => new Date(T - min * 60000).toISOString();
 
 // Gespräche bilden: Zweiergespräch, Konferenz aus mehreren Beinen (Querverbindungen automatisch), Video

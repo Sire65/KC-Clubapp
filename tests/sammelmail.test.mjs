@@ -1,11 +1,12 @@
 // 3.30.0 KC-CLUB-SAMMELMAIL (Wunsch Hansi 25.11.2026): Chat-Benachrichtigungen per E-Mail für Mitglieder mit Häkchen gesammelt (9/12/15/18/21 Uhr oder 18 Uhr).
 // Prüft: nur Chat-Nachrichten, nie ❗/Notfall/Express/Nachsenden, Push sofort, Abzweig im zentralen Versand, Versand in der Wartung (erst merken, dann senden,
 // danach löschen), Einstellung + Häkchen, Migration (RLS, Rechte, kein Spiegel). Aufruf: node tests/sammelmail.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText();
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const srv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 const sql = fs.readFileSync(new URL("../supabase/migrations/20261125_kc_club_sammelmail.sql", import.meta.url), "utf8");
 // sammelPasst als Funktion prüfen

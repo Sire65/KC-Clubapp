@@ -1,5 +1,6 @@
 // 3.13.0 KC-CLUB-ADMIN-QR (Wunsch Hansi 23.11.2026): Kassen- und Mitglieder-QR im Adminbereich – statische Prüfung (offline).
 // Aufruf: node tests/admin-qr.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
@@ -20,7 +21,7 @@ assert.ok(/function adminQrBlatt\(\) \{\s+if \(!ICH\?\.admin\) return;/.test(qr)
 assert.ok(app.includes('onclick="adminQrBlatt()">🔳 QR-Codes ›</button>'), "Knopf in der Admin-Zentrale");
 assert.ok(/aqMitglied\(\$\{jsArg\(m\.nummer\)\}\)/.test(qr), "Nummer sicher als Argument");
 assert.ok(/class="aq-zeile"/.test(qr) && !/class="wlink"/.test(qr), "Mitgliederliste lesbar (nicht .wlink = weiß auf weiß)");
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 assert.ok(/\.aq-zeile \{[^}]*color: inherit/.test(html), ".aq-zeile in Textfarbe");
 // 3.37.0 KC-CLUB-ADMIN-QR-PSEUDONYM: Pseudonym nur lesen (KC Manager vergibt), anzeigen, suchen, Übersicht
 { const sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");

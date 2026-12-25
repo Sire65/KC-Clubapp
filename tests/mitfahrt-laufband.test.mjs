@@ -1,5 +1,6 @@
 // KC-CLUB-MITFAHRT-LAUFBAND (20.11.2026, Wunsch Hansi „zeige in der Laufschrift an, wenn jemand eine Mitfahrgelegenheit sucht oder anbietet“)
 // Aufruf: node tests/mitfahrt-laufband.test.mjs   (ohne Netz)
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
@@ -66,7 +67,7 @@ console.log("mitfahrt-laufband: alle Prüfungen bestanden");
 // KC-CLUB-LAUFBAND-LISTE (20.11.2026): ▾ am oberen Rand → Rollliste aller Meldungen; eigene Mitfahrt nicht mehr „weiß“ hinter den 7
 {
   const { readFileSync } = await import("node:fs");
-  const a = readFileSync(new URL("../app.js", import.meta.url), "utf8"), h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const a = readFileSync(new URL("../app.js", import.meta.url), "utf8"), h = seiteText();
   const chk = (b, t) => { if (!b) throw new Error(t); };
   chk(/IL\.alle = \[tf, \.\.\.sichtbar\.filter\(\(m\) => m\.id !== tf\.id\)\];/.test(a), "Liste enthält alle Meldungen");
   chk(/class="il-alle" aria-expanded=/.test(a) && /onclick="event\.stopPropagation\(\);ilListeUmschalten\(\)"/.test(a), "▾-Knopf am Laufband");
@@ -79,7 +80,7 @@ console.log("mitfahrt-laufband: alle Prüfungen bestanden");
 // KC-CLUB-MITFAHRT-SPRUNG (20.11.2026, Fund Hansi „gelangt in den Kalender, aber nicht genau zur Mitfahrgelegenheit“)
 {
   const { readFileSync } = await import("node:fs");
-  const a = readFileSync(new URL("../app.js", import.meta.url), "utf8"), h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const a = readFileSync(new URL("../app.js", import.meta.url), "utf8"), h = seiteText();
   const f = a.slice(a.indexOf("function ilMitfahrtOeffnen("), a.indexOf("function ilTerminLink("));
   if (!/if \(\+\+n < 30\) setTimeout\(v, 300\)/.test(f) || !/treffenInfo\(id, false\)/.test(f) || !/querySelector\("\.mf-block"\)/.test(f) || !/scrollIntoView/.test(f)) throw new Error("wartet auf den Termin, öffnet ihn und rollt zu „Mitfahren“");
   if (!/<div class="mf-block" style=/.test(a) || !/\.mf-block\.mf-blitz \{ animation: aufblitzen/.test(h)) throw new Error("Abschnitt Mitfahren markiert und leuchtet auf");

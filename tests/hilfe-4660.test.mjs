@@ -1,12 +1,13 @@
 // KC-CLUB-HILFE-4660 (Wunsch Hansi 16.12.2026 „Prüfe alle Änderungen und passe alle Beschreibungen an, sämtliche Handbücher, Videos, Kurzanleitungen, Lupe,
 // Twinkey usw. Alles muss auf den neuesten Stand gebracht werden. Aber nirgends etwas von Admin erwähnen und schreiben“): Neuheiten 3.69.0–4.65.0.
 // Aufruf: node tests/hilfe-4660.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
 const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, hilfe = lies("teile/hilfe.js"), videos = lies("teile/videos.js");
-const programm = programmText() + lies("index.html");
+const programm = programmText() + seiteText();
 
 // --- HILFE ---
 const h0 = app.indexOf("const HILFE = ["), HILFE = app.slice(h0, app.indexOf("\n];", h0));
@@ -59,7 +60,7 @@ assert.ok(!/Köcheclub Admin/.test(videos), "Beispiel-Absender im Installations-
 // --- veraltete Aussagen sind weg ---
 assert.ok(!/eine von 20 Pflanzen/.test(HILFE) && /eine von 21 Pflanzen/.test(zeile("mein_garten")), "Mein Garten: 21 Pflanzen");
 assert.ok(!/Ausschalten: zusammen mit den Advents-Meldungen/.test(zeile("weihnachtskarte")), "Weihnachtskarte: kein Schalter versprochen");
-assert.ok(!/Hat jemand aus dem Club Geburtstag, kommt ein Vogel/.test(videos) && !/Hat heute jemand Geburtstag, fliegt ein Vogel/.test(lies("index.html")), "Geburtstags-Vogel kommt nur zum Geburtstagskind");
+assert.ok(!/Hat jemand aus dem Club Geburtstag, kommt ein Vogel/.test(videos) && !/Hat heute jemand Geburtstag, fliegt ein Vogel/.test(seiteText()), "Geburtstags-Vogel kommt nur zum Geburtstagskind");
 assert.ok(!/Register <b>Admin<\/b>|Admin-Zentrale/.test(zeile("kassen_live") + zeile("aufbau_check")), "Kassen live / Aufbau-Check ohne Wegbeschreibung über ein Register dieser Rolle");
 assert.ok(!/schVorlage\('bar'\)|rgBueroSchilder\("bar"\)/.test(videos), "Schilder-Video nutzt die Vorlage wm_bar");
 assert.ok(/id: "wm_bar"/.test(programm), "Vorlage wm_bar gibt es im Programm");

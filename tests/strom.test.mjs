@@ -1,10 +1,11 @@
 // KC-CLUB-STROM (2.799.0, 01.11.2026, Wunsch #55 Hansi „Stromverbrauch senken und im Adminbereich zeigen – alles bauen, aber sparsam“).
 // Aufruf: node tests/strom.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261101_kc_club_strom.sql");
+const app = programmText(), html = seiteText(), server = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261101_kc_club_strom.sql");
 // 1) Ruhe: nach 3 Min. ohne Bedienung und im Hintergrund stehen alle CSS-Animationen – nicht beim Zuschauen (Video, Rückseite, Tisch live)
 assert.ok(html.includes(":root.kc-strom-ruhe *, :root.kc-strom-ruhe *::before, :root.kc-strom-ruhe *::after { animation-play-state: paused !important; }"));
 assert.ok(app.includes("const STROM_RUHE_MS = 180000") && app.includes("const ruhe = document.hidden || (Date.now() - STROM.bedient > STROM_RUHE_MS && !stromZuschauen());"));

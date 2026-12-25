@@ -1,9 +1,10 @@
 // KC-CLUB-INST-BILDER (2.844.0, Wunsch Hansi 03.11.2026): Installieren mit Bildern – je Browser Schritt für Schritt, Bilder aus den nachgebauten Browsern
 // der Installations-Videos, Text wie auf den Anleitungs-Blättern. Aufruf: node tests/inst-bilder.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const vid = lies("teile/videos.js"), app = lies("app.js"), html = lies("index.html");
+const vid = lies("teile/videos.js"), app = lies("app.js"), html = seiteText();
 // Registry und Bilder echt ausführen: die Bild-Bausteine der Installations-Videos + INST_BILDER (ohne Seite; $ findet nichts)
 const bau = vid.slice(vid.indexOf("const RG_INST_CODE = "), vid.indexOf("const RG_INST_CODES = "));
 const reg = vid.slice(vid.indexOf("const CHROME_MENUE = "), vid.indexOf("const IB = { id: null"));

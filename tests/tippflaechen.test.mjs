@@ -1,8 +1,9 @@
 // 2.827.0 KC-CLUB-TIPPFLAECHEN + KC-CLUB-SCHRIFT-MIN (Wunsch #44 Etappe 2): größere Tippflächen, mindestens 13 Punkt Schrift – als ein Block am Ende.
 // Aufruf: node tests/tippflaechen.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const html = fs.readFileSync("index.html", "utf8");
+const html = seiteText();
 const i = html.indexOf("/* 2.827.0 KC-CLUB-TIPPFLAECHEN"), ende = [html.indexOf("/* ---------- KC-CLUB-ANORDNUNG", i), html.indexOf("</style>", i)].filter((x) => x > 0);
 const blk = html.slice(i, Math.min(...ende)); // nur der eigene Block (2.976.0: danach folgt KC-CLUB-ANORDNUNG mit eigenem Test)
 assert.ok(i > 0 && i > html.indexOf(".herz {") && i > html.indexOf(".ipunkt {"), "Block steht nach den alten Regeln (überschreibt sie)");

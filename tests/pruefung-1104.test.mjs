@@ -1,10 +1,11 @@
 // KC-CLUB-PRUEFUNG-1104 (2.848.0, Gesamtprüfung 04.11.2026, Freigabe Hansi): doppelte Fenster-Kennungen und Kontrast.
 // Aufruf: node tests/pruefung-1104.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const nutzung = fs.readFileSync(new URL("../teile/nutzung.js", import.meta.url), "utf8");
 const prog = programmText();

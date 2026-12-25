@@ -2,12 +2,13 @@
 // mit Vorlage“ + schneller Schalter ohne Zahnrad). Prüft Migration, Club-Server (mit nachgebildeter Datenbank: nur Einzelchat, 12-Std.-Sperre, keine
 // Antwort auf eine Autoantwort, Zeitraum, Status-Kopplung, NOT-AUS, keine Inhalte im Protokoll) und App (Knopf, Balken, Fenster, Status-Frage, Kennzeichen).
 // Aufruf: node tests/autoantwort.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { stripTypeScriptTypes } from "node:module";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = programmText(), html = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 const mig = lies("supabase/migrations/20261123_kc_club_autoantwort.sql").replace(/--[^\n]*/g, "");
 
 // ---- Migration: zwei kleine Tabellen, nur Club-Server, keine Inhalte ----

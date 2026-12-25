@@ -1,12 +1,13 @@
 // KC-CLUB-MITFAHRT-VERTRETUNG + KC-CLUB-MITFAHRT-GAST (Wunsch Hansi 23.11.2026)
 // Vertretung darf Mitfahrt-Platz buchen/freigeben und Mitfahrt suchen (nicht anbieten/löschen); „＋ Gast mitnehmen“ belegt einen Platz.
 // Aufruf: node tests/mitfahrt-vertretung-gast.test.mjs   (ohne Netz, nur Beispieldaten)
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 const srv = readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../teile/hilfetexte.js", import.meta.url), "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const mig = readFileSync(new URL("../supabase/migrations/20261123_kc_club_mitfahrt_gast.sql", import.meta.url), "utf8");
 const fall = (name) => { const i = srv.indexOf(`case "${name}": {`); assert.ok(i > 0, `case ${name}`); return srv.slice(i, srv.indexOf("\n      case ", i + 20)); };
 

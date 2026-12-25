@@ -3,11 +3,12 @@
 // Personen ohne Dienst zählen mit, Summen-/Ampel-/Bereitschaftszeilen verschieben das Muster nicht. Nur background-color, kein Verlauf
 // (KC-CLUB-DRUCK-OHNE-STREIFEN), nur im Druck (#druck), Lücken-Übersicht (dpl-tab) unverändert.
 // Aufruf: node tests/dp-pdf-zebra.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText();
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const stueck = (a, b) => { const i = app.indexOf(a), j = app.indexOf(b, i + 1); assert.ok(i > 0 && j > i, "Stelle fehlt: " + a); return app.slice(i, j); };
 
 const block = stueck("const DPD_WD", "function dpdUebersichtWunsch(") + stueck("const dpeRl", "async function dpdEinsatzBauen(");

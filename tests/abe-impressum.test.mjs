@@ -1,9 +1,10 @@
 // 2.830.0 Gesamtprüfung #44 – A Warteliste (KC-CLUB-WARTELISTE), B Teilnahme (KC-CLUB-TEILNAHME), E Datenbank klein halten (KC-DB-KLEIN-HALTEN), Impressum (KC-CLUB-IMPRESSUM).
 // Aufruf: node tests/abe-impressum.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
 const lies = (f) => fs.readFileSync("supabase/migrations/" + f, "utf8");
 // A Warteliste
 assert.ok(/array\['ja'::text, 'nein'::text, 'warte'::text\]/.test(lies("20261103_kc_club_tisch_warteliste.sql")), "Stand „warte“ erlaubt");

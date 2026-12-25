@@ -1,9 +1,10 @@
 // 2.883.0 KC-CLUB-FRIST-ERINNERUNG (Wunsch Hansi 07.11.2026: einen Tag vorher erinnern – Einspruchsfrist Protokoll, Abstimmung, Terminumfrage; Voreinstellung über ⚙️).
 // Aufruf: node tests/frist-erinnerung.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
+const app = lies("app.js"), server = lies("supabase/functions/kc-club/index.ts"), html = seiteText();
 
 // --- Regeln (aus dem Server, Typen entfernt) ---
 const stueck = (anf, ende) => server.slice(server.indexOf(anf), server.indexOf(ende, server.indexOf(anf)));

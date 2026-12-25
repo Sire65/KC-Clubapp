@@ -1,11 +1,12 @@
 // Wunschliste 01.11.2026 (2.799.0): #52 Grußformel, #59 Video-Verweis erst am Ende, #56 Runder Tisch wieder öffnen, #60 Runder Tisch einklappbar,
 // #53 Schrift auf den Lamellen, #51 Protokoll „Info an Mitglieder“, #57 (Teil) Protokoll-Liste nach Jahren/Monaten. Aufruf: node tests/wunschliste-november.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 import { rtGastgeberPruefen } from "../supabase/functions/kc-club/runder-tisch.js";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = programmText(), html = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 // #52 Grußformel: ✍️ in der kleinen Zeile, vier Formeln mit eigenem Vornamen, eingesetzt an der Schreibstelle
 const griffe = html.slice(html.indexOf('<div class="eg-griffe">'), html.indexOf("</div>", html.indexOf('<div class="eg-griffe">')));
 assert.ok(griffe.includes('id="grussKnopf"') && griffe.includes('onclick="grussUmschalten()"'), "✍️ in der kleinen Zeile");

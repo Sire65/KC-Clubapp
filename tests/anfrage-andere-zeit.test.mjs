@@ -1,10 +1,11 @@
 // KC-CLUB-ANFRAGE-ANDERE-ZEIT (22.11.2026, Wunsch Hansi): „🕐 Ja, aber zu anderer Zeit“ – Zusage mit eigener Zeit (später kommen / früher gehen).
 // Aufruf: node tests/anfrage-andere-zeit.test.mjs (offline, Quelltext + reine Funktionen, nur ausgedachte Daten)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), srv = lies("supabase/functions/kc-club/index.ts"), css = lies("index.html");
+const app = programmText(), srv = lies("supabase/functions/kc-club/index.ts"), css = seiteText();
 const mig = lies("supabase/migrations/20261122_kc_club_anfrage_andere_zeit.sql");
 
 // Migration: nur zwei Spalten ergänzen, nichts löschen/eintragen

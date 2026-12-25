@@ -2,13 +2,14 @@
 // 1. Server: Auslagen gehen mit der Sammel-Abrechnung am Ende (auch ohne Fahrt), nie vor dem letzten Tag, Fahrten baut weiter nur der Server.
 // 2. App: Reihenfolge und Sperren der fünf Schritte, Vorbelegung, Summen, Prüfung der Schnelleingabe.  3. Einbindung (Kachel, Freigabe, Teil, Fenstername).
 // Aufruf: node tests/ein-weg.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { stripTypeScriptTypes } from "node:module";
 import { programmText } from "./programm.mjs";
 process.removeAllListeners("warning"); process.on("warning", (w) => { if (w.name !== "ExperimentalWarning") console.warn(w); });
 const lies = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
-const server = lies("../supabase/functions/kc-club/index.ts"), teil = lies("../teile/einweg.js"), ci = lies("../.github/workflows/tests.yml"), sw = lies("../sw.js"), seite = lies("../index.html"), app = programmText();
+const server = lies("../supabase/functions/kc-club/index.ts"), teil = lies("../teile/einweg.js"), ci = lies("../.github/workflows/tests.yml"), sw = lies("../sw.js"), seite = seiteText(), app = programmText();
 
 // ---------- 1. Server ----------
 const block = server.slice(server.indexOf("// ---------- KICC-F-113 / KC-CLUB-STUNDENKONTO"), server.indexOf("async function sonderstundenLaden(pid: string) {"));

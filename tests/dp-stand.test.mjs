@@ -1,9 +1,10 @@
 // 3.19.0 KC-CLUB-DP-STAND (Wunschliste #102): Mein Dienst und Club → Dienstpläne zeigen, von wann der Dienstplan ist. Aufruf: node tests/dp-stand.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = lies("app.js"), html = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 let ok = 0; const p = (b, t) => { assert.ok(b, t); ok++; };
 
 // Server: mein_dienst liefert den Stand (letzte Veröffentlichung), wie „dienste“

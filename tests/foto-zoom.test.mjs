@@ -1,10 +1,11 @@
 // KC-CLUB-FOTO-ZOOM (4.140.0, Hansi 23.12.2026: „Wo macht Textzoom und Bilderzoom Sinn?“ → Konzept → „Ja, Foto-Zoom so bauen und einspielen“):
 // Fotoalbum und Chat-Fotos lassen sich vergrößern (zwei Finger, Doppeltipp, − ＋). Ein Zoom-Kern (fzAnbringen), der mit den Grenzen der
 // Weihnachtskarten-Großansicht rechnet. Chat-Fotos öffnen sich direkt groß in der App. Aufruf: node tests/foto-zoom.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, html = lies("index.html");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, html = seiteText();
 const kern = app.slice(app.indexOf("function fzAnbringen("), app.indexOf("// Großansicht für Chat-Fotos (und"));
 assert.ok(kern.length > 1500, "Zoom-Kern vorhanden");
 // ein Kern, kein zweiter Zoom-Rechner (AGENTS Regel 3)

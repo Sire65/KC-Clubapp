@@ -1,10 +1,11 @@
 // KC-CLUB-LESE-SCHREIBTEST (16.11.2026, Wunsch Hansi „LEDs antippen … ein Testbutton, der Lese- und Schreibtest macht“ – „bauen, für alle, mit Push-Test,
 // (Admin) mit Neon“). Aufruf: node tests/lese-schreibtest.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText(), srv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const c = srv.slice(srv.indexOf('case "rw_test": {'), srv.indexOf('case "push_test": {'));
 assert.ok(c.length > 200, "Server-Aktion da");
 assert.ok(/upsert\(\{ person_id: ich\.person_id, schluessel: "rw_test", wert: \{ z, am: jetzt\(\) \}/.test(c), "schreibt nur einen eigenen Testeintrag");

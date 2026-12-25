@@ -1,6 +1,7 @@
 // 4.11.0 KC-CLUB-AUSWEIS-AUFFRISCHEN (Fund 04./05.12.2026: Nummern KC-0013 … KC-0017 am 03.12. zentral korrigiert – gemerkte Ausweise zeigten ohne Netz
 // noch die alte Nummer, die Kasse erkannte sie nicht): gemerkten Ausweis beim Start mit Netz auffrischen (sparsam), ohne Netz den Stand deutlich zeigen.
 // Aufruf: node tests/ausweis-auffrischen.test.mjs (offline, ohne Browser, ohne Server)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
@@ -72,6 +73,6 @@ function umgebung({ gemerkt, antwort, fehler = false, offline = false }) {
 assert.ok(/setTimeout\(\(\) => \{ try \{ ausweisAuffrischen\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}, 8000\)/.test(app), "nach dem Start aufgerufen");
 assert.ok(/ausweisSvg\(nummer\)\), am: Date\.now\(\) \} : null;/.test(app), "Öffnen merkt die Prüfzeit");
 assert.ok(/\$\{frisch \? "" : ausweisAltHtml\(x\)\}/.test(app), "Hinweis ohne Netz angezeigt");
-assert.ok(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8").includes(".ausweis-alt {"), "Stil vorhanden");
+assert.ok(seiteText().includes(".ausweis-alt {"), "Stil vorhanden");
 assert.ok(fs.readFileSync(new URL("../.github/workflows/tests.yml", import.meta.url), "utf8").includes("node tests/ausweis-auffrischen.test.mjs"), "läuft in der CI");
 console.log("ausweis-auffrischen: ok");

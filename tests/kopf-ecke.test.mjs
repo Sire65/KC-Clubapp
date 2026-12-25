@@ -1,6 +1,7 @@
 // KC-CLUB-KOPF-ECKE (Fund Hansi 15.11.2026: „Im Tablet-Modus berührt die Flagge die Anzeige der Verbindungsqualität“).
 // Ab 600 px zeigt der Netz-Chip zusätzlich das Wort („Sehr gut“) und wird breiter – die Flagge rückt jetzt immer 8 px links daneben.
 // Aufruf: node tests/kopf-ecke.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText();
@@ -25,7 +26,7 @@ assert.equal(lauf({ breite: 123, da: false }), "", "kein Chip → CSS-Platz");
 // auch auf schmalen Handys, nur, wenn sie in die Zeile passen (sonst erst „QR“-Wort weg, dann Knöpfe weg); nicht in der einfachen Ansicht, nicht beim Anordnen
 {
   const fs = await import("node:fs");
-  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const html = seiteText();
   assert.ok(/&lt; Erweiterte Ansicht &gt;<\/button><\/h3><span class="ka-kopf" id="kaKopfKnoepfe"><\/span>/.test(html), "Platz rechts neben „Erweiterte Ansicht“");
   assert.ok(/\.ka-kopf \{ display: none; \} body:not\(\.einfach\) \.ka-kopf:not\(:empty\):not\(\.kk-eng\) \{ display: flex;/.test(html), "auch schmale Handys (KC-CLUB-KA-KOPF-TOGGLE), nicht einfache Ansicht, nicht wenn zu eng");
   assert.ok(/\.abschnitt\.kk-knapp \.qr-wort \{ display: none; \}/.test(html) && /<span class="qr-wort"> QR<\/span>/.test(app), "wenn knapp: beim QR-Knopf nur das Symbol");

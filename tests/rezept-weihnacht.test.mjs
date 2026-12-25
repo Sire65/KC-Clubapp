@@ -1,5 +1,6 @@
 // KC-CLUB-REZEPT-WEIHNACHT (2.730.0, 28.10.2026, Wunschliste #45): Weihnachtsbäckerei im Rezeptbuch – Saison, Sterne, „nachgebacken“,
 // Thema nur durch den Admin, Hinweis im Info-Laufband nur mit Freigabe. Aufruf: node tests/rezept-weihnacht.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { REZEPT_THEMEN, REZEPT_STERNE_AB, rzThemaSaison, rzBewertungen, rzBewertungPruefen } from "../supabase/functions/kc-club/rezepte.js";
@@ -73,7 +74,7 @@ assert.match(app, /function rzAnHansi\(th\)[\s\S]{0,400}await direkt\(red\.id\)/
 assert.match(app, /\.\.\.\(ICH\?\.admin && \(F\.thema \|\| F\.themaVorher\) \? \{ thema: F\.thema \|\| null \} : \{\}\)/, "Mitglieder schicken kein Thema mit, der Admin nur wenn eins gesetzt ist oder war");
 assert.match(app, /api\("rezept_bewerten", \{ id, sterne, nachgebacken \}/);
 assert.match(app, /rzAnsicht\(\) === "kacheln"/);
-assert.match(lies("index.html"), /body\.einfach \.rz-kacheln \{ grid-template-columns: 1fr; \}/, "einfache Ansicht: Kacheln untereinander");
+assert.match(seiteText(), /body\.einfach \.rz-kacheln \{ grid-template-columns: 1fr; \}/, "einfache Ansicht: Kacheln untereinander");
 
 assert.ok(lies(".github/workflows/tests.yml").includes("node tests/rezept-weihnacht.test.mjs"), "läuft in der CI");
 console.log("rezept-weihnacht: ok");

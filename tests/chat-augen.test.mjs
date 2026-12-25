@@ -1,12 +1,13 @@
 // 3.62.0 KC-CLUB-AUGEN (Wunsch Hansi 28.11.2026): Augen im Chat-Kopf, solange eine andere Person im selben Chat ist; geht sie raus → nach 3 s weg.
 // Aufruf: node tests/chat-augen.test.mjs – ohne Server, ohne Browser: der Programmteil wird mit Attrappen ausgeführt (nur Beispieldaten, keine Chats).
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), seite = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = programmText(), seite = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 
 // ---- Server: Kanal + Deck-Kennungen nur mit „unterhaltung“, nicht im Notfall-Paket; Schalter Standard an ----
 assert.ok(/im_chat_zeigen: \(w\) => \(\{ an: w\?\.an !== false \}\)/.test(server), "Schalter im_chat_zeigen, Standard an");

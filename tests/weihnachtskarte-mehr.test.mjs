@@ -1,9 +1,10 @@
 // KC-CLUB-WEIHNACHTSKARTE-MEHR (Hansi 25.12.2026: „Möchtest du die Weihnachtswand mit den Gruppenkarten ansehen? Und selber noch einen Weihnachtsgruß
 // versenden? Wie können wir das ins Programm bringen, ohne aufdringlich zu sein“ → „Ja so bauen“). Aufruf: node tests/weihnachtskarte-mehr.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), html = lies("index.html"), srv = lies("supabase/functions/kc-club/index.ts");
+const app = lies("app.js"), html = seiteText(), srv = lies("supabase/functions/kc-club/index.ts");
 const fn = app.slice(app.indexOf("function wkMehrHtml() {"), app.indexOf("function wkZeigen("));
 // kein neues Fenster: zwei Knöpfe unter der Grußkarte, nur in der Weihnachtspost-Zeit, nicht für Gäste
 const html1 = (zug, offen, erhalten, nurEmpfang = false) => new Function("wgOffen", "zugang", "INIT", "wgNurEmpfang", fn + "; return wkMehrHtml();")(() => offen, () => zug, { weihnachtspost: { erhalten } }, () => nurEmpfang);

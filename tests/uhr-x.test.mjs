@@ -1,9 +1,10 @@
 // KC-CLUB-UHR-X (2.807.0, Wunsch #65 Hansi): rotes X an jeder Stunden-Uhr, danach Frage „ganz ausschalten?“.
 // Aufruf: node tests/uhr-x.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8");
+const app = programmText(), html = seiteText();
 const k = app.slice(app.indexOf("function kuckuckZeigen("), app.indexOf("function kkLautsprecherWecken("));
 assert.ok(/class="kk-x" aria-label="Uhr schließen"/.test(k), "X an jeder Uhr (Kuckuck und alle Stundenuhren – eine Stelle)");
 assert.ok(/\.kk-x"\)\.onclick = \(e\) => \{ e\.stopPropagation\(\); zu\(\); if \(!tonImmer\) kkDauerndAusFragen\(\); \};/.test(k), "X schließt, Frage nicht bei der Probe in den Einstellungen");

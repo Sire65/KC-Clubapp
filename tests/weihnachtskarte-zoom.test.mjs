@@ -1,10 +1,11 @@
 // 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM (Wunsch Hansi 23.12.2026: „In Weihnachtskarten eine Zoom-Funktion“): Karte antippen → Großansicht,
 // zwei Finger ziehen / Doppeltipp / − ＋, ohne Server. Aufruf: node tests/weihnachtskarte-zoom.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), ix = lies("index.html");
+const app = programmText(), ix = seiteText();
 const teil = app.slice(app.indexOf("// 4.138.0 KC-CLUB-WEIHNACHTSKARTE-ZOOM"), app.indexOf('const wgNurEmpfang = () => ICH?.zugang === "gast";'));
 assert.ok(teil.length > 2000, "Baustein vorhanden");
 // Rechenkern: Grenzen und „Punkt bleibt unter dem Finger“ – aus dem Programm herausgelöst und ausgeführt

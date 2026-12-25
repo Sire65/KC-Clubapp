@@ -1,9 +1,10 @@
 // KC-CLUB-ONLINE-NAMEN (2.731.0, 28.10.2026, Wunschliste #46): im mittleren Feld oben unter der Zahl die Namen, wer gerade online ist –
 // bei mehreren als Laufschrift; Antippen öffnet sofort den Chat. Aufruf: node tests/online-namen.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), html = seiteText();
 
 // Funktion herauslösen und mit Test-Daten ausführen
 const start = app.indexOf("function onlineNamenHtml()"), ende = app.indexOf("\n}\n", start) + 2;

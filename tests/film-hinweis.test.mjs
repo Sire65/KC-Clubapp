@@ -1,9 +1,10 @@
 // KC-CLUB-FILM-HINWEIS (2.738.0, Wunsch Hansi „Film für Klaus einbauen – Hinweis beim Öffnen, direkter Link zum Film“): statische Prüfung (offline).
 // Aufruf: node tests/film-hinweis.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), sw = fs.readFileSync("sw.js", "utf8");
+const app = programmText(), html = seiteText(), sw = fs.readFileSync("sw.js", "utf8");
 const server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
 // Registry: jeder Film hat Datei + Vorschaubild, die Dateien liegen im Repo, Zielgruppe nach Amt (keine feste Person)
 const reg = app.slice(app.indexOf("const FILME = ["), app.indexOf("const filmeFuerMich"));

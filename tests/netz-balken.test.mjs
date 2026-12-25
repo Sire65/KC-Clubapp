@@ -1,9 +1,10 @@
 // KC-CLUB-NETZ-BALKEN (09.11.2026, Wunsch Hansi „Balken, wie stark die Verbindung ist – per WLAN oder 5G … Router und Satellit fallen nicht so auf“).
 // Aufruf: node tests/netz-balken.test.mjs (offline). Browser-Prüfung: tools/hilfe/netz-balken-browser.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), app = programmText();
+const html = seiteText(), app = programmText();
 assert.match(html, /<button type="button" class="nb-chip versteckt" id="netzBalken" onclick="netzBlatt\(\)"/, "Balken im Kopf, antippen → Verbindungs-Blatt");
 assert.match(html, /\.nb-chip \{ position: absolute; top: 3px; right: 18px;/, "schwebt oben rechts – verschiebt nichts");
 assert.ok(html.indexOf('id="netzBalken"') < html.indexOf('id="kopfPfeil"') && !/sl-luecke"><\/span>\s*<button[^>]*netzBalken/.test(html), "nicht mehr in der Statusleiste");

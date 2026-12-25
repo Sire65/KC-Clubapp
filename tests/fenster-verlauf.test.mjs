@@ -3,6 +3,7 @@
 // (Android/Chrome überspringt ohne Antippen angelegte Einträge – so ging auf der Startseite der Basis-Eintrag verloren).
 // Kein zweiter Mechanismus: alles hängt an der einen Zurück-Steuerung (popstate + zurueck()). Verhalten im Browser: tests/fenster-verlauf.browser.mjs
 // Aufruf: node tests/fenster-verlauf.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
@@ -66,7 +67,7 @@ assert.ok(/if \(history\.state\?\.fenster && !FV\.zurueck\) \{ document\.querySe
 assert.ok(/if \(\(history\.state\?\.tiefe \|\| 0\) > 1\) history\.back\(\); else zeige\(ziel \|\| "start"\);/.test(zu), "‹ wie bisher (KC-CLUB-ZURUECK-KNOPF)");
 // KC-CLUB-VOLLFENSTER-ZURUECK (4.46.0, Fund Hansi 10.12.2026: Kontoauszug-Vorschau → „Zurück“ → raus aus der App): ganzseitige Fenster ohne .blatt
 // (data-vollfenster) zählen für Zurück, Escape und Fenster-Verlauf mit – über dieselbe eine Steuerung, kein zweiter Mechanismus
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 assert.ok(/id="druckVorschau" data-vollfenster="druckVorschauZu"/.test(html), "Druckvorschau ist als Vollfenster mit Schließen-Funktion markiert");
 assert.ok(app.includes('const FENSTER_ZURUECK = ".blatt:not(.versteckt), [data-vollfenster]:not(.versteckt)";'), "eine Auswahl für Zurück/Escape/Verlauf");
 assert.ok(app.includes('document.querySelectorAll("[data-vollfenster]").forEach((b) => { b.dataset.fest = "1"; });'), "feste Vollfenster werden versteckt, nicht entfernt");

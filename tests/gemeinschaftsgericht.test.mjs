@@ -2,6 +2,7 @@
 // welche Zutat … die Zutaten der anderen nicht sehen … oder jedem 2 Zutaten … nach Ende des Einsendezeitraums wird das Rezept erstellt in PDF … mit den
 // Zutaten (in Klammern wer die Zutat gewählt hat) und den Zubereitungshinweisen“ – „Alle bekommen die Frage, alle das Rezept, ich muss die Zutaten vorher sehen“).
 // Aufruf: node tests/gemeinschaftsgericht.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
@@ -64,7 +65,7 @@ assert.ok(/ziel = test \? \[ich\.person_id\] : alle/.test(adm) && /return json\(
 assert.ok(/nur: \(\) => frei\("gemeinschaftsgericht"\) && !!INIT\?\.gericht\?\.runde/.test(app) && /nurTest\("gemeinschaftsgericht"\) \? "🔒 nur für dich \(Test\) · "/.test(app), "Kachel nur mit Freigabe, Test-Hinweis");
 // 6. Fund Hansi 15.11. („Habe den Titel eingetragen, geht aber nicht“): Kennungen dürfen nicht schon in index.html stehen (grTitel = Gruppen-Bearbeitung)
 {
-  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const html = seiteText();
   const teil = app.slice(app.indexOf("// ---------- KC-CLUB-GEMEINSCHAFTSGERICHT"), app.indexOf("async function grDruck()"));
   const ids = [...teil.matchAll(/id="([A-Za-z][\w-]*)"/g)].map((m) => m[1]);
   assert.ok(ids.length >= 8, "Kennungen gefunden");

@@ -1,9 +1,10 @@
 // KC-CLUB-BLAETTERN-WISCHEN + KC-CLUB-BLAETTERN-ZOOM (Fund/Wunsch Hansi 07.11.2026). Gesten im Browser: tools/hilfe/blaettern-wischen-browser.mjs
 // Aufruf: node tests/blaettern-wischen.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), html = seiteText();
 assert.ok(!/if \(Math\.abs\(dx\) > 50\) blWeiter/.test(app), "die alte 50-px-Regel (ohne Blick auf die Senkrechte) ist weg");
 assert.ok(/if \(!lesen && Math\.abs\(dx\) > 70 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 2\.5 && dauer < 900\) blWeiter/.test(app), "nur ein zügiger, waagerechter Wisch blättert");
 assert.ok(/if \(Math\.abs\(dy\) > 12 && Math\.abs\(dy\) > Math\.abs\(dx\) \* 0\.7\) BL_T\.lesen = true;/.test(app), "wer erst schiebt, liest");

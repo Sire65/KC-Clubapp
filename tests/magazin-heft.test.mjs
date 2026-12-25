@@ -1,8 +1,9 @@
 // KC-CLUB-MAGAZIN-HEFT (08.11.2026): „📖 Als Heft drucken“ – A5-Heft und A4-Druckbögen zum Falten und Klammern. Aufruf: node tests/magazin-heft.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const teil = lies("teile/magazin.js"), app = lies("app.js"), html = lies("index.html");
+const teil = lies("teile/magazin.js"), app = lies("app.js"), html = seiteText();
 const stueck = (von, bis) => teil.slice(teil.indexOf(von), teil.indexOf(bis));
 // Knöpfe: im Magazin-Menü und je Ausgabe im Archiv
 assert.ok(teil.includes("magHeft(${nr})\">📖 Als Heft drucken (Broschüre)</button>") && teil.includes("magHeft(${nr})\" title=\"Als A5-Heft zum Falten und Klammern\">📖 Als Heft</button>"), "Knöpfe im Menü und im Archiv");

@@ -1,10 +1,11 @@
 // KC-CLUB-ANFRAGE-VORSCHLAG-BLEIBT (22.11.2026, Wunsch Hansi): Gegenvorschlag bleibt als Hinweis sichtbar, auch nach Ja/Nein/Vielleicht.
 // Aufruf: node tests/anfrage-vorschlag-bleibt.test.mjs (offline, Quelltext + reine Funktionen, ohne echte Daten)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), srv = lies("supabase/functions/kc-club/index.ts"), css = lies("index.html");
+const app = programmText(), srv = lies("supabase/functions/kc-club/index.ts"), css = seiteText();
 const mig = lies("supabase/migrations/20261122_kc_club_anfrage_vorschlag_bleibt.sql");
 
 // Migration: nur Spalten ergänzen, nichts löschen/eintragen, keine neue Tabelle

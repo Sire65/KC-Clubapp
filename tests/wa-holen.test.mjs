@@ -1,9 +1,10 @@
 // KC-CLUB-WA-HOLEN (Wunsch Hansi 16.11.2026: „Wie kriegen wir WhatsApp-Nachrichten in die Club-App – direkt oder über Umwege?“ → Weg 2 Teilen/Einfügen, „Ja“).
 // Aufruf: node tests/wa-holen.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), html = seiteText();
 const teil = (a, b) => { const i = app.indexOf(a); assert.ok(i >= 0, a); return app.slice(i, app.indexOf(b, i)); };
 const aufb = teil("const WA_TEL =", "function waEinsetzen("), zu = teil("function waMitgliedZuName(", "function waEinfuegenAuto(");
 const lade = (MITGLIEDER = [], ICH = { person_id: "ICH", name: "Hansi H", vorname: "Hansi" }) => new Function("MITGLIEDER", "ICH", aufb + zu + "; return { waAufbereiten, waMitgliedZuName };")(MITGLIEDER, ICH);

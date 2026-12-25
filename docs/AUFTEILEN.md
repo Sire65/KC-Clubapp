@@ -46,6 +46,16 @@ Release-Artefakte sind unveränderlich (AGENTS Regel 17) – zurück geht es imm
 6. Einstiegs-Funktionen geben beim ersten Aufruf ein Versprechen (Promise) zurück – nur Funktionen auslagern, deren Rückgabewert der Aufrufer
    nicht sofort braucht (Knöpfe, „öffnen“, „starten“).
 
+## Gestaltung (`gestaltung.css`, Stufe 7)
+
+- **Neue oder geänderte Stile gehören in `gestaltung.css`**, nicht in index.html (Test prüft das). Danach `node tools/teile-pruefsumme.mjs` –
+  trägt Adresse (`gestaltung.css?h=<Kurz-Fingerabdruck>`) und vollen Fingerabdruck (`integrity`) in index.html und sw.js ein.
+- **Nutzen**: Ändert ein Update die Gestaltung nicht, übernimmt der Service Worker sie aus dem alten Speicher – rund 200 KB weniger je Update.
+- **Nie Mischstand** (Regel 16): passt der Fingerabdruck nicht, benutzt der Browser die Datei nicht.
+- **Lädt sie nicht**: `gestaltungNeu` in index.html verdeckt die App, versucht es zweimal neu (1,5 s und 4 s), holt dann einmal je Sitzung die Seite frisch
+  und zeigt sonst „🔄 Neu laden“; Fehlerprotokoll `laden: Gestaltung nicht geladen`.
+- **Tests** lesen Seite + Gestaltung zusammen über `seiteText()` aus `tests/seite.mjs`.
+
 ## Stufen
 
 | Stufe | Inhalt | Version | Stand |
@@ -57,6 +67,7 @@ Release-Artefakte sind unveränderlich (AGENTS Regel 17) – zurück geht es imm
 | 3b | Kopf-Szenen (`teile/szenen.js`, ~490 KB) – kurz nach dem Start geladen (szenenSpaeter, Wunsch Hansi „ruhig etwas später starten“); Deko/Eiszapfen sofort | 2.758.0 | gebaut, 19 Szenen + 57 Videos geprüft |
 | 4 | Büro-Werkzeuge der Clubleitung (`teile/buero.js`, ~250 KB; Zustand BU/BNN, Tages-Übersicht, Hinweise, ZWAHL, svWerte bleiben; Ausdrucke über `druck…`-Platzhalter; beim Start lädt nur die Clubleitung) – am 1.11. neu ausgeschnitten | 2.797.0 | gebaut, Büro alt/neu im Browser verglichen |
 | 5 | Hilfe-Werkzeuge (`teile/hilfe.js`, ~110 KB: Frag Twinkey, Ein Mitglied fragen, Lupe/Suche; Hilfetexte, Zustand TW/SU und Such-Bausteine bleiben, Videos laden das Teil mit) – am 1.11. neu ausgeschnitten | 2.798.0 | gebaut, Hilfe alt/neu im Browser verglichen |
-| 6 | Hilfetexte des Hilfe-Zentrums (`teile/hilfetexte.js`, ~270 KB: Liste `HILFE`, neue Hilfen dort eintragen) – kurz nach dem Start geladen (hilfetexteSpaeter); Hilfe-Zentrum und Tipp des Tages warten darauf (hilfetexteWarten), Laufschrift und Kachel ergänzen sich; Themen, Tipps, Kurz-Erklärungen und die Anzeige bleiben im Hauptprogramm | offen | gebaut, Hilfe alt/neu im Browser verglichen (`tests/hilfetexte.browser.mjs`) |
+| 6 | Hilfetexte des Hilfe-Zentrums (`teile/hilfetexte.js`, ~270 KB: Liste `HILFE`, neue Hilfen dort eintragen) – kurz nach dem Start geladen (hilfetexteSpaeter); Hilfe-Zentrum und Tipp des Tages warten darauf (hilfetexteWarten), Laufschrift und Kachel ergänzen sich; Themen, Tipps, Kurz-Erklärungen und die Anzeige bleiben im Hauptprogramm | 4.162.0 | eingespielt 25.12., Hilfe alt/neu im Browser verglichen (`tests/hilfetexte.browser.mjs`) |
+| 7 | Gestaltung der Startseite (`gestaltung.css`, ~890 KB, KC-CLUB-GESTALTUNG-DATEI) – aus dem `<style>` in index.html; lädt weiterhin vor der ersten Anzeige; index.html 1.100 → 192 KB (komprimiert 253 → 53 KB) | offen | gebaut, alle Regeln und Startseite alt/neu im Browser verglichen (`tests/gestaltung-datei.browser.mjs`) |
 
 Nach jeder Stufe: alle Tests, Klick-Rundgang, echte Startzeit messen (Fehlerprotokoll `startzeit`), erst dann die nächste Stufe.

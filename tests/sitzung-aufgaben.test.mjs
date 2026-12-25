@@ -3,11 +3,12 @@
 // die Tagesordnung, nimmt die Vorschläge auf, schickt 3 Tage vorher die Einladungen raus. Dann bereitet man die Sitzung vor … als letztes packt man seine
 // Aktentasche … auf dem gelben Zettel immer die nächsten Schritte, bei Fristen automatisch erinnern beim Programmstart, auch Kassenwart und Admin zur Kontrolle“).
 // Verhaltensprüfung (offline, nachgebaute Daten). Aufruf: node tests/sitzung-aufgaben.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 import { sitzungsUmgebung } from "./sitzung-umgebung.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
 const A = sitzungsUmgebung(app);
 const H = 3600000, T = 86400000, jetzt = Date.now(), iso = (ms) => new Date(jetzt + ms).toISOString();
 const sitzung = (x) => ({ id: "S1", titel: "Clubsitzung", beginn: iso(5 * T), vorbereitet: false, einladung_am: null, erinnerung_am: null, unterlagen_am: null, geaendert_nach_einladung: false, aktentasche: null, ohne: 3, ...x });

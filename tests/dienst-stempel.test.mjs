@@ -1,5 +1,6 @@
 // KC-CLUB-DIENST-STEMPEL (2.590.0, 22.10.2026, Konzept „Dienst-Anmeldung in der Club-App“, Stufe 1): Regeln für Kommen/Gehen.
 // Aufruf: node tests/dienst-stempel.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { DS, DS_GRUENDE, dsStand, dsDienstJetzt, dsKarteZeigen, dsVorschlag, dsPause, dsMinuten, dsGrundNoetig, dsPruefen, dsKorrekturErlaubt, dsMeter, dsVorOrt, dsPaare, dsRund } from "../supabase/functions/kc-club/dienst-stempel.js";
@@ -67,7 +68,7 @@ assert.equal(dsVorOrt(null, [heim]), null); assert.equal(dsVorOrt({ lat: 1, lon:
 // Einbau: Migration, Server, App
 {
   const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-  const mig = lies("supabase/migrations/20261022_kc_club_v2590_dienst_stempel.sql"), server = lies("supabase/functions/kc-club/index.ts"), app = programmText(), html = lies("index.html");
+  const mig = lies("supabase/migrations/20261022_kc_club_v2590_dienst_stempel.sql"), server = lies("supabase/functions/kc-club/index.ts"), app = programmText(), html = seiteText();
   assert.ok(/grant select, insert, update, delete on public\.kc_dp_stempel to service_role/.test(mig) && /revoke all on public\.kc_dp_stempel from public, anon, authenticated/.test(mig) && /alter table public\.kc_dp_stempel enable row level security/.test(mig), "Rechte + RLS");
   assert.ok(/kc_dp_stempel_paare with \(security_invoker = true\)/.test(mig) && /grant select on public\.kc_dp_stempel_paare to service_role/.test(mig) && !/kc_dp_timeclock_actuals/.test(mig.replace(/--[^\n]*/g, "")), "Paare zum Lesen; schreibt NICHT in die Ist-Tabelle des Dienstplans");
   assert.ok(/kasse_event_id text unique/.test(mig) && /schema text not null default 'KC_TIME_CLOCK_V1'/.test(mig), "vorbereitet für die Kasse (Stufe 2)");

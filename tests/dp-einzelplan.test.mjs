@@ -1,12 +1,13 @@
 // KC-CLUB-DP-EINZELPLAN (30.10.2026, Wunsch Hansi „für jede Person eine Einzelübersicht, Querformat … erst mal nur unter Mein Dienst“):
 // Regelzeit je Tag, eigene Dienste, Bereitschaft, eigene Wünsche in Twinkey-Farben, Hinweis auf die Tauschbörse; nur die eigene Zeile.
 // Aufruf: node tests/dp-einzelplan.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText();
 const server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const fall = server.slice(server.indexOf('case "dp_einzelplan": {'), server.indexOf('case "dp_druck_rechnen": {'));
 assert.ok(fall.length > 200, "Server-Aktion vorhanden");
 assert.ok(/await nurWennFrei\("dp_einzelplan", ich, "Der Einzelplan"\);/.test(fall), "nur wenn freigegeben");

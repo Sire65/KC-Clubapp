@@ -1,9 +1,10 @@
 // KC-CLUB-ERSTATTUNG-BUCHUNGEN (11.11.2026, Wunsch Hansi „Buchungsliste für den Kassenwart“). Aufruf: node tests/erstattung-buchungen.test.mjs (offline)
 // Browser-Prüfung: tools/hilfe/buchungsliste-browser.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), bu = lies("teile/buero.js"), srv = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
+const app = lies("app.js"), bu = lies("teile/buero.js"), srv = lies("supabase/functions/kc-club/index.ts"), html = seiteText();
 const f = srv.slice(srv.indexOf('case "erstattung_buchungen"'), srv.indexOf('case "erstattung_export_markieren"'));
 assert.match(f, /if \(!ich\.admin && !ich\.vorstand && !\(ich\.aemter \|\| \[\]\)\.some\(\(a: string\) => \/\^\(kassenwart\|clubsprecher\)\/i\.test\(a\)\)\) throw new Fehler\([^)]*, 403\)/, "nur Kassenwart, Clubsprecher, Vorstand, Admin");
 assert.match(f, /\.neq\("status", "abgelehnt"\)/, "abgelehnte nie");

@@ -1,9 +1,10 @@
 // KC-CLUB-KACHEL-DREHZEICHEN (2.849.0, Wunschliste #80): Kacheln mit Rückseite zeigen ein kleines 🔄 – antippen dreht sie um, hinten dasselbe Zeichen dreht zurück.
 // Aufruf: node tests/kachel-drehzeichen.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), html = seiteText();
 assert.ok(/\$\{!k\.bald && krAn\(\) && krAktionen\(k\.id\)\.length \? '<span class="kr-zeichen" role="button" tabindex="0" aria-label="Kachel umdrehen/.test(app), "Zeichen nur auf Kacheln mit Rückseite (und nur, wenn Rückseiten an sind)");
 assert.ok(/<span class="kr-zurueck kr-zeichen" role="button" tabindex="0" data-kr="zu" aria-label="Zurückdrehen" title="Zurückdrehen">🔄<\/span>/.test(app), "hinten dasselbe Zeichen");
 const w = app.slice(app.indexOf('window.addEventListener("click", (e) => {\n  const el = e.target.closest?.("#raster > .kachel")'), app.indexOf("// ---------- KC-CLUB-REISSWOLF"));

@@ -1,8 +1,9 @@
 // 3.73.0 KC-CLUB-ADVENT-KONTRAST (Hansi 30.11.2026 mit Bildschirmfoto: „In vielen Fenstern stimmt der Kontrast nicht. Checke jedes Fenster auf Fehler und Kontrast“).
 // Die volle Prüfung im Browser (alle Designs × Tag/Nacht, jedes Türchen, axe-core): tools/hilfe/advent-kontrast-browser.mjs. Dieser Test sichert die Regeln ab.
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8"), app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const html = seiteText(), app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 // beige Karte: eigene helle Farben, auch nachts (die Nacht-Variablen würden graue Hinweise und dunkle Knöpfe auf Beige ergeben)
 const karte = html.match(/\.ak-karte \{ --text: #1d1a17;[^}]*\}/)?.[0] || "";
 for (const v of ["--grau: #5b4a44", "--karte2: #e6d6c0", "--text: #1d1a17"]) assert.ok(karte.includes(v), "ak-karte setzt " + v);

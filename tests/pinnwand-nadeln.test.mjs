@@ -1,9 +1,10 @@
 // KC-CLUB-PINNWAND-NADELN (2.813.0, Wunsch #64 Hansi): gelesene Zettel ab dem Folgetag als Nadel im Rahmen bzw. unter „Ältere Zettel“.
 // Aufruf: node tests/pinnwand-nadeln.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
 // Server: nur der eigene Zeitpunkt „zuerst gesehen“ – vorhandene Tabelle, keine neue Abfrage
 assert.ok(/gesehen: vonMir \? null : meine\?\.gesehen_am \?\? null,/.test(server), "eigener Gesehen-Zeitpunkt je Zettel");
 // App: Regel echt ausführen

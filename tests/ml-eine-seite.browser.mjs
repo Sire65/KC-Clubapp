@@ -5,13 +5,14 @@
 // 4.15.0 KC-CLUB-ML-GROSS (Hansi 05.12.2026 „die Schrift ist zu klein … nutze die komplette A4 aus“): alle Listenarten werden mit mlEinpassen
 // vergrößert und müssen trotzdem auf EINE Seite passen – mit 10 mm und mit 12 mm Drucker-Rand; die Schrift muss größer werden als die Grundschrift.
 // Aufruf: node tests/ml-eine-seite.browser.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const OHNE_ECHTSERVER = "--host-resolver-rules=MAP *.supabase.co 0.0.0.0, MAP *.supabase.com 0.0.0.0, MAP *.workers.dev 0.0.0.0, MAP speed.cloudflare.com 0.0.0.0, MAP api.github.com 0.0.0.0";
 const lies = (d) => fs.readFileSync(new URL("../" + d, import.meta.url), "utf8");
-const buero = lies("teile/buero.js"), app = lies("app.js"), index = lies("index.html");
+const buero = lies("teile/buero.js"), app = lies("app.js"), index = seiteText();
 const ml = buero.slice(buero.indexOf("const ML_ARTEN = {"), buero.indexOf("// ---------- KC-CLUB-FREUD-LEID"));
 const cd = app.slice(app.indexOf("const KC_CD = {"), app.indexOf("// ---------- KC-CLUB-SCHILDER (2.150.0"));
 // Druck-CSS: der große @media-print-Block mit den #druck-Regeln, für den Test „immer“

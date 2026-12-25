@@ -2,11 +2,12 @@
 // dasselbe „?“ wie auf der Mitglieder-Kachel (KC-CLUB-WAS-MACHT) oben rechts auf den Karteikarten (Chats- und Mitglieder-Kartei) –
 // nur Admin, nur online (vorhandene Online-Daten, keine neue Abfrage), nicht bei mir; öffnet die Wege der Person. Quelltext + reine Funktion, offline.
 // Aufruf: node tests/kartei-wege.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html");
+const app = programmText(), html = seiteText();
 
 const zeile = app.match(/const rkWasKnopf = \(m\) => [^\n]*/)?.[0];
 assert.ok(zeile, "rkWasKnopf vorhanden");

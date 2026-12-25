@@ -1,5 +1,6 @@
 // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0, Wunsch Hansi 18.12.2026 „Der Weihnachtsmarkt ist vorbei – Dienstwünsche raus aus dem Eingangskorb im Büro, in die
 // Archivordner der Mitglieder, Register Wunschplan 2026“ – „keine Kopie für Leitung“). Aufruf: node tests/wunschplan-ablage.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
@@ -54,5 +55,5 @@ assert.match(h, /onclick="dwAbschliessen\(\)">🗄️ Abschließen &amp; ablegen
 assert.match(h, /if \(!\(await frage\(`[^`]*Nichts wird gelöscht[^`]*`, \{ ja: "🗄️ Abschließen & ablegen", nein: "Abbrechen" \}\)\)\) return;\s*let r; try \{ r = await api\("dienst_abschliessen", \{\}, \{ warten: true \}\); \}/, "erst fragen, dann ablegen");
 assert.match(h, /bleibt im Eingang/, "Fehler werden gemeldet");
 assert.match(app, /\$\{dwAbschlussHtml\(\)\}/, "steht im Eingang");
-assert.match(lies("index.html"), /\.dw-abschluss \{/);
+assert.match(seiteText(), /\.dw-abschluss \{/);
 console.log("wunschplan-ablage: ok");

@@ -1,8 +1,9 @@
 // KC-CLUB-MUENZE-GESICHT / KC-CLUB-LAMPE-GESPIEGELT (Wunsch #88, 11.11.2026)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), buero = fs.readFileSync(new URL("../teile/buero.js", import.meta.url), "utf8");
+const app = programmText(), html = seiteText(), buero = fs.readFileSync(new URL("../teile/buero.js", import.meta.url), "utf8");
 // Münze: eigenes Gesicht nur auf der Warte-Mütze, nur wenn ein Avatar/Foto gewählt ist
 assert.match(app, /avatarSvg\(INIT\?\.einstellungen\?\.avatar\?\.figur, 56\)/, "Münze nutzt das eigene Gesicht (Avatar oder Foto)");
 assert.match(app, /classList\.toggle\("mit-av", !!av\)/, "ohne Avatar keine Wechsel-Rückseite");

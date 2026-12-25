@@ -1,5 +1,5 @@
-// KC-CLUB-TEILE (2.727.0): Fingerabdrücke (SRI, sha384) der Programmteile in app.js (TEILE_LISTE) eintragen.
-// Aufruf nach jeder Änderung an teile/*.js: node tools/teile-pruefsumme.mjs   (der Vertragstest meldet, wenn es vergessen wurde)
+// KC-CLUB-TEILE (2.727.0): Fingerabdrücke (SRI, sha384) der Programmteile in app.js (TEILE_LISTE) eintragen, dazu der von gestaltung.css.
+// Aufruf nach jeder Änderung an teile/*.js oder gestaltung.css: node tools/teile-pruefsumme.mjs   (der Vertragstest meldet, wenn es vergessen wurde)
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 
@@ -21,4 +21,15 @@ const namen = fs.readdirSync(url("teile")).filter((f) => f.endsWith(".js")).map(
 const swNeu = sw.replace(/const TEILE = \{[^}]*\};/, `const TEILE = { ${namen.map((n) => `${n}: "${kurz(sriVon(n))}"`).join(", ")} };`);
 if (swNeu === sw && !/const TEILE = \{/.test(sw)) { console.error("❌ sw.js: „const TEILE = { … };“ nicht gefunden"); process.exit(1); }
 if (swNeu !== sw) { fs.writeFileSync(url("sw.js"), swNeu); if (!geaendert.length) geaendert.push("sw.js"); }
+// KC-CLUB-GESTALTUNG-DATEI (Stufe 7): gestaltung.css – voller Fingerabdruck in index.html (integrity), Kurz-Fingerabdruck in der Adresse (index.html, sw.js)
+{
+  const sri = "sha384-" + createHash("sha384").update(fs.readFileSync(url("gestaltung.css"))).digest("base64"), adresse = `gestaltung.css?h=${kurz(sri)}`;
+  for (const [datei, re, neu] of [
+    ["index.html", /<link rel="stylesheet" id="gestaltung" href="[^"]*" integrity="[^"]*">/, `<link rel="stylesheet" id="gestaltung" href="${adresse}" integrity="${sri}">`],
+    ["sw.js", /const GESTALTUNG = "[^"]*";/, `const GESTALTUNG = "${adresse}";`]]) {
+    const alt = fs.readFileSync(url(datei), "utf8");
+    if (!re.test(alt)) { console.error(`❌ ${datei}: Eintrag für gestaltung.css nicht gefunden`); process.exit(1); }
+    const text = alt.replace(re, () => neu); if (text !== alt) { fs.writeFileSync(url(datei), text); geaendert.push(`gestaltung (${datei})`); }
+  }
+}
 console.log(geaendert.length ? `Fingerabdruck neu: ${geaendert.join(", ")}` : "Alle Fingerabdrücke stimmen.");

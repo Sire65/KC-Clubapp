@@ -1,3 +1,4 @@
+import { seiteText } from "./seite.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -5,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const read = (f) => fs.readFileSync(fileURLToPath(new URL("../" + f, import.meta.url)), "utf8");
 const style = read("magazin/premium.css");
-const index = read("index.html");
+const index = seiteText();
 const worker = read("sw.js");
 const magazin = read("teile/magazin.js");
 

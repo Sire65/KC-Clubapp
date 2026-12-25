@@ -1,9 +1,10 @@
 // KC-CLUB-NACHRICHT-ALTER (2.800.0, Wunsch #61 Hansi): statische Prüfung (offline).
 // Aufruf: node tests/nachricht-alter.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
 // Server: vorhandener Baustein (kc_club_nachricht_mahnung) mit den Grenzen 2 und 4 Tage – unbekannt bleibt unbekannt
 assert.ok(/const MAHNUNG_STUFE_TAGE = \[2, 4\];/.test(server), "Grenzen 2 und 4 Tage an einer Stelle");
 assert.ok(/const a2 = offen\.length \? await mahnungPaket\(ich\.person_id, thr, vor\(MAHNUNG_STUFE_TAGE\[0\]\)\) : null;/.test(server) && /const a4 = a2\?\.alt \? await mahnungPaket\(ich\.person_id, thr, vor\(MAHNUNG_STUFE_TAGE\[1\]\)\) : null;/.test(server), "derselbe Baustein, höchstens 2 Abfragen");

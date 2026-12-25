@@ -1,12 +1,13 @@
 // KC-CLUB-WEITERLEITUNG (3.53.0, Wunsch Hansi 27.11.2026 „Autoweiterleitung an eine andere E-Mail-Adresse oder einen anderen Chat – alle sollen es haben“).
 // Prüft Regeln (wlWert/wlAktiv nachgerechnet), Club-Server (Code-Bestätigung, Schleifenschutz, keine Adresse im Protokoll, Hinweis an den Absender)
 // und App (Einstellung, Chat-Hinweis, Aktionen für alle). Aufruf: node tests/weiterleitung.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { stripTypeScriptTypes } from "node:module";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = programmText(), html = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 
 // ---- Regeln nachrechnen ----
 const stueck = (start, ende) => server.slice(server.indexOf(start), server.indexOf(ende, server.indexOf(start)));

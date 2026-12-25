@@ -1,6 +1,7 @@
 // KC-CLUB-HILFE-2955 (Wunschliste #92, Hansi 15.11.2026 „Alle Hilfetexte, Video-Filme, Lupe, Twinkey an die neueste Version anpassen – ja alles neu aufbauen“).
 // Prüft (offline): neue/geänderte Hilfetexte, Admin-Hilfen nur mit Rolle, Erklär-Videos ohne verwaiste Stationen, Lupe und Twinkey.
 // Aufruf: node tests/hilfe-2955.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
@@ -38,7 +39,7 @@ assert.ok(/🆘 Als Problem an …/.test(bf) && /💾 Aufs Handy speichern \/ te
 
 // die genannten Knöpfe gibt es wirklich
 for (const k of ["✏️ Termin ändern", /* 3.68.0: Knopf heißt seit 3.64.0 „✏️ Ändern“ */ "📋 <b>Als Tagesordnung übernehmen</b>", "🗂️ Besprechungsvorlage", "Protokoll schreiben", "📧 Kopie der E-Mail an mich", "🔄 Gegenvorschlag erlauben", "↔️ Gegenvorschlag", "👀 Nur ausgeblendete zeigen", "📋 Wer bekommt was", "📋 Einsatzplan – je Tag eine Seite", "📒 Buchungsliste", "⏳ Erinnerung vor Fristen", "💾 Aufs Handy speichern / teilen"])
-  assert.ok(programm.includes(k) || readFileSync(new URL("../index.html", import.meta.url), "utf8").includes(k), "Knopf im Programm: " + k);
+  assert.ok(programm.includes(k) || seiteText().includes(k), "Knopf im Programm: " + k);
 assert.ok(buero.includes('["📄 Antrag als PDF ansehen"') && buero.includes('"✅ Als erstattet markieren …"'), "Eingang: Erstattungs-Knöpfe");
 
 // --- Erklär-Videos ---

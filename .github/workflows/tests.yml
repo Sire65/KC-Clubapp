@@ -17,6 +17,7 @@ jobs:
           node-version: 22
       - run: node tests/app-vertrag.test.mjs
       - run: node tests/cloudflare-paket.test.mjs
+      - run: node tests/gestaltung-datei.test.mjs  # KC-CLUB-GESTALTUNG-DATEI (KC-CLUB-TEILE Stufe 7)
       - run: node tests/sonder-laden-spalten.test.mjs
       - run: node tests/admin-qr.test.mjs
       - run: node tests/ausweis-pseudonym.test.mjs
@@ -455,6 +456,7 @@ jobs:
       - run: node tests/weihnachtsgruss-dran.test.mjs  # 4.144.0 KC-CLUB-WEIHNACHTSGRUSS-DRAN
       - run: node tests/rundgang.browser.mjs
       - run: node tests/hilfetexte.browser.mjs  # KC-CLUB-TEILE Stufe 6: Hilfetexte laden nach dem Start, Hilfe/Tipp/Laufschrift warten bzw. ergänzen sich, Netzfehler
+      - run: node tests/gestaltung-datei.browser.mjs  # KC-CLUB-TEILE Stufe 7: gestaltung.css – Start, Netzaussetzer, falsche Fassung, ohne Netz
       - run: node tests/bildschirmfoto-farben.browser.mjs
       - run: node tests/anwesenheit.browser.mjs  # 19.11.2026 KC-CLUB-LEITUNG-SPARSAM: wer ist online / wer ist raus
       - run: node tests/fenster-verlauf.browser.mjs  # 3.94.0 KC-CLUB-FENSTER-VERLAUF: eigener Verlaufseintrag je Fenster

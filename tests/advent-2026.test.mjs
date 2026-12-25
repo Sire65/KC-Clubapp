@@ -1,11 +1,12 @@
 // 2.869.0 KC-CLUB-ADVENT-2026 (Konzept docs/adventskalender-2026, Wunsch Hansi 06.11.2026): neuer Adventskalender.
 // Aufruf: node tests/advent-2026.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const js = programmText(), seite = lies("index.html");
+const js = programmText(), seite = seiteText();
 const block = js.slice(js.indexOf("const AK_NASCH = ["), js.indexOf("const AK_REIHE"));
 const { AK_NASCH, AK_TUERCHEN, AK_ARTEN, AK_MEHR } = new Function(block + "; return { AK_NASCH, AK_TUERCHEN, AK_ARTEN, AK_MEHR };")();
 

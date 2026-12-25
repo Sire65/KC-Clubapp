@@ -1,4 +1,5 @@
 // KC-CLUB-TURN-FRISCH + KC-CLUB-PUSH-AUFRAEUMEN (06.11.2026). Aufruf: node tests/turn-frisch.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { turnPlan, TURN } from "../supabase/functions/kc-club/turn-vorrat.js";
@@ -26,6 +27,6 @@ assert.ok(app.includes('{ id: "turn", gruppe: "betrieb", sym: "📞", name: "Tel
 const sp = server.slice(server.indexOf('case "spur_liste"'), server.indexOf('case "spur_liste"') + 9000);
 assert.ok(sp.includes("nurAdmin(ich);") && sp.includes('gt("zuletzt_gesehen", new Date(Date.now() - 180000)') && sp.includes("return json({ tag, jetztDa, personen:"));
 assert.ok(app.includes("const da = new Map((r.jetztDa || []).map((x) => [x.person_id, x]));") && app.includes("🙈 Online-Anzeige aus"));
-assert.ok(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8").includes("Aus Sicherheitsgründen sieht nur der Admin, wenn du online bist – und wann du in der App warst."), "Transparenz im Schalter");
+assert.ok(seiteText().includes("Aus Sicherheitsgründen sieht nur der Admin, wenn du online bist – und wann du in der App warst."), "Transparenz im Schalter");
 assert.ok(fs.readFileSync(new URL("../.github/workflows/tests.yml", import.meta.url), "utf8").includes("node tests/turn-frisch.test.mjs"), "läuft in der CI");
 console.log("turn-frisch: ok");

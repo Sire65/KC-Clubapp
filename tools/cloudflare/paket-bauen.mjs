@@ -5,7 +5,7 @@
 import fs from "node:fs"; import path from "node:path"; import { createHash } from "node:crypto";
 const wurzel = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../.."), ziel = path.resolve(wurzel, process.argv[2] || "dist-cloudflare");
 // Positivliste (Registry): neue öffentliche Datei/Ordner = hier eintragen. Alles andere bleibt privat.
-const OEFFENTLICH = ["index.html", "app.js", "sw.js", "version.json", "verlauf.json", "manifest.webmanifest", "termin.html", "antwort.html", "dienstwunsch.html", "notbetrieb.json",
+const OEFFENTLICH = ["index.html", "gestaltung.css", "app.js", "sw.js", "version.json", "verlauf.json", "manifest.webmanifest", "termin.html", "antwort.html", "dienstwunsch.html", "notbetrieb.json",
   "icon-192.png", "icon-512.png", "kc-kochmuetze-weiss.webp", "entwickler-hans-joachim-koch.webp", "lib", "dp2", "dp2-club", "dokumente",
   // KC-CLUB-CLOUDFLARE-PAKET-VOLL (20.12.2026, Wunsch Hansi „repariere das mit Cloudflare“): seit 07.10. dazugekommen – ohne sie bricht das
   // Einrichten des Service Workers ab (alles oder nichts: teile/, Mützen, Abzeichen, Töne, Magazin) bzw. fehlen Schriften, Bilder, Seiten

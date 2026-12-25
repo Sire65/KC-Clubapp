@@ -1,10 +1,11 @@
 // KC-CLUB-MAGAZIN-TITELFOTO-1 (Hansi 21.12.2026: Titelfoto Nr. 1 = Hintergrundbild der TV-Präsentation, „Altes Rathaus und St. Christophorus, KI-generiert“;
 // „C mit noch glätten und optimieren und in der App mit Originalfoto“): App zeigt das farbige Bild, Heft/Druck die tintensparende Bleistiftzeichnung.
 // Aufruf: node tests/magazin-titelfoto-1.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (d) => fs.readFileSync(new URL("../" + d, import.meta.url), "utf8");
-const teil = lies("teile/magazin.js"), html = lies("index.html");
+const teil = lies("teile/magazin.js"), html = seiteText();
 for (const b of ["magazin/titel/nr01-rathaus-werne.webp", "magazin/titel/nr01-rathaus-werne-zeichnung.webp"]) {
   const st = fs.statSync(new URL("../" + b, import.meta.url)); assert.ok(st.size > 20000 && st.size < 300000, "Bild vorhanden und klein genug: " + b);
   assert.equal(fs.readFileSync(new URL("../" + b, import.meta.url)).subarray(8, 12).toString(), "WEBP", "WebP: " + b);

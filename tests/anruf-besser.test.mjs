@@ -1,11 +1,12 @@
 // KC-CLUB-ANRUF-BESSER (21.10.2026, Wunsch Hansi „bau 2 bis 4 jetzt“): statische Prüfung der Anruf-Verbesserungen (offline, ohne Server).
 // Aufruf: node tests/anruf-besser.test.mjs  ·  Browser-Test mit zwei echten WebRTC-Seiten: node tools/anruf/anruf-browser.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs"; // 2.727.0 KC-CLUB-TEILE: app.js + teile/*.js
 
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), seite = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = programmText(), seite = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 const fall = (name) => { const i = server.indexOf(`case "${name}": {`); assert.ok(i > 0, `Server-Aktion ${name} fehlt`); return server.slice(i, server.indexOf("\n      }\n", i)); };
 
 // 2. ICE-Neustart: Server-Aktionen nur für die beiden Beteiligten, nur laufende Einzelgespräche, SDP-Grenze wie beim Anrufen

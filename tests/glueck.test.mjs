@@ -1,10 +1,11 @@
 // KC-CLUB-MARIENKAEFER + KC-CLUB-GLUECKSKLEE (Wunsch Hansi 06.11.2026): 🐞 jeder 50. Start, 🍀 jeder 25. – immer nur eine Überraschung.
 // Browser-Prüfung (abgeschirmt): tools/hilfe/glueck-browser.mjs. Aufruf: node tests/glueck.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
 const app = programmText(), srv = readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8"), teil = readFileSync(new URL("../teile/glueck.js", import.meta.url), "utf8"), sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+const html = seiteText(), teil = readFileSync(new URL("../teile/glueck.js", import.meta.url), "utf8"), sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 // Server: Reihenfolge Keks > Käfer > Klee > Fee, gleicher Zähler
 const m = /const kaefer = anmeldungen % 50 === 0, klee = !kaefer && anmeldungen % 25 === 0;\s*return json\(\{ ok: true, anmeldungen, kaefer, klee, fee: !kaefer && !klee && anmeldungen % 20 === 0 \}\);/.exec(srv);
 assert.ok(m, "Server entscheidet: Käfer, sonst Klee, sonst Fee");

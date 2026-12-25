@@ -1,9 +1,10 @@
 // KC-CLUB-WEIHNACHTSKRIPPE (Wunsch Hansi 24.12.2026: „Für morgen beim Start der Club-App die Szene Jesu Geburt … Oben leuchtet der Stern mit dem Schweif“
 // – „Bild lasse ich bauen von ChatGPT. Soll am 25. den Baum ersetzen“ – „Ich finde es minimal zu dunkel“). Aufruf: node tests/weihnachtskrippe.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), html = lies("index.html");
+const app = lies("app.js"), html = seiteText();
 const k = app.slice(app.indexOf("// ---------- KC-CLUB-WEIHNACHTSKRIPPE"), app.indexOf("// ---------- KC-CLUB-WEIHNACHTSTAFEL"));
 assert.ok(k.length > 3000, "Krippen-Block vorhanden");
 assert.ok(fs.existsSync(new URL("../weihnachtskrippe.webp", import.meta.url)) && /const KRIPPE = \{ bild: "weihnachtskrippe\.webp", stern: \[\d+, \d+\], kind: \[\d+, \d+\] \};/.test(k), "Bild von Hansi, Lage von Stern und Krippe");

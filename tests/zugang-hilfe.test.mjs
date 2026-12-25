@@ -1,11 +1,12 @@
 // KC-CLUB-ZUGANG-HILFE (26.10.2026, Wunsch Hansi „freundlicher Hinweis bei altem Link, Taste → Hansi bekommt Info“): statische Prüfung (offline).
 // Aufruf: node tests/zugang-hilfe.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs"; // 2.727.0 KC-CLUB-TEILE: app.js + teile/*.js
 
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), seite = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = programmText(), seite = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 const block = (von, bis) => { const i = server.indexOf(von); assert.ok(i > 0, von); return server.slice(i, server.indexOf(bis, i + 10)); };
 
 // 1. Server: Grund bei „Kein Zugang“, Name nur bei Links, die die Person wirklich hatte

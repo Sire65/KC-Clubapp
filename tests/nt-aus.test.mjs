@@ -1,7 +1,8 @@
 // KC-CLUB-NT-AUS (Wunsch Hansi 27.11.2026): rotes ✕ neben dem Termin-Vorschlag an Nachrichten schaltet die Vorschläge aus.
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8"), seite = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8"), seite = seiteText();
 const f = app.slice(app.indexOf("function ntKnopfHtml("), app.indexOf("function ntVorschlagAus("));
 assert.ok(/if \(!khAn\("khTermin"\)\) return "";/.test(f), "ausgeschaltet → kein Vorschlag");
 assert.ok(/class="nt-aus"[^>]*onclick="event\.stopPropagation\(\);ntVorschlagAus\(\)">✕<\/button>/.test(f), "rotes ✕ in derselben Zeile");

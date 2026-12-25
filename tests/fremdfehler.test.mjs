@@ -1,11 +1,12 @@
 // KC-CLUB-FREMDFEHLER (21.11.2026, Fund: Mitglied iPad/Safari bekam beim Einrichten 2× „Script error.“ ohne Fundstelle → Fenster + Alarm-Mail).
 // Browser-/Erweiterungsfehler werden als Art „fremd“ (KC-F-022) nur mitgeschrieben: kein Fenster, Alarm erst ab > 5 am Tag (1× je Tag);
 // jede Fehlermeldung bringt die letzten Schritte (ohne Chat-Kennungen) mit. Aufruf: node tests/fremdfehler.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const html = lies("index.html"), srv = lies("supabase/functions/kc-club/index.ts"), app = programmText();
+const html = seiteText(), srv = lies("supabase/functions/kc-club/index.ts"), app = programmText();
 
 // 1) Fehlerfang in index.html: Fremdfehler → Art „fremd“, echter Fehler → wie bisher „skript“
 const fnText = html.match(/function istFremd\(text, datei, zeile, stapel\) \{[^\n]*\}/)?.[0];

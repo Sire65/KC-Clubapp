@@ -1,10 +1,11 @@
 // KC-CLUB-FOTOSTATUS (4.153.0, Wunsch Hansi 24.12.2026: „ähnlich WhatsApp. Im Status einen Eintrag für manuell. Dann ein Foto, mehrere Fotos, Selfie,
 // Galerie, Datei usw. Einen Status ablaufen lassen. Und abfragen, wer sich den Status angesehen hat“ – „Ja so bauen, aber Aushilfen dürfen auch,
 // sichtbar alle oder nur ausgewählte, alle Details“). Aufruf: node tests/fotostatus.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), html = lies("index.html"), srv = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261224_kc_club_fotostatus.sql");
+const app = lies("app.js"), html = seiteText(), srv = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261224_kc_club_fotostatus.sql");
 const block = app.slice(app.indexOf("// ---------- 4.153.0 KC-CLUB-FOTOSTATUS"), app.indexOf("// ---------- Eigener Status ----------"));
 assert.ok(block.length > 8000, "Foto-Status-Block vorhanden");
 

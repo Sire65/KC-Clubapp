@@ -1,10 +1,11 @@
 // 3.5.0 KC-CLUB-ADMIN-VERBORGEN: nur der Admin sieht Mitglieder online, die ihre Online-Anzeige ausgeschaltet haben (🙈), alle anderen nicht.
 // Aufruf: node tests/admin-verborgen.test.mjs   (ohne Netz)
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const srv = readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 
 // Server: onlineJetzt filtert verborgene nur ohne mitVerborgenen
 assert.ok(/async function onlineJetzt\(mitInkognito = false, mitVerborgenen = false\)/.test(srv));

@@ -1,9 +1,10 @@
 // 4.120.0 KC-CLUB-TERMINE-BALD (Hansi 22.12.2026: „Es soll pulsieren, wenn ein Termin ansteht, egal ob Zusage oder nicht. 34 Tage vorher gelb, 2 Tag vorher rot“
 // → Rückfrage → „4 Tage gelb, 2 Tage rot, so bauen“). Aufruf: node tests/termine-bald.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), srv = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
+const app = lies("app.js"), srv = lies("supabase/functions/kc-club/index.ts"), html = seiteText();
 // Server: Liste der nächsten Tage mit meiner Antwort, an die App
 assert.ok(srv.includes("const TB_TAGE = 5;"));
 assert.ok(srv.includes('.eq("status", "geplant").in("art", ["treffen", "veranstaltung"])') && srv.includes("Date.now() + TB_TAGE * 86400000"), "Abfrage");

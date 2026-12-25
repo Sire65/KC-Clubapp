@@ -2,11 +2,12 @@
 // Gesamtplan (halbstündig, Soll/eingeteilt, V/H, Ampel wie im Tagesraster, +1 🎵 bei Konzertzuschlag), zweizeiliger Kopf „8 Uhr“ über „:00 | :30“,
 // halbe Lücken als Schrägstrich mit nur der betroffenen Hälfte rot (SVG, kein Verlauf).
 // Aufruf: node tests/dp-pdf-matrix.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText();
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const stueck = (a, b) => { const i = app.indexOf(a), j = app.indexOf(b, i + 1); assert.ok(i > 0 && j > i, "Stelle fehlt: " + a); return app.slice(i, j); };
 
 const block = stueck("const DPD_WD", "function dpdTabelle") + stueck("function dpdBedarf(", "async function dpdBauen(") + stueck("function dpdLueckenDaten(", "// ---------- 2.721.0");

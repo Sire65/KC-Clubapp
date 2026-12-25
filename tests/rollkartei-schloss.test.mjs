@@ -1,10 +1,11 @@
 // KC-CLUB-ROLLKARTEI-SCHLOSS (Wunsch Hansi 23.11.2026): Rollkartei – sanftes Wischen = eine Karte, schnelles = 3–10 Karten (sanft auslaufend),
 // Mausrad ein Raster = eine Karte; gelbes Schloss oben rechts stellt die Karte fest (rollt nicht weiter, Gummiband, Hinweis); für die Sitzung gemerkt.
 // Quelltext + reine Rechenfunktion, offline. Aufruf: node tests/rollkartei-schloss.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), html = seiteText();
 const teil = (a, b) => { const i = app.indexOf(a); assert.ok(i >= 0, a); return app.slice(i, app.indexOf(b, i)); };
 
 // 1. reine Rechnung „Schwung → Anzahl Karten“

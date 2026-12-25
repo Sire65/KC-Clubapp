@@ -1,9 +1,10 @@
 // KC-CLUB-PINNWAND-ADMIN-MEHR (2.814.0, Wunsch Hansi): Admin darf 8 Zettel anheften, Mitglieder weiter 4.
 // Aufruf: node tests/pinnwand-admin-mehr.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
 const mig = fs.readFileSync("supabase/migrations/20261102_kc_club_pinnwand_admin_mehr.sql", "utf8");
 assert.ok(/const PINNWAND_MAX = 4,/.test(server) && /const PINNWAND_MAX_ADMIN = 8;/.test(server), "Mitglieder 4, Admin 8");
 const { pinnwandMax, pinnwandFarbeFrei } = new Function("PINNWAND_MAX", "PINNWAND_MAX_ADMIN", server.match(/const pinnwandMax = [^\n]+/)[0].replace(/: \{ admin\?: boolean \}/, "") + "\n" + server.match(/const pinnwandFarbeFrei = [^\n]+/)[0].replace(/: Set<unknown>|: number/g, "") + "\nreturn { pinnwandMax, pinnwandFarbeFrei };")(4, 8);

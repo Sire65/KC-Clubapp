@@ -2,12 +2,13 @@
 // Prüft (offline): neue/geänderte Hilfetexte zu 2.955.0–3.32.0, Clubleitungs-/Admin-Hilfen nur mit Rolle, die genannten Knöpfe gibt es wirklich,
 // Erklär-Videos (Texte, neue Stationen, Fassungen), Lupe, Twinkey und Video-Verweise.
 // Aufruf: node tests/hilfe-3330.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
 const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, videos = lies("teile/videos.js"), hilfe = lies("teile/hilfe.js");
-const programm = programmText() + lies("index.html") + lies("antwort.html");
+const programm = programmText() + seiteText() + lies("antwort.html");
 
 // --- HILFE: Einträge als Zeilen ---
 const h0 = app.indexOf("const HILFE = ["), HILFE = app.slice(h0, app.indexOf("\n];", h0));

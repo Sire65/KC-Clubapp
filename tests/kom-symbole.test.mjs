@@ -1,10 +1,11 @@
 // KC-CLUB-KOM-SYMBOLE (28.10.2026, Wunsch Hansi „oberer Bereich zu unruhig/übervoll“ → „Symbol mit kleinem Wort darunter, unter Zahnrad einstellbar“).
 // Aufruf: node tests/kom-symbole.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs"; // 2.737.0 KC-CLUB-TEILE: app.js + teile/*.js
 const app = programmText();
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const leiste = html.slice(html.indexOf('<div class="kom-leiste">'), html.indexOf('<div id="onlineLeiste">'));
 assert.ok((leiste.match(/<span class="kl-i">/g) || []).length === 6 && /id="abMerker"/.test(leiste), "alle Knöpfe (mit Anrufbeantworter) in EINER Reihe, Symbol + Wort");
 // 2.852.0 KC-CLUB-PRUEFUNG-1104-B: statt „nowrap“ (Wörter wurden zu „Favori…“ gekürzt, der Anrufbeantworter lag unsichtbar hinter Wischen)

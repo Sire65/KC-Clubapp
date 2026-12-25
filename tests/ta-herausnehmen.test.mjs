@@ -1,11 +1,12 @@
 // KC-CLUB-TA-HERAUSNEHMEN (16.11.2026, Wunsch Hansi „nimm Karla raus aus der Terminbestätigung … in Zukunft muss ich das als Admin auch können“)
 // Aufruf: node tests/ta-herausnehmen.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText();
 const srv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const c = srv.slice(srv.indexOf('case "terminanfrage_empfaenger_entfernen"'), srv.indexOf("\n      }\n", srv.indexOf('case "terminanfrage_empfaenger_entfernen"')));
 assert.ok(c.length > 100, "Server-Aktion da");
 assert.ok(c.includes('if (a.erstellt_von !== ich.person_id && !ich.admin) throw new Fehler('), "nur wer angefragt hat oder der Admin");

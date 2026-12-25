@@ -1,7 +1,8 @@
 // KC-CLUB-BUERO-NAMENSSCHILD (Wunschliste #75), 2.835.0. Aufruf: node tests/buero-namensschild.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const bu = fs.readFileSync(new URL("../teile/buero.js", import.meta.url), "utf8"), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const bu = fs.readFileSync(new URL("../teile/buero.js", import.meta.url), "utf8"), html = seiteText();
 assert.ok(bu.includes('<span class="bu-mon-fuss"></span><span class="bu-olabel">Bildschirm</span>${buNamensschild()}'), "Beschriftung direkt unter dem Bildschirm, darunter das Namensschild");
 assert.ok(bu.includes('amt = a.find((x) => !/^admin$/i.test(x)) || a[0] || ""'), "erstes Amt, Admin nur ohne anderes");
 assert.ok(bu.includes('const BU_LAMPE_MODUS = { tag: ["T", "Tag"], nacht: ["N", "Nacht"], auto: ["A", "Automatik"] };') && bu.includes('<span class="bu-lampe-modi" role="group"') && bu.includes("onclick=\"buLampeModus('${k}')\""), "T/N/A an der Lampe");

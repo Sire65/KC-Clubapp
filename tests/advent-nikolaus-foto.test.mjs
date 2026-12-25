@@ -1,9 +1,10 @@
 // KC-CLUB-ADVENT-NIKOLAUS-FOTO (Wunsch Hansi 15.11.2026: „Der Schoko-Weihnachtsmann ist freigestellt … Bau ihn in den Adventskalender ein am 06.12.“)
 // Aufruf: node tests/advent-nikolaus-foto.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), html = seiteText();
 const bild = fs.readFileSync(new URL("../advent/schoko-nikolaus.webp", import.meta.url));
 assert.equal(bild.subarray(0, 4).toString(), "RIFF", "WebP-Datei");
 assert.equal(bild.subarray(8, 12).toString(), "WEBP", "WebP-Datei");

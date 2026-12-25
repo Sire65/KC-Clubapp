@@ -1,6 +1,7 @@
 // KC-CLUB-HILFE-3340 (Hansi 26.11.2026: „neue Kachel unter Meins, Erstattung, Parkausweis … die musst du noch mit rein nehmen“):
 // Hilfe, Twinkey, Lupe und Erklär-Video zu 🚗 Fahrten & Abrechnung (KICC-F-114) und 🅿️ Parkausweis (KC-CLUB-PARKAUSWEIS).
 // Aufruf: node tests/hilfe-3340.test.mjs
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
@@ -26,7 +27,7 @@ assert.ok(/zwei Sorten/.test(zeile("parkausweis")) && /2 € je Tag/.test(zeile(
 console.log("hilfe-3340: ok");
 // KC-CLUB-FAHRT-KNOEPFE (Wunsch Hansi 27.11.2026): Fahrrad und Auto deutlich unterscheidbar – großes Symbol, grün/blau, gewählt mit ✓
 {
-  const seite = lies("index.html");
+  const seite = seiteText();
   assert.ok(/class="fs-keine\$\{auto \? "" : " an"\}"/.test(fahrten) && /class="fs-auto\$\{auto \? " an" : ""\}"/.test(fahrten), "eigene Klassen je Art");
   assert.ok(/\.fs-wahl button\.fs-keine\.an \{ background: #17663a;/.test(seite) && /\.fs-wahl button\.fs-auto\.an \{ background: #1f5fa8;/.test(seite) && /\.fs-wahl button\.an::after \{ content: "✓";/.test(seite) && /\.fs-wahl button \.fs-sym \{ font-size: 2\.4rem;/.test(seite), "Fahrrad grün, Auto blau, gewählt mit ✓, großes Symbol");
 }

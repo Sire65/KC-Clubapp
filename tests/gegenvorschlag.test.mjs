@@ -1,12 +1,13 @@
 // KC-CLUB-GEGENVORSCHLAG (Wunschliste #93, Hansi 15.11.2026): Gegenvorschlag zu einem Thema – bis zu 3 (A, B, C), jedes Mitglied darf,
 // keine Push an die Unterstützer, Knopf „Gegenvorschlag“; nur einen der Gruppe unterstützen; in der Tagesordnung EIN Punkt.
 // Aufruf: node tests/gegenvorschlag.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText();
 const srv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const mig = fs.readFileSync(new URL("../supabase/migrations/20261115_kc_club_vorschlag_gegen.sql", import.meta.url), "utf8");
 const stueck = (t, a, e = "\n}\n") => { const i = t.indexOf(a); assert.ok(i >= 0, a); return t.slice(i, t.indexOf(e, i) + e.length); };
 

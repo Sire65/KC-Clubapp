@@ -1,9 +1,10 @@
 // 2.825.0 KC-CLUB-RECHNER-AUFGABE (Wunsch #70) + KC-CLUB-SPUR-BESUCHE (Wunsch #72) – statisch und mit echter Rechnung.
 // Aufruf: node tests/rechner-spur-besuche.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), re = fs.readFileSync("teile/rechner.js", "utf8");
+const app = programmText(), html = seiteText(), re = fs.readFileSync("teile/rechner.js", "utf8");
 // #70 Rechner: ganze Aufgabe im Display
 const R = new Function("$", "localStorage", re + "\nreturn { RE, reZeigen, reTaste, reHuebsch, reLuft };");
 const el = { reRechnung: { textContent: "" }, reWert: { textContent: "", classList: { toggle() {} } }, reStreifen: null };

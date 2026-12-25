@@ -1,9 +1,10 @@
 // KC-CLUB-PROTOKOLL-PRUEFUNG (2.818.0, Wunsch #57 Hansi): Schriftführer prüft vor dem Veröffentlichen.
 // Aufruf: node tests/protokoll-pruefung.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8"), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
+const app = programmText(), html = seiteText(), server = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8");
 const mig = fs.readFileSync("supabase/migrations/20261102_kc_club_protokoll_pruefung.sql", "utf8");
 assert.ok(/add column if not exists pruefung jsonb/.test(mig), "eine Spalte, keine neue Tabelle");
 // Server-Regeln echt ausführen

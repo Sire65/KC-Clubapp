@@ -1,11 +1,12 @@
 // KC-CLUB-GRAFFITI (10.12.2026, Wunsch Hansi): Szene „🎨 Graffiti“ – Sprayer (Leiter, Seil, Vorname), Polizei mit Blaulicht, Täter flüchten und lassen
 // die Dosen fallen, Pritschenwagen „Stadt Werne“ mit gelbem Blinklicht wäscht alles weg (zuletzt den Namen), dann von vorn. Nur als Thema wählbar, nie automatisch.
 // Aufruf: node tests/graffiti.test.mjs (offline – rechnet den ganzen Ablauf mit einer Schein-Leinwand durch). Browser: tools/hilfe/graffiti-browser.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, sz = lies("teile/szenen.js"), html = lies("index.html"), hilfe = lies("teile/hilfe.js");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, sz = lies("teile/szenen.js"), html = seiteText(), hilfe = lies("teile/hilfe.js");
 // Verdrahtung
 assert.match(app, /\{ id: "graffiti", sym: "🎨", name: "Graffiti", design: "[a-z]+", jz: "graffiti",/, "Thema in der Auswahl");
 assert.match(app, /const JZB_ARTEN = \[[^\]]*"see", "graffiti"\]/);

@@ -1,10 +1,11 @@
 // KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026): Weihnachtskarten/-grüße an alle, Einzelne oder Gruppen, 15.12.–01.01., ein Gruß an alle je Tag,
 // Laufschrift nur beim Empfänger. Aufruf: node tests/weihnachtsgruss.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), server = lies("supabase/functions/kc-club/index.ts"), ix = lies("index.html");
+const app = programmText(), server = lies("supabase/functions/kc-club/index.ts"), ix = seiteText();
 const mig = lies("supabase/migrations/20261222_kc_club_weihnachtsgruss.sql");
 // Datenbank: eigene Tabelle, nur Server, gespiegelt und gesichert
 assert.ok(/create table if not exists public\.kc_club_weihnachtsgruss/.test(mig) && /enable row level security/.test(mig) && /revoke all on public\.kc_club_weihnachtsgruss from public, anon, authenticated/.test(mig), "Tabelle nur für den Server");
@@ -69,7 +70,7 @@ console.log("weihnachtsgruss 4.124 ok");
 console.log("weihnachtsgruss 4.125 ok");
 // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: Schritt für Schritt – nichts vorbelegt, spätere Schritte grau und gesperrt, Auswahl springt weiter
 assert.ok(/WG = \{ schritt: 1, vorlage: "", titel: "",[^}]*extern: null,/.test(app), "Start: nur Schritt 1 frei, nichts vorbelegt");
-assert.ok(/t\.classList\.toggle\("wg-grau", zu\); t\.inert = zu;/.test(app) && /\.wg-teil\.wg-grau \{[^}]*pointer-events: none/.test(lies("index.html")), "spätere Schritte grau und nicht antippbar");
+assert.ok(/t\.classList\.toggle\("wg-grau", zu\); t\.inert = zu;/.test(app) && /\.wg-teil\.wg-grau \{[^}]*pointer-events: none/.test(seiteText()), "spätere Schritte grau und nicht antippbar");
 assert.ok(/onclick="WG\.extern=\$\{e\};wgWeiter\(2\)"/.test(app) && /onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(3\)"/.test(app) && /wgWeiter\(4\)/.test(app) && /wgWeiter\(5, "wgEigenFeld"\)/.test(app), "jede Auswahl gibt den nächsten Schritt frei");
 assert.ok(/function wgWeiter\(n, zielId\) \{[\s\S]{0,400}scrollIntoView/.test(app), "springt zum nächsten Schritt");
 assert.ok(/if \(WG\.schritt < 5 \|\| !WG\.vorlage \|\| !WG\.titel\) return melde/.test(app), "Senden erst, wenn alles gewählt ist");
@@ -102,12 +103,12 @@ console.log("weihnachtsgruss 4.128 ok");
 console.log("weihnachtsgruss 4.130 ok");
 // 4.131.0 KC-CLUB-WEIHNACHTSGRUSS-PULS: „Clubmitglied“ und „Jemand außerhalb“ pulsieren abwechselnd, bis gewählt ist
 assert.ok(/\$\{WG\.extern === null \? " wg-puls" \+ \(e \? " wg-puls2" : ""\) : ""\}/.test(app), "pulsiert nur, solange nichts gewählt ist");
-{ const h = lies("index.html");
+{ const h = seiteText();
   assert.ok(/@keyframes wgPuls/.test(h) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(h) && /:root\.ohne-anim \.wg-puls \{ animation: none; \}/.test(h) && /prefers-reduced-motion: reduce\) \{ \.wg-puls \{ animation-name: wgPulsRuhig; \} :root\.ohne-anim \.wg-puls \{ animation: none; \} \}/.test(h) && /@keyframes wgPulsRuhig \{[^@]*box-shadow/.test(h) && !/@keyframes wgPulsRuhig \{[^@]*transform/.test(h), "abwechselnd; Bewegung reduzieren → ohne Bewegung, Schein wechselt weiter (4.137.0); Animierte Knöpfe aus → nichts"); }
 console.log("weihnachtsgruss 4.131 ok");
 // 4.133.0 KC-CLUB-WEIHNACHTSWAND: Karten „an alle“ hängen an einer gemeinsamen Wand; Karten an Einzelne nie; geplante erst ab ihrem Zeitpunkt
 {
-  const srvW = lies("supabase/functions/kc-club/index.ts"), h = lies("index.html");
+  const srvW = lies("supabase/functions/kc-club/index.ts"), h = seiteText();
   const w = srvW.slice(srvW.indexOf('if (a === "wg_wand") {'), srvW.indexOf('if (a === "wg_gesehen") {'));
   assert.ok(w.length > 200 && /\.eq\("an_alle", true\)\.or\(wgSichtbar\(\)\)/.test(w), "Server: nur Karten an alle, geplante erst ab Zeitpunkt");
   assert.ok(/\.select\("id,sendung,von,an,erstellt,sichtbar_ab,gesehen_am,danke_am"\)/.test(w) && /\.select\("id,vorlage,titel,text,absender"\)\.in\("id", liste\.map\(\(k\) => k\.erste\)\)/.test(w), "Server sparsam: Texte nur einmal je Karte");
@@ -123,7 +124,7 @@ assert.ok(/const wgPostWartet = \(\) => wgOffen\(\) && \(INIT\?\.weihnachtspost\
 assert.ok(/function wgFragePruefen\(\) \{\n[^\n]*wgFrageGemerkt\(\)\) return;\n(\s*\/\/[^\n]*\n)*\s*if \(wgPostWartet\(\)\) return;/.test(app), "Frage „Karte versenden?“ wartet, solange neue Post da ist – ohne die Frage als gestellt zu merken");
 console.log("weihnachtsgruss 4.141 ok");
 // 4.142.0 KC-CLUB-WEIHNACHTSGRUSS-KONTRAST: Schritt-Überschriften und Frage-Überschriften im Dunkelmodus hell (vorher Designfarbe dunkel auf dunkel)
-{ const h = lies("index.html");
+{ const h = seiteText();
   assert.ok(/:root\.dunkel \.wg-schritt \{ color: #ffd98a; \} :root\.dunkel \.wg-kopf \{ color: #ffd98a !important; \}/.test(h), "Dunkelmodus: helles Gold");
   assert.equal((app.match(/<h3 class="wg-kopf" style="margin:8px 0 4px;color:var\(--rot, #741521\)">/g) || []).length, 2, "beide Start-Fragen tragen die Klasse"); }
 console.log("weihnachtsgruss 4.142 ok");
@@ -139,7 +140,7 @@ console.log("weihnachtsgruss 4.142 ok");
   assert.equal(mit("Sehr geehrter  Herr Meier,").wgAnrede(), "Sehr geehrter Herr Meier,", "doppelte Leerzeichen raus, kein doppeltes Komma");
   assert.equal(mit("Liebe Birgit", "").wgKartenText(), "", "ohne Gruß keine Karte nur aus Anrede");
   assert.ok(/id="wgAnrede" type="text" maxlength="60"/.test(app) && (app.match(/text: wgKartenText\(\)/g) || []).length >= 4, "Feld da; Vorschau, Senden, Teilen und Speichern nehmen den Text mit Anrede");
-  assert.ok(/\.wgk-text \{[^}]*white-space: pre-line;/.test(lies("index.html")), "Karte zeigt den Zeilenumbruch");
+  assert.ok(/\.wgk-text \{[^}]*white-space: pre-line;/.test(seiteText()), "Karte zeigt den Zeilenumbruch");
   assert.ok(/if \(wgKartenText\(\)\.length > 400\) return melde/.test(app), "zusammen höchstens 400 Zeichen");
 }
 console.log("weihnachtsgruss 4.143 ok");
@@ -151,7 +152,7 @@ console.log("weihnachtsgruss 4.143 ok");
   assert.ok(/if \(v\.ganz\) return klein \? `<div class="wgk wgk-klein"><div class="wgk-bild wgk-ohne-titel"/.test(app) && /<div class="wgk wgk-ganz"><img class="wgk-ganzbild" src="\$\{v\.bild\}"/.test(app), "ganze Karte ohne Überschrift darüber; klein ein Ausschnitt");
   assert.ok(/WG\.vorlage = v\.id; WG\.titel = v\.titel; wgWeiter\(4\);/.test(app) && /Diese Karte hat ihre Überschrift schon im Bild/.test(app), "Überschrift ist gesetzt, es geht gleich zum Gruß");
   assert.ok(/if \(ganz\) BH = Math\.round\(B \* bild\.naturalHeight \/ bild\.naturalWidth\);/.test(app) && /if \(ganz\) c\.drawImage\(bild, 0, 0, B, BH\);/.test(app) && /const tz = ganz \? \[\] : wgUmbruch\(c, g\.titel, B - 2 \* rand\);/.test(app), "Teilen/Speichern: ganzes Bild, keine zweite Überschrift");
-  assert.ok(/\.wgk-ganzbild \{ display: block; width: 100%; height: auto; \}/.test(lies("index.html")), "Aussehen");
+  assert.ok(/\.wgk-ganzbild \{ display: block; width: 100%; height: auto; \}/.test(seiteText()), "Aussehen");
   // eigene Kategorie „Karte mit Spruch“ (Hansi: „Evtl. Kategorie Karte mit Spruch“): dort nur die Karten mit Spruch im Bild, unter „Fertige Karte“ die übrigen
   assert.ok(/WG_VORLAGEN\.filter\(\(v\) => !!v\.ganz === \(WG\.art === "spruch"\)\)\.map\(/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
   assert.ok(/else if \(WG\.vorlage === "foto" \|\| \(WG\.vorlage && !!wgVorlage\(WG\.vorlage\)\.ganz !== \(k === "spruch"\)\)\) WG\.vorlage = "";/.test(app), "Kategorie gewechselt → Karte neu wählen");

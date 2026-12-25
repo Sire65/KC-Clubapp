@@ -1,7 +1,8 @@
 // KC-CLUB-MAGAZIN-VORWORT + KC-CLUB-MAGAZIN-ARCHIV (Wunsch Hansi 07.11.2026): Vorwort mit festem Platz, alle Ausgaben als Kacheln, Drucken/Teilen/Ablegen, Startnachricht
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const m = fs.readFileSync("teile/magazin.js", "utf8"), app = fs.readFileSync("app.js", "utf8"), html = fs.readFileSync("index.html", "utf8");
+const m = fs.readFileSync("teile/magazin.js", "utf8"), app = fs.readFileSync("app.js", "utf8"), html = seiteText();
 // Vorwort: feste Seite 2 nach dem Titelblatt, im Inhaltsverzeichnis, Platzhalter ohne eigenes Vorwort; Nr. 1 hat eins
 assert.ok(/register: "Vorwort", titel: "", html: magSeite\(`<h2 class="mag-h"><span>✒️<\/span> Vorwort<\/h2>\$\{heft\.vorwort \? magVorwortHtml\(heft\.vorwort\) : magPlatz\(/.test(m), "Vorwort-Seite");
 assert.ok(m.indexOf('register: "Vorwort"') < m.indexOf('register: "Inhalt"') && /const start = 3; \/\/ 0 Titel, 1 Vorwort, 2 Inhalt/.test(m) && /onclick="blGehe\(1\)"><span class="mag-sym">✒️/.test(m), "Reihenfolge Titel, Vorwort, Inhalt");

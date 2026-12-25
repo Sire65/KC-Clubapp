@@ -1,9 +1,10 @@
 // 4.24.0 KC-CLUB-GBV-KARTE (Wunsch Hansi 07.12.2026): beim Geburtstags-Vogel steht dabei, dass eine Geburtstagskarte da ist – mit Knopf, der die Karte öffnet.
 // Aufruf: node tests/gbv-karte.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const app = lies("app.js"), server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
+const app = lies("app.js"), server = lies("supabase/functions/kc-club/index.ts"), html = seiteText();
 const stueck = (anf, ende) => app.slice(app.indexOf(anf), app.indexOf(ende, app.indexOf(anf)));
 
 // App: welche Karte zeigt der Vogel? 4.25.0 KC-CLUB-GBV-NUR-KIND: nur noch die an mich (Geburtstagskind) verschickte

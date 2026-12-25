@@ -1,9 +1,10 @@
 // 4.144.0 KC-CLUB-WEIHNACHTSGRUSS-DRAN (Wunsch Hansi 24.12.2026): im Fenster „Weihnachtsgruß senden“ blinkt die Überschrift des Schritts, der dran ist,
 // bis dort gewählt ist. Aufruf: node tests/weihnachtsgruss-dran.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), ix = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = programmText(), ix = seiteText();
 // Rechenkern aus dem Programm herausgelöst: welcher Schritt ist dran?
 const wgDran = new Function(`${app.match(/function wgDran\(w = WG\) \{[\s\S]*?\n\}/)[0].replace("w = WG", "w")}\nreturn wgDran;`)();
 const leer = { extern: null, vorlage: "", titel: "", text: "", eigen: "", absender: "Hansi", alle: false, gruppen: [], personen: [], wannGewaehlt: false };

@@ -1,9 +1,10 @@
 // KC-CLUB-BUERO-SCHREIBTISCH + KC-CLUB-RECHNER (2.811.0, 02.11.2026, Wunschliste #48). Aufruf: node tests/schreibtisch.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), html = lies("index.html"), bu = lies("teile/buero.js"), re = lies("teile/rechner.js");
+const app = programmText(), html = seiteText(), bu = lies("teile/buero.js"), re = lies("teile/rechner.js");
 // Schreibtisch: Pinnwand mit den 2 Zetteln, gezeichnete Dinge mit eigenen Wegen
 assert.ok(bu.includes('<div class="bu-pinnwand" aria-label="Pinnwand">') && bu.includes('<div class="bu-zettelreihe">'), "Pinnwand mit 2 Pins");
 for (const [d, fn] of [["tastatur", "buNachricht()"], ["telefon", "buTelefon()"], ["handy", "buHandy()"], ["rechner", "rechnerOeffnen()"], ["fueller", "buFueller()"], ["korb", "buEingang()"]])

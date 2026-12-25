@@ -1,8 +1,9 @@
 // KC-CLUB-KLAPPE-GLEICH (2.808.0, Wunsch #63 Hansi): alle gemerkten Klappbereiche mit großem, drehendem Pfeil wie die Karten.
 // Aufruf: node tests/klappe-gleich.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const html = fs.readFileSync("index.html", "utf8");
+const html = seiteText();
 const S = "details[data-klappe-an]:not(.karte):not(.av-klappe)";
 const r = (sel) => new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " \\{([^}]*)\\}").exec(html)?.[1] || "";
 assert.ok(/display: flex/.test(r(S + " > summary")), "Kopfzeile: Titel, Schloss und Pfeil in einer Zeile");

@@ -1,10 +1,11 @@
 // KC-CLUB-MAGAZIN-RAETSEL + KC-CLUB-MAGAZIN-PROFI (08.11.2026). Aufruf: node tests/magazin-raetsel.test.mjs (offline)
 // Prüft: Rubriken Küchenlatein und Rätsel-Ecke, Fehlerbild (10 Fehler, Bilder vorhanden), Kreuzworträtsel (gültiges Gitter, Lösungswort),
 // Auflösung im nächsten Heft, Vorschau „Im nächsten Heft“ im Inhalt und Register, Lesezeit im Roman, Stand bleibt beim Blättern (Seite neu erzeugt).
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const teil = lies("teile/magazin.js"), html = lies("index.html");
+const teil = lies("teile/magazin.js"), html = seiteText();
 const daten = new Function("esc", teil.slice(teil.indexOf("const MAG_START"), teil.indexOf("// Bausteine für die Heftseiten")) + "; return { MAG_RUBRIKEN, MAG_AUSGABEN };")((t) => String(t));
 const ids = daten.MAG_RUBRIKEN.map((r) => r.id);
 assert.ok(ids.indexOf("latein") === ids.indexOf("tipp") + 1, "Küchenlatein nach dem Küchentipp");

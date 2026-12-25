@@ -2,12 +2,13 @@
 // Regeln (Frage, Anrede, Schnellantworten, Frist, Aufgabe, „Für dich“, offene Frage nach 12 Std., Erinnerungszeiten, Fotos rund um einen Termin)
 // im Sandkasten mit ausgedachten Nachrichten – dazu Vertrag App ↔ Server (Aktionen, Zugang, Push ohne Text, Migration, Schalter).
 // Aufruf: node tests/kluge-helfer.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const programm = programmText(), server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
+const programm = programmText(), server = lies("supabase/functions/kc-club/index.ts"), html = seiteText();
 const von = programm.indexOf("// >>> KH-REGELN"), bis = programm.indexOf("// <<< KH-REGELN");
 assert.ok(von > 0 && bis > von, "Regel-Block KH-REGELN vorhanden");
 const R = new Function(programm.slice(von, bis) + "\nreturn { khIstFrage, khKopf, khAnrede, khChips, khFrist, khAufgabe, khAufgabeText, khNurText, khOffeneFrage, khFuerDich, khZeile, khFotoTreffen, khErinZeiten, khBerlin, KH_FRAGE_MS };")();

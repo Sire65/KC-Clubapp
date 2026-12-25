@@ -1,10 +1,11 @@
 // KC-CLUB-SCHLAFMODUS (20.11.2026, Wunsch Hansi: vergessene, sichtbar offene Geräte sollen keine Abfragen mehr machen). Aufruf: node tests/schlafmodus.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = programmText(), haupt = lies("app.js"), html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = programmText(), haupt = lies("app.js"), html = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 
 // ---------- Hilfen: Funktionsrumpf und Rückruf eines setInterval (Klammern zählen, Zeichenketten grob überspringen) ----------
 function bisKlammerZu(text, ab) { // ab = Index NACH der öffnenden Klammer; liefert Index der passenden schließenden

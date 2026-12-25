@@ -1,10 +1,11 @@
 // KC-CLUB-WEIHNACHTSGRUSS-FOTO (4.148.0, Hansi 24.12.2026: „dass man als Weihnachtsgrußkarte auch selber ein Bild wählen kann oder auch mit gerahmtem
 // Hintergrund, wo man sein eigenes Bild einsetzen kann … von Kamera, aus Datei“ – „Stufe 1 … am besten mit Stufe 2 … übersichtlich und bedienerfreundlich“
 // – „Zwischenschritt mit Vorlage oder eigenes Bild … die 4 Rahmen anbieten oder ohne Rahmen“). Aufruf: node tests/weihnachtsgruss-foto.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), html = lies("index.html"), srv = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261224_kc_club_weihnachtsgruss_foto.sql");
+const app = lies("app.js"), html = seiteText(), srv = lies("supabase/functions/kc-club/index.ts"), mig = lies("supabase/migrations/20261224_kc_club_weihnachtsgruss_foto.sql");
 const block = app.slice(app.indexOf("const WGF_LEER ="), app.indexOf("// 4.124.0 Fund Hansi 22.12.2026 (Outlook:"));
 assert.ok(block.length > 5000, "Foto-Karten-Block vorhanden");
 

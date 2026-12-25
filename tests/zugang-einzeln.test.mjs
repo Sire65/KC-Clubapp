@@ -1,5 +1,6 @@
 // 3.49.0 KC-CLUB-ZUGANG-EINZELN (Wunsch Hansi 27.11.2026): je Aushilfe/Gast einzelne Funktionen zusätzlich erlauben oder wegnehmen.
 // Aufruf: node tests/zugang-einzeln.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
@@ -38,6 +39,6 @@ assert.ok(/\$\{roExtraHtml\(\)\}/.test(app) && /extra: \(\(\) => \{/.test(app), 
   assert.ok(!h.zugangKachel("spiele") && !h.zugangAktion("spiele_liste") && o.zugangKachel("spiele") && h.zugangKachel("mein_dienst"), "App: minus nimmt weg, Rest bleibt");
   assert.ok(m.zugangKachel("spiele") && m.zugangAktion("spiele_liste"), "Mitglieder unberührt");
 }
-assert.ok(/class="bu-haken-liste ro-extra-liste"/.test(app) && /\.bu-haken-liste\.ro-extra-liste \{ grid-template-columns: 1fr; \}/.test(lies("index.html")), "3.51.0: eine Spalte, Beschreibung darunter (Fund „Überlappen??“)");
+assert.ok(/class="bu-haken-liste ro-extra-liste"/.test(app) && /\.bu-haken-liste\.ro-extra-liste \{ grid-template-columns: 1fr; \}/.test(seiteText()), "3.51.0: eine Spalte, Beschreibung darunter (Fund „Überlappen??“)");
 assert.ok(lies(".github/workflows/tests.yml").includes("node tests/zugang-einzeln.test.mjs"), "läuft in der CI");
 console.log("zugang-einzeln: ok");

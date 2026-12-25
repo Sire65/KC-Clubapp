@@ -1,11 +1,12 @@
 // 4.16.0 KC-CLUB-DP-BLATT-GEMESSEN / -GANZ-SICHTBAR / KC-CLUB-DP-EIN-TAG (Fund Hansi 05.12.2026 „Samstag auf eigene Seite – im PDF verschoben“): Vertrag, offline.
 // Der Browser-Test tests/dp-blatt-gemessen.browser.mjs prüft das Ergebnis im echten Druck; hier: die Bausteine, die es tragen.
 // Aufruf: node tests/dp-blatt-gemessen.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText();
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 
 // 1. Dienstplan-Blatt ohne flex-Streckung, Fußzeile fest unten (nur Tagesblätter)
 assert.ok(!/#druck \.dpd\.plan \.dpd-blatt \{ display: flex/.test(html), "Dienstplan-Blatt darf keine flex-Spalte mehr sein (Tabelle wird im Druck sonst kleiner als ihre Zeilen)");

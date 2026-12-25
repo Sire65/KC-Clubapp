@@ -1,8 +1,9 @@
 // KC-CLUB-ANORDNUNG (Wunsch Hansi 18.11.2026 „Ja bauen, aber vorsichtig“ – Messung aller Seiten in 6 Rollen, Handy 360 px / Tablet 820 px).
 // Sichert die gezielten Regeln ab; nachmessen im Browser: node tools/anordnung-pruefen.mjs. Aufruf: node tests/anordnung.test.mjs (offline)
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const html = seiteText();
 const i = html.indexOf("/* ---------- KC-CLUB-ANORDNUNG"); assert.ok(i > 0, "Block KC-CLUB-ANORDNUNG fehlt");
 const css = html.slice(i, html.indexOf("</style>", i));
 assert.ok(i > html.lastIndexOf("#v-nachrichten .kopf2 > h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis", i), "steht nach den alten Regeln (gewinnt)");

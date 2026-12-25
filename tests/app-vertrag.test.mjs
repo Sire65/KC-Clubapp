@@ -1,5 +1,6 @@
 // Feature KC-CLUB-VERTRAG: statische Pruefung der Köcheclub-App (offline, ohne Server).
 // Aufruf: node tests/app-vertrag.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs"; // 2.727.0 KC-CLUB-TEILE: app.js + teile/*.js
@@ -11,7 +12,7 @@ const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8")
 // zufällig rot (Fairness-Grenze ±40 bei 150 Partien), obwohl das Spiel fair ist
 const mitFestemZufall = (start, f) => { const echt = Math.random; let x = start >>> 0; Math.random = () => { x = (x + 0x6d2b79f5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; try { f(); } finally { Math.random = echt; } };
 // KC-CLUB-SCHNELLSTART-DATEI (2.24.8): das Programm steht in app.js – für die Prüfungen wieder an seine Stelle in der Seite setzen
-const seite = lies("index.html"), programm = programmText();
+const seite = seiteText(), programm = programmText();
 const html = seite.replace(/<script src="app\.js\?v=([^"]+)" data-v="\1"><\/script>/, () => "<script>" + programm.replace(/^\/\/[^\n]*/, "") + "</script>");
 assert.notEqual(html, seite, "index.html lädt app.js nicht (mit gleicher Version in v= und data-v)");
 // 242. 1.66.0: Das App-Skript muss sich übersetzen lassen (z. B. kein doppelt vergebener Name wie „const SPR“) – sonst startet die App nicht
@@ -5948,7 +5949,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/\{ id: "storch", [^\n]*a: "storch", a2: "storch2"/.test(html) && /if \(\(u\.a2 \|\| u\.um\) && L\.rest === Math\.floor\(BW_SEK \/ 2\)\) bwLaufZeigen\(\);/.test(html), "Storch: zur Hälfte das andere Bein");
   assert.ok(/function bwFigurSeite\(a, b, ph, farbe\)/.test(html) && /if \(u\.seite && phase !== "schuetteln"\) return bwFigurSeite\(/.test(html), "Aufstehen von der Seite");
   assert.ok(/<div class="bw-weg bw-weg-\$\{u\.weg\}"/.test(html) && /class="bw-weg-stuhlbild"/.test(html), "Weg im Kreis / um den Stuhl");
-  const css = lies("index.html");
+  const css = seiteText();
   for (const k of ["bwHuepfGanz", "bwStorchOb", "bwWegKreis", "bwWegStuhl", "bwSeiteOb", "bwSeiteArm"]) assert.ok(css.includes(`@keyframes ${k} `), `Bewegung ${k}`);
   assert.ok(/\.bw-weg-stuhl \.bw-weg-fig \{ animation: bwWegStuhl/.test(css) && /z-index: 1; \} 50%/.test(css), "hinter dem Stuhl verdeckt, vorne davor");
   assert.ok(/@media \(prefers-reduced-motion: reduce\) \{ \.bw-weg-fig \{ animation: none !important; \} \}/.test(css), "Bewegung reduzieren respektiert");
@@ -5962,7 +5963,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 {
   for (const id of ["ruecktipp", "steptouch", "vorzurueck", "hampel", "anfersen", "armkreisst"]) assert.ok(new RegExp(`\\{ id: "${id}", t: "[^"]+", g: "stehen"`).test(html), `Übung ${id}`);
   assert.ok(/function bwFigurProfil\(a, b, ph, farbe\)/.test(html) && /if \(u\.profil && phase !== "schuetteln"\) return bwFigurProfil\(/.test(html), "Profil-Figur für Schritte vor/zurück");
-  const css = lies("index.html");
+  const css = seiteText();
   for (const k of ["bwHampelObL", "bwAnfersenUbL", "bwPRueckOb", "bwPRueckOb2", "bwPVzOb", "bwPVzOb2", "bwPVzArm"]) assert.ok(css.includes(`@keyframes ${k} `), `Bewegung ${k}`);
   assert.ok(/\.bw-figur\.bw-a-steptouch \.bw-oaL \{ animation: bwKlatschenOa/.test(css) && /\.bw-figur\.bw-a-steptouch \{ animation: bwSeitRoot/.test(css), "Seit-Tipp nutzt vorhandene Schritt- und Klatsch-Bewegung");
 }
@@ -6001,7 +6002,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 {
   assert.ok(/\{ id: "hulahoop", t: "Hula-Hoop mit Reifen", g: "stehen", a: "hulahoop", a2: "hulahoop2", ding: "hoop"/.test(html) && /\{ id: "seilspringen", t: "Seilspringen", g: "stehen", a: "seilspringen", ding: "seil"/.test(html), "zwei neue Übungen");
   assert.ok(/\$\{ding === "hoop" \? bwHoop\(H, 0\) : ""\}\$\{rumpf\}/.test(html) && /\$\{ding === "hoop" \? bwHoop\(H, 1\) : ""\}/.test(html), "Reifen hinten hinter dem Körper, vorne davor");
-  const css = lies("index.html");
+  const css = seiteText();
   for (const k of ["bwHoopReifen", "bwHoopHuefte", "bwHoopStreifen", "bwSeil"]) assert.ok(css.includes(`@keyframes ${k} `), `Bewegung ${k}`);
   assert.ok(/\.bw-a-seilspringen \.bw-ganz \{ animation: bwHuepfGanz var\(--b\)/.test(css) && /48% \{ transform: scale\(1, -1\); \}/.test(css), "Seil unter den Füßen, wenn Twinkey oben ist");
   assert.ok(/\.bw-a-hulahoop2 \.bw-hoop \{ animation: bwHoopReifen [^}]*reverse; \}/.test(css), "zweite Hälfte andersherum");
@@ -6017,12 +6018,12 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/L\.phase = "schuetteln"; L\.rest = 1; try \{ speechSynthesis\.cancel\(\); \}/.test(html) && />⏭ Weiter<\/button>/.test(html), "Weiter überspringt die Übung, auch in der Vorbereitung");
   assert.ok(/Nimm \$\{bwAufzaehlen\(nimm\.map/.test(html), "vor jeder Übung: was man in die Hand nimmt");
   for (const id of ["ballon", "ballonsitz", "hantelseit", "hantelsitz"]) assert.ok(new RegExp(`\\{ id: "${id}", t: `).test(html), `Übung ${id}`);
-  assert.ok(lies("index.html").includes("@keyframes bwBallon "), "Ballon-Bewegung");
+  assert.ok(seiteText().includes("@keyframes bwBallon "), "Ballon-Bewegung");
 }
 
 // 2.310.0 KC-CLUB-BUEHNE-ECHT (Wunsch Hansi „Twinkey rührt nicht richtig“): Rühren, Suppe und Oberkörper-Drehen als echte Bewegungsbahnen
 {
-  const css = lies("index.html");
+  const css = seiteText();
   for (const k of ["bwRuehren2ROa", "bwRuehren2RUa", "bwRuehren2RGegen", "bwSuppe2LOa", "bwSuppe2RUa", "bwSuppe2RGegen", "bwRumpf2LOa", "bwRumpf2RUa", "bwRumpfKopf"]) assert.ok(css.includes(`@keyframes ${k} `), `Bewegungsbahn ${k}`);
   assert.ok(!/@keyframes bwRumpfOben /.test(css), "Oberkörper kippt nicht mehr seitlich (war Seitbeuge statt Drehen)");
   assert.ok(/\.bw-a-ruehren \.bw-uaR \.bw-helfer \{ animation: bwRuehren2RGegen /.test(css) && /\.bw-a-suppe \.bw-uaR \.bw-helfer \{ animation: bwSuppe2RGegen /.test(css), "Schneebesen/Kelle bleiben senkrecht");
@@ -6035,7 +6036,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.311.0 KC-CLUB-BUEHNE-ECHT-2 (Wunsch Hansi): Becken treffen sich vor der Brust (Klang genau dann), Nudelholz/Fäuste echter, ab und zu Stirn abwischen, neue Sprüche
 {
-  const css = lies("index.html");
+  const css = seiteText();
   for (const k of ["bwKlatsch2LOa", "bwKlatsch2RUa", "bwBecken2LOa", "bwBecken2LGegen", "bwBecken2RGegen", "bwRollen2LOa", "bwRollen2Ding", "bwFaust2LOa", "bwFaust2Hand", "bwStirnROa", "bwStirnRGegen"]) assert.ok(css.includes(`@keyframes ${k} `), `Bewegungsbahn ${k}`);
   assert.ok(/\.bw-a-becken \.bw-uaL \.bw-helfer \{ animation: bwBecken2LGegen /.test(css) && /\.bw-a-becken \.bw-uaR \.bw-helfer \{ animation: bwBecken2RGegen /.test(css), "Deckel stehen senkrecht wie Becken");
   assert.ok(/\{ id: "deckel", t: "Deckel-Klatschen", g: "kueche", a: "becken", p: "deckel",/.test(html) && /if \(u\?\.a === "becken" && \(im === 4 \|\| im === 12\)\) bwBecken\(t\);/.test(html), "Beckenklang auf 2 und 4 = Treffpunkt bei 50 % der 2-Schlag-Bewegung");
@@ -6066,7 +6067,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/\(eis \? jzbEisStueck : jzbEisTropfen\)\(/.test(html) && /function jzbEisStueck\(sx, sy\)/.test(html), "Eisstück fällt in die Bühne");
   assert.ok(/N\.gelandet\[N\.n\] = J\.T; N\.n\+\+;/.test(html) && /const jzbEisNameText = \(\) => String\(ICH\?\.vorname/.test(html), "Buchstabe für Buchstabe der angemeldete Name");
   assert.ok(/if \(N && N\.n && J\.raupe\)/.test(html) && /J\.eisName = null; J\.eisStueck = null;/.test(html), "2.356.0: die Schneeraupe lässt den Namen zerspringen (statt Sonne), danach von vorn");
-  assert.ok(/jzbEisNameSchritt\(dt\); \/\/ 2\.319\.0/.test(html) && /jzbEisNameMalen\(c\); \/\/ 2\.319\.0/.test(html) && /\.jz-eis \.jz-eisstueck \{/.test(lies("index.html")), "eingebunden + Stil");
+  assert.ok(/jzbEisNameSchritt\(dt\); \/\/ 2\.319\.0/.test(html) && /jzbEisNameMalen\(c\); \/\/ 2\.319\.0/.test(html) && /\.jz-eis \.jz-eisstueck \{/.test(seiteText()), "eingebunden + Stil");
 }
 // 2.320.0 KC-CLUB-WINTER-IGLU + KC-CLUB-WINTER-HUSKY (Wunsch Hansi): Huskygespann ab und an, abwechselnd Schneemann / Iglu, Sonne lässt alles schmelzen
 {
@@ -6102,7 +6103,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/if \(themaEigenSetzen\("design", id\)\)/.test(html) && /if \(!themaEigenSetzen\("jz", w\)\)/.test(html) && /if \(!themaEigenSetzen\("effekt", w\)\)/.test(html), "einzeln änderbar, nur fürs laufende Thema");
   assert.ok(/farbe: jzbW\(themaWert\("laub"\) \|\| JZB_LAUB\)/.test(html), "Indian Summer: leuchtendes Laub");
   assert.ok(/case "club_thema_setzen": \{\s*nurAdmin\(ich\);/.test(server) && /pThema = konfigZeile\("thema"\)/.test(server) && /clubThema: await pThema,/.test(server), "Server: Club-Thema nur Admin, beim Start mitgeliefert");
-  assert.ok(/id="themaWahl"/.test(lies("index.html")) && /\.themawahl \{ display: grid;/.test(lies("index.html")), "Auswahl in der Darstellung");
+  assert.ok(/id="themaWahl"/.test(seiteText()) && /\.themawahl \{ display: grid;/.test(seiteText()), "Auswahl in der Darstellung");
 }
 // 2.331.0 KC-CLUB-THEMEN-BUEHNE (Wunsch Hansi „Sim-Jü, Oktoberfest, Karibik“): eigene Bühnenbilder für Themen + Fest-Kalender
 {
@@ -6115,7 +6116,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   const fz = new Function((html.match(/function osterSonntag\(jahr\) \{[\s\S]*?\n\}/)?.[0] || "") + html.match(/function themaFestZeit\(d = new Date\(\)\) \{[\s\S]*?\n\}/)[0] + "; return themaFestZeit;")();
   assert.equal(fz(new Date(2026, 9, 24)), "simjue"); assert.equal(fz(new Date(2026, 9, 27)), "simjue"); assert.equal(fz(new Date(2026, 9, 28)), null); assert.equal(fz(new Date(2026, 9, 23)), null);
   assert.equal(fz(new Date(2026, 8, 19)), "oktoberfest"); assert.equal(fz(new Date(2026, 9, 4)), "oktoberfest"); assert.equal(fz(new Date(2026, 8, 18)), null); assert.equal(fz(new Date(2026, 9, 5)), null);
-  assert.ok(/jahreszeitVorschau\('kirmes'\)/.test(lies("index.html")) && /jahreszeitVorschau\('wiesn'\)/.test(lies("index.html")) && /jahreszeitVorschau\('karibik'\)/.test(lies("index.html")), "Vorschau-Knöpfe");
+  assert.ok(/jahreszeitVorschau\('kirmes'\)/.test(seiteText()) && /jahreszeitVorschau\('wiesn'\)/.test(seiteText()) && /jahreszeitVorschau\('karibik'\)/.test(seiteText()), "Vorschau-Knöpfe");
 }
 // 2.332.0 KC-CLUB-THEMEN-BUEHNE-2 (Wunsch Hansi „weitere Themen: Ostern, Karneval und Halloween“)
 {
@@ -6128,7 +6129,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.equal(fz(new Date(2026, 1, 12)), "karneval"); assert.equal(fz(new Date(2026, 1, 17)), "karneval"); assert.equal(fz(new Date(2026, 1, 18)), null); assert.equal(fz(new Date(2026, 10, 11)), "karneval");
   assert.equal(fz(new Date(2026, 2, 29)), "ostern"); assert.equal(fz(new Date(2026, 3, 6)), "ostern"); assert.equal(fz(new Date(2026, 3, 7)), null);
   assert.equal(fz(new Date(2026, 9, 31)), "halloween"); assert.equal(fz(new Date(2026, 9, 30)), null);
-  assert.ok(/jahreszeitVorschau\('karneval'\)/.test(lies("index.html")) && /jahreszeitVorschau\('halloween'\)/.test(lies("index.html")), "Vorschau-Knöpfe");
+  assert.ok(/jahreszeitVorschau\('karneval'\)/.test(seiteText()) && /jahreszeitVorschau\('halloween'\)/.test(seiteText()), "Vorschau-Knöpfe");
 }
 // 2.333.0 KC-CLUB-THEMEN-SCHRIFT (Wunsch Hansi „passende Schriftarten“): freie Schriften im Repository, nur für die Begrüßung
 {
@@ -6139,14 +6140,14 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   }
   for (const m of html.matchAll(/effekt: "[a-z]+"(?:, extra: "[a-z]+")?, schrift: "([a-z]+)"/g)) assert.ok(new RegExp(`  ${m[1]}: \\{ familie:`).test(sch), `Thema-Schrift ${m[1]} eingetragen`);
   assert.ok(/new FontFace\(s\.familie, `url\(schriften\/\$\{s\.datei\}\)`/.test(html) && !/fonts\.googleapis|fonts\.gstatic/.test(html), "Schriften aus dem eigenen Ordner, kein fremder Server");
-  assert.ok(/:root\[data-thema-schrift\] #v-start \.gruss #begruessung \{ font-family: var\(--thema-schrift\)/.test(lies("index.html")) && !/data-thema-schrift\][^{]*marke-klein/.test(lies("index.html")), "nur die Begrüßung – Schriftzug Köcheclub Werne bleibt im CD");
-  assert.ok(/id="themaSchriftAn"[^>]*onchange="themaSchriftSetzen\(this\.checked\)"/.test(lies("index.html")) && /localStorage\.getItem\("kc_club_thema_schrift"\) !== "0"/.test(html), "je Gerät abschaltbar");
+  assert.ok(/:root\[data-thema-schrift\] #v-start \.gruss #begruessung \{ font-family: var\(--thema-schrift\)/.test(seiteText()) && !/data-thema-schrift\][^{]*marke-klein/.test(seiteText()), "nur die Begrüßung – Schriftzug Köcheclub Werne bleibt im CD");
+  assert.ok(/id="themaSchriftAn"[^>]*onchange="themaSchriftSetzen\(this\.checked\)"/.test(seiteText()) && /localStorage\.getItem\("kc_club_thema_schrift"\) !== "0"/.test(html), "je Gerät abschaltbar");
   assert.ok(/try \{ themaSchriftAnwenden\(\); \} catch \(e\) \{ stillFehler\(e\); \} \/\/ 2\.333\.0/.test(html), "beim Anwenden des Designs mit gesetzt");
 }
 // 2.337.0 KC-CLUB-TUEV-4 (Gesamtprüfung Hansi „App auf Herz und Nieren prüfen“): Hilfe-Wege, Fehler, Akku, Abmelden
 {
   // jeder Sprung „einstiegHin(Bereich, Feld)“ und jedes Sprachziel zeigt auf den Bereich, in dem das Feld wirklich steht
-  const seiteH = lies("index.html");
+  const seiteH = seiteText();
   const klappeVon = (id) => { const p = seiteH.indexOf(`id="${id}"`); if (p < 0) return null; const st = []; const re = /<details\b[^>]*>|<\/details>/g; let m;
     while ((m = re.exec(seiteH)) && m.index < p) { if (m[0][1] === "/") st.pop(); else st.push((m[0].match(/data-klappe="([^"]+)"/) || [])[1] || null); }
     for (let i = st.length - 1; i >= 0; i--) if (st[i]) return st[i]; return null; };
@@ -6169,7 +6170,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.338.0 KC-CLUB-TIPPFLAECHEN + KC-DATA-API-FREIGABEN-2 (Gesamtprüfung, Freigabe Hansi „1 und 2“)
 {
-  const seiteH = lies("index.html");
+  const seiteH = seiteText();
   assert.ok(/\.ipfeil \{ position: absolute; top: 50%; z-index: 2; width: 40px; height: 40px; margin-top: -20px;/.test(seiteH) && /\.ipunkt \{ width: 26px; height: 34px;/.test(seiteH), "Info-Pfeile 40 px, Info-Punkte größere Tippfläche");
   assert.ok(/\.mg-knoepfe \.knopf \{ padding: 6px 7px; min-width: 38px; min-height: 40px; \}/.test(seiteH) && /@media \(max-width: 480px\) \{ \.mg-knoepfe \{ display: grid; grid-template-columns: repeat\(2, 42px\);/.test(seiteH), "Mitglieder-Knöpfe mindestens 38×40, am Handy 2 × 2");
   assert.ok(/\.eselsohr::after \{ content: ""; position: absolute; inset: -8px; \}/.test(seiteH), "Eselsohr behält die vergrößerte Tippfläche");
@@ -6186,7 +6187,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.342.0 KC-CLUB-TEMPO (Wunsch Hansi „Tempo angehen, nix kaputt machen, messen“): Vorabfragen merken, Verbindung früh aufbauen, Zählabfragen parallel
 {
   assert.ok(/"Access-Control-Allow-Headers": "content-type, x-club-token, x-club-version",/.test(server) && /"Access-Control-Max-Age": "7200",/.test(server), "Erlaubnis 2 Std. merken – erlaubte Kopfzeilen unverändert");
-  const seiteH = lies("index.html");
+  const seiteH = seiteText();
   assert.ok(/^<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<link rel="preconnect" href="https:\/\/ptblnpiroqftcvlsrhac\.supabase\.co" crossorigin>/.test(seiteH), "Verbindung zum Club-Server ganz am Anfang vorbereiten");
   assert.ok(/const \[ant, ges\] = ids\.length \? await Promise\.all\(\[/.test(server) && /const leih = pLeih \? \(\(await pLeih\)\.count \?\? 0\) : 0;/.test(server), "Hilfe-Zahl: Abfragen gleichzeitig, Ergebnis gleich");
 }
@@ -6257,7 +6258,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   const c = server.slice(server.indexOf('case "andere_geraete_abmelden": {'), server.indexOf('case "push_abmelden": {'));
   assert.ok(/update\(\{ token_hash: await sha256\(token\), neu_token_hash: null, neu_bis: null \}\)\.eq\("person_id", ich\.person_id\)/.test(c) && /anmeldungenVergessen\(\);/.test(c), "neuer Schlüssel nur für die eigene Person, alter sofort ungültig");
   assert.ok(/kc_club_kurzcodes"\)\.delete\(\)\.eq\("person_id", ich\.person_id\)/.test(c) && /\.neq\("endpoint", endpunkt\)/.test(c), "offene Codes verfallen, Benachrichtigungen an andere Geräte aus");
-  assert.ok(/KEY = r\.k; try \{ localStorage\.setItem\("kc_club_key", r\.k\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html) && lies("index.html").includes('onclick="andereGeraeteAbmelden()"'), "dieses Gerät bleibt angemeldet; Knopf in der Privatsphäre");
+  assert.ok(/KEY = r\.k; try \{ localStorage\.setItem\("kc_club_key", r\.k\); \} catch \(e\) \{ stillFehler\(e\); \}/.test(html) && seiteText().includes('onclick="andereGeraeteAbmelden()"'), "dieses Gerät bleibt angemeldet; Knopf in der Privatsphäre");
   assert.ok(/\{ id: "handy_verloren", thema: "privat"/.test(html), "Hilfe: Handy verloren");
   const w = lies(".github/workflows/notfall-zweitkopie.yml"), z = lies("tools/notfall/zweitkopie.mjs");
   assert.ok(/audience=kc-notfall-tresor/.test(w) && /echo "::add-mask::\$KC_BACKUP_KEY"; echo "::add-mask::\$KC_NEON_URL"/.test(w) && !/upload-artifact/.test(w), "Zugang aus dem Tresor, maskiert, keine Artefakte");
@@ -6295,13 +6296,13 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.386.0 KC-CLUB-ESELSOHR-RUND + KC-CLUB-ZUSTELL-ALLE (Wünsche Hansi)
 {
-  assert.ok(/border-bottom-right-radius: 26px; border-top-left-radius: var\(--es-spitze, 16px\);/.test(lies("index.html")) && /\.eselsohr::before \{ content: ""; position: absolute; inset: 0; border-radius: inherit;/.test(lies("index.html")), "umgeklappte Spitze rund wie die Ecke des Kopfes (auch beim Blinken)");
+  assert.ok(/border-bottom-right-radius: 26px; border-top-left-radius: var\(--es-spitze, 16px\);/.test(seiteText()) && /\.eselsohr::before \{ content: ""; position: absolute; inset: 0; border-radius: inherit;/.test(seiteText()), "umgeklappte Spitze rund wie die Ecke des Kopfes (auch beim Blinken)");
   assert.ok(/onclick="zustellAlle\(\)">✅ Alle<\/button>/.test(html) && /function zustellAlle\(\) \{ const an = !\(ZW\.push && ZW\.email && ZW\.whatsapp\); ZW\.push = ZW\.email = ZW\.whatsapp = an; zustellZeigen\(\); \}/.test(html), "„Alle“ markiert Push, E-Mail und WhatsApp – nochmal tippen nimmt alle weg");
 }
 // 2.387.0 KC-CLUB-CHAT-FAVORITEN (Wunsch Hansi „Favoriten: die mit Sternchen und die, mit denen man am meisten schreibt“)
 {
   assert.ok(/chat_favoriten: \(w\) => \(\{ threads: \[\.\.\.new Set\(/.test(server) && /\.slice\(0, 50\)(?:,\n\s+personen: [^\n]*\.slice\(0, 100\))? \}\),/.test(server), "Server: nur Chat-Kennungen, höchstens 50");
-  assert.ok(lies("index.html").includes('id="uhFavKnopf" onclick="uhFavAnsicht(!UH.favAnsicht)"'), "Taste ⭐ Favoriten oben in den Nachrichten");
+  assert.ok(seiteText().includes('id="uhFavKnopf" onclick="uhFavAnsicht(!UH.favAnsicht)"'), "Taste ⭐ Favoriten oben in den Nachrichten");
   assert.ok(/const FAV_HAEUFIG = 5;/.test(html) && /\.sort\(\(a, b\) => \(b\.nachrichten \|\| 0\) - \(a\.nachrichten \|\| 0\)\)\.slice\(0, FAV_HAEUFIG\)/.test(html) && /return \[\.\.\.stern, \.\.\.oft\];/.test(html), "zuerst ⭐, dann die 5 Chats mit den meisten Nachrichten");
   assert.ok(/onclick="favSetzen\('\$\{u\.id\}'(?:\$\{uhPartner\(u\) \? `, '\$\{esc\(uhPartner\(u\)\)\}'` : ""\})?\)">\$\{(?:favIds\(\)\.has\(u\.id\)|istFav\(u\)) \? "☆ Kein Favorit mehr" : "⭐ Als Favorit"\}/.test(html) && /api\("einstellung_setzen", \{ schluessel: "chat_favoriten", wert: w \}\)/.test(html), "⭐ setzen/entfernen am Chat, auf allen Geräten gleich");
   assert.ok(/const archKopf = favKopf \? favKopf : UH\.archivAnsicht \?/.test(html) && /if \(an\) UH\.favAnsicht = false;/.test(html), "Favoriten und Archiv schließen sich aus");
@@ -6395,7 +6396,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/bwSag\(u\.kette \? BW_KETTE_SCHRITTE\[0\]\.s\[0\] : "Los geht’s!", !!u\.kette\);/.test(html) && /const extra = n\.kette \? `\$\{BW_KETTE_RUNDE\[n\.runde\]\?\.start \|\| ""\} `/.test(html), "Start direkt mit dem ersten Kommando; Durchgangs-Ansage vor dem Einzählen");
   // Bewegungen: beim ersten Gebrauch berechnet, Start-/Endhaltung gleich, Oberschenkel mit eigener Klasse
   assert.ok(/function bwKetteStil\(\)/.test(html) && /if \(String\(a\)\.startsWith\("kette-"\)\) bwKetteStil\(\);/.test(html) && /class="bw-hose bw-os\$\{s\}"/.test(html), "Bewegungen werden berechnet");
-  assert.ok(!/bwKetteKnieOb|bwKetteSchrittL|bwKetteSprungGanz/.test(lies("index.html")), "alte starre Bewegungen entfernt");
+  assert.ok(!/bwKetteKnieOb|bwKetteSchrittL|bwKetteSprungGanz/.test(seiteText()), "alte starre Bewegungen entfernt");
 }
 // 2.400.0 KC-CLUB-KOPF-GLANZ (Wunsch Hansi „beim Start ein heller Lichtschein von links nach rechts durch den Kopf“)
 {
@@ -6671,7 +6672,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/function esStop\(\) \{ if \(teilDa\("rueckseite"\)\) \{ esSpiegelAus\(\); qzStop\(\); esDiaMusikAus\(\); \}/.test(html) /* 2.752.0 */ && /if \(!BW\.lauf && !BW\.hoeren\) \{ bwMusik\(false\); BWM\.stueck = null; \}/.test(html), "Musik aus beim Verlassen, Bühne bleibt unberührt");
   assert.ok(/function esDiaTakt\(\) \{ clearInterval\(ES\.timer\); ES\.timer = 0;/.test(html), "Blättern stoppt die Musik nicht");
   assert.ok(/if \(!esSichtbar\(\) \|\| !d\.laeuft\) \{ if \(BWM\.laeuft\) bwMusik\(false\); return; \}/.test(html), "⏸ und App im Hintergrund = Musik Pause");
-  assert.ok(/\.es-dia \.es-leiste \{ gap: 5px; bottom: 58px; \}/.test(lies("index.html")), "Leiste über den Hilfe-Knöpfen");
+  assert.ok(/\.es-dia \.es-leiste \{ gap: 5px; bottom: 58px; \}/.test(seiteText()), "Leiste über den Hilfe-Knöpfen");
 }
 
 // 2.454.0 KC-CLUB-WER-IST-DA (Wunschliste #13): beim Reinkommen einmal sagen, wer gerade da ist
@@ -6690,7 +6691,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 
 // 2.455.0 KC-CLUB-TASTATUR-KNOPF (Wunschliste #14): ⌨️ neben ▾ blendet die Handy-Tastatur aus und ein
 {
-  const seite = lies("index.html");
+  const seite = seiteText();
   assert.ok(/<div class="eg-griffe"><button class="eg-klapp" id="egKlapp" type="button" onclick="eingabeKlappen\(true\)"[^\n]*<button class="eg-tast" id="egTast" type="button" onpointerdown="event\.preventDefault\(\)" onmousedown="event\.preventDefault\(\)" onclick="tastaturUmschalten\(\)"/.test(seite), "Taste neben dem Pfeil, Antippen nimmt dem Feld nicht die Schreibmarke");
   assert.ok(/@media \(hover: none\) and \(pointer: coarse\) \{ \.eingabe \.eg-tast \{ display: block; \} \}/.test(seite), "nur auf Touch-Geräten");
   assert.ok(/if \(document\.activeElement === t\) t\.blur\(\); else \{ \$\("eingabe"\)\?\.classList\.remove\("zu"\); t\.focus\(\); \}/.test(html), "aus: Feld verlassen · ein: ins Feld (Tastatur kommt)");
@@ -6699,7 +6700,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 
 // 2.457.0 KC-CLUB-AVATAR-UEBERSICHT + KC-CLUB-AVATAR-BEARBEITEN (Fund/Wunsch Hansi): Figuren-Übersicht in „Mein Bild“ wieder sichtbar, ✏️ am eigenen Bild
 {
-  const seite = lies("index.html");
+  const seite = seiteText();
   assert.ok(/\.av-klappe \{ border: 1px solid var\(--linie\); border-radius: 16px; margin: 0 0 10px; background: var\(--karte, #fff\); \}/.test(seite) && !/\.av-klappe \{[^}]*overflow/.test(seite), "Klappbereiche schrumpfen im Fenster nicht auf 0 (2.473.0: kein overflow – sonst lagen sie im Raster übereinander)");
   assert.ok(/const avEigenBearbeitbar = \(\) => \{ const j = INIT\?\.einstellungen\?\.avatar\?\.figur \|\| null; return frei\("avatar_baukasten"\) && !!j && !AVF_RE\.test\(j\) && !!avTeile\(j\); \};/.test(html), "nur Figuren (kein Foto, nicht ohne Bild)");
   assert.ok(/Dein jetziges Bild – tippe unten eine Figur an\.<\/small>\$\{avEigenBearbeitbar\(\) \? `<div class="av-vorschau-knoepfe"><button class="knopf" onclick="avBauen\(INIT\?\.einstellungen\?\.avatar\?\.figur \|\| undefined\)">✏️ Bearbeiten/.test(html), "✏️ unter dem jetzigen Bild");
@@ -6718,7 +6719,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 
 // 2.459.0 KC-CLUB-SCHRIFT-ZOOM-AUS (Wunschliste #16): Zwei-Finger-Schrift abschaltbar, nur bei echtem Auseinanderziehen
 {
-  const seite = lies("index.html");
+  const seite = seiteText();
   assert.equal((seite.match(/<input type="checkbox" class="sz-geste" checked onchange="szGesteSetzen\(this\.checked\)">/g) || []).length, 2, "Schalter in beiden Ansichten");
   assert.ok(/const szGesteAn = \(\) => \{ try \{ return localStorage\.getItem\(SZ_GESTE_KEY\) !== "aus"; \}/.test(html), "Standard an, je Gerät");
   assert.ok(/SZ\.aus = !szGesteAn\(\);/.test(html) && /if \(SZ\.aus\) return;/.test(html), "aus = Schrift bleibt (Seiten-Zoom weiter aus)");
@@ -6781,17 +6782,17 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/rufe: \(h\) => \(\(h % 4\) \* 2\) \|\| 8/.test(html), "Glasen zählt die Wache");
   assert.ok(/function kuckuckZeigen\(h = kkJetzt\(\)\.h, tonImmer = false, uhrId = null\)/.test(html) && /kuckuckZeigen\(h, false, suFuerStunde\(h\)\);/.test(html), "gleicher Ablauf wie der Kuckuck, gewählte Uhr je Stunde");
   assert.ok(/if \(!l\.size\) \{ melde\("Mindestens eine Uhr bleibt ausgewählt", true\);/.test(html) && /return ok\.length \? ok : \["kuckuck"\];/.test(html), "Standard Kuckuck, nie keine Uhr");
-  assert.ok(/<div id="stundenUhrWahl"><\/div>/.test(lies("index.html")) && /onclick="kuckuckZeigen\(kkJetzt\(\)\.h, true, '\$\{x\.id\}'\)">▶<\/button>/.test(html), "Auswahl mit ▶ Probe in den Einstellungen");
+  assert.ok(/<div id="stundenUhrWahl"><\/div>/.test(seiteText()) && /onclick="kuckuckZeigen\(kkJetzt\(\)\.h, true, '\$\{x\.id\}'\)">▶<\/button>/.test(html), "Auswahl mit ▶ Probe in den Einstellungen");
   assert.ok(!/fetch\([^)]*(bigben|westminster|koeln)/i.test(html), "keine fremden Aufnahmen – alles selbst erzeugt");
 }
 
 // 2.467.0 KC-CLUB-STUNDENUHREN-KLAPPEN + KC-CLUB-EINST-ABHAENGIG: jede Uhr ein Klappbereich; Unterauswahl erst nach Häkchen
 {
   assert.ok(/<details class="su-uhr" data-uhr="\$\{x\.id\}"/.test(html) && /<b>Diese Uhr verwenden<\/b>/.test(html), "jede Uhr klappbar");
-  assert.ok(/<details class="su-wahl" data-abh="setKuckuck">/.test(lies("index.html")), "Uhrenauswahl hängt am Häkchen");
+  assert.ok(/<details class="su-wahl" data-abh="setKuckuck">/.test(seiteText()), "Uhrenauswahl hängt am Häkchen");
   assert.ok(/function abhKlappen\(\) \{\n  document\.querySelectorAll\("\[data-abh\]"\)/.test(html) && /d\.classList\.toggle\("abh-aus", !an\); if \(!an && d\.open\) d\.open = false;/.test(html), "gesperrt + zugeklappt solange aus");
   assert.ok(/closest\?\.\("\.abh-aus > summary, \.abh-aus:not\(details\)"\); if \(!z\) return;\n  abhKlappen\(\); if \(!z\.closest\("\.abh-aus"\)\) return;/.test(html) && /abhKlappen\(\); \/\/ 2\.467\.0 KC-CLUB-EINST-ABHAENGIG\n\}/.test(html), "Öffnen verhindert, nach jedem Umschalten neu geprüft");
-  for (const m of lies("index.html").matchAll(/data-abh="([^"]+)"/g)) assert.ok(lies("index.html").includes(`id="${m[1]}"`), "Häkchen fehlt: " + m[1]);
+  for (const m of seiteText().matchAll(/data-abh="([^"]+)"/g)) assert.ok(seiteText().includes(`id="${m[1]}"`), "Häkchen fehlt: " + m[1]);
 }
 
 // 2.468.0 KC-CLUB-ADVENTSKALENDER (Wunschliste #17): 24 Türchen 1.–24.12., nur bis heute zu öffnen, Erinnerung im Laufband, abschaltbar
@@ -6805,13 +6806,13 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/const akHeute = \(d = akJetzt\(\)\) => \{ const b = akBerlin\(d\); return b\.m === 12 \? Math\.min\(b\.t, 24\) : 0; \};/.test(html), "nur im Dezember (Server-Uhr, deutsche Zeit)");
   assert.ok(/if \(n > h && !akVorschau\(\)\) \{/.test(html) && /const akVorschau = \(\) => !akHeute\(\) && !!ICH\?\.admin;/.test(html), "spätere Türchen bleiben zu (Vorschau nur Admin außerhalb Dezember)");
   assert.ok(/if \(ah && akAn\(\) && akSichtbar\(\) && !akOffen\(\)\.includes\(ah\)\) add\(\{ id: "advent:" \+ ah/.test(html), "Laufband-Erinnerung nur solange heute zu (Mitglieder und Aushilfen)");
-  assert.ok(/id="setAdvent"[^>]*onchange="einstellung\('advent', this\.checked\)"/.test(lies("index.html")) && /\$\("setAdvent"\)\.checked = akAn\(\)/.test(html), "abschaltbar");
-  assert.ok(/\.ak-tuer \{[^}]*background: #741521/.test(lies("index.html")) && /\.ak-tuer:not\(\.auf\) \.ak-sym \{ visibility: hidden; \}/.test(lies("index.html")), "Corporate Design, Bild erst nach Öffnen");
+  assert.ok(/id="setAdvent"[^>]*onchange="einstellung\('advent', this\.checked\)"/.test(seiteText()) && /\$\("setAdvent"\)\.checked = akAn\(\)/.test(html), "abschaltbar");
+  assert.ok(/\.ak-tuer \{[^}]*background: #741521/.test(seiteText()) && /\.ak-tuer:not\(\.auf\) \.ak-sym \{ visibility: hidden; \}/.test(seiteText()), "Corporate Design, Bild erst nach Öffnen");
 }
 
 // 2.469.0 KC-CLUB-EINST-SUCHE / -ABHAENGIG; 2.478.0 KC-CLUB-EINST-KLAPPEN (Wunsch Hansi: Aufteilung wieder wie vorher, Unterauswahl als Klappbereich, der mit dem Häkchen aufgeht)
 {
-  const seiteE = lies("index.html");
+  const seiteE = seiteText();
   assert.ok(!/EINST_GRUPPEN|function einstGruppieren/.test(html) && !/data-klappe="hilfe"/.test(seiteE), "Hauptbereiche aus 2.469.0 wieder entfernt (alte Aufteilung)");
   assert.ok(/function einstFuellen\(\) \{ leitungStartZeigen\(\); setTimeout\(abhKlappen, 900\);/.test(html), "beim Öffnen Häkchen neu prüfen");
   assert.ok(/<input type="search" id="einstSuche"[^>]*oninput="einstSuchen\(this\.value\)"/.test(seiteE) && /function einstSuchen\(q, leeren\)/.test(html) && /alle\.forEach\(\(d\) => \(d\.open = EINST_SUCHE\.offen\.has\(d\)\)\)/.test(html), "Suche + Zurückstellen der Auf/Zu-Stände");
@@ -6840,8 +6841,8 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 
 // 2.471.0 KC-CLUB-KAL-HEUTE (Wunsch Hansi „oben im Kalender Heute – platzsparend, keine Zeile verschwenden“)
 {
-  assert.ok(/<div class="jahr"><span id="kalJahr"><\/span> <span class="kal-heute" id="kalHeuteChip">📍 Heute<\/span><\/div><\/button>/.test(lies("index.html")), "„Heute“ in der Jahreszeile des Knopfs, der zu heute springt (keine neue Zeile)");
-  assert.ok(/function kalZeichnen\(\) \{\n  \$\("kalHeuteChip"\)\?\.classList\.toggle\("da", /.test(html) && /\.kalnav \.kal-heute\.da \{/.test(lies("index.html")), "grau, wenn man schon bei heute ist");
+  assert.ok(/<div class="jahr"><span id="kalJahr"><\/span> <span class="kal-heute" id="kalHeuteChip">📍 Heute<\/span><\/div><\/button>/.test(seiteText()), "„Heute“ in der Jahreszeile des Knopfs, der zu heute springt (keine neue Zeile)");
+  assert.ok(/function kalZeichnen\(\) \{\n  \$\("kalHeuteChip"\)\?\.classList\.toggle\("da", /.test(html) && /\.kalnav \.kal-heute\.da \{/.test(seiteText()), "grau, wenn man schon bei heute ist");
   assert.ok(/function kalHeute\(\) \{ const h = heuteIso\(\); kalJ = \+h\.slice\(0, 4\); kalM = \+h\.slice\(5, 7\) - 1; kalTagWahl = h; kalLaden\(\); \}/.test(html), "springt auf den heutigen Tag");
 }
 
@@ -6852,7 +6853,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 
 // 2.473.0 KC-CLUB-AVATAR-UEBERLAPPUNG (Fund Hansi, Bildschirmfoto): Klappbereiche in „Mein Bild“ lagen übereinander; klarere Namen
 {
-  const seiteA = lies("index.html");
+  const seiteA = seiteText();
   assert.ok(!/\.av-klappe \{[^}]*overflow/.test(seiteA) && /\.av-klappe > summary \{ border-radius: 15px 15px 0 0; \} \.av-klappe:not\(\[open\]\) > summary \{ border-radius: 15px; \}/.test(seiteA), "runde Ecken ohne overflow (Raster darf nicht auf 0 schrumpfen)");
   assert.ok(/avKlappe\("av_alt", true, "🙂", "Einfache Figuren"/.test(html) && /avKlappe\("av_neu", true, "👑", `Hochwertige Figuren/.test(html), "Klappbereiche: Einfache und Hochwertige Figuren");
 }
@@ -6912,7 +6913,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.481.0 TÜV-Paket 1 (Hansi: „1 Fehler beheben“) – KC-CLUB-MARKE-UMLAUT, -EINFACH-DIENSTWUNSCH, -CHATLISTE-ANTIPPEN, -START-FEHLER, -FEHLER-EHRLICH,
 // -LANGE-LINKS, -ZURUECK-SITZUNG
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/\.marke-klein \{[^}]*overflow: hidden;[^}]*line-height: 1\.35; padding-top: 2px; \}/.test(ix) && /:root\.gross \.marke-klein \{[^}]*line-height: 1\.35; \}/.test(ix), "Ö-Punkte im Club-Namen nicht abgeschnitten");
   assert.ok(/<button class="statuschip" id="statusChip" onclick="statusBlatt\(\)">⚪ … ▾<\/button>/.test(ix) && !/🟢 verfügbar ▾/.test(ix), "Status vor dem Laden nie grün (Regel 11)");
   assert.ok(/function startFehlerZeigen\(\) \{/.test(html) && /if \(!offlineStandLaden\(e\)\) \{ meldeFehler\(e\); if \(!INIT\) startFehlerZeigen\(\); \}/.test(html) && /\[5000, 15000, 30000\]/.test(html), "Start bei Serverfehler: Hinweis, Knopf, schnelle Wiederholung");
@@ -6927,13 +6928,13 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 
 // 2.481.0 TÜV-Paket 2 (Hansi: „2 Schneller + weniger Daten“) – KC-CLUB-LADEANZEIGE, -UPDATE-SPARSAM, -VERLAUF-KURZ, -AKKU-TUEV
 {
-  const ix = lies("index.html"), sw = lies("sw.js");
+  const ix = seiteText(), sw = lies("sw.js");
   assert.ok(ix.indexOf('<div id="appLaedt" class="app-laedt"') > ix.indexOf("<body>") && ix.indexOf('<div id="appLaedt"') < ix.indexOf('<div id="gesperrt"'), "Ladeanzeige als Erstes sichtbar");
   assert.ok(/<div class="app-laedt-name">Köcheclub Werne<\/div>/.test(ix) && /\.app-laedt \{[^}]*background: #f3e9dc; color: #741521;/.test(ix), "Ladeanzeige im CD (Weinrot/Beige, Kochmütze)");
   assert.ok(/\$\("appLaedt"\)\?\.remove\(\);/.test(html) && /body:has\(#app:not\(\.versteckt\)\) #appLaedt/.test(ix), "Ladeanzeige verschwindet, sobald die App da ist");
   assert.ok(/if \(!appDa && document\.readyState !== "complete" && startPruefN\+\+ < 10\) \{ setTimeout\(startPruefen, 12000\); return; \}/.test(ix), "langsames Netz ist kein „startet nicht richtig“");
   assert.ok(/caches\.match\(u\)\.then\(\(r\) => r \|\| fetch\(new Request\(u, \{ cache: "default" \}\)\)\)/.test(sw) && /u === "\.\/" \? \[c\.put\(u, r\.clone\(\)\), c\.put\("index\.html", r\)\]/.test(sw), "Update lädt app.js/Seite nur einmal");
-  assert.ok(/if \(!t\.includes\("app\.js\?v=" \+ VERSION\)\) throw new Error\("Einrichten: Seite passt nicht zu " \+ VERSION\)/.test(sw), "Einrichten nur mit passender Seite (Regel 16)");
+  assert.ok(/if \(!t\.includes\("app\.js\?v=" \+ VERSION\) \|\| !t\.includes\(GESTALTUNG\)\) throw new Error\("Einrichten: Seite passt nicht zu " \+ VERSION\)/.test(sw), "Einrichten nur mit passender Seite (Regel 16)");
   const vj = JSON.parse(lies("version.json")), vl = JSON.parse(lies("verlauf.json")).verlauf;
   assert.ok(vj.verlauf.length <= 40 && vj.verlaufVoll === "verlauf.json", "version.json klein halten – nach jedem Versions-Eintrag: node tools/verlauf-kuerzen.mjs");
   assert.deepEqual(vl.slice(0, vj.verlauf.length), vj.verlauf, "verlauf.json beginnt mit dem Verlauf aus version.json – node tools/verlauf-kuerzen.mjs ausführen");
@@ -6945,7 +6946,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.481.0 TÜV-Paket 3 (Hansi: „3 Aufräumen & einheitlich“) – KC-CLUB-START-KOMPAKT, -EINFACH-MEHR, -EIN-HINWEIS, -KONTRAST, -TIPPFLAECHE, -MELDUNG-EINMAL,
 // -OFFLINE-KLARTEXT, -CD-HAKEN
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/class="karte rg-hinweis rg-kompakt"/.test(html) && /rgHinweisSpaeter\(\)">Später<\/button>/.test(html) && /rgHinweisErledigt\('nein'\)">Nein, danke<\/button>/.test(html) && /rgHinweisLos\(\)">▶ Ansehen<\/button>/.test(html), "„Warum diese App?“ kompakt, alle drei Wahlen bleiben");
   assert.ok(/const EINFACH_KACHELN = \[[^\]]*"fotos", "vorschlaege", "erstattung"[^\]]*\];/.test(html), "einfache Ansicht: Fotos, Vorschläge, Erstattung");
   assert.ok(/if \(!ruheInfo\(\)\) return; \/\/ 2\.481\.0 KC-CLUB-EIN-HINWEIS/.test(html), "höchstens ein Info-Fenster je Öffnen (KC-CLUB-RUHE)");
@@ -6958,7 +6959,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 
 // 2.482.0 KC-CLUB-EINST-LISTE-EINFACH + KC-CLUB-KLAPPE-EINHEIT (TÜV, Hansi „2, 3“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/k === "einst" && !w \? false/.test(html), "Einstellungen ohne eigene Wahl: Übersicht/Liste statt Kartei (2.552.0: in beiden Ansichten; eigene Wahl bleibt)");
   assert.ok(/RK\.einst && \(RK\.einst\.an \|\| rkAn\("einst"\)\)\) rkAufbauen\(RK\.einst\)/.test(html), "Ansichtswechsel wechselt Liste/Kartei mit");
   assert.ok(/details:not\(\.karte\):not\(\.iv-ordner\) > summary::before \{ content: "▸";/.test(ix) && /details\[open\]:not\(\.karte\):not\(\.iv-ordner\) > summary::before \{ transform: rotate\(90deg\); \}/.test(ix), "alle kleinen Klappbereiche: gleicher Pfeil");
@@ -6967,7 +6968,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.482.0 KC-CLUB-ADVENT-UEBERRASCHUNG (Wunsch Hansi): vor Dezember für Mitglieder unsichtbar (Hilfe, Neu-Tipps, Einstellungen)
 {
   assert.ok(/\{ id: "adventskalender", nur: \(\) => akSichtbar\(\),/.test(html) && /const akSichtbar = \(\) => \(zugang\(\) === "mitglied" \|\| zugang\(\) === "aushilfe"\) && \(!!ICH\?\.admin \|\| \(akBerlin\(akJetzt\(\)\)\.m === 12 && frei\("adventskalender"\)\)\);/.test(html), "Hilfe-Eintrag erst ab Dezember");
-  assert.ok(/<div class="schalter versteckt" id="setAdventZeile">/.test(lies("index.html")) && /if \(v === "einstellungen"\) akSichtbarSetzen\(\);/.test(html), "Schalter unter Effekte erst ab Dezember (Admin immer)");
+  assert.ok(/<div class="schalter versteckt" id="setAdventZeile">/.test(seiteText()) && /if \(v === "einstellungen"\) akSichtbarSetzen\(\);/.test(html), "Schalter unter Effekte erst ab Dezember (Admin immer)");
   const ak = html.slice(html.indexOf("const akHeute"), html.indexOf("const akHeute") + 400);
   assert.ok(/b\.m === 12/.test(ak), "Laufband-Erinnerung nur im Dezember");
 }
@@ -7110,7 +7111,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 // 2.524.0 KC-CLUB-VERSANDART (Wunsch Hansi): ❗ und 🏎️ raus aus der Knopfreihe – Versand-Leiste über dem Schreibfeld:
 // 📝 Normal vorgewählt; Wichtig oder Express nimmt den Haken bei Normal raus; Wichtig + Express zusammen; nach dem Senden wieder Normal
 {
-  const vm = await import("node:vm"), ix = lies("index.html"), js = programmText();
+  const vm = await import("node:vm"), ix = seiteText(), js = programmText();
   const innen = ix.slice(ix.indexOf('<div class="innen">'), ix.indexOf("</div>", ix.indexOf('id="bfChatKnopf"')));
   assert.ok(!/id="wichtigKnopf"|id="expressKnopf"/.test(innen), "❗ und 🏎️ nicht mehr in der Knopfreihe");
   assert.ok(/id="waKnopf" onclick="waSenden\(\)">WA<\/button>/.test(innen), "WA bleibt am bisherigen Platz (Variante A)");
@@ -7723,7 +7724,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.723.0 KC-CLUB-SCHUTZSCHILD: Content-Security-Policy in index.html – vor jedem Skript, alle genutzten Server erlaubt, Fremdes gesperrt und protokolliert
 {
-  const seite = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const seite = seiteText();
   const m = seite.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
   assert.ok(m, "Schutzschild (CSP) vorhanden");
   assert.ok(seite.indexOf(m[0]) < seite.indexOf("<script"), "Schutzschild steht vor dem ersten Skript");
@@ -7743,7 +7744,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.725.0 KC-CLUB-BEDIENUNG-PAKET (Prüfbericht Etappe 2, Wunsch #44): Tippflächen, Schrift, Knöpfe weg beim Scrollen, Lesbarkeit im Nachtmodus
 {
-  const seite = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const seite = seiteText();
   assert.match(seite, /\.statusleiste \.statuschip::after, \.statusleiste \.leds::after \{ content: ""; position: absolute; inset: -9px 0; \}/, "Status und Leuchtpunkte: größere Tippfläche");
   assert.match(seite, /#ledRt \{ z-index: 1; \} #ledOnline \{ z-index: 2; \}/, "„Wer ist online?“ und „Direkte Leitung“ bleiben einzeln antippbar");
   assert.match(seite, /\.herz::after \{ content: ""; position: absolute; inset: -11px -8px; \}/, "Herz: größere Tippfläche");
@@ -7830,7 +7831,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
     for (const t of reg) assert.equal(swTeile[t.name], kurz(t.sri), `sw.js: Kurz-Fingerabdruck von ${t.name} veraltet – node tools/teile-pruefsumme.mjs`);
     assert.match(sw, /const istTeil = \(url\) => \{ const m = [^\n]*hasOwnProperty\.call\(TEILE, m\[1\]\) && url\.searchParams\.get\("h"\) === TEILE\[m\[1\]\]; \};/, "Service Worker liefert nur Teile mit passendem Fingerabdruck aus dem Speicher");
   }
-  assert.match(sw, /if \(istProgramm\(url\) \|\| istTeil\(url\)\) \{/, "Teile aus dem Speicher dieser Version");
+  assert.match(sw, /if \(istProgramm\(url\) \|\| istTeil\(url\) \|\| istGestaltung\(url\)\) \{/, "Teile aus dem Speicher dieser Version");
   assert.match(sw, /ignoreSearch: !url\.pathname\.endsWith\("\/app\.js"\) && !url\.pathname\.includes\("\/teile\/"\)/, "offline nie ein Teil einer anderen Version");
   assert.match(lies("docs/AUFTEILEN.md"), /sicherung\/vor-aufteilen-2\.725\.0/, "Rückweg-Anleitung mit Sicherungs-Zweig");
   // 2.748.0 (Fund beim Vergleich Stufe 2): import() mit „./…“ löst sich vom Teil aus auf (teile/lib/…) statt von der Seite – in Teilen nur new URL(…, location.href)
@@ -9424,7 +9425,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
 
 // 2.139.0 KC-CLUB-STUDIO-KARTE (Wunsch Hansi „Studio wie die Admin-Zentrale“): Karte im Kopf, nur mit Recht
 {
-  const p = programmText(), h = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const p = programmText(), h = seiteText();
   assert.ok(/\{ id: "studio", t: "Studio", html: \(\) => infoStudio\(\), laden: \(\) => \(ICH\?\.admin \? api\("studio_rechte"\) : Promise\.resolve\(\{ liste: \[\] \}\)\), neuMin: 2, nur: \(\) => !!studioStufe\(\) \}/.test(p), "Karte nur mit Studio-Recht; Rechte-Liste nur Admin");
   const f = p.slice(p.indexOf("function infoStudio()"), p.indexOf("function stKarteWahl("));
   assert.ok(/<div class="adisplay">/.test(f) && /<span>🎬 STUDIO<\/span>/.test(f) && /lampe\(/.test(f), "Anzeige wie die Admin-Zentrale");
@@ -9435,7 +9436,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
 
 // 2.140.0 KC-CLUB-ON-AIR (Wunsch Hansi): rotes „ON AIR“-Schild nur während einer Live-Verbindung
 {
-  const p = programmText(), h = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const p = programmText(), h = seiteText();
   assert.ok(/const stdOnAirAn = \(\) => \(STD\.modus === "mitschauen" && STD\.status === "live"\) \|\| \(VF\.rolle && VF\.status === "laeuft"\) \|\| !!MSCH\.id;/.test(p), "nur wenn wirklich live");
   assert.ok(/<span id="stdOnAir">/.test(p) && /<span>🎬 STUDIO<\/span>\$\{stdOnAirAn\(\) \? onAirSchild\(true\) : ""\}/.test(p) && /\$\{laeuft \? onAirSchild\(true\) : ""\}/.test(p) && /id="ssLiveLeiste" class="ss-live-leiste" role="status">\$\{onAirSchild\(true\)\}/.test(p), "Studio-Fenster, Karte, Leiste beim Zeigen/Zuschauen, Balken beim Mitglied");
   assert.ok(/\.onair \{ display: inline-flex;/.test(h) && /@media \(prefers-reduced-motion: reduce\) \{ \.onair \{ animation: none; \} \}/.test(h), "Leuchtschild, ruhig bei „weniger Bewegung“");
@@ -9459,7 +9460,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
 
 // 2.145.0 KC-CLUB-CHAT-FARBEN (Wunsch Hansi): Blasenfarben + Hintergrund mit Motiv, eine Wahl für alle Chats, nur für mich
 {
-  const p = programmText(), h = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
+  const p = programmText(), h = seiteText(), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
   assert.ok(/chat_farben: \(w\) => \{ const id = \(x: unknown\) => \(typeof x === "string" && \/\^\[a-z0-9_\]\{1,24\}\$\/\.test\(x\) \? x : "standard"\);/.test(sv), "Server speichert nur Kennungen");
   const f = p.slice(p.indexOf("const CF_EIGEN = ["), p.indexOf("function chatMenue() {"));
   for (const id of ["wolken", "sonnenuntergang", "schneeberge", "meer", "wald", "sterne"]) assert.ok(f.includes(`{ id: "${id}",`), "Hintergrund " + id);
@@ -9491,7 +9492,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
 
 // 2.148.0 KC-CLUB-EINGABE-LEEREN (Wunsch Hansi): rotes ✕ im Schreibfeld löscht nur den ungesendeten Text
 {
-  const p = programmText(), h = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const p = programmText(), h = seiteText();
   const f = p.slice(p.indexOf("function textLeeren()"), p.indexOf("// 2.23.99: steht ein App-Sprung"));
   assert.ok(/id="textLeerenKnopf" onclick="textLeeren\(\)">✕<\/button>/.test(h) && /\.text-leeren \{[^}]*background: #d50000/.test(h), "rotes ✕ im Schreibfeld");
   assert.ok(/\$\("textLeerenKnopf"\)\?\.classList\.toggle\("versteckt", !t\?\.value\)/.test(p), "nur sichtbar, wenn Text drinsteht");
@@ -9500,7 +9501,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
 
 // 2.148.0 KC-CLUB-SELBSTLOESCHEN (Wunsch Hansi): Nachrichten löschen sich nach 1 Std / 24 Std / 7 Tagen – je Chat oder je Nachricht, alle dürfen
 {
-  const p = programmText(), h = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
+  const p = programmText(), h = seiteText(), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
   const m = fs.readFileSync(new URL("../supabase/migrations/20261009_kc_club_v2148_selbstloeschen.sql", import.meta.url), "utf8");
   assert.ok(/const SELBSTLOESCHEN_STD = \[1, 24, 168\];/.test(sv) && /check \(stunden in \(1, 24, 168\)\)/.test(m), "nur 1 Std / 24 Std / 7 Tage – Server und Datenbank gleich");
   const c = sv.slice(sv.indexOf('case "chat_selbstloeschen"'), sv.indexOf('case "nachricht_bearbeiten"'));
@@ -9525,7 +9526,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
 
 // 2.150.0 KC-CLUB-SCHILDER (Wunsch Hansi): Schilder-Druckerei im Büro – nur Clubleitung, Vorlagen nach Anlass, PDF selbst gebaut, Senden/Ablegen über den Einlese-Weg
 {
-  const p = programmText(), h = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
+  const p = programmText(), h = seiteText(), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
   const m = fs.readFileSync(new URL("../supabase/migrations/20261009_kc_club_v2150_schilder.sql", import.meta.url), "utf8");
   const mod = p.slice(p.indexOf("// ---------- KC-CLUB-SCHILDER (2.150.0"), p.indexOf("const DRUCKARTEN = {"));
   assert.ok(/\{ id: "schilder", sym: "🪧", t: "Schilder-Druckerei", farbe: "#[0-9a-f]{6}", fn: "schStart\(\)", recht: "L" \}/.test(p) && /\[L, "🪧", "Schild drucken",/.test(p), "im Büro-Regal und unter Schreiben – nur Clubleitung");
@@ -9912,7 +9913,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.175.0 KC-CLUB-SENDE-EFFEKT (Wunsch Hansi: Papierflieger in Schlangenlinien oder weiße Brieftaube mit Kuvert)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/const SENDE_EFFEKTE = \[\["flieger", .*\["taube", .*\["wechsel", .*\["aus", /.test(html), "Wahl: Flieger, Taube, Abwechselnd, Aus");
   assert.ok(/wahl === "wechsel" \? \(mid \? fxReihe\(mid\) : SENDE_REIHE\[SENDE_FX_N\+\+ % SENDE_REIHE\.length\]\)/.test(html) && /if \(wahl === "aus"\) return;/.test(html), "Abwechselnd und Aus");
   assert.ok(/Math\.sin\(t \* Math\.PI \* 5\) \* amp \* Math\.sin\(t \* Math\.PI\)/.test(html) && /Math\.atan2\(q\.y - p0\.y, q\.x - p0\.x\)/.test(html), "Schlangenlinie, Spitze in Flugrichtung");
@@ -9923,7 +9924,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.176.0 KC-CLUB-SENDE-EFFEKT Postauto + Blaulicht (Wunsch Hansi)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/\["postauto", "🚐 Postauto"\]/.test(html) && /const SENDE_REIHE = \["flieger", "taube", "postauto"(, "[a-z]+")*\];/.test(html), "Postauto als dritte Wahl, Abwechselnd über alle drei");
   assert.ok(/const fxArt = \(wahl, wichtig, mid(, express(, geheim)?)?\) => wahl === "aus" \? null : (express \? "express" : (geheim \? "agent" : )?)?wichtig \? "blaulicht" :/.test(html) && /function papierflieger\(von, wichtig = typeof WICHTIG !== "undefined" && !!WICHTIG, mid = null(, express = [^)]+?(, geheim = false)?)?\)/.test(html), "❗ wichtig → Blaulicht");
   assert.ok(/if \(wahl === "aus"\) return;/.test(html), "Aus bleibt aus – auch bei wichtig");
@@ -9944,7 +9945,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.178.0 KC-CLUB-BUCHSTABENREGEN (Wunsch Hansi: „Papierflieger kommt, ganz viele Buchstaben fallen runter, daraus wird die Nachricht“)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/function fxZeichen\(wurzel\)/.test(html) && /return aus\.length >= 160 \? \[\] : aus;/.test(html), "Lage jedes Zeichens, sehr lange Nachrichten ohne Regen");
   assert.ok(/txt\.style\.visibility = "hidden"; zurueck\.push\(\(\) => \{ txt\.style\.visibility = ""; \}\);/.test(html) && /zurueck\.forEach\(\(f\) => f\(\)\)/.test(html), "Text wird sicher wieder sichtbar");
   assert.ok(/s\.className = "fx-buchstabe"/.test(html) && /\.fx-buchstabe \{ position: fixed;/.test(idx) && /s\.setAttribute\("aria-hidden", "true"\)/.test(html), "Buchstaben nur Schmuck (Vorlesen liest die echte Nachricht)");
@@ -9957,7 +9958,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.180.0 KC-CLUB-ROLLKARTEI (Wunsch Hansi: lange Listen „wie ein Adressregister vor sich herrollen“ – zuerst die Einstellungen)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/function rkEinrichten\(wurzelId, schluessel\)/.test(html) && /rkEinrichten\("v-einstellungen", "einst"\)/.test(html), "wiederverwendbarer Kern, Einstellungen eingebunden");
   assert.ok(/localStorage\.getItem\("kc_club_rk_" \+ k\)/.test(html) && /w !== "aus"/.test(html) && /const tx = an \? \(z\.schluessel === "einst" \? "Übersicht" : "Liste"\) : "Kartei";/.test(html) /* 2.729.0 KC-CLUB-KOM-SYMBOLE */, "je Gerät zurück zur gewohnten Liste");
   assert.ok(/if \(z\.an && e\.target\.parentElement === w && e\.target\.classList\.contains\("rk-karte"\)\) e\.stopPropagation\(\);/.test(html) && /d\.open = d\.dataset\.rkVorher === "1"/.test(html), "gemerkte Auf/Zu-Stände der Liste bleiben unverändert");
@@ -9982,7 +9983,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.183.0 KC-CLUB-ROLLKARTEI-2 (Wunsch Hansi: hintere Karten antippen, mit dem Finger drehen, aktive Karte farbig, Endlos-Rolle)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/g\.className = "rk-griff"; g\.dataset\.k = k; g\.onclick = \(\) => rkGehe\(z, z\.i \+ k, 1\);/.test(html) && /\.rk-griff\[data-k="2"\] \{ top: calc\(var\(--rk-oben\) - 84px\); \}/.test(idx), "hintere Karten direkt antippbar");
   assert.ok(/const quer = Math\.abs\(dx\) > 50/.test(html) && /schwung = rkSchwungKarten\(Math\.abs\(weg\) \/ dt, rkRuhig\(\)\)/.test(html) && /if \(hoch && s0\.karte && !\(r > 0 \? s0\.unten : s0\.oben\)\) return;/.test(html), "Wischen dreht (mit Schwung), Karteninhalt scrollt zuerst");
   assert.ok(/const k = \(i - z\.i \+ n\) % n;/.test(html) && /const ziel = \(\(i % n\) \+ n\) % n;/.test(html), "Endlos-Rolle: nach der letzten kommt die erste");
@@ -9991,14 +9992,14 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.184.0 KC-CLUB-ROLLKARTEI-WAHL (Wunsch Hansi: in den Einstellungen wählbar – jeder entscheidet selbst)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/id="setRkEinst" onchange="rkSchalten\('einst', this\.checked\)"/.test(idx) && /function rkSchalten\(k, an\)/.test(html) && /localStorage\.setItem\("kc_club_rk_" \+ k, an \? "an" : "aus"\)/.test(html), "Schalter je Liste unter 🧩 Startseite & Ansicht");
   assert.ok(/if \(sch\) sch\.checked = an;/.test(html), "Schalter zeigt immer den echten Stand (auch nach ☰ Liste / 🗂️ Kartei oben)");
 }
 
 // 2.185.0 KC-CLUB-MG-KARTEI (Wunsch Hansi: Mitglieder als Rollkartei mit vollen Infos und geordnetem Block der Erreichbarkeit)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/const MG_ANSICHTEN = \["kacheln", "liste", "tafel", "kartei"\];/.test(html) && /if \(MG_ANSICHT === "kartei"\) \{ const erst = !RK\.mitgl\?\.w\?\.isConnected; \$\("mitgliederListe"\)\.innerHTML = mgKarteiHtml\(liste\); mgKarteiAn\(\);/.test(html), "vierte Ansicht „Kartei“");
   assert.ok(/data-a="kartei"/.test(idx) && /id="setRkMitgl" onchange="mgAnsichtSetzen\(this\.checked \? 'kartei' : 'kacheln'\)"/.test(idx), "wählbar oben und unter 🗂️ Rollkartei");
   assert.ok(/function rkIn\(box, schluessel, opts = \{\}\)/.test(html) && /if \(i > 0\) \{ z\.i = i; rkStellen\(z, true\); \}/.test(html), "Kern wiederverwendet; vordere Karte bleibt beim Neuzeichnen vorn");
@@ -10013,7 +10014,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.187.0 KC-CLUB-ROLLKARTEI-JALOUSIE (Wunsch Hansi: Jalousie öffnet sich sehr schnell, wenn eine Karte nach vorn kommt; EIN Umschalter oben)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/function rkJalousie\(z, still\)/.test(html) && /if \(!rkJalAn\(\) \|\| !fxAn\(\) \|\| !z\?\.an\) return;/.test(html) && /const warte = still \? 60 : 160, hoch = 360/.test(html), "2.190.0: rollt sofort und zügig hoch, aus bei Effekte aus");
   assert.ok(/if \(--rest > 0\) setTimeout\(weiter, [^;]+\); else rkJalousie\(z\);/.test(html), "beim schnellen Drehen nur auf der letzten Karte");
   assert.ok(!/class="rk-jal-knopf/.test(html) && /const rkJalAn = \(\) => false;/.test(html), "2.191.0: Jalousie auf Wunsch weggelassen, kein Umschalter mehr");
@@ -10021,21 +10022,21 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.188.0 KC-CLUB-ROLLKARTEI-JALOUSIE-2 (Fund Hansi: „blinkt nur 2×“) – Lamellen IN der Karte, kippen auf, Leiste zieht das Paket hoch
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/d\.scrollTop = 0; d\.appendChild\(j\);/.test(html) && !/rotateX\(68deg\)/.test(html) && /class="rk-jal-leiste"/.test(html) && /\.rk-jal-leiste \{ position: absolute;/.test(idx), "fährt mit der Karte, kippt, Unterleiste zieht hoch");
   assert.ok(/setTimeout\(\(\) => j\.remove\(\), warte \+ hoch \+ 160\);/.test(html) && !/j\.animate\(\[\{ opacity: 1 \}, \{ opacity: 0 \}\]/.test(html), "kein Ausblenden/Blinken, räumt sich sicher weg");
 }
 
 // 2.189.0 KC-CLUB-MG-KARTEI-PLATZ (Fund Hansi: oben ging zu viel Platz weg)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/\$\("v-mitglieder"\)\?\.classList\.toggle\("mg-kartei", MG_ANSICHT === "kartei"\);/.test(html) && /#v-mitglieder\.mg-kartei \.kopf2 h2 \{ font-size: 1\.15rem;/.test(idx), "kompakter Kopf in der Kartei");
   assert.ok(/if \(erst\) requestAnimationFrame\(\(\) => \{ const r = \$\("mgKartei"\)\?\.querySelector\("\.rk-reiter"\);/.test(html), "beim Öffnen bis zu den Reitern scrollen");
 }
 
 // 2.191.0 KC-CLUB-CHAT-KARTEI (Wunsch Hansi: Jalousie weglassen, Chats rollen, die vordere Karte schon offen)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/if \(!ich\.nurLesen && p\.vorschau !== true\) await db\.from\("kc_communication_thread_participants"\)\.update\(\{ last_read_at: jetzt\(\) \}\)/.test(server), "Vorschau in der Kartei zählt nicht als gelesen");
   assert.ok(/api\("unterhaltung", \{ id, vorschau: true \}\)/.test(html) && /\.slice\(-6\)/.test(html) && /\[0, 1\]\.forEach\(\(k\) => uhkLaden/.test(html), "vorne die letzten 6 Nachrichten, nur vordere + nächste Karte geladen");
   assert.ok(/onclick="chatOeffnen\('\$\{esc\(u\.id\)\}'\)">💬 Öffnen &amp; antworten/.test(html), "gelesen erst mit „Öffnen & antworten“");
@@ -10045,13 +10046,13 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.192.0 KC-CLUB-NUR-START-AUFFRISCHEN (Fund Hansi: Ziehen von oben lud in den Einstellungen die ganze App neu)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/document\.documentElement\.classList\.toggle\("kein-ptr", v !== "start"\);/.test(html) && /html\.kein-ptr, html\.kein-ptr body \{ overscroll-behavior-y: contain; \}/.test(idx), "Neuladen per Ziehen nur auf der Startseite");
 }
 
 // 2.193.0 KC-CLUB-CHAT-KARTEI: Vorschau-Blasen mit gutem Kontrast (Fund Hansi: im dunklen Design kaum lesbar)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/\.uhk-msg\.eigen \{ align-self: flex-end; border-radius: 12px 12px 4px 12px; background: var\(--rot\); color: #fff; \}/.test(idx) && /:root\.cf-eigen \.uhk-msg\.eigen \{ background: var\(--cfEigen\); color: var\(--cfEigenText\); \}/.test(idx), "eigene Blasen wie im Chat");
 }
 
@@ -10070,20 +10071,20 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.195.0 KC-CLUB-SCHNECKE-TRUPP (Wunsch Hansi: die 3 bleiben zusammen, wandern gemeinsam von rechts nach links mit Schleimspur; alles weg, wenn das Netz wieder gut ist)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/<span class="sn-spur" aria-hidden="true"><\/span><span class="sn-zug">/.test(html) && /\.schnecke \.sn-spur \{[^}]*mask: url\("data:image\/svg\+xml,/.test(idx) && /\.schnecke\.versteckt \{ display: none; \}/.test(idx), "Trupp + Spur in einem Streifen – verschwindet gemeinsam");
 }
 
 // 2.196.0 KC-CLUB-TASTATUR-EINGABE (Fund Hansi: lange Nachricht nicht durchscrollbar, alte Nachrichten schoben sich rein)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/function tastaturLage\(\)/.test(html) && /innerHeight - vv\.height - vv\.offsetTop/.test(html) && /window\.visualViewport\?\.addEventListener\("resize", tastaturLage\)/.test(html), "Tastatur-Höhe aus dem sichtbaren Bereich");
   assert.ok(/html\.tastatur-offen \.eingabe \{ bottom: var\(--tastatur\) !important; \}/.test(idx) && /html\.tastatur-offen \.eingabe \.innen > #text \{ max-height: calc\(var\(--vvh\) \* \.36\); \}/.test(idx) && /\.eingabe \.innen > #text \{ overscroll-behavior: contain; \}/.test(idx), "Schreibfeld über der Tastatur, ganz sichtbar, scrollt in sich");
 }
 
 // 2.197.0 KC-CLUB-TASTATUR-EINGABE-2 (Fund Hansi: alte Nachrichten ließen sich über das Schreibfeld schieben)
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/\.eingabe \{ z-index: 25; \}/.test(idx) && /html\.tastatur-offen #v-chat \{ padding-bottom: var\(--tastatur\); \}/.test(idx), "Schreibfeld liegt immer über den Nachrichten");
 }
 
@@ -10417,7 +10418,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
   assert.ok(/await reiseChecklisteErinnern\(\)\.catch/.test(server), "läuft im Zeitplaner");
   assert.ok(/const pMahnung = \(async \(\) =>/.test(server) && /MAHNUNG_TAGE = 5/.test(server) && /ungelesenGruppen, nachrichtMahnung,/.test(server) && /pMahnung\.catch\(\(e\) =>/.test(server), "Mahnung im Start, Fehler stören nicht");
   assert.ok(/function nachrichtMahnung\(\)/.test(html) && /mini-mahnung\$\{wichtig \? " schnell" : ""\}\$\{ruhig \? " still" : ""\}/.test(html), "Kachel: rot/orange, wichtig schneller, ohne Bewegung fest");
-  assert.ok(/@keyframes miniMahnung/.test(lies("index.html")) && /\.mini\.mini-mahnung\.still/.test(lies("index.html")), "CSS da");
+  assert.ok(/@keyframes miniMahnung/.test(seiteText()) && /\.mini\.mini-mahnung\.still/.test(seiteText()), "CSS da");
   assert.ok(/const RC_ANGEBOT_TAGE = 14/.test(html) && /function rcAngebotPruefen\(/.test(html) && /rcIstKreuzfahrt = \(a\) => aktionSymbol\(a\) === "🚢"/.test(html), "Angebot 14 Tage vorher, nur Kreuzfahrt");
   assert.ok(/reisecheckliste: \{ bauen: \(o, p\) => druckReiseCheckliste\(p\) \}/.test(html) && /class="rc-spalten"/.test(html) && /👓 Hilfsmittel/.test(html) && /✏️ Eigene Punkte/.test(html), "Ausdruck mehrspaltig mit Hilfsmitteln und leerem Block");
   assert.ok(/cdKopf\(s\.titel, s\.unter, s\.rechts \?\? esc\(/.test(html), "zentraler CD-Kopf");
@@ -10468,7 +10469,7 @@ assert.ok(/localStorage\.getItem\("kc_club_fdk2"\)[^\n]*if \(alt\?\.stand\) w = 
 
 // 2.227.0 KC-CLUB-REALTIME-LED (Wunsch Hansi): eigene LED für die direkte Leitung – grün/gelb/rot/blau/grau, nur Admin, stumm → neu aufbauen
 {
-  assert.ok(/id="ledRt"/.test(lies("index.html")) && /function rtZustand\(\)/.test(html) && /\["gruen", "Direkte Leitung steht/.test(html) && /\["gelb", "Direkte Leitung antwortet nicht/.test(html) && /\["rot", `Direkte Leitung unterbrochen/.test(html) && /\["blau", "Direkte Leitung pausiert/.test(html) && /\["grau", "Direkte Leitung nicht verfügbar/.test(html), "fünf Farben");
+  assert.ok(/id="ledRt"/.test(seiteText()) && /function rtZustand\(\)/.test(html) && /\["gruen", "Direkte Leitung steht/.test(html) && /\["gelb", "Direkte Leitung antwortet nicht/.test(html) && /\["rot", `Direkte Leitung unterbrochen/.test(html) && /\["blau", "Direkte Leitung pausiert/.test(html) && /\["grau", "Direkte Leitung nicht verfügbar/.test(html), "fünf Farben");
   assert.ok(/led\.classList\.toggle\("versteckt", !ICH\?\.admin\); if \(!ICH\?\.admin\) return;/.test(html), "nur Admin");
   assert.ok(/Date\.now\(\) - \(RT\.letzte \|\| 0\) > RT_TOT_MS/.test(html) && /RT_STILL_MS = 70000, RT_TOT_MS = 90000/.test(html), "veraltet ≠ OK, stumme Leitung wird neu aufgebaut");
 }
@@ -11114,7 +11115,7 @@ function BW_LOB_ANZAHL(b) { const m = /const BW_LOB = \[([\s\S]*?)\];/.exec(b); 
   for (const id of ["aussehen", "kopf-ruhig", "raetsel"]) assert.ok(new RegExp(`\\{ id: "${id}", sym: "[^"]+", t: "[^"]+\\?", x: `).test(html), "Twinkey: " + id);
   assert.ok(/\{ id: "anpassen", stand: "\d+", (zeit: "[\d.]+", )?sym: "🎨", t: "Meine App nach meinem Geschmack"[^\n]*st: \(\) => RG_ANPASSEN \}/.test(html) && /videos: \[[^\]]*"rueckseite", ("wecker", )?"anpassen"/.test(html), "Video registriert, im Thema Ich & meine App");
   const v = html.slice(html.indexOf("const RG_ANPASSEN = ["), html.indexOf("// KC-CLUB-ERKLAERVIDEOS-FIGUR (2.248.0"));
-  for (const id of ["themaWahl", "themaSchriftAn", "designWahl", "modusWahl", "setGross", "setJahreszeit", "jzDekoWahl", "regEffektWahl", "setAnimiert", "sparWahl", "setEselsohr"]) { assert.ok(v.includes(id), "Station zeigt " + id); assert.ok(lies("index.html").includes(`id="${id}"`), "Feld da: " + id); }
+  for (const id of ["themaWahl", "themaSchriftAn", "designWahl", "modusWahl", "setGross", "setJahreszeit", "jzDekoWahl", "regEffektWahl", "setAnimiert", "sparWahl", "setEselsohr"]) { assert.ok(v.includes(id), "Station zeigt " + id); assert.ok(seiteText().includes(`id="${id}"`), "Feld da: " + id); }
   assert.ok(!/live:/.test(v), "nur vorgeführt – nichts wird umgestellt");
   assert.ok(/rgRueck\("raetsel"\)/.test(html) && /t: "🗂️ Sieben Reiter"/.test(html), "Rückseiten-Video mit Rätsel");
 }
@@ -11149,7 +11150,7 @@ function BW_LOB_ANZAHL(b) { const m = /const BW_LOB = \[([\s\S]*?)\];/.exec(b); 
   for (const w of ["▶ Ja", ">Nein<", "⏰ Später", "🔕 Nicht mehr fragen"]) assert.ok(html.includes(w), "Verweis-Knopf " + w);
   assert.ok(/RG\.fortsetzen = \{ id: RG\.tour, i: RG\.i \+ 1/.test(html) && /rundgangStart\(false, fort\.id, fort\.liste, fort\.i\)/.test(html), "nach dem Verweis-Video geht es weiter");
   assert.ok(/for \(const id of rgvSpaeter\(\)\) RGL\.wahl\.add\(id\)/.test(html) && /onchange="rgvAn\(this\.checked\)"/.test(html), "Später angehakt, Fragen wieder einschaltbar");
-  assert.ok(/\.rg-verweis \{/.test(lies("index.html")), "Stil für die Frage");
+  assert.ok(/\.rg-verweis \{/.test(seiteText()), "Stil für die Frage");
   assert.ok(/\{ id: "video-verweis", sym: "🎬", t: "[^"]+\?", x: /.test(html), "Twinkey kennt die Frage");
 }
 
@@ -11172,7 +11173,7 @@ function BW_LOB_ANZAHL(b) { const m = /const BW_LOB = \[([\s\S]*?)\];/.exec(b); 
   }
   assert.ok(/if \(url\.pathname\.includes\("\/stimmen\/"\)\) return;/.test(lies("sw.js")), "Service Worker merkt Stimmen nicht doppelt");
   assert.ok(/rgpAktiv\(\)\) \{ \/\/ 2\.348\.0: heruntergeladene Stimme spricht/.test(html) && /rgpStopp\(\); \}/.test(html), "Videos sprechen mit der Download-Stimme");
-  assert.ok(/#chatBlatt > \.blatt-innen \{ max-height: 88vh; overflow-y: auto; \}/.test(lies("index.html")), "⋮-Fenster scrollt");
+  assert.ok(/#chatBlatt > \.blatt-innen \{ max-height: 88vh; overflow-y: auto; \}/.test(seiteText()), "⋮-Fenster scrollt");
 }
 
 // 2.353.0 KC-CLUB-VIDEO-STIMMEN-AUSWAHL: nur Thorsten und Dii; alte Wahl → Thorsten, alte Dateien vom Gerät räumen
@@ -11633,7 +11634,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 
 // 2.419.0 KC-CLUB-SONDERSTUNDEN Teil 2 (KICC-F-100): Zusagen/Fahrgemeinschaften, Benachrichtigung, Erinnerung, Erstattung bei Sondereinsätzen
 {
-  const d = lies("dp2-club/daten.js"), seite = lies("index.html");
+  const d = lies("dp2-club/daten.js"), seite = seiteText();
   assert.ok(aktionen.has("sondereinsatz_zusage") && /case "sondereinsatz_zusage": \{\s*return json\(await sondereinsatzZusage\(ich, p\)\);/.test(server), "Zusage-Aktion fehlt");
   assert.ok(/const SH_ORTE = \[/.test(server) && /SH_ORTE\.includes\(p\?\.startort\)/.test(server), "Startort nur aus der Auswahl (keine Adressen)");
   assert.ok(/K\.signupTransport = \{ save: \(z\) => window\.KC_CLUB_DW_API\("sondereinsatz_zusage", z\) \}/.test(d) && /K\.carpools = \(D\.fahrgemeinschaften \|\| \[\]\)/.test(d), "Zusagen/Fahrgemeinschaften fehlen in Twinkey");
@@ -12033,7 +12034,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/const FH_BEFEHL_MS = 200;/.test(f) && /if \(t0 - \(MSCH\.befehlAm \|\| 0\) < FH_BEFEHL_MS\) return;/.test(f), "Bremse für Befehle");
   assert.ok(/case "fernbedienung_melden": \{/.test(server) && /"fernbedienung_erlaubt" : "fernbedienung_beendet"/.test(server), "Erlauben/Beenden im Protokoll");
   assert.ok(/"schnappschuss_ende", "fernbedienung_melden", "push_anmelden"/.test(server) && /"schnappschuss_ende", "fernbedienung_melden", "push_anmelden"/.test(html), "auch für Gäste/Aushilfen (wie Mitschauen)");
-  assert.ok(/\.spg-fern \{/.test(lies("index.html")) && /\.fern-tipp \{/.test(lies("index.html")), "sichtbare Markierung und Bedienfläche");
+  assert.ok(/\.spg-fern \{/.test(seiteText()) && /\.fern-tipp \{/.test(seiteText()), "sichtbare Markierung und Bedienfläche");
   assert.ok(/id: "fernhilfe_bedienen", thema: "technik"/.test(html) && /ALLE TESTS GRÜN/.test(lies("tools/fernhilfe/fern-bedienen-test.mjs")), "Hilfe und Browser-Test");
 }
 // 2.493.0 KC-CLUB-DW-LAUFBAND (Wunsch Hansi): „Dienstplan Weihnachtsmarkt: Wünsche eingeben?“ – nur wer noch nicht abgegeben hat, führt zu Twinkey
@@ -12548,7 +12549,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 2.552.0 KC-CLUB-EINST-UEBERSICHT (Wunsch Hansi „Einstellungen unübersichtlich, Klappfelder sieht man kaum – Deluxe, gut zusammengefasst, nichts überladen“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/<nav id="euListe" class="eu-liste"/.test(ix) && /onclick="einstZurueck\(\)">‹ Alle Einstellungen<\/button>/.test(ix) && /<button class="zurueck" onclick="einstZurueck\(\)"/.test(ix), "Übersicht + „‹ Alle Einstellungen“ + Zurück-Knopf");
   assert.ok(/const EU_GRUPPEN = \[/.test(html) && /\["Für mich", \[/.test(html) && /\["Aussehen", \[/.test(html) && /\["Technik", \[/.test(html) && /\["Nur Admin", \[/.test(html), "vier Gruppen aus einer Liste (Registry)");
   const karten = [...ix.slice(ix.indexOf('<section id="v-einstellungen"'), ix.indexOf("</section>", ix.indexOf('<section id="v-einstellungen"'))).matchAll(/<details class="karte(?! innen)[^"]*" data-klappe="(\w+)"/g)].map((m) => m[1]);
@@ -12685,7 +12686,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 2.570.0 KC-CLUB-DV-ZOOM (Wunsch Hansi „Zoom in der Grafik Dienstzeiten – alles recht klein, mit 2 Fingern größer ziehen“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/<div class="dv-rahmen" data-pinch>/.test(html) && /function dvZoomEinrichten\(\)/.test(html) && /dvZoom\(dvZoomJetzt\(\) \* 1\.25, true\)/.test(html), "zwei Finger + 🔍+/🔍− (nicht der Schrift-Zoom der App)");
   assert.ok(/const DV_ZOOM = \{ min: 0\.6, max: 3, key: "kc_club_dv_zoom"/.test(html) && /g\.style\.setProperty\("--dvz", String\(neu\)\)/.test(html), "Zoom über --dvz, je Gerät gemerkt");
   assert.ok(/\.dv-rahmen \.dv-gantt \{ min-width: calc\(760px \* var\(--dvz, 1\)\); overflow: clip; \}/.test(ix), "Namen-Spalte klebt beim Wischen (clip statt hidden)");
@@ -12693,7 +12694,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 2.572.0 KC-CLUB-ADVENTSGESTECK + KC-CLUB-PUSH-MUETZE (Wunsch Hansi)
 {
-  const sw = lies("sw.js"), ix = lies("index.html");
+  const sw = lies("sw.js"), ix = seiteText();
   assert.ok(/badge: "badge-muetze\.png"/.test(sw) && /"badge-muetze\.png"/.test(sw.slice(0, sw.indexOf("];"))) && fs.existsSync(new URL("../badge-muetze.png", import.meta.url)), "Push-Zeichen oben: Kochmütze (Form auf durchsichtig) statt Viereck");
   assert.ok(/a4 = new Date\(y, 11, 24 - hl\.getDay\(\)\)/.test(html) && /if \(tag < a1 \|\| tag > hl\) return 0;/.test(html), "4. Advent = Sonntag vor dem 25.12., 1.–4. Advent bis Heiligabend");
   assert.ok(/const agAn = \(\) => einst\("adventgesteck", true\);/.test(html) && /id="setAdventGesteck" onchange="einstellung\('adventgesteck', this\.checked\)/.test(ix), "unter ⚙️ ein/aus");
@@ -12725,7 +12726,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 3.96.0 KC-CLUB-IST-NOTIZ (Wunsch Hansi 02.12.2026: Notizfeld beim Bewerten des Dienstes, freiwillig, leicht grau)
 {
-  const ir = lies("teile/istzeit.js"), ix = lies("index.html"), srv = lies("supabase/functions/kc-club/index.ts");
+  const ir = lies("teile/istzeit.js"), ix = seiteText(), srv = lies("supabase/functions/kc-club/index.ts");
   assert.ok(/<textarea id="irNotiz" rows="2" maxlength="300" placeholder="freiwillig/.test(ir) && /<b>Notiz<\/b> <span class="hinweis">\(freiwillig – sieht auch die Clubleitung\)<\/span>/.test(ir), "Notizfeld mit „(freiwillig)“ unter der Bewertung");
   assert.ok(/\.ir-notiz textarea::placeholder \{ color: var\(--grau/.test(ix), "Platzhalter leicht grau");
   assert.ok(/!\("notiz" in werte\) && n\.value\.trim\(\) !== \(d\.feedback\?\.notiz \|\| ""\)/.test(ir), "erst Notiz schreiben, dann Gesicht tippen – nichts geht verloren");
@@ -12735,7 +12736,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 3.95.0 KC-CLUB-ERSTATTUNG-DIREKT-SENDEN (Fund Hansi 02.12.2026: „Christina wollte km und Stunden melden, unten die Taste war aber ausgegraut“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/id="ersSendenKnopf" onclick="erstattungSenden\(\)">/.test(ix) && !/id="ersSendenKnopf"[^>]*disabled/.test(ix), "Antrag-senden-Knopf ist von Anfang an nicht grau");
   assert.ok(/\$\("ersSendenKnopf"\)\.disabled = false;/.test(html) && !/\$\("ersSendenKnopf"\)\.disabled = !ERS\.pos\.length/.test(html), "Knopf wird auch ohne Position nicht grau");
   assert.ok(/function ersFormAngefangen\(\)/.test(html) && /if \(mit && !\(await erstattungHinzu\(\)\)\) return;/.test(html), "Ausgefülltes oben wird beim Senden als Position übernommen (mit denselben Prüfungen)");
@@ -12744,7 +12745,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 3.66.0 KC-CLUB-KERZE-FLACKERN (Hansi „muss flackern wie eine echte Kerze“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/@keyframes agFlackern \{[^\n]*23% \{[^\n]*71% \{/.test(ix) && /\.ag-flamme \{ animation: agFlackern 2\.3s linear infinite; \}/.test(ix), "Flamme zuckt unregelmäßig (viele ungleiche Stufen, kein sanftes Hin und Her)");
   assert.ok(/@keyframes agKern/.test(ix) && /@keyframes agSchein/.test(ix) && /class="ag-kern"/.test(html) && /class="ag-schein"/.test(html), "heller Kern und Lichtschein flackern im eigenen Takt");
   assert.ok(/animation-duration:\$\{\[2\.3, 1\.9, 2\.6, 2\.1\]\[i\]\}s/.test(html), "jede Kerze hat ihren eigenen Takt");
@@ -12859,11 +12860,11 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/else if \(h === "#clubjahr"\) cjOeffnen\(\);/.test(html), "Link aus der Push öffnet die Sammelaktion");
   assert.ok(/<textarea id="cjText" maxlength="400"/.test(html) && /<select id="cjMonat">/.test(html) && /<select id="cjFuer">/.test(html) && /<input type="date" id="cjEnde"/.test(html), "Auswahl statt Freitext, wo möglich (Monat, Mitglied, Datum)");
   assert.ok(!/confirm\(|prompt\(/.test(html.slice(html.indexOf("const CJ = { stand: null"), html.indexOf("// ---------- 2.569.0 KC-CLUB-CLUBABEND"))), "nur frage()/eingabe()");
-  assert.ok(/\.cj-karte \.knoepfe \.knopf \{ width: auto; min-height: 44px; \}/.test(lies("index.html")), "große Tippflächen");
+  assert.ok(/\.cj-karte \.knoepfe \.knopf \{ width: auto; min-height: 44px; \}/.test(seiteText()), "große Tippflächen");
 }
 // 2.582.0 KC-CLUB-CHAT-HG-FOTO (Wunsch Hansi „Hintergründe im Chat auch Fotos aus Galerie, per Kamera oder per Datei“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/🖼️ Galerie<input type="file" accept="image\/\*" hidden onchange="cfFotoGewaehlt\(this\)">/.test(html) && /📷 Kamera<input type="file" accept="image\/\*" capture="environment" hidden/.test(html) && /📁 Datei<input type="file" accept="\$\{CF_FOTO_DATEI\}" hidden/.test(html), "drei Wege: Galerie, Kamera, Datei");
   assert.ok(/const klein = await verkleinern\(roh, CF_FOTO_PX, CF_FOTO_Q\)/.test(html) && /if \(!\(await cfBildOk\(daten\)\)\) return melde\(/.test(html), "verkleinert; nicht anzeigbare Formate klar gemeldet");
   assert.ok(/id = \(await anlageHochladen\(klein\)\)\?\.id/.test(html) && /cfFotoMerken\(\{ id, daten \}\)/.test(html) && /if \(CF\.hintergrund === "foto" && CF\.foto && CF_FOTO\?\.id !== CF\.foto\) cfFotoHolen\(CF\.foto\);/.test(html), "eigene Anlage + Kopie auf dem Gerät; andere Geräte holen einmal nach");
@@ -12904,7 +12905,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 2.588.0 KC-CLUB-ERSTATTUNG-CSV: Excel-Knopf auch unter „Erstattung“ (Hansi suchte ihn dort) – nur Clubleitung
 {
-  assert.ok(/<div id="ersLeitung"><\/div>/.test(lies("index.html")) && /\$\("ersLeitung"\)\.innerHTML = ICH\?\.vorstand \|\| ICH\?\.admin(?: \|\| \(ICH\?\.aemter \|\| \[\]\)\.some\(\(a\) => \/\^\(kassenwart\|clubsprecher\)\/i\.test\(a\)\))? \? [^\n]*onclick="ersCsvOeffnen\(\)">📊 CSV für Excel erstellen<\/button>/.test(html), "Knopf unter Erstattung, nur Clubleitung (seit KC-CLUB-ERSTATTUNG-BUCHUNGEN auch Kassenwart/Clubsprecher)");
+  assert.ok(/<div id="ersLeitung"><\/div>/.test(seiteText()) && /\$\("ersLeitung"\)\.innerHTML = ICH\?\.vorstand \|\| ICH\?\.admin(?: \|\| \(ICH\?\.aemter \|\| \[\]\)\.some\(\(a\) => \/\^\(kassenwart\|clubsprecher\)\/i\.test\(a\)\))? \? [^\n]*onclick="ersCsvOeffnen\(\)">📊 CSV für Excel erstellen<\/button>/.test(html), "Knopf unter Erstattung, nur Clubleitung (seit KC-CLUB-ERSTATTUNG-BUCHUNGEN auch Kassenwart/Clubsprecher)");
 }
 // 2.589.0 KC-CLUB-INFO-LESEN: Info-Meldungen ohne eigenes Ziel (z. B. Zeitumstellung) öffnen beim Antippen den ganzen Text
 {
@@ -12916,7 +12917,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 {
   assert.ok(/const CHAT_FILTER = \["alle", "andere", "meine", "keine"\];/.test(html) && /c\.classList\.toggle\("nur-hg", CHAT_FILTER_STAND === "keine"\)/.test(html), "vierter Stand: nur der Hintergrund");
   assert.ok(/keine: "🖼️"/.test(html) && /if \(v !== "chat" && CHAT_FILTER_STAND === "keine"\) chatFilterSetzen\("alle", true\);/.test(html), "Knopf 🖼️; außerhalb des Chats nichts ausgeblendet");
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/#chat\.nur-hg > \* \{ opacity: 0; pointer-events: none;/.test(ix) && /:root\.chat-nur-hg \.chat-hg \{ opacity: 1;/.test(ix), "Nachrichten unsichtbar, Hintergrund voll");
   assert.ok(/\{ id: "chat_filter", thema: "nachrichten"/.test(html) && /\{ id: "chat-nur-hg", sym: "🖼️"/.test(html), "Hilfe und Twinkey");
 }
@@ -12929,7 +12930,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/document\.hidden\) \{ d\.mess\.push\(\{ t, ms: null, pause: true \}\)/.test(tt), "Hintergrund zählt nicht als Aussetzer");
   assert.ok(/api\("diagnose", \{ art: "tiefentest"/.test(tt) && !/cf-meta-ip|cf-meta-city|cf-meta-latitude/.test(tt), "Protokoll ohne IP/Ort");
   assert.ok(/else NTT\.stopp = true; \/\/ Fenster zu → Test endet/.test(tt), "Fenster zu beendet den Test");
-  assert.ok((html.match(/ttOeffnen\(\)/g) || []).length >= 4 && /\.tt-band \{/.test(lies("index.html")), "Einstiege + Verlaufsband");
+  assert.ok((html.match(/ttOeffnen\(\)/g) || []).length >= 4 && /\.tt-band \{/.test(seiteText()), "Einstiege + Verlaufsband");
 }
 // 2.599.0 KC-CLUB-STARTNACHRICHT-SPRUNG: Knopf in der Startnachricht führt an eine Stelle der App (nur Ziele aus SPRUENGE), Antippen = gelesen
 {
@@ -12946,7 +12947,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/!\(Date\.parse\(x\.spaeter_bis \|\| ""\) > Date\.now\(\)\)/.test(html), "später = bis dahin nicht zeigen");
   assert.ok(/x\.wahl \? snWahlKnoepfe\(x\) :/.test(html) && /if \(ok\) \{ \$\("snGelesen"\)\.onchange/.test(html), "Ja/Später/Nein statt Haken, alter Weg bleibt");
   assert.ok(/snBestaetigen\(x, "", ziel \? \(\) => sprung\(ziel\) : null, "ja"\)/.test(html) && /snBestaetigen\(x, "", null, "nein"\)/.test(html) && /api\("startnachricht_bestaetigen", \{ id: x\.id, antwort: "spaeter" \}\)/.test(html), "Antworten an den Server");
-  assert.ok(/wahl: !!\$\("snWahl"\)\?\.checked/.test(html) && /\.sn-antworten \{/.test(lies("index.html")), "Haken beim Verfassen + Stil");
+  assert.ok(/wahl: !!\$\("snWahl"\)\?\.checked/.test(html) && /\.sn-antworten \{/.test(seiteText()), "Haken beim Verfassen + Stil");
 }
 // 2.601.0 KC-CLUB-START-BUENDEL: Communicator-Ampel und Büro-Zahlen beim Start in je EINEM Datenbank-Aufruf – mit Rückfall, Not-Aus und Stichprobe
 {
@@ -13006,7 +13007,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(/if \(probe \|\| \(await freigaben\(\)\)\.dienst_tausch !== "alle"\) \{ const ad = new Set\(await adminIds\(\)\)/.test(server), "vor Freigabe/Probe: Push nur an Admins");
   assert.ok(/function dtOeffnen\(\) \{\s*if \(!frei\("dienst_tausch"\)\)/.test(html) && /else if \(h === "#diensttausch"\) dtOeffnen\(\);/.test(html) && /tauschboerse: \{ sym: "🔁", t: "Dienst-Tausch-Börse", fn: \(\) => dtOeffnen\(\), frei: "dienst_tausch" \}/.test(html), "App: Freigabe, Push-Link, Sprung");
   assert.ok(/<div class="dt-nachricht">„\$\{esc\(a\.nachricht\)\}“<\/div>/.test(html) && /\$\{esc\(a\.text\)\}/.test(html), "Texte escaped");
-  assert.ok(/\.dt-karte \{/.test(lies("index.html")), "Stil");
+  assert.ok(/\.dt-karte \{/.test(seiteText()), "Stil");
 }
 // 2.607.0 KC-CLUB-ZUGANG-AUFRAEUMEN: Zugangslinks prüfen/abschalten – nur Admin, nie der eigene, sofort ungültig
 {
@@ -13120,7 +13121,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 }
 // 2.617.0 KC-CLUB-AGENT-VORSCHAU: Geheimagent in den Voreinstellungen ansehen
 {
-  const idx = lies("index.html");
+  const idx = seiteText();
   assert.ok(/onclick="agentVorschau\(this\)">🕵️ Vorschau „verschlüsselt“/.test(idx), "Knopf Vorschau „verschlüsselt“");
   assert.ok(/function agentVorschau\(knopf\) \{[^\n]*papierflieger\(knopf, false, null, false, true\)/.test(programm), "Vorschau zeigt den Agenten");
 }
@@ -13230,7 +13231,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   const ton = programm.slice(programm.indexOf("function jzbBsTon("), programm.indexOf("const JZB_WW_DAUER"));
   assert.ok(/if \(!einst\("ton", true\) \|\| document\.hidden\) return;/.test(ton) && /inRuheJetzt\(INIT\?\.einstellungen\?\.ruhezeit\)/.test(ton) && /Glas klirrt/.test(ton), "Ton nur bei Ton an, nicht in der Ruhezeit; mit Glasklirren");
 }
-function idx0() { return lies("index.html"); }
+function idx0() { return seiteText(); }
 // 2.617.0 KC-CLUB-SIMJUE-FUER-ALLE: Sim-Jü-Szene für alle von Samstag bis einschließlich Dienstag
 {
   assert.ok(/const jahreszeitAktuell = \(d = new Date\(\)\) => \(jzSimJueZeit\(d\) \? "kirmes" :/.test(programm), "Sim-Jü geht vor der eigenen Wahl");
@@ -14096,13 +14097,13 @@ assert.ok(/ersEntwurfHolen\(r\.entwurf\);/.test(programm) && /function ersPosAen
   && /onclick="ersPosAendern\(\$\{i\}\)">✏️<\/button><button aria-label="Löschen" class="weg" onclick="ersPosWeg\(\$\{i\}\)">🗑️/.test(programm), "Entwurf: wiederherstellen, ändern, löschen, verwerfen, nach dem Senden leer");
 // 3.72.0 KC-CLUB-NA-MENUE-SCROLLEN (Hansi 29.11.: „Man kommt nicht an alle Einträge ran. Da fehlt Scrollbalken.“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/\.na-menue \{ gap: 8px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;/.test(ix), "Nachrichten-Menü: höchstens 88 % Bildschirmhöhe und scrollbar");
   assert.ok(/f\.innerHTML = `<div class="blatt-innen na-menue">/.test(html), "das Menü nutzt die Klasse na-menue");
 }
 // 3.80.0 KC-CLUB-DP-BLATT-EINPASSEN (Hansi 30.11.: „Wilfried hat in seinem PDF nicht alle Tage komplett drauf“): Dienstplan-Blätter werden auf dem Gerät gemessen
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/await dpdEinpassenImRahmen\(\);/.test(programm) && /function dpdBlaetterEinpassen\(doc\)/.test(programm), "Druckseite: Dienstplan-Blätter nach dem Aufbau einpassen");
   assert.ok(/if \(dpdBlaetterEinpassen\(doc\)\) \$\("druck"\)\.innerHTML = doc\.getElementById\("druck"\)\.innerHTML;/.test(programm), "eingepasstes Ergebnis zurück in #druck (Vorschau, PDF, Drucken, Senden)");
   assert.ok(/letzter\.remove\(\);/.test(programm) && /unten geht es mit Blatt \$\{k \+ 2\} weiter/.test(programm), "reicht Verkleinern nicht: letzter Tag auf ein neues Blatt, Blätter neu gezählt");
@@ -14118,7 +14119,7 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
   && /`club-dp-aenderung:\$\{stand\}:\$\{pid\}`, "#dienste", true\)/.test(server), "Änderungs-Mail mit BCC an den Admin");
 // 4.58.0 KC-CLUB-START-PAUSE-NICHT-MESSEN + KC-CLUB-TEIL-NEU-VERSUCHEN (Hansi 15.12.: Schein-Fehler im Fehlerbericht „beides abstellen“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/const START_MESS_MAX_MS = 600000;/.test(programm) && /const startZahl = \(v: unknown\) => \{ const n = Math\.round\(Number\(v\)\); return Number\.isFinite\(n\) && n >= 0 && n < 600000 \? n : null; \};/.test(server),
     "Grenze der App gleich der Server-Grenze (600 s)");
   assert.ok(/const messbar = eintrag\.ges < START_MESS_MAX_MS;/.test(programm) && /if \(messbar\) setTimeout\(\(\) => api\("start_melden"/.test(programm)
@@ -14131,7 +14132,7 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
 }
 // 4.59.0 KC-CLUB-WEIHNACHTSKARTE (Hansi 15.12.: Weihnachtskarte 24.–26.12., neutrale Anrede, Unterschrift „Hansi“)
 {
-  const ix = lies("index.html");
+  const ix = seiteText();
   assert.ok(/const WK_TEXTE = \{/.test(programm) && /24: \{ sym: "🎄", kopf: \(n\) => `Frohe Weihnachten\$\{n\}!`/.test(programm) && /25: \{ sym: "🌟"/.test(programm) && /26: \{ sym: "❄️", kopf: \(n\) => `Schöne Feiertage\$\{n\}!`/.test(programm), "drei Tage, neutrale Anrede");
   assert.ok(/und können wieder spenden\. So helfen wir Menschen, die es gerade nicht leicht haben und unsere Unterstützung dringend brauchen\. Schön, dass du ein Teil davon bist!/.test(programm) && /Ich freue mich schon auf ein Wiedersehen mit dir im neuen Jahr!/.test(programm) && !/du hast sie dir verdient/.test(programm) && !/möchte ich dir von Herzen Danke sagen/.test(programm) && !/Darauf bin ich stolz/.test(programm) && !/Stunden am Herd/.test(programm), "Texte wie freigegeben (19.12.: Freund und Kollege)");
   assert.ok(/<p class="wk-gruss">Hansi<\/p>/.test(programm) && !/Clubsprecher · Hans-Joachim/.test(programm.slice(programm.indexOf("const WK_TEXTE"), programm.indexOf("function weihnachtsKartePruefen"))), "Unterschrift nur Hansi");
@@ -14142,7 +14143,7 @@ assert.ok(/const bcc = bccAdmin && weg === "mail" \? \(await adminIds\(\)\.catch
 }
 // KC-CLUB-WEIHNACHTSBAUM (Hansi 19.12.: funkelnder Baum vor der Karte, 20 s, „Weiter“ ab 10 s, 24.–28.12., einmal je Gerät)
 {
-  const ix = lies("index.html"), wb = programm.slice(programm.indexOf("const WBAUM = "), programm.indexOf("function weihnachtsKartePruefen"));
+  const ix = seiteText(), wb = programm.slice(programm.indexOf("const WBAUM = "), programm.indexOf("function weihnachtsKartePruefen"));
   assert.ok(/const WBAUM = \{ key: "kc_club_weihnachtsbaum", dauer: 20, weiter: 8 \};/.test(programm), "20 Sekunden, Weiter ab 8 Sekunden");
   assert.ok(/function wbTag\(\) \{ const b = akBerlin\(akJetzt\(\)\); return b\.m === 12 && b\.t >= 24 && b\.t <= 28; \}/.test(programm), "nur 24.–28.12. nach Berliner Zeit");
   // 4.147.0 KC-CLUB-WEIHNACHTSBAUM-FEE (Hansi 24.12.2026 „heute, morgen und übermorgen“): 24.–26.12. je einmal am Tag, 27./28. einmal je Jahr

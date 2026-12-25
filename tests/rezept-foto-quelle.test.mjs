@@ -1,9 +1,10 @@
 // KC-CLUB-REZEPT-FOTO-QUELLE (2.815.0, Wunsch #66 Hansi): Rezept-Foto von Kamera, Galerie oder Dateimanager.
 // Aufruf: node tests/rezept-foto-quelle.test.mjs
+import { seiteText } from "./seite.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
-const app = programmText(), html = fs.readFileSync("index.html", "utf8");
+const app = programmText(), html = seiteText();
 const f = app.slice(app.indexOf("function rzFormZeigen()"), app.indexOf("function rzfMerken()"));
 assert.ok(/📷 Kamera<input type="file" accept="image\/\*" capture="environment" hidden onchange="rzfFoto\(this\)">/.test(f), "Kamera");
 assert.ok(/🖼️ Galerie<input type="file" accept="image\/\*" hidden onchange="rzfFoto\(this\)">/.test(f), "Galerie");

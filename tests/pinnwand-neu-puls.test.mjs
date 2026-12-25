@@ -1,11 +1,12 @@
 // 2.763.0 KC-CLUB-PINNWAND-NEU-PULS (Wunsch Hansi 29.10.2026 „nur wenn seit letzter Anmeldung ein neues Post-it an der Pinnwand ist, lass den Button
 // auffällig pulsieren und zeige die Anzahl an“ + „ja“ zu Hilfe-Aufrufen): Zahl = ungelesene fremde Zettel + offene Hilfe-Aufrufe; pulsiert nur dann.
+import { seiteText } from "./seite.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 // KC-CLUB-STILL-FEHLER: herausgelöste Programmstücke rufen stillFehler/stillNull – hier ohne Wirkung
 globalThis.stillFehler = () => {}; globalThis.stillNull = () => null;
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, html = lies("index.html"), server = lies("supabase/functions/kc-club/index.ts");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, html = seiteText(), server = lies("supabase/functions/kc-club/index.ts");
 
 // Server: stilles Laden markiert nichts, Anzahl aller ungelesenen
 const pw = server.slice(server.indexOf('case "pinnwand": {'), server.indexOf('case "pinnwand_anheften"'));
