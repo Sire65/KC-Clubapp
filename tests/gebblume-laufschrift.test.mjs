@@ -2,7 +2,7 @@
 // Aufruf: node tests/gebblume-laufschrift.test.mjs (offline)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const app = fs.readFileSync("app.js", "utf8");
+const app = fs.readFileSync("app.js", "utf8") + "\n" + fs.readFileSync("teile/hilfetexte.js", "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
 const fn = app.slice(app.indexOf("function ilGebBlume()"), app.indexOf("function esGebBlumeAuf()"));
 // nachspielen
 let speicher = {}, an = true, blume = null;

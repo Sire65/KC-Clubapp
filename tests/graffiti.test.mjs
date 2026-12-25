@@ -5,7 +5,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), sz = lies("teile/szenen.js"), html = lies("index.html"), hilfe = lies("teile/hilfe.js");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, sz = lies("teile/szenen.js"), html = lies("index.html"), hilfe = lies("teile/hilfe.js");
 // Verdrahtung
 assert.match(app, /\{ id: "graffiti", sym: "🎨", name: "Graffiti", design: "[a-z]+", jz: "graffiti",/, "Thema in der Auswahl");
 assert.match(app, /const JZB_ARTEN = \[[^\]]*"see", "graffiti"\]/);

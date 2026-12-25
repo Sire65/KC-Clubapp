@@ -2,7 +2,7 @@
 // Aufruf: node tests/ausweis-pseudonym.test.mjs (offline)
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../teile/hilfetexte.js", import.meta.url), "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
 const server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 const c = server.slice(server.indexOf('case "mein_ausweis": {'), server.indexOf('case "admin_qr_kassen": {'));
 assert.ok(/select\("mitgliedsnummer,pseudonym"\)\.eq\("person_id", ich\.person_id\)/.test(c), "nur das eigene Pseudonym");

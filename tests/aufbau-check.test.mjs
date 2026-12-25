@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const server = lies("supabase/functions/kc-club/index.ts"), teil = lies("teile/aufbaucheck.js"), app = lies("app.js"), sw = lies("sw.js");
+const server = lies("supabase/functions/kc-club/index.ts"), teil = lies("teile/aufbaucheck.js"), app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, sw = lies("sw.js");
 const fall = (n) => server.slice(server.indexOf(`case "${n}": {`), server.indexOf("case ", server.indexOf(`case "${n}": {`) + 10));
 for (const n of ["aufbau_check", "aufbau_haken"]) assert.ok(/if \(!\(await mcDarf\(ich\)\)\) throw new Fehler/.test(fall(n)), `${n}: nur Clubleitung und wer heute Dienst hat`);
 assert.ok(/if \(ich\.vorstand \|\| ich\.admin\) return true;/.test(server) && /\(await irDienste\(\[heute\], ich\.person_id\)\)\.some/.test(server), "mcDarf: Clubleitung oder Dienst heute");

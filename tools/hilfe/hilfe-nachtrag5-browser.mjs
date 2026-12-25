@@ -84,6 +84,7 @@ ok(/Wecker, Stoppuhr/.test(t.video), "Twinkey bietet das Video „Wecker, Stoppu
 ok(/Wecker/.test(t.lu1.join()) && /Wecker/.test(t.lu2.join()) && /verschicken/.test(t.lu3.join()) && /Register-Wechsel/.test(t.lu4.join()) && /Clubmoment/.test(t.lu5.join()) && /Bildunterschrift/.test(t.lu6.join()), "Lupe findet Wecker, Stoppuhr, Wie verschicken, Kachel-Zug, Clubmoment, Bildunterschrift");
 ok(t.sb1?.art === "suche" && t.sb2?.art === "suche" && ["suche", "einst"].includes(t.sb3?.art) && t.sb4?.art === "nachricht", "Sprachsuche: Wecker, Timer → Lupe, Kachel-Effekt → Lupe oder Kachel-Einstellungen; „Nachricht an Klaus …“ bleibt Nachricht");
 // Für Mitglieder: keine Admin-Einträge, kein „Admin“ in den Texten
+await seite.evaluate(() => teilLaden("hilfe")); // KC-CLUB-TEILE Stufe 6: lädt auch die Hilfetexte
 const adm = await seite.evaluate(() => {
   const hz = HILFE.filter((x) => !x.nur || x.nur()), tw = TW_FAQ.filter((x) => !x.nur || x.nur()), lu = suAppListe ? suAppListe() : [];
   const wort = (s) => /\bAdmin\b|Admin-|\(Clubleitung\)/.test(String(s || "").replace(/Gruppen-Admin/g, ""));

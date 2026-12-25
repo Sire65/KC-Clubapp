@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), teil = lies("teile/istzeit.js"), server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html"), sw = lies("sw.js");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, teil = lies("teile/istzeit.js"), server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html"), sw = lies("sw.js");
 const mig = lies("supabase/migrations/20261108_kc_dp_dienst_rueckmeldung.sql");
 
 // --- Datenbank ---

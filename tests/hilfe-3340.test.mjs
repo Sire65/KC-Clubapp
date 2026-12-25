@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const app = lies("app.js"), hilfe = lies("teile/hilfe.js"), videos = lies("teile/videos.js"), fahrten = lies("teile/fahrten.js");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, hilfe = lies("teile/hilfe.js"), videos = lies("teile/videos.js"), fahrten = lies("teile/fahrten.js");
 const h0 = app.indexOf("const HILFE = ["), HILFE = app.slice(h0, app.indexOf("\n];", h0));
 const zeile = (id) => HILFE.split("\n").find((z) => z.includes(`{ id: "${id}",`)) || "";
 for (const id of ["fahrten", "parkausweis", "fahrten_leitung"]) assert.ok(/seit: "(3\.34|4\.66)\.0"/.test(zeile(id)), /* 4.66.0 KC-CLUB-HILFE-4660: Parkausweis überarbeitet */ `Hilfe ${id} mit seit 3.34.0`);

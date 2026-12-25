@@ -7867,7 +7867,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 {
   const app = lies("app.js"), rs = lies("teile/rueckseite.js");
   assert.match(app, /rueckseite: \{ einstieg: \["bwClubSong"\], sri: "sha384-/, "Rückseiten-Teil registriert");
-  assert.match(app, /const TEILE_BRAUCHT = \{ videos: \["rueckseite", "szenen", "hilfe"\], druckordner: \["kundenpreisliste", "etiketten"\] \};/, "Videos laden Rückseite, Szenen und Hilfe mit (sie führen Rätsel, Bühne, Jahreszeiten und die Lupe vor)"); // 2.758.0: + szenen; 2.798.0: + hilfe (rgHilfeLupe öffnet die Suche direkt)
+  assert.match(app, /const TEILE_BRAUCHT = \{ videos: \["rueckseite", "szenen", "hilfe"\], druckordner: \["kundenpreisliste", "etiketten"\], hilfe: \["hilfetexte"\] \};/, "Videos laden Rückseite, Szenen und Hilfe mit (sie führen Rätsel, Bühne, Jahreszeiten und die Lupe vor)"); // 2.758.0: + szenen; 2.798.0: + hilfe (rgHilfeLupe öffnet die Suche direkt)
   assert.match(app, /Promise\.all\(\(TEILE_BRAUCHT\[name\] \|\| \[\]\)\.map\(teilLaden\)\)\.then\(\(\) => versuch\(2\)\)/, "abhängige Teile zuerst");
   assert.match(app, /TEILE_DA\[name\] = true;/, "teilDa() weiß, was geladen ist");
   assert.match(app, /if \(k !== "uhr" && !teilDa\("rueckseite"\)\) return teilLaden\("rueckseite"\)\.then\(\(\) => esTab\(k\), \(e\) => \{ meldeFehler\(e\); esTab\("uhr"\); \}\);/, "Reiter laden die Rückseite nach; geht das nicht, bleibt die Uhr");
@@ -13896,7 +13896,7 @@ assert.ok(/if \(\(!h \|\| h === "#"\) && \(buSchreiben\(\) \|\| \(buDarf\(\) && 
 {
   const app = lies("app.js"), hi = lies("teile/hilfe.js");
   assert.match(app, /\n  hilfe: \{ einstieg: \["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"\], sri: "sha384-/, "Hilfe-Teil registriert");
-  for (const n of ["const HILFE = [", "const TIPPS = [", "const EINWEISUNG = [", "function shBereich(", "let TW = {", "async function twLaden(", "async function twAntwortPruefen(",
+  for (const n of ["const TIPPS = [", "const EINWEISUNG = [", "function shBereich(", "let TW = {", "async function twLaden(", "async function twAntwortPruefen(",
     "function sucheZu(", "function suLupenEinbauen(", "const suNorm = ", "function suEinstellung(", "function hzSucheKnopf("])
     assert.ok(app.includes(n) && !hi.includes(n), `${n.slice(0, 28)} bleibt im Hauptprogramm`);
   for (const n of ["function twFrageStart(", "function twOffenStart(", "function sucheAuf(", "function suSucheKnopf(", "function suZeigen("])

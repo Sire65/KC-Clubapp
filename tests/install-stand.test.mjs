@@ -1,7 +1,7 @@
 // KC-CLUB-INSTALL-STAND + KC-CLUB-HILFE-INSTALL (Wunsch Hansi 04.11.2026). Aufruf: node tests/install-stand.test.mjs (offline)
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8"), srv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
+const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../teile/hilfetexte.js", import.meta.url), "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, srv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 assert.ok(app.includes("const r = await api(\"online\", { fenster: fensterKennung(), ...installStandMelden() });") && app.includes("if (INSTALL_STAND_GESENDET) return {};"), "einmal je Sitzung mitgeschickt");
 assert.ok(srv.includes('const INSTALL_ARTEN = new Set(["app", "verknuepfung", "browser", "pc"]);') && srv.includes("if (alt?.art === art && Date.now() - Date.parse(alt.am || \"\") < 3 * 86400000) return;"), "nur bei Änderung geschrieben");
 assert.ok(srv.includes('"klopf_verpasst", "app_stand"]') , "keine zusätzliche Leseabfrage (in der vorhandenen)");

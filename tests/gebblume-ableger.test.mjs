@@ -2,7 +2,7 @@
 // Aufruf: node tests/gebblume-ableger.test.mjs (offline)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const srv = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8"), app = fs.readFileSync("app.js", "utf8"), gt = fs.readFileSync("teile/garten.js", "utf8");
+const srv = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8"), app = fs.readFileSync("app.js", "utf8") + "\n" + fs.readFileSync("teile/hilfetexte.js", "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, gt = fs.readFileSync("teile/garten.js", "utf8");
 const sql = fs.readFileSync("supabase/migrations/20261217_kc_club_garten_ableger.sql", "utf8");
 // Datenbank: RLS, nur service_role, Spiegel, Grenze 36, je Blume ein Ableger je Person
 assert.ok(/alter table public\.kc_club_garten_ableger enable row level security;/.test(sql) && /revoke all on public\.kc_club_garten_ableger from public, anon, authenticated;/.test(sql), "RLS an, keine Rechte für anon");

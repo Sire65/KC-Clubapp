@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, server = lies("supabase/functions/kc-club/index.ts"), html = lies("index.html");
 
 // --- Server: Schalter Standard aus, Prüfung, Protokoll ohne Empfänger ---
 assert.match(server, /kontakt_extern: \(w\) => \(\{ an: w\?\.an === true \}\)/, "Schalter: Standard aus");

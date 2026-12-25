@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const lies = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), garten = lies("teile/garten.js"), hilfe = lies("teile/hilfe.js");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, garten = lies("teile/garten.js"), hilfe = lies("teile/hilfe.js");
 for (const t of ["ein virtuelles Samentütchen\" : g.offen + \" virtuelle Samentütchen\"} für deinen Garten in der App. Öffnen?", "🎁 Dein virtuelles Samentütchen",
   "🎂 Dein Geburtstagsgeschenk (virtuell)", "keine echte Blume", "Dein Geburtstagsgeschenk vom Club (virtuell)!", "Alles in deinem Garten ist <b>virtuell</b>",
   "für deinen Garten in der App (virtuell) – "]) assert.ok(garten.includes(t), "Garten: " + t);

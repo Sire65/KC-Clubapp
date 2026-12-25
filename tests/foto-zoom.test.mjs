@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), html = lies("index.html");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, html = lies("index.html");
 const kern = app.slice(app.indexOf("function fzAnbringen("), app.indexOf("// Großansicht für Chat-Fotos (und"));
 assert.ok(kern.length > 1500, "Zoom-Kern vorhanden");
 // ein Kern, kein zweiter Zoom-Rechner (AGENTS Regel 3)

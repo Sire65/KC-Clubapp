@@ -3,7 +3,7 @@
 // Aufruf: node tests/hilfe-saison.test.mjs (offline)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const app = fs.readFileSync("app.js", "utf8");
+const app = fs.readFileSync("app.js", "utf8") + "\n" + fs.readFileSync("teile/hilfetexte.js", "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
 const a = app.indexOf("function hilfeZeitPasst("), e = app.indexOf("\n}\n", a);
 assert.ok(a > 0 && e > a, "hilfeZeitPasst vorhanden");
 const passt = new Function("heuteIso", app.slice(a, e + 2) + "return hilfeZeitPasst;")(() => "2026-12-23");

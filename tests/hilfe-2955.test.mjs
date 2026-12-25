@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
-const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../teile/hilfetexte.js", import.meta.url), "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
 const videos = readFileSync(new URL("../teile/videos.js", import.meta.url), "utf8");
 const hilfe = readFileSync(new URL("../teile/hilfe.js", import.meta.url), "utf8");
 const buero = readFileSync(new URL("../teile/buero.js", import.meta.url), "utf8");

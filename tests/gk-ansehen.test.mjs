@@ -2,7 +2,7 @@
 // wer die Karte gestartet oder unterschrieben hat, sieht die verschickte Karte (30 Tage, nur ansehen). Aufruf: node tests/gk-ansehen.test.mjs (offline)
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8"), server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
+const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../teile/hilfetexte.js", import.meta.url), "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, server = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
 // ---- Server ----
 const l = server.slice(server.indexOf("// Liste: offene Karten – nie die für mich selbst."), server.indexOf('case "fl_informieren": {'));
 assert.ok(l.includes("const meine = p.meine === true, dabei = !meine && p.dabei === true;"), "„meine“ hat Vorrang");

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 // KC-CLUB-STILL-FEHLER: herausgelöste Programmstücke rufen stillFehler/stillNull – hier ohne Wirkung
 globalThis.stillFehler = () => {}; globalThis.stillNull = () => null;
 const lies = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const teil = lies("teile/magazin.js"), app = lies("app.js"), html = lies("index.html");
+const teil = lies("teile/magazin.js"), app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, html = lies("index.html");
 const stueck = (text, anf, ende) => { const i = text.indexOf(anf); assert.ok(i >= 0, anf); const j = text.indexOf(ende, i + anf.length); assert.ok(j > i, ende); return text.slice(i, j); };
 
 // ---------- Ablauf mit nachgebildeter Umgebung ----------

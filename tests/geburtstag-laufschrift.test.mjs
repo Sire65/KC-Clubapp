@@ -2,7 +2,7 @@
 // Aufruf: node tests/geburtstag-laufschrift.test.mjs (offline)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const app = fs.readFileSync("app.js", "utf8");
+const app = fs.readFileSync("app.js", "utf8") + "\n" + fs.readFileSync("teile/hilfetexte.js", "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
 const z = app.split("\n").find((l) => l.includes('id: "geb:" + g.person_id'));
 assert.ok(z, "Geburtstags-Meldung vorhanden");
 assert.ok(/if \(g\.person_id !== ICH\?\.person_id\)/.test(z), "Geburtstagskind sieht sich nicht");

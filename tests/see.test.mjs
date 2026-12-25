@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const app = lies("app.js"), sz = lies("teile/szenen.js"), html = lies("index.html");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, sz = lies("teile/szenen.js"), html = lies("index.html");
 assert.match(app, /\{ id: "see", sym: "⛵", name: "Am See", design: "nordsee", jz: "see",/, "Thema in der Auswahl");
 assert.match(app, /const JZB_ARTEN = \[[^\]]*"disco", "see"(?:, "graffiti")?\]/);
 assert.match(sz, /const JZB_FESTE = \[[^\]]*"disco", "see"(?:, "graffiti")?\]/);

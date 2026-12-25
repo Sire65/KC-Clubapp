@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
 const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const app = lies("app.js"), videos = lies("teile/videos.js"), hilfe = lies("teile/hilfe.js");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, videos = lies("teile/videos.js"), hilfe = lies("teile/hilfe.js");
 const programm = programmText() + lies("index.html") + lies("antwort.html");
 
 // --- HILFE: Einträge als Zeilen ---

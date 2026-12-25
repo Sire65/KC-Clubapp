@@ -2,7 +2,7 @@
 // Frist 5 Tage zum Aussäen, die Blume ist immer als Geburtstagsblume erkennbar. Aufruf: node tests/geburtstagsblume.test.mjs (offline)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const gt = fs.readFileSync("teile/garten.js", "utf8"), srv = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8"), app = fs.readFileSync("app.js", "utf8");
+const gt = fs.readFileSync("teile/garten.js", "utf8"), srv = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8"), app = fs.readFileSync("app.js", "utf8") + "\n" + fs.readFileSync("teile/hilfetexte.js", "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */;
 const umgebung = { localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, esc: (t) => String(t), heuteIso: () => "2026-12-17", blattAuf() {},
   document: { getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } } };
 const G = new Function(...Object.keys(umgebung), gt + "; return { GT_ARTEN, GT_GRUPPEN, GT_BEETE, gtSvg, gtGeschenkOffen, gtGebZeile, gtGebFrist, gtLage, GT };")(...Object.values(umgebung));

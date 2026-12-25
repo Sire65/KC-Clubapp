@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const lies = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const server = lies("supabase/functions/kc-club/index.ts"), teil = lies("teile/kassenlive.js"), app = lies("app.js"), sw = lies("sw.js");
+const server = lies("supabase/functions/kc-club/index.ts"), teil = lies("teile/kassenlive.js"), app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, sw = lies("sw.js");
 const fall = (n) => server.slice(server.indexOf(`case "${n}": {`), server.indexOf("      case ", server.indexOf(`case "${n}": {`) + 10));
 
 // Rechte: Admin immer; sonst nur Mitglied aus Clubleitung/Clubsprecher/Kassenwart UND einzeln freigeschaltet

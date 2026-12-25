@@ -69,6 +69,7 @@ const a = await seite.evaluate(async () => { ICH.admin = true; EW.gefuellt = fal
   fensterZu($("ewBlatt")); ANSICHT = "erweitert"; document.body.classList.remove("einfach"); return { admin, adminText, n, wichtig, effekte }; });
 ok(!a.admin && !a.adminText, "auch beim Admin: nichts über Admin, Inkognito oder was der Admin sieht");
 ok(a.wichtig && !a.effekte && a.n < r.n, `einfache Ansicht: nur ihre ${a.n} Einstellungen („Das Wichtigste“, ohne Effekte)`);
+await seite.evaluate(() => teilLaden("hilfe")); // KC-CLUB-TEILE Stufe 6: lädt auch die Hilfetexte
 const f = await seite.evaluate(() => { SU.q = "einstellungen erklärt"; SU.genau = false;
   return { sb: sbErkennen("Einstellungen erklärt"), lupe: suAppTreffer().slice(0, 2).map((x) => x.t), tw: twFinden("Was bewirken die ganzen Einstellungen?").slice(0, 3).map((x) => x.e?.id || x.id), hilfe: hzEintraege().some((h) => h.id === "h:einst_wegweiser") }; });
 ok(f.sb?.art === "wegweiser", "Sprache: „Einstellungen erklärt“ öffnet den Wegweiser");

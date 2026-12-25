@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const b = readFileSync(new URL("../teile/buero.js", import.meta.url), "utf8"), srv = readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
-const app = readFileSync(new URL("../app.js", import.meta.url), "utf8"), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n" + readFileSync(new URL("../teile/hilfetexte.js", import.meta.url), "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 // Server: Einstellung nur mit kurzen Kennungen, höchstens 4 Teile
 const e0 = srv.indexOf("  buero_einrichtung: (w) => ({"), ecode = srv.slice(e0, srv.indexOf("\n  }),", e0) + 6);
 const pruef = new Function("return {" + ecode.replace(/\(x: unknown\)/g, "(x)") + "}")().buero_einrichtung;

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { programmText } from "./programm.mjs";
 const lies = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const app = lies("app.js"), hilfe = lies("teile/hilfe.js"), videos = lies("teile/videos.js"), server = lies("supabase/functions/kc-club/index.ts");
+const app = lies("app.js") + "\n" + lies("teile/hilfetexte.js") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, hilfe = lies("teile/hilfe.js"), videos = lies("teile/videos.js"), server = lies("supabase/functions/kc-club/index.ts");
 const programm = programmText() + lies("index.html");
 const SEIT = "4.84.0"; // Version, mit der dieses Paket erscheint (🆕 / Tipp des Tages) – beim Einspielen mit der echten Versionsnummer gleich halten
 

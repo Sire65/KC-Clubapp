@@ -2,7 +2,7 @@
 // größer als im Garten, mit Schild und Schleife. Aufruf: node tests/eselsohr-geburtstagsblume.test.mjs (offline)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const app = fs.readFileSync("app.js", "utf8"), gt = fs.readFileSync("teile/garten.js", "utf8");
+const app = fs.readFileSync("app.js", "utf8") + "\n" + fs.readFileSync("teile/hilfetexte.js", "utf8") /* KC-CLUB-TEILE Stufe 6: Hilfetexte */, gt = fs.readFileSync("teile/garten.js", "utf8");
 // 1) Reiter nur, solange die Geburtstagsblume höchstens 365 Tage alt ist (aus dem Garten-Speicher, keine Abfrage)
 const stueck = app.slice(app.indexOf("const ES_GEB_TAB"), app.indexOf("const ES_FARBEN"));
 let speicher = null, heute = "2026-12-17";
