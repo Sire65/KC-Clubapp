@@ -35,6 +35,8 @@ jobs:
         with:
           node-version: 22
       # KC-CLUB-RC-PRUEFUNG (20.10.2026): alle Tests – ein roter Test verhindert das Hochladen
+      # KC-CLUB-PRUEFWERKZEUG: tests/programm-pruefung.test.mjs braucht ESLint (kostenlos, nicht im Repository)
+      - run: npm install --ignore-scripts --no-save --no-package-lock eslint@10.17.0 globals@16.5.0
       - run: for t in tests/*.test.mjs; do node "$t" || exit 1; done
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
