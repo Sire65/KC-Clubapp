@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.159.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.160.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20393,6 +20393,11 @@ function ftZeigen(danach, vorschau = false) {
 const WG_VORLAGEN = [ // 4.118.0: Bilder von Hansi (mit ChatGPT erstellt, 22.12.2026), klein = Vorschau für die Auswahl
   { id: "baum", name: "Leuchtender Baum", bild: "weihnachtsbaum.webp", klein: "weihnachtskarten/klein/baum.webp", pos: "50% 30%" },
   { id: "haus", name: "Winterhaus", bild: "weihnachtskarten/haus.webp", klein: "weihnachtskarten/klein/haus.webp" },
+  // KC-CLUB-WEIHNACHTSGRUSS-GANZE-KARTE (Hansi 25.12.2026, Bild geschickt: „Bau noch in Club-App ein“ – „Ja. ChatGPT. Evtl. Kategorie Karte mit Spruch“):
+  // eigene Kategorie „✍️ Karte mit Spruch“ unter „2. Karte“. Eine fertige Karte im Hochformat – Spruch und
+  // Überschrift stehen schon im Bild (ganz: true). Sie wird ganz gezeigt, ohne Überschrift darüber; der eigene Gruß und die Unterschrift stehen darunter.
+  { id: "lichterkarte", name: "Kerze und Krippe", bild: "weihnachtskarten/lichterkarte.webp", klein: "weihnachtskarten/klein/lichterkarte.webp", ganz: true, titel: "Frohe und gesegnete Weihnachten" },
+  { id: "tannengruss", name: "Tannenbaum mit Kerzen", bild: "weihnachtskarten/tannengruss.webp", klein: "weihnachtskarten/klein/tannengruss.webp", ganz: true, titel: "Frohe Weihnachten!" }, // Hansi 25.12.2026: „Noch eine“
   { id: "fenster", name: "Kerzen am Fenster", bild: "weihnachtskarten/fenster.webp", klein: "weihnachtskarten/klein/fenster.webp" },
   { id: "rotkehlchen", name: "Rotkehlchen", bild: "weihnachtskarten/rotkehlchen.webp", klein: "weihnachtskarten/klein/rotkehlchen.webp" },
   { id: "laterne", name: "Laterne", bild: "weihnachtskarten/laterne.webp", klein: "weihnachtskarten/klein/laterne.webp" },
@@ -20429,6 +20434,8 @@ function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text,
   // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: Karte mit eigenem Foto = ein fertiges Kartenbild (Überschrift, Gruß, Unterschrift stehen im Bild). Ohne Bild (nach der Saison gelöscht): Text-Karte
   if (g.vorlage === "foto" && g.bild) return `<div class="wgk wgk-foto${klein ? " wgk-klein" : ""}"><img data-anlage="${esc(g.bild)}" src="${WGF_LEER}" alt="Weihnachtskarte mit Foto: ${esc(g.titel || "")}" onload="wgFotoLaden(this)"></div>`;
   const v = wgVorlage(g.vorlage);
+  if (v.ganz) return klein ? `<div class="wgk wgk-klein"><div class="wgk-bild wgk-ohne-titel" style="background-image:url('${v.klein}')"></div></div>` // fertige Karte: klein ein Ausschnitt, groß das ganze Bild – ohne Überschrift darüber
+    : `<div class="wgk wgk-ganz"><img class="wgk-ganzbild" src="${v.bild}" alt="Weihnachtskarte „${esc(v.name)}“: ${esc(v.titel)}">${g.text ? `<div class="wgk-text">${esc(g.text)}</div>` : ""}${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}</div>`;
   const bild = v.bild ? `<div class="wgk-bild" style="background-image:url('${klein && v.klein ? v.klein : v.bild}');background-position:${v.pos || "50% 50%"}"><div class="wgk-titel">${esc(g.titel)}</div></div>`
     : `<div class="wgk-bild wgk-nurtext"><div class="wgk-tanne" aria-hidden="true">🎄</div><div class="wgk-titel">${esc(g.titel)}</div></div>`;
   return `<div class="wgk${klein ? " wgk-klein" : ""}">${bild}${klein ? "" : `<div class="wgk-text">${esc(g.text)}</div>${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}`}</div>`;
@@ -20633,13 +20640,15 @@ function wgZeichnen() {
   wgWannZeigen();
   // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO (Hansi 24.12.2026: „Zwischenschritt mit Vorlage oder eigenes Bild abfragen … bei Auswahl eigenes Bild die 4 Rahmen
   // anbieten oder ohne Rahmen“): erst die Art wählen (pulsiert abwechselnd, bis gewählt), dann fertige Karten ODER die Rahmen für das eigene Foto
-  $("wgArt").innerHTML = [["vorlage", "🖼️ Fertige Karte"], ["foto", "📷 Eigenes Foto"]].map(([k, n], i) => `<button type="button" class="knopf klein${WG.art === k ? " haupt" : ""}${!WG.art && WG.schritt >= 2 ? " wg-puls" + (i ? " wg-puls2" : "") : ""}" onclick="wgArt('${k}')" aria-pressed="${WG.art === k}">${n}</button>`).join("");
+  $("wgArt").innerHTML = [["vorlage", "🖼️ Fertige Karte"], ["spruch", "✍️ Karte mit Spruch"], ["foto", "📷 Eigenes Foto"]].map(([k, n], i) => `<button type="button" class="knopf klein${WG.art === k ? " haupt" : ""}${!WG.art && WG.schritt >= 2 ? " wg-puls" + (i % 2 ? " wg-puls2" : "") : ""}" onclick="wgArt('${k}')" aria-pressed="${WG.art === k}">${n}</button>`).join("");
   $("wgVorlagen").innerHTML = !WG.art ? "" : WG.art === "foto" ? `<p class="hinweis wgf-zeile">${WG.foto ? "✅ Dein Foto ist eingesetzt. Zum Ändern einen Rahmen antippen." : "Rahmen antippen – danach wählst du dein Foto (Kamera, Galerie oder Dateien)."}</p>`
     + WGF_RAHMEN.map((r) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === "foto" && WG.foto?.stil === r.id ? " an" : ""}" onclick="wgFotoAuf('${r.id}')" aria-pressed="${WG.vorlage === "foto" && WG.foto?.stil === r.id}"><img class="wgf-rahmenbild" src="${r.klein}" alt="" loading="lazy"><span>${esc(r.name)}</span></button></div>`).join("")
     + `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === "foto" && WG.foto?.stil === "voll" ? " an" : ""}" onclick="wgFotoAuf('voll')" aria-pressed="${WG.vorlage === "foto" && WG.foto?.stil === "voll"}"><i class="wgf-ohne wgf-rahmenbild" aria-hidden="true">🖼️</i><span>Ohne Rahmen</span></button></div>`
-    : WG_VORLAGEN.map((v) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)" aria-pressed="${WG.vorlage === v.id}">
+    : WG_VORLAGEN.filter((v) => !!v.ganz === (WG.art === "spruch")).map((v) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)"${v.ganz ? ` data-ganz="${v.id}"` : ""} aria-pressed="${WG.vorlage === v.id}">
     ${wgKarteHtml({ vorlage: v.id, titel: v.id === "text" ? "✉️" : "" }, { klein: true })}<span>${esc(v.name)}</span></button>${v.bild ? `<button type="button" class="wg-lupe-ecke" onclick="wgGrossVorlage('${v.id}')" aria-label="Karte ${esc(v.name)} vergrößern">🔍</button>` : ""}</div>`).join(""); // 4.138.0: 🔍 = groß ansehen
-  $("wgTitel").innerHTML = WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
+  // fertige Karte gewählt: die Überschrift steht im Bild → sie ist gesetzt, Schritt 3 entfällt (es geht gleich zum Gruß)
+  document.querySelectorAll("#wgVorlagen [data-ganz]").forEach((b) => { b.onclick = () => { const v = wgVorlage(b.dataset.ganz); WG.vorlage = v.id; WG.titel = v.titel; wgWeiter(4); }; });
+  $("wgTitel").innerHTML = wgVorlage(WG.vorlage).ganz && WG.vorlage ? '<p class="hinweis" style="margin:0">Diese Karte hat ihre Überschrift schon im Bild – hier ist nichts zu wählen.</p>' : WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
   $("wgGruppen").innerHTML = [["herzlich", "❤️ herzlich"], ["lustig", "😄 lustig"], ["kurz", "✂️ kurz"]].map(([k, n]) => `<button type="button" class="knopf klein${WG.gruppe === k ? " haupt" : ""}" onclick="WG.gruppe='${k}';wgZeichnen()">${n}</button>`).join("");
   $("wgSprueche").innerHTML = WG_SPRUECHE[WG.gruppe].map((t, i) => `<button type="button" class="wg-spruch${wgText() === t ? " an" : ""}" onclick="wgSpruch('${WG.gruppe}', ${i})">${esc(t)}</button>`).join("");
   wgEmpf(); wgVorschau();
@@ -20705,18 +20714,20 @@ function wgUmbruch(c, text, breit) {
   return zeilen;
 }
 async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Blob (1080 breit)
-  const v = wgVorlage(g.vorlage), B = 1080, BH = 810, rand = 70, schrift = 'Georgia, "Times New Roman", serif';
-  let bild = null;
+  const v = wgVorlage(g.vorlage), B = 1080, rand = 70, schrift = 'Georgia, "Times New Roman", serif';
+  let bild = null, BH = 810;
   if (g.vorlage === "foto") { // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: eigenes Foto – im Rahmen (eigene Zeichnung der Karte) oder groß als Kartenbild
     const f = g.foto || WG?.foto; if (!f?.bild) throw new Error("Bitte erst ein Foto wählen.");
     if (wgfRahmen(f.stil)) return wgFotoKarteBauen({ ...g, foto: f });
     bild = wgfZuschnitt(f, B, BH);
   } else if (v.bild) { bild = new Image(); bild.src = v.bild; await bild.decode(); }
+  const ganz = !!v.ganz && g.vorlage !== "foto" && !!bild; if (ganz) BH = Math.round(B * bild.naturalHeight / bild.naturalWidth); // fertige Karte: das ganze Bild im Hochformat
   const cv = document.createElement("canvas"), c = cv.getContext("2d");
   c.font = `46px ${schrift}`; const zeilen = wgUmbruch(c, g.text, B - 2 * rand), zh = 66;
   cv.width = B; cv.height = BH + 60 + zeilen.length * zh + (g.von ? 100 : 30) + 20;
   c.fillStyle = "#fffaf0"; c.fillRect(0, 0, B, cv.height);
-  if (bild) { // wie „background-size: cover“ mit der Position der Vorlage
+  if (ganz) c.drawImage(bild, 0, 0, B, BH);
+  else if (bild) { // wie „background-size: cover“ mit der Position der Vorlage
     const [px, py] = (v.pos || "50% 50%").split(" ").map((x) => parseFloat(x) / 100), bw = bild.naturalWidth || B, bh = bild.naturalHeight || BH, f = Math.max(B / bw, BH / bh), sw = B / f, sh = BH / f;
     c.drawImage(bild, (bw - sw) * px, (bh - sh) * py, sw, sh, 0, 0, B, BH);
     const dunkel = c.createLinearGradient(0, BH * .45, 0, BH); dunkel.addColorStop(0, "rgba(0,0,0,0)"); dunkel.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = dunkel; c.fillRect(0, BH * .45, B, BH * .55);
@@ -20726,7 +20737,7 @@ async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Bl
   }
   c.textAlign = "center"; c.fillStyle = "#ffe6a8"; c.shadowColor = "rgba(0,0,0,.85)"; c.shadowBlur = 14; c.shadowOffsetY = 3;
   c.font = `italic 700 72px "Brush Script MT", "Segoe Script", Georgia, cursive`;
-  const tz = wgUmbruch(c, g.titel, B - 2 * rand); tz.forEach((z, i) => c.fillText(z, B / 2, BH - 40 - (tz.length - 1 - i) * 80));
+  const tz = ganz ? [] : wgUmbruch(c, g.titel, B - 2 * rand); tz.forEach((z, i) => c.fillText(z, B / 2, BH - 40 - (tz.length - 1 - i) * 80));
   c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0;
   c.fillStyle = "#3a1a12"; c.font = `46px ${schrift}`; zeilen.forEach((z, i) => c.fillText(z, B / 2, BH + 90 + i * zh));
   if (g.von) { c.textAlign = "right"; c.fillStyle = "#741521"; c.font = `italic 50px ${schrift}`; c.fillText(g.von, B - rand, BH + 90 + zeilen.length * zh + 30); }
@@ -20799,7 +20810,10 @@ function wgFotoVorschau() {
   }, 300);
 }
 let WGFE = null; // Entwurf im Foto-Fenster: { bild (Canvas, höchstens 1600 breit/hoch), stil ("winter" … oder "voll"), z, cx, cy }
-function wgArt(k) { if (!WG) return; WG.art = k; if (k === "vorlage" && WG.vorlage === "foto") WG.vorlage = ""; else if (k === "foto" && WG.foto) WG.vorlage = "foto"; else if (k === "foto") WG.vorlage = ""; wgZeichnen(); }
+function wgArt(k) { if (!WG) return; WG.art = k;
+  if (k === "foto") WG.vorlage = WG.foto ? "foto" : ""; // eigenes Foto: schon gewählt → gilt wieder, sonst erst wählen
+  else if (WG.vorlage === "foto" || (WG.vorlage && !!wgVorlage(WG.vorlage).ganz !== (k === "spruch"))) WG.vorlage = ""; // Karte aus einer anderen Kategorie → neu wählen
+  wgZeichnen(); }
 function wgFotoAuf(stil) {
   if (!WG) return;
   WGFE = WG.foto ? { bild: WG.foto.bild, stil: WG.foto.stil, z: WG.foto.z, cx: WG.foto.cx, cy: WG.foto.cy } : { bild: null, stil: "winter", z: 1, cx: .5, cy: .5 };

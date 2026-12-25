@@ -143,3 +143,16 @@ console.log("weihnachtsgruss 4.142 ok");
   assert.ok(/if \(wgKartenText\(\)\.length > 400\) return melde/.test(app), "zusammen höchstens 400 Zeichen");
 }
 console.log("weihnachtsgruss 4.143 ok");
+// KC-CLUB-WEIHNACHTSGRUSS-GANZE-KARTE (4.160.0, Hansi 25.12.2026, Bild geschickt: „Bau noch in Club-App ein“): fertige Karte im Hochformat – Spruch und
+// Überschrift stehen im Bild; ganz gezeigt, ohne Überschrift darüber, eigener Gruß und Unterschrift darunter
+{ assert.ok(/\{ id: "lichterkarte", name: "Kerze und Krippe", bild: "weihnachtskarten\/lichterkarte\.webp", klein: "weihnachtskarten\/klein\/lichterkarte\.webp", ganz: true, titel: "Frohe und gesegnete Weihnachten" \}/.test(app), "Karte eingetragen");
+  assert.ok(/\{ id: "tannengruss", name: "Tannenbaum mit Kerzen", bild: "weihnachtskarten\/tannengruss\.webp", klein: "weihnachtskarten\/klein\/tannengruss\.webp", ganz: true, titel: "Frohe Weihnachten!" \}/.test(app), "zweite Karte mit Spruch");
+  for (const d of ["weihnachtskarten/lichterkarte.webp", "weihnachtskarten/klein/lichterkarte.webp", "weihnachtskarten/tannengruss.webp", "weihnachtskarten/klein/tannengruss.webp"]) assert.ok(fs.existsSync(new URL("../" + d, import.meta.url)) && fs.statSync(new URL("../" + d, import.meta.url)).size < 350000, d);
+  assert.ok(/if \(v\.ganz\) return klein \? `<div class="wgk wgk-klein"><div class="wgk-bild wgk-ohne-titel"/.test(app) && /<div class="wgk wgk-ganz"><img class="wgk-ganzbild" src="\$\{v\.bild\}"/.test(app), "ganze Karte ohne Überschrift darüber; klein ein Ausschnitt");
+  assert.ok(/WG\.vorlage = v\.id; WG\.titel = v\.titel; wgWeiter\(4\);/.test(app) && /Diese Karte hat ihre Überschrift schon im Bild/.test(app), "Überschrift ist gesetzt, es geht gleich zum Gruß");
+  assert.ok(/if \(ganz\) BH = Math\.round\(B \* bild\.naturalHeight \/ bild\.naturalWidth\);/.test(app) && /if \(ganz\) c\.drawImage\(bild, 0, 0, B, BH\);/.test(app) && /const tz = ganz \? \[\] : wgUmbruch\(c, g\.titel, B - 2 \* rand\);/.test(app), "Teilen/Speichern: ganzes Bild, keine zweite Überschrift");
+  assert.ok(/\.wgk-ganzbild \{ display: block; width: 100%; height: auto; \}/.test(lies("index.html")), "Aussehen");
+  // eigene Kategorie „Karte mit Spruch“ (Hansi: „Evtl. Kategorie Karte mit Spruch“): dort nur die Karten mit Spruch im Bild, unter „Fertige Karte“ die übrigen
+  assert.ok(/WG_VORLAGEN\.filter\(\(v\) => !!v\.ganz === \(WG\.art === "spruch"\)\)\.map\(/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
+  assert.ok(/else if \(WG\.vorlage === "foto" \|\| \(WG\.vorlage && !!wgVorlage\(WG\.vorlage\)\.ganz !== \(k === "spruch"\)\)\) WG\.vorlage = "";/.test(app), "Kategorie gewechselt → Karte neu wählen");
+  console.log("weihnachtsgruss: ganze Karte ok"); }

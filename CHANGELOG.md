@@ -1,3 +1,14 @@
+## 4.160.0 – 2026-12-25 – ✍️ Weihnachtskarten: neue Kategorie „Karte mit Spruch“ mit „Kerze und Krippe“ und „Tannenbaum mit Kerzen“ (KC-CLUB-WEIHNACHTSGRUSS-GANZE-KARTE) · nur App
+
+Hansi 25.12.2026 (Bild geschickt): „Bau noch in Club-App ein“ – „Ja. ChatGPT. Evtl. Kategorie Karte mit Spruch“.
+- Unter „2. Karte“ gibt es jetzt drei Möglichkeiten: „🖼️ Fertige Karte“, „✍️ Karte mit Spruch“ und „📷 Eigenes Foto“.
+- **Karte mit Spruch:** eine fertige Karte im Hochformat, bei der Spruch und Überschrift schon im Bild stehen. Zwei Karten: „Kerze und Krippe“ und „Tannenbaum
+  mit Kerzen“ (Hansi: „Noch eine“) – Bilder von Hansi, mit ChatGPT erstellt. Sie werden ganz gezeigt, ohne zusätzliche Überschrift; der eigene Gruß und die Unterschrift stehen darunter.
+- Nach dem Antippen geht es gleich zum Gruß – der Schritt „Überschrift“ entfällt (dort steht ein kurzer Hinweis).
+- Gilt überall: Vorschau, Weihnachtspost, Weihnachtswand, Großansicht, „Karte teilen“ und „Als Bild speichern“.
+- Weitere Karten mit Spruch lassen sich mit einer Zeile ergänzen (ganz: true).
+- Test: tests/weihnachtsgruss.test.mjs (Block „ganze Karte“), tests/weihnachtsgruss-foto.test.mjs angepasst.
+
 ## 4.159.0 – 2026-12-25 – 🎄 Grußkarte: darunter „Weihnachtswand ansehen“ und „Selbst einen Gruß senden“ (KC-CLUB-WEIHNACHTSKARTE-MEHR) · App + Server
 
 Hansi 25.12.2026: „Möchtest du die Weihnachtswand mit den Gruppenkarten ansehen? Und selber noch einen Weihnachtsgruß versenden? Wie können wir das ins
