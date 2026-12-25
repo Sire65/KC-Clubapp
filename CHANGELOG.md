@@ -1,3 +1,12 @@
+## 4.163.0 – 2026-12-25 – 🧹 Technik-Pflege: Gestaltung in eigener Datei, kleinere Updates (KC-CLUB-TEILE Stufe 7, KC-CLUB-GESTALTUNG-DATEI) · nur App
+
+Hansi 25.12.2026: „Einspielen“. Für Mitglieder ändert sich nichts Sichtbares.
+- **Gestaltung ausgelagert:** die Stile stehen in `gestaltung.css` statt in index.html (1.100 → 192 KB, übertragen 253 → 53 KB). Ändert ein Update die
+  Gestaltung nicht, bleibt sie im Speicher des Geräts – rund 200 KB weniger je Update. Alle 7.182 Stilregeln alt/neu im Browser verglichen (gleich).
+- **Nie Mischstand (Regel 16):** Fingerabdruck in index.html und sw.js; eine unpassende Fassung wird nicht benutzt.
+- **Schlechtes Netz:** lädt die Gestaltung nicht, wird die App verdeckt, zweimal neu versucht, einmal frisch geladen, sonst Hinweis mit „🔄 Neu laden“.
+- Neue Tests `tests/gestaltung-datei.test.mjs` und `tests/gestaltung-datei.browser.mjs`.
+
 ## 4.162.0 – 2026-12-25 – 🧹 Technik-Pflege: Hilfetexte laden nach dem Start, stille Fehler auch im Hintergrund-Dienst (KC-CLUB-TEILE Stufe 6, KC-CLUB-STILL-FEHLER) · nur App
 
 Hansi 25.12.2026: „Ja Hilfezentrum“ – Einspielen freigegeben („Ja“). Für Mitglieder ändert sich nichts Sichtbares.
