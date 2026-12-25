@@ -76,7 +76,7 @@ assert.ok(/function wgWeiter\(n, zielId\) \{[\s\S]{0,400}scrollIntoView/.test(ap
 assert.ok(/if \(WG\.schritt < 5 \|\| !WG\.vorlage \|\| !WG\.titel\) return melde/.test(app), "Senden erst, wenn alles gewählt ist");
 console.log("weihnachtsgruss 4.126 ok");
 // 4.127.0 KC-CLUB-WEIHNACHTSGRUSS-SPRUCH-AENDERN: angetippter Spruch steht im Textfeld und lässt sich ändern
-assert.ok(/function wgSpruch\(gruppe, i\) \{ const t = WG_SPRUECHE\[gruppe\]\[i\]; WG\.text = t; WG\.eigen = t; \$\("wgEigen"\)\.value = t; wgWeiter\(5, "wgEigenFeld"\); \}/.test(app) && /onclick="wgSpruch\('\$\{WG\.gruppe\}', \$\{i\}\)"/.test(app), "Spruch wandert ins Textfeld");
+assert.ok(/function wgSpruch\(gruppe, i\) \{ const t = wgSpruchListe\(\)\[gruppe\]\[i\]; WG\.text = t; WG\.eigen = t; \$\("wgEigen"\)\.value = t; wgWeiter\(5, "wgEigenFeld"\); \}/.test(app) && /onclick="wgSpruch\('\$\{WG\.gruppe\}', \$\{i\}\)"/.test(app), "Spruch wandert ins Textfeld");
 console.log("weihnachtsgruss 4.127 ok");
 // 4.128.0 KC-CLUB-WEIHNACHTSGRUSS-GEPLANT: Karten an Mitglieder sofort oder zu Tag und Uhrzeit; der Server verschickt zur Zeit
 {

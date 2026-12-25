@@ -1,3 +1,12 @@
+## 4.164.0 – 2026-12-25 – 👥 Weihnachtskarten: Taste „Plural“ für alle Sprüche, drei Karten-Tasten pulsieren einzeln (KC-CLUB-WEIHNACHTSGRUSS-PLURAL, -PULS-DREI) · nur App
+
+Hansi 25.12.2026: „Baue eine Taste ein: Plural, und die Texte müssen alle im Plural sein. Wir wünschen euch usw.“ – „3 Buttons mit fertige Karte, Karte mit
+Spruch, eigenes Foto. Alle 3 müssen einzeln pulsieren.“
+- **Taste „👥 Plural“** bei „4. Gruß“: alle 23 fertigen Sprüche stehen dann als „Wir … euch“. Ein schon gewählter, unveränderter Spruch wird mit
+  umgeschrieben, Selbstgeschriebenes bleibt stehen. Noch einmal tippen schaltet zurück. Vorgabe beim Öffnen: Einzahl wie bisher.
+- **„🖼️ Fertige Karte“, „✍️ Karte mit Spruch“, „📷 Eigenes Foto“** pulsieren nacheinander, immer nur eine (vorher die erste und dritte zugleich), bis gewählt ist.
+- Neues Hilfethema. Kein Server. Tests: `tests/weihnachtsgruss-plural.test.mjs`. Rückweg: App 4.163.0.
+
 ## 4.163.0 – 2026-12-25 – 🧹 Technik-Pflege: Gestaltung in eigener Datei, kleinere Updates (KC-CLUB-TEILE Stufe 7, KC-CLUB-GESTALTUNG-DATEI) · nur App
 
 Hansi 25.12.2026: „Einspielen“. Für Mitglieder ändert sich nichts Sichtbares.

@@ -3891,6 +3891,12 @@
   :root.ohne-anim .wg-puls { animation: none; } /* 4.136.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT (Hansi 23.12.: „Eigentlich sollen die beiden Tasten abwechselnd pulsieren“): keine Pause mehr nach 45 s ohne Antippen – pulsiert, bis gewählt ist */
   /* 4.137.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-IMMER (Hansi 23.12.2026, neueste Version: „Die Tasten pulsieren nicht“ – im Test-Browser pulsieren sie; sein Handy
      meldet „Bewegung reduzieren“, wie am 19.12. beim Weihnachtsbaum): dann ohne Bewegung, aber der goldene Schein wechselt weiter zwischen den Tasten */
+  /* 4.164.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-DREI (Hansi 25.12.2026: „Alle 3 müssen einzeln pulsieren“): drei Tasten nacheinander, immer nur eine */
+  @keyframes wgPulsDrei { 0%, 33%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 16.5% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(232, 170, 40, .75), 0 0 20px rgba(232, 170, 40, .6); } }
+  @keyframes wgPulsDreiRuhig { 0%, 33%, 100% { box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 16.5% { box-shadow: 0 0 0 6px rgba(232, 170, 40, .8), 0 0 20px rgba(232, 170, 40, .6); } }
+  .wg-puls3 { animation: wgPulsDrei 3s ease-in-out infinite; border-color: #e6c15a; } .wg-puls3b { animation-delay: 1s; } .wg-puls3c { animation-delay: 2s; }
+  @media (prefers-reduced-motion: reduce) { .wg-puls3 { animation-name: wgPulsDreiRuhig; } }
+  :root.ohne-anim .wg-puls3 { animation: none; }
   @keyframes wgPulsRuhig { 0%, 50%, 100% { box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 25% { box-shadow: 0 0 0 6px rgba(232, 170, 40, .8), 0 0 20px rgba(232, 170, 40, .6); } }
   @media (prefers-reduced-motion: reduce) { .wg-puls { animation-name: wgPulsRuhig; } :root.ohne-anim .wg-puls { animation: none; } }
   .wg-teil-ziel { scroll-margin-top: 64px; } .wg-teil { scroll-margin-top: 64px; transition: opacity .25s; } .wg-teil.wg-grau { opacity: .32; filter: grayscale(1); pointer-events: none; user-select: none; } /* 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE */

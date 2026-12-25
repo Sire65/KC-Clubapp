@@ -11,7 +11,7 @@ assert.ok(block.length > 5000, "Foto-Karten-Block vorhanden");
 
 // Zwischenschritt: erst „Fertige Karte“ oder „Eigenes Foto“ (pulsiert, bis gewählt), dann Vorlagen ODER 4 Rahmen + „Ohne Rahmen“
 assert.ok(/id="wgArt"/.test(app) && /\["vorlage", "🖼️ Fertige Karte"\], \["spruch", "✍️ Karte mit Spruch"\], \["foto", "📷 Eigenes Foto"\]/.test(app), "Auswahl Fertige Karte / Eigenes Foto");
-assert.ok(/!WG\.art && WG\.schritt >= 2 \? " wg-puls" \+ \(i % 2 \? " wg-puls2" : ""\)/.test(app), "beide Knöpfe pulsieren abwechselnd, bis gewählt ist");
+assert.ok(/!WG\.art && WG\.schritt >= 2 \? " wg-puls3" \+ \["", " wg-puls3b", " wg-puls3c"\]\[i\]/.test(app), "drei Knöpfe pulsieren einzeln nacheinander, bis gewählt ist");
 assert.ok(/\$\("wgVorlagen"\)\.innerHTML = !WG\.art \? "" : WG\.art === "foto" \?/.test(app), "ohne Wahl keine Karten; bei Foto die Rahmen");
 assert.ok(/onclick="wgFotoAuf\('\$\{r\.id\}'\)"/.test(app) && /onclick="wgFotoAuf\('voll'\)"/.test(app) && /Ohne Rahmen/.test(app), "Rahmen und „Ohne Rahmen“ wählbar");
 const rahmen = [...block.matchAll(/\{ id: "([a-z]+)", name: "[^"]+", bild: "(weihnachtskarten\/rahmen\/[a-z]+\.webp)", klein: "(weihnachtskarten\/rahmen\/klein\/[a-z]+\.webp)"/g)];
