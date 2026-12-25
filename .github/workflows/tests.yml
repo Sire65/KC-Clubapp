@@ -374,6 +374,9 @@ jobs:
       - run: node tests/einspielen-fenster.test.mjs
       - run: node tests/einspielen-sperre.test.mjs
       - run: node tests/still-fehler.test.mjs  # KC-CLUB-STILL-FEHLER: kein leerer Fehlerabfang, stille Programmfehler landen im Fehlerprotokoll
+      # KC-CLUB-PRUEFWERKZEUG (25.12.2026): Tippfehler in Namen, doppelte Schlüssel, ungenutzter Code – ESLint (kostenlos), nicht im Repository
+      - run: npm install --ignore-scripts --no-save --no-package-lock eslint@10.17.0 globals@16.5.0
+      - run: node tests/programm-pruefung.test.mjs
       - run: node tests/avatar-platzhalter.test.mjs
       - run: node tests/begruessung-fix.test.mjs
       - run: node tests/video-nachrichten.test.mjs
