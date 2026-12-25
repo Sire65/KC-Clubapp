@@ -1,3 +1,19 @@
+## 4.161.0 – 2026-12-25 – 🧹 Technik-Pflege: stille Programmfehler werden gemeldet, automatische Programm-Prüfung, alte Anleitungs-Fassungen entfernt (KC-CLUB-STILL-FEHLER, KC-CLUB-PRUEFWERKZEUG, KC-CLUB-DOKUMENTE-AUFGERAEUMT) · nur App
+
+Hansi 25.12.2026 nach dem Prüfbericht zur Club-App: „Kannst du das als erstes erledigen?“ – „Ja im Repo löschen“ – „Einspielen“. Für Mitglieder ändert sich nichts Sichtbares.
+- **Stille Programmfehler (KC-CLUB-STILL-FEHLER):** 1.024 leere Fehlerabfänge (`catch {}`) in app.js und den Programmteilen rufen jetzt `stillFehler(e)`.
+  Nur echte Programmfehler (TypeError, ReferenceError, RangeError) kommen als Hinweis „🤫 Programmfehler (still abgefangen)“ mit Fundstelle ins
+  Fehlerprotokoll – je Fundstelle einmal je Gerät und Version, höchstens 3 je App-Start, kein Alarm, keine Server-Änderung. Erwartete Ausnahmen
+  (Speicher voll, Ton gesperrt, kaputtes JSON, Netz weg) bleiben still. Nachziehen: `node tools/still-fehler.mjs`; gewollt still: `catch { /* still */ }`.
+  Dadurch haben 19 Programmteile einen neuen Fingerabdruck (werden einmal neu geladen).
+- **Programm-Prüfung (KC-CLUB-PRUEFWERKZEUG):** neuer Test `tests/programm-pruefung.test.mjs` (ESLint, kostenlos, wird im Testlauf installiert): Tippfehler
+  in Namen, doppelte Schlüssel, unerreichbarer und ungenutzter Code. Die 32 vorhandenen harmlosen Funde stehen in `tests/programm-pruefung-altbestand.json`;
+  rot wird der Test nur bei neuen Funden.
+- **Dokumente aufgeräumt (KC-CLUB-DOKUMENTE-AUFGERAEUMT):** 21 alte Fassungen (Anleitung V1–V10, Bilderrechner V3–V5, Karteikarten V4.4–V4.6, Sicherheit V1/V2;
+  119 MB) sind aus `dokumente/` entfernt – sie bleiben in der Git-Vorgeschichte. Der Vertragstest prüft jetzt, dass jede PDF in `dokumente/` im Programm
+  verlinkt ist: neue Fassung = alte Datei im selben Schritt löschen.
+- Tests: `tests/still-fehler.test.mjs`, `tests/programm-pruefung.test.mjs`; 26 Tests an den neuen Abfang angepasst.
+
 ## 4.160.0 – 2026-12-25 – ✍️ Weihnachtskarten: neue Kategorie „Karte mit Spruch“ mit „Kerze und Krippe“ und „Tannenbaum mit Kerzen“ (KC-CLUB-WEIHNACHTSGRUSS-GANZE-KARTE) · nur App
 
 Hansi 25.12.2026 (Bild geschickt): „Bau noch in Club-App ein“ – „Ja. ChatGPT. Evtl. Kategorie Karte mit Spruch“.
