@@ -202,7 +202,7 @@ try {
       if (b.ansicht !== "start" || b.s.v !== "start") melde(`4: nach dem Baum nicht auf der Startseite (${JSON.stringify(b)})`);
     });
 
-    // 5. KC-CLUB-WEIHNACHTSBILD-ABBRUCH (4.167.0, Hansi 25.12.2026 zu Annes Verlauf, Samsung Internet): Browser ohne CloseWatcher, nichts angetippt –
+    // 5. KC-CLUB-WEIHNACHTSBILD-ABBRUCH (4.168.0, Hansi 25.12.2026 zu Annes Verlauf, Samsung Internet): Browser ohne CloseWatcher, nichts angetippt –
     // Zurück verlässt die App (nicht abfangbar). Beim Neuöffnen kommt die Krippe noch einmal, „Weiter“ sofort frei, danach gilt sie als gesehen.
     await fall("5 Krippe ohne CloseWatcher", async (t) => {
       const bis = async (code, ms) => { for (const ab = Date.now(); Date.now() - ab < ms; await warte(200)) if (await t.ohneTipp(code)) return true; return false; };
@@ -219,7 +219,8 @@ try {
       if (!(await bis(() => !!$("wbSchicht"), 9000))) return melde("5: die Krippe erscheint beim zweiten Mal nicht");
       if (await t.ohneTipp(() => document.querySelector("#wbSchicht .wb-weiter").disabled)) melde("5: „Weiter“ ist beim zweiten Mal nicht sofort frei");
       if (!(await t.ohneTipp(gemerkt))) melde("5: zweiter Anlauf nicht gemerkt – Schleife möglich");
-      await t.seite.tap("#wbSchicht .wb-weiter"); await warte(900);
+      const k = await t.ohneTipp(() => { const r = document.querySelector("#wbSchicht .wb-weiter").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await t.seite.touchscreen.tap(k[0], k[1]); await warte(900); // der Knopf pulsiert – seite.tap() wartet vergeblich auf Stillstand
       if (await t.ohneTipp(() => !!$("wbSchicht") || !window.zeDanach)) melde("5: „Weiter“ führt nicht zur Grußkarte");
     });
   }

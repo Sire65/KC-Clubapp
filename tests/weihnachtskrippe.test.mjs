@@ -40,7 +40,7 @@ assert.ok(/localStorage\.setItem\(KR_KEY, String\(krSaison\(heute\)\)\);/.test(k
 // 4.158.0 Fund Hansi 25.12.2026 (Bildschirmfoto Verlauf: „weihnachtskarte_25“ stand als roher Name da): die Grußkarten der Feiertage haben lesbare Namen
 for (const t of [24, 25, 26, 27, 28]) assert.ok(new RegExp(`weihnachtskarte_${t}: "[^"]*Grußkarte`).test(app), "Verlauf: Name für die Grußkarte am " + t + ".12.");
 assert.ok(/if \(!vorschau\) spur\("weihnachtskarte_" \+ tag\);/.test(app), "Spur der Grußkarte je Tag");
-// KC-CLUB-WEIHNACHTSBILD-ABBRUCH (4.167.0, Hansi 25.12.2026: Anne flog mit „Zurück“ aus der Krippe – danach galt sie als gesehen)
+// KC-CLUB-WEIHNACHTSBILD-ABBRUCH (4.168.0, Hansi 25.12.2026: Anne flog mit „Zurück“ aus der Krippe – danach galt sie als gesehen)
 assert.equal((app.match(/fertig = true; merken\(\); uhren\.forEach/g) || []).length, 2, "Baum und Krippe/Festtafel: gesehen erst am Ende");
 assert.equal((app.match(/const nochmal = !vorschau && wbZweiterAnlauf\(\); if \(nochmal\) merken\(\);/g) || []).length, 2, "zweiter Anlauf: gleich gemerkt, keine Schleife");
 assert.equal((app.match(/if \(nochmal\) frei\(\);/g) || []).length, 2, "zweiter Anlauf: „Weiter“ sofort frei");

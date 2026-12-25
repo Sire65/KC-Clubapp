@@ -1,4 +1,4 @@
-## 4.167.0 – 2026-12-25 – 🌟 Weihnachtsbilder: nach einem Abbruch mit „Zurück“ kommen sie noch einmal (KC-CLUB-WEIHNACHTSBILD-ABBRUCH) · nur App
+## 4.168.0 – 2026-12-25 – 🌟 Weihnachtsbilder: nach einem Abbruch mit „Zurück“ kommen sie noch einmal (KC-CLUB-WEIHNACHTSBILD-ABBRUCH) · nur App
 
 Hansi 25.12.2026: „Anne hat scheinbar die Krippe mit Pfeil zurück und wurde dann rausgeschmissen. Sichere das noch ab“
 - Ursache (Samsung Internet, App 4.164.0): Krippe 7 s offen, nichts angetippt, „Weiter“ noch gesperrt → „Zurück“ verließ die App. Beim Neuöffnen galten
@@ -6,7 +6,13 @@ Hansi 25.12.2026: „Anne hat scheinbar die Krippe mit Pfeil zurück und wurde d
 - Baum, Krippe und Festtafel gelten erst als gesehen, wenn sie zu Ende sind oder geschlossen wurden; die Grußkarte erst, wenn sie erscheint.
 - Nach einem Abbruch kommt das Bild am selben Tag noch genau einmal, dann mit „Weiter“ sofort frei – keine Schleife.
 - Grenze: Ohne vorheriges Antippen kann die App „Zurück“ nicht in jedem Browser abfangen; das Verlassen selbst bleibt dort möglich.
-- Kein Server. Tests: tests/weihnachtskrippe.test.mjs, tests/zurueck-echt.browser.mjs (Punkt 5). Rückweg: App 4.166.0.
+- Kein Server. Tests: tests/weihnachtskrippe.test.mjs, tests/zurueck-echt.browser.mjs (Punkt 5). Rückweg: App 4.167.0.
+
+## 4.167.0 – 2026-12-25 – ⭐ Weihnachtskarten: neue Karte mit Spruch „Goldstern und Beeren“ (KC-CLUB-WEIHNACHTSGRUSS-STERNKARTE) · nur App
+
+Hansi 25.12.2026 (Bild geschickt): „Baue die Karte noch ein. Unter Karten mit Sprüchen.“
+- Dritte Karte unter „✍️ Karte mit Spruch“. Im Bild steht „Frohe Weihnachten! Wir wünschen euch besinnliche Tage mit euren Lieben!“; der eigene Gruß und
+  die Unterschrift stehen wie bei den anderen darunter. Kein Server. Test: `tests/weihnachtsgruss.test.mjs`. Rückweg: App 4.166.0.
 
 ## 4.166.0 – 2026-12-25 – 🎄 Aushilfen: Türchen 24 gibt jetzt auch bei ihnen die Frühstück-Frage frei (KC-CLUB-ADVENT-TUER24-AUSHILFEN) · App + Server
 

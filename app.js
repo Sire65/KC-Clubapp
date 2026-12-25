@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.167.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.168.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19983,6 +19983,7 @@ const WG_VORLAGEN = [ // 4.118.0: Bilder von Hansi (mit ChatGPT erstellt, 22.12.
   // Überschrift stehen schon im Bild (ganz: true). Sie wird ganz gezeigt, ohne Überschrift darüber; der eigene Gruß und die Unterschrift stehen darunter.
   { id: "lichterkarte", name: "Kerze und Krippe", bild: "weihnachtskarten/lichterkarte.webp", klein: "weihnachtskarten/klein/lichterkarte.webp", ganz: true, titel: "Frohe und gesegnete Weihnachten" },
   { id: "tannengruss", name: "Tannenbaum mit Kerzen", bild: "weihnachtskarten/tannengruss.webp", klein: "weihnachtskarten/klein/tannengruss.webp", ganz: true, titel: "Frohe Weihnachten!" }, // Hansi 25.12.2026: „Noch eine“
+  { id: "sternkarte", name: "Goldstern und Beeren", bild: "weihnachtskarten/sternkarte.webp", klein: "weihnachtskarten/klein/sternkarte.webp", ganz: true, titel: "Frohe Weihnachten!" }, // 4.167.0 KC-CLUB-WEIHNACHTSGRUSS-STERNKARTE (Bild von Hansi, 25.12.2026); im Bild steht „Wir wünschen euch …“
   { id: "fenster", name: "Kerzen am Fenster", bild: "weihnachtskarten/fenster.webp", klein: "weihnachtskarten/klein/fenster.webp" },
   { id: "rotkehlchen", name: "Rotkehlchen", bild: "weihnachtskarten/rotkehlchen.webp", klein: "weihnachtskarten/klein/rotkehlchen.webp" },
   { id: "laterne", name: "Laterne", bild: "weihnachtskarten/laterne.webp", klein: "weihnachtskarten/klein/laterne.webp" },
