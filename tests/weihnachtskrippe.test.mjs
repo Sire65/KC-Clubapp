@@ -10,7 +10,7 @@ assert.ok(k.length > 3000, "Krippen-Block vorhanden");
 assert.ok(fs.existsSync(new URL("../weihnachtskrippe.webp", import.meta.url)) && /const KRIPPE = \{ bild: "weihnachtskrippe\.webp", stern: \[\d+, \d+\], kind: \[\d+, \d+\] \};/.test(k), "Bild von Hansi, Lage von Stern und Krippe");
 assert.ok(/const krTag = \(b = akBerlin\(akJetzt\(\)\)\) => b\.m === 12 && b\.t === 25;/.test(k), "nur am 25.12.");
 // am 25.12. statt des Baums: beim Start, beim Antippen des kleinen Baums, in der Admin-Vorschau
-assert.ok(/if \(baum\) \(krTag\(b\) \? krZeigen : ftTag\(b\) \? ftZeigen : wbZeigen\)\(\(\) => \{ if \(karte\) wkZeigen\(t\); else if \(!t\) wkZeigen\(b\.t\); \}\); else wkZeigen\(t\);/.test(app), "Start: Krippe ersetzt den Baum, die Karte folgt wie bisher");
+assert.ok(/if \(baum\) \(krTag\(b\) \? krZeigen : ftTag\(b\) \? ftZeigen : wbZeigen\)\(\(\) => \{ karteMerken\(\); if \(karte\) wkZeigen\(t\); else if \(!t\) wkZeigen\(b\.t\); \}\); else \{ karteMerken\(\); wkZeigen\(t\); \}/.test(app), "Start: Krippe ersetzt den Baum, die Karte folgt wie bisher");
 assert.ok(/\(krTag\(\) \? krZeigen : ftTag\(\) \? ftZeigen : wbZeigen\)\(null, true\);/.test(app) && /\(t === 25 \? krZeigen : t === 26 \? ftZeigen : wbZeigen\)\(\(\) => wkZeigen\(t, true\), true\);/.test(app), "Kopf-Baum und Vorschau");
 // Ablauf: dunkel → Stern zieht herein → Licht, Musik, Gruß; Bedienung wie beim Baum
 assert.ok(/el\.className = "wb wb-aus " \+ z\.klasse;/.test(k) && /klasse: "kr"/.test(k) && /ablauf: \(\{ el, spaeter, hell \}\) => \{ spaeter\(600, \(\) => el\.classList\.add\("kr-kommt"\)\); spaeter\(3900, hell\); \}/.test(k) && /const hell = \(\) => \{ el\.classList\.remove\("wb-aus"\); el\.classList\.add\("wb-an"\);/.test(k), "dunkel, Stern kommt, dann Licht");
@@ -35,9 +35,16 @@ assert.ok(/weihnachtskrippe: "/.test(app), "Spurname");
   assert.equal(r.krGesehen(tag(2027, 1, 3)), false); lager[r.KR_KEY] = "2026";
   assert.ok(r.krGesehen(tag(2027, 1, 3)) && r.krGesehen(tag(2026, 12, 29)) && !r.krGesehen(tag(2027, 12, 27)), "gesehen gilt für die Saison, nächstes Jahr wieder neu"); }
 assert.ok(/const nachhol = krNachholTag\(b\) && !krGesehen\(b\);/.test(app) && /if \(!karte && !baum && !nachhol\) return;/.test(app)
-  && /if \(nachhol\) return krZeigen\(\(\) => \{ if \(karte\) wkZeigen\(t\); else if \(!t && baum\) wkZeigen\(b\.t\); \}\);/.test(app), "verpasste Krippe wird nachgeholt – statt des nachgeholten Baums");
+  && /if \(nachhol\) return krZeigen\(\(\) => \{ karteMerken\(\); if \(karte\) wkZeigen\(t\); else if \(!t && baum\) wkZeigen\(b\.t\); \}\);/.test(app), "verpasste Krippe wird nachgeholt – statt des nachgeholten Baums");
 assert.ok(/localStorage\.setItem\(KR_KEY, String\(krSaison\(heute\)\)\);/.test(k) && /nachgeholt = !vorschau && !krTag\(heute\)/.test(k) && /weihnachtskrippe_nachgeholt: "/.test(app), "Merker je Saison, eigener Text und Spurname beim Nachholen");
 // 4.158.0 Fund Hansi 25.12.2026 (Bildschirmfoto Verlauf: „weihnachtskarte_25“ stand als roher Name da): die Grußkarten der Feiertage haben lesbare Namen
 for (const t of [24, 25, 26, 27, 28]) assert.ok(new RegExp(`weihnachtskarte_${t}: "[^"]*Grußkarte`).test(app), "Verlauf: Name für die Grußkarte am " + t + ".12.");
 assert.ok(/if \(!vorschau\) spur\("weihnachtskarte_" \+ tag\);/.test(app), "Spur der Grußkarte je Tag");
+// KC-CLUB-WEIHNACHTSBILD-ABBRUCH (4.168.0, Hansi 25.12.2026: Anne flog mit „Zurück“ aus der Krippe – danach galt sie als gesehen)
+assert.equal((app.match(/fertig = true; merken\(\); uhren\.forEach/g) || []).length, 2, "Baum und Krippe/Festtafel: gesehen erst am Ende");
+assert.equal((app.match(/const nochmal = !vorschau && wbZweiterAnlauf\(\); if \(nochmal\) merken\(\);/g) || []).length, 2, "zweiter Anlauf: gleich gemerkt, keine Schleife");
+assert.equal((app.match(/if \(nochmal\) frei\(\);/g) || []).length, 2, "zweiter Anlauf: „Weiter“ sofort frei");
+{ const lager = {}, tag = (t) => ({ j: 2026, m: 12, t }), q = app.slice(app.indexOf("const WB_ANLAUF_KEY"), app.indexOf("function wbZeigen("));
+  const f = new Function("localStorage", "akBerlin", "akJetzt", q + "; return wbZweiterAnlauf;")({ getItem: (n) => lager[n] ?? null, setItem: (n, w) => { lager[n] = w; } });
+  assert.deepEqual([f(tag(25)), f(tag(25)), f(tag(26)), f(tag(26))], [false, true, false, true], "je Tag genau ein zweiter Anlauf"); }
 console.log("weihnachtskrippe: ok");

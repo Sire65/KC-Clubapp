@@ -11,7 +11,8 @@
 //   1. Start-Hinweis geht nach „Zurück“ auf der Startseite von selbst auf → Zurück schließt nur den Hinweis,
 //   2. Fenster mit Eingabe → Zurück → „Eingabe verwerfen?“ → Zurück → Zurück,
 //   3. Ansicht wechselt nach „Zurück“ von selbst → Zurück,
-//   4. großer Weihnachtsbaum beim Start (noch nichts angetippt) → Zurück lässt ihn vor „Weiter“ stehen, danach schließt Zurück ihn.
+//   4. großer Weihnachtsbaum beim Start (noch nichts angetippt) → Zurück lässt ihn vor „Weiter“ stehen, danach schließt Zurück ihn,
+//   5. Krippe abgebrochen (App verlassen) → sie kommt beim Neuöffnen noch einmal, mit freiem „Weiter“.
 // Echter Browser, abgeschirmt (KC-TESTS-OHNE-ECHTSERVER). Braucht Playwright mit Chromium, Xvfb und xdotool (Linux):
 //   sudo apt-get install -y xvfb xdotool && node tests/zurueck-echt.browser.mjs
 // Fehlen Xvfb/xdotool, meldet der Test „übersprungen“ (mit KC_ECHT_PFLICHT=1, wie in der CI, ist das ein Fehler).
@@ -199,6 +200,28 @@ try {
       if (await t.ohneTipp(() => !!$("wbSchicht"))) melde("4: Zurück hat den Baum nach „Weiter frei“ nicht geschlossen");
       const b = await t.stand();
       if (b.ansicht !== "start" || b.s.v !== "start") melde(`4: nach dem Baum nicht auf der Startseite (${JSON.stringify(b)})`);
+    });
+
+    // 5. KC-CLUB-WEIHNACHTSBILD-ABBRUCH (4.168.0, Hansi 25.12.2026 zu Annes Verlauf, Samsung Internet): Browser ohne CloseWatcher, nichts angetippt –
+    // Zurück verlässt die App (nicht abfangbar). Beim Neuöffnen kommt die Krippe noch einmal, „Weiter“ sofort frei, danach gilt sie als gesehen.
+    await fall("5 Krippe ohne CloseWatcher", async (t) => {
+      const bis = async (code, ms) => { for (const ab = Date.now(); Date.now() - ab < ms; await warte(200)) if (await t.ohneTipp(code)) return true; return false; };
+      const gemerkt = () => localStorage.getItem(KR_KEY) === String(krSaison());
+      await t.aufraeumen(); await t.ohneTipp(() => { localStorage.removeItem(KR_KEY); localStorage.removeItem(WB_ANLAUF_KEY); krZeigen(null); });
+      if (!(await bis(() => !!$("wbSchicht"), 9000))) return melde("5: die Krippe erscheint nicht");
+      if (await t.ohneTipp(gemerkt)) melde("5: die Krippe gilt schon beim Erscheinen als gesehen");
+      await t.seite.goto(`${BASIS}/vorher.html`); // Abbruch vor „Weiter“ (wie bei Anne) und neu öffnen
+      await t.seite.goto(`${BASIS}/index.html?k=0123456789abcdef0123456789abcdef`);
+      await t.seite.waitForFunction(() => typeof ICH !== "undefined" && !!ICH && history.state?.v === "start", null, { timeout: 30000 });
+      await t.aufraeumen();
+      if (await t.ohneTipp(gemerkt)) melde("5: nach dem Abbruch gilt die Krippe als gesehen");
+      await t.ohneTipp(() => { krZeigen(() => { window.zeDanach = true; }); });
+      if (!(await bis(() => !!$("wbSchicht"), 9000))) return melde("5: die Krippe erscheint beim zweiten Mal nicht");
+      if (await t.ohneTipp(() => document.querySelector("#wbSchicht .wb-weiter").disabled)) melde("5: „Weiter“ ist beim zweiten Mal nicht sofort frei");
+      if (!(await t.ohneTipp(gemerkt))) melde("5: zweiter Anlauf nicht gemerkt – Schleife möglich");
+      const k = await t.ohneTipp(() => { const r = document.querySelector("#wbSchicht .wb-weiter").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await t.seite.touchscreen.tap(k[0], k[1]); await warte(900); // der Knopf pulsiert – seite.tap() wartet vergeblich auf Stillstand
+      if (await t.ohneTipp(() => !!$("wbSchicht") || !window.zeDanach)) melde("5: „Weiter“ führt nicht zur Grußkarte");
     });
   }
 } finally { await browser.close(); server.close(); try { xvfb.kill(); } catch {} }
