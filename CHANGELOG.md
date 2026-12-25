@@ -1,3 +1,10 @@
+## 4.165.0 – 2026-12-25 – 👥 Weihnachtskarten: goldener Umschalter „Ich → dir“ / „Wir → euch“ statt Taste „Plural“ (KC-CLUB-WEIHNACHTSGRUSS-UMSCHALTER) · nur App
+
+Hansi 25.12.2026: „Die neue Taste Plural kommt nicht gut zur Geltung. Sie sollte als Toggle fungieren, als Umschalter für Plural oder das Gegenteil.“
+- Bei „4. Gruß“ steht über die ganze Breite ein Umschalter mit zwei Seiten: „👤 Ich → dir (Einzahl)“ und „👥 Wir → euch (Plural)“. Die gewählte Seite ist
+  golden und hebt sich von den Tasten „herzlich / lustig / kurz“ ab. Umschreiben des gewählten Spruchs wie in 4.164.0, Selbstgeschriebenes bleibt.
+- Kein Server. Test: `tests/weihnachtsgruss-plural.test.mjs` angepasst. Rückweg: App 4.164.0.
+
 ## 4.164.0 – 2026-12-25 – 👥 Weihnachtskarten: Taste „Plural“ für alle Sprüche, drei Karten-Tasten pulsieren einzeln (KC-CLUB-WEIHNACHTSGRUSS-PLURAL, -PULS-DREI) · nur App
 
 Hansi 25.12.2026: „Baue eine Taste ein: Plural, und die Texte müssen alle im Plural sein. Wir wünschen euch usw.“ – „3 Buttons mit fertige Karte, Karte mit
