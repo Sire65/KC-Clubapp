@@ -3891,6 +3891,13 @@
   :root.ohne-anim .wg-puls { animation: none; } /* 4.136.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-BLEIBT (Hansi 23.12.: „Eigentlich sollen die beiden Tasten abwechselnd pulsieren“): keine Pause mehr nach 45 s ohne Antippen – pulsiert, bis gewählt ist */
   /* 4.137.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-IMMER (Hansi 23.12.2026, neueste Version: „Die Tasten pulsieren nicht“ – im Test-Browser pulsieren sie; sein Handy
      meldet „Bewegung reduzieren“, wie am 19.12. beim Weihnachtsbaum): dann ohne Bewegung, aber der goldene Schein wechselt weiter zwischen den Tasten */
+  /* 4.165.0 KC-CLUB-WEIHNACHTSGRUSS-UMSCHALTER: ein Schalter mit zwei Seiten über die ganze Breite, gewählte Seite golden */
+  .wg-umschalter { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 0 12px; padding: 4px; border: 2px solid #d9a93a; border-radius: 999px; background: rgba(217, 169, 58, .14); }
+  .wg-umschalter button { min-width: 0; min-height: 52px; padding: 4px 8px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 700; line-height: 1.2; cursor: pointer; transition: background .2s, color .2s; }
+  .wg-umschalter small { display: block; font-weight: 400; font-size: .8rem; }
+  .wg-umschalter button.an { background: #e6b93f; color: #3a1a12; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+  .wg-umschalter button:focus-visible { outline: 3px solid #741521; outline-offset: 2px; }
+  :root.ohne-anim .wg-umschalter button { transition: none; }
   /* 4.164.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-DREI (Hansi 25.12.2026: „Alle 3 müssen einzeln pulsieren“): drei Tasten nacheinander, immer nur eine */
   @keyframes wgPulsDrei { 0%, 33%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 16.5% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(232, 170, 40, .75), 0 0 20px rgba(232, 170, 40, .6); } }
   @keyframes wgPulsDreiRuhig { 0%, 33%, 100% { box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 16.5% { box-shadow: 0 0 0 6px rgba(232, 170, 40, .8), 0 0 20px rgba(232, 170, 40, .6); } }

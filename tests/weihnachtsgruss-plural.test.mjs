@@ -14,11 +14,12 @@ for (const g of Object.keys(ich)) { assert.equal(wir[g].length, ich[g].length, g
   for (const t of wir[g]) { assert.ok(/\b(wir|uns|unser\w*)\b/i.test(t) && /\b(euch|eure?\w*)\b/i.test(t), "Absender und Empfänger im Plural: " + t);
     assert.ok(!/\b(ich|mich|mir|mein\w*|du|dich|dir|dein\w*)\b/i.test(t), "keine Einzahl: " + t); assert.ok(t.length <= 400); } }
 { const WG = { plural: false, text: ich.lustig[0], eigen: ich.lustig[0] }, w = welt(WG);
-  w.wgPluralWechsel(); assert.equal(WG.plural, true); assert.equal(WG.eigen, wir.lustig[0]); assert.equal(w.feld.value, wir.lustig[0], "gewählter Spruch wird umgeschrieben"); assert.equal(w.gezeichnet(), 1);
-  w.wgPluralWechsel(); assert.equal(WG.eigen, ich.lustig[0], "und wieder zurück"); }
-{ const WG = { plural: false, text: ich.kurz[0], eigen: "Mein eigener Gruß" }, w = welt(WG); w.wgPluralWechsel(); assert.equal(WG.eigen, "Mein eigener Gruß", "Selbstgeschriebenes bleibt"); }
-{ const WG = { plural: false, text: "", eigen: "" }, w = welt(WG); w.wgPluralWechsel(); assert.equal(WG.eigen, "", "ohne Spruch nichts vorbelegt"); assert.equal(w.wgSpruchListe(), w.WG_SPRUECHE_WIR); }
-assert.ok(/id="wgPlural"/.test(app) && /onclick="wgPluralWechsel\(\)" aria-pressed="\$\{!!WG\.plural\}"/.test(app) && /id: "weihnachtsgruss_plural"/.test(app), "Taste und Hilfethema");
+  w.wgPluralWechsel(false); assert.equal(w.gezeichnet(), 0, "schon gewählte Seite: nichts passiert");
+  w.wgPluralWechsel(true); assert.equal(WG.plural, true); assert.equal(WG.eigen, wir.lustig[0]); assert.equal(w.feld.value, wir.lustig[0], "gewählter Spruch wird umgeschrieben"); assert.equal(w.gezeichnet(), 1);
+  w.wgPluralWechsel(false); assert.equal(WG.eigen, ich.lustig[0], "und wieder zurück"); }
+{ const WG = { plural: false, text: ich.kurz[0], eigen: "Mein eigener Gruß" }, w = welt(WG); w.wgPluralWechsel(true); assert.equal(WG.eigen, "Mein eigener Gruß", "Selbstgeschriebenes bleibt"); }
+{ const WG = { plural: false, text: "", eigen: "" }, w = welt(WG); w.wgPluralWechsel(true); assert.equal(WG.eigen, "", "ohne Spruch nichts vorbelegt"); assert.equal(w.wgSpruchListe(), w.WG_SPRUECHE_WIR); }
+assert.ok(/id="wgPlural"/.test(app) && /\[false, "👤 Ich → dir", "Einzahl"\], \[true, "👥 Wir → euch", "Plural"\]/.test(app) && /onclick="wgPluralWechsel\(\$\{p\}\)" aria-pressed="\$\{!!WG\.plural === p\}"/.test(app) && /\.wg-umschalter button\.an \{ background: #e6b93f;/.test(css) && /id: "weihnachtsgruss_plural"/.test(app), "Umschalter mit zwei Seiten (4.165.0) und Hilfethema");
 assert.ok(/@keyframes wgPulsDrei \{ 0%, 33%, 100% \{ transform: scale\(1\)/.test(css) && /\.wg-puls3 \{ animation: wgPulsDrei 3s/.test(css) && /\.wg-puls3b \{ animation-delay: 1s; \} \.wg-puls3c \{ animation-delay: 2s; \}/.test(css), "drei Tasten nacheinander, nie zwei zugleich");
 assert.ok(/\.wg-puls3 \{ animation-name: wgPulsDreiRuhig; \}/.test(css) && /:root\.ohne-anim \.wg-puls3 \{ animation: none; \}/.test(css), "ruhig bei „Bewegung reduzieren“, aus ohne Animationen");
 console.log("weihnachtsgruss-plural: ok");

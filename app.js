@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.164.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.165.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -50,7 +50,7 @@ const TEILE_LISTE = {
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-xP4LXyeyTp1iHZNWH93P74wgJzhX7GEm1y/XT6pUWPCmGC/b7krunCwxbopoxfs4" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-Q/Mfe4dyrfJq6HsWt0i8pikKlfu280r41pycmIdvrloC8g8t+UyuTN5vQQ/Rhrub" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-3+VbpY7GUZeFERynPhALW8rMmuC6E92UEddvPukd6UF/ctFziQKgU5nM6/Lr8NTU" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-5T1kyKjYHihBTeh3mcFx+iJ8i69/m+un8sus8vnyrPFYxfdyGOca1isrZIBtnzDm" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
+  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-CQkP1MO/gxZ8lnCahHqJKXvzrlaYyqiB3X8qwozZ6wqHLaDv6KrKF/YXvjLGRbNU" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-ywMlvtDJ5e5z8Q4gAMzKm51+cTRgnwcgWqf2BDjHodQzHAWoemUtUFb6rD3IyeAy" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -20006,9 +20006,11 @@ const WG_SPRUECHE_WIR = {
     "Wir wünschen euch alles Gute für das neue Jahr!", "Wir wünschen euch von Herzen frohe Weihnachten!", "Genießt die Feiertage – das wünschen wir euch!"],
 };
 const wgSpruchListe = () => (WG?.plural ? WG_SPRUECHE_WIR : WG_SPRUECHE);
-// Taste „👥 Plural“: schaltet alle Sprüche um. Steht ein fertiger Spruch unverändert im Feld, wird er mit umgeschrieben – selbst Geschriebenes bleibt stehen
-function wgPluralWechsel() {
-  const alt = wgSpruchListe(), t = wgText(); WG.plural = !WG.plural; const neu = wgSpruchListe();
+// 4.165.0 KC-CLUB-WEIHNACHTSGRUSS-UMSCHALTER (Hansi 25.12.2026: „Die neue Taste Plural kommt nicht gut zur Geltung. Sie sollte als Toggle fungieren, als
+// Umschalter für Plural oder das Gegenteil“): Umschalter mit zwei Seiten „👤 Ich → dir“ | „👥 Wir → euch“, die gewählte Seite ist golden. Steht ein fertiger Spruch unverändert im Feld, wird er mit umgeschrieben – selbst Geschriebenes bleibt stehen
+function wgPluralWechsel(an) {
+  if (!!WG.plural === an) return;
+  const alt = wgSpruchListe(), t = wgText(); WG.plural = an; const neu = wgSpruchListe();
   for (const g of Object.keys(alt)) { const i = t ? alt[g].indexOf(t) : -1; if (i >= 0) { WG.text = WG.eigen = neu[g][i]; $("wgEigen").value = neu[g][i]; break; } }
   wgZeichnen();
 }
@@ -20136,7 +20138,7 @@ async function wgStart() {
     <div class="wg-teil" data-s="3"><div class="wg-schritt" data-wd="3">3. Überschrift</div><div class="wg-chips" id="wgTitel"></div></div>
     <div class="wg-teil" data-s="4"><div class="wg-schritt" data-wd="4">4. Gruß</div>
     <label class="feld" style="margin:0 0 8px">Anrede (freiwillig) – z. B. „Liebe Birgit“, „Hallo Bernd“, „Sehr geehrter Herr …“<input id="wgAnrede" type="text" maxlength="60" placeholder="Leer lassen = keine Anrede" oninput="WG.anrede=this.value;wgVorschau()"></label>
-    <div class="wg-chips" id="wgPlural" style="margin-bottom:6px"></div>
+    <div class="wg-umschalter" id="wgPlural" role="group" aria-label="Wer grüßt wen? Einzahl oder Mehrzahl"></div>
     <div class="wg-chips" id="wgGruppen"></div><div class="wg-sprueche" id="wgSprueche"></div>
     <label class="feld wg-teil-ziel" id="wgEigenFeld" style="margin-top:6px">Dein Gruß – hier kannst du ihn ändern oder ganz selbst schreiben<textarea id="wgEigen" rows="3" maxlength="400" placeholder="Gruß oben antippen oder hier selbst schreiben" oninput="WG.eigen=this.value;wgEigenGetippt()"></textarea></label></div>
     <div class="wg-teil" data-s="5"><div class="wg-schritt" data-wd="5">5. Unterschrift</div>
@@ -20235,7 +20237,7 @@ function wgZeichnen() {
   // fertige Karte gewählt: die Überschrift steht im Bild → sie ist gesetzt, Schritt 3 entfällt (es geht gleich zum Gruß)
   document.querySelectorAll("#wgVorlagen [data-ganz]").forEach((b) => { b.onclick = () => { const v = wgVorlage(b.dataset.ganz); WG.vorlage = v.id; WG.titel = v.titel; wgWeiter(4); }; });
   $("wgTitel").innerHTML = wgVorlage(WG.vorlage).ganz && WG.vorlage ? '<p class="hinweis" style="margin:0">Diese Karte hat ihre Überschrift schon im Bild – hier ist nichts zu wählen.</p>' : WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
-  $("wgPlural").innerHTML = `<button type="button" class="knopf klein${WG.plural ? " haupt" : ""}" onclick="wgPluralWechsel()" aria-pressed="${!!WG.plural}">${WG.plural ? "✅" : "👥"} Plural: „Wir wünschen euch …“</button>`; // 4.164.0
+  $("wgPlural").innerHTML = [[false, "👤 Ich → dir", "Einzahl"], [true, "👥 Wir → euch", "Plural"]].map(([p, n, u]) => `<button type="button" class="${!!WG.plural === p ? "an" : ""}" onclick="wgPluralWechsel(${p})" aria-pressed="${!!WG.plural === p}">${n}<small>${u}</small></button>`).join(""); // 4.165.0
   $("wgGruppen").innerHTML = [["herzlich", "❤️ herzlich"], ["lustig", "😄 lustig"], ["kurz", "✂️ kurz"]].map(([k, n]) => `<button type="button" class="knopf klein${WG.gruppe === k ? " haupt" : ""}" onclick="WG.gruppe='${k}';wgZeichnen()">${n}</button>`).join("");
   $("wgSprueche").innerHTML = wgSpruchListe()[WG.gruppe].map((t, i) => `<button type="button" class="wg-spruch${wgText() === t ? " an" : ""}" onclick="wgSpruch('${WG.gruppe}', ${i})">${esc(t)}</button>`).join("");
   wgEmpf(); wgVorschau();
