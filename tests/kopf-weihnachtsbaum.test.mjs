@@ -66,6 +66,6 @@ console.log("kopf-weihnachtsbaum: ok");
   muss(!/prefers-reduced-motion: reduce\) \{[^\n]*(wb-staub|wb-hell|wb-blitz|\.wb \.wb-fee)/.test(i3) && !/ruhig\(\)/.test(w), "Fee, Staub und Blitz laufen auch bei „Bewegungen reduzieren“");
   muss(/const anzuenden = \(\) => \{[\s\S]{0,200}if \(!lied\) \{ if \(einst\("ton", true\)\) \{ musikAn\(\);/.test(w), "Musik beginnt mit den Lichtern");
   muss(/uhren\.forEach\(clearTimeout\);/.test(w), "„Weiter“ räumt die Zeitgeber der Fee ab");
-  muss(/function wbMerk\(b = akBerlin\(akJetzt\(\)\)\) \{ return b\.t <= 26 \? `\$\{b\.j\}-12-\$\{b\.t\}` : String\(b\.j\); \}/.test(a3) && /localStorage\.setItem\(WBAUM\.key, wbMerk\(\)\)/.test(a3), "24.–26.12. je einmal am Tag");
+  muss(/function wbMerk\(b = akBerlin\(akJetzt\(\)\)\) \{ return b\.t <= 26 \? `\$\{b\.j\}-12-\$\{b\.t\}` : String\(b\.j\); \}/.test(a3) && /const tagMerk = wbMerk\(\), merken = [^\n]*localStorage\.setItem\(WBAUM\.key, tagMerk\)/.test(a3), "24.–26.12. je einmal am Tag");
   muss(/\.wb\.wb-aus \.wb-rahmen img \{ filter: brightness\(\.38\) saturate\(\.45\); \} \.wb\.wb-aus \.wb-funken \{ opacity: 0; \} \.wb\.wb-aus \.wb-text \{ opacity: 0;/.test(i3), "dunkel: Bild abgedunkelt, keine Lichter, kein Gruß");
   console.log("kopf-weihnachtsbaum: Fee ok"); }

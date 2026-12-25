@@ -1,6 +1,6 @@
 // KC Club-App – Service Worker: Seite zuerst aus dem Netz (offline aus dem Speicher), Push-Benachrichtigungen, Update.
 // VERSION muss bei jeder neuen Version mit version.json, APP_VERSION in app.js und app.js?v= in index.html übereinstimmen.
-const VERSION = "4.166.0";
+const VERSION = "4.167.0";
 const CACHE = "kc-club-" + VERSION;
 // KC-CLUB-STILL-FEHLER (25.12.2026): früher leere Fehlerabfänge rufen stillFehler. Echte Programmfehler (TypeError, ReferenceError, RangeError – nicht
 // „Netz weg“) gehen an die offene App, die sie als Hinweis „still“ ins Fehlerprotokoll schreibt (höchstens 3 je Lauf des Service Workers). Ist keine App
