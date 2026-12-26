@@ -3885,6 +3885,7 @@
   .wgk-rechts::after { display: none; } .wgk-rechts .wgk-titel { position: absolute; inset: 6% 2% 34% 46%; margin: 0; display: flex; align-items: center; justify-content: center; }
   /* 4.170.0 KC-CLUB-WEIHNACHTSGRUSS-BAENDERBAUM: Hochformat 4:5, Überschrift in der freien Fläche unten */
   .wgk-hoch { aspect-ratio: 4 / 5; } .wgk-hoch::after { display: none; } .wgk-hoch .wgk-titel { position: absolute; inset: 78% 5% 1%; margin: 0; display: flex; align-items: center; justify-content: center; }
+  .wgk-lage::after { display: none; } .wgk-lage .wgk-titel { position: absolute; margin: 0; display: flex; align-items: center; justify-content: center; } /* 4.172.0 KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR */
   .wgk-auf-hell .wgk-titel { color: #741521; text-shadow: none; }
   .wgk-ganzbild { display: block; width: 100%; height: auto; } .wgk-ohne-titel::after { display: none; } /* KC-CLUB-WEIHNACHTSGRUSS-GANZE-KARTE: fertige Karte im Hochformat */
   .wk-mehr { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(127, 127, 127, .25); } .wk-mehr .hinweis { flex: 1 0 100%; margin: 0; text-align: center; } /* KC-CLUB-WEIHNACHTSKARTE-MEHR */
@@ -3904,9 +3905,9 @@
   .wg-umschalter button:focus-visible { outline: 3px solid #741521; outline-offset: 2px; }
   :root.ohne-anim .wg-umschalter button { transition: none; }
   /* 4.164.0 KC-CLUB-WEIHNACHTSGRUSS-PULS-DREI (Hansi 25.12.2026: „Alle 3 müssen einzeln pulsieren“): drei Tasten nacheinander, immer nur eine */
-  @keyframes wgPulsDrei { 0%, 33%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 16.5% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(232, 170, 40, .75), 0 0 20px rgba(232, 170, 40, .6); } }
-  @keyframes wgPulsDreiRuhig { 0%, 33%, 100% { box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 16.5% { box-shadow: 0 0 0 6px rgba(232, 170, 40, .8), 0 0 20px rgba(232, 170, 40, .6); } }
-  .wg-puls3 { animation: wgPulsDrei 3s ease-in-out infinite; border-color: #e6c15a; } .wg-puls3b { animation-delay: 1s; } .wg-puls3c { animation-delay: 2s; }
+  @keyframes wgPulsDrei { 0%, 25%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 12.5% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(232, 170, 40, .75), 0 0 20px rgba(232, 170, 40, .6); } }
+  @keyframes wgPulsDreiRuhig { 0%, 25%, 100% { box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 12.5% { box-shadow: 0 0 0 6px rgba(232, 170, 40, .8), 0 0 20px rgba(232, 170, 40, .6); } }
+  .wg-puls3 { animation: wgPulsDrei 4s ease-in-out infinite; border-color: #e6c15a; } .wg-puls3b { animation-delay: 1s; } .wg-puls3c { animation-delay: 2s; } .wg-puls3d { animation-delay: 3s; } /* 4.172.0: vier Tasten, jede eine Sekunde */
   @media (prefers-reduced-motion: reduce) { .wg-puls3 { animation-name: wgPulsDreiRuhig; } }
   :root.ohne-anim .wg-puls3 { animation: none; }
   @keyframes wgPulsRuhig { 0%, 50%, 100% { box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 25% { box-shadow: 0 0 0 6px rgba(232, 170, 40, .8), 0 0 20px rgba(232, 170, 40, .6); } }

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.171.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.172.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -50,7 +50,7 @@ const TEILE_LISTE = {
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-xP4LXyeyTp1iHZNWH93P74wgJzhX7GEm1y/XT6pUWPCmGC/b7krunCwxbopoxfs4" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-Q/Mfe4dyrfJq6HsWt0i8pikKlfu280r41pycmIdvrloC8g8t+UyuTN5vQQ/Rhrub" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-3+VbpY7GUZeFERynPhALW8rMmuC6E92UEddvPukd6UF/ctFziQKgU5nM6/Lr8NTU" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-+Y5NlNEkWl+7VoMqrV2qfGKZhQ+Bz0fv82alB1qH71lsiN5YgYhnmwh6zk8ikwmt" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
+  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-qzuC/PF/WFrZRqTwil7rZCo0/fyPxM8+ftqR+kauxnSDhGKr5ReylrKn8bk0170a" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-ywMlvtDJ5e5z8Q4gAMzKm51+cTRgnwcgWqf2BDjHodQzHAWoemUtUFb6rD3IyeAy" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -20001,11 +20001,18 @@ const WG_VORLAGEN = [ // 4.118.0: Bilder von Hansi (mit ChatGPT erstellt, 22.12.
   { id: "baeckerei", name: "Weihnachtsbäckerei", bild: "weihnachtskarten/baeckerei.webp", klein: "weihnachtskarten/klein/baeckerei.webp" },
   { id: "aquarell", name: "Aquarell-Tanne", bild: "weihnachtskarten/aquarell.webp", klein: "weihnachtskarten/klein/aquarell.webp" },
   { id: "kerzen", name: "Kerzenschein", bild: "weihnachtskarten/kerzen.svg", klein: "weihnachtskarten/kerzen.svg" },
-  { id: "silvester", name: "Silvester", bild: "weihnachtskarten/silvester.webp", klein: "weihnachtskarten/klein/silvester.webp" },
+  { id: "silvester", name: "Silvester", bild: "weihnachtskarten/silvester.webp", klein: "weihnachtskarten/klein/silvester.webp", kat: "neujahr" },
+  // 4.172.0 KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR (Hansi 26.12.2026, vier Bilder geschickt: „Mach neue Kategorie Neujahr“): kat = eigene Kategorie. lage = Form des Bildes
+  // (Breite / Höhe) und freie Fläche für die Überschrift in Prozent [links, oben, rechts, unten]; hell = dunkle Schrift
+  { id: "goldsekt", name: "Sekt und Feuerwerk", bild: "weihnachtskarten/goldsekt.webp", klein: "weihnachtskarten/klein/goldsekt.webp", kat: "neujahr", platz: "hell" },
+  { id: "wintersekt", name: "Sekt im Schnee", bild: "weihnachtskarten/wintersekt.webp", klein: "weihnachtskarten/klein/wintersekt.webp", kat: "neujahr", lage: { form: [4, 5], feld: [4, 12, 60, 52], hell: true } },
+  { id: "hufeisen", name: "Sekt und Hufeisen", bild: "weihnachtskarten/hufeisen.webp", klein: "weihnachtskarten/klein/hufeisen.webp", kat: "neujahr", lage: { form: [1, 1], feld: [22, 8, 80, 44] } },
+  { id: "marmorsekt", name: "Sekt auf Marmor", bild: "weihnachtskarten/marmorsekt.webp", klein: "weihnachtskarten/klein/marmorsekt.webp", kat: "neujahr", lage: { form: [1, 1], feld: [5, 12, 62, 50], hell: true } },
   { id: "text", name: "Nur Wünsche", bild: "" },
 ];
 const WG_ALT = { kugeln: "glanz", sterne: "wald", winter: "aquarell" }; // 4.117.0-Vorlagen, die ersetzt wurden – schon gesendete Grüße zeigen das neue Bild
 const WG_TITEL = ["Frohe Weihnachten!", "Frohe Weihnachten und ein gutes neues Jahr!", "Frohes Fest!", "Schöne Feiertage!", "Guten Rutsch ins neue Jahr!"];
+const WG_TITEL_NEUJAHR = ["Prosit Neujahr!", "Frohes neues Jahr!", "Guten Rutsch ins neue Jahr!", "Ein gutes und gesundes neues Jahr!", "Viel Glück im neuen Jahr!"]; // 4.172.0
 const WG_SPRUECHE = {
   herzlich: ["Ich wünsche dir und deinen Liebsten ein friedliches Weihnachtsfest und ein gesundes neues Jahr.", "Schön, dass es dich gibt – frohe Weihnachten und alles Gute für das neue Jahr!",
     "Ein besinnliches Fest im Kreise deiner Liebsten und einen guten Start ins neue Jahr.", "Möge dein Weihnachten warm, hell und voller Glück sein.",
@@ -20031,7 +20038,24 @@ const WG_SPRUECHE_WIR = {
   kurz: ["Wir wünschen euch frohe Weihnachten! 🎄", "Wir wünschen euch ein frohes Fest und einen guten Rutsch!", "Wir wünschen euch schöne Feiertage!", "Wir wünschen euch fröhliche Weihnachten!",
     "Wir wünschen euch alles Gute für das neue Jahr!", "Wir wünschen euch von Herzen frohe Weihnachten!", "Genießt die Feiertage – das wünschen wir euch!"],
 };
-const wgSpruchListe = () => (WG?.plural ? WG_SPRUECHE_WIR : WG_SPRUECHE);
+// 4.172.0 KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR: eigene Sprüche für die Kategorie „Neujahr“ – Einzahl und Plural in gleicher Reihenfolge
+const WG_SPRUECHE_NEUJAHR = {
+  herzlich: ["Ich wünsche dir und deinen Liebsten ein gesundes und glückliches neues Jahr!", "Prosit Neujahr! Ich wünsche dir viel Glück und Freude in jedem Monat.", "Ich danke dir für das schöne alte Jahr und freue mich auf das neue mit dir!",
+    "Möge das neue Jahr dir Gesundheit, Frieden und viele schöne Stunden bringen.", "Danke für die schöne Zeit mit dir im Köcheclub – auf ein gutes neues Jahr!", "Ich wünsche dir für jeden Tag im neuen Jahr einen Grund zur Freude."],
+  lustig: ["Prosit Neujahr! Möge dein Glas nie leer und dein Topf nie angebrannt sein.", "Ich wünsche dir ein Jahr nach deinem Geschmack – gut gewürzt und nie versalzen!", "Neues Jahr, neues Rezept: eine Prise Glück und ein großer Löffel Humor für dich!",
+    "Deine guten Vorsätze? Halte wenigstens den einen: mehr mit mir kochen!", "Lass die Korken knallen – die Diät beginnst du dann morgen!", "Möge dein Jahr so prickeln wie der Sekt in deinem Glas!"],
+  kurz: ["Prosit Neujahr! 🥂", "Ich wünsche dir viel Glück und Freude!", "Alles Gute für dein neues Jahr!", "Guten Rutsch – komm gut ins neue Jahr!", "Bleib gesund und fröhlich!", "Auf ein gutes Jahr mit dir!"],
+};
+const WG_SPRUECHE_NEUJAHR_WIR = {
+  herzlich: ["Wir wünschen euch und euren Liebsten ein gesundes und glückliches neues Jahr!", "Prosit Neujahr! Wir wünschen euch viel Glück und Freude in jedem Monat.", "Wir danken euch für das schöne alte Jahr und freuen uns auf das neue mit euch!",
+    "Wir wünschen euch, dass das neue Jahr euch Gesundheit, Frieden und viele schöne Stunden bringt.", "Wir danken euch für die schöne Zeit im Köcheclub – auf ein gutes neues Jahr!", "Wir wünschen euch für jeden Tag im neuen Jahr einen Grund zur Freude."],
+  lustig: ["Prosit Neujahr! Wir wünschen euch, dass eure Gläser nie leer und eure Töpfe nie angebrannt sind.", "Wir wünschen euch ein Jahr nach eurem Geschmack – gut gewürzt und nie versalzen!", "Neues Jahr, neues Rezept: Wir wünschen euch eine Prise Glück und einen großen Löffel Humor!",
+    "Eure guten Vorsätze? Haltet wenigstens den einen: mehr mit uns kochen!", "Wir lassen mit euch die Korken knallen – die Diät beginnt dann morgen!", "Wir wünschen euch, dass euer Jahr so prickelt wie der Sekt in euren Gläsern!"],
+  kurz: ["Wir wünschen euch Prosit Neujahr! 🥂", "Wir wünschen euch viel Glück und Freude!", "Wir wünschen euch alles Gute für das neue Jahr!", "Wir wünschen euch einen guten Rutsch ins neue Jahr!", "Wir wünschen euch: Bleibt gesund und fröhlich!", "Wir freuen uns auf ein gutes Jahr mit euch!"],
+};
+const wgSpruchListe = () => (WG?.art === "neujahr" ? (WG.plural ? WG_SPRUECHE_NEUJAHR_WIR : WG_SPRUECHE_NEUJAHR) : WG?.plural ? WG_SPRUECHE_WIR : WG_SPRUECHE);
+const wgTitelListe = () => (WG?.art === "neujahr" ? WG_TITEL_NEUJAHR : WG_TITEL);
+const wgKat = (v) => v.kat || (v.ganz ? "spruch" : "vorlage"); // zu welcher Taste unter „2. Karte“ eine Vorlage gehört
 // 4.165.0 KC-CLUB-WEIHNACHTSGRUSS-UMSCHALTER (Hansi 25.12.2026: „Die neue Taste Plural kommt nicht gut zur Geltung. Sie sollte als Toggle fungieren, als
 // Umschalter für Plural oder das Gegenteil“): Umschalter mit zwei Seiten „👤 Ich → dir“ | „👥 Wir → euch“, die gewählte Seite ist golden. Steht ein fertiger Spruch unverändert im Feld, wird er mit umgeschrieben – selbst Geschriebenes bleibt stehen
 function wgPluralWechsel(an) {
@@ -20049,6 +20073,8 @@ function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text,
   const v = wgVorlage(g.vorlage);
   if (v.ganz) return klein ? `<div class="wgk wgk-klein"><div class="wgk-bild wgk-ohne-titel" style="background-image:url('${v.klein}')"></div></div>` // fertige Karte: klein ein Ausschnitt, groß das ganze Bild – ohne Überschrift darüber
     : `<div class="wgk wgk-ganz"><img class="wgk-ganzbild" src="${v.bild}" alt="Weihnachtskarte „${esc(v.name)}“: ${esc(v.titel)}">${g.text ? `<div class="wgk-text">${esc(g.text)}</div>` : ""}${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}</div>`;
+  if (v.lage && !klein) { const l = v.lage, [x0, y0, x1, y1] = l.feld; // 4.172.0: eigene Form, Überschrift in der freien Fläche
+    return `<div class="wgk"><div class="wgk-bild wgk-lage${l.hell ? " wgk-auf-hell" : ""}" style="background-image:url('${v.bild}');aspect-ratio:${l.form[0]} / ${l.form[1]}"><div class="wgk-titel" style="inset:${y0}% ${100 - x1}% ${100 - y1}% ${x0}%">${esc(g.titel)}</div></div><div class="wgk-text">${esc(g.text)}</div>${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}</div>`; }
   const bild = v.bild ? `<div class="wgk-bild${v.platz === "unten" ? (klein ? "" : " wgk-hoch") : v.platz ? ` wgk-rechts wgk-auf-${v.platz}` : ""}" style="background-image:url('${klein && v.klein ? v.klein : v.bild}');background-position:${v.pos || "50% 50%"}"><div class="wgk-titel">${esc(g.titel)}</div></div>`
     : `<div class="wgk-bild wgk-nurtext"><div class="wgk-tanne" aria-hidden="true">🎄</div><div class="wgk-titel">${esc(g.titel)}</div></div>`;
   return `<div class="wgk${klein ? " wgk-klein" : ""}">${bild}${klein ? "" : `<div class="wgk-text">${esc(g.text)}</div>${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}`}</div>`;
@@ -20253,16 +20279,16 @@ function wgZeichnen() {
   $("wgKnopf").textContent = WG.extern ? "📤 Karte teilen" : WG.spaeter ? "🕒 Gruß einplanen" : "🎄 Gruß senden";
   wgWannZeigen();
   // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO (Hansi 24.12.2026: „Zwischenschritt mit Vorlage oder eigenes Bild abfragen … bei Auswahl eigenes Bild die 4 Rahmen
-  // anbieten oder ohne Rahmen“): erst die Art wählen (4.164.0: die drei Tasten pulsieren einzeln nacheinander, bis gewählt ist), dann fertige Karten ODER die Rahmen für das eigene Foto
-  $("wgArt").innerHTML = [["vorlage", "🖼️ Fertige Karte"], ["spruch", "✍️ Karte mit Spruch"], ["foto", "📷 Eigenes Foto"]].map(([k, n], i) => `<button type="button" class="knopf klein${WG.art === k ? " haupt" : ""}${!WG.art && WG.schritt >= 2 ? " wg-puls3" + ["", " wg-puls3b", " wg-puls3c"][i] : ""}" onclick="wgArt('${k}')" aria-pressed="${WG.art === k}">${n}</button>`).join("");
+  // anbieten oder ohne Rahmen“): erst die Art wählen (4.164.0: die Tasten – seit 4.172.0 vier mit „Neujahr“ – pulsieren einzeln nacheinander, bis gewählt ist), dann fertige Karten ODER die Rahmen für das eigene Foto
+  $("wgArt").innerHTML = [["vorlage", "🖼️ Fertige Karte"], ["spruch", "✍️ Karte mit Spruch"], ["foto", "📷 Eigenes Foto"], ["neujahr", "🥂 Neujahr"]].map(([k, n], i) => `<button type="button" class="knopf klein${WG.art === k ? " haupt" : ""}${!WG.art && WG.schritt >= 2 ? " wg-puls3" + ["", " wg-puls3b", " wg-puls3c", " wg-puls3d"][i] : ""}" onclick="wgArt('${k}')" aria-pressed="${WG.art === k}">${n}</button>`).join("");
   $("wgVorlagen").innerHTML = !WG.art ? "" : WG.art === "foto" ? `<p class="hinweis wgf-zeile">${WG.foto ? "✅ Dein Foto ist eingesetzt. Zum Ändern einen Rahmen antippen." : "Rahmen antippen – danach wählst du dein Foto (Kamera, Galerie oder Dateien)."}</p>`
     + WGF_RAHMEN.map((r) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === "foto" && WG.foto?.stil === r.id ? " an" : ""}" onclick="wgFotoAuf('${r.id}')" aria-pressed="${WG.vorlage === "foto" && WG.foto?.stil === r.id}"><img class="wgf-rahmenbild" src="${r.klein}" alt="" loading="lazy"><span>${esc(r.name)}</span></button></div>`).join("")
     + `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === "foto" && WG.foto?.stil === "voll" ? " an" : ""}" onclick="wgFotoAuf('voll')" aria-pressed="${WG.vorlage === "foto" && WG.foto?.stil === "voll"}"><i class="wgf-ohne wgf-rahmenbild" aria-hidden="true">🖼️</i><span>Ohne Rahmen</span></button></div>`
-    : WG_VORLAGEN.filter((v) => !!v.ganz === (WG.art === "spruch")).map((v) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)"${v.ganz ? ` data-ganz="${v.id}"` : ""} aria-pressed="${WG.vorlage === v.id}">
+    : WG_VORLAGEN.filter((v) => wgKat(v) === WG.art).map((v) => `<div class="wg-vorlage-feld"><button type="button" class="wg-vorlage${WG.vorlage === v.id ? " an" : ""}" onclick="WG.vorlage='${v.id}';wgWeiter(3)"${v.ganz ? ` data-ganz="${v.id}"` : ""} aria-pressed="${WG.vorlage === v.id}">
     ${wgKarteHtml({ vorlage: v.id, titel: v.id === "text" ? "✉️" : "" }, { klein: true })}<span>${esc(v.name)}</span></button>${v.bild ? `<button type="button" class="wg-lupe-ecke" onclick="wgGrossVorlage('${v.id}')" aria-label="Karte ${esc(v.name)} vergrößern">🔍</button>` : ""}</div>`).join(""); // 4.138.0: 🔍 = groß ansehen
   // fertige Karte gewählt: die Überschrift steht im Bild → sie ist gesetzt, Schritt 3 entfällt (es geht gleich zum Gruß)
   document.querySelectorAll("#wgVorlagen [data-ganz]").forEach((b) => { b.onclick = () => { const v = wgVorlage(b.dataset.ganz); WG.vorlage = v.id; WG.titel = v.titel; wgWeiter(4); }; });
-  $("wgTitel").innerHTML = wgVorlage(WG.vorlage).ganz && WG.vorlage ? '<p class="hinweis" style="margin:0">Diese Karte hat ihre Überschrift schon im Bild – hier ist nichts zu wählen.</p>' : WG_TITEL.map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=WG_TITEL[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
+  $("wgTitel").innerHTML = wgVorlage(WG.vorlage).ganz && WG.vorlage ? '<p class="hinweis" style="margin:0">Diese Karte hat ihre Überschrift schon im Bild – hier ist nichts zu wählen.</p>' : wgTitelListe().map((t, i) => `<button type="button" class="knopf klein${WG.titel === t ? " haupt" : ""}" onclick="WG.titel=wgTitelListe()[${i}];wgWeiter(4)">${esc(t)}</button>`).join("");
   $("wgPlural").innerHTML = [[false, "👤 Ich → dir", "Einzahl"], [true, "👥 Wir → euch", "Plural"]].map(([p, n, u]) => `<button type="button" class="${!!WG.plural === p ? "an" : ""}" onclick="wgPluralWechsel(${p})" aria-pressed="${!!WG.plural === p}">${n}<small>${u}</small></button>`).join(""); // 4.165.0
   $("wgGruppen").innerHTML = [["herzlich", "❤️ herzlich"], ["lustig", "😄 lustig"], ["kurz", "✂️ kurz"]].map(([k, n]) => `<button type="button" class="knopf klein${WG.gruppe === k ? " haupt" : ""}" onclick="WG.gruppe='${k}';wgZeichnen()">${n}</button>`).join("");
   $("wgSprueche").innerHTML = wgSpruchListe()[WG.gruppe].map((t, i) => `<button type="button" class="wg-spruch${wgText() === t ? " an" : ""}" onclick="wgSpruch('${WG.gruppe}', ${i})">${esc(t)}</button>`).join("");
@@ -20338,6 +20364,7 @@ async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Bl
   } else if (v.bild) { bild = new Image(); bild.src = v.bild; await bild.decode(); }
   const ganz = !!v.ganz && g.vorlage !== "foto" && !!bild; if (ganz) BH = Math.round(B * bild.naturalHeight / bild.naturalWidth); // fertige Karte: das ganze Bild im Hochformat
   const hoch = !!bild && v.platz === "unten"; if (hoch) BH = 1350; // 4.170.0: Hochformat 4:5
+  const lage = bild && v.lage; if (lage) BH = Math.round(B * lage.form[1] / lage.form[0]); // 4.172.0
   const cv = document.createElement("canvas"), c = cv.getContext("2d");
   c.font = `46px ${schrift}`; const zeilen = wgUmbruch(c, g.text, B - 2 * rand), zh = 66;
   cv.width = B; cv.height = BH + 60 + zeilen.length * zh + (g.von ? 100 : 30) + 20;
@@ -20346,7 +20373,7 @@ async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Bl
   else if (bild) { // wie „background-size: cover“ mit der Position der Vorlage
     const [px, py] = (v.pos || "50% 50%").split(" ").map((x) => parseFloat(x) / 100), bw = bild.naturalWidth || B, bh = bild.naturalHeight || BH, f = Math.max(B / bw, BH / bh), sw = B / f, sh = BH / f;
     c.drawImage(bild, (bw - sw) * px, (bh - sh) * py, sw, sh, 0, 0, B, BH);
-    if (!v.platz) { const dunkel = c.createLinearGradient(0, BH * .45, 0, BH); dunkel.addColorStop(0, "rgba(0,0,0,0)"); dunkel.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = dunkel; c.fillRect(0, BH * .45, B, BH * .55); }
+    if (!v.platz && !lage) { const dunkel = c.createLinearGradient(0, BH * .45, 0, BH); dunkel.addColorStop(0, "rgba(0,0,0,0)"); dunkel.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = dunkel; c.fillRect(0, BH * .45, B, BH * .55); }
   } else {
     const rot = c.createRadialGradient(B / 2, BH * .35, 0, B / 2, BH * .35, B * .75); rot.addColorStop(0, "#8e1d2b"); rot.addColorStop(.6, "#741521"); rot.addColorStop(1, "#4d0d16"); c.fillStyle = rot; c.fillRect(0, 0, B, BH);
     c.font = "200px serif"; c.textAlign = "center"; c.fillText("🎄", B / 2, BH * .5);
@@ -20354,8 +20381,8 @@ async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Bl
   c.textAlign = "center"; c.fillStyle = "#ffe6a8"; c.shadowColor = "rgba(0,0,0,.85)"; c.shadowBlur = 14; c.shadowOffsetY = 3;
   c.font = `italic 700 72px "Brush Script MT", "Segoe Script", Georgia, cursive`;
   const frei = bild && v.platz && !hoch; // 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN: Überschrift in den freien Platz rechts oben
-  if (v.platz === "hell") { c.fillStyle = "#741521"; c.shadowColor = "transparent"; }
-  const tz = ganz ? [] : wgUmbruch(c, g.titel, frei ? B * .5 : B - 2 * rand); tz.forEach((z, i) => c.fillText(z, frei ? B * .72 : B / 2, frei ? BH * .36 + 24 + (i - (tz.length - 1) / 2) * 80 : hoch ? BH * .885 + 24 + (i - (tz.length - 1) / 2) * 80 : BH - 40 - (tz.length - 1 - i) * 80));
+  if (v.platz === "hell" || lage?.hell) { c.fillStyle = "#741521"; c.shadowColor = "transparent"; }
+  const tz = ganz ? [] : wgUmbruch(c, g.titel, lage ? B * (lage.feld[2] - lage.feld[0]) / 100 : frei ? B * .5 : B - 2 * rand); tz.forEach((z, i) => c.fillText(z, lage ? B * (lage.feld[0] + lage.feld[2]) / 200 : frei ? B * .72 : B / 2, lage ? BH * (lage.feld[1] + lage.feld[3]) / 200 + 24 + (i - (tz.length - 1) / 2) * 80 : frei ? BH * .36 + 24 + (i - (tz.length - 1) / 2) * 80 : hoch ? BH * .885 + 24 + (i - (tz.length - 1) / 2) * 80 : BH - 40 - (tz.length - 1 - i) * 80));
   c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0;
   c.fillStyle = "#3a1a12"; c.font = `46px ${schrift}`; zeilen.forEach((z, i) => c.fillText(z, B / 2, BH + 90 + i * zh));
   if (g.von) { c.textAlign = "right"; c.fillStyle = "#741521"; c.font = `italic 50px ${schrift}`; c.fillText(g.von, B - rand, BH + 90 + zeilen.length * zh + 30); }
@@ -20433,9 +20460,15 @@ function wgFotoVorschau() {
   }, 300);
 }
 let WGFE = null; // Entwurf im Foto-Fenster: { bild (Canvas, höchstens 1600 breit/hoch), stil ("winter" … oder "voll"), z, cx, cy }
-function wgArt(k) { if (!WG) return; WG.art = k;
+function wgArt(k) { if (!WG) return;
+  if ((k === "neujahr") !== (WG.art === "neujahr")) { // 4.172.0: zwischen Weihnachten und Neujahr gewechselt → fertige Überschrift und fertiger Spruch passen nicht mehr, selbst Geschriebenes bleibt
+    const t = wgText(), fertig = Object.values(wgSpruchListe()).some((l) => l.includes(t)); WG.art = k;
+    if (t && fertig) { WG.text = WG.eigen = ""; if ($("wgEigen")) $("wgEigen").value = ""; }
+    if (!wgTitelListe().includes(WG.titel)) WG.titel = "";
+  }
+  WG.art = k;
   if (k === "foto") WG.vorlage = WG.foto ? "foto" : ""; // eigenes Foto: schon gewählt → gilt wieder, sonst erst wählen
-  else if (WG.vorlage === "foto" || (WG.vorlage && !!wgVorlage(WG.vorlage).ganz !== (k === "spruch"))) WG.vorlage = ""; // Karte aus einer anderen Kategorie → neu wählen
+  else if (WG.vorlage === "foto" || (WG.vorlage && wgKat(wgVorlage(WG.vorlage)) !== k)) WG.vorlage = ""; // Karte aus einer anderen Kategorie → neu wählen
   wgZeichnen(); }
 function wgFotoAuf(stil) {
   if (!WG) return;

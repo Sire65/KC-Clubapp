@@ -1,3 +1,13 @@
+## 4.172.0 – 2026-12-26 – 🥂 Weihnachtskarten: neue Kategorie „Neujahr“ (KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR) · nur App
+
+Hansi 26.12.2026 (vier Bilder geschickt): „Mach neue Kategorie Neujahr.“
+- Vierte Taste „🥂 Neujahr“ unter „2. Karte“ mit fünf Karten: „Sekt und Feuerwerk“, „Sekt im Schnee“, „Sekt und Hufeisen“, „Sekt auf Marmor“ (neu) und „Silvester“ (bisher unter
+  „Fertige Karte“). Die Überschrift steht im freien Platz des Bildes, auf der Karte und im Bild zum Teilen.
+- Dazu fünf eigene Überschriften („Prosit Neujahr!“ …) und 18 eigene Sprüche, jeder in Einzahl und Plural. Wer zwischen Weihnachten und Neujahr wechselt, wählt
+  Überschrift und Spruch neu; selbst Geschriebenes bleibt. Die vier Tasten pulsieren einzeln nacheinander. Hilfethema dazu.
+- Nicht verwendet: zwei Bildschirmfotos mit Karten aus Shops (fremde Bilder, eines mit ©-Wasserzeichen) – nur Muster. Kein Server; senden geht wie bisher bis 01.01.
+- Tests: `tests/weihnachtsgruss.test.mjs`, `-plural`, `-foto`. Rückweg: App 4.171.0.
+
 ## 4.171.0 – 2026-12-26 – 🎄 Weihnachtskarten: neue Karte „Silberbaum auf Rot“ und Foto-Rahmen „Glaskugel“ (KC-CLUB-WEIHNACHTSGRUSS-SILBERBAUM, KC-CLUB-WEIHNACHTSGRUSS-KUGEL) · nur App
 
 Hansi 26.12.2026 hat zwei weitere Bilder geschickt.
