@@ -32473,9 +32473,9 @@ async function ptLaden() {
   const zeig = liste.filter((x) => new Date(x.ende || x.beginn) > Date.now() - 3 * 3600000 || x.ganztaegig && berlinIso(x.ende || x.beginn) >= heuteIso());
   const meine = zeig.filter((x) => !x.fremd).slice(0, 8), fremde = zeig.filter((x) => x.fremd).slice(0, 8);
   const nurIch = meine.every((x) => Array.isArray(x.frei) ? !x.frei.length : x.frei === undefined);
-  $("privattermine").innerHTML = (meine.length ? `<details class="karte pt-karte" data-klappe="tm_privat" data-ohne-unten open><summary>${nurIch ? "🔒 Meine privaten Termine" : "📅 Meine Termine"} ${nurIch ? '<span class="hinweis" style="font-size:.8rem;font-weight:600">nur du siehst sie</span>' : ""}</summary>
+  $("privattermine").innerHTML = (meine.length ? `<details class="karte pt-karte" data-klappe="tm_privat" data-ohne-unten open><summary><span class="pt-kopf">${nurIch ? "🔒 Meine privaten Termine" : "📅 Meine Termine"} ${nurIch ? '<span class="hinweis">nur du siehst sie</span>' : ""}</span></summary>
     ${meine.map(ptZeile).join("")}${meine.some((x) => x.frei === null) ? '<p class="hinweis">⚠️ Mit wem deine Termine geteilt sind, lässt sich gerade nicht laden.</p>' : ""}</details>` : "")
-    + (fremde.length || r.geteiltFehler ? `<details class="karte pt-karte fremd" data-klappe="tm_geteilt" data-ohne-unten open><summary>👥 Mit mir geteilt</summary>${fremde.map(ptZeile).join("")}${r.geteiltFehler ? '<p class="hinweis">⚠️ Geteilte Termine ließen sich gerade nicht laden – bitte später noch einmal schauen.</p>' : ""}</details>` : "");
+    + (fremde.length || r.geteiltFehler ? `<details class="karte pt-karte fremd" data-klappe="tm_geteilt" data-ohne-unten open><summary><span class="pt-kopf">👥 Mit mir geteilt</span></summary>${fremde.map(ptZeile).join("")}${r.geteiltFehler ? '<p class="hinweis">⚠️ Geteilte Termine ließen sich gerade nicht laden – bitte später noch einmal schauen.</p>' : ""}</details>` : "");
   klappenMerken($("privattermine")); // 1.46.0
 }
 // Geteilter Termin von jemand anderem: ruhige Ansicht; „Ändern“ gibt es nur mit ✏️

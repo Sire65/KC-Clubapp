@@ -6222,6 +6222,7 @@
   .p-privat { background: #5b7fa6; } .ktag.privat { outline: 2px dashed #5b7fa6; outline-offset: -2px; }
   .pt-karte { border-left: 6px solid #5b7fa6; }
   /* KC-CLUB-TERMIN-TEILEN */
+  .pt-kopf { flex: 1; min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .pt-kopf .hinweis { display: block; font-size: .8rem; font-weight: 600; }
   .pt-karte.fremd { border-left-color: var(--tuerkis); } .p-privat.p-mitmir { background: var(--tuerkis); } .keintrag small.pt-geteilt { color: var(--text); font-weight: 600; }
   .pt-wahl, .pt-ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; } .pt-wahl .knopf, .pt-ziele .knopf { min-width: 0; overflow-wrap: anywhere; text-align: center; padding: 11px 6px; } .pt-wahl small { display: block; font-weight: 600; }
   .pt-mehr { margin: 8px 0; border-top: 1px solid var(--linie); border-bottom: 1px solid var(--linie); padding: 4px 0; } .pt-mehr > summary { padding: 10px 0; font-weight: 800; cursor: pointer; } .pt-mehr > summary small { color: var(--grau); font-weight: 600; }

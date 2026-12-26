@@ -52,6 +52,7 @@ async function starten(o) {
   await s.goto(`${BASIS}/index.html?k=0123456789abcdef0123456789abcdef`);
   await s.waitForFunction(() => typeof ICH !== "undefined" && !!ICH, null, { timeout: 30000 });
   await s.waitForTimeout(1500);
+  if (o.gross) await s.addStyleTag({ content: "body { letter-spacing: .06em; }" }); // breitere Schrift: auf manchen Handys fehlt die Club-Schrift (Fund GitHub 26.12.2026)
   await s.evaluate((d) => { window.istNacht = () => !!d; anwendenDesign(); }, o.dunkel);
   if (o.gross) await s.evaluate(() => { document.documentElement.style.fontSize = "150%"; });
   await s.evaluate(() => { document.querySelectorAll(".blatt[data-dyn]").forEach((b) => b.remove()); termineArt = "liste"; zeige("termine"); });
