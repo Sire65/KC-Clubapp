@@ -161,7 +161,7 @@ console.log("weihnachtsgruss 4.143 ok");
   assert.ok(/\.wgk-ganzbild \{ display: block; width: 100%; height: auto; \}/.test(seiteText()), "Aussehen");
   // eigene Kategorie „Karte mit Spruch“ (Hansi: „Evtl. Kategorie Karte mit Spruch“): dort nur die Karten mit Spruch im Bild, unter „Fertige Karte“ die übrigen
   assert.ok(/WG_VORLAGEN\.filter\(\(v\) => wgKat\(v\) === WG\.art\)\.map\(/.test(app) && /const wgKat = \(v\) => v\.kat \|\| \(v\.ganz \? "spruch" : "vorlage"\);/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
-  assert.ok(/else if \(WG\.vorlage === "foto" \|\| \(WG\.vorlage && !!wgVorlage\(WG\.vorlage\)\.ganz !== \(k === "spruch"\)\)\) WG\.vorlage = "";/.test(app), "Kategorie gewechselt → Karte neu wählen");
+  assert.ok(/else if \(WG\.vorlage === "foto" \|\| \(WG\.vorlage && wgKat\(wgVorlage\(WG\.vorlage\)\) !== k\)\) WG\.vorlage = "";/.test(app), "Kategorie gewechselt → Karte neu wählen");
   console.log("weihnachtsgruss: ganze Karte ok"); }
 
 // 4.172.0 KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR (Hansi 26.12.2026: „Mach neue Kategorie Neujahr“): eigene Taste, Karten, Überschriften und Sprüche
