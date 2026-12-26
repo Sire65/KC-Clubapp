@@ -1,3 +1,9 @@
+## 4.171.0 – 2026-12-26 – 🎄 Weihnachtskarten: neue Karte „Silberbaum auf Rot“ (KC-CLUB-WEIHNACHTSGRUSS-SILBERBAUM) · nur App
+
+Hansi 26.12.2026 hat ein weiteres Bild ohne Text geschickt (Hochformat).
+- Steht unter „🖼️ Fertige Karte“, im Hochformat wie „Baum aus Bändern“ (4.170.0), Überschrift golden in der freien Fläche unten. Kein Server.
+  Test: `tests/weihnachtsgruss.test.mjs`. Rückweg: App 4.170.0.
+
 ## 4.170.0 – 2026-12-26 – 🎀 Weihnachtskarten: neue Karte „Baum aus Bändern“ (KC-CLUB-WEIHNACHTSGRUSS-BAENDERBAUM) · nur App
 
 Hansi 26.12.2026 hat ein weiteres Bild ohne Text geschickt (Hochformat).

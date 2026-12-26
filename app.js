@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.170.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.171.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19992,6 +19992,7 @@ const WG_VORLAGEN = [ // 4.118.0: Bilder von Hansi (mit ChatGPT erstellt, 22.12.
   { id: "goldtannen", name: "Goldene Tannen", bild: "weihnachtskarten/goldtannen.webp", klein: "weihnachtskarten/klein/goldtannen.webp", platz: "hell" }, // 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN (zwei Bilder von Hansi, 26.12.2026): platz = rechts oben ist Platz für die Überschrift, „hell“ = dunkle Schrift, „dunkel“ = goldene
   { id: "goldkugeln", name: "Goldkugeln im Schnee", bild: "weihnachtskarten/goldkugeln.webp", klein: "weihnachtskarten/klein/goldkugeln.webp", platz: "dunkel" },
   { id: "baenderbaum", name: "Baum aus Bändern", bild: "weihnachtskarten/baenderbaum.webp", klein: "weihnachtskarten/klein/baenderbaum.webp", platz: "unten" }, // 4.170.0 KC-CLUB-WEIHNACHTSGRUSS-BAENDERBAUM (Bild von Hansi, 26.12.2026): Hochformat 4:5, Überschrift in der freien Fläche unten
+  { id: "silberbaum", name: "Silberbaum auf Rot", bild: "weihnachtskarten/silberbaum.webp", klein: "weihnachtskarten/klein/silberbaum.webp", platz: "unten" }, // 4.171.0 KC-CLUB-WEIHNACHTSGRUSS-SILBERBAUM (Bild von Hansi, 26.12.2026)
   { id: "dorf", name: "Fachwerkdorf", bild: "weihnachtskarten/dorf.webp", klein: "weihnachtskarten/klein/dorf.webp" },
   { id: "marktplatz", name: "Marktplatz im Schnee", bild: "weihnachtskarten/marktplatz.webp", klein: "weihnachtskarten/klein/marktplatz.webp" },
   { id: "wald", name: "Winterwald", bild: "weihnachtskarten/wald.webp", klein: "weihnachtskarten/klein/wald.webp" },

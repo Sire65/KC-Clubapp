@@ -26,7 +26,7 @@ assert.ok(/weihnachtspost: await pWg/.test(server) && /async function wgFuerInit
 assert.ok(/const WG_VORLAGEN = \[/.test(app) && /bild: "weihnachtsbaum\.webp"/.test(app) && /id: "text", name: "Nur Wünsche"/.test(app), "Kartenvorlagen inkl. „Nur Wünsche“");
 for (const [, pfad] of app.matchAll(/(?:bild|klein): "(weihnachtskarten\/[^"]+)"/g)) assert.ok(fs.existsSync(new URL("../" + pfad, import.meta.url)), pfad);
 assert.ok((app.match(/\{ id: "[a-z]+", name: "[^"]+", bild: "weihnachtskarten\//g) || []).length >= 11, "Hansis Bilder als Karten");
-for (const id of ["goldtannen", "goldkugeln", "baenderbaum"]) { // 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN: unter „Fertige Karte“ (ohne ganz), große und kleine Datei da
+for (const id of ["goldtannen", "goldkugeln", "baenderbaum", "silberbaum"]) { // 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN: unter „Fertige Karte“ (ohne ganz), große und kleine Datei da
   assert.ok(new RegExp(`\\{ id: "${id}", name: "[^"]+", bild: "weihnachtskarten/${id}\\.webp", klein: "weihnachtskarten/klein/${id}\\.webp", platz: "(hell|dunkel|unten)" \\}`).test(app), id + " eingetragen");
   assert.ok(/wgk-rechts wgk-auf-\$\{v\.platz\}/.test(app) && /\.wgk-hoch \{ aspect-ratio: 4 \/ 5; \}/.test(ix) && /if \(hoch\) BH = 1350;/.test(app) && /if \(!v\.platz\) \{ const dunkel/.test(app) && /\.wgk-rechts::after \{ display: none; \}/.test(ix), "Überschrift im freien Platz rechts oben, Karte und Teilen-Bild");
   for (const o of ["", "klein/"]) assert.ok(fs.readFileSync(new URL(`../weihnachtskarten/${o}${id}.webp`, import.meta.url)).length > 3000, o + id);
