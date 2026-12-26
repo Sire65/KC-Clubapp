@@ -26,6 +26,11 @@ assert.ok(/weihnachtspost: await pWg/.test(server) && /async function wgFuerInit
 assert.ok(/const WG_VORLAGEN = \[/.test(app) && /bild: "weihnachtsbaum\.webp"/.test(app) && /id: "text", name: "Nur Wünsche"/.test(app), "Kartenvorlagen inkl. „Nur Wünsche“");
 for (const [, pfad] of app.matchAll(/(?:bild|klein): "(weihnachtskarten\/[^"]+)"/g)) assert.ok(fs.existsSync(new URL("../" + pfad, import.meta.url)), pfad);
 assert.ok((app.match(/\{ id: "[a-z]+", name: "[^"]+", bild: "weihnachtskarten\//g) || []).length >= 11, "Hansis Bilder als Karten");
+for (const id of ["goldtannen", "goldkugeln"]) { // 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN: unter „Fertige Karte“ (ohne ganz), große und kleine Datei da
+  assert.ok(new RegExp(`\\{ id: "${id}", name: "[^"]+", bild: "weihnachtskarten/${id}\\.webp", klein: "weihnachtskarten/klein/${id}\\.webp", platz: "(hell|dunkel)" \\}`).test(app), id + " eingetragen");
+  assert.ok(/wgk-rechts wgk-auf-\$\{v\.platz\}/.test(app) && /if \(!v\.platz\) \{ const dunkel/.test(app) && /\.wgk-rechts::after \{ display: none; \}/.test(ix), "Überschrift im freien Platz rechts oben, Karte und Teilen-Bild");
+  for (const o of ["", "klein/"]) assert.ok(fs.readFileSync(new URL(`../weihnachtskarten/${o}${id}.webp`, import.meta.url)).length > 3000, o + id);
+}
 assert.ok(/const WG_ALT = \{ kugeln: "glanz", sterne: "wald", winter: "aquarell" \}/.test(app), "alte Vorlagen zeigen weiter ein Bild");
 assert.ok(/const WG_SPRUECHE = \{\n  herzlich: \[/.test(app) && /lustig: \[/.test(app) && /kurz: \[/.test(app), "Sprüche in drei Gruppen");
 assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgKartenText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
@@ -152,7 +157,7 @@ console.log("weihnachtsgruss 4.143 ok");
   for (const d of ["weihnachtskarten/lichterkarte.webp", "weihnachtskarten/klein/lichterkarte.webp", "weihnachtskarten/tannengruss.webp", "weihnachtskarten/klein/tannengruss.webp"]) assert.ok(fs.existsSync(new URL("../" + d, import.meta.url)) && fs.statSync(new URL("../" + d, import.meta.url)).size < 350000, d);
   assert.ok(/if \(v\.ganz\) return klein \? `<div class="wgk wgk-klein"><div class="wgk-bild wgk-ohne-titel"/.test(app) && /<div class="wgk wgk-ganz"><img class="wgk-ganzbild" src="\$\{v\.bild\}"/.test(app), "ganze Karte ohne Überschrift darüber; klein ein Ausschnitt");
   assert.ok(/WG\.vorlage = v\.id; WG\.titel = v\.titel; wgWeiter\(4\);/.test(app) && /Diese Karte hat ihre Überschrift schon im Bild/.test(app), "Überschrift ist gesetzt, es geht gleich zum Gruß");
-  assert.ok(/if \(ganz\) BH = Math\.round\(B \* bild\.naturalHeight \/ bild\.naturalWidth\);/.test(app) && /if \(ganz\) c\.drawImage\(bild, 0, 0, B, BH\);/.test(app) && /const tz = ganz \? \[\] : wgUmbruch\(c, g\.titel, B - 2 \* rand\);/.test(app), "Teilen/Speichern: ganzes Bild, keine zweite Überschrift");
+  assert.ok(/if \(ganz\) BH = Math\.round\(B \* bild\.naturalHeight \/ bild\.naturalWidth\);/.test(app) && /if \(ganz\) c\.drawImage\(bild, 0, 0, B, BH\);/.test(app) && /const tz = ganz \? \[\] : wgUmbruch\(c, g\.titel, frei \? B \* \.5 : B - 2 \* rand\);/.test(app), "Teilen/Speichern: ganzes Bild, keine zweite Überschrift");
   assert.ok(/\.wgk-ganzbild \{ display: block; width: 100%; height: auto; \}/.test(seiteText()), "Aussehen");
   // eigene Kategorie „Karte mit Spruch“ (Hansi: „Evtl. Kategorie Karte mit Spruch“): dort nur die Karten mit Spruch im Bild, unter „Fertige Karte“ die übrigen
   assert.ok(/WG_VORLAGEN\.filter\(\(v\) => !!v\.ganz === \(WG\.art === "spruch"\)\)\.map\(/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
