@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.172.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.173.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -14069,6 +14069,8 @@ async function akAntwortLaden() { // vorhandener Abstimmungs-Baustein – kein e
     if (!ziel()) return;
     if (!v) { ziel().innerHTML = '<p class="hinweis">🙋 Hast du Lust? Antworten kannst du hier, sobald Hansi die Frage freigeschaltet hat.</p>'; return; }
     VORSCHLAG_MAP.set(v.id, v);
+    // KC-CLUB-ADVENT-SCHON-GEANTWORTET (4.173.0, Fund Hansi 26.12.2026: Willfried stimmte zweimal ab, weil hinter Türchen 24 immer „Jetzt antworten“ stand)
+    if (v.abgestimmt) { ziel().innerHTML = `<b>✅ Du hast geantwortet${v.meine ? ": " + esc(v.meine) : ""}</b><p class="hinweis" style="margin:4px 0 0">Deine Antwort ist angekommen.</p><button type="button" class="knopf klein" style="margin-top:6px" onclick="vorschlagInfo('${esc(v.id)}')">Antwort ändern</button>`; return; }
     ziel().innerHTML = `<b>Hast du Lust?</b><button type="button" class="knopf haupt" style="width:100%;margin-top:6px" onclick="vorschlagInfo('${esc(v.id)}')">🙋 Jetzt antworten</button>`;
   } catch { if (ziel()) ziel().innerHTML = '<p class="hinweis">Gerade keine Verbindung – später noch einmal öffnen.</p>'; }
 }
@@ -22331,7 +22333,7 @@ async function vorschlagInOrdner(id) {
   if (!ok) melde("⚠️ Gerade kein Ordner erreichbar – bitte später nochmal.", true);
 }
 async function stimme(id, wahl) {
-  try { await api("vorschlag_stimme", { id, wahl }); melde(wahl && wahl.length !== 0 ? "Deine Stimme ist gespeichert 👍" : "Zurückgenommen"); vorschlaegeLaden(); neuLaden(); } // 2.555.0: Mehrfachauswahl leer = zurückgenommen
+  try { await api("vorschlag_stimme", { id, wahl }); melde(wahl && wahl.length !== 0 ? "Deine Stimme ist gespeichert 👍" : "Zurückgenommen"); vorschlaegeLaden(); neuLaden(); akAntwortLaden(); /* Türchen 24 offen → zeigt gleich die eigene Antwort */ } // 2.555.0: Mehrfachauswahl leer = zurückgenommen
   catch (e) { meldeFehler(e); }
 }
 async function vorschlagStatus(id, status, art) {

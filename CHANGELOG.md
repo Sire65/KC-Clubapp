@@ -1,3 +1,10 @@
+## 4.173.0 – 2026-12-26 – ✅ Türchen 24: wer geantwortet hat, sieht seine Antwort statt „Jetzt antworten“ (KC-CLUB-ADVENT-SCHON-GEANTWORTET) · nur App
+
+Fund Hansi 26.12.2026: „Was hat Willfried heute abgestimmt? Er hatte doch schon abgestimmt“ → Vorschlag → „Ja so bauen“.
+- Ursache: Hinter Türchen 24 stand immer „🙋 Jetzt antworten“, auch wenn die Antwort schon da war. Gezählt wurde weiter nur eine Stimme (die letzte).
+- Jetzt: „✅ Du hast geantwortet: Ja, gern – Deine Antwort ist angekommen.“ mit kleinem Knopf „Antwort ändern“. Auch gleich nach dem Abstimmen.
+- Test: tests/advent-tuer24-abstimmung.test.mjs.
+
 ## 4.172.0 – 2026-12-26 – 🥂 Weihnachtskarten: neue Kategorie „Neujahr“ (KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR) · nur App
 
 Hansi 26.12.2026 (vier Bilder geschickt): „Mach neue Kategorie Neujahr.“
