@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.177.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.178.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -42,7 +42,7 @@ const TEILE_LISTE = {
   druckordner: { einstieg: ["doStart"], sri: "sha384-RgByN4L75hJR5WXnfklNYLQpOpXeZ/XStlUayuIAl5mne8Ra7jYqiA6Q92mvZijJ" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-BxEjHxxnYSpZ+UXvDIXjrrJGku7FC7V6f5WYw0TQnHEPzSV/VDSczBcDYouux+DN" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
   etiketten: { einstieg: ["peStart"], sri: "sha384-RsLmUNF6uN5zYnaOMeujQh2WO6lk3e0XLjX6OVSHOMglvhryO1BEBUyJbi5uwkpH" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
-  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-Y4Td1Bmh8smz8m0DFHASwNMA4MlYsvdv1pdmSErhPDHMK36u5ayTnkL+aBWNpcIA" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
+  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-4G0oNd1HXRdGDE32gYiMevuseg7tmX59hYkEOqp0XZFan4FgLUSS34Du4YxPrqQi" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
   szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-zBV7or89/JS24Q1Z50ng7n+NTz7F2Ee22HwJZ5e+bDGVf9srN5kCdaKYUqEA+j4m" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
   sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-lF0EpiKecIYMchNkDPrldCLySLgJa0YM9PJFcCcvGLUu93LNHC/2Xgjs/HLznWWq" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-ODmOH88Su+BwMvUiv34bi2PIb+uznKa6LpWeTN+zur8kJtYo+v84pMDXWBA/mGM4" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
@@ -18212,6 +18212,7 @@ function ilMeldungen() {
   for (const lt of (INIT?.laufbandTermine || []).filter((x) => x.id !== t?.id)) add({ id: "lauf:" + lt.id, stufe: "gold", sym: lt.art === "veranstaltung" ? "🎪" : "📅", t: lt.titel,
     u: wann(lt.beginn) + (lt.ort ? " · " + lt.ort : ""), auf: `ilTerminOeffnen('${esc(lt.id)}')`, knoepfe: /^https:\/\//.test(lt.link || "") ? [["🌐 Webseite", `ilTerminLink('${esc(lt.id)}')`]] : null,
     stand: /^https:\/\//.test(lt.link || "") ? `📅 ${esc(wann(lt.beginn))}` : "" }); // mit Knopf: Datum daneben (sonst fehlt der Platz)
+  for (const m of ilPrivat()) add(m); // KC-CLUB-PRIVAT-LAUFBAND
   { const reTag = ilRestaurantTag(); // KC-CLUB-HILFE-SAISON: derselbe Termin nicht zweimal (angekündigter Termin + Restaurant-Meldung) – die Restaurant-Meldung bleibt
     if (reTag) for (const lt of INIT?.laufbandTermine || []) if (isoBerlin(new Date(lt.beginn)) === reTag) { const i = L.findIndex((m) => m.id === "lauf:" + lt.id); if (i >= 0) L.splice(i, 1); } }
   try { const re = ilRestaurant(); if (re) add(re); } catch (e) { stillFehler(e); } // KC-CLUB-RESTAURANT-LAUFBAND: Restaurant-Besuch 16.01.2027, Antippen zeigt die eigene Bestellung
@@ -18262,7 +18263,7 @@ function ilMeldungen() {
   if (tipps.length) { const d = new Date(), h = tipps[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % tipps.length];
     sichtbar.push({ id: "_tipp", stufe: "weiss", sym: "💡", t: `Tipp: ${hzTxt(h.t)}`, u: String(hzTxt(h.x)).replace(/<[^>]+>/g, "").slice(0, 90), auf: `hzZuEintrag('h:${esc(h.id)}')`, ohneAus: true }); }
   // Wichtiges öfter zeigen: nach jeder Hinweis-/Info-Meldung kommt die nächste rote wieder dran
-  const tf = ilTreffen(t), rot = [...(tf.stufe === "rot" ? [tf] : []), ...sichtbar.filter((m) => m.stufe === "rot" || m.stufe === "orange")], rest = sichtbar.filter((m) => !rot.includes(m)).filter((m, i, l) => m.id === "_tipp" || String(m.id).startsWith("mitfahrt:") || String(m.id).startsWith("advent:") || String(m.id).startsWith("geb:") || l.indexOf(m) < 7); // übersichtlich: höchstens 7 + Tipp (Mitfahrten immer – KC-CLUB-MITFAHRT-LAUFBAND; Adventskalender immer – KC-CLUB-ADVENT-LAUFBAND)
+  const tf = ilTreffen(t), rot = [...(tf.stufe === "rot" ? [tf] : []), ...sichtbar.filter((m) => m.stufe === "rot" || m.stufe === "orange")], rest = sichtbar.filter((m) => !rot.includes(m)).filter((m, i, l) => String(m.id).startsWith("privat:") || m.id === "_tipp" || String(m.id).startsWith("mitfahrt:") || String(m.id).startsWith("advent:") || String(m.id).startsWith("geb:") || l.indexOf(m) < 7); // übersichtlich: höchstens 7 + Tipp (Mitfahrten immer – KC-CLUB-MITFAHRT-LAUFBAND; Adventskalender immer – KC-CLUB-ADVENT-LAUFBAND)
   { const ai = rest.findIndex((m) => String(m.id).startsWith("advent:")); if (ai > 0) rest.unshift(...rest.splice(ai, 1)); } // KC-CLUB-ADVENT-LAUFBAND (Fund Hansi 01.12.2026: „Ich sehe nix im Laufband“): das heutige Türchen kommt gleich nach den roten Meldungen dran
   { const gb = rest.filter((m) => String(m.id).startsWith("geb:")); if (gb.length) { const vor = rest.findIndex((m) => !String(m.id).startsWith("advent:")); rest.splice(0, rest.length, ...rest.filter((m) => !gb.includes(m))); rest.splice(Math.max(0, vor), 0, ...gb); } } // 4.73.0 KC-CLUB-GEBURTSTAG-LAUFSCHRIFT: Geburtstage gleich nach dem Adventstürchen
   let folge = [...rot, ...rest];
@@ -18273,6 +18274,16 @@ function ilMeldungen() {
   return tf.stufe === "rot" ? folge : [tf, ...folge]; // das Treffen steht immer vorn; ist die Antwort offen, kommt es als rote Meldung zwischendurch wieder
 }
 function ilThemaNeu(id) { zeige("vorschlaege"); VS_ZIEL = id; setTimeout(() => { if (aktuelleAnsicht === "vorschlaege") vorschlagForm("thema"); }, 500); } // 2.463.0: Formular mit der Sitzung vorgewählt
+// 4.178.0 KC-CLUB-PRIVAT-LAUFBAND (Wunsch Hansi 26.12.2026 „ja, einbauen, und auch in der rechten Terminkachel im Kopf“): eigene Termine mit Häkchen
+// „📌 Auf der Startseite“ laufen auch im Info-Laufband – dieselben Daten wie die Terminkachel (nur die eigenen, keine zusätzliche Abfrage).
+// Höchstens 3; ab einer Woche vorher gelb. Sie zählen nicht zu den „höchstens 7“, sonst fielen sie an vollen Tagen heraus.
+const IL_PRIVAT_MAX = 3;
+function ilPrivat() {
+  return (CD.daten?.privat || []).map((p) => { const tag = berlinIso(p.beginn), t = cdTageBis(tag); if (t < 0) return null;
+    const uhr = p.ganztaegig ? "" : ` ${fZeit.format(new Date(p.beginn))} Uhr`;
+    return { id: "privat:" + p.id, stufe: t <= 7 ? "gold" : "weiss", sym: "📌", t: p.titel, u: t === 0 ? `Heute${uhr}` : t === 1 ? `Morgen${uhr}` : `in ${t} Tagen · ${t <= 7 ? fTag.format(new Date(p.beginn)).slice(0, 2) + "." + uhr : fTag.format(new Date(p.beginn))}`, // kurz, passt am Handy in eine Zeile
+      auf: `ptVonStart('${esc(p.id)}','${tag}')` }; }).filter(Boolean).slice(0, IL_PRIVAT_MAX);
+}
 function ilTerminOeffnen(id) { zeige("termine"); const auf = () => { if (TREFFEN_IDX.has(id) && !$("treffenInfo")) treffenInfo(id, false); }; setTimeout(auf, 700); setTimeout(auf, 1800); }
 // KC-CLUB-MITFAHRT-LAUFBAND (20.11.2026, Wunsch Hansi „zeige in der Laufschrift an, wenn jemand eine Mitfahrgelegenheit sucht oder anbietet“):
 // 🚗 „Hansi bietet eine Mitfahrt an“ / 🙋 „Anne sucht eine Mitfahrgelegenheit“ mit Termin, Tag und freien Plätzen – Antippen öffnet den Termin bzw. die Aktion.
@@ -18612,7 +18623,14 @@ const cdTreffenText = (t) => !t?.titel || /sitzung|clubtreffen|club-treffen|köc
 function cdPrivat() {
   return (CD.daten?.privat || []).map((p) => { const tag = berlinIso(p.beginn), t = cdTageBis(tag); if (t < 0) return null;
     const zahl = t === 0 && !p.ganztaegig ? (Date.parse(p.beginn) < Date.now() ? "Jetzt" : fZeit.format(new Date(p.beginn))) : cdNoch(t); // heute: Uhrzeit (Fallblatt 13:42)
-    return { id: "p" + p.id, zahl, text: "📌 " + ([...p.titel].length > 22 ? [...p.titel].slice(0, 21).join("") + "…" : p.titel), los: () => zeige("termine") }; }).filter(Boolean);
+    return { id: "p" + p.id, zahl, text: "📌 " + ([...p.titel].length > 22 ? [...p.titel].slice(0, 21).join("") + "…" : p.titel), los: () => ptVonStart(p.id, tag) }; }).filter(Boolean);
+}
+// 4.178.0: die eigenen 📌-Termine gleich nach Ändern oder Löschen auffrischen (vorher blieb ein gelöschter Termin bis zu 6 Stunden stehen)
+function cdPrivatSetzen(liste) {
+  if (!CD.daten) return;
+  const da = new Set(), privat = liste.filter((p) => berlinIso(p.beginn) >= heuteIso() && !da.has(p.id) && da.add(p.id)).slice(0, 5).map((p) => ({ id: p.id, titel: p.titel, beginn: p.beginn, ganztaegig: !!p.ganztaegig }));
+  CD.daten = { ...CD.daten, privat }; try { localStorage.setItem("kc_club_cd", JSON.stringify(CD.daten)); } catch (e) { stillFehler(e); }
+  cdFrisch(); ilZeigen();
 }
 function cdVeranstaltung(v) {
   const t = (CD.daten?.veranstaltungen || []).find((x) => v.re.test(x.titel) && !v.ohne.test(x.titel)); if (!t) return [];
@@ -18688,7 +18706,7 @@ function cdStart() {
   if (!CD.uhr) CD.uhr = setInterval(cdWeiter, CD_TAKT_MS);
   if (CD.stand < 0) CD.stand = CD.daten?.termine ? cdStandLesen() : 0; // 4.115.0: alter Gerätestand ohne Club-Termine → gleich einmal neu holen // KC-CLUB-LEITUNG-SPARSAM: Stand vom letzten App-Start (ohne Daten im Gerät gleich holen)
   if (!CD.laedt && Date.now() - CD.stand > CD_NEU_MS) { CD.laedt = true; // 2.242.0: auch bei „Nur Clubtreffen“ (angehakte private Termine)
-    setTimeout(() => api("countdowns", {}, { still: true }).then((r) => { CD.daten = { reisen: r.reisen || [], geburtstage: r.geburtstage || [], veranstaltungen: r.veranstaltungen || [], privat: r.privat || [], termine: r.termine || [] }; try { localStorage.setItem("kc_club_cd", JSON.stringify(CD.daten)); } catch (e) { stillFehler(e); } cdStandMerken(Date.now()); cdFrisch(); })
+    setTimeout(() => api("countdowns", {}, { still: true }).then((r) => { CD.daten = { reisen: r.reisen || [], geburtstage: r.geburtstage || [], veranstaltungen: r.veranstaltungen || [], privat: r.privat || [], termine: r.termine || [] }; try { localStorage.setItem("kc_club_cd", JSON.stringify(CD.daten)); } catch (e) { stillFehler(e); } cdStandMerken(Date.now()); cdFrisch(); ilZeigen(); })
       .catch(() => { CD.stand = Date.now() - CD_NEU_MS + 600000; }).finally(() => { CD.laedt = false; }), 4000); } // nach dem Start, nicht mittendrin
 }
 function cdWeiter() {
@@ -32470,6 +32488,8 @@ async function ptLaden() {
   if (termineArt !== "liste") return;
   let r; try { r = await api("privattermine_liste", { geteilt: true }); } catch { $("privattermine").innerHTML = ""; return; }
   const liste = r.privat || []; liste.forEach((x) => PT.map.set(x.id, x));
+  const eigene = liste.filter((x) => !x.fremd), weit = Date.now() + 59 * 86400000; // KC-CLUB-PRIVAT-LAUFBAND: Kachel und Laufband auf demselben Stand (auch wenn jemand mit ✏️ geändert hat)
+  if (eigene.length) cdPrivatSetzen([...eigene.filter((x) => x.startseite), ...(CD.daten?.privat || []).filter((p) => Date.parse(p.beginn) > weit)]); // die Liste reicht 60 Tage, die Kachel 150: Spätere bleiben
   const zeig = liste.filter((x) => new Date(x.ende || x.beginn) > Date.now() - 3 * 3600000 || x.ganztaegig && berlinIso(x.ende || x.beginn) >= heuteIso());
   const meine = zeig.filter((x) => !x.fremd).slice(0, 8), fremde = zeig.filter((x) => x.fremd).slice(0, 8);
   const nurIch = meine.every((x) => Array.isArray(x.frei) ? !x.frei.length : x.frei === undefined);
@@ -32488,6 +32508,12 @@ function ptAnsicht(x, vorkommen) {
     ${x.ort ? `<p style="margin:0 0 6px">📍 ${esc(x.ort)}</p>` : ""}${x.notiz ? `<p style="margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere">📝 ${esc(x.notiz)}</p>` : ""}
     <p class="hinweis" style="margin:8px 0">Geteilt von <b>${esc(x.von || "?")}</b> · ${x.recht === "schreiben" ? "✏️ Du darfst ändern" : "👁️ Du kannst ansehen"}${x.geaendertVon ? `<br>zuletzt geändert von ${esc(x.geaendertVon)}, ${esc(wann(x.geaendert_am))}` : ""}</p>
     <div class="knoepfe">${x.recht === "schreiben" ? `<button class="knopf haupt" onclick="document.getElementById('ptAnsicht').remove();privatForm({...PT.nachId('${x.id}'),_aendern:true},${vorkommen ? `'${vorkommen}'` : "null"})">✏️ Ändern</button>` : ""}<button class="knopf" onclick="document.getElementById('ptAnsicht').remove()">Schließen</button></div>`);
+}
+// Von der Startseite (Terminkachel, Laufband) direkt zum eigenen Termin – der neueste Stand kommt vom Server
+async function ptVonStart(id, vorkommen) {
+  zeige("termine");
+  try { const x = (await api("privattermin_holen", { id })).termin; if (!x || aktuelleAnsicht !== "termine") return; PT.map.set(id, x); privatForm(x, x.wiederholung && x.wiederholung !== "keine" ? vorkommen : undefined); }
+  catch (e) { if (e?.status !== 404) return meldeFehler(e); cdPrivatSetzen((CD.daten?.privat || []).filter((p) => p.id !== id)); melde("Diesen Termin gibt es nicht mehr.", true); }
 }
 function ptTeilen(id, vorkommen) { privatForm(PT.nachId(id), vorkommen); setTimeout(() => $("ptTeil")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); }
 function privatForm(x, vorkommen) {
@@ -32515,7 +32541,7 @@ function privatForm(x, vorkommen) {
     <label class="feld">Ort (freiwillig)<input id="ptOrt" maxlength="200" value="${esc(x.ort || "")}"></label>
     <label class="feld">Notiz (freiwillig)<textarea id="ptNotiz" rows="2" maxlength="1000">${esc(x.notiz || "")}</textarea></label>
     ${wdhFelder("pt", x.wiederholung, x.wiederholung_bis, false)}
-    ${x.fremd ? "" : `<label class="schalter"><span><b>📌 Auf der Startseite</b> – oben im Countdown mitlaufen lassen („noch 5 Tage“)</span><input type="checkbox" id="ptStart" ${x.startseite ? "checked" : ""}></label><!-- KC-CLUB-PRIVAT-STARTSEITE (2.242.0) -->
+    ${x.fremd ? "" : `<label class="schalter"><span><b>📌 Auf der Startseite</b> – oben in der Terminkachel und im Info-Laufband („in 5 Tagen“). Das siehst nur du.</span><input type="checkbox" id="ptStart" ${x.startseite ? "checked" : ""}></label><!-- KC-CLUB-PRIVAT-STARTSEITE (2.242.0) -->
     <label class="feld">⏰ Erinnerung<select id="ptErinnerung">${PT_ERINNERUNG.map(([m, t]) => `<option value="${m}" ${Number(x.erinnerung_min || 0) === m ? "selected" : ""}>${t}</option>`).join("")}</select></label>`}</details>
     ${PT.teilen ? '<section class="pt-teil" id="ptTeil"></section>' : x.fremd ? `<label class="schalter"><span><b>📨 Bescheid geben</b><br><small class="hinweis">wenn sich Zeit oder Ort ändern</small></span><input type="checkbox" id="ptBescheid" checked></label>`
       : unklar ? '<p class="hinweis">⚠️ Mit wem dieser Termin geteilt ist, lässt sich gerade nicht feststellen. Daran ändert sich beim Speichern nichts.</p>' : '<p class="hinweis">🔒 Nur du siehst diesen Termin. Termine für alle Mitglieder legt die Clubleitung an – oder frag mit „📨 Terminanfrage“ gezielt Mitglieder.</p>'}
@@ -32601,7 +32627,7 @@ async function privatSpeichern(id) {
     $("treffenForm").classList.add("versteckt"); treffenLaden();
     if (n < 0) melde(`${was} – der Bescheid ging aber nicht raus. Sag bitte selbst kurz Bescheid.`, true);
     else melde(was + (n ? ` · 📨 Bescheid an ${n} ${n === 1 ? "Mitglied" : "Mitglieder"}` : "") + (start ? " – 📌 läuft oben auf der Startseite mit" : ""));
-    cdStandMerken(0); // KC-CLUB-PRIVAT-STARTSEITE: Countdown gleich neu holen
+    cdStandMerken(0); cdFrisch(); // KC-CLUB-PRIVAT-STARTSEITE: Countdown gleich neu holen
   } catch (e) { if (e?.status === 409 && id) return ptKonflikt(id); meldeFehler(e); }
 }
 // Zwei ändern gleichzeitig: nichts geht verloren – die eigenen Eingaben bleiben stehen, bis man sich entscheidet
@@ -32631,7 +32657,7 @@ function privatLoeschenReihe(id) {
 async function privatLoeschenTun(id, tag, text) {
   document.getElementById("ptLoeschFenster")?.remove();
   try {
-    const r = await api("privattermin_loeschen", { id, ...(tag ? { nur_tag: tag } : {}) }); if (!tag) PT.map.delete(id); $("treffenForm").classList.add("versteckt");
+    const r = await api("privattermin_loeschen", { id, ...(tag ? { nur_tag: tag } : {}) }); if (!tag) PT.map.delete(id); cdStandMerken(0); cdPrivatSetzen((CD.daten?.privat || []).filter((p) => p.id !== id)); $("treffenForm").classList.add("versteckt");
     const was = text || (tag ? "🗑️ Dieser eine Termin ist gelöscht – die Reihe bleibt" : "🗑️ Ganze Reihe gelöscht"), n = Number(r?.informiert) || 0;
     if (n < 0) melde(`${was}. Der Bescheid an die anderen ging aber nicht raus – sag bitte selbst kurz Bescheid.`, true); else melde(was + (n ? ` · 📨 Bescheid an ${n} ${n === 1 ? "Mitglied" : "Mitglieder"}` : ""));
     treffenLaden();

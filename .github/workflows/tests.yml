@@ -458,6 +458,7 @@ jobs:
       - run: node tests/weihnachtsgruss-dran.test.mjs  # 4.144.0 KC-CLUB-WEIHNACHTSGRUSS-DRAN
       - run: node tests/termin-teilen.test.mjs  # 4.177.0 KC-CLUB-TERMIN-TEILEN
       - run: node tests/termin-teilen.browser.mjs  # 4.177.0 KC-CLUB-TERMIN-TEILEN: „Wer sieht den Termin?“ im echten Browser
+      - run: node tests/privat-laufband.browser.mjs  # 4.178.0 KC-CLUB-PRIVAT-LAUFBAND: eigene 📌-Termine in Terminkachel und Info-Laufband
       - run: node tests/rundgang.browser.mjs
       - run: node tests/hilfetexte.browser.mjs  # KC-CLUB-TEILE Stufe 6: Hilfetexte laden nach dem Start, Hilfe/Tipp/Laufschrift warten bzw. ergänzen sich, Netzfehler
       - run: node tests/gestaltung-datei.browser.mjs  # KC-CLUB-TEILE Stufe 7: gestaltung.css – Start, Netzaussetzer, falsche Fassung, ohne Netz

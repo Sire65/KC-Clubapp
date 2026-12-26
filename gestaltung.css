@@ -3685,7 +3685,7 @@
   .lt-zahlen { display: flex; gap: 14px; justify-content: center; font-size: 1.2rem; font-weight: 800; margin: 10px 0 4px; }
   .lt-namen { font-size: .9rem; margin: 6px 0; } .lt-namen > div { margin-top: 3px; }
   .lt-leiter { border-top: 2px solid var(--linie, #ddd); margin-top: 10px; padding-top: 8px; }
-  .lt-startknopf { width: 100%; text-align: center; margin: 0 0 10px; border: 2px solid #c62828; font-weight: 800; }
+  .lt-startknopf { width: 100%; text-align: center; margin: 12px 0 10px; border: 2px solid #c62828; font-weight: 800; }
   .dlg-kopf { margin: 0 0 6px; font-size: 1.15rem; white-space: pre-line; }
   /* KC-CLUB-WEIHNACHTSKARTE (15.12.2026): Karte 24.–26.12. im Club-Design (Weinrot #741521 / Beige #f3e9dc), Schnee steht bei „Bewegung reduzieren“ still */
   .wk-karte { text-align: center; }

@@ -1,3 +1,14 @@
+## 4.178.0 – 2026-12-26 – 📌 Eigene Termine auch im Info-Laufband (KC-CLUB-PRIVAT-LAUFBAND) · App 4.178.0, Server unverändert 4.110.0
+
+Hansi 26.12.2026: „Also kommt er nur für mich im Laufband“ – „Ja, einbauen und auch in der rechten Terminkachel im Kopf“.
+- Eigene Termine mit Häkchen „📌 Auf der Startseite“ laufen jetzt auch im Info-Laufband – nur auf der eigenen Startseite, auch wenn der Termin geteilt ist.
+  Höchstens drei, in der letzten Woche vorher gelb. In der rechten Terminkachel liefen sie schon mit (seit 2.242.0).
+- Antippen in Kachel oder Laufband öffnet genau diesen Termin (vorher: nur die Terminliste).
+- Fehler behoben: ein gelöschter Termin blieb bis zu sechs Stunden in der Terminkachel stehen; ändert jemand mit ✏️ die Zeit, stimmt sie dort nach dem Öffnen
+  der Terminliste sofort.
+- „🔴 Live-Abstimmung: nächster Termin“ hat wieder Abstand zur Karte darüber (Bildschirmfoto Hansi 26.12.2026).
+- Test: `tests/privat-laufband.browser.mjs`. Keine Datenbank-, keine Server-Änderung. Rückweg: App 4.177.0.
+
 ## 4.177.0 – 2026-12-26 – 👥 Private Termine teilen: ansehen oder ändern (KC-CLUB-TERMIN-TEILEN) · App 4.177.0, Server 4.110.0
 
 Hansi 26.12.2026: „Private Termine für alle oder einzelne oder Gruppen freigegeben in Club App. Schreibrecht“, „Geht es auch im Nachhinein?“, „Ja so bauen“
