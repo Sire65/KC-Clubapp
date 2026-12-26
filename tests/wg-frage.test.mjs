@@ -27,7 +27,7 @@ function welt({ tag = { j: 2026, m: 12, t: 23 }, zugang = "mitglied", ich = true
   w.tippe("ja"); assert.equal(w.gestartet, 1, "Ja → wgStart()"); assert.ok(w.zu); assert.deepEqual(w.spuren, ["wg_frage", "wg_frage_ja"]);
   w.wgFragePruefen(); assert.equal(w.fenster.length, 1, "kein zweites Mal"); }
 // „Nein, danke“: nichts öffnen, kurzer Hinweis, wo es steht
-{ const w = welt(); w.wgFragePruefen(); w.tippe("nein"); assert.equal(w.gestartet, 0); assert.ok(w.zu); assert.ok(/Kachel „🎄 Weihnachtsgrüße“/.test(w.meldungen[0]));
+{ const w = welt(); w.wgFragePruefen(); w.tippe("nein"); assert.equal(w.gestartet, 0); assert.ok(w.zu); assert.ok(/Kachel „💌 Grußkarten“/.test(w.meldungen[0]));
   assert.deepEqual(w.spuren, ["wg_frage", "wg_frage_nein"], "4.139.0 KC-CLUB-WEIHNACHTSGRUSS-FRAGE-NEIN: Nein steht in den Wegen"); }
 // 4.139.0: ohne Antwort geschlossen (daneben getippt, Zurück) → eigener Weg, genau einmal; nach einer Antwort kein zweiter Eintrag
 { const w = welt(); w.wgFragePruefen(); w.beiZu(); w.beiZu(); assert.ok(w.zu); assert.equal(w.gestartet, 0); assert.deepEqual(w.spuren, ["wg_frage", "wg_frage_weg"]); }

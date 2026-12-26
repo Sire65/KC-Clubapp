@@ -10,8 +10,8 @@ const block = app.slice(app.indexOf("const WGF_LEER ="), app.indexOf("// 4.124.0
 assert.ok(block.length > 5000, "Foto-Karten-Block vorhanden");
 
 // Zwischenschritt: erst „Fertige Karte“ oder „Eigenes Foto“ (pulsiert, bis gewählt), dann Vorlagen ODER 4 Rahmen + „Ohne Rahmen“
-assert.ok(/id="wgArt"/.test(app) && /\["vorlage", "🖼️ Fertige Karte"\], \["spruch", "✍️ Karte mit Spruch"\], \["foto", "📷 Eigenes Foto"\], \["neujahr", "🥂 Neujahr"\]\]/.test(app), "Auswahl Fertige Karte / Eigenes Foto");
-assert.ok(/!WG\.art && WG\.schritt >= 2 \? " wg-puls3" \+ \["", " wg-puls3b", " wg-puls3c", " wg-puls3d"\]\[i\]/.test(app), "vier Knöpfe pulsieren einzeln nacheinander, bis gewählt ist");
+assert.ok(/id="wgArt"/.test(app) && /\["vorlage", "🖼️ Fertige Karte"\], \["spruch", "✍️ Karte mit Spruch"\], \["foto", "📷 Eigenes Foto"\]\]\.filter\(/.test(app), "Auswahl Fertige Karte / Eigenes Foto");
+assert.ok(/wgPuls\(i, !WG\.art\)/.test(app) && /const wgPuls = \(i, an\) => \(an \? " wg-puls3" \+ \(\["", " wg-puls3b", " wg-puls3c", " wg-puls3d"\]\[i\]/.test(app), "Knöpfe pulsieren einzeln nacheinander, bis gewählt ist");
 assert.ok(/\$\("wgVorlagen"\)\.innerHTML = !WG\.art \? "" : WG\.art === "foto" \?/.test(app), "ohne Wahl keine Karten; bei Foto die Rahmen");
 assert.ok(/onclick="wgFotoAuf\('\$\{r\.id\}'\)"/.test(app) && /onclick="wgFotoAuf\('voll'\)"/.test(app) && /Ohne Rahmen/.test(app), "Rahmen und „Ohne Rahmen“ wählbar");
 const rahmen = [...block.matchAll(/\{ id: "([a-z]+)", name: "[^"]+", bild: "(weihnachtskarten\/rahmen\/[a-z]+\.webp)", klein: "(weihnachtskarten\/rahmen\/klein\/[a-z]+\.webp)"/g)];
@@ -38,7 +38,7 @@ for (const r of rechnen.WGF_RAHMEN) for (const [z, cx, cy] of [[1, .5, .5], [4, 
 { const a = rechnen.wgfAusschnitt({ bild: { width: 900, height: 1600 }, stil: "voll", z: 1, cx: .5, cy: .5 }); assert.ok(Math.abs(a.sw / a.sh - 4 / 3) < .001 && a.sw === 900, "ohne Rahmen: 4:3, volle Breite"); }
 
 // Senden: Kartenbild erst beim Senden hochladen; Weihnachtswand nur mit Haken
-assert.ok(/if \(WG\.vorlage === "foto"\) \{\s*if \(!WG\.foto\) return melde/.test(app) && /api\("anlage_hochladen", \{ name: "Weihnachtskarte\.jpg", mime: "image\/jpeg"/.test(app), "Upload beim Senden");
+assert.ok(/if \(WG\.vorlage === "foto"\) \{\s*if \(!WG\.foto\) return melde/.test(app) && /api\("anlage_hochladen", \{ name: `\$\{wgAnlassVon\(\)\.karte\}\.jpg`, mime: "image\/jpeg"/.test(app), "Upload beim Senden");
 assert.ok(/\.\.\.\(bild \? \{ bild, wand: WG\.alle && WG\.wand === true \} : \{\}\)/.test(app), "bild + wand gehen mit");
 assert.ok(/id="wgWandFeld"/.test(app) && /!\(WG\.vorlage === "foto" && WG\.alle\)/.test(app), "Haken nur bei Foto-Karte an alle");
 assert.ok(/if \(g\.vorlage === "foto" && g\.bild\) return `<div class="wgk wgk-foto/.test(app) && /function wgFotoLaden\(img\) \{ if \(img\.getAttribute\("src"\) === WGF_LEER && img\.dataset\.anlage\) bildLaden\(img\); \}/.test(app), "Empfang: Kartenbild über bildLaden");
@@ -50,7 +50,7 @@ const sicht = srv.slice(srv.indexOf('if (art === "weihnachtsgruss") {'), srv.ind
 assert.ok(/ich\.zugang !== "mitglied" && ich\.zugang !== "aushilfe"\) return false/.test(sicht) && /\.eq\("von", ich\.person_id\)/.test(sicht) && /\.eq\("an", ich\.person_id\)\.or\(wgSichtbar\(\)\)/.test(sicht)
   && /\.eq\("an_alle", true\)\.eq\("ohne_wand", false\)\.or\(wgSichtbar\(\)\)/.test(sicht), "Bild sehen: Absender, Empfänger ab Sendezeit, Wand nur mit Haken");
 const senden = srv.slice(srv.indexOf("// wg_senden"), srv.indexOf('case "gk_gemeinsam_start"'));
-assert.ok(/if \(vorlage === "foto"\) \{/.test(senden) && /startsWith\(`club\/\$\{ich\.person_id\}\/`\)/.test(senden) && /startsWith\("image\/"\)/.test(senden), "nur eigenes Bild");
+assert.ok(/if \(wgFoto\(vorlage\)\) \{/.test(senden) && /startsWith\(`club\/\$\{ich\.person_id\}\/`\)/.test(senden) && /startsWith\("image\/"\)/.test(senden), "nur eigenes Bild");
 assert.ok(/\.\.\.\(bild && p\.wand !== true \? \{ ohne_wand: true \} : \{\}\)/.test(senden) && /objAnlagenSetzen\(ich, "weihnachtsgruss", sendung, \[bild\]\)/.test(senden), "Bild hängt an der Sendung; ohne Haken nicht an die Wand");
 assert.ok(/\.eq\("saison", saison\)\.eq\("ohne_wand", false\)\.eq\("an_alle", true\)/.test(srv), "Weihnachtswand ohne Karten ohne Haken");
 assert.ok(/bild: bilder\.get\(g\.sendung\) \|\| null/.test(srv) && /bild: bilder\.get\(k\.sendung\) \|\| null/.test(srv), "Post und Wand liefern die Bild-Kennung");
