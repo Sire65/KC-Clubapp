@@ -28,7 +28,7 @@ for (const [, pfad] of app.matchAll(/(?:bild|klein): "(weihnachtskarten\/[^"]+)"
 assert.ok((app.match(/\{ id: "[a-z]+", name: "[^"]+", bild: "weihnachtskarten\//g) || []).length >= 11, "Hansis Bilder als Karten");
 for (const id of ["goldtannen", "goldkugeln", "baenderbaum", "silberbaum"]) { // 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN: unter „Fertige Karte“ (ohne ganz), große und kleine Datei da
   assert.ok(new RegExp(`\\{ id: "${id}", name: "[^"]+", bild: "weihnachtskarten/${id}\\.webp", klein: "weihnachtskarten/klein/${id}\\.webp", platz: "(hell|dunkel|unten)" \\}`).test(app), id + " eingetragen");
-  assert.ok(/wgk-rechts wgk-auf-\$\{v\.platz\}/.test(app) && /\.wgk-hoch \{ aspect-ratio: 4 \/ 5; \}/.test(ix) && /if \(hoch\) BH = 1350;/.test(app) && /if \(!v\.platz\) \{ const dunkel/.test(app) && /\.wgk-rechts::after \{ display: none; \}/.test(ix), "Überschrift im freien Platz rechts oben, Karte und Teilen-Bild");
+  assert.ok(/wgk-rechts wgk-auf-\$\{v\.platz\}/.test(app) && /\.wgk-hoch \{ aspect-ratio: 4 \/ 5; \}/.test(ix) && /if \(hoch\) BH = 1350;/.test(app) && /if \(!v\.platz && !lage\) \{ const dunkel/.test(app) && /\.wgk-rechts::after \{ display: none; \}/.test(ix), "Überschrift im freien Platz rechts oben, Karte und Teilen-Bild");
   for (const o of ["", "klein/"]) assert.ok(fs.readFileSync(new URL(`../weihnachtskarten/${o}${id}.webp`, import.meta.url)).length > 3000, o + id);
 }
 assert.ok(/const WG_ALT = \{ kugeln: "glanz", sterne: "wald", winter: "aquarell" \}/.test(app), "alte Vorlagen zeigen weiter ein Bild");
@@ -157,9 +157,22 @@ console.log("weihnachtsgruss 4.143 ok");
   for (const d of ["weihnachtskarten/lichterkarte.webp", "weihnachtskarten/klein/lichterkarte.webp", "weihnachtskarten/tannengruss.webp", "weihnachtskarten/klein/tannengruss.webp"]) assert.ok(fs.existsSync(new URL("../" + d, import.meta.url)) && fs.statSync(new URL("../" + d, import.meta.url)).size < 350000, d);
   assert.ok(/if \(v\.ganz\) return klein \? `<div class="wgk wgk-klein"><div class="wgk-bild wgk-ohne-titel"/.test(app) && /<div class="wgk wgk-ganz"><img class="wgk-ganzbild" src="\$\{v\.bild\}"/.test(app), "ganze Karte ohne Überschrift darüber; klein ein Ausschnitt");
   assert.ok(/WG\.vorlage = v\.id; WG\.titel = v\.titel; wgWeiter\(4\);/.test(app) && /Diese Karte hat ihre Überschrift schon im Bild/.test(app), "Überschrift ist gesetzt, es geht gleich zum Gruß");
-  assert.ok(/if \(ganz\) BH = Math\.round\(B \* bild\.naturalHeight \/ bild\.naturalWidth\);/.test(app) && /if \(ganz\) c\.drawImage\(bild, 0, 0, B, BH\);/.test(app) && /const tz = ganz \? \[\] : wgUmbruch\(c, g\.titel, frei \? B \* \.5 : B - 2 \* rand\);/.test(app), "Teilen/Speichern: ganzes Bild, keine zweite Überschrift");
+  assert.ok(/if \(ganz\) BH = Math\.round\(B \* bild\.naturalHeight \/ bild\.naturalWidth\);/.test(app) && /if \(ganz\) c\.drawImage\(bild, 0, 0, B, BH\);/.test(app) && /const tz = ganz \? \[\] : wgUmbruch\(c, g\.titel, lage \? B \* \(lage\.feld\[2\] - lage\.feld\[0\]\) \/ 100 : frei \? B \* \.5 : B - 2 \* rand\);/.test(app), "Teilen/Speichern: ganzes Bild, keine zweite Überschrift");
   assert.ok(/\.wgk-ganzbild \{ display: block; width: 100%; height: auto; \}/.test(seiteText()), "Aussehen");
   // eigene Kategorie „Karte mit Spruch“ (Hansi: „Evtl. Kategorie Karte mit Spruch“): dort nur die Karten mit Spruch im Bild, unter „Fertige Karte“ die übrigen
   assert.ok(/WG_VORLAGEN\.filter\(\(v\) => !!v\.ganz === \(WG\.art === "spruch"\)\)\.map\(/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
   assert.ok(/else if \(WG\.vorlage === "foto" \|\| \(WG\.vorlage && !!wgVorlage\(WG\.vorlage\)\.ganz !== \(k === "spruch"\)\)\) WG\.vorlage = "";/.test(app), "Kategorie gewechselt → Karte neu wählen");
   console.log("weihnachtsgruss: ganze Karte ok"); }
+
+// 4.172.0 KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR (Hansi 26.12.2026: „Mach neue Kategorie Neujahr“): eigene Taste, Karten, Überschriften und Sprüche
+{ const neu = [...app.matchAll(/\{ id: "([a-z]+)", [^\n]*kat: "neujahr"/g)].map((m) => m[1]);
+  assert.deepEqual(neu, ["silvester", "goldsekt", "wintersekt", "hufeisen", "marmorsekt"], "fünf Neujahrskarten");
+  for (const id of neu) for (const o of ["", "klein/"]) assert.ok(fs.existsSync(new URL(`../weihnachtskarten/${o}${id}.webp`, import.meta.url)), o + id);
+  assert.ok(/const WG_TITEL_NEUJAHR = \["Prosit Neujahr!"/.test(app) && /filter\(\(v\) => wgKat\(v\) === WG\.art\)/.test(app), "eigene Überschriften, Karten nach Kategorie");
+  const teil = app.slice(app.indexOf("const WG_TITEL = ["), app.indexOf("let WG = null;")), art = app.slice(app.indexOf("function wgArt(k)"), app.indexOf("function wgFotoAuf("));
+  const welt = (WG) => { new Function("WG", "$", "wgZeichnen", "wgText", "wgVorlage", `${teil}\n${art}\nwgArt(WG.nach);`)(WG, () => null, () => {}, () => (WG.eigen || "").trim() || WG.text, () => ({})); return WG; };
+  const a = welt({ art: "vorlage", nach: "neujahr", titel: "Frohes Fest!", text: "Schöne Feiertage!", eigen: "Schöne Feiertage!", vorlage: "haus" });
+  assert.ok(a.art === "neujahr" && !a.titel && !a.text && !a.eigen && !a.vorlage, "Weihnachts-Spruch und -Überschrift gehen nicht mit zu Neujahr");
+  const b = welt({ art: "vorlage", nach: "neujahr", titel: "Guten Rutsch ins neue Jahr!", text: "", eigen: "Mein eigener Gruß", vorlage: "" });
+  assert.ok(b.titel === "Guten Rutsch ins neue Jahr!" && b.eigen === "Mein eigener Gruß", "Selbstgeschriebenes und passende Überschrift bleiben");
+  console.log("weihnachtsgruss: Neujahr ok"); }
