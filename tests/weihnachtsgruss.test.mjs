@@ -160,7 +160,7 @@ console.log("weihnachtsgruss 4.143 ok");
   assert.ok(/if \(ganz\) BH = Math\.round\(B \* bild\.naturalHeight \/ bild\.naturalWidth\);/.test(app) && /if \(ganz\) c\.drawImage\(bild, 0, 0, B, BH\);/.test(app) && /const tz = ganz \? \[\] : wgUmbruch\(c, g\.titel, lage \? B \* \(lage\.feld\[2\] - lage\.feld\[0\]\) \/ 100 : frei \? B \* \.5 : B - 2 \* rand\);/.test(app), "Teilen/Speichern: ganzes Bild, keine zweite Überschrift");
   assert.ok(/\.wgk-ganzbild \{ display: block; width: 100%; height: auto; \}/.test(seiteText()), "Aussehen");
   // eigene Kategorie „Karte mit Spruch“ (Hansi: „Evtl. Kategorie Karte mit Spruch“): dort nur die Karten mit Spruch im Bild, unter „Fertige Karte“ die übrigen
-  assert.ok(/WG_VORLAGEN\.filter\(\(v\) => !!v\.ganz === \(WG\.art === "spruch"\)\)\.map\(/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
+  assert.ok(/WG_VORLAGEN\.filter\(\(v\) => wgKat\(v\) === WG\.art\)\.map\(/.test(app) && /const wgKat = \(v\) => v\.kat \|\| \(v\.ganz \? "spruch" : "vorlage"\);/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
   assert.ok(/else if \(WG\.vorlage === "foto" \|\| \(WG\.vorlage && !!wgVorlage\(WG\.vorlage\)\.ganz !== \(k === "spruch"\)\)\) WG\.vorlage = "";/.test(app), "Kategorie gewechselt → Karte neu wählen");
   console.log("weihnachtsgruss: ganze Karte ok"); }
 
