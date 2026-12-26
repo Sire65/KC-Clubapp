@@ -33,22 +33,21 @@ for (const id of ["goldtannen", "goldkugeln", "baenderbaum", "silberbaum"]) { //
 }
 assert.ok(/const WG_ALT = \{ kugeln: "glanz", sterne: "wald", winter: "aquarell" \}/.test(app), "alte Vorlagen zeigen weiter ein Bild");
 assert.ok(/const WG_SPRUECHE = \{\n  herzlich: \[/.test(app) && /lustig: \[/.test(app) && /kurz: \[/.test(app), "Sprüche in drei Gruppen");
-assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgKartenText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
+assert.ok(/api\("wg_senden", \{ anlass: WG\.anlass, vorlage: WG\.vorlage, titel: WG\.titel, text: wgKartenText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
 assert.ok(/for \(const g of \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.slice\(0, 4\)\) add\(\{ id: "wg:" \+ g\.id/.test(app), "Laufschrift: nur die eigenen erhaltenen Grüße");
-assert.ok(/\{ id: "weihnachtsgruss", sym: "🎄", t: "Weihnachtsgrüße"/.test(app) && /aktion: "wgStart\(\)", nur: \(\) => wgOffen\(\)/.test(app), "Kachel nur im Zeitraum");
-assert.ok(/function wgOffen\(\) \{ const b = akBerlin\(akJetzt\(\)\); return \(b\.m === 12 && b\.t >= 15\) \|\| \(b\.m === 1 && b\.t <= 6\); \}/.test(app), "App: gleicher Zeitraum");
+assert.ok(/\{ id: "weihnachtsgruss", sym: "💌", t: "Grußkarten"/.test(app) && /aktion: "wgStart\(\)", nur: \(\) => wgOffen\(\)/.test(app), "Kachel nur im Zeitraum");
 assert.ok(/else if \(h === "#wg"\) wgPostZeigen\(\);/.test(app) && /setTimeout\(wgPostPruefen, 9500\)/.test(app), "Push-Link und Anzeige beim Start");
 assert.ok(/#wbSchicht, #wgPost, #wgBlatt"\)/.test(app), "wartet auf Weihnachtsbaum und Karte");
 assert.ok(/Du hast \$\{post\}\$\{namen\.length > 2 \? " von" : ""\}/.test(app) && /`\$\{namen\.length\} Mitgliedern`/.test(app) && /const post = neu\.every\(\(g\) => g\.neujahr\) \? "Neujahrspost" : "Weihnachtspost";/.test(app) && /📬 Jetzt ansehen/.test(app) && /data-w="spaeter">Später/.test(app), "fragt erst: Du hast Weihnachtspost von … – Jetzt ansehen?");
 assert.ok(/\.wgk \{/.test(ix) && /\.wgk-titel \{/.test(ix), "Aussehen vorhanden");
-assert.ok(/add\(\{ id: "wg:senden", stufe: "gold", sym: wgNurNeujahr\(\) \? "🥂" : "🎄", t: wgNurNeujahr\(\) \? "Neujahrsgrüße verschicken!" : "Weihnachtsgrüße verschicken!", u: "Hier klicken[^"]*", auf: "wgStart\(\)" \}\)/.test(app) && /\/\^\(advent\|gk\|geb\|wg\):\//.test(app), "Laufschrift: Weihnachtsgrüße verschicken! – führt direkt hin");
+assert.ok(/add\(\{ id: "wg:senden", stufe: "gold", sym: wgAnlassErster\(\)\.sym, t: `\$\{wgAnlassErster\(\)\.gruesse\} verschicken!`, u: "Hier klicken[^"]*", auf: "wgStart\(\)" \}\)/.test(app) && /\/\^\(advent\|gk\|geb\|wg\):\//.test(app), "Laufschrift: Weihnachtsgrüße verschicken! – führt direkt hin");
 console.log("weihnachtsgruss: ok");
 // 4.121.0 Fund Hansi: aus der Laufschrift geöffnet → MITGLIEDER war null → „Cannot read properties of null (reading 'filter')“
 assert.ok(/async function wgStart\(\)[\s\S]{0,1200}if \(!MITGLIEDER\) try \{ await mitgliederHolen\(\);/.test(app), "wgStart lädt die Mitgliederliste vorher");
 assert.ok(/\(MITGLIEDER \|\| \[\]\)\.filter\(\(m\) => m\.person_id !== ICH\?\.person_id/.test(app), "wgEmpf übersteht fehlende Mitgliederliste");
 console.log("weihnachtsgruss 4.121 ok");
 // 4.122.0 KC-CLUB-WEIHNACHTSGRUSS-EXTERN: Karte an Menschen außerhalb des Clubs – als Bild über das Teilen-Menü, ohne Server, nur Vorname als Absender
-assert.ok(/\[false, "👥 Clubmitglied"\], \[true, "🌍 Jemand außerhalb"\]/.test(app) && /function wgAbsenden\(knopf\) \{ if \(WG\?\.extern\) wgTeilen\(\); else einmal\(knopf, wgSenden\); \}/.test(app), "Auswahl Clubmitglied / außerhalb");
+assert.ok(/\["alle", "👥 Alle Mitglieder"\], \["gruppen", "🧑‍🤝‍🧑 Gruppen"\], \["einzeln", "👤 Einzelne"\], \["extern", "🌍 Jemand außerhalb"\]/.test(app) && /function wgAbsenden\(knopf\) \{ if \(WG\?\.extern\) wgTeilen\(\); else einmal\(knopf, wgSenden\); \}/.test(app), "Auswahl Clubmitglied / außerhalb");
 const teil = app.slice(app.indexOf("async function wgBildBauen"), app.indexOf("// Empfangen: „📬 Meine Weihnachtspost“"));
 assert.ok(/toBlob\([\s\S]*"image\/jpeg"/.test(teil) && /teilenMitRueckfall\(\{ files: \[datei\]/.test(teil) && /a\.download = datei\.name/.test(teil), "Bild bauen, teilen, sonst herunterladen");
 assert.ok(!/api\(/.test(teil) && !/Köcheclub/.test(teil), "extern: kein Server, kein Club-Schriftzug auf dem Bild (Hansi: nur Vorname)");
@@ -74,14 +73,14 @@ console.log("weihnachtsgruss 4.124 ok");
 }
 console.log("weihnachtsgruss 4.125 ok");
 // 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE: Schritt für Schritt – nichts vorbelegt, spätere Schritte grau und gesperrt, Auswahl springt weiter
-assert.ok(/WG = \{ schritt: 1, vorlage: "", titel: "",[^}]*extern: null,/.test(app), "Start: nur Schritt 1 frei, nichts vorbelegt");
+assert.ok(/WG = \{ wohin: "", anlass: "", vorlage: "", titel: "",[^}]*extern: null,/.test(app), "Start: nur Schritt 1 frei, nichts vorbelegt");
 assert.ok(/t\.classList\.toggle\("wg-grau", zu\); t\.inert = zu;/.test(app) && /\.wg-teil\.wg-grau \{[^}]*pointer-events: none/.test(seiteText()), "spätere Schritte grau und nicht antippbar");
-assert.ok(/onclick="WG\.extern=\$\{e\};wgWeiter\(2\)"/.test(app) && /onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(3\)"/.test(app) && /wgWeiter\(4\)/.test(app) && /wgWeiter\(5, "wgEigenFeld"\)/.test(app), "jede Auswahl gibt den nächsten Schritt frei");
+assert.ok(/if \(WG\.alle \|\| WG\.extern\) wgWeiter\(2\); else wgZeichnen\(\);/.test(app) && /onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(4\)"/.test(app) && /wgWeiter\(5\)/.test(app) && /wgWeiter\(6, "wgEigenFeld"\)/.test(app), "jede Auswahl gibt den nächsten Schritt frei");
 assert.ok(/function wgWeiter\(n, zielId\) \{[\s\S]{0,400}scrollIntoView/.test(app), "springt zum nächsten Schritt");
-assert.ok(/if \(WG\.schritt < 5 \|\| !WG\.vorlage \|\| !WG\.titel\) return melde/.test(app), "Senden erst, wenn alles gewählt ist");
+assert.ok(/if \(!WG\.anlass \|\| !WG\.vorlage \|\| !WG\.titel\) return melde/.test(app), "Senden erst, wenn alles gewählt ist");
 console.log("weihnachtsgruss 4.126 ok");
 // 4.127.0 KC-CLUB-WEIHNACHTSGRUSS-SPRUCH-AENDERN: angetippter Spruch steht im Textfeld und lässt sich ändern
-assert.ok(/function wgSpruch\(gruppe, i\) \{ const t = wgSpruchListe\(\)\[gruppe\]\[i\]; WG\.text = t; WG\.eigen = t; \$\("wgEigen"\)\.value = t; wgWeiter\(5, "wgEigenFeld"\); \}/.test(app) && /onclick="wgSpruch\('\$\{WG\.gruppe\}', \$\{i\}\)"/.test(app), "Spruch wandert ins Textfeld");
+assert.ok(/function wgSpruch\(gruppe, i\) \{ const t = wgSpruchListe\(\)\[gruppe\]\[i\]; WG\.text = t; WG\.eigen = t; \$\("wgEigen"\)\.value = t; wgWeiter\(6, "wgEigenFeld"\); \}/.test(app) && /onclick="wgSpruch\('\$\{WG\.gruppe\}', \$\{i\}\)"/.test(app), "Spruch wandert ins Textfeld");
 console.log("weihnachtsgruss 4.127 ok");
 // 4.128.0 KC-CLUB-WEIHNACHTSGRUSS-GEPLANT: Karten an Mitglieder sofort oder zu Tag und Uhrzeit; der Server verschickt zur Zeit
 {
@@ -107,7 +106,7 @@ console.log("weihnachtsgruss 4.128 ok");
 }
 console.log("weihnachtsgruss 4.130 ok");
 // 4.131.0 KC-CLUB-WEIHNACHTSGRUSS-PULS: „Clubmitglied“ und „Jemand außerhalb“ pulsieren abwechselnd, bis gewählt ist
-assert.ok(/\$\{WG\.extern === null \? " wg-puls" \+ \(e \? " wg-puls2" : ""\) : ""\}/.test(app), "pulsiert nur, solange nichts gewählt ist");
+assert.ok(/\$\{wgPuls\(i, !WG\.wohin\)\}/.test(app), "pulsiert nur, solange nichts gewählt ist");
 { const h = seiteText();
   assert.ok(/@keyframes wgPuls/.test(h) && /\.wg-puls2 \{ animation-delay: 1s; \}/.test(h) && /:root\.ohne-anim \.wg-puls \{ animation: none; \}/.test(h) && /prefers-reduced-motion: reduce\) \{ \.wg-puls \{ animation-name: wgPulsRuhig; \} :root\.ohne-anim \.wg-puls \{ animation: none; \} \}/.test(h) && /@keyframes wgPulsRuhig \{[^@]*box-shadow/.test(h) && !/@keyframes wgPulsRuhig \{[^@]*transform/.test(h), "abwechselnd; Bewegung reduzieren → ohne Bewegung, Schein wechselt weiter (4.137.0); Animierte Knöpfe aus → nichts"); }
 console.log("weihnachtsgruss 4.131 ok");
@@ -156,39 +155,58 @@ console.log("weihnachtsgruss 4.143 ok");
   assert.ok(/\{ id: "sternkarte", name: "Goldstern und Beeren", bild: "weihnachtskarten\/sternkarte\.webp", klein: "weihnachtskarten\/klein\/sternkarte\.webp", ganz: true, titel: "Frohe Weihnachten!" \}/.test(app), "dritte Karte mit Spruch (4.167.0)");
   for (const d of ["weihnachtskarten/lichterkarte.webp", "weihnachtskarten/klein/lichterkarte.webp", "weihnachtskarten/tannengruss.webp", "weihnachtskarten/klein/tannengruss.webp"]) assert.ok(fs.existsSync(new URL("../" + d, import.meta.url)) && fs.statSync(new URL("../" + d, import.meta.url)).size < 350000, d);
   assert.ok(/if \(v\.ganz\) return klein \? `<div class="wgk wgk-klein"><div class="wgk-bild wgk-ohne-titel"/.test(app) && /<div class="wgk wgk-ganz"><img class="wgk-ganzbild" src="\$\{v\.bild\}"/.test(app), "ganze Karte ohne Überschrift darüber; klein ein Ausschnitt");
-  assert.ok(/WG\.vorlage = v\.id; WG\.titel = v\.titel; wgWeiter\(4\);/.test(app) && /Diese Karte hat ihre Überschrift schon im Bild/.test(app), "Überschrift ist gesetzt, es geht gleich zum Gruß");
+  assert.ok(/WG\.vorlage = v\.id; WG\.titel = v\.titel; wgWeiter\(5\);/.test(app) && /Diese Karte hat ihre Überschrift schon im Bild/.test(app), "Überschrift ist gesetzt, es geht gleich zum Gruß");
   assert.ok(/if \(ganz\) BH = Math\.round\(B \* bild\.naturalHeight \/ bild\.naturalWidth\);/.test(app) && /if \(ganz\) c\.drawImage\(bild, 0, 0, B, BH\);/.test(app) && /const tz = ganz \? \[\] : wgUmbruch\(c, g\.titel, lage \? B \* \(lage\.feld\[2\] - lage\.feld\[0\]\) \/ 100 : frei \? B \* \.5 : B - 2 \* rand\);/.test(app), "Teilen/Speichern: ganzes Bild, keine zweite Überschrift");
   assert.ok(/\.wgk-ganzbild \{ display: block; width: 100%; height: auto; \}/.test(seiteText()), "Aussehen");
   // eigene Kategorie „Karte mit Spruch“ (Hansi: „Evtl. Kategorie Karte mit Spruch“): dort nur die Karten mit Spruch im Bild, unter „Fertige Karte“ die übrigen
-  assert.ok(/WG_VORLAGEN\.filter\(\(v\) => wgKat\(v\) === WG\.art\)\.map\(/.test(app) && /const wgKat = \(v\) => v\.kat \|\| \(v\.ganz \? "spruch" : "vorlage"\);/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
+  assert.ok(/WG_VORLAGEN\.filter\(\(v\) => wgKat\(v\) === WG\.art && wgPasst\(v\)\)\.map\(/.test(app) && /const wgKat = \(v\) => \(v\.ganz \? "spruch" : "vorlage"\);/.test(app) && /\["spruch", "✍️ Karte mit Spruch"\]/.test(app), "Kategorie trennt die Karten");
   assert.ok(/else if \(WG\.vorlage === "foto" \|\| \(WG\.vorlage && wgKat\(wgVorlage\(WG\.vorlage\)\) !== k\)\) WG\.vorlage = "";/.test(app), "Kategorie gewechselt → Karte neu wählen");
   console.log("weihnachtsgruss: ganze Karte ok"); }
 
-// 4.172.0 KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR (Hansi 26.12.2026: „Mach neue Kategorie Neujahr“): eigene Taste, Karten, Überschriften und Sprüche
-{ const neu = [...app.matchAll(/\{ id: "([a-z]+)", [^\n]*kat: "neujahr"/g)].map((m) => m[1]);
-  assert.deepEqual(neu, ["silvester", "goldsekt", "wintersekt", "hufeisen", "marmorsekt"], "fünf Neujahrskarten");
-  for (const id of neu) for (const o of ["", "klein/"]) assert.ok(fs.existsSync(new URL(`../weihnachtskarten/${o}${id}.webp`, import.meta.url)), o + id);
-  assert.ok(/const WG_TITEL_NEUJAHR = \["Prosit Neujahr!"/.test(app) && /filter\(\(v\) => wgKat\(v\) === WG\.art\)/.test(app), "eigene Überschriften, Karten nach Kategorie");
-  const teil = app.slice(app.indexOf("const WG_TITEL = ["), app.indexOf("let WG = null;")), art = app.slice(app.indexOf("function wgArt(k)"), app.indexOf("function wgFotoAuf("));
-  const welt = (WG) => { new Function("WG", "$", "wgZeichnen", "wgText", "wgVorlage", `${teil}\n${art}\nwgArt(WG.nach);`)(WG, () => null, () => {}, () => (WG.eigen || "").trim() || WG.text, () => ({})); return WG; };
-  const a = welt({ art: "vorlage", nach: "neujahr", titel: "Frohes Fest!", text: "Schöne Feiertage!", eigen: "Schöne Feiertage!", vorlage: "haus" });
-  assert.ok(a.art === "neujahr" && !a.titel && !a.text && !a.eigen && !a.vorlage, "Weihnachts-Spruch und -Überschrift gehen nicht mit zu Neujahr");
-  const b = welt({ art: "vorlage", nach: "neujahr", titel: "Guten Rutsch ins neue Jahr!", text: "", eigen: "Mein eigener Gruß", vorlage: "" });
-  assert.ok(b.titel === "Guten Rutsch ins neue Jahr!" && b.eigen === "Mein eigener Gruß", "Selbstgeschriebenes und passende Überschrift bleiben");
+// 4.172.0 KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR (Hansi 26.12.2026: „Mach neue Kategorie Neujahr“): Karten, Überschriften und Sprüche; 4.176.0: Neujahr ist ein Anlass
+const NEUJAHRSKARTEN = [...app.matchAll(/\{ id: "([a-z]+)", [^\n]*anlass: "neujahr"/g)].map((m) => m[1]);
+// Rechenkern: Verzeichnis der Anlässe mit fester Uhr
+const oster = app.match(/function osterSonntag\(jahr\) \{[\s\S]*?\n\}/)[0], plus = app.match(/const tagPlus = [^\n]*/)[0];
+const kern = app.slice(app.indexOf("const WG_TITEL = ["), app.indexOf("const wgVorlage = (id)")).replace("let WG = null;", ""), wahl = app.slice(app.indexOf("function wgAnlassWahl("), app.indexOf("function wgZeichnen()"));
+const welt = (tag, WG = null, uhr = tag + "T10:00:00Z") => new Function("akBerlin", "akJetzt", "WG", "$", "wgZeichnen", "wgWeiter", "wgText", `${oster}\n${plus}\n${kern}\n${wahl}\nreturn { WG_ANLAESSE, wgAnlaesse, wgAnlassErster, wgAnlassStand, wgAnlassWahl, wgOffen, wgWannFehler, wgPasst };`)(
+  (d) => ({ j: d.getUTCFullYear(), m: d.getUTCMonth() + 1, t: d.getUTCDate() }), () => new Date(uhr), WG, () => null, () => {}, () => {}, () => (WG?.eigen || "").trim() || WG?.text || "");
+{ assert.deepEqual(NEUJAHRSKARTEN, ["silvester", "goldsekt", "wintersekt", "hufeisen", "marmorsekt"], "fünf Neujahrskarten");
+  for (const id of NEUJAHRSKARTEN) for (const o of ["", "klein/"]) assert.ok(fs.existsSync(new URL(`../weihnachtskarten/${o}${id}.webp`, import.meta.url)), o + id);
+  assert.ok(/const WG_TITEL_NEUJAHR = \["Prosit Neujahr!"/.test(app), "eigene Überschriften");
+  const neu = (x) => ({ anlass: "weihnachten", art: "vorlage", vorlage: "haus", titel: "Frohes Fest!", text: "Schöne Feiertage!", eigen: "Schöne Feiertage!", personen: ["p1"], foto: { stil: "winter" }, ...x });
+  const a = neu(); welt("2026-12-28", a).wgAnlassWahl("neujahr");
+  assert.ok(a.anlass === "neujahr" && !a.art && !a.titel && !a.text && !a.eigen && !a.vorlage && a.personen.length === 1 && a.foto, "anderer Anlass: Karte, Überschrift, Spruch neu; Empfänger und Foto bleiben");
+  const b = neu({ text: "", eigen: "Mein eigener Gruß" }); welt("2026-12-28", b).wgAnlassWahl("neujahr"); assert.equal(b.eigen, "Mein eigener Gruß", "Selbstgeschriebenes bleibt");
+  const c = neu(); welt("2026-12-28", c).wgAnlassWahl("weihnachten"); assert.equal(c.titel, "Frohes Fest!", "derselbe Anlass noch einmal: nichts geht verloren");
+  for (const [tag, id] of [["2026-12-28", "ostern"], ["2027-01-03", "weihnachten"]]) { const d = neu({ anlass: "neujahr" }); welt(tag, d).wgAnlassWahl(id); assert.equal(d.anlass, "neujahr", "nicht offen → nicht wählbar: " + id); }
   console.log("weihnachtsgruss: Neujahr ok"); }
 
+// 4.176.0 KC-CLUB-GRUSSKARTEN (Hansi 26.12.2026: „Den Anlass als erstes, der dem Datum nach als nächstes steht“): Reihenfolge und Zeiträume
+{ const reihe = (tag) => welt(tag).wgAnlaesse().map((a) => a.id + (a.offen ? "+" : "")).join(" ");
+  assert.equal(reihe("2026-12-14"), "weihnachten neujahr ostern pfingsten"); assert.equal(reihe("2026-12-15"), "weihnachten+ neujahr+ ostern pfingsten");
+  assert.equal(reihe("2026-12-26"), "weihnachten+ neujahr+ ostern pfingsten"); assert.equal(reihe("2026-12-27"), "neujahr+ weihnachten+ ostern pfingsten", "ab 27.12. Neujahr vorn");
+  assert.equal(reihe("2027-01-01"), "neujahr+ weihnachten+ ostern pfingsten"); assert.equal(reihe("2027-01-02"), "neujahr+ ostern pfingsten weihnachten"); assert.equal(reihe("2027-01-07"), "ostern pfingsten weihnachten neujahr");
+  assert.equal(reihe("2027-03-30"), "pfingsten weihnachten neujahr ostern", "nach Ostermontag zählt das nächste Jahr");
+  const st = (id, tag) => { const w = welt(tag), s = w.wgAnlassStand(w.WG_ANLAESSE.find((a) => a.id === id)); return [s.von, s.tag, s.bis].join(" "); };
+  assert.equal(st("ostern", "2027-02-01"), "2027-03-14 2027-03-28 2027-03-29"); assert.equal(st("pfingsten", "2027-02-01"), "2027-05-02 2027-05-16 2027-05-17"); assert.equal(st("ostern", "2027-04-01"), "2028-04-02 2028-04-16 2028-04-17");
+  assert.equal(st("weihnachten", "2027-01-01"), "2026-12-15 2026-12-26 2027-01-01"); assert.equal(st("neujahr", "2027-01-06"), "2026-12-15 2027-01-01 2027-01-06");
+  assert.ok(!welt("2027-03-20").wgOffen(), "Ostern hat noch keine Karten: bleibt grau, keine Kachel");
+  const w = welt("2026-12-28"); assert.ok(w.wgPasst({}, "weihnachten") && !w.wgPasst({}, "neujahr") && w.wgPasst({ anlass: ["weihnachten", "neujahr"] }, "neujahr"), "Karten und Rahmen nur zum passenden Anlass");
+  assert.ok(/: "disabled"\}>\$\{a\.sym\} \$\{a\.name\}/.test(app) && /` – ab \$\{wgTagKurz\(a\.von\)\}`/.test(app), "noch nicht offene Anlässe: grau mit Datum");
+  console.log("weihnachtsgruss: Anlässe ok"); }
+
 // 4.174.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): bis 06.01., ab 02.01. nur Neujahrskarten, Mitteilung „🥂 Neujahrsgruß von …“
-{ const teilS = server.slice(server.indexOf("function wgSaison("), server.indexOf("// KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi")).replace("): number | null {", ") {").replace("(vorlage: string, vn: string)", "(vorlage, vn)");
-  const srv = new Function("berlinTag", `${teilS}; return { wgSaison, wgNurNeujahr, WG_NEUJAHR, wgPushTitel };`)((d) => d);
+{ const teilS = server.slice(server.indexOf("function wgSaison("), server.indexOf("// KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi")).replace("): number | null {", ") {").replace("(vorlage: string, vn: string)", "(vorlage, vn)").replace("(vorlage: unknown)", "(vorlage)").replace("(vorlage: string)", "(vorlage)");
+  const srv = new Function("berlinTag", `${teilS}; return { wgSaison, wgNurNeujahr, WG_NEUJAHR, wgPushTitel, wgFoto, wgKarte };`)((d) => d);
   for (const [tag, saison, nur] of [["2026-12-14", null, false], ["2026-12-15", 2026, false], ["2026-12-31", 2026, false], ["2027-01-01", 2026, false], ["2027-01-02", 2026, true], ["2027-01-06", 2026, true], ["2027-01-07", null, false], ["2027-02-03", null, false]]) {
     assert.equal(srv.wgSaison(tag), saison, "Server " + tag); assert.equal(srv.wgNurNeujahr(tag), nur, "nur Neujahr " + tag);
-    const [j, m, t] = tag.split("-").map(Number), a = app.slice(app.indexOf("function wgOffen()"), app.indexOf("const wgVorlage = (id)"));
-    const w = new Function("akBerlin", "akJetzt", "WG", `${a}; return { offen: wgOffen(), nur: wgNurNeujahr() };`)(() => ({ j, m, t }), () => new Date(), null);
-    assert.ok(w.offen === (saison !== null) && w.nur === nur, "App wie Server: " + tag); }
-  assert.equal(srv.wgPushTitel("hufeisen", "Test"), "🥂 Neujahrsgruß von Test"); assert.equal(srv.wgPushTitel("haus", "Test"), "🎄 Weihnachtspost von Test");
-  assert.deepEqual([...srv.WG_NEUJAHR].sort(), [...app.matchAll(/\{ id: "([a-z]+)", [^\n]*kat: "neujahr"/g)].map((m) => m[1]).sort(), "Server kennt dieselben Neujahrskarten wie die App");
+    const offen = welt(tag).wgAnlaesse().filter((a) => a.offen).map((a) => a.id);
+    assert.ok(offen.includes("neujahr") === (saison !== null) && offen.includes("weihnachten") === (saison !== null && !nur), "App wie Server: " + tag); }
+  assert.equal(srv.wgPushTitel("hufeisen", "Test"), "🥂 Neujahrsgruß von Test"); assert.equal(srv.wgPushTitel("fotoneujahr", "Test"), "🥂 Neujahrsgruß von Test", "eigenes Foto zu Neujahr (4.176.0)");
+  assert.ok(srv.wgFoto("foto") && srv.wgFoto("fotoneujahr") && !srv.wgFoto("haus") && srv.wgKarte("fotoneujahr") === "foto" && srv.wgKarte("haus") === "haus", "die App bekommt immer „foto“");
+  assert.ok(/gewaehlt === "foto" && p\.anlass === "neujahr" \? "fotoneujahr" : gewaehlt/.test(s) && (server.match(/vorlage: wgKarte\((?:g|x)\.vorlage\)/g) || []).length === 3, "Server merkt sich den Anlass der Foto-Karte"); assert.equal(srv.wgPushTitel("haus", "Test"), "🎄 Weihnachtspost von Test");
+  assert.deepEqual([...srv.WG_NEUJAHR].sort(), [...NEUJAHRSKARTEN, "fotoneujahr"].sort(), "Server kennt dieselben Neujahrskarten wie die App");
   assert.ok(/if \(wgNurNeujahr\(wann \?\? new Date\(\)\) && !WG_NEUJAHR\.has\(vorlage\)\) throw new Fehler/.test(s) && /titel: wgPushTitel\(x\.vorlage, vn\)/.test(server) && /\.\.\.\(WG_NEUJAHR\.has\(g\.vorlage\) \? \{ neujahr: true \} : \{\}\)/.test(server), "Senden, Zeitplan und Start-Paket");
-  const wf = app.slice(app.indexOf("function wgNurNeujahr("), app.indexOf("const wgVorlage = (id)"));
-  const pruefe = (art, iso) => new Function("akBerlin", "akJetzt", "WG", `${wf}; return wgWannFehler(new Date("${iso}"));`)((d) => ({ j: d.getUTCFullYear(), m: d.getUTCMonth() + 1, t: d.getUTCDate() }), () => new Date("2026-12-28T10:00:00Z"), { art });
-  assert.equal(pruefe("neujahr", "2027-01-05T08:00:00Z"), ""); assert.equal(pruefe("vorlage", "2027-01-01T08:00:00Z"), ""); assert.match(pruefe("vorlage", "2027-01-05T08:00:00Z"), /nur noch Neujahrskarten/); assert.match(pruefe("neujahr", "2027-01-07T08:00:00Z"), /bis zum 06\.01/); assert.match(pruefe("neujahr", "2026-12-28T09:00:00Z"), /Zukunft/); assert.match(pruefe("neujahr", "2027-12-20T09:00:00Z"), /bis zum 06\.01/);
+  const pruefe = (anlass, iso) => welt("2026-12-28", { anlass }).wgWannFehler(new Date(iso));
+  assert.equal(pruefe("neujahr", "2027-01-05T08:00:00Z"), ""); assert.equal(pruefe("weihnachten", "2027-01-01T08:00:00Z"), ""); assert.match(pruefe("weihnachten", "2027-01-05T08:00:00Z"), /Weihnachtsgrüße gehen nur bis zum 01\.01\..*2\. Anlass/); assert.match(pruefe("neujahr", "2027-01-07T08:00:00Z"), /nur bis zum 06\.01/); assert.match(pruefe("neujahr", "2026-12-28T09:00:00Z"), /Zukunft/); assert.match(pruefe("neujahr", "2027-12-20T09:00:00Z"), /bis zum 06\.01/);
   console.log("weihnachtsgruss: Neujahrsgruß bis 06.01. ok"); }

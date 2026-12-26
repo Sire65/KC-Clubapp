@@ -1,3 +1,15 @@
+## 4.176.0 – 2026-12-26 – 💌 Grußkarten: erst „An wen?“, dann der Anlass (KC-CLUB-GRUSSKARTEN) · App und Server 4.109.0
+
+Hansi 26.12.2026: „Zuerst wählen, an wen der Gruß gehen soll. Dann Anlass wählen wie Weihnachten, Neujahr, Ostern, Pfingsten, auch immer mit Blinken und step by
+step … Andere ausgegraut. Den Anlass als erstes, der dem Datum nach als nächstes steht“ – Konzept, „Ja bauen“ (Teil 1).
+- Kachel „🎄 Weihnachtsgrüße“ heißt „💌 Grußkarten“ und steht nur da, solange ein Anlass offen ist.
+- Neue Reihenfolge: 1. An wen? (Alle · Gruppen · Einzelne · Jemand außerhalb) → 2. Anlass → 3. Karte → 4. Überschrift → 5. Gruß → 6. Unterschrift →
+  7. Wann senden? (außerhalb: Weitergeben). Es blinkt nur der Schritt, der dran ist, alles danach ist grau. „Neujahr“ ist keine Kartenart mehr, sondern ein Anlass.
+- Verzeichnis `WG_ANLAESSE` in `app.js`: Zeitraum und Festtag je Jahr berechnet, der nächste Festtag steht vorn. Ostern (zwei Wochen vorher bis Ostermontag) und
+  Pfingsten (ebenso) sind schon zu sehen, aber grau, bis ihre Karten da sind (`bereit: false`, Teil 2).
+- Zu Neujahr geht jetzt auch ein eigenes Foto (Rahmen Winterwald, Winterdorf, ohne Rahmen). Der Server speichert es als „fotoneujahr“, die App bekommt „foto“.
+- Keine Datenbank-Änderung. Tests: `tests/weihnachtsgruss*.test.mjs`. Rückweg: App 4.175.0, Server 4.108.0 (Neujahrs-Foto-Karten erscheinen dann als Text-Karte).
+
 ## 4.175.0 – 2026-12-26 – 🍀 Neujahrsgruß bringt ein Samentütchen mit, neue Pflanze Glücksklee (KC-CLUB-NEUJAHRSTUETCHEN) · App und Server 4.108.0
 
 Hansi 26.12.2026: „Baue noch ein, dass man an Neujahr zum Neujahrsgruß ein Samentütchen bekommt …“, Konzept im Chat freigegeben (jeder bekommt eins, Text mit Zahl der

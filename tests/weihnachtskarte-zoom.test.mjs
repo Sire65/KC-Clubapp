@@ -34,9 +34,9 @@ assert.ok(!/api\(|spur\(|localStorage|fetch\(/.test(teil), "kein Server, keine S
 // Stellen: empfangene Karte, Wandkarte, Vorschau, Kartenauswahl – kleine Karten und Karten in Knöpfen öffnen nichts
 assert.ok(/wgKarteHtml\(\{ \.\.\.g, von: g\.absender \|\| g\.von \}\)\}\$\{WG_LUPE\}/.test(app), "empfangene Karte");
 assert.ok(/von: k\.absender \|\| k\.von \}\)\}\$\{WG_LUPE\}<p class="hinweis"/.test(app), "Karte von der Weihnachtswand");
-assert.ok(/WG\.schritt < 5 \? "" : wgKarteHtml\(\{[^\n]*\}\) \+ WG_LUPE; \}/.test(app), "Vorschau vor dem Senden");
+assert.ok(/!fertig \? "" : wgKarteHtml\(\{[^\n]*\}\) \+ WG_LUPE; \}/.test(app), "Vorschau vor dem Senden");
 assert.ok(/\$\{v\.bild \? `<button type="button" class="wg-lupe-ecke" onclick="wgGrossVorlage\('\$\{v\.id\}'\)" aria-label="Karte \$\{esc\(v\.name\)\} vergrößern">🔍<\/button>` : ""\}/.test(app), "Kartenauswahl: 🔍 nur bei Bildkarten");
-assert.ok(/class="wg-vorlage\$\{WG\.vorlage === v\.id \? " an" : ""\}" onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(3\)"/.test(app), "Antippen des Bildes wählt weiter aus");
+assert.ok(/class="wg-vorlage\$\{WG\.vorlage === v\.id \? " an" : ""\}" onclick="WG\.vorlage='\$\{v\.id\}';wgWeiter\(4\)"/.test(app), "Antippen des Bildes wählt weiter aus");
 assert.ok(/k\.classList\.contains\("wgk-klein"\) \|\| k\.closest\("button, #wgGross"\)\) return;/.test(teil), "kleine Karten und Karten in Knöpfen bleiben, wie sie sind");
 assert.ok(/class="wg-lupe" onclick="wgGross\(this\.previousElementSibling\)">🔍 Antippen zum Vergrößern</.test(teil), "Knopf unter der Karte (auch mit Tastatur)");
 assert.ok(/try \{ wgGrossZu\(\); \} catch \(e\) \{ stillFehler\(e\); \} \/\/ 4\.138\.0/.test(app), "Zurück ohne CloseWatcher: Großansicht geht mit zu");

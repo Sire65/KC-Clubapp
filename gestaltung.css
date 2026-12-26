@@ -3911,7 +3911,7 @@
   @keyframes wgPulsDreiRuhig { 0%, 25%, 100% { box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 12.5% { box-shadow: 0 0 0 6px rgba(232, 170, 40, .8), 0 0 20px rgba(232, 170, 40, .6); } }
   .wg-puls3 { animation: wgPulsDrei 4s ease-in-out infinite; border-color: #e6c15a; } .wg-puls3b { animation-delay: 1s; } .wg-puls3c { animation-delay: 2s; } .wg-puls3d { animation-delay: 3s; } /* 4.172.0: vier Tasten, jede eine Sekunde */
   @media (prefers-reduced-motion: reduce) { .wg-puls3 { animation-name: wgPulsDreiRuhig; } }
-  :root.ohne-anim .wg-puls3 { animation: none; }
+  :root.ohne-anim .wg-puls3, .wg-grau .wg-puls3 { animation: none; } /* 4.176.0: ausgegraute Schritte pulsieren nicht */
   @keyframes wgPulsRuhig { 0%, 50%, 100% { box-shadow: 0 0 0 0 rgba(232, 170, 40, 0); } 25% { box-shadow: 0 0 0 6px rgba(232, 170, 40, .8), 0 0 20px rgba(232, 170, 40, .6); } }
   @media (prefers-reduced-motion: reduce) { .wg-puls { animation-name: wgPulsRuhig; } :root.ohne-anim .wg-puls { animation: none; } }
   .wg-teil-ziel { scroll-margin-top: 64px; } .wg-teil { scroll-margin-top: 64px; transition: opacity .25s; } .wg-teil.wg-grau { opacity: .32; filter: grayscale(1); pointer-events: none; user-select: none; } /* 4.126.0 KC-CLUB-WEIHNACHTSGRUSS-SCHRITTE */
