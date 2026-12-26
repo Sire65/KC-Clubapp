@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const BASIS = `http://127.0.0.1:${server.address().port}`;
 const ID = (n) => `${String(n).repeat(8)}-2222-3333-4444-555555555555`;
-const tagBerlin = (n) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date(Date.now() + n * 86400000));
+const tagBerlin = (n) => { const h = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date()); return new Date(Date.parse(h + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10); }; // Kalendertage – sonst nach 23 Uhr über die Zeitumstellung ein Tag zu viel (Fund 26.12.2026)
 const um10 = (n) => `${tagBerlin(n)}T10:00:00Z`; // mittags in Deutschland – Kalendertag eindeutig
 const T = (n, titel, tage, x = {}) => ({ id: ID(n), titel, beginn: um10(tage), ende: null, ganztaegig: false, ort: "", notiz: "", erinnerung_min: 0, wiederholung: "keine", wiederholung_bis: null, ausnahmen: [], startseite: true, geaendert_am: um10(0), frei: [], ...x });
 let db = [T(1, "Zahnarzt", 1), T(2, "Präsentation Musterstadt", 24), T(3, "Ohne Häkchen", 5, { startseite: false }), T(4, "Urlaub Nordsee", 100, { ganztaegig: true }), T(6, "Vierter Termin", 110)];
