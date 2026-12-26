@@ -20,7 +20,7 @@ assert.deepEqual(await start({ kc_club_sitzungsprotokolle: { anwesend: elf } }, 
 assert.deepEqual(await start({}, null), [], "nichts vorbereitet → leer");
 // beide Wege benutzen die Startliste: Anzeige und Antippen
 assert.match(server, /anwesend: string\[\] = await caAnwesendStart\(t\.id, ca\);/, "Anzeige am Clubabend");
-assert.match(server, /anwesend = new Set<string>\(await caAnwesendStart\(tid, alt\)\);/, "Antippen ergänzt/streicht nur");
+assert.match(server, /anwesend: new Set<string>\(await caAnwesendStart\(tid, alt\)\)[^]*const anwesend = await caAendern\(tid, ich\.person_id,/, "Antippen ergänzt/streicht nur");
 // Antippen schreibt weiter nur in den Entwurf
 assert.match(server, /if \(typeof p\.anwesend === "string"\) await db\.from\("kc_club_sitzungsprotokolle"\)\.update\(\{ anwesend: \[\.\.\.anwesend\] \}\)\.eq\("treffen_id", tid\)\.eq\("status", "entwurf"\);/, "nur Entwurf");
 

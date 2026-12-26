@@ -32,6 +32,8 @@ import { FZ, fzGeraet, fzVermutung, fzAlarm, fzKennung } from "./fremdzugriff.js
 import { SI, siGeraetKlasse, siGeraetMerken, siLinksVerdacht } from "./sicherheit.js"; // 2.726.0 KC-CLUB-SICHERHEIT-WAECHTER
 // @ts-ignore: reine JS-Datei ohne Typen
 import { DS, DS_GRUENDE, dsStand, dsDienstJetzt, dsKarteZeigen, dsPruefen, dsGrundNoetig, dsKorrekturErlaubt, dsVorOrt, dsPaare, dsPause, dsMinuten } from "./dienst-stempel.js"; // KC-CLUB-DIENST-STEMPEL (2.590.0)
+// @ts-ignore: reine JS-Datei ohne Typen
+import { ORT, ortPosOk, ortNah, ortSchluessel, ortPunkteSetzen, ortAnwesendMischen } from "./ort.js"; // KC-CLUB-ORT (4.180.0)
 import { zgBewerten, zgAuffaellig, ZG, ZG_REIHE } from "./zugang-pruefen.js"; // KC-CLUB-ZUGANG-AUFRAEUMEN (2.607.0)
 import { DT, dtAnbietenPruefen, dtUebernehmenPruefen, dtWechsel, dtRollen, dtText, dtTeilPruefen, dtTeilen, dtTeilZeiten } from "./dienst-tausch.js"; // KC-CLUB-DIENST-TAUSCH (2.606.0)
 import { RT, RT_ARTEN, rtArt, rtPhase, rtEndeMs, rtAnlegenPruefen, rtSitzt, rtSicher, rtGastgeberPruefen, rtAufraeumen, rtText, rtZusagePruefen, rtBestaetigung, rtKonflikte, rtKonfliktText, rtTreffenBis, RT_TASCHE, rtTascheArt, rtTascheLegenPruefen, rtTascheSchieben, RT_GAST, rtGastPid, rtIstGast, rtGastFenster, rtGastEinladenPruefen } from "./runder-tisch.js"; // KC-CLUB-RUNDER-TISCH (2.762.0), -ARTEN (2.762.0)
@@ -200,7 +202,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.110.0";
+const SERVER_VERSION = "4.111.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -5289,6 +5291,7 @@ const ZUGANG_AKTIONEN: Record<"basis" | "aushilfe", readonly string[]> = {
     "terminanfragen_liste", "terminanfrage_antwort", "terminanfrage_gelesen", "terminanfrage_gegenvorschlag", "terminanfrage_passt_weiter", // KC-CLUB-TA-AENDERN-ALLES; 3.38.0 KC-CLUB-AUSHILFE-TERMINANFRAGE (Fund Hansi 26.11.: Leon fand die Einladung zur Kassenschulung nicht) – nur eigene Anfragen (Server prüft Empfänger)
     "wg_senden", "wg_liste", "wg_gesehen", "wg_danke", "wg_geplant_loeschen", "wg_wand", // 4.153.0 KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN-ZUGANG (Fund 24.12.2026): Aushilfen wurden hier noch abgewiesen, obwohl die Weihnachtspost seit 4.129/4.130 auch für sie ist
     "fstatus_neu", "fstatus_liste", "fstatus_gesehen", "fstatus_wer", "fstatus_loeschen", // 4.153.0 KC-CLUB-FOTOSTATUS (Hansi 24.12.2026: „Aushilfen dürfen auch“)
+    "ort_lage", // KC-CLUB-ORT: Aushilfen nur Markt-Stand, keine Clubtreffen
     "sondereinsatz_zusage", "stunden_melden", "mein_ausweis", "dienst_stand", "dienst_buchen", "dienst_korrigieren", "dienst_tausch_liste", "dienst_tausch_anbieten", "dienst_tausch_aktion", "dp_einzelplan", "ist_offen", "ist_antworten", "ist_feedback"], // 2.590.0: Aushilfen dürfen sich auch anmelden (Hansi 22.10.); 2.606.0: und Dienste tauschen
 };
 const ZUGANG_ERLAUBT = { gast: new Set(ZUGANG_AKTIONEN.basis), aushilfe: new Set([...ZUGANG_AKTIONEN.basis, ...ZUGANG_AKTIONEN.aushilfe]), tischgast: new Set<string>(TISCHGAST_AKTIONEN) };
@@ -6844,6 +6847,7 @@ const FUNKTIONEN: Record<string, { t: string; u: string; standard: "alle" | "adm
   avatar_foto: { t: "📷 Eigenes Foto als Bild", u: "Selfie, Galerie oder Datei – Admin kann Fotos entfernen", standard: "admin" }, // 2.23.89
   avatar_premium: { t: "👑 Hochwertige Avatare", u: "36 neue Koch-Figuren mit Licht und Schatten, Schmuck, Piercings – im Baukasten anpassbar", standard: "admin" }, // 2.414.0 KC-CLUB-AVATAR-PREMIUM
   dienst_stempel: { t: "🟢 Dienst anmelden/abmelden", u: "Kommen und Gehen in der App, mit Vorschlag aus dem Dienstplan", standard: "admin" }, // 2.590.0 KC-CLUB-DIENST-STEMPEL (erst Hansi testet)
+  ort_hinweis: { t: "📍 Hinweise am Ort", u: "Am Markt-Stand „Kommen buchen?“, beim Clubtreffen „Ich bin da“ (Clubabend und Protokoll) – nur bei offener App, jeder schaltet es selbst ein", standard: "admin" }, // KC-CLUB-ORT (erst Hansi testet)
   dienst_tausch: { t: "🔁 Dienst-Tausch-Börse", u: "Dienst anbieten, ein anderes Mitglied übernimmt, der Planer bestätigt", standard: "admin" }, // 2.606.0 KC-CLUB-DIENST-TAUSCH (erst Hansi testet)
   dp_einzelplan: { t: "📄 Mein Einzelplan (Dienstplan)", u: "Eigener Dienstplan auf einem Blatt: Regelzeit, Dienste, Bereitschaft, Wünsche – unter 🗓️ Mein Dienst", standard: "admin" }, // KC-CLUB-DP-EINZELPLAN
   magazin: { t: "📰 Club-Küche (Magazin)", u: "Monatliches Club-Magazin zum Blättern – Gerüst, Redaktion wird in der Clubsitzung gefragt", standard: "admin" }, // KC-CLUB-MAGAZIN-GERUEST
@@ -9378,7 +9382,7 @@ const CA_VORHER_MIN = 120, CA_DAUER_STD = 6;
 // 2.639.0 KC-CLUB-CLUBABEND-AUSWAHL (Wunschliste #42): alle passenden Clubabende (am Abend selbst: der laufende; Vorschau der Clubleitung: bis 60 Tage)
 async function clubabendTreffenListe(vorschau: boolean) {
   const jetztMs = Date.now();
-  const { data } = await db.from("kc_club_treffen").select("id,titel,beginn,ende,ort").eq("art", "treffen").eq("status", "geplant")
+  const { data } = await db.from("kc_club_treffen").select("id,titel,beginn,ende,ort,gastgeber_person_id").eq("art", "treffen").eq("status", "geplant")
     .gte("beginn", new Date(jetztMs - CA_DAUER_STD * 3600000).toISOString()).lte("beginn", new Date(jetztMs + (vorschau ? 60 * 86400000 : CA_VORHER_MIN * 60000)).toISOString()).order("beginn").limit(8);
   return (data ?? []).filter((t: any) => vorschau || !t.ende || jetztMs <= Date.parse(t.ende) + 3600000); // eine Stunde nach dem Ende ist der Abend vorbei
 }
@@ -9483,6 +9487,55 @@ async function atTermin(tid: string) {
   if (!t) throw new Fehler("Termin nicht gefunden.", 404);
   return t as any;
 }
+// Clubabend-Zeile ändern, ohne dass gleichzeitige Tipps sich überschreiben (KC-CLUB-ORT: am Anfang des Abends tippen mehrere fast zugleich „Ich bin da“):
+// nur speichern, wenn die Zeile noch so ist wie gelesen – sonst neu lesen und noch einmal.
+async function caAendern(tid: string, wer: string, tun: (x: { erledigt: Set<string>; anwesend: Set<string>; album_id: string | null }) => void): Promise<string[]> {
+  for (let i = 0; i < 6; i++) {
+    const { data: alt, error: le } = await db.from("kc_club_clubabend").select("*").eq("treffen_id", tid).maybeSingle();
+    if (le) throw new Fehler("Konnte nicht gespeichert werden.", 500);
+    const x = { erledigt: new Set<string>(alt?.erledigt ?? []), anwesend: new Set<string>(await caAnwesendStart(tid, alt)), album_id: (alt?.album_id ?? null) as string | null }; // 2.744.0 KC-CLUB-CLUBABEND-ANWESEND
+    tun(x);
+    const zeile = { erledigt: [...x.erledigt].slice(0, 60), anwesend: [...x.anwesend].slice(0, 200), album_id: x.album_id, geaendert_von: wer, geaendert_am: jetzt() };
+    const { data: ok, error } = alt
+      ? await db.from("kc_club_clubabend").update(zeile).eq("treffen_id", tid).eq("geaendert_am", alt.geaendert_am).select("treffen_id")
+      : await db.from("kc_club_clubabend").insert({ treffen_id: tid, ...zeile }).select("treffen_id");
+    if (error && (error as any).code !== "23505") throw new Fehler("Konnte nicht gespeichert werden.", 500); // 23505 = gerade von jemand anderem angelegt
+    if (ok?.length) return zeile.anwesend;
+    await new Promise((r) => setTimeout(r, 30 + Math.random() * 120));
+  }
+  throw new Fehler("Gerade tippen mehrere gleichzeitig – bitte gleich noch einmal.", 409);
+}
+// ---------- 4.180.0 KC-CLUB-ORT (Wunsch Hansi 26.12.2026): Hinweise am Ort ----------
+// Eine Web-App bekommt nur bei offener App einen Standort – darum Hinweise beim Öffnen, nie etwas im Hintergrund. Das Handy vergleicht selbst (ort_lage gibt
+// ihm nur die Punkte, die jetzt gebraucht werden). Erst beim Antippen „Ich bin da“ prüft der Server den Ort einmal (Sorge Hansi, dass jemand von zu Hause
+// tippt) – gespeichert wird nur „anwesend“, nie der Standort. Treffpunkte: kc_club_konfig „treff_orte“ (nur Server), gesetzt am Ort von Leitung/Gastgeber.
+const ortFrei = async (ich: Ich) => ich.admin || (await freigaben()).ort_hinweis === "alle";
+async function ortPunkt(t: any): Promise<{ lat: number; lon: number } | null> {
+  const x = ((await konfigZeile("treff_orte")).data?.wert as any)?.punkte?.[ortSchluessel(t)];
+  return ortPosOk(x) ? { lat: x.lat, lon: x.lon } : null;
+}
+const ortDarfSetzen = (ich: Ich, t: any) => ich.vorstand || (ich.zugang === "mitglied" && t.gastgeber_person_id === ich.person_id);
+function caLaeuft(t: any, j = Date.now()) { // gleiches Fenster wie clubabendTreffenListe(false)
+  const b = Date.parse(t.beginn);
+  return b >= j - CA_DAUER_STD * 3600000 && b <= j + CA_VORHER_MIN * 60000 && (!t.ende || j <= Date.parse(t.ende) + 3600000);
+}
+async function ortAmAbend(ich: Ich, t: any, ca: any) {
+  if (ich.zugang !== "mitglied" || !(await ortFrei(ich))) return null;
+  return { punkt: !!(await ortPunkt(t)), darf: ortDarfSetzen(ich, t), da: (ca?.anwesend ?? []).includes(ich.person_id), live: caLaeuft(t) };
+}
+// ins Protokoll: nur die eigene Person dazu (nicht mehr entschuldigt), nur solange es ein Entwurf ist, ohne andere Änderungen zu überschreiben
+async function ortInsProtokoll(tid: string, pid: string) {
+  for (let i = 0; i < 5; i++) {
+    const { data: pr, error: le } = await db.from("kc_club_sitzungsprotokolle").select("id,anwesend,entschuldigt,geaendert_am").eq("treffen_id", tid).eq("status", "entwurf").maybeSingle();
+    if (le) break;
+    if (!pr || ((pr.anwesend ?? []).includes(pid) && !(pr.entschuldigt ?? []).includes(pid))) return; // noch kein Protokoll: die Vorlage übernimmt die Liste vom Clubabend
+    const { data: ok, error } = await db.from("kc_club_sitzungsprotokolle").update({ anwesend: [...new Set([...(pr.anwesend ?? []), pid])], entschuldigt: (pr.entschuldigt ?? []).filter((x: string) => x !== pid), geaendert_am: jetzt() })
+      .eq("id", pr.id).eq("status", "entwurf").eq("geaendert_am", pr.geaendert_am).select("id");
+    if (error) break;
+    if (ok?.length) return;
+  }
+  throw new Fehler("Im Clubabend bist du eingetragen, im Protokoll hat es noch nicht geklappt – bitte noch einmal tippen.", 409);
+}
 // 2.744.0 KC-CLUB-CLUBABEND-ANWESEND (Prüfung Hansi 28.10.: das erste Antippen am Abend schrieb nur diese eine Person ins Protokoll –
 // die im Büro angehakten Anwesenden waren weg): Solange am Abend noch niemand eingetragen ist, gilt die Liste aus dem Protokoll-Entwurf
 // (sonst aus der Büro-Vorbereitung). Antippen ergänzt bzw. streicht dann nur; Protokoll und Clubabend bleiben gleich.
@@ -9517,6 +9570,7 @@ async function clubabendStand(ich: Ich, t: any) {
     tagesordnung: top, anwesend: anwesend.map((id) => ({ person_id: id, name: namen.get(id) || id })),
     ...(ich.vorstand ? { mitglieder: b.mitglieder.map((m: any) => ({ person_id: m.person_id, name: m.name, zusage: m.antwort })), protokoll: b.protokoll } : {}),
     geburtstage: gb, aufgaben: b.aufgaben.filter((a: any) => !a.erledigt), letztesProtokoll: b.letztes, album, seit: von,
+    ort: await ortAmAbend(ich, t, ca), // KC-CLUB-ORT
     abschluss: [...erledigt].filter((k) => k.startsWith("ab:")) }; // 2.751.0 KC-CLUB-CLUBABEND-ABSCHLUSS: was am Ende des Abends abgehakt ist
 }
 // 2.749.0 KC-CLUB-EINE-TAGESORDNUNG (Wunsch Hansi 29.10. „nur eine Tagesordnung, die in allen Benachrichtigungen gleich ist“): die Tagesordnung
@@ -23475,22 +23529,65 @@ Köcheclub Werne`,
       case "clubabend_setzen": {
         nurVorstand(ich);
         const tid = String(p.treffen_id || "");
-        const { data: t } = await db.from("kc_club_treffen").select("id,titel,beginn,ende,ort").eq("id", tid).eq("art", "treffen").maybeSingle();
+        const { data: t } = await db.from("kc_club_treffen").select("id,titel,beginn,ende,ort,gastgeber_person_id").eq("id", tid).eq("art", "treffen").maybeSingle();
         if (!t) throw new Fehler("Clubabend nicht gefunden.", 404);
-        const { data: alt } = await db.from("kc_club_clubabend").select("*").eq("treffen_id", tid).maybeSingle();
-        const erledigt = new Set<string>(alt?.erledigt ?? []), anwesend = new Set<string>(await caAnwesendStart(tid, alt)); // 2.744.0 KC-CLUB-CLUBABEND-ANWESEND
-        if (typeof p.erledigt === "string") { const k = txt(p.erledigt, 100); if (k) p.an === false ? erledigt.delete(k) : erledigt.add(k); }
-        if (typeof p.anwesend === "string") {
-          const id = String(p.anwesend); if (!(await aktiveMitglieder()).some((m) => m.person_id === id)) throw new Fehler("Mitglied nicht gefunden.", 404);
-          p.an === false ? anwesend.delete(id) : anwesend.add(id);
-        }
-        const album_id = p.album_id ? String(p.album_id) : alt?.album_id ?? null;
-        const { error } = await db.from("kc_club_clubabend").upsert({ treffen_id: tid, erledigt: [...erledigt].slice(0, 60), anwesend: [...anwesend].slice(0, 200), album_id, geaendert_von: ich.person_id, geaendert_am: jetzt() });
-        if (error) throw new Fehler("Konnte nicht gespeichert werden.", 500);
+        const wer = typeof p.anwesend === "string" ? String(p.anwesend) : null;
+        if (wer && !(await aktiveMitglieder()).some((m) => m.person_id === wer)) throw new Fehler("Mitglied nicht gefunden.", 404);
+        const anwesend = await caAendern(tid, ich.person_id, (x) => {
+          if (typeof p.erledigt === "string") { const k = txt(p.erledigt, 100); if (k) p.an === false ? x.erledigt.delete(k) : x.erledigt.add(k); }
+          if (wer) p.an === false ? x.anwesend.delete(wer) : x.anwesend.add(wer);
+          if (p.album_id) x.album_id = String(p.album_id);
+        });
         // Anwesenheit gleich ins Protokoll (nur solange es ein Entwurf ist)
         if (typeof p.anwesend === "string") await db.from("kc_club_sitzungsprotokolle").update({ anwesend: [...anwesend] }).eq("treffen_id", tid).eq("status", "entwurf");
         await rtKlingelnInApp("clubabend", ich.person_id); // KC-CLUB-RT-CLUBABEND-MITFAHRT: offene Clubabend-Fenster sofort frisch
-        await protokoll(ich.person_id, "clubabend_gesetzt", { treffen: tid, ...(typeof p.erledigt === "string" ? { top: true } : {}), ...(typeof p.anwesend === "string" ? { anwesend: anwesend.size } : {}), ...(p.album_id ? { album: true } : {}) });
+        await protokoll(ich.person_id, "clubabend_gesetzt", { treffen: tid, ...(typeof p.erledigt === "string" ? { top: true } : {}), ...(typeof p.anwesend === "string" ? { anwesend: anwesend.length } : {}), ...(p.album_id ? { album: true } : {}) });
+        return json(await clubabendStand(ich, t));
+      }
+      // ----- 4.180.0 KC-CLUB-ORT -----
+      case "ort_lage": { // Punkte, die jetzt gebraucht werden – das Handy vergleicht selbst, der Standort geht nicht an den Server
+        if (!(await ortFrei(ich))) return json({ aktiv: false });
+        const dienst = (await dsDarf(ich)) ? (await dsOrte()).map((o) => ({ lat: o.lat, lon: o.lon, radius: o.radius })) : [];
+        const treffen: any[] = [];
+        if (ich.zugang === "mitglied") for (const t of await clubabendTreffenListe(false)) {
+          const punkt = await ortPunkt(t); if (!punkt) continue;
+          const { data: ca } = await db.from("kc_club_clubabend").select("anwesend").eq("treffen_id", t.id).maybeSingle();
+          if (!(ca?.anwesend ?? []).includes(ich.person_id)) treffen.push({ id: t.id, titel: t.titel, punkt: { ...punkt, radius: ORT.radiusM } });
+        }
+        return json({ aktiv: true, dienst, treffen });
+      }
+      case "ort_anwesend": { // „Ich bin da“: nur für sich selbst, nur am Abend, nur am Treffpunkt
+        if (ich.zugang !== "mitglied" || !(await ortFrei(ich))) throw new Fehler("Das ist für dich noch nicht freigeschaltet.", 403);
+        const t = (await clubabendTreffenListe(false)).find((x: any) => x.id === String(p.treffen_id || ""));
+        if (!t) throw new Fehler("Dieses Clubtreffen läuft gerade nicht.", 404);
+        if (!(await aktiveMitglieder()).some((m) => m.person_id === ich.person_id)) throw new Fehler("Mitglied nicht gefunden.", 404);
+        const nah = ortNah({ lat: p.lat, lon: p.lon, genau: p.genau }, await ortPunkt(t));
+        if (nah === null) throw new Fehler("Der Treffpunkt ist noch nicht festgelegt – die Clubleitung trägt dich ein.", 409);
+        if (nah === "ungenau") throw new Fehler("Dein Handy kennt den Standort gerade nicht genau genug – bitte am Fenster oder draußen noch einmal versuchen.", 409);
+        if (nah === "nein") throw new Fehler("Du bist noch nicht am Treffpunkt.", 409);
+        await caAendern(t.id, ich.person_id, (x) => { x.anwesend.add(ich.person_id); });
+        await ortInsProtokoll(t.id, ich.person_id);
+        await rtKlingelnInApp("clubabend", ich.person_id);
+        await protokoll(ich.person_id, "ort_anwesend", { treffen: t.id }); // nie der Standort
+        await spurServer(ich.person_id, "tat_ort_anwesend");
+        return json(await clubabendStand(ich, t));
+      }
+      case "ort_treffpunkt": { // Treffpunkt am Ort festlegen oder vergessen – Clubleitung und Gastgeber
+        if (!(await ortFrei(ich))) throw new Fehler("Das ist für dich noch nicht freigeschaltet.", 403);
+        const t = (await clubabendTreffenListe(ich.vorstand)).find((x: any) => x.id === String(p.treffen_id || ""));
+        if (!t) throw new Fehler("Clubtreffen nicht gefunden.", 404);
+        if (!ortDarfSetzen(ich, t)) throw new Fehler("Den Treffpunkt legen die Clubleitung oder der Gastgeber fest.", 403);
+        let punkt: any = null;
+        if (p.weg !== true) {
+          if (!ortPosOk({ lat: p.lat, lon: p.lon })) throw new Fehler("Kein Standort bekommen – bitte noch einmal versuchen.");
+          if (!(typeof p.genau === "number" && p.genau >= 0 && p.genau <= ORT.genauSetzenMax)) throw new Fehler("Der Standort ist gerade zu ungenau – bitte am Fenster oder draußen noch einmal versuchen.", 409);
+          punkt = { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5, am: jetzt() };
+        }
+        const { data: alt, error: le } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "treff_orte").maybeSingle(); // frisch, nicht aus dem Merker
+        if (le) throw new Fehler("Speichern hat nicht geklappt.", 503);
+        schreibOk(await db.from("kc_club_konfig").upsert({ schluessel: "treff_orte", wert: { punkte: ortPunkteSetzen((alt?.wert as any)?.punkte, ortSchluessel(t), punkt) }, geaendert_von: ich.person_id, geaendert_am: jetzt() }));
+        await rtKlingelnInApp("clubabend", ich.person_id);
+        await protokoll(ich.person_id, punkt ? "ort_treffpunkt_gesetzt" : "ort_treffpunkt_vergessen", { treffen: t.id });
         return json(await clubabendStand(ich, t));
       }
       case "protokoll_vorlage": {
@@ -23635,7 +23732,7 @@ Köcheclub Werne`,
         const ids = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map(String))].filter((id) => aktiv.has(id)).slice(0, 60);
         const zeilen = (v: unknown) => (Array.isArray(v) ? v : String(v ?? "").split("\n")).map((x: unknown) => txt(x, 300)).filter(Boolean).slice(0, 40);
         const datum = /^\d{4}-\d{2}-\d{2}$/.test(String(p.datum || "")) ? String(p.datum) : pr.datum;
-        const anwesend = ids(p.anwesend);
+        const anwesend = ids(ortAnwesendMischen(ids(p.anwesend), p.anwesend_bekannt, pr.anwesend)); // KC-CLUB-ORT: wer inzwischen am Ort „Ich bin da“ getippt hat, bleibt drin
         const upd: any = {
           titel: txt(p.titel, 120) || pr.titel, datum, ort: txt(p.ort, 200) || null, anwesend, entschuldigt: ids(p.entschuldigt).filter((id) => !anwesend.includes(id)),
           gaeste: txt(p.gaeste, 300) || null, naechster_termin: txt(p.naechster_termin, 200) || null, tagesordnung: zeilen(p.tagesordnung), beschluesse: zeilen(p.beschluesse), kurzfassung: txt(p.kurzfassung, 4000) || null, geaendert_am: jetzt(),

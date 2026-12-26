@@ -1,0 +1,83 @@
+// KC-CLUB-ORT (4.180.0): Hinweise am Ort im echten Browser mit gestelltem Standort – Schalter, Karten, „Ich bin da“, Treffpunkt, Dienstkarte. Nur Testdaten
+// (erfundene Punkte), kein echter Server. Aufruf: node tests/ort.browser.mjs   (BILDER=<Ordner> legt Bildschirmfotos ab)
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), BILDER = process.env.BILDER || "";
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
+const server = http.createServer((req, res) => {
+  const p = path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, ""), datei = path.join(WURZEL, p || "index.html");
+  if (!datei.startsWith(WURZEL) || !fs.existsSync(datei) || fs.statSync(datei).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { "Content-Type": MIME[path.extname(datei)] || "application/octet-stream" }); fs.createReadStream(datei).pipe(res);
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const BASIS = `http://127.0.0.1:${server.address().port}`;
+const T = "11111111-2222-3333-4444-555555555555", h = (n) => new Date(Date.now() + n * 3600000).toISOString();
+const punkt = { lat: 52, lon: 7 }, rufe = []; let da = false, treffpunkt = true, dienst = null;
+const treffen = { id: T, art: "treffen", titel: "Clubabend bei Anne", beginn: h(-0.5), ende: null, ort: "bei Anne" };
+const init = { ok: true, ich: { person_id: "KC-P-TEST", vorname: "Test", name: "Test Ort", admin: false, vorstand: true, aemter: [], rollen: [] }, freigaben: { ort_hinweis: "alle", dienst_stempel: "alle" }, naechstesTreffen: treffen,
+  einstellungen: { begruessung: { gesehen: true }, unterstuetzung: "normal", einweisung: { an: false, gesehen: {} }, spiel_einladung: { an: false }, ansicht: { art: "erweitert", gewaehlt: true }, filme: { ansichtfilm: { wie: "ende", z: "2026-11-02T08:00:00.000Z" } } },
+  mitglieder: [], treffen: [], chats: [], pinnwand: [], termine: [], zaehler: {}, kacheln: null };
+const abend = () => ({ aktiv: true, leitung: true, treffen, tagesordnung: [], anwesend: da ? [{ person_id: "KC-P-TEST", name: "Test Ort" }] : [], mitglieder: [{ person_id: "KC-P-TEST", name: "Test Ort", zusage: null }], protokoll: null, geburtstage: [], aufgaben: [], album: null, abschluss: [], ort: { punkt: treffpunkt, darf: true, da, live: true } });
+const antwort = (d) => { rufe.push(d);
+  if (d.action === "init") return { ...init, dienstStempel: dienst };
+  if (d.action === "ort_lage") return { aktiv: true, dienst: [{ ...punkt, radius: 300 }], treffen: da || !treffpunkt ? [] : [{ id: T, titel: treffen.titel, punkt: { ...punkt, radius: 150 } }] };
+  if (d.action === "ort_anwesend") { da = true; return abend(); }
+  if (d.action === "ort_treffpunkt") { treffpunkt = !d.weg; return abend(); }
+  if (d.action === "clubabend") return abend();
+  return { treffen_liste: { treffen: [], geburtstage: [] }, terminumfragen_liste: { umfragen: [] }, terminanfragen_liste: { anfragen: [] }, mitglieder: { aemter: [], mitglieder: [] }, unterhaltungen: { unterhaltungen: [] }, todo_liste: { eintraege: [] } }[d.action] || {};
+};
+const OHNE_ECHTSERVER = "--host-resolver-rules=MAP *.supabase.co 0.0.0.0, MAP *.supabase.com 0.0.0.0, MAP *.workers.dev 0.0.0.0, MAP speed.cloudflare.com 0.0.0.0, MAP api.github.com 0.0.0.0"; // zweite Sicherung neben route()
+const browser = await chromium.launch({ args: [OHNE_ECHTSERVER, "--no-proxy-server"] }), fehler = [];
+try {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: BILDER ? 2 : 1, serviceWorkers: "block", locale: "de-DE", permissions: ["geolocation"], geolocation: { latitude: 52.01, longitude: 7, accuracy: 10 }, timezoneId: "Europe/Berlin" });
+  const s = await ctx.newPage(); s.setDefaultTimeout(8000); s.on("pageerror", (e) => fehler.push(String(e.message || e).slice(0, 200)));
+  await s.route("**/*", (r) => {
+    const u = new URL(r.request().url()), gut = (b, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });
+    if (u.origin === BASIS || u.protocol === "data:" || u.protocol === "blob:") return r.continue();
+    if (/\/functions\/v1\/kc-club$/.test(u.pathname)) { let d = {}; try { d = JSON.parse(r.request().postData() || "{}"); } catch {} const a = antwort(d); return a ? gut(a) : gut({ error: "Nicht gefunden" }, 404); }
+    return /\/functions\/v1\//.test(u.pathname) ? gut({}) : r.abort();
+  });
+  await s.goto(`${BASIS}/index.html?k=0123456789abcdef0123456789abcdef`);
+  await s.waitForFunction(() => typeof ICH !== "undefined" && !!ICH && !!INIT?.naechstesTreffen, null, { timeout: 30000 });
+  const zahl = (a) => rufe.filter((x) => x.action === a).length, karte = () => s.evaluate(() => $("ortKarte").textContent), ds = () => s.evaluate(() => $("dsKarte").textContent);
+  const hin = async (m, accuracy = 10) => { await ctx.setGeolocation({ latitude: 52 + m / 111195, longitude: 7, accuracy }); };
+  const pruefen = () => s.evaluate(async () => { ORTL.zuletzt = 0; const g = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation); navigator.geolocation.getCurrentPosition = (a, b, o) => g(a, b, { ...o, maximumAge: 0 }); await ortPruefen(true); delete navigator.geolocation.getCurrentPosition; });
+  await s.waitForTimeout(4200);
+  // Standard aus: kein Standort, keine Anfrage – auch direkt am Treffpunkt
+  await hin(0); await pruefen(); assert.equal(zahl("ort_lage"), 0, "ohne Einschalten passiert nichts"); assert.equal(await karte(), "");
+  assert.equal(await s.evaluate(() => $("setOrtZeile").classList.contains("versteckt")), false, "Schalter sichtbar, sobald freigegeben");
+  await s.evaluate(async () => { $("setOrt").checked = true; await ortSchalter(true); }); await s.waitForFunction(() => /Clubtreffen/.test($("ortKarte").textContent));
+  // weit weg und zu ungenau: kein Hinweis; der Standort steht nie in der Anfrage
+  await hin(900); await pruefen(); assert.equal(await karte(), "", "900 m weg"); await hin(0, 800); await pruefen(); assert.equal(await karte(), "", "zu ungenau");
+  assert.ok(rufe.filter((x) => x.action === "ort_lage").every((x) => !("lat" in x) && !("lon" in x)), "Vergleich auf dem Gerät");
+  await hin(20); await pruefen(); assert.match(await karte(), /Du bist beim Clubtreffen.*Clubabend bei Anne/s); assert.equal(zahl("ort_anwesend"), 0, "erst beim Antippen");
+  await s.evaluate(() => document.querySelectorAll(".blatt").forEach((b) => { if (b.getClientRects().length) b.dataset.dyn ? b.remove() : b.classList.add("versteckt"); }));
+  if (BILDER) { await s.evaluate(() => $("ortKarte").scrollIntoView({ block: "center" })); await s.waitForTimeout(600); await s.screenshot({ path: path.join(BILDER, "ort-start.png") }); }
+  // Clubabend Live: Knopf, dann eingetragen
+  await s.evaluate(() => caOeffnen(false)); await s.waitForSelector("#caBlatt"); assert.match(await s.textContent("#caBlatt"), /📍 Ich bin da/); await s.waitForTimeout(500);
+  if (BILDER) await s.screenshot({ path: path.join(BILDER, "ort-abend.png") });
+  await s.evaluate(() => [...document.querySelectorAll("#caBlatt button")].find((b) => /Ich bin da/.test(b.textContent)).click());
+  await s.waitForFunction(() => /Du bist als anwesend eingetragen/.test($("caBlatt").textContent)); assert.equal(await karte(), "", "Karte weg");
+  const r = rufe.find((x) => x.action === "ort_anwesend"); assert.ok(r.treffen_id === T && Math.abs(r.lat - 52.00018) < 1e-4 && r.genau === 10); assert.ok(!("person_id" in r));
+  // Treffpunkt vergessen und neu festlegen (mit Rückfrage)
+  const ja = async () => { const b = s.locator(".dlg-knoepfe .haupt").last(); await b.waitFor(); await b.click(); };
+  await s.evaluate(() => { ortTreffpunkt(true); }); await ja(); await s.waitForFunction(() => /Hier ist der Treffpunkt/.test($("caBlatt")?.textContent || ""));
+  await s.evaluate(() => { ortTreffpunkt(false); }); await ja(); await s.waitForFunction(() => /Treffpunkt neu festlegen/.test($("caBlatt")?.textContent || "")); assert.equal(zahl("ort_treffpunkt"), 2);
+  // Markt-Stand: Kommen schon 100 Min. vorher, Gehen erst wenn man eindeutig weg ist; von zu Hause gestempelt → kein Gehen-Hinweis
+  const lage = (x) => s.evaluate((l) => dsLageSetzen(l), x), basis = { aktiv: true, regeln: { nachMin: 120, grundMin: 15 }, orte: 1, spaeter: [], buchungen: [], gruende: [], dienst: { ref: "D", start: h(1.7), ende: h(6), pause: 0 } };
+  await lage({ ...basis, stand: { angemeldet: false } }); await hin(50); await pruefen(); assert.match(await ds(), /Du bist am Stand – Kommen buchen\?/);
+  await hin(3000); await pruefen(); assert.equal(await ds(), "", "weit weg und noch 100 Min. Zeit: keine Karte");
+  const an = (vorOrt) => ({ ...basis, stand: { angemeldet: true, seit: h(-3), quelle: "app" }, buchungen: [{ id: 1, art: "in", zeit: h(-3), vorOrt }] });
+  await lage(an(true)); assert.match(await ds(), /Nicht mehr am Stand – Gehen buchen\?/); await lage(an(false)); assert.match(await ds(), /Dienst beenden/);
+  await lage(an(true)); await hin(350); await pruefen(); assert.match(await ds(), /Dienst beenden/, "am Rand kein Hinweis"); assert.equal(zahl("dienst_buchen"), 0, "nie von selbst buchen");
+  // Standort verboten: Schalter springt zurück
+  await s.evaluate(async () => { einstellung("ort_hinweis", false); navigator.geolocation.getCurrentPosition = (a, b) => b({ code: 1 }); $("setOrt").checked = true; await ortSchalter(true); });
+  assert.deepEqual(await s.evaluate(() => [$("setOrt").checked, ortAn()]), [false, false]);
+  assert.deepEqual(fehler, [], "keine Skriptfehler");
+  console.log("✅ Hinweise am Ort: Schalter, Clubtreffen, Treffpunkt, Markt-Stand und Datenschutz in Ordnung");
+} finally { await browser.close(); server.close(); }

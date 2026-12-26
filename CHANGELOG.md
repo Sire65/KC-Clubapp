@@ -1,3 +1,17 @@
+## 4.180.0 – 2026-12-26 – 📍 Hinweise am Ort: Markt-Stand und Clubtreffen (KC-CLUB-ORT) · App 4.180.0, Server 4.111.0
+
+Hansi 26.12.2026: „Kannst du geofencing in die Club App einbauen“, „Ja und wenn Clubtreffen z. B. bei Anne, dann anwesend anzeigen in Clubabend und im Protokoll“.
+- Geht nur bei offener App (eine Web-App bekommt im Hintergrund keinen Standort). Jeder schaltet es selbst ein: ⚙️ → 🔒 Privatsphäre → „📍 Hinweise am Ort“ (je Gerät, aus).
+- Markt-Stand (vorhandene Dienst-Orte): Die Dienstkarte fragt „Du bist am Stand – Kommen buchen?“ (schon ab 2 Std. vorher) und „Nicht mehr am Stand – Gehen buchen?“.
+- Clubtreffen: Karte „Du bist beim Clubtreffen – Ich bin da“ und Knopf „📍 Ich bin da“ in 🍽️ Clubabend Live. Antippen trägt nur einen selbst ein, in Clubabend
+  und Protokoll-Entwurf (dort nicht mehr entschuldigt). Der Server prüft den Ort, damit niemand von zu Hause tippt (Sorge Hansi, 2.569.0).
+- Treffpunkt: Clubleitung oder Gastgeber tippen am Ort „📍 Hier ist der Treffpunkt“ – gemerkt für das nächste Treffen am selben Ort bzw. beim selben Gastgeber, „Vergessen“ geht.
+- Datenschutz: Der Vergleich läuft auf dem Handy, dafür bekommt es während des Abends den Treffpunkt. Beim Antippen geht der Standort einmal an den Server, wird
+  aber weder gespeichert noch protokolliert.
+- Gleichzeitige Tipps am Clubabend überschreiben sich nicht mehr; ein offenes Protokoll-Formular löscht niemanden, der inzwischen „Ich bin da“ getippt hat.
+- Freigabe-Schalter `ort_hinweis` startet mit „nur Admin“. Keine Datenbank-Migration (Treffpunkte in `kc_club_konfig` „treff_orte“).
+- Tests: `tests/ort.test.mjs`, `tests/ort.browser.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.179.0, Server 4.110.0; danach Zeile „treff_orte“ löschen.
+
 ## 4.179.0 – 2026-12-26 – 🐞🍀 Marienkäfer und Kleeblatt auch bei „Bewegungen reduzieren“, Erscheinen steht im Verlauf (KC-CLUB-GLUECK-IMMER) · nur App
 
 Hansi 26.12.2026: „Hat schon jemals jemand den Marienkäfer oder das Kleeblatt gesehen?“ → Befund → Vorschlag → „Ja“.

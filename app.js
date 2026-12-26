@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.179.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.180.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -1365,7 +1365,7 @@ function anwendenDesign() {
   const MODUS_ZEICHEN = { auto: ["A", "Automatik"], tag: ["T", "Immer Tag"], nacht: ["N", "Immer Nacht"] }, mz = MODUS_ZEICHEN[DS.modus] || MODUS_ZEICHEN.auto;
   if ($("modusKnopf")) { $("modusKnopf").innerHTML = `${nacht ? "☀️" : "🌙"}<span class="modusbuchstabe" aria-hidden="true">${mz[0]}</span>`;
     $("modusKnopf").title = `Tag/Nacht umschalten – eingestellt: ${mz[1]}`; $("modusKnopf").setAttribute("aria-label", `Tag/Nacht umschalten, eingestellt: ${mz[1]}`); }
-  jzWahlZeigen(); jzDekoWahlZeigen(); $("setFeiertage").checked = einst("feiertage", true); $("setJwGruss").checked = einst("jwgruss", true); /* KC-CLUB-JAHRESWECHSEL */ $("setFerien").checked = einst("ferien", true); ferienLaenderZeigen(); /* 2.484.0 KC-CLUB-FERIEN */ $("setGross").checked = $("setGrossE").checked = einst("gross", false); szAnzeigeEinstellung(); $("setAnimiert").checked = einst("animiert", true); regEffektZeigen(); if ($("setKuckuck")) $("setKuckuck").checked = einst("kuckuck", true); suWahlZeigen(); kopfEffektEinstellungen(); schattenEinstellungen(); kachelEckenAnwenden(); vwVorwahlEinstellungen(); /* KC-CLUB-KOPF-EFFEKTE */ tippTonZeigen(); /* KC-CLUB-TIPP-GERAEUSCH */ if ($("setGbVogel")) $("setGbVogel").checked = gbvAn(); /* KC-CLUB-GEBURTSTAG-VOGEL */ if ($("setAdventGesteck")) $("setAdventGesteck").checked = agAn(); /* 2.572.0 KC-CLUB-ADVENTSGESTECK */ if ($("setFee")) $("setFee").checked = einst("fee", true); for (const k of ["kaefer", "klee"]) { const c = $("set" + k[0].toUpperCase() + k.slice(1)); if (c) c.checked = einst(k, true); } /* KC-CLUB-MARIENKAEFER, KC-CLUB-GLUECKSKLEE */ if ($("setHoernchen")) { $("setHoernchen").checked = einst("hoernchen", true); $("hoeZeile").hidden = !frei("hoernchen"); } /* KC-CLUB-HOERNCHEN */ ["kachelStart", "kachelWelle", "kachelWackeln", "kachelAbschied"].forEach((k) => { const c = $("set_" + k); if (c) c.checked = einst(k, true); }); /* 2.566.0 KC-CLUB-KACHEL-EXTRAS */ if ($("setAdvent")) $("setAdvent").checked = akAn(); sendeEffektZeigen(); if ($("setJahreszeit")) $("setJahreszeit").checked = einst("jahreszeit", true); if ($("setEselsohr")) $("setEselsohr").checked = esAn(); if ($("setKachelRueck")) $("setKachelRueck").checked = einst("kachelrueck", true); if ($("setReisswolf")) $("setReisswolf").checked = einst("reisswolf", true); for (const [id, k] of [["setNetzSymbol", "netzSymbol"], ["setNetzBalken", "netzBalken"], ["setPuls", "puls"], ["setNetzBlinken", "netzBlinken"], ["setChatEinklappen", "chatEinklappen"], ["setChatKW", "chatKW"], ["setKomSym", "komSym"], ["setKhFuerDich", "khFuerDich"], ["setKhChips", "khChips"], ["setKhFragen", "khFragen"], ["setKhSprachText", "khSprachText"], ["setKhTermin", "khTermin"]]) if ($(id)) $(id).checked = einst(k, khStandard(k)); if ($("setUhGlied")) $("setUhGlied").value = uhGlied(); /* 2.720.0 KC-CLUB-NACHRICHTEN-GLIEDERUNG */ pinAnzeige(); /* 2.726.0 KC-CLUB-LIEGEN-SCHUTZ */ // 2.429.0 if ($("setWasNeu")) $("setWasNeu").checked = einst("wasNeu2", false); $("setTon").checked = einst("ton", true);
+  if ($("setOrt")) $("setOrt").checked = ortAn(); /* KC-CLUB-ORT */ jzWahlZeigen(); jzDekoWahlZeigen(); $("setFeiertage").checked = einst("feiertage", true); $("setJwGruss").checked = einst("jwgruss", true); /* KC-CLUB-JAHRESWECHSEL */ $("setFerien").checked = einst("ferien", true); ferienLaenderZeigen(); /* 2.484.0 KC-CLUB-FERIEN */ $("setGross").checked = $("setGrossE").checked = einst("gross", false); szAnzeigeEinstellung(); $("setAnimiert").checked = einst("animiert", true); regEffektZeigen(); if ($("setKuckuck")) $("setKuckuck").checked = einst("kuckuck", true); suWahlZeigen(); kopfEffektEinstellungen(); schattenEinstellungen(); kachelEckenAnwenden(); vwVorwahlEinstellungen(); /* KC-CLUB-KOPF-EFFEKTE */ tippTonZeigen(); /* KC-CLUB-TIPP-GERAEUSCH */ if ($("setGbVogel")) $("setGbVogel").checked = gbvAn(); /* KC-CLUB-GEBURTSTAG-VOGEL */ if ($("setAdventGesteck")) $("setAdventGesteck").checked = agAn(); /* 2.572.0 KC-CLUB-ADVENTSGESTECK */ if ($("setFee")) $("setFee").checked = einst("fee", true); for (const k of ["kaefer", "klee"]) { const c = $("set" + k[0].toUpperCase() + k.slice(1)); if (c) c.checked = einst(k, true); } /* KC-CLUB-MARIENKAEFER, KC-CLUB-GLUECKSKLEE */ if ($("setHoernchen")) { $("setHoernchen").checked = einst("hoernchen", true); $("hoeZeile").hidden = !frei("hoernchen"); } /* KC-CLUB-HOERNCHEN */ ["kachelStart", "kachelWelle", "kachelWackeln", "kachelAbschied"].forEach((k) => { const c = $("set_" + k); if (c) c.checked = einst(k, true); }); /* 2.566.0 KC-CLUB-KACHEL-EXTRAS */ if ($("setAdvent")) $("setAdvent").checked = akAn(); sendeEffektZeigen(); if ($("setJahreszeit")) $("setJahreszeit").checked = einst("jahreszeit", true); if ($("setEselsohr")) $("setEselsohr").checked = esAn(); if ($("setKachelRueck")) $("setKachelRueck").checked = einst("kachelrueck", true); if ($("setReisswolf")) $("setReisswolf").checked = einst("reisswolf", true); for (const [id, k] of [["setNetzSymbol", "netzSymbol"], ["setNetzBalken", "netzBalken"], ["setPuls", "puls"], ["setNetzBlinken", "netzBlinken"], ["setChatEinklappen", "chatEinklappen"], ["setChatKW", "chatKW"], ["setKomSym", "komSym"], ["setKhFuerDich", "khFuerDich"], ["setKhChips", "khChips"], ["setKhFragen", "khFragen"], ["setKhSprachText", "khSprachText"], ["setKhTermin", "khTermin"]]) if ($(id)) $(id).checked = einst(k, khStandard(k)); if ($("setUhGlied")) $("setUhGlied").value = uhGlied(); /* 2.720.0 KC-CLUB-NACHRICHTEN-GLIEDERUNG */ pinAnzeige(); /* 2.726.0 KC-CLUB-LIEGEN-SCHUTZ */ // 2.429.0 if ($("setWasNeu")) $("setWasNeu").checked = einst("wasNeu2", false); $("setTon").checked = einst("ton", true);
   designWahlZeigen();
   try { $("setEselsohr").checked = esAn(); $("setBwEinladung").checked = !bwEinStand().aus; $("setKachelVorschlag").checked = !nuStand().aus; kaAuswahlZeigen(); } catch (e) { /* 2.314.0: vor dem Aufbau der Rückseite noch nicht da */ }
   try { themaSchriftAnwenden(); } catch (e) { stillFehler(e); } // 2.333.0 KC-CLUB-THEMEN-SCHRIFT
@@ -8546,7 +8546,7 @@ async function zugangAnfordern() {
 }
 // KC-CLUB-WARTEN (0.33.0): dauert eine Anfrage länger als 0,35 s, erscheint die drehende Kochmütze mit passendem Text.
 // Hintergrund-Abfragen (alle paar Sekunden/Minuten) zeigen sie nicht, damit nichts flackert.
-const WARTEN_STILL = new Set(["nutzung_melden", "spur_melden", "standort_update", "standort_liste", "terminanfragen_liste", "init", "online", "anruf_status", "anruf_wege", "diagnose", "unterhaltung", "unterhaltungen", "einstellung_setzen", "pinnwand", "kalender", "terminumfragen_liste", "communicator_status", "ping", "anruf_ende", "protokoll_speichern", "todo_erledigt", "todo_liste", "wetter", "fotos_neueste", "admin_lage", "tippen", "tippen_stand", "pinnwand_neu", "pinnwand_gesehen"]);
+const WARTEN_STILL = new Set(["ort_lage", "nutzung_melden", "spur_melden", "standort_update", "standort_liste", "terminanfragen_liste", "init", "online", "anruf_status", "anruf_wege", "diagnose", "unterhaltung", "unterhaltungen", "einstellung_setzen", "pinnwand", "kalender", "terminumfragen_liste", "communicator_status", "ping", "anruf_ende", "protokoll_speichern", "todo_erledigt", "todo_liste", "wetter", "fotos_neueste", "admin_lage", "tippen", "tippen_stand", "pinnwand_neu", "pinnwand_gesehen"]);
 const WARTEN_TEXT = { buero_mail_senden: "E-Mail wird gesendet …", anhaenge_laden: "Anhänge werden geladen …", standort_ort: "Standort wird bestimmt …", sos_ort: "Adresse wird gesucht …", standort_start: "Standort wird geteilt …", standort_ende: "Wird beendet …", terminanfrage_senden: "Anfrage wird gesendet …", terminanfrage_antwort: "Antwort wird gemeldet …", terminanfrage_absagen: "Wird abgesagt …", nachricht_senden: "Nachricht wird gesendet …", gruppe_anlegen: "Gruppe wird angelegt …", gruppe_aendern: "Wird gespeichert …", treffen_speichern: "Termin wird gespeichert …",
   pinnwand_anheften: "Zettel wird angeheftet …", feedback_senden: "Feedback wird gesendet …", anklopfen: "Es wird angeklopft …", anruf_start: "Anruf wird aufgebaut …", anlage_hochladen: "Wird hochgeladen …", erstattung_senden: "Antrag wird gesendet …", km_satz_setzen: "Wird gespeichert …", todo_zuweisen: "Wird zugewiesen …",
   link_erzeugen: "Link wird erzeugt …", admin_geraet_code: "Code wird erzeugt …", admin_geraet_link: "Zusatz-Link wird gesendet …", todo_anlegen: "Wird eingetragen …", zugang_anfordern: "Mail wird gesendet …", foto_hochladen: "Foto wird hochgeladen …", test_an_mich: "Test wird gesendet …",
@@ -10589,6 +10589,7 @@ const ZUGANG_AKTIONEN = {
     "terminanfragen_liste", "terminanfrage_antwort", "terminanfrage_gelesen", "terminanfrage_gegenvorschlag", "terminanfrage_passt_weiter", // KC-CLUB-TA-AENDERN-ALLES; 3.38.0 KC-CLUB-AUSHILFE-TERMINANFRAGE (Fund Hansi 26.11.: Leon fand die Einladung zur Kassenschulung nicht) – nur eigene Anfragen (Server prüft Empfänger)
     "wg_senden", "wg_liste", "wg_gesehen", "wg_danke", "wg_geplant_loeschen", "wg_wand", // 4.153.0 KC-CLUB-WEIHNACHTSGRUSS-AUSHILFEN-ZUGANG
     "fstatus_neu", "fstatus_liste", "fstatus_gesehen", "fstatus_wer", "fstatus_loeschen", // 4.153.0 KC-CLUB-FOTOSTATUS
+    "ort_lage", // KC-CLUB-ORT: Aushilfen nur Markt-Stand, keine Clubtreffen
     "sondereinsatz_zusage", "stunden_melden", "mein_ausweis", "dienst_stand", "dienst_buchen", "dienst_korrigieren", "dienst_tausch_liste", "dienst_tausch_anbieten", "dienst_tausch_aktion", "dp_einzelplan", "ist_offen", "ist_antworten", "ist_feedback"], // 2.590.0 KC-CLUB-DIENST-STEMPEL; 2.606.0 KC-CLUB-DIENST-TAUSCH
 };
 const ZUGANG_KACHELN = { basis: ["termine", "kommunikation", "sos", "spiele", "status", "einstellungen", "hilfezentrum", "twinkey", "erklaer", "update", "sicherheit", "feedback", "test"],
@@ -21127,7 +21128,7 @@ async function neuLadenRoh(vonHand) {
   initAnfrage.then(() => { try { localStorage.setItem(SCHWER_MERK, JSON.stringify(INIT?.schwerZeiten || null)); } catch (e) { stillFehler(e); } }, () => {}).finally(() => { clearTimeout(swHinweis); startWartetWeg(); });
   try {
     INIT = await initAnfrage; if (window.KCFP?.schlaeft) return; uhrAbgleich(INIT); INIT_AM = Date.now(); try { notausSetzen(INIT.notaus); } catch (e) { stillFehler(e); } /* KC-NOTAUS */ /* KC-CLUB-PW-TA-SPARSAM */ /* KC-CLUB-ADVENT-SERVERUHR */ /* 2.394.0 Fenster inzwischen geleert */ if (!START_MESS.initBis) { START_MESS.initAb = tInit; START_MESS.initBis = performance.now(); } /* KC-CLUB-KACHEL-ZAHLEN */ ICH = INIT.ich; einstOffenAnwenden(); /* 2.6.1: noch laufende Speicherungen nicht überschreiben */ adminNamenSetzen(); document.body.classList.toggle("ist-admin", !!ICH?.admin); inkognitoZeigen(); einwZeigen(aktuelleAnsicht); schluesselSichern(KEY); /* KC-CLUB-SCHLUESSEL-SICHERN */ if (document.body.classList.contains("rg-ohne-admin")) document.body.classList.remove("ist-admin"); /* KC-CLUB-ERKLAERVIDEOS-ROLLEN: im Video für alle bleibt Admin aus */ stKnopf(); /* KC-CLUB-STUDIO */ cfUebernehmen(INIT?.einstellungen?.chat_farben); /* KC-CLUB-CHAT-FARBEN */ // KC-CLUB-KOPF-EINFACH
-    alarmPruefen(); /* KC-CLUB-NOTFALL-MELDUNG */ try { expressPruefen(); } catch (e) { stillFehler(e); } /* 2.362.0 KC-CLUB-EXPRESS */ setTimeout(() => { try { irLaden(); } catch (e) { stillFehler(e); } }, 3000); /* KC-CLUB-IST-RUECKFRAGE */ setTimeout(() => { try { abStandZeigen(INIT?.ab); } catch (e) { stillFehler(e); } }, 2500); /* 2.568.0 KC-CLUB-ANRUFBEANTWORTER */ try { dsLageSetzen(INIT?.dienstStempel); } catch (e) { stillFehler(e); } /* 2.590.0 KC-CLUB-DIENST-STEMPEL */ try { rundKarteZeichnen(); } catch (e) { stillFehler(e); } /* 2.762.0 KC-CLUB-RUNDER-TISCH */ setTimeout(() => { try { snPruefen(); } catch (e) { stillFehler(e); } }, 1500); /* 2.482.0 KC-CLUB-STARTNACHRICHT */ document.body.classList.toggle("sos-frei", sosDarf()); /* KC-CLUB-SOS-FREIGABE */ fpNachAnmeldung(); // KC-CLUB-FEHLERPROTOKOLL
+    alarmPruefen(); /* KC-CLUB-NOTFALL-MELDUNG */ try { expressPruefen(); } catch (e) { stillFehler(e); } /* 2.362.0 KC-CLUB-EXPRESS */ setTimeout(() => { try { irLaden(); } catch (e) { stillFehler(e); } }, 3000); /* KC-CLUB-IST-RUECKFRAGE */ setTimeout(() => { try { abStandZeigen(INIT?.ab); } catch (e) { stillFehler(e); } }, 2500); /* 2.568.0 KC-CLUB-ANRUFBEANTWORTER */ try { dsLageSetzen(INIT?.dienstStempel); } catch (e) { stillFehler(e); } /* 2.590.0 KC-CLUB-DIENST-STEMPEL */ setTimeout(() => ortPruefen(true), 3500); /* KC-CLUB-ORT */ try { rundKarteZeichnen(); } catch (e) { stillFehler(e); } /* 2.762.0 KC-CLUB-RUNDER-TISCH */ setTimeout(() => { try { snPruefen(); } catch (e) { stillFehler(e); } }, 1500); /* 2.482.0 KC-CLUB-STARTNACHRICHT */ document.body.classList.toggle("sos-frei", sosDarf()); /* KC-CLUB-SOS-FREIGABE */ fpNachAnmeldung(); // KC-CLUB-FEHLERPROTOKOLL
     if (astF) try { astNachInit(INIT); } catch (e) { stillFehler(e); } // KC-CLUB-AUFGABEN-STAND
     if (!kaBearb) kaUebernehmen(INIT.einstellungen?.kacheln);
     if ($("setLiveTippen")) $("setLiveTippen").checked = liveTippen();
@@ -24575,12 +24576,13 @@ function dsKarteZeichnen() {
   const l = DSL, t = Date.now();
   if (l && !l.dienst && !l.stand?.angemeldet && (l.spaeter || []).some((s) => t >= Date.parse(s.start) - 61 * DS_MIN && !DS_NACHLADEN.lief)) { DS_NACHLADEN.lief = true; api("dienst_stand", {}).then(dsLageSetzen).catch(stillFehler).finally(() => setTimeout(() => (DS_NACHLADEN.lief = false), 5 * DS_MIN)); }
   const d = l?.dienst, an = !!l?.stand?.angemeldet;
-  const zeigen = !!l && (an || (!!d && t >= Date.parse(d.start) - 60 * DS_MIN && t <= Date.parse(d.start) + (l.regeln?.nachMin || 120) * DS_MIN));
+  const ort = ortDienst(); // KC-CLUB-ORT: "da" = am Markt-Stand, "weg" = angemeldet, aber nicht mehr dort, null = unbekannt
+  const zeigen = !!l && (an || (ort === "da" && !!d && t <= Date.parse(d.start) + (l.regeln?.nachMin || 120) * DS_MIN) || (!!d && t >= Date.parse(d.start) - 60 * DS_MIN && t <= Date.parse(d.start) + (l.regeln?.nachMin || 120) * DS_MIN));
   const warte = dsWarte().length;
   if (!zeigen && !warte) { el.innerHTML = ""; return; }
   const test = nurTest("dienst_stempel") ? ' <span class="ds-test" title="Nur für dich sichtbar – noch nicht freigegeben">🔒 Test</span>' : "";
   el.innerHTML = `<button type="button" class="ds-karte ${an ? "ds-an" : "ds-aus"}" onclick="dsOeffnen()">
-    <span class="ds-sym">${an ? "🔴" : "🟢"}</span><span class="ds-text"><b>${an ? "Dienst beenden" : "Dienst beginnen"}${test}</b>
+    <span class="ds-sym">${an ? "🔴" : "🟢"}</span><span class="ds-text"><b>${an ? (ort === "weg" ? "📍 Nicht mehr am Stand – Gehen buchen?" : "Dienst beenden") : ort === "da" ? "📍 Du bist am Stand – Kommen buchen?" : "Dienst beginnen"}${test}</b>
     <small>${an ? `läuft seit ${esc(dsUhr(Date.parse(l.stand.seit)))} (${esc(DS_QUELLE[l.stand.quelle] || "App")})${d ? ` · geplant bis ${esc(dsUhr(Date.parse(d.ende)))}` : ""}` : d ? `heute ${esc(dsUhr(Date.parse(d.start)))}–${esc(dsUhr(Date.parse(d.ende)))} Uhr${d.bereich ? " · " + esc(d.bereich) : ""}` : ""}${warte ? ` · ⏳ ${warte} Buchung wird übertragen` : ""}</small></span><span class="ds-pfeil">›</span></button>`;
 }
 const DS_NACHLADEN = { lief: false };
@@ -24636,6 +24638,87 @@ function irKmKarteJa(ref) {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - IR_ZULETZT > 10 * 60000) irLaden(); });
 setInterval(() => { try { dsKarteZeichnen(); if (!ruht()) dsWarteSenden(); } catch (e) { stillFehler(e); } }, 60000);
+// ---------- 4.180.0 KC-CLUB-ORT (Wunsch Hansi 26.12.2026 „Geofencing … wenn Admin oder Mitglieder an bestimmten Orten sind“, „Clubtreffen z. B. bei Anne, dann
+// anwesend anzeigen in Clubabend und im Protokoll“): Hinweise am Ort. Geht nur bei offener App (eine Web-App bekommt im Hintergrund keinen Standort). Jeder
+// schaltet es selbst ein (⚙️ → 🔒 Privatsphäre, je Gerät, Standard aus). Der Standort wird nur geholt, wenn gerade ein Dienst oder ein Clubtreffen dran ist,
+// und auf dem Gerät verglichen; gebucht und eingetragen wird immer erst beim Antippen. Rechenregeln gleich halten mit supabase/functions/kc-club/ort.js.
+const ORT_TAKT_MS = 5 * 60000, ORT_MIN_MS = 60000, ORT_GENAU_MAX = 300, ORT_ZUGABE_MAX = 100;
+const ORTL = { lage: null, pos: null, zuletzt: 0, laeuft: false };
+const ortAn = () => einst("ort_hinweis", false);
+const ortAktiv = () => !!INIT && ortAn() && frei("ort_hinweis") && zugang() !== "gast" && !!navigator.geolocation;
+function ortMeterC(a, b) {
+  const r = (x) => (x * Math.PI) / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function ortNahC(pos, o) { return !!pos && pos.genau <= ORT_GENAU_MAX && ortMeterC(pos, o) <= o.radius + Math.min(pos.genau, ORT_ZUGABE_MAX); }
+function ortWegC(pos, o) { return !!pos && pos.genau <= ORT_GENAU_MAX && ortMeterC(pos, o) > o.radius + pos.genau + 100; } // nur wenn es eindeutig ist
+function ortDienstDran() {
+  const d = DSL?.dienst; if (DSL?.stand?.angemeldet) return true;
+  return !!d && Date.now() <= Date.parse(d.start) + (DSL.regeln?.nachMin || 120) * DS_MIN;
+}
+const ortTreffenDran = () => zugang() === "mitglied" && caHeute();
+function ortFrisch() { return ortAktiv() && ORTL.pos && Date.now() - ORTL.pos.zeit < 2 * ORT_TAKT_MS ? ORTL.pos : null; } // älter als 10 Min. zählt nicht mehr
+function ortDienst() {
+  const pos = ortFrisch(), orte = ORTL.lage?.dienst || []; if (!pos || !orte.length) return null;
+  if (orte.some((o) => ortNahC(pos, o))) return "da";
+  const kommen = (DSL?.buchungen || []).filter((b) => b.art === "in" && !b.storniert).pop();
+  return DSL?.stand?.angemeldet && kommen?.vorOrt !== false && orte.every((o) => ortWegC(pos, o)) ? "weg" : null; // wer gar nicht am Stand angefangen hat, bekommt keinen Gehen-Hinweis
+}
+function ortHolen(sofort) { // einmal den Standort; Fehler: code 1 = nicht erlaubt
+  return new Promise((ok, nein) => { if (!navigator.geolocation) return nein(new Error("Dieses Gerät kann den Standort nicht ermitteln."));
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude, genau: Math.round(p.coords.accuracy ?? 9999), zeit: Date.now() }),
+      (e) => nein(Object.assign(new Error(e.code === 1 ? "Standort nicht erlaubt – bitte in den Einstellungen des Handys/Browsers für diese App erlauben." : "Standort konnte nicht bestimmt werden – bitte am Fenster oder draußen noch einmal versuchen."), { ortCode: e.code })),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: sofort ? 15000 : 120000 }); });
+}
+async function ortPruefen(gleich) {
+  try {
+    if (!ortAktiv() || document.hidden || ORTL.laeuft || !(ortDienstDran() || ortTreffenDran())) return ortZeichnen();
+    if (Date.now() - ORTL.zuletzt < (gleich ? ORT_MIN_MS : ORT_TAKT_MS)) return;
+    ORTL.laeuft = true; ORTL.zuletzt = Date.now();
+    ORTL.lage = await api("ort_lage", {}, { still: true });
+    const brauche = ORTL.lage?.aktiv && ((ortDienstDran() && ORTL.lage.dienst.length) || ORTL.lage.treffen.length);
+    ORTL.pos = brauche ? await ortHolen(false).catch(stillNull) : null; // kein Standort → einfach kein Hinweis
+  } catch (e) { stillFehler(e); } finally { ORTL.laeuft = false; }
+  ortZeichnen();
+}
+function ortZeichnen() {
+  $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); dsKarteZeichnen();
+  const el = $("ortKarte"); if (!el) return;
+  const pos = ortFrisch(), t = pos && ortTreffenDran() ? (ORTL.lage?.treffen || []).find((x) => ortNahC(pos, x.punkt)) : null;
+  el.innerHTML = !t ? "" : `<button type="button" class="ds-karte ds-aus" onclick="ortIchBinDa('${esc(t.id)}',this)"><span class="ds-sym">🍽️</span><span class="ds-text"><b>📍 Du bist beim Clubtreffen – „Ich bin da“${nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : ""}</b>
+    <small>${esc(t.titel || "Clubabend")} · antippen, dann stehst du im Clubabend und im Protokoll als anwesend</small></span><span class="ds-pfeil">›</span></button>`;
+}
+async function ortIchBinDa(id, knopf) { // Karte auf der Startseite und Knopf in „Clubabend Live“
+  if (knopf) knopf.disabled = true;
+  try {
+    const pos = await ortHolen(true), r = await api("ort_anwesend", { treffen_id: id, lat: pos.lat, lon: pos.lon, genau: pos.genau }, { warten: true });
+    if (ORTL.lage) ORTL.lage.treffen = ORTL.lage.treffen.filter((x) => x.id !== id);
+    if ($("caBlatt") && CA.stand?.treffen?.id === id) { CA.stand = r; caZeichnen(); }
+    ortZeichnen(); melde("✅ Du bist als anwesend eingetragen – im Clubabend und im Protokoll.");
+  } catch (e) { if (knopf) knopf.disabled = false; meldeFehler(e); }
+}
+async function ortTreffpunkt(weg) { // Clubleitung oder Gastgeber, am Ort selbst
+  const t = CA.stand?.treffen; if (!t) return;
+  if (!(await frage(weg ? "Den gemerkten Treffpunkt vergessen? Dann geht „Ich bin da“ hier nicht mehr." : "Bist du gerade am Treffpunkt? Die App merkt sich diese Stelle – auch für das nächste Treffen am selben Ort. Die Mitglieder sehen nur „Du bist beim Clubtreffen“."))) return;
+  try {
+    const pos = weg ? null : await ortHolen(true);
+    CA.stand = await api("ort_treffpunkt", { treffen_id: t.id, ...(weg ? { weg: true } : { lat: pos.lat, lon: pos.lon, genau: pos.genau }) }, { warten: true });
+    caZeichnen(); melde(weg ? "🗑️ Treffpunkt vergessen" : `📍 Treffpunkt gemerkt (±${pos.genau} m)`);
+  } catch (e) { meldeFehler(e); }
+}
+function ortAbendHtml(r) { // Teil von „Clubabend Live“
+  const o = r.ort; if (!o) return "";
+  const id = esc(r.treffen.id), test = nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : "";
+  return (o.da ? `<p class="hinweis" style="margin:4px 0">✅ Du bist als anwesend eingetragen.</p>` : o.punkt && o.live ? `<button type="button" class="knopf haupt" onclick="ortIchBinDa('${id}',this)">📍 Ich bin da${test}</button><p class="hinweis" style="margin:4px 0">Die App prüft einmal, ob du am Treffpunkt bist. Dein Standort wird nicht gespeichert.</p>` : "")
+    + (o.darf ? `<div class="knoepfe"><button type="button" class="knopf klein" onclick="ortTreffpunkt(false)">📍 ${o.punkt ? "Treffpunkt neu festlegen" : "Hier ist der Treffpunkt"}${test}</button>${o.punkt ? `<button type="button" class="knopf klein" onclick="ortTreffpunkt(true)">Vergessen</button>` : ""}</div>` : "");
+}
+async function ortSchalter(an) { // ⚙️ → 🔒 Privatsphäre; beim Einschalten gleich die Erlaubnis des Handys holen
+  if (an) try { await ortHolen(false); } catch (e) { if (e.ortCode === 1 || !navigator.geolocation) { $("setOrt").checked = false; return melde("📍 " + e.message, true); } }
+  einstellung("ort_hinweis", an); Object.assign(ORTL, { lage: null, pos: null, zuletzt: 0 }); ortPruefen(true);
+  melde(an ? "📍 Hinweise am Ort sind an" : "📍 Hinweise am Ort sind aus");
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) ortPruefen(true); });
+setInterval(() => { if (!ruht()) ortPruefen(false); }, 60000);
 // ohne Netz: Buchung merken und nachschicken (mit der gewählten Zeit)
 const DS_WARTE = "kc_club_ds_warte";
 function dsWarte() { try { return JSON.parse(localStorage.getItem(DS_WARTE) || "[]"); } catch { return []; } }
@@ -31524,6 +31607,7 @@ function caZeichnen() {
     <p class="hinweis" style="margin:2px 0 8px">${esc(wann(tr.beginn))}${tr.ort ? " · " + esc(tr.ort) : ""}${L ? "" : " · nur ansehen – abhaken macht die Clubleitung"}</p>
     ${L && r.aktentasche ? `<button type="button" class="knopf haupt ca-tasche" onclick="atOeffnen('${esc(tr.id)}')">💼 Aktentasche öffnen <small>(${r.aktentasche.anzahl} ${r.aktentasche.anzahl === 1 ? "Teil" : "Teile"}${r.aktentasche.vorlaeufig ? " · vorläufig" : ""})</small></button>` : ""}
     ${L && r.aktentasche ? `<button type="button" class="knopf ca-frei" data-k="frei">📤 Unterlagen freigeben <small>(in die Eingangskörbe der Mitglieder)</small></button>` : ""}
+    ${ortAbendHtml(r)}
     ${klappe("top", `📋 Tagesordnung <small>(${fertig} von ${r.tagesordnung.length} erledigt)</small>`, `<div class="ca-liste">${top || '<p class="hinweis">Noch keine Tagesordnung.</p>'}</div>`)}
     ${klappe("da", `✅ Anwesend <small>(${r.anwesend.length})</small>`, anw)}
     ${L ? `<div class="knoepfe ca-leitung"><button type="button" class="knopf" data-k="protokoll">📝 Protokoll ${r.protokoll ? "öffnen" : "anlegen"}</button><button type="button" class="knopf" data-k="termin">🗓️ Nächsten Termin abstimmen</button></div>` : ""}
@@ -31621,7 +31705,9 @@ async function prNachtrag(id, wahl) {
     await protokollOeffnen(prId, true);
   } catch (e) { meldeFehler(e); }
 }
+let PR_BEKANNT = []; // KC-CLUB-ORT: Anwesende, die dieses Formular schon gezeigt oder gesendet hat
 function protokollFormular() {
+  PR_BEKANNT = PR.protokoll.anwesend.map((x) => x.person_id);
   const p = PR.protokoll, da = new Set(p.anwesend.map((x) => x.person_id)), ent = new Set(p.entschuldigt.map((x) => x.person_id));
   $("prTitel").textContent = "✍️ Protokoll schreiben";
   $("protokollInhalt").innerHTML = `
@@ -31717,6 +31803,7 @@ async function prSpeichernJetzt(vonHand) {
     tagesordnung: $("prTO").value.split("\n"), beschluesse: $("prB").value.split("\n"), kurzfassung: $("prK").value,
     vertagt: prVertagtListe(), // 2.802.0 KC-CLUB-PROTOKOLL-VERTAGT
   };
+  daten.anwesend_bekannt = PR_BEKANNT = [...new Set([...PR_BEKANNT, ...daten.anwesend])]; // KC-CLUB-ORT: wer währenddessen „Ich bin da“ tippt, geht nicht verloren
   try {
     await api("protokoll_speichern", daten);
     if ($("prGespeichert")) $("prGespeichert").textContent = "✔ gespeichert";
@@ -41754,7 +41841,7 @@ const FENSTER_NAMEN = {
 // KC-CLUB-SPUR-DIENST (13.11.2026): Dienst-Vorgänge – vom Server selbst in die Wege geschrieben (neu oder geändert, Fassung/Tag, nie Inhalte)
 Object.assign(SPUR_WAS, { tat_dw_neu: "🗓️ Dienstwünsche abgegeben", tat_dw_geaendert: "✏️ Dienstwünsche geändert", tat_stunden: "⏱️ Stunden gemeldet",
   tat_ist_passt: "✅ Ist-Zeiten bestätigt", tat_ist_wieder_passt: "✏️ Ist-Zeiten doch bestätigt", tat_ist_geaendert: "✏️ Ist-Zeiten geändert gemeldet", tat_ist_neu_geaendert: "✏️ Ist-Zeiten nochmal geändert", tat_ist_nicht_da: "🚫 Dienst: nicht da gemeldet",
-  tat_dienst_kommen: "🟢 Dienst angemeldet (Kommen)", tat_dienst_gehen: "🔴 Dienst abgemeldet (Gehen)", tat_dienst_korrigiert: "✏️ Kommen/Gehen-Zeit geändert",
+  tat_ort_anwesend: "📍 Beim Clubtreffen „Ich bin da“ getippt", tat_dienst_kommen: "🟢 Dienst angemeldet (Kommen)", tat_dienst_gehen: "🔴 Dienst abgemeldet (Gehen)", tat_dienst_korrigiert: "✏️ Kommen/Gehen-Zeit geändert",
   tat_tausch_anbieten: "🔁 Dienst zum Tausch angeboten", tat_tausch_uebernehmen: "🤝 Dienst übernommen", tat_tausch_zurueckziehen: "↩️ Tauschangebot zurückgezogen",
   tat_tausch_zuruecktreten: "↩️ Übernahme zurückgenommen", tat_tausch_bestaetigen: "✅ Tausch bestätigt", tat_tausch_ablehnen: "❌ Tausch abgelehnt" });
 Object.assign(SPUR_WAS, {
