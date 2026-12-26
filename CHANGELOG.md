@@ -1,3 +1,9 @@
+## 4.170.0 – 2026-12-26 – 🎀 Weihnachtskarten: neue Karte „Baum aus Bändern“ (KC-CLUB-WEIHNACHTSGRUSS-BAENDERBAUM) · nur App
+
+Hansi 26.12.2026 hat ein weiteres Bild ohne Text geschickt (Hochformat).
+- Steht unter „🖼️ Fertige Karte“. Die Karte ist im Hochformat (4:5), damit der ganze Baum zu sehen ist; die Überschrift steht golden in der freien
+  Fläche unten – auf der Karte und im Bild zum Teilen. Kein Server. Test: `tests/weihnachtsgruss.test.mjs`. Rückweg: App 4.169.0.
+
 ## 4.169.0 – 2026-12-26 – ✨ Weihnachtskarten: zwei neue Karten „Goldene Tannen“ und „Goldkugeln im Schnee“ (KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN) · nur App
 
 Hansi 26.12.2026 hat zwei Bilder ohne Text geschickt.

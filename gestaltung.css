@@ -3883,6 +3883,8 @@
   .fst-unten { display: flex; justify-content: center; padding: 10px 12px 0; } .fst-unten .knopf { min-width: 60%; background: #f3ead9; color: #3a1a12; }
   /* 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN: Bild mit freiem Platz rechts oben – dort steht die Überschrift, ohne Verdunkelung unten */
   .wgk-rechts::after { display: none; } .wgk-rechts .wgk-titel { position: absolute; inset: 6% 2% 34% 46%; margin: 0; display: flex; align-items: center; justify-content: center; }
+  /* 4.170.0 KC-CLUB-WEIHNACHTSGRUSS-BAENDERBAUM: Hochformat 4:5, Überschrift in der freien Fläche unten */
+  .wgk-hoch { aspect-ratio: 4 / 5; } .wgk-hoch::after { display: none; } .wgk-hoch .wgk-titel { position: absolute; inset: 78% 5% 1%; margin: 0; display: flex; align-items: center; justify-content: center; }
   .wgk-auf-hell .wgk-titel { color: #741521; text-shadow: none; }
   .wgk-ganzbild { display: block; width: 100%; height: auto; } .wgk-ohne-titel::after { display: none; } /* KC-CLUB-WEIHNACHTSGRUSS-GANZE-KARTE: fertige Karte im Hochformat */
   .wk-mehr { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(127, 127, 127, .25); } .wk-mehr .hinweis { flex: 1 0 100%; margin: 0; text-align: center; } /* KC-CLUB-WEIHNACHTSKARTE-MEHR */
