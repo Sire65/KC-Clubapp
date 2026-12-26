@@ -20,6 +20,6 @@ assert.ok(/data-wk="wand"\]'\)\?\.addEventListener\("click", \(\) => \{ zu\(\); 
 assert.ok(/weihnachtskarte_wand: "/.test(app) && /weihnachtskarte_senden: "/.test(app), "Spurnamen");
 // Wand geöffnet → Karten „an alle“ gelten als gesehen; Server liefert beim Start, welche Karten an der Wand hängen
 assert.ok(/const neu = karten\.filter\(\(k\) => k\.neu && k\.id\)\.map\(\(k\) => k\.id\);\s*if \(neu\.length\) \{ api\("wg_gesehen", \{ ids: neu \}, \{ still: true \}\)/.test(app), "Zahl an der Kachel verschwindet nach dem Öffnen der Wand");
-assert.ok(/wand: g\.an_alle === true && g\.ohne_wand !== true/.test(srv) && /select\("id,von,erstellt,gesehen_am,an_alle,ohne_wand"\)\.eq\("an", ich\.person_id\)/.test(srv), "keine zusätzliche Abfrage beim Start");
+assert.ok(/wand: g\.an_alle === true && g\.ohne_wand !== true/.test(srv) && /select\("id,von,erstellt,gesehen_am,an_alle,ohne_wand,vorlage"\)\.eq\("an", ich\.person_id\)/.test(srv), "keine zusätzliche Abfrage beim Start");
 assert.ok(/\.wk-mehr \{ display: flex;/.test(html), "Aussehen");
 console.log("weihnachtskarte-mehr: ok");
