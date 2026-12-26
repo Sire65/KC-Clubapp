@@ -50,7 +50,7 @@ const TEILE_LISTE = {
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-xP4LXyeyTp1iHZNWH93P74wgJzhX7GEm1y/XT6pUWPCmGC/b7krunCwxbopoxfs4" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-Q/Mfe4dyrfJq6HsWt0i8pikKlfu280r41pycmIdvrloC8g8t+UyuTN5vQQ/Rhrub" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-3+VbpY7GUZeFERynPhALW8rMmuC6E92UEddvPukd6UF/ctFziQKgU5nM6/Lr8NTU" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-CQkP1MO/gxZ8lnCahHqJKXvzrlaYyqiB3X8qwozZ6wqHLaDv6KrKF/YXvjLGRbNU" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
+  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-+Y5NlNEkWl+7VoMqrV2qfGKZhQ+Bz0fv82alB1qH71lsiN5YgYhnmwh6zk8ikwmt" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-ywMlvtDJ5e5z8Q4gAMzKm51+cTRgnwcgWqf2BDjHodQzHAWoemUtUFb6rD3IyeAy" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -20374,6 +20374,9 @@ const WGF_RAHMEN = [ // Lage des Foto-Ausschnitts im Rahmenbild (1024 × 1536); 
   { id: "dorf", name: "Winterdorf", bild: "weihnachtskarten/rahmen/dorf.webp", klein: "weihnachtskarten/rahmen/klein/dorf.webp", form: "rund", cx: 497, cy: 758, rx: 294, ry: 390, uy: 185, ub: 760, ty: 1262, tb: 860, titel: "#c8202e", kontur: "#ffffff", text: "#1d2f5c", unter: "#b3141f", grund: "240,244,252", rand: "#e3e7ee" },
   { id: "rot", name: "Rot und Gold", bild: "weihnachtskarten/rahmen/rot.webp", klein: "weihnachtskarten/rahmen/klein/rot.webp", form: "eck", ecke: 62, cx: 512, cy: 790, rx: 310, ry: 396, uy: 215, ub: 520, ty: 1268, tb: 600, titel: "#ffe6a8", kontur: "#3d060c", text: "#ffeccc", unter: "#ffd76a", grund: "84,8,16", rand: "#e2b65a" },
   { id: "gold", name: "Gold und Tanne", bild: "weihnachtskarten/rahmen/gold.webp", klein: "weihnachtskarten/rahmen/klein/gold.webp", form: "rund", cx: 497, cy: 779, rx: 368, ry: 370, uy: 215, ub: 600, ty: 1252, tb: 620, titel: "#8e1d2b", kontur: "#fff6e0", text: "#4a3312", unter: "#8e1d2b", grund: "244,232,210", rand: "#e2b65a" },
+  // 4.171.0 KC-CLUB-WEIHNACHTSGRUSS-KUGEL (Rahmen von Hansi, 26.12.2026): vorn = der Rahmen hat ein durchsichtiges Loch und liegt ÜBER dem Foto – Schneemann,
+  // Geschenke und Schlitten stehen davor. glas = Farbe in der Kugel hinter einem freigestellten Foto (PNG ohne Hintergrund). tg = größte Schrift der Überschrift
+  { id: "kugel", name: "Glaskugel", bild: "weihnachtskarten/rahmen/kugel.webp", klein: "weihnachtskarten/rahmen/klein/kugel.webp", form: "rund", vorn: true, glas: ["#6e4e29", "#a07a52"], cx: 506, cy: 678, rx: 271, ry: 354, uy: 1300, ub: 900, tg: 82, ty: 1428, tb: 840, titel: "#ffe6a8", kontur: "#4d0d16", text: "#fff3dc", unter: "#ffd76a", grund: "84,56,31", rand: "#e2b65a" },
 ];
 const wgfRahmen = (id) => WGF_RAHMEN.find((r) => r.id === id) || null; // „voll“ (ohne Rahmen) → null
 const WGF_BILDER = {};
@@ -20388,8 +20391,10 @@ function wgfAusschnitt(f) {
 function wgfZuschnitt(f, b, h) { const cv = document.createElement("canvas"); cv.width = b; cv.height = h; const a = wgfAusschnitt(f); cv.getContext("2d").drawImage(f.bild, a.sx, a.sy, a.sw, a.sh, 0, 0, b, h); return cv; }
 function wgfPfad(c, r, d = 0) { c.beginPath(); if (r.form === "eck" && c.roundRect) c.roundRect(r.cx - r.rx - d, r.cy - r.ry - d, (r.rx + d) * 2, (r.ry + d) * 2, r.ecke + d); else if (r.form === "eck") c.rect(r.cx - r.rx - d, r.cy - r.ry - d, (r.rx + d) * 2, (r.ry + d) * 2); else c.ellipse(r.cx, r.cy, r.rx + d, r.ry + d, 0, 0, 7); }
 function wgfMalen(c, r, rb, f) { // Rahmenbild, darin das Foto, feine Linie am Rand des Ausschnitts
-  c.drawImage(rb, 0, 0, 1024, 1536);
+  if (r.vorn) { const v = c.createRadialGradient(r.cx, r.cy, 0, r.cx, r.cy, r.ry); v.addColorStop(0, r.glas[0]); v.addColorStop(1, r.glas[1]); c.fillStyle = v; wgfPfad(c, r); c.fill(); }
+  else c.drawImage(rb, 0, 0, 1024, 1536);
   c.save(); wgfPfad(c, r); c.clip(); const a = wgfAusschnitt(f); c.drawImage(f.bild, a.sx, a.sy, a.sw, a.sh, r.cx - r.rx, r.cy - r.ry, r.rx * 2, r.ry * 2); c.restore();
+  if (r.vorn) return c.drawImage(rb, 0, 0, 1024, 1536);
   c.lineWidth = 4; c.strokeStyle = r.rand; wgfPfad(c, r, -1); c.stroke();
 }
 async function wgFotoKarteBauen(g) { // g = { titel, text, von, foto } → JPEG-Blob (1024 breit, Hochformat; bei langem Gruß wächst die Karte nach unten)
@@ -20402,7 +20407,7 @@ async function wgFotoKarteBauen(g) { // g = { titel, text, von, foto } → JPEG-
   wgfMalen(c, r, rb, f);
   if (H > H0) { const v = c.createLinearGradient(0, H0 - 200, 0, H0); v.addColorStop(0, `rgba(${r.grund},0)`); v.addColorStop(1, `rgb(${r.grund})`); c.fillStyle = v; c.fillRect(0, H0 - 200, B, 200); }
   c.textAlign = "center"; c.lineJoin = "round";
-  let tg = 112; c.font = `italic 700 ${tg}px ${schreib}`; let tz = wgUmbruch(c, g.titel || "Frohe Weihnachten", r.ub);
+  let tg = r.tg || 112; c.font = `italic 700 ${tg}px ${schreib}`; let tz = wgUmbruch(c, g.titel || "Frohe Weihnachten", r.ub);
   while ((tz.length > 2 || tz.some((t) => c.measureText(t).width > r.ub)) && tg > 44) { tg -= 6; c.font = `italic 700 ${tg}px ${schreib}`; tz = wgUmbruch(c, g.titel || "Frohe Weihnachten", r.ub); }
   const th = tg * 1.05, y0 = r.uy - ((tz.length - 1) * th) / 2 + tg * .32;
   tz.forEach((t, i) => { const y = y0 + i * th; c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 14; c.shadowOffsetY = 5; c.strokeStyle = r.kontur; c.lineWidth = tg * .1; c.strokeText(t, B / 2, y);
