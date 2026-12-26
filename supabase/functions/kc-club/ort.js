@@ -33,3 +33,29 @@ export function ortAnwesendMischen(gesendet, bekannt, gespeichert) {
   const b = new Set(bekannt.map(String));
   return [...new Set([...gesendet, ...(gespeichert || []).filter((id) => !b.has(id))])];
 }
+
+// ---------- 4.181.0 KC-CLUB-ORTE-TABELLE (Wunsch Hansi 26.12.2026 „bestimmte Orte vorher in einer Tabelle festlegen, dort auch die Koordinaten“) ----------
+// Eine Tabelle für alle Orte (kc_club_konfig „dienst_orte“); die Art bestimmt, was die App dort anbietet. Zeilen ohne Art (vor 4.181.0) sind Dienst-Orte.
+// Ohne Koordinaten bleibt eine Zeile stehen („fehlen noch“), wirkt aber nirgends. dienst und kochen zählen beim Stempeln als „vor Ort“.
+export const ORT_ARTEN = { dienst: 300, kochen: 300, einkauf: 200, treffen: 150 }; // Art → üblicher Umkreis in m
+export const ORT_TABELLE_MAX = 30;
+const text = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const rund = (x) => Math.round(x * 1e5) / 1e5;
+export function ortZeile(neu, alt, id) {
+  const art = Object.hasOwn(ORT_ARTEN, neu?.art) ? neu.art : alt?.art || "dienst", hat = (k) => neu?.[k] !== undefined;
+  const pos = hat("lat") || hat("lon") ? { lat: neu.lat, lon: neu.lon } : { lat: alt?.lat, lon: alt?.lon };
+  const z = { id: alt?.id || id, name: text(hat("name") ? neu.name : alt?.name, 40) || "Ort", art,
+    radius: Math.max(100, Math.min(1000, Math.round(Number(neu?.radius) || alt?.radius || ORT_ARTEN[art]))), aktiv: hat("aktiv") ? neu.aktiv !== false : alt?.aktiv !== false };
+  if (ortPosOk(pos)) Object.assign(z, { lat: rund(pos.lat), lon: rund(pos.lon) });
+  const wort = art === "treffen" ? text(hat("wort") ? neu.wort : alt?.wort, 40) : ""; if (wort) z.wort = wort;
+  return z;
+}
+export const ortZeilen = (roh) => (Array.isArray(roh) ? roh : []).filter((o) => o && typeof o === "object").map((o, i) => ortZeile({}, o, "o" + i + "-" + text(o.name, 40)));
+export const ortWirksam = (orte, ...arten) => orte.filter((o) => o.aktiv && arten.includes(o.art) && ortPosOk(o));
+// Clubtreffen → Zeile der Tabelle: das Erkennungswort (sonst der Name) steht als ganzes Wort im Ort des Termins, z. B. „Anne“ in „Hütte bei Anne“
+const worte = (x) => " " + String(x || "").toLowerCase().replace(/[^a-z0-9äöüß]+/g, " ").trim() + " ";
+export function ortFuerTreffen(orte, t) {
+  const ziel = worte(t?.ort); if (ziel === "  ") return null;
+  return ortWirksam(orte, "treffen").filter((o) => { const w = worte(o.wort || o.name); return w !== "  " && ziel.includes(w); })
+    .sort((a, b) => worte(b.wort || b.name).length - worte(a.wort || a.name).length)[0] || null;
+}

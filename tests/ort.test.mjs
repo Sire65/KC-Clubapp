@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { stripTypeScriptTypes } from "node:module";
-import { ORT, ortNah, ortSchluessel, ortPunkteSetzen, ortAnwesendMischen, ortPosOk } from "../supabase/functions/kc-club/ort.js";
+import { ORT, ortNah, ortSchluessel, ortPunkteSetzen, ortAnwesendMischen, ortPosOk, ortZeile, ortZeilen, ortWirksam, ortFuerTreffen } from "../supabase/functions/kc-club/ort.js";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const app = lies("app.js"), srv = lies("supabase/functions/kc-club/index.ts");
 const schnitt = (t, a, b) => { const i = t.indexOf(a), j = t.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return t.slice(i, j); };
@@ -55,4 +55,19 @@ for (const t of [an, tr]) assert.ok(!/protokoll\([^;]*\b(lat|lon|punkt\.)/.test(
 assert.ok(/ortDarfSetzen\(ich, t\)/.test(tr) && !/\bp\.(lat|lon)/.test(la) && /if \(ich\.zugang === "mitglied"\) for/.test(la), "Lage nimmt keinen Standort an; Treffpunkte nur für Mitglieder");
 assert.ok(/ort_hinweis: \{[^\n]*standard: "admin" \}/.test(srv), "startet nur für den Admin");
 assert.ok(/const ortAn = \(\) => einst\("ort_hinweis", false\)/.test(app), "Standard aus");
+
+// --- 4.181.0 KC-CLUB-ORTE-TABELLE
+const alt = ortZeilen([{ name: "Stand", lat: 52, lon: 7, radius: 300 }, null, { name: "Laden", art: "einkauf" }, { name: "Bei A", art: "treffen", wort: "Anne", lat: 52, lon: 7.1, radius: 150 }, { name: "Aus", art: "dienst", lat: 52, lon: 7, aktiv: false }]);
+assert.equal(alt.length, 4); assert.equal(alt[0].art, "dienst", "alte Zeilen bleiben Dienst-Orte"); assert.ok(new Set(alt.map((o) => o.id)).size === 4 && alt[0].id === ortZeilen([{ name: "Stand" }])[0].id, "Kennung bleibt stabil");
+assert.deepEqual(ortWirksam(alt, "dienst", "kochen").map((o) => o.name), ["Stand"], "aus, ohne Koordinaten, Einkauf und Treffen zählen nicht als vor Ort");
+assert.ok(!("lat" in alt[1]) && !("lat" in ortZeile({ name: "X", lat: "abc", lon: 7 }, null, "x")) && !("lat" in ortZeile({ name: "X", lat: null, lon: null }, null, "x")), "nie erfundene Koordinaten");
+const g = ortZeile({ aktiv: false }, alt[2]); assert.deepEqual([g.id, g.name, g.lat, g.wort, g.aktiv], [alt[2].id, "Bei A", 52, "Anne", false], "Rest bleibt beim Ändern");
+assert.equal(ortZeile({ name: "X", art: "__proto__", radius: 9e9 }, null, "x").radius, 1000); assert.equal(ortZeile({ name: "X", art: "constructor" }, null, "x").art, "dienst");
+for (const [ort, ja] of [["Hütte Anne", 1], ["Hütte bei Anne", 1], ["bei ANNE, Werne", 1], ["Hannes Hof", 0], ["bei Annette", 0], ["", 0], [null, 0]]) assert.equal(!!ortFuerTreffen(alt, { ort }), !!ja, String(ort));
+const tab2 = schnitt(srv, 'case "dienst_orte": {', "// KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: eigenes");
+assert.ok(/^case "dienst_orte": \{\s*nurAdmin\(ich\);/.test(tab2) && !/protokoll\([^;]*\b(lat|lon|q)\b/.test(tab2) && !/display_name|vorname/.test(tab2), "nur Admin, keine Anschrift im Protokoll, kein Name an den Kartendienst");
+assert.ok(/const orte = ich\.zugang === "mitglied" \? ortWirksam\(await ortTabelle\(\), "einkauf", "kochen"\)/.test(la), "private Treffpunkte nie in der offenen Liste");
+const L = new Function(schnitt(app, "function ortKoordLesen", "async function dsOrtBlatt") + "return ortKoordLesen;")();
+for (const t of ["52.5, 7.25", "52,5 7,25", "(52.5, 7.25)", "52,5; 7,25", "https://www.google.com/maps/place/X/@50.1,6.1,17z/data=!3d52.5!4d7.25", "https://maps.google.com/?q=52.5,7.25", "https://www.google.com/maps/@52.5,7.25,17z"]) assert.deepEqual(L(t), { lat: 52.5, lon: 7.25 }, t);
+for (const t of ["", "abc", "52.5", "95.1, 7.2", "https://maps.app.goo.gl/abc", "0.0, 0.0"]) assert.equal(L(t), null, t);
 console.log("ort: alles grün");

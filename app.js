@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.180.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.181.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -14893,7 +14893,7 @@ function infoAdmin() {
       <span>👥 <b>${m.gesamt}</b> Mitglieder</span><span>🔑 <b>${m.mitZugang}</b> mit Zugang</span><span>🟢 <b>${m.online}</b> online</span>
       <span>📅 <b>${m.heute}</b> heute</span><span>🗓️ <b>${m.woche}</b> in 7 Tagen</span><span>⏳ <b>${m.nieAngemeldet}</b> nie angemeldet</span>
       <span>🔔 <b>${m.pushAbos}</b> mit Push</span><span>🔄 <b>${m.alteVersion}</b> alte Version</span></div>
-    <div class="knoepfe" style="margin-top:8px"><button class="wlink" onclick="inkognitoSetzen(!inkognitoAn())" aria-pressed="${inkognitoAn()}">${inkognitoAn() ? "🕶️ Inkognito: AN – ausschalten" : "🕶️ Inkognito einschalten"}</button><button class="wlink" onclick="adminQrBlatt()">🔳 QR-Codes ›</button><button class="wlink" onclick="acStart()">🧰 Aufbau-Check ›</button><button class="wlink" onclick="adminBlatt()">📋 Einzelheiten ›</button><button class="wlink" onclick="INFO_DATEN.admin.geholt=0;infoDatenLaden(INFO_FELDER[INFO_I], true)">↻ Neu prüfen</button></div>`;
+    <div class="knoepfe" style="margin-top:8px"><button class="wlink" onclick="inkognitoSetzen(!inkognitoAn())" aria-pressed="${inkognitoAn()}">${inkognitoAn() ? "🕶️ Inkognito: AN – ausschalten" : "🕶️ Inkognito einschalten"}</button><button class="wlink" onclick="adminQrBlatt()">🔳 QR-Codes ›</button><button class="wlink" onclick="acStart()">🧰 Aufbau-Check ›</button><button class="wlink" onclick="dsOrteZeigen()">📍 Orte ›</button><button class="wlink" onclick="adminBlatt()">📋 Einzelheiten ›</button><button class="wlink" onclick="INFO_DATEN.admin.geholt=0;infoDatenLaden(INFO_FELDER[INFO_I], true)">↻ Neu prüfen</button></div>`;
 }
 // Notfall: Spiegel sofort anstoßen (verbraucht Neon-Rechenzeit – daher mit Rückfrage)
 async function adminSpiegeln() {
@@ -24582,7 +24582,7 @@ function dsKarteZeichnen() {
   if (!zeigen && !warte) { el.innerHTML = ""; return; }
   const test = nurTest("dienst_stempel") ? ' <span class="ds-test" title="Nur für dich sichtbar – noch nicht freigegeben">🔒 Test</span>' : "";
   el.innerHTML = `<button type="button" class="ds-karte ${an ? "ds-an" : "ds-aus"}" onclick="dsOeffnen()">
-    <span class="ds-sym">${an ? "🔴" : "🟢"}</span><span class="ds-text"><b>${an ? (ort === "weg" ? "📍 Nicht mehr am Stand – Gehen buchen?" : "Dienst beenden") : ort === "da" ? "📍 Du bist am Stand – Kommen buchen?" : "Dienst beginnen"}${test}</b>
+    <span class="ds-sym">${an ? "🔴" : "🟢"}</span><span class="ds-text"><b>${an ? (ort === "weg" ? "📍 Nicht mehr vor Ort – Gehen buchen?" : "Dienst beenden") : ort === "da" ? `📍 Du bist ${ortKochen() ? "beim Kochen" : "am Stand"} – Kommen buchen?` : "Dienst beginnen"}${test}</b>
     <small>${an ? `läuft seit ${esc(dsUhr(Date.parse(l.stand.seit)))} (${esc(DS_QUELLE[l.stand.quelle] || "App")})${d ? ` · geplant bis ${esc(dsUhr(Date.parse(d.ende)))}` : ""}` : d ? `heute ${esc(dsUhr(Date.parse(d.start)))}–${esc(dsUhr(Date.parse(d.ende)))} Uhr${d.bereich ? " · " + esc(d.bereich) : ""}` : ""}${warte ? ` · ⏳ ${warte} Buchung wird übertragen` : ""}</small></span><span class="ds-pfeil">›</span></button>`;
 }
 const DS_NACHLADEN = { lief: false };
@@ -24640,10 +24640,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && Da
 setInterval(() => { try { dsKarteZeichnen(); if (!ruht()) dsWarteSenden(); } catch (e) { stillFehler(e); } }, 60000);
 // ---------- 4.180.0 KC-CLUB-ORT (Wunsch Hansi 26.12.2026 „Geofencing … wenn Admin oder Mitglieder an bestimmten Orten sind“, „Clubtreffen z. B. bei Anne, dann
 // anwesend anzeigen in Clubabend und im Protokoll“): Hinweise am Ort. Geht nur bei offener App (eine Web-App bekommt im Hintergrund keinen Standort). Jeder
-// schaltet es selbst ein (⚙️ → 🔒 Privatsphäre, je Gerät, Standard aus). Der Standort wird nur geholt, wenn gerade ein Dienst oder ein Clubtreffen dran ist,
+// schaltet es selbst ein (⚙️ → 🔒 Privatsphäre, je Gerät, Standard aus). Der Standort wird nur geholt, wenn ein Dienst oder Clubtreffen dran ist oder die Orte-Tabelle Einkauf/Kochen enthält,
 // und auf dem Gerät verglichen; gebucht und eingetragen wird immer erst beim Antippen. Rechenregeln gleich halten mit supabase/functions/kc-club/ort.js.
 const ORT_TAKT_MS = 5 * 60000, ORT_MIN_MS = 60000, ORT_GENAU_MAX = 300, ORT_ZUGABE_MAX = 100;
-const ORTL = { lage: null, pos: null, zuletzt: 0, laeuft: false };
+const ORTL = { lage: null, lageZeit: 0, pos: null, zuletzt: 0, laeuft: false };
 const ortAn = () => einst("ort_hinweis", false);
 const ortAktiv = () => !!INIT && ortAn() && frei("ort_hinweis") && zugang() !== "gast" && !!navigator.geolocation;
 function ortMeterC(a, b) {
@@ -24656,6 +24656,9 @@ function ortDienstDran() {
   const d = DSL?.dienst; if (DSL?.stand?.angemeldet) return true;
   return !!d && Date.now() <= Date.parse(d.start) + (DSL.regeln?.nachMin || 120) * DS_MIN;
 }
+// 4.181.0 KC-CLUB-ORTE-TABELLE: an welchem Ort der Tabelle bin ich gerade? (nächster zuerst)
+function ortHier(liste) { const pos = ortFrisch(); return pos ? (liste || []).filter((o) => ortNahC(pos, o)).sort((a, b) => ortMeterC(pos, a) - ortMeterC(pos, b))[0] || null : null; }
+const ortKochen = () => ortHier(ORTL.lage?.dienst)?.art === "kochen";
 const ortTreffenDran = () => zugang() === "mitglied" && caHeute();
 function ortFrisch() { return ortAktiv() && ORTL.pos && Date.now() - ORTL.pos.zeit < 2 * ORT_TAKT_MS ? ORTL.pos : null; } // älter als 10 Min. zählt nicht mehr
 function ortDienst() {
@@ -24672,11 +24675,12 @@ function ortHolen(sofort) { // einmal den Standort; Fehler: code 1 = nicht erlau
 }
 async function ortPruefen(gleich) {
   try {
-    if (!ortAktiv() || document.hidden || ORTL.laeuft || !(ortDienstDran() || ortTreffenDran())) return ortZeichnen();
+    if (!ortAktiv() || document.hidden || ORTL.laeuft) return ortZeichnen();
     if (Date.now() - ORTL.zuletzt < (gleich ? ORT_MIN_MS : ORT_TAKT_MS)) return;
     ORTL.laeuft = true; ORTL.zuletzt = Date.now();
-    ORTL.lage = await api("ort_lage", {}, { still: true });
-    const brauche = ORTL.lage?.aktiv && ((ortDienstDran() && ORTL.lage.dienst.length) || ORTL.lage.treffen.length);
+    // ohne Dienst und Treffen reicht die Tabelle von vorhin (30 Min.) – kein Server-Ruf alle 5 Minuten
+    if (!ORTL.lage || ortDienstDran() || ortTreffenDran() || Date.now() - ORTL.lageZeit > 30 * 60000) { ORTL.lage = await api("ort_lage", {}, { still: true }); ORTL.lageZeit = Date.now(); }
+    const brauche = ORTL.lage?.aktiv && (((ortDienstDran() || ICH?.admin) && ORTL.lage.dienst.length) || ORTL.lage.treffen.length || ORTL.lage.orte?.length);
     ORTL.pos = brauche ? await ortHolen(false).catch(stillNull) : null; // kein Standort → einfach kein Hinweis
   } catch (e) { stillFehler(e); } finally { ORTL.laeuft = false; }
   ortZeichnen();
@@ -24685,8 +24689,23 @@ function ortZeichnen() {
   $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); dsKarteZeichnen();
   const el = $("ortKarte"); if (!el) return;
   const pos = ortFrisch(), t = pos && ortTreffenDran() ? (ORTL.lage?.treffen || []).find((x) => ortNahC(pos, x.punkt)) : null;
-  el.innerHTML = !t ? "" : `<button type="button" class="ds-karte ds-aus" onclick="ortIchBinDa('${esc(t.id)}',this)"><span class="ds-sym">🍽️</span><span class="ds-text"><b>📍 Du bist beim Clubtreffen – „Ich bin da“${nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : ""}</b>
+  el.innerHTML = !t ? ortKarteHtml() : `<button type="button" class="ds-karte ds-aus" onclick="ortIchBinDa('${esc(t.id)}',this)"><span class="ds-sym">🍽️</span><span class="ds-text"><b>📍 Du bist beim Clubtreffen – „Ich bin da“${nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : ""}</b>
     <small>${esc(t.titel || "Clubabend")} · antippen, dann stehst du im Clubabend und im Protokoll als anwesend</small></span><span class="ds-pfeil">›</span></button>`;
+}
+// Karte für Einkauf, Kochen und (nur Admin) den Markt-Stand. ✕ = an diesem Ort heute nicht mehr
+const ORT_WEG = "kc_club_ort_weg";
+const ortWegHeute = (id) => { try { return localStorage.getItem(ORT_WEG + ":" + id) === heuteIso(); } catch { return false; } };
+function ortAusblenden(id) { try { localStorage.setItem(ORT_WEG + ":" + id, heuteIso()); } catch (e) { stillFehler(e); } ortZeichnen(); }
+function ortKarteHtml() {
+  const o = ortHier((ORTL.lage?.orte || []).filter((x) => !ortWegHeute(x.id) && !(x.art === "kochen" && ortDienst() === "da" && ortDienstDran()))); // mit Dienst zeigt schon die Dienst-Karte „Kommen buchen“
+  const stand = !o && ICH?.admin && !ortWegHeute("stand") ? ortHier((ORTL.lage?.dienst || []).filter((x) => x.art === "dienst")) : null;
+  if (!o && !stand) return "";
+  const test = nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : "", k = (tun, t) => `<button type="button" class="knopf klein" onclick="${tun}">${t}</button>`;
+  const [sym, satz, knoepfe] = stand ? ["🧰", "Du bist am Stand", k("acStart()", "🧰 Aufbau-Check öffnen")]
+    : o.art === "einkauf" ? ["🛒", "Einkauf für den Club?", k("termineArt='todo';zeige('termine')", "✅ Was fehlt? (To-dos)") + k("KR_ZEIGE('erstattung',()=>erstattungArt('einkauf'))", "🧾 Beleg einreichen")]
+    : ["🍲", "Kochst du für den Club?", k("sonderstundenDirekt('')", "⏱️ Stunden melden")];
+  return `<div class="karte" style="border:2px solid #1e8449"><b>${sym} ${satz}${test}</b><div class="hinweis" style="margin:2px 0 8px">📍 ${esc((o || stand).name)}</div>
+    <div class="knoepfe">${knoepfe}${k(`ortAusblenden(${jsArg(stand ? "stand" : o.id)})`, "Heute nicht")}</div></div>`;
 }
 async function ortIchBinDa(id, knopf) { // Karte auf der Startseite und Knopf in „Clubabend Live“
   if (knopf) knopf.disabled = true;
@@ -24832,7 +24851,7 @@ async function dsKorrigieren(id) {
   };
 }
 // Admin: wer ist im Dienst, nachtragen, Dienst-Orte
-function dsAdminKnoepfe() { return (ICH?.admin || INIT?.dienstTafelDarf ? `<button class="knopf" onclick="dtfStart()">🧑‍🍳 Wer ist am Stand?</button>` : "") /* 4.27.0 KC-CLUB-DIENST-TAFEL */ + (ICH?.admin ? `<button class="knopf" onclick="dsWerHeute()">👥 Wer ist im Dienst</button><button class="knopf" onclick="dsWerOeffnen()">🔑 Wer darf stempeln</button><button class="knopf" onclick="dsOrteZeigen()">📍 Dienst-Orte</button>` : ""); }
+function dsAdminKnoepfe() { return (ICH?.admin || INIT?.dienstTafelDarf ? `<button class="knopf" onclick="dtfStart()">🧑‍🍳 Wer ist am Stand?</button>` : "") /* 4.27.0 KC-CLUB-DIENST-TAFEL */ + (ICH?.admin ? `<button class="knopf" onclick="dsWerHeute()">👥 Wer ist im Dienst</button><button class="knopf" onclick="dsWerOeffnen()">🔑 Wer darf stempeln</button><button class="knopf" onclick="dsOrteZeigen()">📍 Orte</button>` : ""); }
 // 3.29.0 KC-CLUB-DS-WER (Wunsch Hansi 25.11.): Stempeluhr für alle, Gruppen oder einzelne freischalten – und Ausnahmen für alle, die sie nicht nutzen wollen.
 // An Tagen ohne Kasse (Aufbau, Nachbereitung) dürfen immer alle mit Dienst stempeln – das regelt der Server von selbst.
 let DSW = null;
@@ -24887,23 +24906,69 @@ async function dsNachtragen(pid, name, art) {
     catch (e) { meldeFehler(e); }
   };
 }
-async function dsOrteZeigen() {
-  let r; try { r = await api("dienst_orte", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
-  blattAuf("dsOrteBlatt", `<h3 style="margin-top:0">📍 Dienst-Orte</h3><p class="hinweis">Wer im Umkreis bucht, gilt als „vor Ort“. Sonst wird nur markiert – gebucht wird trotzdem. Am einfachsten: am Ort selbst „Hier ist ein Dienst-Ort“ tippen.</p>
-    ${(r.orte || []).map((o) => `<div class="ds-zeile">📍 <b>${esc(o.name)}</b> <small class="hinweis">Umkreis ${o.radius} m</small> <button class="knopf klein" onclick="dsOrtWeg(${jsArg(o.name)})">entfernen</button></div>`).join("") || "<p>Noch keine Orte.</p>"}
-    <div class="knoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" onclick="dsOrtHier()">📍 Hier ist ein Dienst-Ort</button><button class="knopf" onclick="fensterZu($('dsOrteBlatt'))">Schließen</button></div>`);
+// 4.181.0 KC-CLUB-ORTE-TABELLE (Wunsch Hansi 26.12.2026 „bestimmte Orte in einer Tabelle festlegen, dort auch die Koordinaten eintragen“) – nur Admin
+const ORT_ART = { dienst: ["🎪", "Markt-Stand / Dienst", "Kommen und Gehen buchen"], kochen: ["🍲", "Kochen", "Kommen und Gehen, sonst Stunden melden"], einkauf: ["🛒", "Einkauf", "To-dos und Beleg"], treffen: ["🍽️", "Clubtreffen", "„Ich bin da“"] };
+const DSO = { orte: [], arten: {}, pos: null, id: null };
+const dsoPos = (o) => typeof o?.lat === "number" && typeof o?.lon === "number";
+async function dsOrteZeigen(r) {
+  if (!r) try { r = await api("dienst_orte", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
+  DSO.orte = r.orte || []; DSO.arten = r.arten || {};
+  blattAuf("dsOrteBlatt", `<h3 style="margin-top:0">📍 Orte</h3><p class="hinweis">Die Art bestimmt, was die App dort anbietet. Tippe eine Zeile an, um sie zu ändern.</p>
+    ${DSO.orte.map((o) => { const a = ORT_ART[o.art] || ORT_ART.dienst; return `<button type="button" class="knopf" style="width:100%;text-align:left;margin:4px 0${o.aktiv ? "" : ";opacity:.6"}" onclick="dsOrtBlatt(${jsArg(o.id)})">${a[0]} <b>${esc(o.name)}</b><br><small>${a[1]} · ${dsoPos(o) ? `${o.lat}, ${o.lon} · ${o.radius} m` : "⚠️ Koordinaten fehlen noch"}${o.aktiv ? "" : " · aus"}</small></button>`; }).join("") || "<p>Noch keine Orte.</p>"}
+    <div class="knoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" onclick="dsOrtBlatt()">＋ Ort hinzufügen</button><button class="knopf" onclick="fensterZu($('dsOrteBlatt'))">Schließen</button></div>`);
 }
-async function dsOrtHier() {
-  if (!navigator.geolocation) return melde("Dieses Gerät kann den Standort nicht ermitteln.", true);
-  const f = dlgOeffnen(`<h3 class="dlg-kopf">📍 Dienst-Ort speichern</h3><label class="feld">Name<input id="dsOrtName" maxlength="40" placeholder="z. B. Vereinsheim oder Markt-Stand"></label>
-    <label class="feld">Umkreis<select id="dsOrtRadius"><option value="150">150 m</option><option value="300" selected>300 m</option><option value="500">500 m</option></select></label>
-    <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">📍 Standort jetzt speichern</button><button class="knopf" data-w="zu">Abbrechen</button></div>`, () => f.remove());
-  f.querySelector('[data-w="zu"]').onclick = () => f.remove();
-  f.querySelector('[data-w="ok"]').onclick = () => navigator.geolocation.getCurrentPosition(async (p) => {
-    try { await api("dienst_orte", { neu: { name: $("dsOrtName").value.trim(), lat: p.coords.latitude, lon: p.coords.longitude, radius: Number($("dsOrtRadius").value) } }, { warten: true }); f.remove(); melde(`📍 Gespeichert (Genauigkeit ±${Math.round(p.coords.accuracy)} m)`); dsOrteZeigen(); }
-    catch (e) { meldeFehler(e); } }, () => melde("Standort nicht freigegeben – bitte im Handy erlauben.", true), { enableHighAccuracy: true, timeout: 15000 });
+// Koordinaten aus einem eingefügten Text: „51.66, 7.63“, „51,66 7,63“ oder ein langer Google-Maps-Link (der Ort selbst geht vor der Bildmitte)
+function ortKoordLesen(t) {
+  t = String(t || "").trim(); let m = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(t) || /[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i.exec(t) || /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(t);
+  if (!m && !/^https?:/i.test(t)) m = /^\(?(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\)?$/.exec(t) || /^(-?\d{1,2},\d+)\s*[;\s]\s*(-?\d{1,3},\d+)$/.exec(t);
+  if (!m) return null;
+  const lat = Number(m[1].replace(",", ".")), lon = Number(m[2].replace(",", "."));
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0) ? { lat, lon } : null;
 }
-async function dsOrtWeg(name) { if (!(await frage(`Dienst-Ort „${name}“ entfernen?`))) return; try { await api("dienst_orte", { weg: name }, { warten: true }); dsOrteZeigen(); } catch (e) { meldeFehler(e); } }
+async function dsOrtBlatt(id) {
+  const o = DSO.orte.find((x) => x.id === id) || { name: "", art: "dienst", aktiv: true, radius: 300 }; DSO.id = id || null; DSO.pos = dsoPos(o) ? { lat: o.lat, lon: o.lon } : null;
+  if (!MITGLIEDER) try { await mitgliederHolen(); } catch (e) { stillFehler(e); }
+  blattAuf("dsOrtEinBlatt", `<h3 style="margin-top:0">📍 ${id ? "Ort ändern" : "Neuer Ort"}</h3>
+    <label class="feld">Name<input id="dsoName" maxlength="40" value="${esc(o.name)}" placeholder="z. B. Markt-Stand Kirchplatz"></label>
+    <label class="feld">Art<select id="dsoArt" onchange="dsOrtArt()">${Object.entries(ORT_ART).map(([k, a]) => `<option value="${k}"${k === o.art ? " selected" : ""}>${a[0]} ${a[1]} – ${a[2]}</option>`).join("")}</select></label>
+    <label class="feld" id="dsoWortFeld">Erkennungswort <small class="hinweis">steht beim Termin im Ort, z. B. „Anne“ bei „Hütte bei Anne“</small><input id="dsoWort" maxlength="40" value="${esc(o.wort || "")}"></label>
+    <div class="feld"><b>Koordinaten</b><p id="dsoPos" class="hinweis" style="margin:2px 0" aria-live="polite"></p>
+      <label class="feld">🔎 Name oder Adresse suchen<input id="dsoSuche" maxlength="120" enterkeyhint="search" onkeydown="if(event.key==='Enter')dsOrtSuchen()"></label>
+      <div class="knoepfe"><button type="button" class="knopf klein" onclick="dsOrtSuchen()">🔎 Suchen</button><button type="button" class="knopf klein" onclick="dsOrtHier()">📍 Ich bin gerade dort</button></div>
+      <label class="feld" id="dsoPersonFeld">👤 oder Anschrift eines Mitglieds<select id="dsoPerson" onchange="dsOrtSuchen(this.value)"><option value="">– wählen –</option>${(MITGLIEDER || []).map((m) => `<option value="${esc(m.person_id)}">${esc(m.name)}</option>`).join("")}</select><small class="hinweis">Bitte vorher fragen. Zum Suchen geht nur die Anschrift ohne Namen an den Kartendienst (OpenStreetMap).</small></label>
+      <div id="dsoTreffer"></div>
+      <label class="feld">📋 oder aus Google Maps einfügen<input id="dsoKoord" placeholder="51.12345, 7.12345" oninput="dsOrtEinfuegen(this.value)"></label></div>
+    <label class="feld">Umkreis<select id="dsoRadius">${[...new Set([100, 150, 200, 300, 500, o.radius])].sort((a, b) => a - b).map((r) => `<option value="${r}"${r === o.radius ? " selected" : ""}>${r} m</option>`).join("")}</select></label>
+    <label class="schalter"><span>Aktiv</span><input type="checkbox" id="dsoAktiv"${o.aktiv ? " checked" : ""}></label>
+    <div class="knoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" onclick="dsOrtSpeichern()">💾 Speichern</button>${id ? `<button class="knopf" onclick="dsOrtWeg(${jsArg(id)})">🗑️ Entfernen</button>` : ""}<button class="knopf" onclick="fensterZu($('dsOrtEinBlatt'))">Abbrechen</button></div>`);
+  dsOrtArt(true); dsOrtPosZeigen();
+}
+function dsOrtArt(anfang) { const a = $("dsoArt").value, tr = a === "treffen"; $("dsoWortFeld").classList.toggle("versteckt", !tr); $("dsoPersonFeld").classList.toggle("versteckt", !tr); if ((!anfang || !DSO.id) && DSO.arten[a]) $("dsoRadius").value = String(DSO.arten[a]); }
+function dsOrtPosZeigen(zusatz = "") {
+  const p = DSO.pos; $("dsoPos").innerHTML = p ? `✅ ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${zusatz ? " · " + esc(zusatz) : ""} <a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener noreferrer">auf der Karte prüfen</a>` : "⚠️ fehlen noch";
+}
+function dsOrtNehmen(p, zusatz) { DSO.pos = { lat: p.lat, lon: p.lon }; $("dsoTreffer").innerHTML = ""; dsOrtPosZeigen(zusatz); }
+async function dsOrtSuchen(person) {
+  const q = $("dsoSuche").value.trim(), el = $("dsoTreffer"); if (!person && q.length < 3) return melde("Bitte mindestens 3 Buchstaben eingeben.", true);
+  try {
+    const l = DSO.treffer = (await api("dienst_orte", person ? { person_id: person } : { suche: q }, { warten: true })).treffer || [];
+    el.innerHTML = l.map((x, i) => `<button type="button" class="knopf" style="width:100%;text-align:left;margin:3px 0" onclick="dsOrtNehmen(DSO.treffer[${i}],DSO.treffer[${i}].text)">📍 ${esc(x.text)}</button>`).join("") || `<p class="hinweis">Nichts gefunden. Anders schreiben (Straße, Ort) oder aus Google Maps einfügen.</p>`;
+  } catch (e) { meldeFehler(e); }
+}
+function dsOrtEinfuegen(t) {
+  const p = ortKoordLesen(t); if (p) return dsOrtNehmen(p, "eingefügt");
+  if (/^https?:/i.test(t.trim())) melde("In diesem Link stehen keine Koordinaten. In Google Maps lange auf den Ort drücken und die Zahlen kopieren.", true);
+}
+async function dsOrtHier() { try { const p = await ortHolen(true); if (p.genau > 100) return melde(`Der Standort ist gerade zu ungenau (±${p.genau} m) – bitte draußen noch einmal.`, true); dsOrtNehmen(p, `±${p.genau} m`); } catch (e) { meldeFehler(e); } }
+async function dsOrtSpeichern() {
+  const name = $("dsoName").value.trim(); if (!name) return melde("Bitte einen Namen eintragen.", true);
+  if ($("dsoKoord").value.trim() && !ortKoordLesen($("dsoKoord").value)) return melde("Die eingefügten Koordinaten verstehe ich nicht. Beispiel: 51.12345, 7.12345", true);
+  try {
+    const r = await api("dienst_orte", { neu: { ...(DSO.id ? { id: DSO.id } : {}), name, art: $("dsoArt").value, wort: $("dsoWort").value.trim(), radius: Number($("dsoRadius").value), aktiv: $("dsoAktiv").checked, ...(DSO.pos || {}) } }, { warten: true });
+    ORTL.lage = null; fensterZu($("dsOrtEinBlatt")); melde("📍 Gespeichert"); dsOrteZeigen(r);
+  } catch (e) { meldeFehler(e); }
+}
+async function dsOrtWeg(id) { const o = DSO.orte.find((x) => x.id === id); if (!o || !(await frage(`„${o.name}“ entfernen?`))) return; try { const r = await api("dienst_orte", { weg: id }, { warten: true }); ORTL.lage = null; fensterZu($("dsOrtEinBlatt")); dsOrteZeigen(r); } catch (e) { meldeFehler(e); } }
 // KC-CLUB-SONDERSTUNDEN-KONTO (2.423.0, KICC-F-100): Sonderstunden (Grünkohl kochen, Fahrten …) mit Stand – gutgeschrieben erst nach Bestätigung durch den Planer
 const MD_SONDER = { gemeldet: "⏳ gemeldet – wartet auf den Planer", bestaetigt: "✅ gutgeschrieben", abgelehnt: "✖ nicht gutgeschrieben" };
 function mdSonder(so) {
@@ -41800,7 +41865,7 @@ const FENSTER_NAMEN = {
   buGruss: "🏢 Büro: Tagesinfo", buSprachBlatt: "🏢 Büro: Sprechen", buTelBlatt: "🏢 Büro: Person wählen", buTermin: "🍽️ Büro: Termin ansehen", buWahl: "🏢 Büro: Sitzung wählen",
   buWeiter: "🏢 Büro: Wie weiter?", bwEinBlatt: "👋 Bühne: Einladung", caBlatt: "🍽️ Clubabend Live", cfBlatt: "🎨 Chat-Farben", chatBlatt: "💬 Unterhaltung (Fenster)",
   chatMitgliederBlatt: "👥 Teilnehmer der Unterhaltung", cjBlatt: "📅 Clubjahr", cuFenster: "📊 Kurze Abstimmung", dgBlatt: "👨‍🍳 Dienst-Gruß", diagBlatt: "🩺 Server-Diagnose",
-  diktatBlatt: "✍️ Diktieren", druckBlatt: "🖨️ Drucken", dsBlatt: "🗓️ Dienstplan", dsOrteBlatt: "📍 Dienst-Orte", dsWerBlatt: "👥 Wer ist heute im Dienst", dsWerAuswahl: "🔑 Wer darf stempeln", hmBlatt: "🏠 Heimarbeit-Stunden",
+  diktatBlatt: "✍️ Diktieren", druckBlatt: "🖨️ Drucken", dsBlatt: "🗓️ Dienstplan", dsOrteBlatt: "📍 Orte", dsOrtEinBlatt: "📍 Ort ändern", dsWerBlatt: "👥 Wer ist heute im Dienst", dsWerAuswahl: "🔑 Wer darf stempeln", hmBlatt: "🏠 Heimarbeit-Stunden",
   rundBlatt: "🪑 Runder Tisch", rundNeuBlatt: "🪑 Zum Runden Tisch einladen", rundTischBlatt: "🪑 Am Runden Tisch", rundTascheBlatt: "💼 Tasche für den Runden Tisch", rundArchivBlatt: "🗄️ Tasche: aus dem Archiv", // 2.762.0 KC-CLUB-RUNDER-TISCH
   dtBlatt: "🗓️ Dienst-Tausch", dvBlatt: "📊 Dienstzeiten-Übersicht", dwSperreBlatt: "💡 Sperrzeit nicht nötig", egBlatt: "📥 Mein Eingangskorb", eingangBlatt: "📥 In den Eingangskorb eines Mitglieds",
   einlBlatt: "📥 Dokument einlesen", ekAblageBlatt: "🗄️ Eingangskorb: ablegen", ekDwBlatt: "📅 Dienstzeiten", ekErstBlatt: "💶 Erstattung", ekErstOkBlatt: "✅ Erstattung als erstattet markieren?", gkBlatt: "💐 Genesungskarte", tpBlatt: "⚽ Bundesliga-Tippspiel", gkGemBlatt: "👥 Gemeinsame Karte", gkMeineBlatt: "💌 Deine Karte vom Club", gkGesendetWahl: "💌 Verschickte Karte: Auswahl", gkGesendetBlatt: "💌 Verschickte Karte ansehen", gknBlatt: "💐 Frage: Gemeinsame Karte", astBlatt: "📌 Wie steht's mit deiner Aufgabe?", anlAlleBlatt: "📎 Alle Anlagen im Chat", /* KC-CLUB-CHAT-ANLAGEN-SICHTBAR */ekHinweisBlatt: "📥 Hinweis: Eingangskorb",

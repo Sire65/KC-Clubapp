@@ -17,6 +17,7 @@ const server = http.createServer((req, res) => {
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const BASIS = `http://127.0.0.1:${server.address().port}`;
 const T = "11111111-2222-3333-4444-555555555555", h = (n) => new Date(Date.now() + n * 3600000).toISOString();
+const tabelle = [{ id: "a", name: "Markt-Stand", art: "dienst", radius: 300, aktiv: true, lat: 52, lon: 7 }, { id: "b", name: "Metzger", art: "einkauf", radius: 200, aktiv: true }];
 const punkt = { lat: 52, lon: 7 }, rufe = []; let da = false, treffpunkt = true, dienst = null;
 const treffen = { id: T, art: "treffen", titel: "Clubabend bei Anne", beginn: h(-0.5), ende: null, ort: "bei Anne" };
 const init = { ok: true, ich: { person_id: "KC-P-TEST", vorname: "Test", name: "Test Ort", admin: false, vorstand: true, aemter: [], rollen: [] }, freigaben: { ort_hinweis: "alle", dienst_stempel: "alle" }, naechstesTreffen: treffen,
@@ -25,10 +26,11 @@ const init = { ok: true, ich: { person_id: "KC-P-TEST", vorname: "Test", name: "
 const abend = () => ({ aktiv: true, leitung: true, treffen, tagesordnung: [], anwesend: da ? [{ person_id: "KC-P-TEST", name: "Test Ort" }] : [], mitglieder: [{ person_id: "KC-P-TEST", name: "Test Ort", zusage: null }], protokoll: null, geburtstage: [], aufgaben: [], album: null, abschluss: [], ort: { punkt: treffpunkt, darf: true, da, live: true } });
 const antwort = (d) => { rufe.push(d);
   if (d.action === "init") return { ...init, dienstStempel: dienst };
-  if (d.action === "ort_lage") return { aktiv: true, dienst: [{ ...punkt, radius: 300 }], treffen: da || !treffpunkt ? [] : [{ id: T, titel: treffen.titel, punkt: { ...punkt, radius: 150 } }] };
+  if (d.action === "ort_lage") return { aktiv: true, dienst: [{ ...punkt, name: "Stand", art: "dienst", radius: 300 }], orte: [{ id: "e1", name: "Testmarkt", art: "einkauf", lat: 52.1, lon: 7, radius: 200 }, { id: "k1", name: "Testküche", art: "kochen", lat: 52.2, lon: 7, radius: 300 }], treffen: da || !treffpunkt ? [] : [{ id: T, titel: treffen.titel, punkt: { ...punkt, radius: 150 } }] };
   if (d.action === "ort_anwesend") { da = true; return abend(); }
   if (d.action === "ort_treffpunkt") { treffpunkt = !d.weg; return abend(); }
   if (d.action === "clubabend") return abend();
+  if (d.action === "dienst_orte") { if (d.suche) return { treffer: [{ text: "Testmarkt, Weg 1", lat: 52.1, lon: 7 }] }; if (d.neu) tabelle.push({ id: "n" + tabelle.length, ...d.neu }); return { orte: tabelle, arten: { dienst: 300, kochen: 300, einkauf: 200, treffen: 150 } }; }
   return { treffen_liste: { treffen: [], geburtstage: [] }, terminumfragen_liste: { umfragen: [] }, terminanfragen_liste: { anfragen: [] }, mitglieder: { aemter: [], mitglieder: [] }, unterhaltungen: { unterhaltungen: [] }, todo_liste: { eintraege: [] } }[d.action] || {};
 };
 const OHNE_ECHTSERVER = "--host-resolver-rules=MAP *.supabase.co 0.0.0.0, MAP *.supabase.com 0.0.0.0, MAP *.workers.dev 0.0.0.0, MAP speed.cloudflare.com 0.0.0.0, MAP api.github.com 0.0.0.0"; // zweite Sicherung neben route()
@@ -73,8 +75,21 @@ try {
   await lage({ ...basis, stand: { angemeldet: false } }); await hin(50); await pruefen(); assert.match(await ds(), /Du bist am Stand – Kommen buchen\?/);
   await hin(3000); await pruefen(); assert.equal(await ds(), "", "weit weg und noch 100 Min. Zeit: keine Karte");
   const an = (vorOrt) => ({ ...basis, stand: { angemeldet: true, seit: h(-3), quelle: "app" }, buchungen: [{ id: 1, art: "in", zeit: h(-3), vorOrt }] });
-  await lage(an(true)); assert.match(await ds(), /Nicht mehr am Stand – Gehen buchen\?/); await lage(an(false)); assert.match(await ds(), /Dienst beenden/);
+  await lage(an(true)); assert.match(await ds(), /Nicht mehr vor Ort – Gehen buchen\?/); await lage(an(false)); assert.match(await ds(), /Dienst beenden/);
   await lage(an(true)); await hin(350); await pruefen(); assert.match(await ds(), /Dienst beenden/, "am Rand kein Hinweis"); assert.equal(zahl("dienst_buchen"), 0, "nie von selbst buchen");
+  // 4.181.0 Orte-Tabelle: Einkauf, Kochen, Aufbau-Check nur für den Admin, „Heute nicht“
+  await lage({ ...basis, dienst: null, stand: { angemeldet: false } });
+  await hin(0.1 * 111195); await pruefen(); assert.match(await karte(), /Einkauf für den Club.*Testmarkt.*Beleg einreichen/s);
+  await s.evaluate(() => ortAusblenden("e1")); assert.equal(await karte(), "", "heute nicht mehr");
+  await hin(0.2 * 111195); await pruefen(); assert.match(await karte(), /Kochst du.*Stunden melden/s);
+  await hin(0); await pruefen(); assert.equal(await karte(), "", "Mitglied: kein Aufbau-Check"); await s.evaluate(() => { ICH.admin = true; }); await pruefen(); assert.match(await karte(), /Aufbau-Check öffnen/);
+  await s.evaluate(() => dsOrteZeigen()); await s.waitForSelector("#dsOrteBlatt"); assert.match(await s.textContent("#dsOrteBlatt"), /Metzger.*Koordinaten fehlen noch/s); await s.waitForTimeout(500);
+  if (BILDER) await s.screenshot({ path: path.join(BILDER, "orte-tabelle.png") });
+  await s.evaluate(() => dsOrtBlatt()); await s.waitForSelector("#dsoName"); await s.fill("#dsoName", "Testmarkt"); await s.selectOption("#dsoArt", "einkauf"); assert.equal(await s.inputValue("#dsoRadius"), "200");
+  assert.equal(await s.isVisible("#dsoPerson"), false, "Anschrift nur bei Clubtreffen"); await s.fill("#dsoSuche", "Testmarkt"); await s.evaluate(() => dsOrtSuchen()); await s.waitForSelector("#dsoTreffer button");
+  if (BILDER) { await s.waitForTimeout(300); await s.screenshot({ path: path.join(BILDER, "orte-neu.png") }); }
+  await s.evaluate(() => $("dsoTreffer").querySelector("button").click()); assert.match(await s.textContent("#dsoPos"), /52\.10000, 7\.00000/); await s.evaluate(() => dsOrtSpeichern());
+  await s.waitForFunction(() => /Testmarkt/.test($("dsOrteBlatt")?.textContent || "")); const neu = rufe.filter((x) => x.neu).pop().neu; assert.deepEqual([neu.art, neu.lat, neu.lon, neu.radius, neu.aktiv], ["einkauf", 52.1, 7, 200, true]);
   // Standort verboten: Schalter springt zurück
   await s.evaluate(async () => { einstellung("ort_hinweis", false); navigator.geolocation.getCurrentPosition = (a, b) => b({ code: 1 }); $("setOrt").checked = true; await ortSchalter(true); });
   assert.deepEqual(await s.evaluate(() => [$("setOrt").checked, ortAn()]), [false, false]);

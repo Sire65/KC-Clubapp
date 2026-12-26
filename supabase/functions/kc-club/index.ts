@@ -33,7 +33,7 @@ import { SI, siGeraetKlasse, siGeraetMerken, siLinksVerdacht } from "./sicherhei
 // @ts-ignore: reine JS-Datei ohne Typen
 import { DS, DS_GRUENDE, dsStand, dsDienstJetzt, dsKarteZeigen, dsPruefen, dsGrundNoetig, dsKorrekturErlaubt, dsVorOrt, dsPaare, dsPause, dsMinuten } from "./dienst-stempel.js"; // KC-CLUB-DIENST-STEMPEL (2.590.0)
 // @ts-ignore: reine JS-Datei ohne Typen
-import { ORT, ortPosOk, ortNah, ortSchluessel, ortPunkteSetzen, ortAnwesendMischen } from "./ort.js"; // KC-CLUB-ORT (4.180.0)
+import { ORT, ortPosOk, ortNah, ortSchluessel, ortPunkteSetzen, ortAnwesendMischen, ORT_ARTEN, ORT_TABELLE_MAX, ortZeile, ortZeilen, ortWirksam, ortFuerTreffen } from "./ort.js"; // KC-CLUB-ORT (4.180.0)
 import { zgBewerten, zgAuffaellig, ZG, ZG_REIHE } from "./zugang-pruefen.js"; // KC-CLUB-ZUGANG-AUFRAEUMEN (2.607.0)
 import { DT, dtAnbietenPruefen, dtUebernehmenPruefen, dtWechsel, dtRollen, dtText, dtTeilPruefen, dtTeilen, dtTeilZeiten } from "./dienst-tausch.js"; // KC-CLUB-DIENST-TAUSCH (2.606.0)
 import { RT, RT_ARTEN, rtArt, rtPhase, rtEndeMs, rtAnlegenPruefen, rtSitzt, rtSicher, rtGastgeberPruefen, rtAufraeumen, rtText, rtZusagePruefen, rtBestaetigung, rtKonflikte, rtKonfliktText, rtTreffenBis, RT_TASCHE, rtTascheArt, rtTascheLegenPruefen, rtTascheSchieben, RT_GAST, rtGastPid, rtIstGast, rtGastFenster, rtGastEinladenPruefen } from "./runder-tisch.js"; // KC-CLUB-RUNDER-TISCH (2.762.0), -ARTEN (2.762.0)
@@ -202,7 +202,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.111.0";
+const SERVER_VERSION = "4.112.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6847,7 +6847,7 @@ const FUNKTIONEN: Record<string, { t: string; u: string; standard: "alle" | "adm
   avatar_foto: { t: "📷 Eigenes Foto als Bild", u: "Selfie, Galerie oder Datei – Admin kann Fotos entfernen", standard: "admin" }, // 2.23.89
   avatar_premium: { t: "👑 Hochwertige Avatare", u: "36 neue Koch-Figuren mit Licht und Schatten, Schmuck, Piercings – im Baukasten anpassbar", standard: "admin" }, // 2.414.0 KC-CLUB-AVATAR-PREMIUM
   dienst_stempel: { t: "🟢 Dienst anmelden/abmelden", u: "Kommen und Gehen in der App, mit Vorschlag aus dem Dienstplan", standard: "admin" }, // 2.590.0 KC-CLUB-DIENST-STEMPEL (erst Hansi testet)
-  ort_hinweis: { t: "📍 Hinweise am Ort", u: "Am Markt-Stand „Kommen buchen?“, beim Clubtreffen „Ich bin da“ (Clubabend und Protokoll) – nur bei offener App, jeder schaltet es selbst ein", standard: "admin" }, // KC-CLUB-ORT (erst Hansi testet)
+  ort_hinweis: { t: "📍 Hinweise am Ort", u: "Am Markt-Stand „Kommen buchen?“, beim Clubtreffen „Ich bin da“ (Clubabend und Protokoll), beim Einkauf To-dos und Beleg – nur bei offener App, jeder schaltet es selbst ein", standard: "admin" }, // KC-CLUB-ORT (erst Hansi testet)
   dienst_tausch: { t: "🔁 Dienst-Tausch-Börse", u: "Dienst anbieten, ein anderes Mitglied übernimmt, der Planer bestätigt", standard: "admin" }, // 2.606.0 KC-CLUB-DIENST-TAUSCH (erst Hansi testet)
   dp_einzelplan: { t: "📄 Mein Einzelplan (Dienstplan)", u: "Eigener Dienstplan auf einem Blatt: Regelzeit, Dienste, Bereitschaft, Wünsche – unter 🗓️ Mein Dienst", standard: "admin" }, // KC-CLUB-DP-EINZELPLAN
   magazin: { t: "📰 Club-Küche (Magazin)", u: "Monatliches Club-Magazin zum Blättern – Gerüst, Redaktion wird in der Clubsitzung gefragt", standard: "admin" }, // KC-CLUB-MAGAZIN-GERUEST
@@ -7419,9 +7419,20 @@ async function dsLage(ich: Ich) {
     buchungen: (b ?? []).map((x: any) => ({ id: x.id, art: x.art, zeit: x.zeit, quelle: x.quelle, grund: x.grund, pause: x.pause_min, vorOrt: x.vor_ort, spontan: x.spontan, nachgetragen: x.nachgetragen,
       storniert: !!x.storniert_am, korrigierbar: x.quelle === "app" && dsKorrekturErlaubt(x, t) })) };
 }
-async function dsOrte(): Promise<{ name: string; lat: number; lon: number; radius: number }[]> {
-  const { data } = await konfigZeile("dienst_orte");
-  return (Array.isArray((data?.wert as any)?.orte) ? (data!.wert as any).orte : []).filter((o: any) => Number.isFinite(o?.lat) && Number.isFinite(o?.lon));
+async function dsOrte(): Promise<{ name: string; art: string; lat: number; lon: number; radius: number }[]> {
+  return ortWirksam(await ortTabelle(), "dienst", "kochen"); // 4.181.0 KC-CLUB-ORTE-TABELLE: Einkauf und Clubtreffen zählen nie als „vor Ort“
+}
+async function ortTabelle(): Promise<any[]> { return ortZeilen(((await konfigZeile("dienst_orte")).data?.wert as any)?.orte); }
+// Adresse → Koordinaten (Photon/komoot, kostenlos, OpenStreetMap – derselbe Dienst wie bei den Ortsnamen). Nur der Admin, nur auf Knopfdruck.
+async function ortSuchen(q: string) {
+  const r = await fetch(`https://photon.komoot.io/api/?${new URLSearchParams({ q, lang: "de", limit: "6" })}`,
+    { headers: { "User-Agent": "KC-Clubapp (Koecheclub Werne, sire65.github.io/KC-Clubapp)" }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error("Photon " + r.status);
+  return (((await r.json())?.features ?? []) as any[]).map((f) => {
+    const a = f.properties ?? {}, [lon, lat] = f.geometry?.coordinates ?? [];
+    const teile = [a.name || "", [a.street || "", a.housenumber || ""].filter(Boolean).join(" "), [a.postcode || "", a.city || a.town || a.village || ""].filter(Boolean).join(" "), a.district || ""];
+    return { text: txt([...new Set(teile.filter(Boolean))].join(", "), 160), lat, lon };
+  }).filter((x) => x.text && ortPosOk(x));
 }
 // 3.29.0 KC-CLUB-DS-WER (Wunsch Hansi 25.11.: „so bauen, dass man es für alle, Gruppen, einzelne freischalten kann – wenn einige die Stechuhr nicht
 // benutzen wollen. An den beiden Vorbereitungstagen und der Nachbereitung gibt es die Kassen nicht – dann muss die Funktion da sein für alle, die Dienst haben“).
@@ -9510,9 +9521,11 @@ async function caAendern(tid: string, wer: string, tun: (x: { erledigt: Set<stri
 // ihm nur die Punkte, die jetzt gebraucht werden). Erst beim Antippen „Ich bin da“ prüft der Server den Ort einmal (Sorge Hansi, dass jemand von zu Hause
 // tippt) – gespeichert wird nur „anwesend“, nie der Standort. Treffpunkte: kc_club_konfig „treff_orte“ (nur Server), gesetzt am Ort von Leitung/Gastgeber.
 const ortFrei = async (ich: Ich) => ich.admin || (await freigaben()).ort_hinweis === "alle";
-async function ortPunkt(t: any): Promise<{ lat: number; lon: number } | null> {
+async function ortPunkt(t: any): Promise<{ lat: number; lon: number; radius: number } | null> { // am Ort festgelegt geht vor, sonst die Orte-Tabelle
   const x = ((await konfigZeile("treff_orte")).data?.wert as any)?.punkte?.[ortSchluessel(t)];
-  return ortPosOk(x) ? { lat: x.lat, lon: x.lon } : null;
+  if (ortPosOk(x)) return { lat: x.lat, lon: x.lon, radius: ORT.radiusM };
+  const o = ortFuerTreffen(await ortTabelle(), t);
+  return o ? { lat: o.lat, lon: o.lon, radius: o.radius } : null;
 }
 const ortDarfSetzen = (ich: Ich, t: any) => ich.vorstand || (ich.zugang === "mitglied" && t.gastgeber_person_id === ich.person_id);
 function caLaeuft(t: any, j = Date.now()) { // gleiches Fenster wie clubabendTreffenListe(false)
@@ -18102,14 +18115,34 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       }
       case "dienst_orte": {
         nurAdmin(ich);
-        let orte = await dsOrte();
-        if (p.neu && Number.isFinite(Number(p.neu.lat)) && Number.isFinite(Number(p.neu.lon))) {
-          const name = txt(p.neu.name, 40) || "Dienst-Ort";
-          orte = [...orte.filter((o) => o.name !== name), { name, lat: Math.round(Number(p.neu.lat) * 1e5) / 1e5, lon: Math.round(Number(p.neu.lon) * 1e5) / 1e5, radius: Math.max(100, Math.min(1000, Math.round(Number(p.neu.radius) || DS.radiusM))) }].slice(0, 10);
+        // 4.181.0 KC-CLUB-ORTE-TABELLE: eine Tabelle für alle Orte. suche = Text · person_id = Anschrift eines Mitglieds (ohne Namen an den Kartendienst)
+        if (p.suche !== undefined || p.person_id !== undefined) {
+          let q = txt(p.suche, 120);
+          if (p.person_id !== undefined) {
+            const { data: pe } = await db.from("kc_core_people").select("street,postal_code,city").eq("person_id", String(p.person_id)).maybeSingle();
+            if (!pe?.street || !pe?.city) throw new Fehler("Bei diesem Mitglied ist keine vollständige Anschrift hinterlegt.", 404);
+            q = `${txt(pe.street, 120)}, ${txt(pe.postal_code, 10)} ${txt(pe.city, 80)}`;
+          }
+          if (q.length < 3) throw new Fehler("Bitte mindestens 3 Buchstaben eingeben.");
+          let treffer; try { treffer = await ortSuchen(q); } catch { throw new Fehler("Ortssuche gerade nicht erreichbar – bitte später noch einmal oder Koordinaten einfügen.", 502); }
+          if (p.person_id !== undefined) await protokoll(ich.person_id, "ort_anschrift_gesucht", { person: String(p.person_id) }); // ohne Anschrift
+          return json({ treffer });
         }
-        if (p.weg) orte = orte.filter((o) => o.name !== String(p.weg));
-        if (p.neu || p.weg) { const { error } = await db.from("kc_club_konfig").upsert({ schluessel: "dienst_orte", wert: { orte }, geaendert_von: ich.person_id, geaendert_am: jetzt() }); if (error) throw new Fehler("Speichern hat nicht geklappt.", 503); }
-        return json({ orte });
+        if (!p.neu && !p.weg) return json({ orte: await ortTabelle(), arten: ORT_ARTEN });
+        const { data: roh, error: le } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "dienst_orte").maybeSingle(); // frisch, nicht aus dem Merker
+        if (le) throw new Fehler("Speichern hat nicht geklappt.", 503);
+        let orte = ortZeilen((roh?.wert as any)?.orte);
+        if (p.neu) {
+          const alt = orte.find((o) => (p.neu.id ? o.id === String(p.neu.id) : o.name === txt(p.neu.name, 40)));
+          if (p.neu.id && !alt) throw new Fehler("Diesen Ort gibt es nicht mehr – bitte neu öffnen.", 404);
+          if (!alt && orte.length >= ORT_TABELLE_MAX) throw new Fehler(`Höchstens ${ORT_TABELLE_MAX} Orte.`, 409);
+          const z = ortZeile(p.neu, alt, crypto.randomUUID().slice(0, 8));
+          orte = alt ? orte.map((o) => (o === alt ? z : o)) : [...orte, z];
+        }
+        if (p.weg) orte = orte.filter((o) => o.id !== String(p.weg) && o.name !== String(p.weg));
+        schreibOk(await db.from("kc_club_konfig").upsert({ schluessel: "dienst_orte", wert: { orte }, geaendert_von: ich.person_id, geaendert_am: jetzt() }));
+        await protokoll(ich.person_id, "orte_geaendert", { anzahl: orte.length }); // nie Koordinaten
+        return json({ orte, arten: ORT_ARTEN });
       }
 
       // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: eigenes Fahrtprofil lesen/setzen, Vorschlag der Sammel-Abrechnung, Listen für die Clubleitung
@@ -23547,14 +23580,16 @@ Köcheclub Werne`,
       // ----- 4.180.0 KC-CLUB-ORT -----
       case "ort_lage": { // Punkte, die jetzt gebraucht werden – das Handy vergleicht selbst, der Standort geht nicht an den Server
         if (!(await ortFrei(ich))) return json({ aktiv: false });
-        const dienst = (await dsDarf(ich)) ? (await dsOrte()).map((o) => ({ lat: o.lat, lon: o.lon, radius: o.radius })) : [];
+        const dienst = (await dsDarf(ich)) ? (await dsOrte()).map((o) => ({ name: o.name, art: o.art, lat: o.lat, lon: o.lon, radius: o.radius })) : [];
         const treffen: any[] = [];
         if (ich.zugang === "mitglied") for (const t of await clubabendTreffenListe(false)) {
           const punkt = await ortPunkt(t); if (!punkt) continue;
           const { data: ca } = await db.from("kc_club_clubabend").select("anwesend").eq("treffen_id", t.id).maybeSingle();
-          if (!(ca?.anwesend ?? []).includes(ich.person_id)) treffen.push({ id: t.id, titel: t.titel, punkt: { ...punkt, radius: ORT.radiusM } });
+          if (!(ca?.anwesend ?? []).includes(ich.person_id)) treffen.push({ id: t.id, titel: t.titel, punkt });
         }
-        return json({ aktiv: true, dienst, treffen });
+        // Einkauf und Kochen: feste, öffentliche Orte – für Mitglieder jederzeit; private Treffpunkte stehen nie hier, nur oben während des Abends
+        const orte = ich.zugang === "mitglied" ? ortWirksam(await ortTabelle(), "einkauf", "kochen").map((o) => ({ id: o.id, name: o.name, art: o.art, lat: o.lat, lon: o.lon, radius: o.radius })) : [];
+        return json({ aktiv: true, dienst, treffen, orte });
       }
       case "ort_anwesend": { // „Ich bin da“: nur für sich selbst, nur am Abend, nur am Treffpunkt
         if (ich.zugang !== "mitglied" || !(await ortFrei(ich))) throw new Fehler("Das ist für dich noch nicht freigeschaltet.", 403);

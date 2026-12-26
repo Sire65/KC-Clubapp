@@ -1,3 +1,16 @@
+## 4.181.0 – 2026-12-26 – 📍 Orte-Tabelle: Markt-Stand, Kochen, Einkauf, Clubtreffen (KC-CLUB-ORTE-TABELLE) · App 4.181.0, Server 4.112.0
+
+Hansi 26.12.2026: „bei Einkaufen … könnten auch vorher bestimmte Orte festgelegt werden in einer Tabelle, dort auch die Koordinaten eintragen“.
+- Admin-Zentrale → „📍 Orte“ (ersetzt „Dienst-Orte“): Name, Art, Koordinaten, Umkreis, aktiv. Die Art bestimmt das Angebot: Markt-Stand (Kommen/Gehen),
+  Kochen (Kommen/Gehen, ohne Dienst „Stunden melden“), Einkauf (To-dos, Beleg), Clubtreffen („Ich bin da“). Am Markt-Stand sieht der Admin „Aufbau-Check öffnen“.
+- Koordinaten: Name/Adresse suchen, „Ich bin gerade dort“, aus Google Maps einfügen oder Anschrift eines Mitglieds (nur Clubtreffen). Beim Suchen geht nur die
+  Anschrift ohne Namen an den Kartendienst (Photon, OpenStreetMap, kostenlos). Ohne Koordinaten wirkt eine Zeile nirgends.
+- Clubtreffen werden am Erkennungswort erkannt („Anne“ in „Hütte Anne“ und „Hütte bei Anne“). Ein am Abend selbst festgelegter Treffpunkt geht vor.
+- Datenschutz: Private Treffpunkte gehen nur während des Abends an die Handys, die Tabelle sieht nur der Admin. „Vor Ort“ beim Stempeln: nur Markt-Stand und Kochen.
+- Mit eingeschalteten Hinweisen fragt die offene App jetzt auch ohne Dienst alle 5 Min. nach dem Standort, sobald Einkaufs- oder Koch-Orte eingetragen sind.
+- Keine Datenbank-Migration (weiter `kc_club_konfig` „dienst_orte“, alte Zeilen gelten als Markt-Stand). Tests: `tests/ort.test.mjs`, `tests/ort.browser.mjs`.
+  Rückweg: App 4.180.0, Server 4.111.0 – vorher Einkauf- und Treffen-Zeilen aus „dienst_orte“ nehmen (der alte Server hält sie für Dienst-Orte).
+
 ## 4.180.0 – 2026-12-26 – 📍 Hinweise am Ort: Markt-Stand und Clubtreffen (KC-CLUB-ORT) · App 4.180.0, Server 4.111.0
 
 Hansi 26.12.2026: „Kannst du geofencing in die Club App einbauen“, „Ja und wenn Clubtreffen z. B. bei Anne, dann anwesend anzeigen in Clubabend und im Protokoll“.
