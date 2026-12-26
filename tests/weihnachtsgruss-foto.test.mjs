@@ -15,7 +15,9 @@ assert.ok(/!WG\.art && WG\.schritt >= 2 \? " wg-puls3" \+ \["", " wg-puls3b", " 
 assert.ok(/\$\("wgVorlagen"\)\.innerHTML = !WG\.art \? "" : WG\.art === "foto" \?/.test(app), "ohne Wahl keine Karten; bei Foto die Rahmen");
 assert.ok(/onclick="wgFotoAuf\('\$\{r\.id\}'\)"/.test(app) && /onclick="wgFotoAuf\('voll'\)"/.test(app) && /Ohne Rahmen/.test(app), "Rahmen und „Ohne Rahmen“ wählbar");
 const rahmen = [...block.matchAll(/\{ id: "([a-z]+)", name: "[^"]+", bild: "(weihnachtskarten\/rahmen\/[a-z]+\.webp)", klein: "(weihnachtskarten\/rahmen\/klein\/[a-z]+\.webp)"/g)];
-assert.equal(rahmen.length, 4, "vier Rahmen (Bilder von Hansi)");
+assert.equal(rahmen.length, 5, "fünf Rahmen (Bilder von Hansi; Weihnachtskugel 4.171.0)");
+assert.ok(/id: "kugel"[^\n]*vorn: true, glas: \["#[0-9a-f]{6}", "#[0-9a-f]{6}"\]/.test(block) && /if \(r\.vorn\) return c\.drawImage\(rb, 0, 0, 1024, 1536\);/.test(block), "Weihnachtskugel: Rahmen liegt über dem Foto");
+{ const b = fs.readFileSync(new URL("../weihnachtskarten/rahmen/kugel.webp", import.meta.url)); assert.ok(b.toString("latin1", 12, 16) === "VP8X" && (b[20] & 0x10), "Rahmenbild hat ein durchsichtiges Loch"); }
 for (const [, , gross, klein] of rahmen) { assert.ok(fs.existsSync(new URL("../" + gross, import.meta.url)), gross); assert.ok(fs.existsSync(new URL("../" + klein, import.meta.url)), klein); }
 
 // Foto-Fenster: Kamera, Galerie, Dateien; zurechtrücken mit Finger und Regler

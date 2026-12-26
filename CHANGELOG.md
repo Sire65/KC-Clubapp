@@ -1,3 +1,12 @@
+## 4.171.0 – 2026-12-26 – 🎄 Weihnachtskarten: neue Karte „Silberbaum auf Rot“ und Foto-Rahmen „Glaskugel“ (KC-CLUB-WEIHNACHTSGRUSS-SILBERBAUM, KC-CLUB-WEIHNACHTSGRUSS-KUGEL) · nur App
+
+Hansi 26.12.2026 hat zwei weitere Bilder geschickt.
+- „Silberbaum auf Rot“ steht unter „🖼️ Fertige Karte“, im Hochformat wie „Baum aus Bändern“ (4.170.0), Überschrift golden in der freien Fläche unten. Kein Server.
+  Test: `tests/weihnachtsgruss.test.mjs`.
+- „📷 Eigenes Foto“ hat einen fünften Rahmen „Glaskugel“: Das Foto sitzt in der Glaskugel, Schneemann, Geschenke und Schlitten stehen davor (neu:
+  Rahmen mit durchsichtigem Loch, `vorn: true`). Ein freigestelltes PNG steht ohne Kasten in der Kugel. Hilfethema dazu. Test:
+  `tests/weihnachtsgruss-foto.test.mjs`. Rückweg: App 4.170.0.
+
 ## 4.170.0 – 2026-12-26 – 🎀 Weihnachtskarten: neue Karte „Baum aus Bändern“ (KC-CLUB-WEIHNACHTSGRUSS-BAENDERBAUM) · nur App
 
 Hansi 26.12.2026 hat ein weiteres Bild ohne Text geschickt (Hochformat).
