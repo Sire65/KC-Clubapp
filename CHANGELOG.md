@@ -1,3 +1,13 @@
+## 4.175.0 – 2026-12-26 – 🍀 Neujahrsgruß bringt ein Samentütchen mit, neue Pflanze Glücksklee (KC-CLUB-NEUJAHRSTUETCHEN) · App und Server 4.108.0
+
+Hansi 26.12.2026: „Baue noch ein, dass man an Neujahr zum Neujahrsgruß ein Samentütchen bekommt …“, Konzept im Chat freigegeben (jeder bekommt eins, Text mit Zahl der
+Pflanzen), dazu „recherchieren, ob es ein Kraut gibt speziell als Glückskraut oder Neujahrskraut, was selten und was Besonderes ist“ → Glücksklee.
+- 01. bis 06.01.: einmal je Person und Jahr ein virtuelles Samentütchen (Server, Tat „neujahr-JJJJ“ in `kc_club_garten.taten`; bringt keine Walnüsse). Steht im
+  Neujahrsgruß der App mit „🌱 Jetzt aussäen“; sonst kleiner Hinweis vom Garten. Nicht geöffnet: bleibt liegen, Erinnerung wie bisher nach 3 Tagen.
+- Neue Pflanze 🍀 Glücksklee (21 Tage), nur mit Neujahrstütchen, eigenes Beet im Club-Garten, Rezept „Neujahrs-Linsensuppe“. Zu Neujahr stehen Kräuter in der Auswahl oben.
+- Vorschau: ⚙️ → ✨ Effekte → „Vorschau Silvester und Neujahr“ → Neujahr. Keine Datenbank-Änderung.
+- Tests: `tests/neujahrstuetchen.test.mjs`. Rückweg: App 4.174.0, Server 4.107.0 (gesäter Glücksklee würde dann als Rose gezeigt).
+
 ## 4.174.0 – 2026-12-26 – 🥂 Neujahrsgrüße bis 06.01. und Mitteilung „Neujahrsgruß von …“ (KC-CLUB-NEUJAHRSGRUSS) · App und Server 4.107.0
 
 Hansi 26.12.2026: „Ja, Umbau“ (Neujahrskarten bis 06.01., beim Empfänger „🥂 Neujahrsgruß von …“).

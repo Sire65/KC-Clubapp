@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.107.0";
+const SERVER_VERSION = "4.108.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -6876,6 +6876,21 @@ const GARTEN_GEB_ARTEN: Record<string, number> = {
   edelweiss: 42, himalayamohn: 42, frauenschuh: 42, schachbrettblume: 42, enzian: 42, nachtkoenigin: 42,
   schwarzetulpe: 42, lotus: 42, strelitzie: 42, schokokosmee: 42, passionsblume: 42, jadewein: 42,
 };
+// 4.175.0 KC-CLUB-NEUJAHRSTUETCHEN (Hansi 26.12.2026: „dass man an Neujahr zum Neujahrsgruß ein Samentütchen bekommt“): vom 01. bis 06.01. bekommt jeder mit
+// Garten-Zugang beim ersten Öffnen einmal je Jahr ein Samentütchen – gemerkt als Tat „neujahr-JJJJ“ (keine neue Spalte, mehrere Geräte bekommen zusammen nur eins).
+// Der seltene Glücksklee geht nur, wer schon einmal ein Neujahrstütchen bekommen hat. (gleich halten mit GT_ARTEN, gruppe "neujahr")
+const GARTEN_NEUJAHR_ARTEN: Record<string, number> = { gluecksklee: 21 };
+const gartenNeujahrTat = (tag: string) => { const md = tag.slice(5, 10); return md >= "01-01" && md <= "01-06" ? "neujahr-" + tag.slice(0, 4) : null; };
+const gartenHatNeujahr = (g: any) => (g?.taten || []).some((x: string) => String(x).startsWith("neujahr-"));
+// Wie viele Gärten und Pflanzen gibt es schon? Nur Zahlen, keine Namen; 10 Minuten gemerkt
+let GARTEN_ZAHL: { zeit: number; gaerten: number; pflanzen: number } | null = null;
+async function gartenZahl() {
+  if (GARTEN_ZAHL && Date.now() - GARTEN_ZAHL.zeit < 600000) return GARTEN_ZAHL;
+  const { data, error } = await db.from("kc_club_garten").select("pflanzen").neq("pflanzen", "[]").limit(500);
+  if (error) return null;
+  GARTEN_ZAHL = { zeit: Date.now(), gaerten: (data ?? []).length, pflanzen: (data ?? []).reduce((n: number, x: any) => n + (x.pflanzen || []).length, 0) };
+  return GARTEN_ZAHL;
+}
 // Mein Geburtstagsgeschenk gerade fällig? null = kein Geburtstag eingetragen oder außerhalb der 5 Tage. Geburtsdatum direkt (gilt für alle Geburtstage,
 // auch nicht freigegebene – nur ich sehe mein Geschenk). tag = der Geburtstag, um den es geht; genommen = schon eine Geburtstagsblume dafür gesät.
 async function gartenGeschenk(pid: string, g: any): Promise<{ tag: string; rest: number; genommen: boolean } | null> {
@@ -6974,7 +6989,7 @@ const HOERNCHEN_TAGE = 30, HOERNCHEN_NUESSE = 3;
 const hoernchenDarf = async (ich: Ich) => (ich.zugang === "mitglied" || ich.zugang === "aushilfe") && (ich.admin || (await freigaben()).hoernchen === "alle");
 function hoernchenAus(g: any) {
   if (!g || !("nuss_gefuettert" in g)) return null;
-  const runden = Math.floor((Number(g.tage) || 0) / HOERNCHEN_TAGE) + (g.taten || []).length + (Number(g.nuss_geschenkt) || 0) - (Number(g.nuss_basis) || 0);
+  const runden = Math.floor((Number(g.tage) || 0) / HOERNCHEN_TAGE) + (g.taten || []).filter((x: string) => !String(x).startsWith("neujahr-")).length /* 4.175.0: Neujahrstütchen bringt keine Nüsse */ + (Number(g.nuss_geschenkt) || 0) - (Number(g.nuss_basis) || 0);
   return { nuesse: Math.max(0, runden * HOERNCHEN_NUESSE - (Number(g.nuss_gefuettert) || 0)), gefuettert: Number(g.nuss_gefuettert) || 0, tage: Number(g.tage) || 0,
     naechste: (Math.floor((Number(g.tage) || 0) / HOERNCHEN_TAGE) + 1) * HOERNCHEN_TAGE, geschenkt: Number(g.nuss_geschenkt) || 0 };
 }
@@ -16041,9 +16056,12 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const heute = berlinTag(new Date()), jetztIso = jetzt(), jMs = Date.parse(jetztIso);
         if (a === "garten_tag") {
           if (!g.letzter_tag || g.letzter_tag < heute) g = await gartenSchreiben(ich.person_id, { tage: g.tage + 1, letzter_tag: heute });
+          const nt = gd ? gartenNeujahrTat(heute) : null; // 4.175.0 KC-CLUB-NEUJAHRSTUETCHEN
+          if (nt && !(g.taten || []).includes(nt)) { g = await gartenSchreiben(ich.person_id, { taten: [...(g.taten || []), nt] }); await protokoll(ich.person_id, "garten_neujahr", { jahr: heute.slice(0, 4) }); }
         } else if (a === "garten_saeen") {
           const art = String(p.art || "");
-          if (!GARTEN_ARTEN[art]) throw new Fehler("Diese Pflanze gibt es nicht.");
+          if (!GARTEN_ARTEN[art] && !GARTEN_NEUJAHR_ARTEN[art]) throw new Fehler("Diese Pflanze gibt es nicht.");
+          if (GARTEN_NEUJAHR_ARTEN[art] && !gartenHatNeujahr(g)) throw new Fehler("Den Glücksklee gibt es nur mit dem Neujahrstütchen.", 409);
           if (gartenAus(g).offen < 1) throw new Fehler("Du hast gerade kein Samentütchen.", 409);
           const pf = g.pflanzen || [];
           if (gartenNormal(pf).some((x: any) => x.art === art)) throw new Fehler("Diese Pflanze wächst schon bei dir – such dir eine andere aus.", 409);
@@ -16077,7 +16095,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           g = await gartenSchreiben(ich.person_id, { club: p.an === true, club_gefragt: true });
         }
         const geschenk = gd ? await gartenGeschenk(ich.person_id, g).catch(() => null) : null; // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME
-        return json({ ok: true, garten: { ...gartenAus(g), geschenk }, jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
+        const zahl = gd && (gartenNeujahrTat(heute) || p.vorschau === true) ? await gartenZahl().catch(() => null) : null; // 4.175.0: nur im Zeitraum (oder in der Vorschau)
+        const neujahr = gd && (gartenNeujahrTat(heute) || p.vorschau === true) ? { jahr: heute.slice(0, 4), gaerten: zahl?.gaerten ?? 0, pflanzen: zahl?.pflanzen ?? 0 } : null;
+        return json({ ok: true, garten: { ...gartenAus(g), geschenk, ...(neujahr ? { neujahr } : {}) }, jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
       }
       // KC-CLUB-HOERNCHEN: füttern (immer 3 Nüsse) · Clubleitung verschenkt 3 Nüsse an ein Mitglied – je eine Lese- und eine Schreib-Abfrage
       case "hoernchen_fuettern": case "hoernchen_schenken": {

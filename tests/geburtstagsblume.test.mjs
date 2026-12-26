@@ -36,7 +36,7 @@ const fall = srv.match(/\} else if \(a === "garten_geschenk_saeen"\) \{[\s\S]*?\
 assert.ok(/GARTEN_GEB_ARTEN\[art\]/.test(fall) && /gs\.genommen/.test(fall) && /geb: gs\.tag/.test(fall) && !/geoeffnet/.test(fall), "eine je Geburtstag, kein Tütchen verbraucht");
 assert.ok(/protokoll\(ich\.person_id, "garten_geburtstag_gesaet", \{ art, geb: gs\.tag \}\)/.test(fall));
 assert.ok(/async function gartenGeschenk\(pid: string, g: any\)[\s\S]*?select\("birth_date"\)\.eq\("person_id", pid\)[\s\S]*?gbvTageNach\(bd\.slice\(5, 10\), heute\)/.test(srv), "Geburtsdatum direkt – gilt für alle Geburtstage");
-assert.ok(/case "garten_geschenk_saeen": \{/.test(srv) && /garten: \{ \.\.\.gartenAus\(g\), geschenk \}/.test(srv));
+assert.ok(/case "garten_geschenk_saeen": \{/.test(srv) && /garten: \{ \.\.\.gartenAus\(g\), geschenk(, [^\n]*)? \}/.test(srv));
 for (const q of [srv, app]) assert.ok(/"garten_clubgarten", "garten_geschenk_saeen"/.test(q), "auch Aushilfen (Garten-Paket)");
 // 5) App: Vogel bringt das Geschenk (ohne Karte), Knopf auf der Geburtstagskarte, Hinweis beim Start, Hilfe
 assert.ok(/return gebGeschenkDa\(\) \? \{ garten: true,/.test(app) && /if \(karte\.garten\) return gartenGeschenk\(\);/.test(app));

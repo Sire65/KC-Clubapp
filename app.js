@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.174.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.175.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -50,7 +50,7 @@ const TEILE_LISTE = {
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-xP4LXyeyTp1iHZNWH93P74wgJzhX7GEm1y/XT6pUWPCmGC/b7krunCwxbopoxfs4" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-Q/Mfe4dyrfJq6HsWt0i8pikKlfu280r41pycmIdvrloC8g8t+UyuTN5vQQ/Rhrub" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-3+VbpY7GUZeFERynPhALW8rMmuC6E92UEddvPukd6UF/ctFziQKgU5nM6/Lr8NTU" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-nB5I6jnOl65VL0OSaX9aOcJX37+tGpzLReExiYXhWZKw0KJt7X4zKC9/AEjLSbZQ" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
+  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-fxeP84Gc4FEAUogivijUmapfsLW5fHGukMG/1M6KNDz4z3i4nK9266eEYu4pjz9u" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-ywMlvtDJ5e5z8Q4gAMzKm51+cTRgnwcgWqf2BDjHodQzHAWoemUtUFb6rD3IyeAy" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -63,7 +63,7 @@ const TEILE_LISTE = {
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-8g4o24UwN8n77Slf5FiwRl+jMPUynYyolfjt2QQ+xFyN7XKKeHFyQAQ8kRP33y0T" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
-  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-Ac1rx2xjMj+qkDhjYMTb0WqugKVmHkd0loNaECmlN0970f2GSAkurBtZKNk/2CPl" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
+  garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gartenNeujahr", "gartenNeujahrWahl", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-/ehxXe7Z4nF4fu0fOJCnHC3qqR2t0woFmZTtQdngUwHVtGpT0EPuxPmMRfBczdID" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-FttjbazkDJVQ2lTdpUul+pOaiJx/6PqXWJ+mERnSgth/ojn4Q8UjvhiTaTm2qKR+" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-ejBTxv+mdDTaJGXk/CjYhrvB3QWl6AlroNGHGLUX9Ghd/ghgK/F6W3+21IK5PnJ8" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   einweg: { einstieg: ["awStart"], sri: "sha384-ZdLyp3Oe+uqy1ZePRbsC9V8VCa6KqqzY/Kl3E/opTL+8P5QXBIapmAa+sHk8i1SN" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
@@ -20818,12 +20818,13 @@ function jwZeigen(ph, vorschau = null) {
     const muetzen = sil ? `<img src="kc-kochmuetze-weiss.webp" alt="" class="jw-muetze"><span class="jw-sym">🥂</span>`
       : [0, 1, 2].map((i) => `<img src="kc-kochmuetze-weiss.webp" alt="" class="jw-muetze jw-huepf" style="animation-delay:${i * 0.22}s">`).join("");
     f.querySelector(".jw-karte").innerHTML = `<div class="jw-bild ${sil ? "jw-nacht" : "jw-fest"}" aria-hidden="true"><div class="${sil ? "jw-funkeln" : "jw-konfetti"}">${deko}</div>${muetzen}</div>
-      <h3 class="jw-kopf">${esc(k.kopf)}</h3><p class="jw-text">${esc(k.text)}</p><p class="jw-rest" ${sil ? "" : "hidden"}></p><p class="jw-gruss">Dein Köcheclub Werne</p>
+      <h3 class="jw-kopf">${esc(k.kopf)}</h3><p class="jw-text">${esc(k.text)}</p><p class="jw-rest" ${sil ? "" : "hidden"}></p><p class="jw-gruss">Dein Köcheclub Werne</p>${sil ? "" : `<div class="jw-tuete" hidden></div>`}
       ${vorschau ? `<p class="hinweis" style="text-align:center">Vorschau – zählt nicht als gesehen</p>` : ""}
       <div class="jw-neben">${VORLESE_KNOPF}<button type="button" class="knopf klein" data-w="teilen">📤 Teilen</button></div>
       <div class="dlg-knoepfe"><button class="knopf haupt" data-w="ok">${esc(k.knopf)}</button></div>`;
     f.querySelector('[data-w="ok"]').onclick = zu;
     f.querySelector('[data-w="teilen"]').onclick = () => jwTeilen(k.teilen, zu);
+    if (!sil) jwTuete(f, !!vorschau, zu).catch(stillFehler);
     ticken();
   };
   const ticken = () => {
@@ -20835,6 +20836,21 @@ function jwZeigen(ph, vorschau = null) {
   fuellen(ph === "countdown" ? "silvester" : ph, jetzt());
   zeit = setInterval(ticken, 1000);
   return f;
+}
+// 4.175.0 KC-CLUB-NEUJAHRSTUETCHEN (Hansi 26.12.2026: „dass man an Neujahr zum Neujahrsgruß ein Samentütchen bekommt … dass man damit den Club-Garten
+// verschönern kann und bei reifen Kräutern schöne Rezepte bekommen kann“): 1. bis 6.1. liegt im Neujahrsgruß ein virtuelles Samentütchen für „Mein Garten“.
+// Vergeben und gezählt wird es auf dem Server (garten_tag, einmal je Jahr). Ohne Garten-Zugang, ohne Netz oder schon ausgesät → der Gruß bleibt wie bisher.
+const jwGartenDa = () => !!ICH && (zugang() === "mitglied" || zugang() === "aushilfe") && zugangKachel("garten") && frei("garten");
+function jwTueteKommt() { const b = jwTeile(), ph = jwPhase(b); return !!JW.karte?.isConnected || (meldungAn("a_advent") && jwAn() && (ph === "neujahr" || ph === "nachtraeglich") && !jwGesehen(ph, b)); } // dann kein zweiter Hinweis vom Garten
+async function jwTuete(f, vorschau, zu) {
+  if (!jwGartenDa()) return;
+  const d = await gartenNeujahr(vorschau), box = f.querySelector(".jw-tuete"); if (!d || !box || !f.isConnected) return;
+  box.innerHTML = `<b>🎁 Dein Neujahrsgeschenk: ein virtuelles Samentütchen!</b>
+    <p>${d.pflanzen > 1 ? `In unseren Gärten in der App wachsen schon <b>${d.pflanzen} Pflanzen</b> – ${d.eigene ? "deine nächste" : "deine"} fehlt noch! ` : ""}Säe deinen Samen aus und mach den <b>Club-Garten</b> noch bunter.</p>
+    <p>🍀 Nur jetzt dabei: der seltene <b>Glücksklee</b>.<br>🌿 Oder nimm ein <b>Kraut</b>: Ist es reif, bekommst du ein leckeres <b>Rezept</b> dazu.</p>
+    <button type="button" class="knopf haupt" data-w="saeen">🌱 Jetzt aussäen</button>`;
+  box.hidden = false;
+  box.querySelector('[data-w="saeen"]').onclick = () => { vorlesenStopp(); zu(); gartenNeujahrWahl(vorschau).catch(meldeFehler); };
 }
 // 📤 Teilen: Clubchat (nur vorbelegen, Mitglied sendet selbst) oder Teilen-Menü des Handys / kopieren
 function jwTeilen(text, karteZu) {

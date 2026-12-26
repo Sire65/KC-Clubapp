@@ -16,7 +16,7 @@ G.gtHinweis = (text, knopf, fn, versuch, gezeigt) => { hinweise.push({ text, kno
 const kraeuter = G.GT_ARTEN.filter((a) => a.gruppe === "kraeuter").map((a) => a.id);
 assert.deepEqual(kraeuter, ["basilikum", "rosmarin", "schnittlauch", "petersilie", "dill", "kresse"]);
 for (const k of kraeuter) { const r = G.GT_REZEPTE[k]; assert.ok(r && r.t && r.lust && r.fuer && r.zutaten.length >= 4 && r.schritte.length >= 2, "Rezept " + k); }
-assert.deepEqual(Object.keys(G.GT_REZEPTE).sort(), [...kraeuter, "lavendel", "johannisbeere", "apfel"].sort(), "Kräuter + essbare Sträucher (KC-CLUB-GARTEN-STRAEUCHER) + Apfelbaum (KC-CLUB-GARTEN-APFELKOMPOTT)");
+assert.deepEqual(Object.keys(G.GT_REZEPTE).sort(), [...kraeuter, "lavendel", "johannisbeere", "apfel", "gluecksklee"].sort(), "Kräuter + essbare Sträucher (KC-CLUB-GARTEN-STRAEUCHER) + Apfelbaum (KC-CLUB-GARTEN-APFELKOMPOTT)");
 assert.ok(!G.GT_REZEPTE.hortensie, "Hortensie ist giftig – nie ein Rezept");
 for (const k of ["lavendel", "johannisbeere"]) { const r = G.GT_REZEPTE[k]; assert.ok(r.t && r.lust && r.fuer && r.zutaten.length >= 4 && r.schritte.length >= 2, "Rezept " + k); }
 assert.ok(G.GT_REZEPT_ALLE.zutaten.length >= 4 && G.GT_REZEPT_ALLE.schritte.length >= 3, "Rezept mit allen Kräutern");
