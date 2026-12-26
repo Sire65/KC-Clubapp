@@ -36,7 +36,9 @@ const GL_KLEE_SVG = `<svg viewBox="0 0 80 90" aria-hidden="true">
     <path d="M40 38 L40 21" stroke="#a5d6a7" stroke-width="1.2" opacity=".8"/></g>`).join("")}
   <circle cx="40" cy="40" r="3" fill="#2e7d32"/>
 </svg>`;
-const glAus = () => typeof document === "undefined" || !fxAn() || matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+// KC-CLUB-GLUECK-IMMER (4.179.0, Hansi 26.12.2026: „Hat schon jemals jemand den Marienkäfer oder das Kleeblatt gesehen?“): auch bei „Bewegungen reduzieren“, wie die
+// Fee – vorher kamen beide auf solchen Handys (Hansi, Anne) nie. Ganz abschalten geht unter ⚙️ → ✨ Effekte. Jedes Erscheinen steht jetzt im Verlauf.
+const glAus = () => typeof document === "undefined" || !fxAn();
 // wie die Fee: erst, wenn die Startseite sichtbar und kein Fenster offen ist (höchstens 2 Min. warten); Vorschau („ansehen“) sofort
 function glWarten(fn, vorschau, schluessel) {
   if (vorschau !== true && !einst(schluessel, true)) return false;
@@ -55,7 +57,7 @@ function glSpruch(art) {
 // ---------- 🐞 Marienkäfer ----------
 function kaeferKommt(vorschau) {
   if (GL.kaefer || !glWarten(kaeferKommt, vorschau, "kaefer")) return;
-  GL.kaefer = true;
+  GL.kaefer = true; if (vorschau !== true) spur("marienkaefer_gezeigt");
   const k = document.createElement("div"); k.className = "gl-kaefer"; k.setAttribute("role", "button"); k.setAttribute("aria-label", "Marienkäfer – antippen für einen Glücksspruch");
   k.innerHTML = `<div class="gl-k-dreh"><div class="gl-k-oben">${GL_KAEFER_SVG}</div><div class="gl-k-vorn">${GL_KAEFER_VORN_SVG}</div></div>`;
   document.body.appendChild(k);
@@ -114,7 +116,7 @@ function glWindstoss(y0, hoehe, nachRechts = true) {
 }
 function kleeKommt(vorschau) {
   if (GL.klee || !glWarten(kleeKommt, vorschau, "klee")) return;
-  GL.klee = true;
+  GL.klee = true; if (vorschau !== true) spur("kleeblatt_gezeigt");
   const k = document.createElement("div"); k.className = "gl-klee"; k.setAttribute("role", "button"); k.setAttribute("aria-label", "Vierblättriges Kleeblatt – antippen für einen Glücksspruch");
   k.innerHTML = GL_KLEE_SVG; document.body.appendChild(k);
   const W = 64, bw = innerWidth, bh = innerHeight, landeX = Math.round(bw * (0.3 + Math.random() * 0.4) - W / 2), landeY = Math.round(bh * (0.42 + Math.random() * 0.12));

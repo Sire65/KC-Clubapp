@@ -1,3 +1,11 @@
+## 4.179.0 – 2026-12-26 – 🐞🍀 Marienkäfer und Kleeblatt auch bei „Bewegungen reduzieren“, Erscheinen steht im Verlauf (KC-CLUB-GLUECK-IMMER) · nur App
+
+Hansi 26.12.2026: „Hat schon jemals jemand den Marienkäfer oder das Kleeblatt gesehen?“ → Befund → Vorschlag → „Ja“.
+- Ursache: Bei der Handy-Einstellung „Bewegungen reduzieren“ (Hansi, Anne) waren beide doppelt abgeschaltet – im Programm und in der Gestaltung. Die Fee
+  kommt dort schon immer. Jetzt kommen auch Käfer (jeder 50. Start) und Klee (jeder 25.). Abschalten geht weiter unter ⚙️ → ✨ Effekte.
+- Verlauf: „🐞 Marienkäfer gezeigt“ und „🍀 Kleeblatt gezeigt“ (vorher nur das Antippen). Die Vorschau „ansehen“ zählt nicht.
+- Test: tests/glueck.test.mjs.
+
 ## 4.178.0 – 2026-12-26 – 📌 Eigene Termine auch im Info-Laufband (KC-CLUB-PRIVAT-LAUFBAND) · App 4.178.0, Server unverändert 4.110.0
 
 Hansi 26.12.2026: „Also kommt er nur für mich im Laufband“ – „Ja, einbauen und auch in der rechten Terminkachel im Kopf“.
