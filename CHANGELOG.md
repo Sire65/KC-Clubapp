@@ -1,3 +1,10 @@
+## 4.169.0 – 2026-12-26 – ✨ Weihnachtskarten: zwei neue Karten „Goldene Tannen“ und „Goldkugeln im Schnee“ (KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN) · nur App
+
+Hansi 26.12.2026 hat zwei Bilder ohne Text geschickt.
+- Beide stehen unter „🖼️ Fertige Karte“; Überschrift, Gruß und Unterschrift kommen wie bei den anderen dazu. Die Überschrift
+  steht hier im freien Platz rechts oben (auf dem hellen Bild dunkelrot, auf dem dunklen golden) – auf der Karte und im Bild zum Teilen. Vom Querformat ist rechts der leere Rand
+  abgeschnitten (4:3). Kein Server. Test: `tests/weihnachtsgruss.test.mjs`. Rückweg: App 4.168.0.
+
 ## 4.168.0 – 2026-12-25 – 🌟 Weihnachtsbilder: nach einem Abbruch mit „Zurück“ kommen sie noch einmal (KC-CLUB-WEIHNACHTSBILD-ABBRUCH) · nur App
 
 Hansi 25.12.2026: „Anne hat scheinbar die Krippe mit Pfeil zurück und wurde dann rausgeschmissen. Sichere das noch ab“

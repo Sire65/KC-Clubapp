@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.168.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.169.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19989,6 +19989,8 @@ const WG_VORLAGEN = [ // 4.118.0: Bilder von Hansi (mit ChatGPT erstellt, 22.12.
   { id: "laterne", name: "Laterne", bild: "weihnachtskarten/laterne.webp", klein: "weihnachtskarten/klein/laterne.webp" },
   { id: "kamin", name: "Am Kamin", bild: "weihnachtskarten/kamin.webp", klein: "weihnachtskarten/klein/kamin.webp" },
   { id: "glanz", name: "Weihnachtskugeln", bild: "weihnachtskarten/glanz.webp", klein: "weihnachtskarten/klein/glanz.webp" },
+  { id: "goldtannen", name: "Goldene Tannen", bild: "weihnachtskarten/goldtannen.webp", klein: "weihnachtskarten/klein/goldtannen.webp", platz: "hell" }, // 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN (zwei Bilder von Hansi, 26.12.2026): platz = rechts oben ist Platz für die Überschrift, „hell“ = dunkle Schrift, „dunkel“ = goldene
+  { id: "goldkugeln", name: "Goldkugeln im Schnee", bild: "weihnachtskarten/goldkugeln.webp", klein: "weihnachtskarten/klein/goldkugeln.webp", platz: "dunkel" },
   { id: "dorf", name: "Fachwerkdorf", bild: "weihnachtskarten/dorf.webp", klein: "weihnachtskarten/klein/dorf.webp" },
   { id: "marktplatz", name: "Marktplatz im Schnee", bild: "weihnachtskarten/marktplatz.webp", klein: "weihnachtskarten/klein/marktplatz.webp" },
   { id: "wald", name: "Winterwald", bild: "weihnachtskarten/wald.webp", klein: "weihnachtskarten/klein/wald.webp" },
@@ -20045,7 +20047,7 @@ function wgKarteHtml(g, { klein = false } = {}) { // g = { vorlage, titel, text,
   const v = wgVorlage(g.vorlage);
   if (v.ganz) return klein ? `<div class="wgk wgk-klein"><div class="wgk-bild wgk-ohne-titel" style="background-image:url('${v.klein}')"></div></div>` // fertige Karte: klein ein Ausschnitt, groß das ganze Bild – ohne Überschrift darüber
     : `<div class="wgk wgk-ganz"><img class="wgk-ganzbild" src="${v.bild}" alt="Weihnachtskarte „${esc(v.name)}“: ${esc(v.titel)}">${g.text ? `<div class="wgk-text">${esc(g.text)}</div>` : ""}${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}</div>`;
-  const bild = v.bild ? `<div class="wgk-bild" style="background-image:url('${klein && v.klein ? v.klein : v.bild}');background-position:${v.pos || "50% 50%"}"><div class="wgk-titel">${esc(g.titel)}</div></div>`
+  const bild = v.bild ? `<div class="wgk-bild${v.platz ? ` wgk-rechts wgk-auf-${v.platz}` : ""}" style="background-image:url('${klein && v.klein ? v.klein : v.bild}');background-position:${v.pos || "50% 50%"}"><div class="wgk-titel">${esc(g.titel)}</div></div>`
     : `<div class="wgk-bild wgk-nurtext"><div class="wgk-tanne" aria-hidden="true">🎄</div><div class="wgk-titel">${esc(g.titel)}</div></div>`;
   return `<div class="wgk${klein ? " wgk-klein" : ""}">${bild}${klein ? "" : `<div class="wgk-text">${esc(g.text)}</div>${g.von ? `<div class="wgk-von">${esc(g.von)}</div>` : ""}`}</div>`;
 }
@@ -20341,14 +20343,16 @@ async function wgBildBauen(g) { // g = { vorlage, titel, text, von } → JPEG-Bl
   else if (bild) { // wie „background-size: cover“ mit der Position der Vorlage
     const [px, py] = (v.pos || "50% 50%").split(" ").map((x) => parseFloat(x) / 100), bw = bild.naturalWidth || B, bh = bild.naturalHeight || BH, f = Math.max(B / bw, BH / bh), sw = B / f, sh = BH / f;
     c.drawImage(bild, (bw - sw) * px, (bh - sh) * py, sw, sh, 0, 0, B, BH);
-    const dunkel = c.createLinearGradient(0, BH * .45, 0, BH); dunkel.addColorStop(0, "rgba(0,0,0,0)"); dunkel.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = dunkel; c.fillRect(0, BH * .45, B, BH * .55);
+    if (!v.platz) { const dunkel = c.createLinearGradient(0, BH * .45, 0, BH); dunkel.addColorStop(0, "rgba(0,0,0,0)"); dunkel.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = dunkel; c.fillRect(0, BH * .45, B, BH * .55); }
   } else {
     const rot = c.createRadialGradient(B / 2, BH * .35, 0, B / 2, BH * .35, B * .75); rot.addColorStop(0, "#8e1d2b"); rot.addColorStop(.6, "#741521"); rot.addColorStop(1, "#4d0d16"); c.fillStyle = rot; c.fillRect(0, 0, B, BH);
     c.font = "200px serif"; c.textAlign = "center"; c.fillText("🎄", B / 2, BH * .5);
   }
   c.textAlign = "center"; c.fillStyle = "#ffe6a8"; c.shadowColor = "rgba(0,0,0,.85)"; c.shadowBlur = 14; c.shadowOffsetY = 3;
   c.font = `italic 700 72px "Brush Script MT", "Segoe Script", Georgia, cursive`;
-  const tz = ganz ? [] : wgUmbruch(c, g.titel, B - 2 * rand); tz.forEach((z, i) => c.fillText(z, B / 2, BH - 40 - (tz.length - 1 - i) * 80));
+  const frei = bild && v.platz; // 4.169.0 KC-CLUB-WEIHNACHTSGRUSS-GOLDKARTEN: Überschrift in den freien Platz rechts oben
+  if (v.platz === "hell") { c.fillStyle = "#741521"; c.shadowColor = "transparent"; }
+  const tz = ganz ? [] : wgUmbruch(c, g.titel, frei ? B * .5 : B - 2 * rand); tz.forEach((z, i) => c.fillText(z, frei ? B * .72 : B / 2, frei ? BH * .36 + 24 + (i - (tz.length - 1) / 2) * 80 : BH - 40 - (tz.length - 1 - i) * 80));
   c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0;
   c.fillStyle = "#3a1a12"; c.font = `46px ${schrift}`; zeilen.forEach((z, i) => c.fillText(z, B / 2, BH + 90 + i * zh));
   if (g.von) { c.textAlign = "right"; c.fillStyle = "#741521"; c.font = `italic 50px ${schrift}`; c.fillText(g.von, B - rand, BH + 90 + zeilen.length * zh + 30); }
