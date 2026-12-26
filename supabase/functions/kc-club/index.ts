@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.106.0";
+const SERVER_VERSION = "4.108.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -795,22 +795,27 @@ async function passivIds(): Promise<Set<string>> { return (await nurGezieltStand
 // noch laufende gemeinsame Karten, die ich noch nicht unterschrieben habe; nie die Karte für mich selbst. Meist keine offene Karte → eine kleine Abfrage.
 // 2.991.0 KC-CLUB-KARTEN-BAUKASTEN: Anlässe der gemeinsamen Karte (gleiche Schlüssel wie KARTEN_ANLAESSE in der App)
 // ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026) ----------
-// Jedes Mitglied sendet Weihnachtskarten oder -grüße an alle, Einzelne oder Gruppen – vom 15.12. bis 01.01. (deutsche Zeit). Ein Gruß „an alle“ je Tag und
+// Jedes Mitglied sendet Weihnachtskarten oder -grüße an alle, Einzelne oder Gruppen – vom 15.12. bis 06.01. (deutsche Zeit; ab 02.01. nur Neujahrskarten). Ein Gruß „an alle“ je Tag und
 // Mitglied. Eine Zeile je Empfänger; die Laufschrift zeigt Grüße nur dem Empfänger. Push „🎄 Weihnachtspost von …“. Keine Mail (nur in der App).
 const WG_MAX_EMPF = 300;
 function wgSaison(d = new Date()): number | null { // Jahr des Dezembers, wenn heute im Zeitraum liegt – sonst null
   const [j, m, t] = berlinTag(d).split("-").map(Number);
   if (m === 12 && t >= 15) return j;
-  if (m === 1 && t === 1) return j - 1;
+  if (m === 1 && t <= 6) return j - 1;
   return null;
 }
+// 4.174.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): Neujahrskarten gehen bis 06.01.; vom 02. bis 06.01. gibt es nur noch Neujahrskarten. Die Kennungen
+// sind dieselben wie in der App (WG_VORLAGEN mit kat „neujahr“, tests/weihnachtsgruss.test.mjs vergleicht beide). Mitteilung „🥂 Neujahrsgruß von …“
+const WG_NEUJAHR = new Set(["silvester", "goldsekt", "wintersekt", "hufeisen", "marmorsekt"]);
+const wgNurNeujahr = (d = new Date()) => { const md = berlinTag(d).slice(5); return md >= "01-02" && md <= "01-06"; };
+const wgPushTitel = (vorlage: string, vn: string) => WG_NEUJAHR.has(vorlage) ? `🥂 Neujahrsgruß von ${vn}` : `🎄 Weihnachtspost von ${vn}`;
 // KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi 22.12.2026: „zeitgesteuert versenden – heute vorbereiten, morgen versenden“): geplante Karten sieht der
 // Empfänger erst ab sichtbar_ab; die Mitteilung schickt der Minuten-Zeitplan (wgGeplantLauf)
 const wgSichtbar = () => `sichtbar_ab.is.null,sichtbar_ab.lte.${new Date().toISOString()}`;
 async function wgGeplantLauf() {
-  const { data } = await db.from("kc_club_weihnachtsgruss").select("sendung,von,an,titel").eq("push_offen", true).lte("sichtbar_ab", jetzt()).limit(2000);
-  const sendungen = new Map<string, { von: string; titel: string; an: string[] }>();
-  for (const g of data ?? []) { const x = sendungen.get(g.sendung) || { von: g.von, titel: g.titel, an: [] as string[] }; x.an.push(g.an); sendungen.set(g.sendung, x); }
+  const { data } = await db.from("kc_club_weihnachtsgruss").select("sendung,von,an,titel,vorlage").eq("push_offen", true).lte("sichtbar_ab", jetzt()).limit(2000);
+  const sendungen = new Map<string, { von: string; titel: string; vorlage: string; an: string[] }>();
+  for (const g of data ?? []) { const x = sendungen.get(g.sendung) || { von: g.von, titel: g.titel, vorlage: String(g.vorlage || ""), an: [] as string[] }; x.an.push(g.an); sendungen.set(g.sendung, x); }
   let n = 0;
   for (const [sendung, x] of sendungen) {
     try {
@@ -818,7 +823,7 @@ async function wgGeplantLauf() {
       const { error } = await db.from("kc_club_weihnachtsgruss").update({ push_offen: false }).eq("sendung", sendung).eq("push_offen", true);
       if (error) continue;
       const vn = vorname((await personen([x.von])).get(x.von)) || "einem Mitglied";
-      await sendenGewaehlt("club_nachricht", x.an, ["push"], { titel: `🎄 Weihnachtspost von ${vn}`, kurz: x.titel, url: `${APP_URL}#wg` }, `club-wg:${sendung}`).catch(() => null);
+      await sendenGewaehlt("club_nachricht", x.an, ["push"], { titel: wgPushTitel(x.vorlage, vn), kurz: x.titel, url: `${APP_URL}#wg` }, `club-wg:${sendung}`).catch(() => null);
       n++;
     } catch (e) { console.error("wg geplant", sendung, String(e)); }
   }
@@ -873,9 +878,9 @@ async function wgFotosAufraeumen() {
 }
 async function wgFuerInit(ich: Ich) { // Start der App: die eigenen Grüße der Saison (für Laufschrift und „Du hast Weihnachtspost“)
   const saison = wgSaison(); if (saison == null) return null;
-  const { data } = await db.from("kc_club_weihnachtsgruss").select("id,von,erstellt,gesehen_am,an_alle,ohne_wand").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(60);
+  const { data } = await db.from("kc_club_weihnachtsgruss").select("id,von,erstellt,gesehen_am,an_alle,ohne_wand,vorlage").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(60);
   const leute = await personen((data ?? []).map((g: any) => g.von));
-  return { saison, erhalten: (data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", erstellt: g.erstellt, neu: !g.gesehen_am, wand: g.an_alle === true && g.ohne_wand !== true /* KC-CLUB-WEIHNACHTSKARTE-MEHR: hängt an der Weihnachtswand */ })) };
+  return { saison, erhalten: (data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", erstellt: g.erstellt, neu: !g.gesehen_am, ...(WG_NEUJAHR.has(g.vorlage) ? { neujahr: true } : {}), wand: g.an_alle === true && g.ohne_wand !== true /* KC-CLUB-WEIHNACHTSKARTE-MEHR: hängt an der Weihnachtswand */ })) };
 }
 const GK_ANLAESSE: Record<string, { karte: string; sym: string }> = { genesung: { karte: "Genesungskarte", sym: "💐" }, geburtstag: { karte: "Geburtstagskarte", sym: "🎂" },
   glueckwunsch: { karte: "Glückwunschkarte", sym: "🥂" }, danke: { karte: "Dankeskarte", sym: "🙏" }, hochzeit: { karte: "Hochzeitskarte", sym: "💍" },
@@ -6871,6 +6876,21 @@ const GARTEN_GEB_ARTEN: Record<string, number> = {
   edelweiss: 42, himalayamohn: 42, frauenschuh: 42, schachbrettblume: 42, enzian: 42, nachtkoenigin: 42,
   schwarzetulpe: 42, lotus: 42, strelitzie: 42, schokokosmee: 42, passionsblume: 42, jadewein: 42,
 };
+// 4.175.0 KC-CLUB-NEUJAHRSTUETCHEN (Hansi 26.12.2026: „dass man an Neujahr zum Neujahrsgruß ein Samentütchen bekommt“): vom 01. bis 06.01. bekommt jeder mit
+// Garten-Zugang beim ersten Öffnen einmal je Jahr ein Samentütchen – gemerkt als Tat „neujahr-JJJJ“ (keine neue Spalte, mehrere Geräte bekommen zusammen nur eins).
+// Der seltene Glücksklee geht nur, wer schon einmal ein Neujahrstütchen bekommen hat. (gleich halten mit GT_ARTEN, gruppe "neujahr")
+const GARTEN_NEUJAHR_ARTEN: Record<string, number> = { gluecksklee: 21 };
+const gartenNeujahrTat = (tag: string) => { const md = tag.slice(5, 10); return md >= "01-01" && md <= "01-06" ? "neujahr-" + tag.slice(0, 4) : null; };
+const gartenHatNeujahr = (g: any) => (g?.taten || []).some((x: string) => String(x).startsWith("neujahr-"));
+// Wie viele Gärten und Pflanzen gibt es schon? Nur Zahlen, keine Namen; 10 Minuten gemerkt
+let GARTEN_ZAHL: { zeit: number; gaerten: number; pflanzen: number } | null = null;
+async function gartenZahl() {
+  if (GARTEN_ZAHL && Date.now() - GARTEN_ZAHL.zeit < 600000) return GARTEN_ZAHL;
+  const { data, error } = await db.from("kc_club_garten").select("pflanzen").neq("pflanzen", "[]").limit(500);
+  if (error) return null;
+  GARTEN_ZAHL = { zeit: Date.now(), gaerten: (data ?? []).length, pflanzen: (data ?? []).reduce((n: number, x: any) => n + (x.pflanzen || []).length, 0) };
+  return GARTEN_ZAHL;
+}
 // Mein Geburtstagsgeschenk gerade fällig? null = kein Geburtstag eingetragen oder außerhalb der 5 Tage. Geburtsdatum direkt (gilt für alle Geburtstage,
 // auch nicht freigegebene – nur ich sehe mein Geschenk). tag = der Geburtstag, um den es geht; genommen = schon eine Geburtstagsblume dafür gesät.
 async function gartenGeschenk(pid: string, g: any): Promise<{ tag: string; rest: number; genommen: boolean } | null> {
@@ -6969,7 +6989,7 @@ const HOERNCHEN_TAGE = 30, HOERNCHEN_NUESSE = 3;
 const hoernchenDarf = async (ich: Ich) => (ich.zugang === "mitglied" || ich.zugang === "aushilfe") && (ich.admin || (await freigaben()).hoernchen === "alle");
 function hoernchenAus(g: any) {
   if (!g || !("nuss_gefuettert" in g)) return null;
-  const runden = Math.floor((Number(g.tage) || 0) / HOERNCHEN_TAGE) + (g.taten || []).length + (Number(g.nuss_geschenkt) || 0) - (Number(g.nuss_basis) || 0);
+  const runden = Math.floor((Number(g.tage) || 0) / HOERNCHEN_TAGE) + (g.taten || []).filter((x: string) => !String(x).startsWith("neujahr-")).length /* 4.175.0: Neujahrstütchen bringt keine Nüsse */ + (Number(g.nuss_geschenkt) || 0) - (Number(g.nuss_basis) || 0);
   return { nuesse: Math.max(0, runden * HOERNCHEN_NUESSE - (Number(g.nuss_gefuettert) || 0)), gefuettert: Number(g.nuss_gefuettert) || 0, tage: Number(g.tage) || 0,
     naechste: (Math.floor((Number(g.tage) || 0) / HOERNCHEN_TAGE) + 1) * HOERNCHEN_TAGE, geschenkt: Number(g.nuss_geschenkt) || 0 };
 }
@@ -15520,17 +15540,17 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           return json({ ok: true, geloescht: weg.length });
         }
         if (a === "wg_danke") {
-          const { data: g } = await db.from("kc_club_weihnachtsgruss").select("id,von,danke_am").eq("id", String(p.id || "")).eq("an", ich.person_id).or(wgSichtbar()).maybeSingle();
+          const { data: g } = await db.from("kc_club_weihnachtsgruss").select("id,von,danke_am,vorlage").eq("id", String(p.id || "")).eq("an", ich.person_id).or(wgSichtbar()).maybeSingle();
           if (!g) throw new Fehler("Gruß nicht gefunden.", 404);
           if (g.danke_am) return json({ ok: true, schon: true });
           await db.from("kc_club_weihnachtsgruss").update({ danke_am: new Date().toISOString(), gesehen_am: new Date().toISOString() }).eq("id", g.id).is("danke_am", null);
           const vn = vorname((await personen([ich.person_id])).get(ich.person_id)) || ich.name;
-          await sendenGewaehlt("club_nachricht", [g.von], ["push"], { titel: `🙏 ${vn} sagt Danke`, kurz: "für deinen Weihnachtsgruß 🎄", url: `${APP_URL}#wg` }, `club-wg-danke:${g.id}`).catch(() => null);
+          await sendenGewaehlt("club_nachricht", [g.von], ["push"], { titel: `🙏 ${vn} sagt Danke`, kurz: WG_NEUJAHR.has(g.vorlage) ? "für deinen Neujahrsgruß 🥂" : "für deinen Weihnachtsgruß 🎄", url: `${APP_URL}#wg` }, `club-wg-danke:${g.id}`).catch(() => null);
           return json({ ok: true });
         }
         // wg_senden
         const saison = wgSaison();
-        if (saison == null) throw new Fehler("Weihnachtsgrüße kann man vom 15.12. bis 01.01. senden.", 409);
+        if (saison == null) throw new Fehler("Weihnachts- und Neujahrsgrüße kann man vom 15.12. bis 06.01. senden.", 409);
         const vorlage = /^[a-z0-9]{2,20}$/.test(String(p.vorlage || "")) ? String(p.vorlage) : "";
         const titel = txt(p.titel, 80), text = txt(p.text, 400);
         const absender = txt(p.absender, 40) || null; // KC-CLUB-WEIHNACHTSGRUSS-ABSENDER: freie Unterschrift auf der Karte („Hansi und Birgit“); gesendet hat weiter „von“
@@ -15549,9 +15569,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           wann = new Date(String(p.wann));
           if (Number.isNaN(wann.getTime())) throw new Fehler("Bitte Tag und Uhrzeit prüfen.");
           if (wann.getTime() < Date.now() + 2 * 60000) throw new Fehler("Der Zeitpunkt liegt nicht in der Zukunft – bitte später wählen oder „Sofort“ nehmen.");
-          if (wgSaison(wann) !== saison) throw new Fehler("Weihnachtsgrüße kann man bis zum 01.01. einplanen.");
+          if (wgSaison(wann) !== saison) throw new Fehler("Grüße kann man bis zum 06.01. einplanen.");
           wann.setUTCSeconds(0, 0);
         }
+        if (wgNurNeujahr(wann ?? new Date()) && !WG_NEUJAHR.has(vorlage)) throw new Fehler("Ab dem 2. Januar gehen nur noch Neujahrskarten – bitte unter „2. Karte“ auf „🥂 Neujahr“ tippen.", 409);
         const zielTag = berlinTag(wann ?? new Date());
         const an = p.an ?? {}, alle = an.alle === true;
         const ids = new Set<string>((Array.isArray(an.personen) ? an.personen : []).map(String).slice(0, WG_MAX_EMPF));
@@ -15583,7 +15604,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (bild && !(await objAnlagenSetzen(ich, "weihnachtsgruss", sendung, [bild]))) { await db.from("kc_club_weihnachtsgruss").delete().eq("sendung", sendung).eq("von", ich.person_id); throw new Fehler("Das Foto der Karte konnte nicht gespeichert werden – bitte noch einmal.", 500); }
         if (wann) { await protokoll(ich.person_id, "wg_geplant", { empfaenger: ziel.length, alle }); return json({ ok: true, empfaenger: ziel.length, wann: wann.toISOString() }); }
         const vn = vorname((await personen([ich.person_id])).get(ich.person_id)) || ich.name;
-        const versand = await sendenGewaehlt("club_nachricht", ziel, ["push"], { titel: `🎄 Weihnachtspost von ${vn}`, kurz: titel, url: `${APP_URL}#wg` }, `club-wg:${sendung}`).catch(() => null);
+        const versand = await sendenGewaehlt("club_nachricht", ziel, ["push"], { titel: wgPushTitel(vorlage, vn), kurz: titel, url: `${APP_URL}#wg` }, `club-wg:${sendung}`).catch(() => null);
         await protokoll(ich.person_id, alle ? "wg_an_alle" : "wg_gesendet", { empfaenger: ziel.length, versand }); // keine Namen, kein Text
         return json({ ok: true, empfaenger: ziel.length });
       }
@@ -16035,9 +16056,12 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const heute = berlinTag(new Date()), jetztIso = jetzt(), jMs = Date.parse(jetztIso);
         if (a === "garten_tag") {
           if (!g.letzter_tag || g.letzter_tag < heute) g = await gartenSchreiben(ich.person_id, { tage: g.tage + 1, letzter_tag: heute });
+          const nt = gd ? gartenNeujahrTat(heute) : null; // 4.175.0 KC-CLUB-NEUJAHRSTUETCHEN
+          if (nt && !(g.taten || []).includes(nt)) { g = await gartenSchreiben(ich.person_id, { taten: [...(g.taten || []), nt] }); await protokoll(ich.person_id, "garten_neujahr", { jahr: heute.slice(0, 4) }); }
         } else if (a === "garten_saeen") {
           const art = String(p.art || "");
-          if (!GARTEN_ARTEN[art]) throw new Fehler("Diese Pflanze gibt es nicht.");
+          if (!GARTEN_ARTEN[art] && !GARTEN_NEUJAHR_ARTEN[art]) throw new Fehler("Diese Pflanze gibt es nicht.");
+          if (GARTEN_NEUJAHR_ARTEN[art] && !gartenHatNeujahr(g)) throw new Fehler("Den Glücksklee gibt es nur mit dem Neujahrstütchen.", 409);
           if (gartenAus(g).offen < 1) throw new Fehler("Du hast gerade kein Samentütchen.", 409);
           const pf = g.pflanzen || [];
           if (gartenNormal(pf).some((x: any) => x.art === art)) throw new Fehler("Diese Pflanze wächst schon bei dir – such dir eine andere aus.", 409);
@@ -16071,7 +16095,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           g = await gartenSchreiben(ich.person_id, { club: p.an === true, club_gefragt: true });
         }
         const geschenk = gd ? await gartenGeschenk(ich.person_id, g).catch(() => null) : null; // 4.64.0 KC-CLUB-GEBURTSTAGSBLUME
-        return json({ ok: true, garten: { ...gartenAus(g), geschenk }, jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
+        const zahl = gd && (gartenNeujahrTat(heute) || p.vorschau === true) ? await gartenZahl().catch(() => null) : null; // 4.175.0: nur im Zeitraum (oder in der Vorschau)
+        const neujahr = gd && (gartenNeujahrTat(heute) || p.vorschau === true) ? { jahr: heute.slice(0, 4), gaerten: zahl?.gaerten ?? 0, pflanzen: zahl?.pflanzen ?? 0 } : null;
+        return json({ ok: true, garten: { ...gartenAus(g), geschenk, ...(neujahr ? { neujahr } : {}) }, jetzt: jetztIso, ...(hz ? { hoernchen: hoernchenAus(g) } : {}) });
       }
       // KC-CLUB-HOERNCHEN: füttern (immer 3 Nüsse) · Clubleitung verschenkt 3 Nüsse an ein Mitglied – je eine Lese- und eine Schreib-Abfrage
       case "hoernchen_fuettern": case "hoernchen_schenken": {

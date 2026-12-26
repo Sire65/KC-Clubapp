@@ -7,7 +7,7 @@ const srv = fs.readFileSync("supabase/functions/kc-club/index.ts", "utf8"), app 
 const gt = fs.readFileSync("teile/garten.js", "utf8"), mig = fs.readFileSync("supabase/migrations/20261211_kc_club_hoernchen.sql", "utf8");
 
 // 1) Nuss-Rechnung (Server): je 30 Tage, je Tat, je Geschenk 3 Nüsse; minus Startabzug und Gefüttertes; ohne Spalten → null
-const koerper = srv.match(/function hoernchenAus\(g: any\) \{\n([\s\S]*?)\n\}/)[1].replace(/: any/g, "");
+const koerper = srv.match(/function hoernchenAus\(g: any\) \{\n([\s\S]*?)\n\}/)[1].replace(/: (any|string)\b/g, "");
 const aus = new Function("g", "HOERNCHEN_TAGE", "HOERNCHEN_NUESSE", koerper);
 const n = (g) => aus({ taten: [], nuss_basis: 0, nuss_geschenkt: 0, nuss_gefuettert: 0, ...g }, 30, 3);
 assert.deepEqual([0, 29, 30, 59, 60, 95].map((tage) => n({ tage }).nuesse), [0, 0, 3, 3, 6, 9], "je 30 Tage dabei 3 Walnüsse");
@@ -17,6 +17,7 @@ assert.equal(n({ tage: 10, nuss_geschenkt: 2 }).nuesse, 6, "Geschenk der Clublei
 assert.equal(n({ tage: 400, nuss_basis: 12 }).nuesse, 3, "lange dabei: zum Start einmal 3, nicht alle verpassten");
 assert.equal(n({ tage: 10, nuss_gefuettert: 9 }).nuesse, 0, "nie weniger als 0");
 assert.equal(n({ tage: 45 }).naechste, 60, "nächste Nüsse bei 60 Tagen");
+assert.equal(n({ tage: 10, taten: ["neujahr-2027"] }).nuesse, 0, "4.175.0: Neujahrstütchen ist keine besondere Tat");
 assert.equal(aus({ tage: 90, taten: [] }, 30, 3), null, "Migration noch nicht eingespielt → kein Hörnchen, sonst nichts anders");
 assert.ok(/const HOERNCHEN_TAGE = 30, HOERNCHEN_NUESSE = 3;/.test(srv), "30 Tage, 3 Nüsse (Antwort Hansi 1)");
 

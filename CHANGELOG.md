@@ -1,3 +1,22 @@
+## 4.175.0 – 2026-12-26 – 🍀 Neujahrsgruß bringt ein Samentütchen mit, neue Pflanze Glücksklee (KC-CLUB-NEUJAHRSTUETCHEN) · App und Server 4.108.0
+
+Hansi 26.12.2026: „Baue noch ein, dass man an Neujahr zum Neujahrsgruß ein Samentütchen bekommt …“, Konzept im Chat freigegeben (jeder bekommt eins, Text mit Zahl der
+Pflanzen), dazu „recherchieren, ob es ein Kraut gibt speziell als Glückskraut oder Neujahrskraut, was selten und was Besonderes ist“ → Glücksklee.
+- 01. bis 06.01.: einmal je Person und Jahr ein virtuelles Samentütchen (Server, Tat „neujahr-JJJJ“ in `kc_club_garten.taten`; bringt keine Walnüsse). Steht im
+  Neujahrsgruß der App mit „🌱 Jetzt aussäen“; sonst kleiner Hinweis vom Garten. Nicht geöffnet: bleibt liegen, Erinnerung wie bisher nach 3 Tagen.
+- Neue Pflanze 🍀 Glücksklee (21 Tage), nur mit Neujahrstütchen, eigenes Beet im Club-Garten, Rezept „Neujahrs-Linsensuppe“. Zu Neujahr stehen Kräuter in der Auswahl oben.
+- Vorschau: ⚙️ → ✨ Effekte → „Vorschau Silvester und Neujahr“ → Neujahr. Keine Datenbank-Änderung.
+- Tests: `tests/neujahrstuetchen.test.mjs`. Rückweg: App 4.174.0, Server 4.107.0 (gesäter Glücksklee würde dann als Rose gezeigt).
+
+## 4.174.0 – 2026-12-26 – 🥂 Neujahrsgrüße bis 06.01. und Mitteilung „Neujahrsgruß von …“ (KC-CLUB-NEUJAHRSGRUSS) · App und Server 4.107.0
+
+Hansi 26.12.2026: „Ja, Umbau“ (Neujahrskarten bis 06.01., beim Empfänger „🥂 Neujahrsgruß von …“).
+- Senden und Einplanen bis 06.01. (vorher 01.01.). Vom 02. bis 06.01. gibt es nur noch Neujahrskarten – App und Server prüfen dasselbe; eine Weihnachtskarte
+  lässt sich nicht auf den 02.01. oder später einplanen.
+- Mitteilung aufs Handy bei Neujahrskarten: „🥂 Neujahrsgruß von …“ (sofort und eingeplant), Danke: „für deinen Neujahrsgruß 🥂“. Laufschrift, Start-Fenster
+  („Du hast Neujahrspost“), Sende-Fenster und Meldungen sprechen dann ebenso von Neujahr. Weihnachtskarten bleiben, wie sie sind.
+- Keine Datenbank-Änderung. Tests: `tests/weihnachtsgruss.test.mjs`. Rückweg: App 4.173.0, Server 4.106.0.
+
 ## 4.173.0 – 2026-12-26 – ✅ Türchen 24: wer geantwortet hat, sieht seine Antwort statt „Jetzt antworten“ (KC-CLUB-ADVENT-SCHON-GEANTWORTET) · nur App
 
 Fund Hansi 26.12.2026: „Was hat Willfried heute abgestimmt? Er hatte doch schon abgestimmt“ → Vorschlag → „Ja so bauen“.

@@ -13,12 +13,12 @@ assert.ok(/kc_db_mirror_table_rules/.test(mig) && /kc_neon_resume_tables/.test(m
 // Server: Zeitraum, Empfänger, Grenze, Push, Datenschutz im Protokoll
 const s = server.slice(server.indexOf('case "wg_senden": case "wg_liste"'), server.indexOf('case "gk_gemeinsam_start": case "gk_gemeinsam_liste"'));
 assert.ok(s.length > 1000, "Aktionen vorhanden");
-assert.ok(/if \(m === 12 && t >= 15\) return j;\n  if \(m === 1 && t === 1\) return j - 1;/.test(server), "Zeitraum 15.12. bis 01.01. (deutsche Zeit)");
+assert.ok(/if \(m === 12 && t >= 15\) return j;\n  if \(m === 1 && t <= 6\) return j - 1;/.test(server), "Zeitraum 15.12. bis 06.01. (deutsche Zeit, 4.174.0)");
 assert.ok(/if \(ich\.zugang !== "mitglied" && ich\.zugang !== "aushilfe"\) throw new Fehler/.test(s), "Mitglieder und Aushilfen (4.130.0)");
 assert.ok(/if \(alle\) \(await sammelEmpfaenger\(\)\)\.forEach/.test(s) && /await binTeilnehmer\(gruppe, ich\.person_id\)/.test(s) && /ids\.delete\(ich\.person_id\)/.test(s), "alle, Gruppen (nur eigene), nicht an mich");
 assert.ok(/aktiv\.has\(id\)/.test(s) && /\.slice\(0, WG_MAX_EMPF\)/.test(s), "nur aktive Mitglieder, Obergrenze");
 assert.ok(/if \(alle && !ich\.admin\)/.test(s) && /berlinTag\(new Date\(x\.zeit\)\) === zielTag/.test(s) && /"wg_an_alle"/.test(s), "ein Gruß an alle je Tag");
-assert.ok(/sendenGewaehlt\("club_nachricht", ziel, \["push"\], \{ titel: `🎄 Weihnachtspost von \$\{vn\}`/.test(s) && /url: `\$\{APP_URL\}#wg`/.test(s), "Push mit Link zur Weihnachtspost");
+assert.ok(/sendenGewaehlt\("club_nachricht", ziel, \["push"\], \{ titel: wgPushTitel\(vorlage, vn\)/.test(s) && /url: `\$\{APP_URL\}#wg`/.test(s), "Push mit Link zur Weihnachtspost");
 assert.ok(/protokoll\(ich\.person_id, alle \? "wg_an_alle" : "wg_gesendet", \{ empfaenger: ziel\.length, versand \}\)/.test(s), "Protokoll ohne Namen und Text");
 assert.ok(/\.eq\("an", ich\.person_id\)\.in\("id", ids\)/.test(s) && /\.eq\("id", String\(p\.id \|\| ""\)\)\.eq\("an", ich\.person_id\)/.test(s), "gesehen/danke nur für eigene Grüße");
 assert.ok(/weihnachtspost: await pWg/.test(server) && /async function wgFuerInit\(ich: Ich\)/.test(server), "Start der App bekommt die eigene Post");
@@ -36,15 +36,15 @@ assert.ok(/const WG_SPRUECHE = \{\n  herzlich: \[/.test(app) && /lustig: \[/.tes
 assert.ok(/api\("wg_senden", \{ vorlage: WG\.vorlage, titel: WG\.titel, text: wgKartenText\(\), absender: wgVon\(\), an: \{ alle: WG\.alle, personen: WG\.personen, gruppen: WG\.gruppen \}/.test(app), "Empfänger: alle, Einzelne, Gruppen");
 assert.ok(/for \(const g of \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.slice\(0, 4\)\) add\(\{ id: "wg:" \+ g\.id/.test(app), "Laufschrift: nur die eigenen erhaltenen Grüße");
 assert.ok(/\{ id: "weihnachtsgruss", sym: "🎄", t: "Weihnachtsgrüße"/.test(app) && /aktion: "wgStart\(\)", nur: \(\) => wgOffen\(\)/.test(app), "Kachel nur im Zeitraum");
-assert.ok(/function wgOffen\(\) \{ const b = akBerlin\(akJetzt\(\)\); return \(b\.m === 12 && b\.t >= 15\) \|\| \(b\.m === 1 && b\.t === 1\); \}/.test(app), "App: gleicher Zeitraum");
+assert.ok(/function wgOffen\(\) \{ const b = akBerlin\(akJetzt\(\)\); return \(b\.m === 12 && b\.t >= 15\) \|\| \(b\.m === 1 && b\.t <= 6\); \}/.test(app), "App: gleicher Zeitraum");
 assert.ok(/else if \(h === "#wg"\) wgPostZeigen\(\);/.test(app) && /setTimeout\(wgPostPruefen, 9500\)/.test(app), "Push-Link und Anzeige beim Start");
 assert.ok(/#wbSchicht, #wgPost, #wgBlatt"\)/.test(app), "wartet auf Weihnachtsbaum und Karte");
-assert.ok(/Du hast Weihnachtspost\$\{namen\.length > 2 \? " von" : ""\}/.test(app) && /`\$\{namen\.length\} Mitgliedern`/.test(app) && /📬 Jetzt ansehen/.test(app) && /data-w="spaeter">Später/.test(app), "fragt erst: Du hast Weihnachtspost von … – Jetzt ansehen?");
+assert.ok(/Du hast \$\{post\}\$\{namen\.length > 2 \? " von" : ""\}/.test(app) && /`\$\{namen\.length\} Mitgliedern`/.test(app) && /const post = neu\.every\(\(g\) => g\.neujahr\) \? "Neujahrspost" : "Weihnachtspost";/.test(app) && /📬 Jetzt ansehen/.test(app) && /data-w="spaeter">Später/.test(app), "fragt erst: Du hast Weihnachtspost von … – Jetzt ansehen?");
 assert.ok(/\.wgk \{/.test(ix) && /\.wgk-titel \{/.test(ix), "Aussehen vorhanden");
-assert.ok(/add\(\{ id: "wg:senden", stufe: "gold", sym: "🎄", t: "Weihnachtsgrüße verschicken!", u: "Hier klicken[^"]*", auf: "wgStart\(\)" \}\)/.test(app) && /\/\^\(advent\|gk\|geb\|wg\):\//.test(app), "Laufschrift: Weihnachtsgrüße verschicken! – führt direkt hin");
+assert.ok(/add\(\{ id: "wg:senden", stufe: "gold", sym: wgNurNeujahr\(\) \? "🥂" : "🎄", t: wgNurNeujahr\(\) \? "Neujahrsgrüße verschicken!" : "Weihnachtsgrüße verschicken!", u: "Hier klicken[^"]*", auf: "wgStart\(\)" \}\)/.test(app) && /\/\^\(advent\|gk\|geb\|wg\):\//.test(app), "Laufschrift: Weihnachtsgrüße verschicken! – führt direkt hin");
 console.log("weihnachtsgruss: ok");
 // 4.121.0 Fund Hansi: aus der Laufschrift geöffnet → MITGLIEDER war null → „Cannot read properties of null (reading 'filter')“
-assert.ok(/async function wgStart\(\)[\s\S]{0,1000}if \(!MITGLIEDER\) try \{ await mitgliederHolen\(\);/.test(app), "wgStart lädt die Mitgliederliste vorher");
+assert.ok(/async function wgStart\(\)[\s\S]{0,1200}if \(!MITGLIEDER\) try \{ await mitgliederHolen\(\);/.test(app), "wgStart lädt die Mitgliederliste vorher");
 assert.ok(/\(MITGLIEDER \|\| \[\]\)\.filter\(\(m\) => m\.person_id !== ICH\?\.person_id/.test(app), "wgEmpf übersteht fehlende Mitgliederliste");
 console.log("weihnachtsgruss 4.121 ok");
 // 4.122.0 KC-CLUB-WEIHNACHTSGRUSS-EXTERN: Karte an Menschen außerhalb des Clubs – als Bild über das Teilen-Menü, ohne Server, nur Vorname als Absender
@@ -176,3 +176,19 @@ console.log("weihnachtsgruss 4.143 ok");
   const b = welt({ art: "vorlage", nach: "neujahr", titel: "Guten Rutsch ins neue Jahr!", text: "", eigen: "Mein eigener Gruß", vorlage: "" });
   assert.ok(b.titel === "Guten Rutsch ins neue Jahr!" && b.eigen === "Mein eigener Gruß", "Selbstgeschriebenes und passende Überschrift bleiben");
   console.log("weihnachtsgruss: Neujahr ok"); }
+
+// 4.174.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): bis 06.01., ab 02.01. nur Neujahrskarten, Mitteilung „🥂 Neujahrsgruß von …“
+{ const teilS = server.slice(server.indexOf("function wgSaison("), server.indexOf("// KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi")).replace("): number | null {", ") {").replace("(vorlage: string, vn: string)", "(vorlage, vn)");
+  const srv = new Function("berlinTag", `${teilS}; return { wgSaison, wgNurNeujahr, WG_NEUJAHR, wgPushTitel };`)((d) => d);
+  for (const [tag, saison, nur] of [["2026-12-14", null, false], ["2026-12-15", 2026, false], ["2026-12-31", 2026, false], ["2027-01-01", 2026, false], ["2027-01-02", 2026, true], ["2027-01-06", 2026, true], ["2027-01-07", null, false], ["2027-02-03", null, false]]) {
+    assert.equal(srv.wgSaison(tag), saison, "Server " + tag); assert.equal(srv.wgNurNeujahr(tag), nur, "nur Neujahr " + tag);
+    const [j, m, t] = tag.split("-").map(Number), a = app.slice(app.indexOf("function wgOffen()"), app.indexOf("const wgVorlage = (id)"));
+    const w = new Function("akBerlin", "akJetzt", "WG", `${a}; return { offen: wgOffen(), nur: wgNurNeujahr() };`)(() => ({ j, m, t }), () => new Date(), null);
+    assert.ok(w.offen === (saison !== null) && w.nur === nur, "App wie Server: " + tag); }
+  assert.equal(srv.wgPushTitel("hufeisen", "Test"), "🥂 Neujahrsgruß von Test"); assert.equal(srv.wgPushTitel("haus", "Test"), "🎄 Weihnachtspost von Test");
+  assert.deepEqual([...srv.WG_NEUJAHR].sort(), [...app.matchAll(/\{ id: "([a-z]+)", [^\n]*kat: "neujahr"/g)].map((m) => m[1]).sort(), "Server kennt dieselben Neujahrskarten wie die App");
+  assert.ok(/if \(wgNurNeujahr\(wann \?\? new Date\(\)\) && !WG_NEUJAHR\.has\(vorlage\)\) throw new Fehler/.test(s) && /titel: wgPushTitel\(x\.vorlage, vn\)/.test(server) && /\.\.\.\(WG_NEUJAHR\.has\(g\.vorlage\) \? \{ neujahr: true \} : \{\}\)/.test(server), "Senden, Zeitplan und Start-Paket");
+  const wf = app.slice(app.indexOf("function wgNurNeujahr("), app.indexOf("const wgVorlage = (id)"));
+  const pruefe = (art, iso) => new Function("akBerlin", "akJetzt", "WG", `${wf}; return wgWannFehler(new Date("${iso}"));`)((d) => ({ j: d.getUTCFullYear(), m: d.getUTCMonth() + 1, t: d.getUTCDate() }), () => new Date("2026-12-28T10:00:00Z"), { art });
+  assert.equal(pruefe("neujahr", "2027-01-05T08:00:00Z"), ""); assert.equal(pruefe("vorlage", "2027-01-01T08:00:00Z"), ""); assert.match(pruefe("vorlage", "2027-01-05T08:00:00Z"), /nur noch Neujahrskarten/); assert.match(pruefe("neujahr", "2027-01-07T08:00:00Z"), /bis zum 06\.01/); assert.match(pruefe("neujahr", "2026-12-28T09:00:00Z"), /Zukunft/); assert.match(pruefe("neujahr", "2027-12-20T09:00:00Z"), /bis zum 06\.01/);
+  console.log("weihnachtsgruss: Neujahrsgruß bis 06.01. ok"); }

@@ -37,7 +37,7 @@ assert.ok(/else if \(fvStartWache\(history\.state \|\| \{\}\)\) \{ FV\.startHinw
 assert.ok(/if \(!VERLAUF\.getippt\) \{ VERLAUF\.getippt = true; try \{ fvPlanen\(\); \} catch \(e\) \{ stillFehler\(e\); \} \}/.test(app), "erster Tipp nimmt den Start-Wächter weg");
 // 4.152.0 KC-CLUB-FENSTER-AUSWAHL / KC-CLUB-FRAGE-ZU
 assert.ok(/\(typeof b\._ungesichert === "function" && !!b\._ungesichert\(\)\) \|\| /.test(app) && /frage\(b\._frage \|\| "Eingabe verwerfen\?/.test(app), "Fenster kann Ungesichertes selbst melden");
-assert.ok(/wgF\._ungesichert = \(\) => !!WG && WG\.schritt > 1 && !WG\.geteilt; wgF\._frage = "Weihnachtsgruß verwerfen\?/.test(app), "Weihnachtsgruß: Zurück fragt nach der ersten Auswahl");
+assert.ok(/wgF\._ungesichert = \(\) => !!WG && WG\.schritt > 1 && !WG\.geteilt; wgF\._frage = "Gruß verwerfen\?/.test(app), "Weihnachtsgruß: Zurück fragt nach der ersten Auswahl");
 assert.ok(/const weg = "zu" in opt \? opt\.zu : false;\n    const taste = \(e\) => \{ if \(e\.key === "Escape"\) zu\(weg\); \};/.test(app) && /\(\) => zu\(weg\)\);/.test(app), "frage: eigener Wert beim Schließen ohne Antwort");
 assert.ok(/nein: "⚙️ Abstellen \/ einstellen", zu: null \}\) === false\)/.test(fs.readFileSync(new URL("../teile/spiele.js", import.meta.url), "utf8")), "Spiele-Hinweis: Zurück schließt nur");
 assert.ok(/else if \(!offen && s\.fenster\) \{ FV\.zurueck = true; history\.back\(\); \}/.test(fv), "Fenster anders geschlossen → Eintrag still weg");
