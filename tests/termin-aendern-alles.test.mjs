@@ -65,7 +65,7 @@ assert.match(srv, /darfAendern: u\.status === "offen" && \(ich\.vorstand \|\| ic
 assert.match(app, /onclick="umfrageAendern\('\$\{u\.id\}'\)">✏️ Ändern/);
 assert.match(app, /api\("terminumfrage_aendern", \{ id, titel: /);
 // --- Privattermine und Club-Treffen waren schon komplett änderbar (bleibt) ---
-assert.match(srv, /case "privattermin_speichern"[\s\S]{0,1600}if \(id\) \{\s*const \{ data \} = await db\.from\("kc_club_privattermine"\)\.update\(zeile\)/);
+assert.match(srv, /case "privattermin_speichern"[\s\S]{0,3400}if \(da\) \{\s*const werte: Record<string, unknown> = \{ \.\.\.zeile, [\s\S]{0,600}db\.from\("kc_club_privattermine"\)\.update\(werte\)/); // 4.177.0 KC-CLUB-TERMIN-TEILEN: auch wer „ändern“ darf
 assert.match(srv, /case "treffen_speichern"/);
 // --- Migration ---
 const mig = fs.readFileSync(new URL("../supabase/migrations/20261129_kc_club_ta_aendern_alles.sql", import.meta.url), "utf8");

@@ -6220,8 +6220,15 @@
   .p-schulung { background: #7d3c98; } .ktag.schulung { outline: 2px solid #7d3c98; outline-offset: -2px; } /* 2.23.59 */
   .p-schulung-vb { background: transparent; box-shadow: inset 0 0 0 2px #7d3c98; } .ktag.schulung-vb { outline: 2px dashed #7d3c98; outline-offset: -2px; } /* KC-CLUB-SCHULUNG-VORBEHALT (2.120.0) */
   .p-privat { background: #5b7fa6; } .ktag.privat { outline: 2px dashed #5b7fa6; outline-offset: -2px; }
-  .pt-privat { background: rgba(91,127,166,.14); border-radius: 10px; padding: 10px 12px !important; margin-bottom: 6px; }
   .pt-karte { border-left: 6px solid #5b7fa6; }
+  /* KC-CLUB-TERMIN-TEILEN */
+  .pt-karte.fremd { border-left-color: var(--tuerkis); } .p-privat.p-mitmir { background: var(--tuerkis); } .keintrag small.pt-geteilt { color: var(--text); font-weight: 600; }
+  .pt-wahl, .pt-ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; } .pt-wahl .knopf, .pt-ziele .knopf { min-width: 0; overflow-wrap: anywhere; text-align: center; padding: 11px 6px; } .pt-wahl small { display: block; font-weight: 600; }
+  .pt-mehr { margin: 8px 0; border-top: 1px solid var(--linie); border-bottom: 1px solid var(--linie); padding: 4px 0; } .pt-mehr > summary { padding: 10px 0; font-weight: 800; cursor: pointer; } .pt-mehr > summary small { color: var(--grau); font-weight: 600; }
+  .pt-teil { background: rgba(14,124,134,.14); color: var(--text); border-radius: 12px; padding: 12px; margin: 10px 0; } .pt-teil h4 { margin: 0 0 8px; font-size: 1.05rem; } .pt-teil .ta-liste { background: var(--karte); border-radius: 10px; padding: 0 8px; margin-bottom: 8px; }
+  .pt-ziel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--linie); } .pt-ziel > b { flex: 1 1 100%; overflow-wrap: anywhere; } .pt-recht { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+  .pt-satz { margin: 8px 0; font-weight: 700; }
+  #treffenForm .zwei { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr)); } #treffenForm .zwei > *, #treffenForm .zwei input, #treffenForm .zwei select { min-width: 0; max-width: 100%; box-sizing: border-box; } /* schmale Handys, große Schrift: Uhrzeit rutscht unter das Datum statt aus dem Bild */
 /* KC-CLUB-ANTWORT-BLINKEN (2.239.0): noch nicht zu-/abgesagt – 5 Tage vorher gelb blinkend, 2 Tage vorher rot dauerblinkend */
 .antwort-blinken { border-radius: 8px; padding: 1px 6px; }
 .antwort-blinken.gelb { background: #f6c400; color: #3a2a00; animation: antwortGelb 1.6s ease-in-out infinite; }

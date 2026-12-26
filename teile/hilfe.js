@@ -145,7 +145,7 @@ const TW_FAQ = [
   { id: "foto-schicken", sym: "📷", t: "Wie schicke ich ein Foto im Chat?", x: "Im Chat unten auf die <b>Büroklammer 📎</b> bzw. das Kamera-Symbol tippen, Foto wählen oder aufnehmen und senden. Für alle sichtbar wird ein Foto im <b>📷 Fotoalbum</b> (dort <b>„＋ Neu“</b>).", los: () => zeige("nachrichten") },
   { id: "foto-album", sym: "📷", t: "Wie lade ich Fotos ins Fotoalbum?", x: "Tippe auf <b>📷 Fotoalbum</b> und dann auf <b>„＋ Neu“</b>. <b>🖼️ Aus der Galerie</b> oder <b>📷 Kamera</b>, ein Thema wählen und <b>⬆️ Hochladen</b>. Die App fragt noch, ob <b>💾 Platzsparend</b> oder in normaler Größe. Mit <b>„☑️ Auswählen“</b> legst du Bilder in ein eigenes Album, z. B. „Weihnachtsmarkt“. Videos lädst du oben unter <b>🎬 Videos</b> hoch.", los: () => zeige("fotos") },
   { id: "zusagen", sym: "✅", t: "Wie sage ich für einen Termin zu oder ab?", x: "Bei <b>📅 Termine</b> den Termin antippen und <b>✅ Ich komme</b>, <b>❓ Vielleicht</b> oder <b>❌ Kann nicht</b> wählen. Nochmal antippen nimmt die Antwort zurück.", los: () => zeige("termine") },
-  { id: "termin-neu", sym: "📅", t: "Wie trage ich einen eigenen Termin ein?", x: "Bei <b>📅 Termine</b> auf <b>„＋ Neu“</b> tippen. Private Termine sieht nur du. Mit einer <b>Terminanfrage</b> fragst du andere Mitglieder, ob sie Zeit haben.", los: () => zeige("termine") },
+  { id: "termin-neu", sym: "📅", t: "Wie trage ich einen eigenen Termin ein?", x: "Bei <b>📅 Termine</b> auf <b>„＋ Neu“</b> tippen. Eigene Termine siehst nur du – außer du teilst sie selbst. Mit einer <b>Terminanfrage</b> fragst du andere Mitglieder, ob sie Zeit haben.", los: () => zeige("termine") },
   { id: "naechstes-treffen", sym: "📅", t: "Wann ist das nächste Treffen?", x: "Das nächste Treffen ist der erste Punkt im <b>📣 Info-Laufband</b> oben auf der Startseite – dort sagst du mit <b>✔ Zusagen</b> oder <b>✖</b> gleich zu oder ab. Alle Termine findest du unter <b>📅 Termine</b> – als Liste oder Kalender.", los: () => zeige("termine") },
   { id: "mitfahren", sym: "🚗", t: "Wie finde ich eine Mitfahrgelegenheit?", x: "Erst beim Termin <b>✅ Ich komme</b> tippen – danach kannst du eine <b>Mitfahrt suchen oder anbieten</b>.", los: () => zeige("termine") },
   { id: "anrufen", sym: "📞", t: "Wie rufe ich ein Mitglied an?", x: "Bei <b>👥 Mitglieder</b> die Person antippen. Hat sie ihre Nummer freigegeben, kannst du direkt anrufen. Sonst schreib ihr eine Nachricht mit <b>💬</b>.", los: () => zeige("mitglieder") },
@@ -865,7 +865,7 @@ async function suJetzt() {
   const nr = ++SU.nr; $("suErgebnis").classList.add("laedt");
   const z = suZeitraum(), server = SU.bereiche.filter((b) => b !== "app");
   try {
-    const r = server.length ? await api("suche", { q, schnell: !SU.filter, bereiche: server, genau: SU.genau, anhang: SU.anhang, autor: SU.autor || undefined, von: z.von, bis: z.bis, sortierung: SU.sortierung }) : { bereiche: [] };
+    const r = server.length ? await api("suche", { q, schnell: !SU.filter, bereiche: server, geteilt: true, genau: SU.genau, anhang: SU.anhang, autor: SU.autor || undefined, von: z.von, bis: z.bis, sortierung: SU.sortierung }) : { bereiche: [] };
     if (nr !== SU.nr) return; // inzwischen weitergetippt
     SU.ergebnis = r.bereiche; SU.vorschlag = r.vorschlag || null; SU.fehler = null; suLetzteMerken(q);
   } catch (e) { if (nr !== SU.nr) return; SU.ergebnis = []; SU.fehler = e.message; }
@@ -944,7 +944,7 @@ function suZeile(b, x, muster) {
   const e = x.extra || {}, zusatz = [];
   if (x.datum) zusatz.push(String(x.datum).length === 10 ? fTagDe(x.datum) : zeitKurz(x.datum));
   if (x.von && b !== "mitglieder") zusatz.push(x.von);
-  const marke = e.abgesagt ? "❌ abgesagt" : e.art === "privat" ? "🔒 privat" : e.art === "anfrage" ? "📨 Anfrage" : e.art === "aufgabe" ? (e.erledigt ? "✔ Aufgabe erledigt" : "📝 Aufgabe") : e.entwurf ? "✏️ Entwurf" : e.erledigt ? "✔ erledigt" : e.vorstand ? "🔒 Clubleitung" : e.unterhaltung ? "" : "";
+  const marke = e.abgesagt ? "❌ abgesagt" : e.geteilt ? "👥 geteilt" : e.art === "privat" ? "🔒 mein Termin" : e.art === "anfrage" ? "📨 Anfrage" : e.art === "aufgabe" ? (e.erledigt ? "✔ Aufgabe erledigt" : "📝 Aufgabe") : e.entwurf ? "✏️ Entwurf" : e.erledigt ? "✔ erledigt" : e.vorstand ? "🔒 Clubleitung" : e.unterhaltung ? "" : "";
   const text = b === "nachrichten" && !e.unterhaltung ? suAusschnitt(x.text, muster) : b === "mitglieder" ? x.text : suAusschnitt(x.text, muster, 90);
   const titel = b === "pinnwand" ? suAusschnitt(x.titel, muster, 70) : x.titel;
   return `<button class="su-zeile" onclick="suOeffnen('${b}', ${esc(JSON.stringify(x.id))})">${x.app ? `<span class="su-sym">${x.sym}</span>` : ""}

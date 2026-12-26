@@ -8091,11 +8091,11 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   const f = (n) => server.slice(server.indexOf(`case "${n}"`), server.indexOf("case \"", server.indexOf(`case "${n}"`) + 10));
   assert.ok(/\.eq\("person_id", ich\.person_id\)/.test(f("privattermin_speichern")) && /person_id: ich\.person_id/.test(f("privattermin_speichern")), "Speichern nur eigene");
   assert.ok(/\.eq\("person_id", ich\.person_id\)/.test(f("privattermin_loeschen")), "Löschen nur eigene");
-  assert.ok(!/nurVorstand/.test(f("privattermin_speichern")) && !/protokoll\(/.test(f("privattermin_speichern")), "jeder darf, ohne Inhalts-Protokoll");
+  assert.ok(!/nurVorstand/.test(f("privattermin_speichern")) && (f("privattermin_speichern").match(/protokoll\([^\n]*/g) || []).every((z) => !/titel|\bort\b|notiz|zeile/.test(z.split("//")[0])), "jeder darf, ohne Inhalts-Protokoll"); // 4.177.0 KC-CLUB-TERMIN-TEILEN: beim Teilen nur Kennung und Zahlen
   { const pl = server.slice(server.indexOf("async function privatListe("), server.indexOf("async function privatListe(") + 1400);
     assert.ok((pl.match(/from\("kc_club_privattermine"\)\.select\(felder\)\.eq\("person_id", ich\.person_id\)/g) || []).length === 2, "Liste nur eigene Einträge (Einzel und Reihen)"); }
-  assert.ok(/privatListe\(ich, zeitraum\.von, zeitraum\.bis\)/.test(server) && /UID:privat-/.test(server) && /club-privat:/.test(server), "Kalender/Abo/Erinnerung fehlt");
-  assert.ok(/los: \(\) => neuTermin\(\)/.test(html) && /function privatForm\(/.test(html) && /🔒 Privat<\/b> – nur ich sehe diesen Termin/.test(html), "App: Neu mit Häkchen Privat fehlt");
+  assert.ok(/privatListe\(ich, zeitraum\.von, zeitraum\.bis, p\.geteilt === true\)/.test(server) && /UID:privat-/.test(server) && /club-privat:/.test(server), "Kalender/Abo/Erinnerung fehlt");
+  assert.ok(/los: \(\) => neuTermin\(\)/.test(html) && /function privatForm\(/.test(html) && /<b>🔒 Mein Termin<\/b>/.test(html) && /<b>📅 Offizieller Club-Termin<\/b>/.test(html) && /if \(!liste\.length\) return "🔒 Nur du siehst diesen Termin\."/.test(html), "App: Wahl Club-Termin / mein Termin, vorgewählt nur ich"); // 4.177.0 KC-CLUB-TERMIN-TEILEN: ersetzt das Häkchen „🔒 Privat“
   assert.ok(/\$\("neuTreffenKnopf"\)\.classList\.remove\("versteckt"\)/.test(html), "„＋ Neu“ muss für alle sichtbar sein");
 }
 
@@ -8104,7 +8104,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   const mig = lies("supabase/migrations/20260930_kc_club_v101_wiederholung.sql");
   assert.ok(/add column if not exists wiederholung text/.test(mig) && /ausnahmen date\[\]/.test(mig) && /erinnert_bis/.test(mig), "Spalten für Wiederholung fehlen");
   assert.ok(/function wiederholungen\(/.test(server) && /function berlinZuUtc\(/.test(server), "Wiederholungs-Rechnung (Ortszeit) fehlt");
-  assert.ok(/privatListe[\s\S]{0,1500}wiederholungen\(r\.beginn/.test(server), "Reihen werden in der Liste nicht ausgerechnet");
+  assert.ok(/privatListe[\s\S]{0,2600}wiederholungen\(r\.beginn/.test(server), "Reihen werden in der Liste nicht ausgerechnet");
   assert.ok(/nur_tag/.test(server) && /RRULE:/.test(server) && /EXDATE/.test(server), "Nur-diesen-Termin / Kalender-Abo-Regel fehlt");
   assert.ok(/const wdh = !p\.id && WDH\.includes/.test(server) && /club-treffen-reihe:/.test(server) && /höchstens ein Jahr/.test(server), "Club-Terminreihe mit Sammel-Einladung fehlt");
   assert.ok(/function wdhFelder\(/.test(html) && /wiederholung: \$\("ptWdh"\)\.value/.test(html) && /wiederholung: \$\("tfWdh"\)\.value/.test(html), "App: Auswahl Wiederholen fehlt");

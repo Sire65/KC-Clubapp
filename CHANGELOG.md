@@ -1,3 +1,22 @@
+## 4.177.0 – 2026-12-26 – 👥 Private Termine teilen: ansehen oder ändern (KC-CLUB-TERMIN-TEILEN) · App 4.177.0, Server 4.110.0
+
+Hansi 26.12.2026: „Private Termine für alle oder einzelne oder Gruppen freigegeben in Club App. Schreibrecht“, „Geht es auch im Nachhinein?“, „Ja so bauen“
+(Konzept: KICC `docs/club-app-termine-teilen/KONZEPT.md`, Schritt 1; Antworten F1–F4 wie vorgeschlagen).
+- Beim eigenen Termin eine Frage: „Wer sieht den Termin?“ – 🔒 Nur ich (vorgewählt) · 👥 Alle · 💬 Gruppe · 🙋 Einzelne; je Ziel 👁️ ansehen oder ✏️ ändern, darunter
+  ein Klartext-Satz. Geht beim Anlegen und nachträglich („👥 Teilen“ in der Liste); vor dem ersten Freigeben zeigt die App, was von Ort und Notiz die anderen sehen.
+  Ende, Ort, Notiz, Wiederholen, Erinnerung, Startseite stehen unter „Mehr“ (offen, sobald etwas ausgefüllt ist).
+- Beim Empfänger: eigene Karte „👥 Mit mir geteilt“, Kalender, „Demnächst“, Suche und Kalender-Abo in Türkis mit „von …“. Mit ✏️ Titel, Zeit, Ort, Notiz und
+  Wiederholung ändern; löschen und freigeben kann nur, wer den Termin angelegt hat. Ändern zwei gleichzeitig, geht nichts verloren (409, Eingaben bleiben stehen).
+- 📨 Bescheid geben: an bei Gruppe und Einzelnen, aus bei „Alle“; bei neuer Zeit oder neuem Ort, nicht bei Titel und Notiz. Höchstens 30 Aktionen am Tag.
+- „Alle“ = ordentliche Mitglieder ohne Aushilfen und Gäste. Admin und Clubleitung sehen fremde private Termine nicht, außer sie sind mit ihnen geteilt.
+- Clubleitung: statt des Häkchens „Privat“ die Wahl „📅 Offizieller Club-Termin“ oder „🔒 Mein Termin“.
+- Fehler behoben: mehrtägige private Termine verschwanden nach dem ersten Tag aus der Liste und fehlten im Folgemonat.
+- Freigabe-Schalter `termin_teilen` startet mit „nur Admin“: nur der Admin kann teilen, wer etwas geteilt bekommt, sieht es. Alte Apps bekommen nichts Geteiltes.
+- Datenbank ZUERST: `supabase/migrations/20261226_kc_club_termin_teilen.sql` (Test `tools/db-test/123_termin_teilen_test.sql`, erwartet `123_erwartet.txt`), nur additiv.
+- Noch nicht dabei (Schritt 2): eigene Erinnerung und 📌 für Empfänger, „Bei mir ausblenden“, Video. Private Termine stehen wie bisher nicht im Kalender-Druck.
+- Tests: `tests/termin-teilen.test.mjs`, `tests/termin-teilen.browser.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.176.0, Server 4.109.0
+  (Freigaben bleiben gespeichert, wirken dann aber nicht), danach Datenbank laut Kopf der Migration.
+
 ## 4.176.0 – 2026-12-26 – 💌 Grußkarten: erst „An wen?“, dann der Anlass (KC-CLUB-GRUSSKARTEN) · App und Server 4.109.0
 
 Hansi 26.12.2026: „Zuerst wählen, an wen der Gruß gehen soll. Dann Anlass wählen wie Weihnachten, Neujahr, Ostern, Pfingsten, auch immer mit Blinken und step by

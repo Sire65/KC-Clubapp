@@ -310,7 +310,7 @@ const SP_EN = {
   "Tipp: Wann eine Sperrzeit": "Tip: when a quiet time", "Was tun, wenn": "What to do if", "Schlüssel-Kopie (automatisch": "Key copy (automatic",
   "Probe-Angebot zum Testen (sehen nur Admins": "Test offer for testing (only admins see it",
   "Mehr Einzelheiten (Ampel, Push, E-Mail": "More details (traffic light, push, e-mail", "Protokoll schreiben": "Write minutes",
-  "Für die Clubleitung": "For the club management", "Meine privaten Termine": "My private events", "Vergangene (14 Tage": "Past (14 days", "Terminfindung": "Scheduling",
+  "Für die Clubleitung": "For the club management", "Meine privaten Termine": "My private events", "Meine Termine": "My events", "Mit mir geteilt": "Shared with me", "Wer sieht den Termin": "Who can see the event", "Diesen geteilten Termin löschen": "Delete this shared event", "Vergangene (14 Tage": "Past (14 days", "Terminfindung": "Scheduling",
   "Wer hat was angekreuzt": "Who ticked what", "Klappt nicht? So geht's von Hand": "Not working? Here's how by hand", "Aussehen": "Look",
   "Was passiert mit meinen Daten": "What happens to my data", "Wen anzeigen": "Whom to show", "Wer ist dabei": "Who is in",
   "Welche Fristen und wie": "Which deadlines and how", "Warte-Bild": "Waiting image", "Welche Uhr": "Which clock", "Erstattung (km-Satz": "Reimbursement (rate per km",

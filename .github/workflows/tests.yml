@@ -456,6 +456,8 @@ jobs:
       - run: node tests/advent-tuer24-abstimmung.test.mjs  # 4.145.0 KC-CLUB-ADVENT-TUER24-ABSTIMMUNG
       - run: node tests/weihnachtsgruss-plural.test.mjs  # 4.164.0 KC-CLUB-WEIHNACHTSGRUSS-PLURAL
       - run: node tests/weihnachtsgruss-dran.test.mjs  # 4.144.0 KC-CLUB-WEIHNACHTSGRUSS-DRAN
+      - run: node tests/termin-teilen.test.mjs  # 4.177.0 KC-CLUB-TERMIN-TEILEN
+      - run: node tests/termin-teilen.browser.mjs  # 4.177.0 KC-CLUB-TERMIN-TEILEN: „Wer sieht den Termin?“ im echten Browser
       - run: node tests/rundgang.browser.mjs
       - run: node tests/hilfetexte.browser.mjs  # KC-CLUB-TEILE Stufe 6: Hilfetexte laden nach dem Start, Hilfe/Tipp/Laufschrift warten bzw. ergänzen sich, Netzfehler
       - run: node tests/gestaltung-datei.browser.mjs  # KC-CLUB-TEILE Stufe 7: gestaltung.css – Start, Netzaussetzer, falsche Fassung, ohne Netz

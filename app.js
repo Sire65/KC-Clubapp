@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.176.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.177.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -42,15 +42,15 @@ const TEILE_LISTE = {
   druckordner: { einstieg: ["doStart"], sri: "sha384-RgByN4L75hJR5WXnfklNYLQpOpXeZ/XStlUayuIAl5mne8Ra7jYqiA6Q92mvZijJ" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-BxEjHxxnYSpZ+UXvDIXjrrJGku7FC7V6f5WYw0TQnHEPzSV/VDSczBcDYouux+DN" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
   etiketten: { einstieg: ["peStart"], sri: "sha384-RsLmUNF6uN5zYnaOMeujQh2WO6lk3e0XLjX6OVSHOMglvhryO1BEBUyJbi5uwkpH" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
-  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-8OQHg40L4ok7FqV/cFk0NCtNZWVqPhCW+DufyYBMeMtoSqlUGqnaKX9i1W092pQa" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
+  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-Y4Td1Bmh8smz8m0DFHASwNMA4MlYsvdv1pdmSErhPDHMK36u5ayTnkL+aBWNpcIA" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
   szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-zBV7or89/JS24Q1Z50ng7n+NTz7F2Ee22HwJZ5e+bDGVf9srN5kCdaKYUqEA+j4m" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
-  sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-Jsenl5yzR5mhrZFDE/uIYAowEU1CYCZut/IEp/nWsrgC+eODSHyFXtA6GLypsJx8" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
+  sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-lF0EpiKecIYMchNkDPrldCLySLgJa0YM9PJFcCcvGLUu93LNHC/2Xgjs/HLznWWq" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-ODmOH88Su+BwMvUiv34bi2PIb+uznKa6LpWeTN+zur8kJtYo+v84pMDXWBA/mGM4" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-KP+RtjKWjC0btrZaXwq6/iZ3ohbFHuAmptPpiheyhn6mXxZNP6P4Sn2wjtC8beJD" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-xP4LXyeyTp1iHZNWH93P74wgJzhX7GEm1y/XT6pUWPCmGC/b7krunCwxbopoxfs4" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-Q/Mfe4dyrfJq6HsWt0i8pikKlfu280r41pycmIdvrloC8g8t+UyuTN5vQQ/Rhrub" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
-  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-3+VbpY7GUZeFERynPhALW8rMmuC6E92UEddvPukd6UF/ctFziQKgU5nM6/Lr8NTU" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-YWlWPRxhIu0gKnC1sxGXv+ZBleOJDasMwMFPXsEhFwKPKsCTxPp1fz44RUy3RQTN" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
+  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-b0UzlFS4VvLTt/V0h096hFIwK0g+oV5fR1GMtWsynjmYI7sYRpQylmNT7W0YWHLn" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
+  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-S70tKWEAqUWjLZXCze7DDAljNh0+pGViCRApxQ8ns3Snol+I/frRxIpF1oys6j9C" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-ywMlvtDJ5e5z8Q4gAMzKm51+cTRgnwcgWqf2BDjHodQzHAWoemUtUFb6rD3IyeAy" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -2137,7 +2137,7 @@ const EINWEISUNG = [
   { id: "start", sym: "🏠", t: "Die Startseite", x: () => (einfach() ? "Oben im farbigen Feld siehst du das Wichtigste – z. B. das nächste Treffen." : "Oben im farbigen Feld läuft das <b>📣 Info-Laufband</b> mit allem, was ansteht – zuerst das nächste Treffen; mit den Pfeilen <b>‹ ›</b> kommst du zu weiteren Info-Karten wie Wetter und Neues für dich.") + " Darunter die <b>Kacheln</b>: antippen öffnet den Bereich. Die <b>Leiste unten</b> bringt dich immer schnell zurück. Oben unter „KÖCHECLUB WERNE“ stellst du deinen <b>Status</b> ein (z. B. im Urlaub)." },
   { id: "nachrichten", sym: "💬", t: "Nachrichten", x: "Hier schreibst du anderen Clubmitgliedern – einzeln oder in einer Gruppe. Mit <b>„＋ Neu“</b> beginnst du eine Unterhaltung, mit <b>„👥 Gruppe“</b> legst du eine Gruppe an. Vieles kennst du von WhatsApp: Haken zeigen, ob die Nachricht angekommen ist, nach rechts wischen = antworten. Mit dem Mikrofon <b>🎤</b> kannst du diktieren statt tippen. Beim Schreiben wählst du über dem Feld <b>📝 Normal, ❗ Wichtig oder 🏎️ Express</b>; mit dem Schloss <b>🔒</b> in der kleinen Zeile schreibst du verschlüsselt." },
   { id: "pinnwand", sym: "📌", t: "Pinnwand", x: "Wie das schwarze Brett im Clubheim: Mit <b>„＋ Zettel“</b> hängst du etwas für alle auf – Glückwünsche, Hinweise oder eine Bitte um Hilfe. Auf Zettel kannst du mit <b>Emojis</b> antworten. Wichtige Zettel (❗) bleiben groß an der Wand, bis du sie mit „✓ Erledigt“ abhakst. Neue Zettel zeigen die Zahl an der Kachel und eine Karte im 📣 Info-Laufband." },
-  { id: "termine", sym: "📅", t: "Termine", x: "Alle Club-Termine. Mit <b>✅ Ich komme</b>, <b>❓ Vielleicht</b> oder <b>❌ Kann nicht</b> antwortest du – nochmal antippen nimmt die Antwort zurück. Nach der Zusage kannst du eine <b>Mitfahrt</b> suchen oder anbieten. Mit <b>„＋ Neu“</b> legst du auch private Termine an, die nur du siehst. Oben wechselst du zwischen Liste, Kalender und To-do. Tipp: Mit dem Knopf <b>📲</b> oben in den Terminen (oder unter ⚙️ → „📆 Termine im Handy-Kalender“) verbindest du deinen Kalender – iPhone, Google oder Outlook – und alle Club-Termine kommen automatisch in den Kalender deines Handys (leider nicht umgekehrt – Termine aus dem Handy-Kalender kommen nicht in die App)." },
+  { id: "termine", sym: "📅", t: "Termine", x: "Alle Club-Termine. Mit <b>✅ Ich komme</b>, <b>❓ Vielleicht</b> oder <b>❌ Kann nicht</b> antwortest du – nochmal antippen nimmt die Antwort zurück. Nach der Zusage kannst du eine <b>Mitfahrt</b> suchen oder anbieten. Mit <b>„＋ Neu“</b> legst du auch eigene Termine an – nur für dich oder, wenn freigeschaltet, mit anderen geteilt. Oben wechselst du zwischen Liste, Kalender und To-do. Tipp: Mit dem Knopf <b>📲</b> oben in den Terminen (oder unter ⚙️ → „📆 Termine im Handy-Kalender“) verbindest du deinen Kalender – iPhone, Google oder Outlook – und alle Club-Termine kommen automatisch in den Kalender deines Handys (leider nicht umgekehrt – Termine aus dem Handy-Kalender kommen nicht in die App)." },
   { id: "mitglieder", sym: "👥", t: "Mitglieder", x: "Alle aktiven Clubmitglieder. Ein <b>grüner Punkt</b> heißt: gerade in der App. Mit der Sprechblase <b>💬</b> schreibst du direkt, mit der Hand <b>👋</b> klopfst du bei jemandem an, der gerade online ist. Mit den Knöpfen 🔲 / ☰ / 📋 oben wechselst du zwischen Kacheln, Liste und Anwesenheitstafel (nur Name und Lämpchen)." },
   { id: "fotos", sym: "📷", t: "Fotoalbum", x: "Fotos vom Clubleben. Mit <b>„＋ Neu“</b> lädst du eigene Bilder hoch. Mit <b>„☑️ Auswählen“</b> hakst du Bilder an und legst sie in ein eigenes Album – z. B. „Weihnachtsmarkt“. Mit <b>„▶️ Diashow“</b> oben läuft ein Album als Diashow, auf Wunsch mit dem Club-Song." },
   { id: "helfen", sym: "🤝", t: "Helfen & Leihen", x: "Oben drei Bereiche: <b>🙋 Wer kann helfen?</b> – Helfer suchen oder Hilfe anbieten. <b>📦 Ausleihen</b> – Club-Sachen wie den Pavillon reservieren. <b>🛍️ Börse</b> – privat etwas anbieten oder suchen. Mit <b>„＋ Neu“</b> legst du etwas an." },
@@ -2698,7 +2698,7 @@ const TIPPS = [
   { id: "klappe", sym: "🔒", t: "Bereiche festhalten", x: "In den Einstellungen – und jetzt auch bei <b>👥 Neue Gruppe</b> – kannst du jeden Bereich mit dem Schloss offen oder zu feststellen. Lange Bereiche klappst du auch unten mit „▴ Zuklappen“ zu.", testen: () => zeige("einstellungen") },
   { id: "alle_klappen", sym: "▾", t: "Alle Bereiche auf einmal öffnen?", x: "In den ⚙️ Einstellungen steht oben rechts <b>„▾ Alle auf“</b> – ein Tipp öffnet alle Bereiche, <b>„▴ Alle zu“</b> klappt sie wieder zu. Festgestellte Bereiche (🔒) bleiben, wie sie sind. <b>Soll ich dir zeigen, wo?</b>", ja: "👉 Ja, zeig mir wo", nein: "⏰ Nein, später", testen: () => zeige("einstellungen") },
   { id: "rechtschreibung", sym: "🖍️", t: "Tippfehler werden rot unterstrichen", x: "Beim Schreiben im Chat zeigt eine rote Wellenlinie Tippfehler – antippen, dann kommen Vorschläge. Siehst du keine Linie? Unter ⚙️ → „🖍️ Tippfehler rot unterstreichen“ → Prüfen.", testen: () => rsBlatt() },
-  { id: "private_termine", sym: "🗓️", t: "Eigene private Termine", x: "Unter Termine kannst du mit „＋ Neu“ auch private Einträge anlegen – nur du siehst sie.", testen: () => zeige("termine") },
+  { id: "private_termine", sym: "🗓️", t: "Eigene private Termine", x: "Unter Termine kannst du mit „＋ Neu“ auch eigene Einträge anlegen – privat sind sie, solange du sie nicht selbst teilst.", testen: () => zeige("termine") },
   // 1.76.0 (Wunsch Hansi: Tipps an den heutigen Stand anpassen) – neue Funktionen, je ein kurzer Tipp
   { id: "diktieren", sym: "✍️", t: "Diktieren statt tippen", x: "Im Chat unter dem Schreibfeld auf <b>🎤</b> tippen → <b>„✍️ Diktieren“</b>: du sprichst, das Handy schreibt mit. Oder „🎤 Sprachnachricht“ für eine Tonaufnahme.", testen: () => zeige("nachrichten") },
   { id: "fotoalben", sym: "📸", t: "Eigene Fotoalben anlegen", x: "Im Fotoalbum auf <b>„☑️ Auswählen“</b> tippen, Bilder anhaken und <b>„📸 Ins Album“</b> – z. B. „Weihnachtsmarkt 2026“. Deine Alben stehen auch im Archiv-Regal.", testen: () => zeige("fotos") },
@@ -3626,9 +3626,10 @@ const SH_ABLAEUFE = {
     { id: "los", ziel: "#treffenInfo .blatt-innen > .knopf", t: "Gespeichert! Tippe auf „Schließen“. Nach „Ich komme“ kannst du vorher noch eine Mitfahrt suchen oder anbieten", wenn: () => !!$("treffenInfo")?.querySelector(".antworten"), fertig: () => false, ende: true, lob: "Deine Antwort ist gespeichert." },
     { id: "pt-titel", ziel: "#ptTitel", t: "Wie heißt der Termin? z. B. „Arzttermin“ oder „Einkauf“", wenn: () => shTmForm("treffenForm", "ptTitel"), fertig: () => !!$("ptTitel").value.trim(), weiter: true },
     { id: "pt-wann", ziel: "#treffenForm .zwei", t: "Datum und Uhrzeit – zum Ändern hineintippen", wenn: () => shTmForm("treffenForm", "ptTitel"), fertig: () => !!$("ptDatum").value, weiter: true },
-    { id: "pt-ort", ziel: "#ptOrt", t: "Ort – freiwillig, leer lassen geht auch", wenn: () => shTmForm("treffenForm", "ptTitel"), fertig: () => true, weiter: true },
-    { id: "pt-erinnerung", ziel: "#ptErinnerung", t: "⏰ Möchtest du erinnert werden? Wähle, wann – oder einfach weiter", wenn: () => shTmForm("treffenForm", "ptTitel"), fertig: () => true, weiter: true },
-    { id: "los", ziel: "#treffenForm .knoepfe .knopf.haupt", t: "Tippe unten auf „Speichern“", wenn: () => shTmForm("treffenForm", "ptTitel"), fertig: () => false, ende: true, lob: "Dein Termin ist eingetragen – nur du siehst ihn." },
+    { id: "pt-ort", ziel: "#ptOrt", t: "Ort – freiwillig, leer lassen geht auch", wenn: () => shTmForm("treffenForm", "ptTitel") && $("ptMehr").open, fertig: () => true, weiter: true },
+    { id: "pt-erinnerung", ziel: "#ptErinnerung", t: "⏰ Möchtest du erinnert werden? Wähle, wann – oder einfach weiter", wenn: () => shTmForm("treffenForm", "ptErinnerung") && $("ptMehr").open, fertig: () => true, weiter: true },
+    { id: "pt-teil", ziel: "#ptTeil", t: "Wer soll den Termin sehen? „Nur ich“ ist vorgewählt – Alle, eine Gruppe oder Einzelne gehen auch", wenn: () => shTmForm("treffenForm", "ptTeil"), fertig: () => true, weiter: true },
+    { id: "los", ziel: "#treffenForm .knoepfe .knopf.haupt", t: "Tippe unten auf „Speichern“", wenn: () => shTmForm("treffenForm", "ptTitel"), fertig: () => false, ende: true, lob: "Dein Termin ist eingetragen." },
     { id: "tf-art", ziel: "#treffenForm .artwahl", t: "Was für ein Termin? 👥 Sitzung oder 🎪 Veranstaltung", wenn: () => shTmForm("treffenForm", "tfDatum"), fertig: () => true, weiter: true },
     { id: "tf-titel", ziel: "#tfTitelWahl", t: "Titel auswählen – oder „✏️ Eigener Titel …“", wenn: () => shTmForm("treffenForm", "tfDatum"), fertig: () => !!($("tfTitel")?.value.trim() || ($("tfTitelWahl")?.value && $("tfTitelWahl").value !== "__eigen")), weiter: true },
     { id: "tf-wann", ziel: "#treffenForm .zwei", t: "Datum und Uhrzeit eintragen", wenn: () => shTmForm("treffenForm", "tfDatum"), fertig: () => !!$("tfDatum").value, weiter: true },
@@ -10565,7 +10566,7 @@ const ZUGANG_AKTIONEN = {
   basis: ["init", "kurzcode_erzeugen", "ping", "diagnose", "online", "weg", "start_melden", "spur_melden", "nutzung_melden", "verlassen_erinnern", "video_bewerten", "stimmen",
     "vorlese_stimmen", "sicherheit_pruefen", "verbindung_melden", "sicherheit_melden", "lebenszeichen", "notbetrieb_nachtragen", "zugang_link_mailen",
     "wetter", "wetter_ort_suchen", "treffen_liste", "treffen_antwort", "erinnerung_setzen", "kalender", "kalender_abo", "kalender_abo_holen", "privattermin_speichern",
-    "privattermin_loeschen", "privattermine_liste", "countdowns", "terminumfragen_liste", "terminumfrage_antwort", "mitglieder", "mitglied_details",
+    "privattermin_loeschen", "privattermin_holen", "privattermine_liste", "countdowns", "terminumfragen_liste", "terminumfrage_antwort", "mitglieder", "mitglied_details",
     "unterhaltungen", "unterhaltung", "unterhaltung_stand", "tippen_stand", "tippen", "nachricht_senden", "nachricht_details", "einzelchat_finden", "gruppenchat_finden", "express_stand", "express_angezeigt",
     "express_antwort", "autoantwort_laden", "autoantwort_speichern", "weiterleitung_laden", "weiterleitung_code", "weiterleitung_speichern", "startnachricht_bestaetigen", "stadt_woche", "ferien", "geplant_speichern", "geplant_loeschen", "geplant_jetzt", "geplant_abrufen", "wecker_setzen", "wecker_loeschen", "nachricht_erinnerung_setzen", "nachricht_erinnerung_liste", "nachricht_erinnerung_loeschen", "reaktion_setzen", "nachricht_loeschen", "nachricht_zurueckholen",
     "chat_selbstloeschen", "link_vorschau", "unterstuetzung_meine", "unterstuetzung_senden", "nachricht_bearbeiten", "nachricht_merken", "gemerkte_nachrichten", "chat_umfrage_stimmen", "nachricht_ausblenden",
@@ -13134,7 +13135,7 @@ const INFO_ALLE = [
   { id: "schnellstart", t: "Schnellstart", html: () => infoSchnellstart(), nur: () => !einfach() && schnellStand().an !== false && schnellAuswahl().length > 0 },
   { id: "wetter", t: "Wetter", html: () => infoWetter() },
   { id: "fuerdich", t: "Für dich", html: () => infoFuerDich() },
-  { id: "demnaechst", t: "Demnächst", html: () => infoDemnaechst(), laden: () => api("kalender", { von: heuteIso(), bis: tagPlus(heuteIso(), DEMNAECHST_TAGE) }), neuMin: 10 },
+  { id: "demnaechst", t: "Demnächst", html: () => infoDemnaechst(), laden: () => api("kalender", { von: heuteIso(), bis: tagPlus(heuteIso(), DEMNAECHST_TAGE), geteilt: true }), neuMin: 10 },
   { id: "fotos", t: "Neueste Fotos", html: () => infoFotos(), laden: () => api("fotos_neueste", { anzahl: 4 }), neuMin: 20 },
   { id: "zentrale", t: "Kommunikationszentrale", html: () => infoZentrale(), laden: () => unterhaltungenHolen(), neuMin: 5 }, // 2.977.0 KC-CLUB-UNTERHALTUNGEN-TEILEN: gemeinsamer Abruf, alle 5 statt jede Minute
   { id: "admin", t: "Admin-Zentrale", html: () => infoAdmin(), laden: () => api("admin_lage"), neuMin: 2, nur: () => !!ICH?.admin },
@@ -17604,7 +17605,8 @@ function demnaechstListe(k) {
   for (const d of k.dienste || []) e.push({ tag: d.datum, zeit: d.start, sym: "🗓️", text: "Mein Dienst" + (d.bereich ? " · " + d.bereich : "") });
   for (const v of k.fristen || []) if (v.offen) e.push({ tag: berlinIso(v.frist), sym: "🗳️", text: "Abstimmung endet: " + v.titel });
   for (const x of k.anfragen || []) e.push({ tag: berlinIso(x.beginn), zeit: fZeit.format(new Date(x.meineZeit?.beginn || x.beginn)), sym: x.meineZeit ? "🕐" : "📨", text: x.anlass + (x.vonMir ? " (an " + taAnWen(x) + ")" : " (" + x.von.vorname + ")") }); // KC-CLUB-ANFRAGE-ANDERE-ZEIT: meine Zeit
-  for (const x of k.privat || []) e.push({ tag: berlinIso(x.beginn), zeit: x.ganztaegig ? "" : fZeit.format(new Date(x.beginn)), sym: "🔒", text: x.titel });
+  for (const x of k.privat || []) { const t = berlinIso(x.beginn), laeuft = t < heute && x.ende && berlinIso(x.ende) >= heute; // mehrtägig und schon begonnen: heute
+    e.push({ tag: laeuft ? heute : t, zeit: x.ganztaegig || laeuft ? "" : fZeit.format(new Date(x.beginn)), sym: ptSym(x), text: x.titel + (x.fremd ? ` (von ${x.von})` : "") }); } // KC-CLUB-TERMIN-TEILEN
   for (const x of k.schulungen || []) if (x.status !== "abgesagt" && x.status !== "vorbehalt") e.push({ tag: berlinIso(x.beginn), zeit: fZeit.format(new Date(x.beginn)), sym: "🎓", text: "Schulung" + (x.ichDabei && !ICH?.admin ? "" : ": " + x.namen.join(", ")) }); // KC-CLUB-SCHULUNGSTERMINE
   for (const g of k.geburtstage || []) { // nächster Geburtstag im Zeitraum (nur Tag/Monat)
     for (const j of [heute.slice(0, 4), String(+heute.slice(0, 4) + 1)]) { const tag = `${j}-${g.md}`; if (tag >= heute && tag <= bis) { e.push({ tag, sym: "🎂", text: `${g.name} hat Geburtstag` }); break; } }
@@ -21848,7 +21850,7 @@ async function kalLaden() {
   const erster = `${kalJ}-${String(kalM + 1).padStart(2, "0")}-01`;
   const start = montag(erster), ende = tagPlus(start, 41); // 6 Wochen Raster
   $("kalMonat").textContent = MONATE[kalM]; $("kalJahr").textContent = kalJ;
-  try { KAL = await api("kalender", { von: start, bis: ende }, { warten: true }); KAL.start = start; (KAL.privat || []).forEach((x) => PT.map.set(x.id, x)); kalZeichnen(); } catch (e) { meldeFehler(e); }
+  try { KAL = await api("kalender", { von: start, bis: ende, geteilt: true }, { warten: true }); KAL.start = start; (KAL.privat || []).forEach((x) => PT.map.set(x.id, x)); kalZeichnen(); } catch (e) { meldeFehler(e); }
   // 2.131.0 KC-CLUB-TODO-IM-KALENDER (Wunsch Hansi): meine offenen To-dos mit Frist erscheinen am Fälligkeitstag – Liste nachladen, falls noch nicht da
   if (!TODO.eintraege.length) try { const r = await api("todo_liste"); TODO.eintraege = r.eintraege || []; TODO.kategorien = r.kategorien || TODO.kategorien; if (KAL && $("kalGitter")) kalZeichnen(); } catch (e) { stillFehler(e); }
 }
@@ -21936,9 +21938,10 @@ function kalZeichnen() {
     const e = kalEintraege(tag), arten = [...new Set(e.map((x) => x.art))];
     const haupt = rang.find((r) => arten.includes(r));
     const kl = ["ktag", +tag.slice(5, 7) - 1 !== kalM ? "aus" : "", i % 7 >= 5 ? "we" : "", tag === heute ? "heute" : "", haupt || "", tag === kalTagWahl ? "gewaehlt" : ""].filter(Boolean).join(" ");
-    return `<button class="${kl}" onclick="kalTag('${tag}')">${+tag.slice(8)}<span class="punkte">${e.slice(0, 4).map((x) => `<i class="p-${x.art}"></i>`).join("")}</span></button>`;
+    return `<button class="${kl}" onclick="kalTag('${tag}')">${+tag.slice(8)}<span class="punkte">${e.slice(0, 4).map((x) => `<i class="p-${x.art}${x.art === "privat" && x.x.fremd ? " p-mitmir" : ""}"></i>`).join("")}</span></button>`;
   }).join("");
   kalTagZeigen();
+  if (KAL.geteiltFehler) $("kalTag").insertAdjacentHTML("beforeend", '<p class="hinweis">⚠️ Mit dir geteilte Termine ließen sich gerade nicht laden.</p>'); // KC-CLUB-TERMIN-TEILEN
 }
 function kalTag(tag) {
   if (+tag.slice(5, 7) - 1 !== kalM) { kalJ = +tag.slice(0, 4); kalM = +tag.slice(5, 7) - 1; kalTagWahl = tag; return kalLaden(); }
@@ -21950,7 +21953,7 @@ function kalTagZeigen() {
   const kopf = `<h3 style="margin:0 0 4px">${esc(fTagLang.format(new Date(kalTagWahl + "T12:00:00Z")))}</h3>`;
   if (!e.length) { $("kalTag").innerHTML = `<div class="karte">${kopf}<p class="hinweis" style="margin:6px 0 0">Keine Termine an diesem Tag.</p></div>`; return; }
   const zeilen = e.filter((x) => x.art !== "treffen" && x.art !== "veranst").map((x) => {
-    if (x.art === "privat") return `<div class="keintrag" onclick="privatForm(PT.nachId('${x.x.id}'),'${kalTagWahl}')"><div class="farbe" style="background:#5b7fa6"></div><div style="flex:1"><b>🔒 ${x.x.ganztaegig ? "" : esc(fZeit.format(new Date(x.x.beginn))) + " "}${esc(x.x.titel)}</b><small>privat – nur du siehst das${x.x.wiederholung && x.x.wiederholung !== "keine" ? " · 🔁 " + esc(WDH_KURZ[x.x.wiederholung]) : ""}${x.x.ort ? " · 📍 " + esc(x.x.ort) : ""}${x.x.erinnerung_min ? " · ⏰" : ""}</small></div></div>`;
+    if (x.art === "privat") return `<div class="keintrag" onclick="privatForm(PT.nachId('${x.x.id}'),'${kalTagWahl}')"><div class="farbe" style="background:${PT_FARBE(x.x)}"></div><div style="flex:1"><b>${ptSym(x.x)} ${x.x.ganztaegig ? "" : esc(fZeit.format(new Date(x.x.beginn))) + " "}${esc(x.x.titel)}</b><small>${esc(ptSichtKurz(x.x))}${x.x.wiederholung && x.x.wiederholung !== "keine" ? " · 🔁 " + esc(WDH_KURZ[x.x.wiederholung]) : ""}${x.x.ort ? " · 📍 " + esc(x.x.ort) : ""}${x.x.erinnerung_min ? " · ⏰" : ""}</small></div></div>`;
     if (x.art === "schulung-ab") return `<div class="keintrag sc-abgesagt"><div class="farbe" style="background:#9aa0a6"></div><div style="flex:1"><b><s>🎓 ${esc(fZeit.format(new Date(x.x.beginn)))}–${esc(fZeit.format(new Date(x.x.ende)))} Schulung${x.x.ichDabei && !ICH?.admin ? "" : ": " + esc(x.x.namen.join(", "))}</s></b><small><span class="marke rot">❌ abgesagt</span> ${esc(x.x.art || "")} · aus dem Termin-Programm</small></div></div>`; // KC-CLUB-SCHULUNG-ABGESAGT-KALENDER (2.30.1)
     if (x.art === "schulung-vb") return `<div class="keintrag sc-vorbehalt"><div class="farbe" style="background:repeating-linear-gradient(#7d3c98 0 6px,transparent 6px 10px)"></div><div style="flex:1"><b>🎓 ${esc(fZeit.format(new Date(x.x.beginn)))}–${esc(fZeit.format(new Date(x.x.ende)))} Schulung – unter Vorbehalt</b><small>${x.x.namen.length ? "angeboten an " + esc(x.x.namen.join(", ")) : "noch niemandem angeboten"} · ${esc(x.x.art || "")} · noch nicht gewählt</small></div></div>`; // KC-CLUB-SCHULUNG-VORBEHALT (2.120.0)
     if (x.art === "schulung") return `<div class="keintrag"><div class="farbe" style="background:#7d3c98"></div><div style="flex:1"><b>🎓 ${esc(fZeit.format(new Date(x.x.beginn)))}–${esc(fZeit.format(new Date(x.x.ende)))} Schulung${x.x.ichDabei && !ICH?.admin ? "" : ": " + esc(x.x.namen.join(", "))}</b><small>${esc(x.x.art || "")}${x.x.status === "vorgemerkt" ? " · ⏳ vorgemerkt" : " · ✅ bestätigt"}${x.x.besuch ? " · " + esc(x.x.besuch) : ""} · aus dem Termin-Programm</small></div></div>`; // KC-CLUB-SCHULUNGSTERMINE
@@ -22173,7 +22176,7 @@ async function treffenForm(t) {
   oaLeeren("tf"); // 2.461.0: Prospekt – nur neue Anlagen; schon angehängte bleiben
   $("treffenForm").dataset.aendern = t?.id ? "1" : ""; // 2.627.0 KC-CLUB-AENDERN-STILL
   $("treffenForm").innerHTML = `<h3>${t?.id ? "Termin ändern" : "Neuer Termin"}</h3>
-    ${t?.id ? "" : `<label class="schalter pt-privat"><span><b>🔒 Privat</b> – nur ich sehe diesen Termin</span><input type="checkbox" onchange="if(this.checked)privatForm(ptAusTreffen())"></label>`}
+    ${t?.id ? "" : ptWahlLeitung(true)}
     <div class="artwahl"><button type="button" class="knopf ${art === "treffen" ? "haupt" : ""}" data-art="treffen" onclick="tfArtWahl('treffen')">👥 Sitzungen</button><button type="button" class="knopf ${art === "veranstaltung" ? "haupt" : ""}" data-art="veranstaltung" onclick="tfArtWahl('veranstaltung')">🎪 Veranstaltung</button></div>
     <input type="hidden" id="tfArt" value="${art}">
     ${comboFeld("tfTitel", "Titel", TITEL_VORSCHLAEGE, t?.titel || (art === "treffen" ? "Köcheclub-Sitzung" : ""), "– bitte wählen –", "✏️ Eigener Titel …", "z. B. Aufbau Weihnachtsmarkt")}
@@ -32423,53 +32426,161 @@ function wdhFelder(pre, wert, bis, pflichtBis) {
   return `<div class="zwei"><label class="feld">🔁 Wiederholen<select id="${pre}Wdh" onchange="$('${pre}WdhBisZeile').classList.toggle('versteckt', this.value==='keine')">${WDH_WAHL.map(([k, t]) => `<option value="${k}" ${k === (wert || "keine") ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     <label class="feld ${!wert || wert === "keine" ? "versteckt" : ""}" id="${pre}WdhBisZeile">bis${pflichtBis ? "" : " (freiwillig)"}<input id="${pre}WdhBis" type="date" value="${bis || ""}"></label></div>`;
 }
-// ---------- KC-CLUB-PRIVATTERMIN (1.0.0): private Kalendereinträge – nur ich sehe sie ----------
-// „＋ Neu“ in Termine: Mitglieder legen private Einträge an; die Clubleitung wählt per Häkchen „🔒 Privat“ zwischen
-// Club-Termin (für alle) und privatem Eintrag. Private Einträge: Kalender, „Demnächst“, eigenes Kalender-Abo, Erinnerung.
-const PT = { map: new Map(), nachId: (id) => PT.map.get(id) || { id } };
+// ---------- KC-CLUB-PRIVATTERMIN (1.0.0): eigene Kalendereinträge ----------
+// „＋ Neu“ in Termine: Mitglieder legen eigene Termine an; die Clubleitung wählt zwischen offiziellem Club-Termin (mit Zu- und Absage)
+// und eigenem Termin. Eigene Einträge: Kalender, „Demnächst“, eigenes Kalender-Abo, Erinnerung.
+// KC-CLUB-TERMIN-TEILEN (Wunsch Hansi 26.12.2026 „Private Termine für alle oder einzelne oder Gruppen freigegeben … Schreibrecht“, „Ja so bauen“):
+// eine Frage „Wer sieht den Termin?“ – 🔒 Nur ich (vorgewählt) · 👥 Alle · 💬 Gruppe · 🙋 Einzelne, je Ziel 👁️ ansehen oder ✏️ ändern.
+// Was jemand darf, prüft immer der Server (ptRecht); die App blendet nur aus, was nicht geht. x.fremd = mit mir geteilt, x.frei = meine Freigaben
+// (null = gerade nicht feststellbar → dann nie „nur du siehst ihn“ behaupten).
+const PT = { map: new Map(), nachId: (id) => PT.map.get(id) || { id }, frei: [], freiAlt: [], auf: "", stand: null, bescheid: null, termin: null };
 const PT_ERINNERUNG = [[0, "keine"], [15, "15 Minuten vorher"], [30, "30 Minuten vorher"], [60, "1 Stunde vorher"], [120, "2 Stunden vorher"], [1440, "1 Tag vorher"], [2880, "2 Tage vorher"]];
+const PT_FARBE = (x) => (x.fremd ? "var(--tuerkis)" : "#5b7fa6");
+const ptDarfTeilen = () => zugang() === "mitglied" && INIT?.freigaben?.termin_teilen !== undefined && frei("termin_teilen"); // fehlt der Schalter, kennt der Server das Teilen noch nicht
+const ptSym = (x) => (x.fremd || x.frei?.length ? "👥" : "🔒");
+const ptZielName = (f) => (f.ziel === "alle" ? "Alle Mitglieder" : f.ziel === "gruppe" ? `${f.symbol || "💬"} ${f.name || "Gruppe"}` : f.name || zeName(f.id));
+function ptAufzaehlung(l) { return l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " und " + l[l.length - 1]; }
+// Wer sieht ihn? Kurz für Liste und Kalender
+function ptSichtKurz(x) {
+  if (x.fremd) return `von ${x.von || "?"} · ${x.recht === "schreiben" ? "✏️ du darfst ändern" : "👁️ ansehen"}`;
+  if (x.frei === null) return "Teilen gerade nicht feststellbar";
+  if (!x.frei?.length) return "privat – nur du siehst das";
+  const n = x.frei.map(ptZielName); return "geteilt mit " + (n.length > 2 ? `${n[0]} und ${n.length - 1} weiteren` : ptAufzaehlung(n));
+}
+// Klartext-Satz über dem Speichern-Knopf
+function ptSatz(liste) {
+  if (!liste.length) return "🔒 Nur du siehst diesen Termin.";
+  if (liste[0].ziel === "alle") return liste[0].recht === "schreiben" ? "👥 Alle Mitglieder sehen den Termin und dürfen ihn ändern." : "👥 Alle Mitglieder sehen den Termin. Ändern kannst nur du.";
+  const alle = liste.map(ptZielName), aendern = liste.filter((f) => f.recht === "schreiben"), plural = liste.length > 1;
+  const rest = !aendern.length ? "Ändern kannst nur du." : aendern.length === liste.length ? `${plural ? "Sie dürfen" : "Ändern ist auch"} ${plural ? "ihn auch ändern." : "erlaubt."}`
+    : `${ptAufzaehlung(aendern.map(ptZielName))} ${aendern.length > 1 || aendern[0].ziel === "gruppe" ? "dürfen" : "darf"} ihn auch ändern.`;
+  return `👥 ${ptAufzaehlung(alle)} ${plural ? "sehen" : "sieht"} den Termin. ${rest}`;
+}
 function neuTermin() { if (ICH?.vorstand) treffenForm(); else privatForm(); }
-function ptAusTreffen() { // Eingaben aus dem Club-Termin-Formular mitnehmen, wenn „Privat“ angehakt wird
+function ptAusTreffen() { // Eingaben aus dem Club-Termin-Formular mitnehmen, wenn „Mein Termin“ gewählt wird
   const d = $("tfDatum")?.value, z = $("tfZeit")?.value || "18:00";
   return { titel: $("tfTitel")?.value || "", ort: $("tfOrt")?.value || "", notiz: $("tfBeschr")?.value || "", _datum: d, _zeit: z };
 }
+// Clubleitung: offizieller Club-Termin oder eigener Termin – ein mit allen geteilter Termin ist KEIN Club-Termin (keine Zusagen, kein Laufband)
+const ptWahlLeitung = (club) => `<div class="pt-wahl" role="group" aria-label="Was für ein Termin?"><button type="button" class="knopf ${club ? "haupt" : ""}" aria-pressed="${club}" onclick="${club ? "" : "treffenForm()"}"><b>📅 Offizieller Club-Termin</b><small>mit Zu- und Absage</small></button><button type="button" class="knopf ${club ? "" : "haupt"}" aria-pressed="${!club}" onclick="${club ? "privatForm(ptAusTreffen())" : ""}"><b>🔒 Mein Termin</b><small>${ptDarfTeilen() ? "privat oder geteilt" : "privat – nur für dich"}</small></button></div>`;
+const ptZeile = (x) => `<div class="keintrag" onclick="privatForm(PT.nachId('${x.id}'),'${berlinIso(x.beginn)}')"><div class="farbe" style="background:${PT_FARBE(x)}"></div><div style="flex:1;min-width:0"><b>${x.fremd || x.frei?.length ? "👥 " : ""}${x.wiederholung && x.wiederholung !== "keine" ? "🔁 " : ""}${esc(x.titel)}</b>
+      <small>${esc(x.ganztaegig ? fTag.format(new Date(x.beginn)) + " · ganztägig" : wann(x.beginn))}${x.ort ? " · 📍 " + esc(x.ort) : ""}${x.erinnerung_min ? " · ⏰" : ""}</small>${x.fremd || x.frei?.length ? `<small class="pt-geteilt">${esc(ptSichtKurz(x))}</small>` : ""}</div>
+      ${!x.fremd && Array.isArray(x.frei) && !x.frei.length && ptDarfTeilen() ? `<button class="knopf klein" aria-label="${esc(x.titel)} teilen" onclick="event.stopPropagation();ptTeilen('${x.id}','${berlinIso(x.beginn)}')">👥 Teilen</button>` : ""}</div>`;
 async function ptLaden() {
   if (termineArt !== "liste") return;
-  let liste = []; try { liste = (await api("privattermine_liste")).privat || []; } catch { $("privattermine").innerHTML = ""; return; }
-  liste.forEach((x) => PT.map.set(x.id, x));
-  const zeig = liste.filter((x) => new Date(x.ende || x.beginn) > Date.now() - 3 * 3600000).slice(0, 8);
-  $("privattermine").innerHTML = zeig.length ? `<details class="karte pt-karte" data-klappe="tm_privat" data-ohne-unten open><summary>🔒 Meine privaten Termine <span class="hinweis" style="font-size:.8rem;font-weight:600">nur du siehst sie</span></summary>
-    ${zeig.map((x) => `<div class="keintrag" onclick="privatForm(PT.nachId('${x.id}'),'${berlinIso(x.beginn)}')"><div class="farbe" style="background:#5b7fa6"></div><div style="flex:1"><b>${x.wiederholung && x.wiederholung !== "keine" ? "🔁 " : ""}${esc(x.titel)}</b>
-      <small>${esc(x.ganztaegig ? fTag.format(new Date(x.beginn)) + " · ganztägig" : wann(x.beginn))}${x.ort ? " · 📍 " + esc(x.ort) : ""}${x.erinnerung_min ? " · ⏰" : ""}</small></div></div>`).join("")}</details>` : "";
+  let r; try { r = await api("privattermine_liste", { geteilt: true }); } catch { $("privattermine").innerHTML = ""; return; }
+  const liste = r.privat || []; liste.forEach((x) => PT.map.set(x.id, x));
+  const zeig = liste.filter((x) => new Date(x.ende || x.beginn) > Date.now() - 3 * 3600000 || x.ganztaegig && berlinIso(x.ende || x.beginn) >= heuteIso());
+  const meine = zeig.filter((x) => !x.fremd).slice(0, 8), fremde = zeig.filter((x) => x.fremd).slice(0, 8);
+  const nurIch = meine.every((x) => Array.isArray(x.frei) ? !x.frei.length : x.frei === undefined);
+  $("privattermine").innerHTML = (meine.length ? `<details class="karte pt-karte" data-klappe="tm_privat" data-ohne-unten open><summary>${nurIch ? "🔒 Meine privaten Termine" : "📅 Meine Termine"} ${nurIch ? '<span class="hinweis" style="font-size:.8rem;font-weight:600">nur du siehst sie</span>' : ""}</summary>
+    ${meine.map(ptZeile).join("")}${meine.some((x) => x.frei === null) ? '<p class="hinweis">⚠️ Mit wem deine Termine geteilt sind, lässt sich gerade nicht laden.</p>' : ""}</details>` : "")
+    + (fremde.length || r.geteiltFehler ? `<details class="karte pt-karte fremd" data-klappe="tm_geteilt" data-ohne-unten open><summary>👥 Mit mir geteilt</summary>${fremde.map(ptZeile).join("")}${r.geteiltFehler ? '<p class="hinweis">⚠️ Geteilte Termine ließen sich gerade nicht laden – bitte später noch einmal schauen.</p>' : ""}</details>` : "");
   klappenMerken($("privattermine")); // 1.46.0
 }
+// Geteilter Termin von jemand anderem: ruhige Ansicht; „Ändern“ gibt es nur mit ✏️
+function ptAnsicht(x, vorkommen) {
+  const reihe = x.wiederholung && x.wiederholung !== "keine", b = new Date(x.beginn), e = x.ende ? new Date(x.ende) : null, gleich = e && berlinIso(x.beginn) === berlinIso(x.ende);
+  const zeit = x.ganztaegig ? `${fTagLang.format(b)}${e && !gleich ? " bis " + fTagLang.format(e) : ""} · ganztägig` : `${fTagLang.format(b)}, ${fZeit.format(b)}${e ? (gleich ? "–" : " bis " + fTagLang.format(e) + ", ") + fZeit.format(e) : ""} Uhr`;
+  PT.vorkommen = vorkommen || null;
+  blattAuf("ptAnsicht", `<h3 style="margin-top:0">👥 ${esc(x.titel)}</h3><p style="margin:0 0 6px"><b>${esc(zeit)}</b></p>
+    ${reihe ? `<p style="margin:0 0 6px">🔁 ${esc(WDH_KURZ[x.wiederholung] || "")}${x.wiederholung_bis ? " bis " + esc(fTag.format(new Date(x.wiederholung_bis + "T12:00:00Z"))) : ""}</p>` : ""}
+    ${x.ort ? `<p style="margin:0 0 6px">📍 ${esc(x.ort)}</p>` : ""}${x.notiz ? `<p style="margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere">📝 ${esc(x.notiz)}</p>` : ""}
+    <p class="hinweis" style="margin:8px 0">Geteilt von <b>${esc(x.von || "?")}</b> · ${x.recht === "schreiben" ? "✏️ Du darfst ändern" : "👁️ Du kannst ansehen"}${x.geaendertVon ? `<br>zuletzt geändert von ${esc(x.geaendertVon)}, ${esc(wann(x.geaendert_am))}` : ""}</p>
+    <div class="knoepfe">${x.recht === "schreiben" ? `<button class="knopf haupt" onclick="document.getElementById('ptAnsicht').remove();privatForm({...PT.nachId('${x.id}'),_aendern:true},${vorkommen ? `'${vorkommen}'` : "null"})">✏️ Ändern</button>` : ""}<button class="knopf" onclick="document.getElementById('ptAnsicht').remove()">Schließen</button></div>`);
+}
+function ptTeilen(id, vorkommen) { privatForm(PT.nachId(id), vorkommen); setTimeout(() => $("ptTeil")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); }
 function privatForm(x, vorkommen) {
   x = x || {};
+  if (x.fremd && !x._aendern) return ptAnsicht(x, vorkommen);
   PT.vorkommen = vorkommen || (x.beginn ? berlinIso(x.beginn) : null);
   if (x.serienBeginn) x = { ...x, beginn: x.serienBeginn, ende: x.serienEnde }; // Reihe: Formular zeigt den ersten Termin
   const tagIso = (iso) => TAG_ISO_FMT.format(new Date(iso));
   const datum = x.beginn ? tagIso(x.beginn) : x._datum || tagPlus(heuteIso(), 1), zeit = x.beginn && !x.ganztaegig ? fZeit.format(new Date(x.beginn)) : x._zeit || "18:00";
   const bis = x.ende && !x.ganztaegig ? fZeit.format(new Date(x.ende)) : "", bisDatum = x.ende && tagIso(x.ende) !== datum ? tagIso(x.ende) : "";
   if (aktuelleAnsicht !== "termine") { termineArt = "liste"; zeige("termine"); }
-  $("treffenForm").innerHTML = `<h3>${x.id ? "🔒 Privaten Termin ändern" : "Neuer Termin"}</h3>
-    <label class="schalter pt-privat"><span><b>🔒 Privat</b> – nur ich sehe diesen Termin</span><input type="checkbox" checked ${ICH?.vorstand && !x.id ? `onchange="if(!this.checked)treffenForm()"` : "disabled"}></label>
-    ${!ICH?.vorstand && !x.id ? `<p class="hinweis" style="margin:0">Termine für alle Mitglieder legt die Clubleitung an – oder frag mit „📨 Anfrage“ gezielt Mitglieder an.</p>` : ""}
+  const reihe = !!x.wiederholung && x.wiederholung !== "keine", unklar = !!x.id && !x.fremd && x.frei === null;
+  Object.assign(PT, { termin: x, stand: x.id ? x.geaendert_am || null : null, frei: (x.frei || []).map((f) => ({ ...f })), freiAlt: (x.frei || []).map((f) => ({ ...f })), auf: "", bescheid: null });
+  PT.teilen = !x.fremd && !unklar && (!x.id || Array.isArray(x.frei)) && (ptDarfTeilen() || PT.freiAlt.length > 0);
+  const mehr = !!(x._mehr || bis || bisDatum || x.ganztaegig || x.ort || x.notiz || reihe || x.startseite || x.erinnerung_min || RG.an);
+  $("treffenForm").innerHTML = `<h3>${x.fremd ? `👥 Termin von ${esc(x.von || "?")} ändern` : x.id ? `${ptSym(x)} Meinen Termin ändern` : "Neuer Termin"}</h3>
+    ${ICH?.vorstand && !x.id ? ptWahlLeitung(false) : ""}
+    ${x.geaendertVon ? `<p class="hinweis" style="margin:0 0 6px">zuletzt geändert von ${esc(x.geaendertVon)}, ${esc(wann(x.geaendert_am))}</p>` : ""}
     <label class="feld">Titel<input id="ptTitel" maxlength="120" value="${esc(x.titel || "")}" placeholder="z. B. Arzttermin, Einkauf, Geburtstag Oma"></label>
     <div class="zwei"><label class="feld">Datum<input id="ptDatum" type="date" value="${datum}"></label><label class="feld">Uhrzeit<input id="ptZeit" type="time" value="${zeit}"></label></div>
+    ${reihe ? `<p class="hinweis" style="margin:0">🔁 Das ist eine Terminreihe – Änderungen gelten für alle Termine der Reihe.</p>` : ""}
+    <details class="pt-mehr" id="ptMehr" ${mehr ? "open" : ""}><summary>Mehr <small>Ende, Ort, Notiz, Wiederholen${x.fremd ? "" : ", Erinnerung"}</small></summary>
     <div class="zwei"><label class="feld">bis Datum (mehrtägig)<input id="ptBisDatum" type="date" value="${bisDatum}"></label><label class="feld">bis Uhrzeit<input id="ptBis" type="time" value="${bis}"></label></div>
     <label class="schalter"><span>Ganztägig (ohne Uhrzeit)</span><input type="checkbox" id="ptGanz" ${x.ganztaegig ? "checked" : ""} onchange="$('ptZeit').disabled=$('ptBis').disabled=this.checked"></label>
     <label class="feld">Ort (freiwillig)<input id="ptOrt" maxlength="200" value="${esc(x.ort || "")}"></label>
     <label class="feld">Notiz (freiwillig)<textarea id="ptNotiz" rows="2" maxlength="1000">${esc(x.notiz || "")}</textarea></label>
     ${wdhFelder("pt", x.wiederholung, x.wiederholung_bis, false)}
-    ${x.wiederholung && x.wiederholung !== "keine" ? `<p class="hinweis" style="margin:0">🔁 Das ist eine Terminreihe – Änderungen gelten für alle Termine der Reihe.</p>` : ""}
-    <label class="schalter"><span><b>📌 Auf der Startseite</b> – oben im Countdown mitlaufen lassen („noch 5 Tage“)</span><input type="checkbox" id="ptStart" ${x.startseite ? "checked" : ""}></label><!-- KC-CLUB-PRIVAT-STARTSEITE (2.242.0) -->
-    <label class="feld">⏰ Erinnerung<select id="ptErinnerung">${PT_ERINNERUNG.map(([m, t]) => `<option value="${m}" ${Number(x.erinnerung_min || 0) === m ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+    ${x.fremd ? "" : `<label class="schalter"><span><b>📌 Auf der Startseite</b> – oben im Countdown mitlaufen lassen („noch 5 Tage“)</span><input type="checkbox" id="ptStart" ${x.startseite ? "checked" : ""}></label><!-- KC-CLUB-PRIVAT-STARTSEITE (2.242.0) -->
+    <label class="feld">⏰ Erinnerung<select id="ptErinnerung">${PT_ERINNERUNG.map(([m, t]) => `<option value="${m}" ${Number(x.erinnerung_min || 0) === m ? "selected" : ""}>${t}</option>`).join("")}</select></label>`}</details>
+    ${PT.teilen ? '<section class="pt-teil" id="ptTeil"></section>' : x.fremd ? `<label class="schalter"><span><b>📨 Bescheid geben</b><br><small class="hinweis">wenn sich Zeit oder Ort ändern</small></span><input type="checkbox" id="ptBescheid" checked></label>`
+      : unklar ? '<p class="hinweis">⚠️ Mit wem dieser Termin geteilt ist, lässt sich gerade nicht feststellen. Daran ändert sich beim Speichern nichts.</p>' : '<p class="hinweis">🔒 Nur du siehst diesen Termin. Termine für alle Mitglieder legt die Clubleitung an – oder frag mit „📨 Terminanfrage“ gezielt Mitglieder.</p>'}
     <div class="knoepfe"><button class="knopf haupt" onclick="einmal(this, () => privatSpeichern('${x.id || ""}'))">💾 Speichern</button>
-      ${x.id ? `<button class="knopf" onclick="privatLoeschen('${x.id}', ${x.wiederholung && x.wiederholung !== "keine" ? "true" : "false"})">🗑️ Löschen</button>` : ""}
+      ${x.id && !x.fremd ? `<button class="knopf" onclick="privatLoeschen('${x.id}', ${reihe ? "true" : "false"})">🗑️ Löschen</button>` : ""}
       <button class="knopf" onclick="$('treffenForm').classList.add('versteckt')">Abbrechen</button></div>`;
   if (x.ganztaegig) { $("ptZeit").disabled = $("ptBis").disabled = true; }
+  ptTeilZeigen();
   $("treffenForm").classList.remove("versteckt"); $("terminanfrageForm")?.classList.add("versteckt"); $("terminumfrageForm")?.classList.add("versteckt");
   $("treffenForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+// ----- „Wer sieht den Termin?“ -----
+function ptTeilZeigen() {
+  const z = $("ptTeil"); if (!z) return;
+  const alle = PT.frei[0]?.ziel === "alle", hat = (art) => PT.frei.some((f) => f.ziel === art), such = $("ptSuche")?.value || "";
+  const wahl = (k, sym, t, an) => `<button type="button" class="knopf ${an ? "haupt" : ""}" aria-pressed="${!!an}" data-pt="${k}" onclick="ptWahl('${k}')">${sym} ${t}</button>`;
+  const recht = (f, i) => `<div class="pt-ziel"><b>${esc(ptZielName(f))}</b><span class="pt-recht" role="group" aria-label="Recht für ${esc(ptZielName(f))}"><button type="button" class="knopf klein ${f.recht === "schreiben" ? "" : "haupt"}" aria-pressed="${f.recht !== "schreiben"}" onclick="ptRechtSetzen(${i},'lesen')">👁️ ansehen</button><button type="button" class="knopf klein ${f.recht === "schreiben" ? "haupt" : ""}" aria-pressed="${f.recht === "schreiben"}" onclick="ptRechtSetzen(${i},'schreiben')">✏️ ändern</button></span><button type="button" class="knopf klein" aria-label="${esc(ptZielName(f))} entfernen" onclick="ptZielWeg(${i})">✕</button></div>`;
+  const darf = ptDarfTeilen();
+  z.innerHTML = `<h4>👥 Wer sieht den Termin?${nurTest("termin_teilen") ? ' <small class="ds-test">🔒 Test – teilen kannst nur du</small>' : ""}</h4>
+    <div class="pt-ziele">${wahl("ich", "🔒", "Nur ich", !PT.frei.length && !PT.auf)}${darf ? wahl("alle", "👥", "Alle", alle) + wahl("gruppe", "💬", "Gruppe", hat("gruppe") || PT.auf === "gruppe") + wahl("person", "🙋", "Einzelne", hat("person") || PT.auf === "person") : ""}</div>
+    <div id="ptAuswahl"></div>${PT.frei.map(recht).join("")}
+    <p class="pt-satz" aria-live="polite">${esc(ptSatz(PT.frei))}</p>
+    ${PT.frei.length ? `<label class="schalter"><span><b>📨 Bescheid geben</b><br><small class="hinweis">${PT.termin?.id ? "neu Dazugekommenen – und allen, wenn sich Zeit oder Ort ändern" : "Mitteilung aufs Handy: Termin geteilt"}</small></span><input type="checkbox" id="ptBescheid" ${(PT.bescheid ?? !alle) ? "checked" : ""} onchange="PT.bescheid=this.checked"></label>` : ""}`;
+  if (PT.auf) { ptAuswahlZeigen(such); }
+}
+async function ptWahl(art) {
+  if (art === "ich") { PT.frei = []; PT.auf = ""; }
+  else if (art === "alle") { PT.frei = [{ ziel: "alle", id: null, recht: "lesen" }]; PT.auf = ""; }
+  else { if (PT.frei[0]?.ziel === "alle") PT.frei = []; PT.auf = PT.auf === art ? "" : art; }
+  if (art === "person") try { await zeMitglieder(); } catch (e) { PT.auf = ""; meldeFehler(e); }
+  if (art === "gruppe") await taGruppen();
+  ptTeilZeigen();
+}
+function ptAuswahlZeigen(such = "") {
+  const z = $("ptAuswahl"); if (!z) return;
+  if (PT.auf === "gruppe") {
+    z.innerHTML = TA.gruppen.length ? `<div class="ta-liste wahlliste">${TA.gruppen.map((g, i) => `<label><input type="checkbox" ${PT.frei.some((f) => f.ziel === "gruppe" && f.id === g.id) ? "checked" : ""} onchange="ptZielSetzen('gruppe',TA.gruppen[${i}],this.checked)"><span style="flex:1">${esc(g.symbol || "💬")} ${esc(g.name)} <small>(${g.anzahl})</small></span></label>`).join("")}</div>`
+      : '<p class="hinweis">Du bist noch in keiner Gruppe. Gruppen legst du unter 💬 Nachrichten an.</p>';
+    return;
+  }
+  z.innerHTML = `<div class="feld" style="margin:0"><input id="ptSuche" type="search" placeholder="🔍 Name suchen …" aria-label="Name suchen" value="${esc(such)}" oninput="ptPersonenListe()" style="margin:4px 0 6px"></div><div class="ta-liste wahlliste" id="ptPersonen"></div>`;
+  ptPersonenListe();
+}
+function ptPersonenListe() {
+  const q = ($("ptSuche")?.value || "").toLowerCase(), an = (m) => PT.frei.some((f) => f.ziel === "person" && f.id === m.person_id);
+  $("ptPersonen").innerHTML = MITGLIEDER.filter((m) => m.person_id !== ICH.person_id && (!q || m.name.toLowerCase().includes(q))).map((m) => `<label><input type="checkbox" ${an(m) ? "checked" : ""} onchange="ptZielSetzen('person',MITGLIEDER.find((m)=>m.person_id==='${m.person_id}'),this.checked)"><span style="flex:1">${esc(m.name)}${okZusatz(m)}</span></label>`).join("") || '<p class="hinweis">Niemand gefunden.</p>';
+}
+function ptZielSetzen(ziel, w, an) {
+  const id = ziel === "gruppe" ? w.id : w.person_id, oben = $(ziel === "gruppe" ? "ptAuswahl" : "ptPersonen")?.querySelector(".ta-liste, label")?.closest(".ta-liste")?.scrollTop || 0;
+  PT.frei = PT.frei.filter((f) => !(f.ziel === ziel && f.id === id) && f.ziel !== "alle");
+  if (an) PT.frei.push({ ziel, id, name: w.name, symbol: w.symbol, recht: "lesen" });
+  ptTeilZeigen(); const l = $("ptAuswahl")?.querySelector(".ta-liste"); if (l) l.scrollTop = oben;
+}
+function ptRechtSetzen(i, recht) { if (PT.frei[i]) PT.frei[i].recht = recht; ptTeilZeigen(); }
+function ptZielWeg(i) { PT.frei.splice(i, 1); ptTeilZeigen(); }
+const ptAlleAendern = (l) => l.some((f) => f.ziel === "alle" && f.recht === "schreiben");
+// Vor dem Speichern: beim nachträglichen Freigeben zeigen, was die anderen dann sehen; „alle dürfen ändern“ kurz nachfragen (F4)
+async function ptTeilenFragen(id, ort, notiz) {
+  if (id && !PT.freiAlt.length && PT.frei.length && (ort || notiz)) {
+    if (!(await frage(`Das sehen die anderen auch:\n\n${[ort && "📍 " + ort, notiz && "📝 " + notiz].filter(Boolean).join("\n")}`, { ja: "👥 So teilen", nein: notiz ? "✏️ Notiz ändern" : "✏️ Ort ändern", gefahr: false }))) {
+      $("ptMehr").open = true; $(notiz ? "ptNotiz" : "ptOrt").focus(); return false;
+    }
+  }
+  if (ptAlleAendern(PT.frei) && !ptAlleAendern(PT.freiAlt) && !(await frage("Wirklich alle dürfen ändern?\n\nDann kann jedes Mitglied Titel, Zeit, Ort und Notiz ändern. Löschen kannst nur du.", { ja: "✏️ Ja, alle dürfen ändern", nein: "Zurück", gefahr: false }))) return false;
+  return true;
 }
 async function privatSpeichern(id) {
   const titel = $("ptTitel").value.trim(), datum = $("ptDatum").value, ganz = $("ptGanz").checked, zeit = ganz ? "00:00" : $("ptZeit").value || "00:00";
@@ -32478,33 +32589,53 @@ async function privatSpeichern(id) {
   const bisDatum = $("ptBisDatum").value || datum, bisZeit = $("ptBis").value;
   const beginn = taZeitpunkt(datum, zeit), ende = ganz ? (bisDatum !== datum ? taZeitpunkt(bisDatum, "23:59") : null) : (bisZeit || bisDatum !== datum) ? taZeitpunkt(bisDatum, bisZeit || zeit) : null;
   if (ende && ende < beginn) return melde("Das Ende liegt vor dem Beginn.", true);
+  const fremd = !!PT.termin?.fremd, ort = $("ptOrt").value.trim(), notiz = $("ptNotiz").value.trim(), teilen = PT.teilen;
+  if (teilen && PT.auf && !PT.frei.length) return melde(PT.auf === "gruppe" ? "Bitte eine Gruppe antippen – oder „🔒 Nur ich“." : "Bitte einen Namen antippen – oder „🔒 Nur ich“.", true);
+  if (teilen && !(await ptTeilenFragen(id, ort, notiz))) return;
   try {
-    await api("privattermin_speichern", { id: id || undefined, titel, beginn, ende, ganztaegig: ganz, ort: $("ptOrt").value.trim(), notiz: $("ptNotiz").value.trim(), erinnerung_min: Number($("ptErinnerung").value),
-      wiederholung: $("ptWdh").value, wiederholung_bis: $("ptWdh").value !== "keine" ? $("ptWdhBis").value || null : null, startseite: $("ptStart").checked });
-    $("treffenForm").classList.add("versteckt"); melde($("ptStart").checked ? "🔒 Gespeichert – 📌 läuft oben auf der Startseite mit" : "🔒 Privater Termin gespeichert – nur du siehst ihn"); treffenLaden();
+    const r = await api("privattermin_speichern", { id: id || undefined, titel, beginn, ende, ganztaegig: ganz, ort, notiz, ...(fremd ? {} : { erinnerung_min: Number($("ptErinnerung").value), startseite: $("ptStart").checked }),
+      wiederholung: $("ptWdh").value, wiederholung_bis: $("ptWdh").value !== "keine" ? $("ptWdhBis").value || null : null, stand: id && PT.stand || undefined,
+      ...(teilen ? { freigaben: PT.frei.map((f) => ({ ziel: f.ziel, id: f.id || undefined, recht: f.recht })) } : {}), bescheid: !!$("ptBescheid")?.checked });
+    const start = !fremd && $("ptStart").checked, n = Number(r?.informiert) || 0;
+    const was = fremd ? "✅ Termin geändert" : PT.termin?.id && !teilen && PT.termin.frei === null ? "✅ Termin gespeichert" : PT.frei.length ? "👥 Gespeichert und geteilt" : PT.freiAlt.length ? "🔒 Gespeichert – jetzt siehst nur du ihn" : start ? "🔒 Gespeichert" : "🔒 Termin gespeichert – nur du siehst ihn";
+    $("treffenForm").classList.add("versteckt"); treffenLaden();
+    if (n < 0) melde(`${was} – der Bescheid ging aber nicht raus. Sag bitte selbst kurz Bescheid.`, true);
+    else melde(was + (n ? ` · 📨 Bescheid an ${n} ${n === 1 ? "Mitglied" : "Mitglieder"}` : "") + (start ? " – 📌 läuft oben auf der Startseite mit" : ""));
     cdStandMerken(0); // KC-CLUB-PRIVAT-STARTSEITE: Countdown gleich neu holen
-  } catch (e) { meldeFehler(e); }
+  } catch (e) { if (e?.status === 409 && id) return ptKonflikt(id); meldeFehler(e); }
+}
+// Zwei ändern gleichzeitig: nichts geht verloren – die eigenen Eingaben bleiben stehen, bis man sich entscheidet
+async function ptKonflikt(id) {
+  let neu = null; try { neu = (await api("privattermin_holen", { id })).termin; } catch (e) { if (e?.status === 404) return melde("Diesen Termin gibt es nicht mehr – oder er wird nicht mehr mit dir geteilt.", true); stillFehler(e); }
+  if (!neu) return melde("Der Termin wurde gerade von jemand anderem geändert. Deine Eingaben stehen noch da – bitte gleich noch einmal versuchen.", true);
+  PT.map.set(id, neu);
+  if (await frage(`${neu.geaendertVon || "Jemand"} hat den Termin gerade geändert.\n\nDeine Eingaben sind noch da und noch nicht gespeichert.`, { ja: "👀 Neuen Stand ansehen", nein: "✏️ Bei meinen Eingaben bleiben", gefahr: false, zu: null })) return privatForm({ ...neu, _aendern: true });
+  PT.stand = neu.geaendert_am; melde("Deine Eingaben stehen noch da. 💾 Speichern ersetzt die andere Änderung.");
 }
 async function privatLoeschen(id, reihe) {
   if (reihe && PT.vorkommen) return privatLoeschenReihe(id);
-  if (!(await frage("Diesen privaten Termin löschen?"))) return;
-  try { await api("privattermin_loeschen", { id }); PT.map.delete(id); $("treffenForm").classList.add("versteckt"); melde("🗑️ Gelöscht"); treffenLaden(); } catch (e) { meldeFehler(e); }
+  if (!(await frage(PT.freiAlt.length ? "Diesen geteilten Termin löschen?\n\nEr verschwindet auch bei allen anderen. Gruppen und Einzelne bekommen Bescheid." : "Diesen privaten Termin löschen?"))) return;
+  return privatLoeschenTun(id, "", "🗑️ Gelöscht");
 }
 // Reihe: nur diesen einen Termin oder die ganze Reihe?
 function privatLoeschenReihe(id) {
   document.getElementById("ptLoeschFenster")?.remove();
   const tag = PT.vorkommen, f = document.createElement("div"); f.id = "ptLoeschFenster"; f.className = "blatt";
-  f.innerHTML = `<div class="blatt-innen"><h3>🗑️ Termin aus einer Reihe löschen</h3>
+  f.innerHTML = `<div class="blatt-innen"><h3>🗑️ Termin aus einer Reihe löschen</h3>${PT.freiAlt.length ? '<p class="hinweis">Er verschwindet auch bei allen, mit denen du ihn teilst.</p>' : ""}
     <button class="knopf dlg-gefahr" onclick="privatLoeschenTun('${id}','${tag}')">🗑️ Nur den Termin am ${esc(fTag.format(new Date(tag + "T12:00:00Z")))}</button>
     <button class="knopf dlg-gefahr" onclick="privatLoeschenTun('${id}','')">🔁 Die ganze Reihe</button>
     <button class="knopf" onclick="document.getElementById('ptLoeschFenster').remove()">Abbrechen</button></div>`;
   f.onclick = (e) => { if (e.target === f) f.remove(); };
   document.body.appendChild(f);
 }
-async function privatLoeschenTun(id, tag) {
+async function privatLoeschenTun(id, tag, text) {
   document.getElementById("ptLoeschFenster")?.remove();
-  try { await api("privattermin_loeschen", { id, ...(tag ? { nur_tag: tag } : {}) }); if (!tag) PT.map.delete(id); $("treffenForm").classList.add("versteckt");
-    melde(tag ? "🗑️ Dieser eine Termin ist gelöscht – die Reihe bleibt" : "🗑️ Ganze Reihe gelöscht"); treffenLaden(); } catch (e) { meldeFehler(e); }
+  try {
+    const r = await api("privattermin_loeschen", { id, ...(tag ? { nur_tag: tag } : {}) }); if (!tag) PT.map.delete(id); $("treffenForm").classList.add("versteckt");
+    const was = text || (tag ? "🗑️ Dieser eine Termin ist gelöscht – die Reihe bleibt" : "🗑️ Ganze Reihe gelöscht"), n = Number(r?.informiert) || 0;
+    if (n < 0) melde(`${was}. Der Bescheid an die anderen ging aber nicht raus – sag bitte selbst kurz Bescheid.`, true); else melde(was + (n ? ` · 📨 Bescheid an ${n} ${n === 1 ? "Mitglied" : "Mitglieder"}` : ""));
+    treffenLaden();
+  } catch (e) { meldeFehler(e); }
 }
 
 // KC-CLUB-NEU-EINHEITLICH (1.46.0, Wunsch Hansi „überall das gleiche Bedienkonzept“): EIN „＋ Neu“ oben rechts –
@@ -32516,7 +32647,7 @@ function neuWahlFenster(titel, optionen) {
 }
 function termineNeuWahl() {
   neuWahlFenster("＋ Neu bei Termine", [
-    { sym: "📅", t: ICH?.vorstand ? "Termin eintragen" : "Privater Termin", u: ICH?.vorstand ? "Sitzung, Veranstaltung – oder mit Häkchen „Privat“ nur für dich" : "nur für dich sichtbar", los: () => neuTermin() },
+    { sym: "📅", t: ICH?.vorstand ? "Termin eintragen" : ptDarfTeilen() ? "Mein Termin" : "Privater Termin", u: ICH?.vorstand ? "Offizieller Club-Termin – oder dein eigener" + (ptDarfTeilen() ? ", privat oder geteilt" : ", nur für dich") : ptDarfTeilen() ? "nur für dich – oder mit anderen teilen" : "nur für dich sichtbar", los: () => neuTermin() },
     { sym: "📨", t: "Terminanfrage", u: "Einzelne, mehrere oder eine Gruppe fragen – Ja / Vielleicht / Nein", los: () => taForm() },
     ...(ICH?.vorstand ? [{ sym: "🔴", t: "Live-Abstimmung nächster Termin", u: "Auf der Sitzung: alle mit offener App stimmen sofort ab", los: () => ltStartForm() }] : []), // KC-CLUB-LIVE-TERMIN
     ...(ICH?.vorstand ? [{ sym: "🗓️", t: "Terminfindung", u: "Mehrere Termine zur Auswahl – alle stimmen ab", los: () => umfrageForm() }] : []),
@@ -41540,7 +41671,7 @@ const FENSTER_NAMEN = {
   // 2.794.0 KC-CLUB-FENSTER-NAMEN-NACHTRAG (Fund Hansi 31.10.: in den Wegen stand „Fenster: „niFenster““) – Fenster, die nicht über blattAuf entstehen
   niFenster: "ℹ️ Nachricht-Info: gelesen/zugestellt", naMenue: "💬 Nachricht: Menü", naLoeschen: "🗑️ Nachricht löschen?", wlFenster: "↪️ Nachricht weiterleiten",
   pwFenster: "📌 Pinnwand-Hinweis", ansFenster: "🗣️ Sprachansagen", geFenster: "📱 Meine Geräte mit Push", rsFenster: "🖍️ Tippfehler rot unterstreichen",
-  ptLoeschFenster: "🗑️ Termin aus einer Reihe löschen", stFenster: "📍 Standort teilen", arFenster: "🗄️ Archiv: Ordner anlegen/ändern", fpFenster: "🩺 Hilfe-Hinweis (Art vor 4.106.0 nicht gemerkt)", dlgBrowserSonst: "📱 Hinweis: nicht in zwei Browsern",
+  ptLoeschFenster: "🗑️ Termin aus einer Reihe löschen", ptAnsicht: "👥 Geteilter Termin", stFenster: "📍 Standort teilen", arFenster: "🗄️ Archiv: Ordner anlegen/ändern", fpFenster: "🩺 Hilfe-Hinweis (Art vor 4.106.0 nicht gemerkt)", dlgBrowserSonst: "📱 Hinweis: nicht in zwei Browsern",
   abBlatt: "📼 Mein Anrufbeantworter", ttBlatt: "🔬 Internet-Tiefentest", wchBlatt: "🛡️ Wächter", wchInfoBlatt: "🛡️ Wächter: Einzelheiten", wuBlatt: "📝 Wunschliste",
   stadtBlatt: "🏙️ Termine der Stadt Werne", uaBlatt: "🙋 Unterstützung bei der Club-App", treffenInfo: "📅 Termin-Details", ugBlatt: "📭 Noch nicht gelesen", snAdmin: "📣 Startnachricht schreiben",
   ltBlatt: "🔴 Live-Abstimmung", aeBlatt: "✏️ Meine Daten haben sich geändert", aeEingBlatt: "📬 Änderungen der Mitglieder", ausweisBlatt: "🪪 Mitgliedsausweis", fdkAbgabeBlatt: "🃏 Fang den Koch: Abgabe",

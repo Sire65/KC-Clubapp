@@ -46,7 +46,7 @@ export const MELDUNG_ZEILEN = [
     standard: { push: false, mail: false }, kennung: ["club-treffen", "club-treffen-absage", "club-treffen-reihe", "club-buero-", "club-buero-mail", "club-buero-vertretung", "club-mail-zusage",
       "club-terminumfrage", "club-terminumfrage-geaendert", "club-terminanfrage", "club-terminanfrage-absage", "club-terminanfrage-antwort", "club-terminanfrage-antwort-mit",
       "club-terminanfrage-geaendert", "club-terminanfrage-kurz", "club-terminanfrage-neuzeit", "club-terminanfrage-passt", "club-terminanfrage-vorschlag", "club-terminanfrage-vorschlag-ja",
-      "club-terminanfrage-vorschlag-mit", "club-terminanfrage-vorschlag-nein", "club-tisch", "club-tisch-nachgerueckt", "club-anw-"] },
+      "club-terminanfrage-vorschlag-mit", "club-terminanfrage-vorschlag-nein", "club-tisch", "club-tisch-nachgerueckt", "club-anw-", "club-privat-teilen"] },
   { id: "erinnerungen", art: "versand", sym: "🔔", t: "Automatische Erinnerungen", u: "„Morgen Treffen“, Fristen, „noch nicht geantwortet“, „Wichtiges ungelesen“, Zeitumstellung, Heimarbeit, „Wie lief dein Dienst?“ …",
     standard: { push: false, mail: false }, kennung: ["club-erinnerung", "club-antwort-2t", "club-frist", "club-wichtig-ungelesen", "club-mail-zusage-erinnern", "club-terminanfrage-erinnerung",
       "club-terminanfrage-nachfass", "club-nachfass", "club-probe-frist", "club-reise-checkliste", "club-verlassen", "club-protokoll-erinnern", "club-tipp-erinnern", "club-aufgabe-erinnerung",

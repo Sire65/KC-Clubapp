@@ -200,7 +200,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.109.0";
+const SERVER_VERSION = "4.110.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -5266,7 +5266,7 @@ const ZUGANG_AKTIONEN: Record<"basis" | "aushilfe", readonly string[]> = {
   basis: ["init", "kurzcode_erzeugen", "ping", "diagnose", "online", "weg", "start_melden", "spur_melden", "nutzung_melden", "verlassen_erinnern", "video_bewerten", "stimmen",
     "vorlese_stimmen", "sicherheit_pruefen", "verbindung_melden", "sicherheit_melden", "lebenszeichen", "notbetrieb_nachtragen", "zugang_link_mailen",
     "wetter", "wetter_ort_suchen", "treffen_liste", "treffen_antwort", "erinnerung_setzen", "kalender", "kalender_abo", "kalender_abo_holen", "privattermin_speichern",
-    "privattermin_loeschen", "privattermine_liste", "countdowns", "terminumfragen_liste", "terminumfrage_antwort", "mitglieder", "mitglied_details",
+    "privattermin_loeschen", "privattermin_holen", "privattermine_liste", "countdowns", "terminumfragen_liste", "terminumfrage_antwort", "mitglieder", "mitglied_details",
     "unterhaltungen", "unterhaltung", "unterhaltung_stand", "tippen_stand", "tippen", "nachricht_senden", "nachricht_details", "einzelchat_finden", "gruppenchat_finden", "express_stand", "express_angezeigt",
     "express_antwort", "autoantwort_laden", "autoantwort_speichern", "weiterleitung_laden", "weiterleitung_code", "weiterleitung_speichern", "startnachricht_bestaetigen", "stadt_woche", "ferien", "geplant_speichern", "geplant_loeschen", "geplant_jetzt", "geplant_abrufen", "wecker_setzen", "wecker_loeschen", "nachricht_erinnerung_setzen", "nachricht_erinnerung_liste", "nachricht_erinnerung_loeschen", "reaktion_setzen", "nachricht_loeschen", "nachricht_zurueckholen",
     "chat_selbstloeschen", "link_vorschau", "unterstuetzung_meine", "unterstuetzung_senden", "nachricht_bearbeiten", "nachricht_merken", "gemerkte_nachrichten", "chat_umfrage_stimmen", "nachricht_ausblenden",
@@ -6848,6 +6848,7 @@ const FUNKTIONEN: Record<string, { t: string; u: string; standard: "alle" | "adm
   dp_einzelplan: { t: "📄 Mein Einzelplan (Dienstplan)", u: "Eigener Dienstplan auf einem Blatt: Regelzeit, Dienste, Bereitschaft, Wünsche – unter 🗓️ Mein Dienst", standard: "admin" }, // KC-CLUB-DP-EINZELPLAN
   magazin: { t: "📰 Club-Küche (Magazin)", u: "Monatliches Club-Magazin zum Blättern – Gerüst, Redaktion wird in der Clubsitzung gefragt", standard: "admin" }, // KC-CLUB-MAGAZIN-GERUEST
   wm_prospekt: { t: "🎄 Weihnachtsmarkt-Prospekt", u: "Angebot und Preise zum Blättern – Seiten aus dem Club-Ordner Weihnachtsmarkt", standard: "admin" }, // KC-CLUB-WM-PROSPEKT
+  termin_teilen: { t: "👥 Private Termine teilen", u: "Eigene Termine für alle, Gruppen oder Einzelne freigeben – ansehen oder ändern. Solange „nur Admin“: nur der Admin kann teilen, wer etwas geteilt bekommt, sieht es", standard: "admin" }, // KC-CLUB-TERMIN-TEILEN (erst Hansi testet)
   runder_tisch: { t: "🪑 Runder Tisch", u: "Zu einem Thema einladen, Platz nehmen, gemeinsam schreiben und zeigen (höchstens 18)", standard: "admin" }, // 2.762.0 KC-CLUB-RUNDER-TISCH (erst Hansi testet)
   adventskalender: { t: "🎄 Adventskalender", u: "24 Türchen ab 1.12. – Süßigkeiten, Basteln, Gedichte, Geschichten, Verlosungen. Solange „nur Admin“: nur Hansi sieht ihn (zum Prüfen)", standard: "admin" }, // KC-CLUB-ADVENT-FREIGABE (Hansi 29.11.: „erst mal nur für mich öffnen … wenn OK, freischalten“)
   garten: { t: "🌱 Mein Garten", u: "Samentütchen für Tage dabei, eigene Pflanze gießen und wachsen sehen, Club-Garten", standard: "admin" }, // KC-CLUB-SAMEN (#84) – erst Hansi testet
@@ -10218,13 +10219,13 @@ async function liveTerminKalender(ich: Ich, beginn: string) {
   const von = berlinZuUtc(y, m, d, 0, 0).toISOString(), bis = berlinZuUtc(y, m, d + 1, 0, 0).toISOString();
   const [{ data: tr }, priv, { data: di }] = await Promise.all([
     db.from("kc_club_treffen").select("titel,beginn,ganztaegig").eq("status", "geplant").gte("beginn", von).lt("beginn", bis).order("beginn").limit(10),
-    privatListe(ich, von, bis).catch(() => [] as any[]),
+    privatListe(ich, von, bis, true).catch(() => [] as any[]),
     db.from("kc_dp_plan_published").select("start_time,end_time,area").eq("org_id", ORG).eq("status", "published").eq("person_id", ich.person_id).eq("work_date", tag),
   ]);
   const zeit = (b: string, g?: boolean) => (g ? "ganztägig" : new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(b)) + " Uhr");
   return [
     ...(tr ?? []).map((t: any) => ({ art: "club", text: `📅 ${txt(t.titel, 80)} (${zeit(t.beginn, t.ganztaegig)})` })),
-    ...priv.filter((x: any) => x.beginn >= von && x.beginn < bis).map((x: any) => ({ art: "privat", text: `🔒 ${txt(x.titel, 80)} (${zeit(x.beginn, x.ganztaegig)})` })),
+    ...priv.filter((x: any) => (x.ende || x.beginn) >= von && x.beginn < bis).map((x: any) => ({ art: "privat", text: `${x.fremd ? "👥" : "🔒"} ${txt(x.titel, 80)} (${zeit(x.beginn, x.ganztaegig)})${x.fremd ? ` – von ${x.von}` : ""}` })),
     ...(di ?? []).map((x: any) => ({ art: "dienst", text: `🗓️ Dienst ${String(x.start_time).slice(0, 5)}–${String(x.end_time).slice(0, 5)} Uhr${x.area ? " · " + txt(x.area, 40) : ""}` })),
   ];
 }
@@ -11396,13 +11397,15 @@ async function kalenderIcs(token: string) {
   // KC-CLUB-PRIVATTERMIN (1.0.0): eigene private Einträge im eigenen Abo
   const { data: pReihen } = await db.from("kc_club_privattermine").select("*").eq("person_id", ich.person_id).neq("wiederholung", "keine").limit(200);
   const lokal = (iso: string) => { const t = berlinTeile(new Date(iso)); return `${t.y}${String(t.m).padStart(2, "0")}${String(t.d).padStart(2, "0")}T${String(t.h).padStart(2, "0")}${String(t.mi).padStart(2, "0")}00`; };
-  for (const r of pReihen ?? []) {
+  const geteilt = await ptGeteilte(ich, { von: new Date(Date.now() - 60 * 86400000).toISOString() }).catch((e) => { console.error("kalender_abo geteilt", String(e?.message || e)); return [] as any[]; }); // KC-CLUB-TERMIN-TEILEN
+  const pTitel = (x: any) => icsText(x.fremd ? `👥 ${x.titel} (von ${x.von})` : "🔒 " + x.titel);
+  for (const r of [...(pReihen ?? []), ...geteilt.filter((x: any) => x.wiederholung !== "keine")]) {
     const t0 = berlinTeile(new Date(r.beginn)), wt = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"][new Date(Date.UTC(t0.y, t0.m - 1, t0.d)).getUTCDay()];
     const nth = t0.d + 7 > new Date(Date.UTC(t0.y, t0.m, 0)).getUTCDate() ? -1 : Math.ceil(t0.d / 7);
     const rr = { taeglich: "FREQ=DAILY", werktags: "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", woechentlich: "FREQ=WEEKLY", zweiwoechentlich: "FREQ=WEEKLY;INTERVAL=2",
       monatlich: "FREQ=MONTHLY", monatlich_wochentag: `FREQ=MONTHLY;BYDAY=${nth}${wt}`, jaehrlich: "FREQ=YEARLY" }[r.wiederholung as string];
     if (!rr) continue;
-    z.push("BEGIN:VEVENT", `UID:privat-${r.id}@koecheclub-werne`, `DTSTAMP:${stamp}`, `SUMMARY:${icsText("🔒 " + r.titel)}`, "CLASS:PRIVATE");
+    z.push("BEGIN:VEVENT", `UID:privat-${r.id}@koecheclub-werne`, `DTSTAMP:${stamp}`, `SUMMARY:${pTitel(r)}`, "CLASS:PRIVATE");
     if (r.ganztaegig) z.push(`DTSTART;VALUE=DATE:${icsTag(berlinTag(new Date(r.beginn)))}`, `DTEND;VALUE=DATE:${icsTag(tagDanach(berlinTag(new Date(r.beginn))))}`);
     else z.push(`DTSTART;TZID=Europe/Berlin:${lokal(r.beginn)}`, `DTEND;TZID=Europe/Berlin:${lokal(r.ende || new Date(new Date(r.beginn).getTime() + 3600000).toISOString())}`);
     z.push(`RRULE:${rr}${r.wiederholung_bis ? ";UNTIL=" + String(r.wiederholung_bis).replace(/-/g, "") + "T225959Z" : ""}`);
@@ -11411,8 +11414,8 @@ async function kalenderIcs(token: string) {
     if (r.notiz) z.push(`DESCRIPTION:${icsText(r.notiz)}`);
     z.push("END:VEVENT");
   }
-  for (const x of (await privatListe(ich, new Date(Date.now() - 60 * 86400000).toISOString(), new Date(Date.now() + 500 * 86400000).toISOString())).filter((x: any) => !x.serienBeginn)) {
-    z.push("BEGIN:VEVENT", `UID:privat-${x.id}@koecheclub-werne`, `DTSTAMP:${stamp}`, `SUMMARY:${icsText("🔒 " + x.titel)}`, "CLASS:PRIVATE");
+  for (const x of [...(await privatListe(ich, new Date(Date.now() - 60 * 86400000).toISOString(), new Date(Date.now() + 500 * 86400000).toISOString())).filter((x: any) => !x.serienBeginn), ...geteilt.filter((x: any) => x.wiederholung === "keine")]) {
+    z.push("BEGIN:VEVENT", `UID:privat-${x.id}@koecheclub-werne`, `DTSTAMP:${stamp}`, `SUMMARY:${pTitel(x)}`, "CLASS:PRIVATE");
     if (x.ganztaegig) z.push(`DTSTART;VALUE=DATE:${icsTag(berlinTag(new Date(x.beginn)))}`, `DTEND;VALUE=DATE:${icsTag(tagDanach(berlinTag(new Date(x.ende || x.beginn))))}`);
     else z.push(`DTSTART:${icsZeit(x.beginn)}`, `DTEND:${icsZeit(x.ende || new Date(new Date(x.beginn).getTime() + 3600000).toISOString())}`);
     if (x.ort) z.push(`LOCATION:${icsText(x.ort)}`);
@@ -12052,23 +12055,106 @@ async function weckerFaelligLauf() {
   return z;
 }
 
-// KC-CLUB-PRIVATTERMIN (1.0.0): persönliche Einträge – immer nur die eigenen (person_id = ich)
-async function privatListe(ich: Ich, von: string, bis?: string) {
-  const felder = "id,titel,beginn,ende,ganztaegig,ort,notiz,erinnerung_min,wiederholung,wiederholung_bis,ausnahmen,startseite";
-  const bisD = bis ? new Date(bis) : new Date(Date.now() + 500 * 86400000);
-  let q = db.from("kc_club_privattermine").select(felder).eq("person_id", ich.person_id).eq("wiederholung", "keine").gte("beginn", von).order("beginn").limit(300);
+// KC-CLUB-PRIVATTERMIN (1.0.0): persönliche Einträge – die eigenen (person_id = ich), mit geteilt = true dazu die mit mir geteilten.
+// KC-CLUB-TERMIN-TEILEN (Wunsch Hansi 26.12.2026, Konzept KICC docs/club-app-termine-teilen/KONZEPT.md): wer was sieht, entscheidet NUR
+// kc_club_privattermin_sicht() in der Datenbank. Geteilte Einträge tragen fremd = true, recht, von. Lassen sie sich nicht laden, kommen die
+// eigenen trotzdem, und geteiltFehler sagt es der App (Regel 11: unbekannt ≠ leer).
+// Mehrtägige zählen an jedem Tag, an dem sie laufen (vorher fehlte ein Urlaub vom 28. bis 5. im Folgemonat).
+async function privatListe(ich: Ich, von: string, bis?: string, geteilt = false): Promise<any[] & { geteiltFehler?: boolean }> {
+  const felder = "id,titel,beginn,ende,ganztaegig,ort,notiz,erinnerung_min,wiederholung,wiederholung_bis,ausnahmen,startseite,geaendert_am";
+  const vonD = new Date(von), bisD = bis ? new Date(bis) : new Date(Date.now() + 500 * 86400000);
+  let q = db.from("kc_club_privattermine").select(felder).eq("person_id", ich.person_id).eq("wiederholung", "keine").or(`beginn.gte.${vonD.toISOString()},ende.gte.${vonD.toISOString()}`).order("beginn").limit(300);
   if (bis) q = q.lte("beginn", bis);
-  const [{ data: einzel }, { data: reihen }] = await Promise.all([q,
-    db.from("kc_club_privattermine").select(felder).eq("person_id", ich.person_id).neq("wiederholung", "keine").lte("beginn", bisD.toISOString())
-      .or(`wiederholung_bis.is.null,wiederholung_bis.gte.${von.slice(0, 10)}`).limit(200)]);
-  const out: any[] = [...(einzel ?? [])];
+  const [{ data: einzel }, { data: reihen }, fremde] = await Promise.all([q,
+    db.from("kc_club_privattermine").select(felder).eq("person_id", ich.person_id).neq("wiederholung", "keine").lte("beginn", bisD.toISOString()).limit(200),
+    geteilt ? ptGeteilte(ich, { von: vonD.toISOString(), bis: bisD.toISOString() }).catch((e) => { console.error("privattermine geteilt", String(e?.message || e)); return null; }) : Promise.resolve([] as any[])]);
+  const out: any[] & { geteiltFehler?: boolean } = [...(einzel ?? []), ...(fremde ?? []).filter((x: any) => x.wiederholung === "keine")];
   // KC-CLUB-WIEDERHOLUNG (1.1.0): Reihen im Zeitraum ausrechnen; id bleibt die der Reihe, serienBeginn für „Ändern“
-  for (const r of reihen ?? []) {
+  for (const r of [...(reihen ?? []), ...(fremde ?? []).filter((x: any) => x.wiederholung !== "keine")]) {
     const dauer = r.ende ? new Date(r.ende).getTime() - new Date(r.beginn).getTime() : 0;
-    for (const b of wiederholungen(r.beginn, r.wiederholung, new Date(von), bisD, r.wiederholung_bis, r.ausnahmen || [], 400))
+    for (const b of wiederholungen(r.beginn, r.wiederholung, new Date(vonD.getTime() - dauer), bisD, r.wiederholung_bis, r.ausnahmen || [], 400))
       out.push({ ...r, beginn: b, ende: r.ende ? new Date(new Date(b).getTime() + dauer).toISOString() : null, serienBeginn: r.beginn, serienEnde: r.ende });
   }
-  return out.sort((a, b) => String(a.beginn).localeCompare(String(b.beginn))).slice(0, 600);
+  out.sort((a, b) => String(a.beginn).localeCompare(String(b.beginn))); out.splice(600);
+  if (!fremde) out.geteiltFehler = true;
+  return out;
+}
+// Mit mir geteilte Termine (ohne Erinnerung und Startseite des Besitzers – die gehen niemanden etwas an). id: nur dieser eine.
+async function ptGeteilte(ich: Ich, o: { von?: string; bis?: string; id?: string } = {}): Promise<any[]> {
+  const { data, error } = await db.rpc("kc_club_privattermine_geteilt", { p_person: ich.person_id, p_von: o.von ?? null, p_bis: o.bis ?? null, p_termin: o.id ?? null });
+  if (error) throw new Error(error.message);
+  const l = (data ?? []) as any[], namen = l.length ? await personen(l.flatMap((x) => [x.person_id, x.geaendert_von])) : new Map();
+  return l.map(({ person_id, geaendert_von, gezielt, ...x }) => ({ ...x, beginn: new Date(x.beginn).toISOString(), ende: x.ende ? new Date(x.ende).toISOString() : null, fremd: true, besitzer: person_id,
+    von: vorname(namen.get(person_id)), geaendertVon: vorname(namen.get(geaendert_von)), anAlle: !gezielt }));
+}
+// Eigene Termine: mit wem geteilt? frei = null heißt „gerade nicht feststellbar“ – die App sagt dann nicht „nur du siehst ihn“.
+async function ptMitFreigaben(ich: Ich, liste: any[]): Promise<any[]> {
+  const eigene = liste.some((x) => !x.fremd); if (!eigene) return liste;
+  const { data, error } = await db.rpc("kc_club_privattermin_freigaben", { p_person: ich.person_id });
+  if (error) { console.error("privattermin freigaben", error.message); return liste.map((x) => (x.fremd ? x : { ...x, frei: null })); }
+  const namen = await personen(Object.values((data ?? {}) as Record<string, any>).map((x: any) => x.geaendert_von).filter((x: any) => x && x !== ich.person_id));
+  return liste.map((x) => { if (x.fremd) return x; const f = (data as any)?.[x.id];
+    return { ...x, frei: f?.frei ?? [], ...(f?.geaendert_von && f.geaendert_von !== ich.person_id ? { geaendertVon: vorname(namen.get(f.geaendert_von)) } : {}) }; });
+}
+// Die EINE Rechteprüfung beim Schreiben: eigener Termin → „besitzer“, geteilter → „schreiben“ oder „lesen“. Sonst 404 – niemand erfährt, dass es ihn gibt.
+async function ptRecht(ich: Ich, id: string): Promise<{ zeile: any; recht: "besitzer" | "schreiben" | "lesen" }> {
+  const weg = () => new Fehler("Eintrag nicht gefunden.", 404);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw weg();
+  const { data: eigen, error } = await db.from("kc_club_privattermine").select("*").eq("id", id).eq("person_id", ich.person_id).maybeSingle();
+  if (error) throw new Fehler("Das hat gerade nicht geklappt – bitte gleich noch einmal versuchen.", 503);
+  if (eigen) return { zeile: eigen, recht: "besitzer" };
+  const [g] = await ptGeteilte(ich, { id }).catch((e) => { console.error("privattermin recht", String(e?.message || e)); return [] as any[]; });
+  if (!g) throw weg();
+  return { zeile: { ...g, person_id: g.besitzer }, recht: g.recht === "schreiben" ? "schreiben" : "lesen" };
+}
+type PtZiel = { ziel: "alle" | "gruppe" | "person"; id: string; recht: "lesen" | "schreiben" };
+const ptZielKey = (x: { ziel: string; id?: string | null }) => `${x.ziel}:${x.id || ""}`;
+// Freigaben aus der App prüfen: neue Ziele nur von Mitgliedern (und solange „nur Admin“: nur vom Admin), Gruppen nur, wenn ich drin bin, Personen nur aktive.
+async function ptFreigabenPruefen(ich: Ich, roh: unknown, terminId: string): Promise<PtZiel[]> {
+  if (!Array.isArray(roh) || roh.length > 100) throw new Fehler("Bitte die Auswahl „Wer sieht den Termin?“ prüfen.");
+  const m = new Map<string, PtZiel>();
+  for (const x of roh as any[]) {
+    const ziel = String(x?.ziel || ""), id = ziel === "alle" ? "" : String(x?.id || "");
+    if (!["alle", "gruppe", "person"].includes(ziel) || (ziel !== "alle" && !id)) throw new Fehler("Bitte die Auswahl „Wer sieht den Termin?“ prüfen.");
+    m.set(ptZielKey({ ziel, id }), { ziel: ziel as PtZiel["ziel"], id, recht: x.recht === "schreiben" ? "schreiben" : "lesen" });
+  }
+  const liste = [...m.values()]; if (!liste.length) return liste;
+  let vorher = new Set<string>();
+  if (terminId) {
+    const { data, error } = await db.rpc("kc_club_privattermin_freigaben", { p_person: ich.person_id, p_termin: terminId });
+    if (error) throw new Fehler("Teilen geht gerade nicht – bitte später noch einmal versuchen.", 503);
+    vorher = new Set((((data as any)?.[terminId]?.frei ?? []) as any[]).map(ptZielKey));
+  }
+  const neu = liste.filter((x) => !vorher.has(ptZielKey(x))); if (!neu.length) return liste;
+  if (ich.zugang !== "mitglied" || !(ich.admin || (await freigaben()).termin_teilen === "alle")) throw new Fehler("Termine teilen ist für dich noch nicht freigeschaltet.", 403);
+  for (const g of neu.filter((x) => x.ziel === "gruppe")) {
+    if (!/^[0-9a-f-]{36}$/i.test(g.id)) throw new Fehler("Gruppe nicht gefunden.", 404);
+    await binTeilnehmer(g.id, ich.person_id);
+    const { data } = await db.from("kc_club_gruppen").select("thread_id").eq("thread_id", g.id).maybeSingle();
+    if (!data) throw new Fehler("Gruppe nicht gefunden.", 404);
+  }
+  const aktiv = new Set((await aktiveMitglieder()).map((x) => x.person_id));
+  if (neu.some((x) => x.ziel === "person" && (x.id === ich.person_id || !aktiv.has(x.id)))) throw new Fehler("Ein gewähltes Mitglied gibt es nicht mehr – bitte neu auswählen.");
+  return liste;
+}
+// Wer sieht den Termin gerade (ohne Besitzer)? Person → gezielt gewählt (Gruppe/einzeln) oder nur über „alle“
+async function ptPublikum(id: string): Promise<Map<string, boolean>> {
+  const { data, error } = await db.rpc("kc_club_privattermin_sicht", { p_termin: id });
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((x: any) => [x.person_id, !!x.gezielt]));
+}
+const PT_BESCHEID_TAG = 30;
+const ptWann = (x: any) => (x.ganztaegig ? fTag.format(new Date(x.beginn)) + " (ganztägig)" : wann(x.beginn));
+// Bescheid über einen geteilten Termin. „An alle“ erreicht wie überall keine Passiven, Aushilfen und Gäste (KC-CLUB-SAMMELVERSAND-OHNE-AUSHILFEN).
+async function ptBescheid(ich: Ich, art: "neu" | "geaendert" | "weg", id: string, ziel: Map<string, boolean>, titel: string, kurz: string, text: string): Promise<number> {
+  try {
+    const aktiv = new Set((await aktiveMitglieder()).map((x) => x.person_id)), ng = [...ziel.values()].includes(false) ? await nurGezielt() : new Set<string>();
+    const ids = [...ziel].filter(([p, gezielt]) => p !== ich.person_id && aktiv.has(p) && (gezielt || !ng.has(p))).map(([p]) => p);
+    if (!ids.length) return 0;
+    await senden("club_treffen", ids, { titel, kurz, betreff: `Köcheclub-App – ${titel}`, text: `Hallo,\n\n${text}\n\n${APP_URL}#termine`, url: APP_URL + "#termine" }, `club-privat-teilen:${art}:${id}:${Date.now()}`);
+    await protokoll(ich.person_id, "privattermin_bescheid", { termin: id, art, empfaenger: ids.length }); // nie Titel, Ort oder Notiz
+    return ids.length;
+  } catch (e) { console.error("privattermin bescheid", String((e as any)?.message || e)); return -1; } // gespeichert ist gespeichert – die App sagt, dass der Bescheid fehlt
 }
 
 // KC-CLUB-NUTZUNG (0.99.0): nur diese Bereiche werden gezählt (Ansichten der App)
@@ -18380,7 +18466,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           geburtstageSichtbar(ich),
           aktionenRoh(),
           terminanfragenListe(ich, zeitraum), // KC-CLUB-TERMINANFRAGE (0.92.0)
-          privatListe(ich, zeitraum.von, zeitraum.bis), // KC-CLUB-PRIVATTERMIN (1.0.0) – nur meine
+          privatListe(ich, zeitraum.von, zeitraum.bis, p.geteilt === true), // KC-CLUB-PRIVATTERMIN (1.0.0); KC-CLUB-TERMIN-TEILEN: geteilte nur, wenn die App sie kennt
           schulungenListe(ich, zeitraum.von, zeitraum.bis).catch(() => []), // KC-CLUB-SCHULUNGSTERMINE (2.23.59)
         ]);
         // 2.749.0 KC-CLUB-EINE-TAGESORDNUNG: kommende Sitzungen (45 Tage) zeigen dieselbe Tagesordnung wie Einladung, Erinnerung und Clubabend;
@@ -18400,7 +18486,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             .map((a: any) => ({ id: String(a.id), titel: txt(a.activity, 200) || "Aktion", veranstalter: txt(a.organizer, 120) || null, von: a.dateFrom, bis: a.dateTo || a.dateFrom })),
           // KC-CLUB-TERMINANFRAGE: eigene und empfangene, abgelehnte (Nein) nicht
           anfragen: anfragen.filter((x: any) => x.status !== "abgesagt" && (x.vonMir || x.meine !== "nein")),
-          privat,
+          privat: p.geteilt === true ? await ptMitFreigaben(ich, privat) : privat,
+          ...((privat as any).geteiltFehler ? { geteiltFehler: true } : {}),
           schulungen,
         });
       }
@@ -19293,10 +19380,24 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const zeile = { titel, beginn: beginn.toISOString(), ende: ende ? ende.toISOString() : null, ganztaegig: !!p.ganztaegig, ort: txt(p.ort, 200) || null,
           notiz: txt(p.notiz, 1000) || null, erinnerung_min: erinnerung, erinnert_am: null, erinnert_bis: null, geaendert_am: jetzt(),
           wiederholung, wiederholung_bis: wiederholung === "keine" ? null : wBis, startseite: !!p.startseite }; // KC-CLUB-PRIVAT-STARTSEITE (2.242.0)
+        // KC-CLUB-TERMIN-TEILEN: wer „ändern“ darf, ändert nur den Inhalt – Erinnerung, Startseite und Freigaben bleiben Sache des Besitzers
         let id = String(p.id || "");
-        if (id) {
-          const { data } = await db.from("kc_club_privattermine").update(zeile).eq("id", id).eq("person_id", ich.person_id).select("id");
-          if (!data?.length) throw new Fehler("Eintrag nicht gefunden.", 404);
+        const da = id ? await ptRecht(ich, id) : null, fremd = !!da && da.recht !== "besitzer";
+        if (da?.recht === "lesen") throw new Fehler("Diesen Termin kannst du nur ansehen.", 403);
+        const teilen = !fremd && p.freigaben !== undefined, ziele = teilen ? await ptFreigabenPruefen(ich, p.freigaben, id) : [];
+        const bescheid = p.bescheid === true && (fremd || ziele.length > 0);
+        if (bescheid) await massenGrenze(ich, ["privattermin_bescheid"], PT_BESCHEID_TAG, "Mitteilungen über geteilte Termine");
+        const vorher = id && (fremd || teilen) ? await ptPublikum(id).catch(() => new Map<string, boolean>()) : new Map<string, boolean>();
+        const zeitNeu = !!da && (new Date(da.zeile.beginn).getTime() !== beginn.getTime() || (da.zeile.ende ? new Date(da.zeile.ende).getTime() : 0) !== (ende?.getTime() ?? 0) || !!da.zeile.ganztaegig !== zeile.ganztaegig);
+        if (da) {
+          const werte: Record<string, unknown> = { ...zeile, geaendert_von: ich.person_id };
+          if (fremd) { delete werte.erinnerung_min; delete werte.startseite; if (!zeitNeu) { delete werte.erinnert_am; delete werte.erinnert_bis; } }
+          // stand = geaendert_am, das die App gesehen hat: hat inzwischen jemand anders geändert, geht nichts verloren
+          let q = db.from("kc_club_privattermine").update(werte).eq("id", id).eq("person_id", da.zeile.person_id);
+          if (p.stand) q = q.eq("geaendert_am", String(p.stand));
+          const { data, error } = await q.select("id");
+          if (error) throw new Fehler("Speichern fehlgeschlagen.", 500);
+          if (!data?.length) throw p.stand ? new Fehler("Der Termin wurde gerade von jemand anderem geändert.", 409, { termin_geaendert: true }) : new Fehler("Eintrag nicht gefunden.", 404);
         } else {
           const { count } = await db.from("kc_club_privattermine").select("id", { count: "exact", head: true }).eq("person_id", ich.person_id).gte("beginn", jetzt());
           if ((count ?? 0) >= 500) throw new Fehler("Du hast schon sehr viele private Einträge – bitte alte löschen.");
@@ -19304,22 +19405,64 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (error || !data) throw new Fehler("Speichern fehlgeschlagen.", 500);
           id = data.id;
         }
-        return json({ ok: true, id }); // bewusst kein Protokoll mit Inhalt – privat
+        if (teilen && (ziele.length || da)) {
+          const { error } = await db.rpc("kc_club_privattermin_teilen", { p_termin: id, p_person: ich.person_id, p_freigaben: ziele });
+          if (error) { // neuer Termin: wieder weg (die Eingaben stehen noch in der App) – geänderter: ehrlich sagen
+            console.error("privattermin teilen", error.message);
+            if (!da) await db.from("kc_club_privattermine").delete().eq("id", id).eq("person_id", ich.person_id);
+            throw new Fehler(da ? "Der Termin ist geändert, aber „Wer sieht den Termin?“ konnte nicht gespeichert werden – es gilt noch die alte Auswahl. Bitte den Termin neu öffnen." : "Speichern fehlgeschlagen – bitte gleich noch einmal versuchen.", 500);
+          }
+          if (ziele.length || vorher.size) await protokoll(ich.person_id, "privattermin_geteilt", { termin: id, ziele: ziele.length, aendern: ziele.filter((x) => x.recht === "schreiben").length, alle: ziele.some((x) => x.ziel === "alle") }); // nie Titel, Ort oder Notiz
+        }
+        let informiert = 0;
+        if (bescheid && (ende ?? beginn).getTime() > Date.now() || bescheid && wiederholung !== "keine") {
+          const jetztDa = await ptPublikum(id).catch(() => null), neue = new Map<string, boolean>(), alte = new Map<string, boolean>();
+          for (const [pid, gezielt] of jetztDa ?? []) (vorher.has(pid) ? alte : neue).set(pid, gezielt);
+          if (fremd) alte.set(da!.zeile.person_id, true); // der Besitzer erfährt es immer
+          const ortNeu = !!da && (da.zeile.ort || null) !== zeile.ort, zusatz = `${zeile.ort ? "\n📍 " + zeile.ort : ""}${wiederholung !== "keine" ? `\n🔁 ${WDH_TEXT[wiederholung] || ""}` : ""}`;
+          if (!jetztDa) informiert = -1;
+          if (!fremd && neue.size) informiert = await ptBescheid(ich, "neu", id, neue, `📅 ${ich.vorname} hat einen Termin mit dir geteilt`, `${titel} – ${ptWann(zeile)}${zeile.ort ? " – " + zeile.ort : ""}`, `${ich.name} hat einen Termin mit dir geteilt:\n\n📌 ${titel}\n📅 ${ptWann(zeile)}${zusatz}`);
+          if (alte.size && (zeitNeu || ortNeu)) {
+            const was = [zeitNeu ? `jetzt ${ptWann(zeile)} (statt ${ptWann(da!.zeile)})` : ptWann(zeile), ortNeu ? `📍 ${zeile.ort || "ohne Ort"}` : ""].filter(Boolean).join(" · ");
+            const n = await ptBescheid(ich, "geaendert", id, alte, `🔁 Termin geändert: ${titel}`, was, `${ich.name} hat einen geteilten Termin geändert:\n\n📌 ${titel}\n📅 ${was}${ortNeu ? "" : zusatz}`);
+            informiert = n < 0 || informiert < 0 ? -1 : informiert + n;
+          }
+        }
+        return json({ ok: true, id, informiert }); // bewusst kein Protokoll mit Inhalt – privat
       }
       case "privattermin_loeschen": {
         // KC-CLUB-WIEDERHOLUNG: nur_tag = nur diesen einen Termin der Reihe weglassen (Ausnahme), sonst ganze Reihe/Eintrag löschen
-        if (/^\d{4}-\d{2}-\d{2}$/.test(String(p.nur_tag || ""))) {
-          const { data: r } = await db.from("kc_club_privattermine").select("ausnahmen").eq("id", String(p.id || "")).eq("person_id", ich.person_id).maybeSingle();
-          if (!r) throw new Fehler("Eintrag nicht gefunden.", 404);
-          await db.from("kc_club_privattermine").update({ ausnahmen: [...new Set([...(r.ausnahmen || []), String(p.nur_tag)])], geaendert_am: jetzt() }).eq("id", String(p.id)).eq("person_id", ich.person_id);
-          return json({ ok: true, nurEiner: true });
+        // KC-CLUB-TERMIN-TEILEN: löschen darf nur, wer den Termin angelegt hat (F2). Gezielt Gewählte (Gruppe, einzeln) bekommen Bescheid, „alle“ nicht (F3).
+        const id = String(p.id || ""), { zeile: r, recht } = await ptRecht(ich, id);
+        if (recht !== "besitzer") throw new Fehler("Löschen kann nur, wer den Termin angelegt hat.", 403);
+        const nurTag = /^\d{4}-\d{2}-\d{2}$/.test(String(p.nur_tag || "")) ? String(p.nur_tag) : "";
+        const alle = await ptPublikum(id).catch(() => null), wer = new Map([...(alle ?? [])].filter(([, gezielt]) => gezielt));
+        if (nurTag) {
+          schreibOk(await db.from("kc_club_privattermine").update({ ausnahmen: [...new Set([...(r.ausnahmen || []), nurTag])], geaendert_am: jetzt() }).eq("id", id).eq("person_id", ich.person_id), "Löschen");
+        } else {
+          const { data, error } = await db.from("kc_club_privattermine").delete().eq("id", id).eq("person_id", ich.person_id).select("id");
+          if (error) throw new Fehler("Löschen hat nicht geklappt – bitte gleich noch einmal versuchen.", 500);
+          if (!data?.length) throw new Fehler("Eintrag nicht gefunden.", 404);
         }
-        const { data } = await db.from("kc_club_privattermine").delete().eq("id", String(p.id || "")).eq("person_id", ich.person_id).select("id");
-        if (!data?.length) throw new Fehler("Eintrag nicht gefunden.", 404);
-        return json({ ok: true });
+        const reihe = r.wiederholung !== "keine", kommt = nurTag ? nurTag >= berlinTag(new Date()) : reihe ? !r.wiederholung_bis || String(r.wiederholung_bis) >= berlinTag(new Date()) : new Date(r.ende || r.beginn).getTime() > Date.now();
+        let informiert = alle ? 0 : -1;
+        if (wer.size && kommt && await massenGrenze(ich, ["privattermin_bescheid"], PT_BESCHEID_TAG, "Mitteilungen").then(() => true, () => false)) {
+          const tag = nurTag ? fTag.format(new Date(nurTag + "T12:00:00Z")) : reihe ? "alle Termine der Reihe" : ptWann(r);
+          informiert = await ptBescheid(ich, "weg", id, wer, `🗑️ Termin fällt aus: ${r.titel}`, tag, `${ich.name} hat einen geteilten Termin gelöscht:\n\n📌 ${r.titel}\n📅 ${tag}`);
+        }
+        return json({ ok: true, informiert, ...(nurTag ? { nurEiner: true } : {}) });
+      }
+      // KC-CLUB-TERMIN-TEILEN: neuester Stand eines Termins (wenn zwei gleichzeitig ändern) – gleiche Rechteprüfung wie beim Schreiben
+      case "privattermin_holen": {
+        const { zeile: z, recht } = await ptRecht(ich, String(p.id || ""));
+        const { person_id: _p, besitzer: _b, erinnert_am: _a, erinnert_bis: _e, erstellt_am: _s, ...rest } = z;
+        const [t] = await ptMitFreigaben(ich, [recht === "besitzer" ? rest : { ...rest, fremd: true, recht }]);
+        return json({ termin: t });
       }
       case "privattermine_liste": {
-        return json({ privat: await privatListe(ich, new Date(Date.now() - 6 * 3600000).toISOString(), new Date(Date.now() + 60 * 86400000).toISOString()) });
+        // KC-CLUB-TERMIN-TEILEN: geteilt = true schickt erst die App, die Geteiltes auch als solches zeigt (alte Apps: „nur du siehst sie“)
+        const liste = await privatListe(ich, new Date(Date.now() - 6 * 3600000).toISOString(), new Date(Date.now() + 60 * 86400000).toISOString(), p.geteilt === true);
+        return json({ privat: p.geteilt === true ? await ptMitFreigaben(ich, liste) : liste, ...(liste.geteiltFehler ? { geteiltFehler: true } : {}) });
       }
 
       // ----- KC-CLUB-SPUR (2.23.88, Wunsch Hansi): Wege durch die App – was geöffnet wurde und mit wem, mit Uhrzeit, NIE Inhalte.
@@ -23001,7 +23144,7 @@ Köcheclub Werne`,
           privatListe(ich, berlinZuUtc(Number(heute.slice(0, 4)), Number(heute.slice(5, 7)), Number(heute.slice(8, 10)), 0, 0).toISOString(), bisIso).catch(() => []),
           db.from("kc_club_treffen").select("id,titel,beginn,art,ganztaegig").eq("status", "geplant").gte("beginn", termAb).lte("beginn", termBis).order("beginn").limit(12)]);
         const privGesehen = new Set<string>(); // Reihe: nur der nächste Termin
-        const privat = (priv as any[]).filter((t: any) => t.startseite && !privGesehen.has(t.id) && privGesehen.add(t.id))
+        const privat = (priv as any[]).filter((t: any) => berlinTag(new Date(t.beginn)) >= heute && t.startseite && !privGesehen.has(t.id) && privGesehen.add(t.id))
           .slice(0, 5).map((t: any) => ({ id: t.id, titel: txt(t.titel, 120), beginn: t.beginn, ganztaegig: !!t.ganztaegig }));
         const reisen = (akt.aktionen as any[]).filter((a: any) => a.dabei && String(a.bis || a.von) >= heute).map((a: any) => ({ id: a.id, titel: a.titel, veranstalter: a.veranstalter ?? null, von: a.von, bis: a.bis }));
         const veranstaltungen = (vst ?? []).map((t: any) => ({ id: t.id, titel: txt(t.titel, 120), beginn: t.beginn, ende: t.ende ?? null }));
@@ -24376,6 +24519,9 @@ Köcheclub Werne`,
                   treffer.push({ bereich: "mitglieder", id: m.person_id, titel: m.display_name, inhalt: ["≈ ähnlich geschrieben", ...aemter].join(" · "), datum: null, autor: null, extra: { aehnlich: true }, rang: 1 });
               }
             }
+            // KC-CLUB-TERMIN-TEILEN: mit mir geteilte Termine – gleiche Regel wie im Kalender (die eigenen findet kc_club_suche)
+            if (bereiche.includes("termine") && p.geteilt === true) for (const x of (await ptGeteilte(ich).catch(() => [] as any[])).reverse().filter((x: any) => (!autor || x.besitzer === autor) && imZeitraum(x.beginn) && suchPasst(woerter, x.titel, x.ort, x.notiz)).slice(0, grenze))
+              treffer.push({ bereich: "termine", id: x.id, titel: x.titel, inhalt: [x.ort, x.notiz].filter(Boolean).join(" · "), datum: x.beginn, autor: x.besitzer, extra: { art: "privat", geteilt: true }, rang: suchPasst(woerter.slice(0, 1), x.titel) ? 3 : 1 });
             if (bereiche.includes("aktionen") && !autor) {
               const { liste } = await aktionenRoh();
               for (const a of liste) if (imZeitraum(a.dateFrom) && (p.genau ? suchPasst : suchPasstUnscharf)(woerter, a.activity, a.organizer, a.mobility, typeof a.description === "string" ? a.description : ""))
