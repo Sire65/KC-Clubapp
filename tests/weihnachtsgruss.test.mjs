@@ -13,7 +13,7 @@ assert.ok(/kc_db_mirror_table_rules/.test(mig) && /kc_neon_resume_tables/.test(m
 // Server: Zeitraum, Empfänger, Grenze, Push, Datenschutz im Protokoll
 const s = server.slice(server.indexOf('case "wg_senden": case "wg_liste"'), server.indexOf('case "gk_gemeinsam_start": case "gk_gemeinsam_liste"'));
 assert.ok(s.length > 1000, "Aktionen vorhanden");
-assert.ok(/if \(m === 12 && t >= 15\) return j;\n  if \(m === 1 && t <= 6\) return j - 1;/.test(server), "Zeitraum 15.12. bis 06.01. (deutsche Zeit, 4.173.0)");
+assert.ok(/if \(m === 12 && t >= 15\) return j;\n  if \(m === 1 && t <= 6\) return j - 1;/.test(server), "Zeitraum 15.12. bis 06.01. (deutsche Zeit, 4.174.0)");
 assert.ok(/if \(ich\.zugang !== "mitglied" && ich\.zugang !== "aushilfe"\) throw new Fehler/.test(s), "Mitglieder und Aushilfen (4.130.0)");
 assert.ok(/if \(alle\) \(await sammelEmpfaenger\(\)\)\.forEach/.test(s) && /await binTeilnehmer\(gruppe, ich\.person_id\)/.test(s) && /ids\.delete\(ich\.person_id\)/.test(s), "alle, Gruppen (nur eigene), nicht an mich");
 assert.ok(/aktiv\.has\(id\)/.test(s) && /\.slice\(0, WG_MAX_EMPF\)/.test(s), "nur aktive Mitglieder, Obergrenze");
@@ -177,7 +177,7 @@ console.log("weihnachtsgruss 4.143 ok");
   assert.ok(b.titel === "Guten Rutsch ins neue Jahr!" && b.eigen === "Mein eigener Gruß", "Selbstgeschriebenes und passende Überschrift bleiben");
   console.log("weihnachtsgruss: Neujahr ok"); }
 
-// 4.173.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): bis 06.01., ab 02.01. nur Neujahrskarten, Mitteilung „🥂 Neujahrsgruß von …“
+// 4.174.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): bis 06.01., ab 02.01. nur Neujahrskarten, Mitteilung „🥂 Neujahrsgruß von …“
 { const teilS = server.slice(server.indexOf("function wgSaison("), server.indexOf("// KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi")).replace("): number | null {", ") {").replace("(vorlage: string, vn: string)", "(vorlage, vn)");
   const srv = new Function("berlinTag", `${teilS}; return { wgSaison, wgNurNeujahr, WG_NEUJAHR, wgPushTitel };`)((d) => d);
   for (const [tag, saison, nur] of [["2026-12-14", null, false], ["2026-12-15", 2026, false], ["2026-12-31", 2026, false], ["2027-01-01", 2026, false], ["2027-01-02", 2026, true], ["2027-01-06", 2026, true], ["2027-01-07", null, false], ["2027-02-03", null, false]]) {

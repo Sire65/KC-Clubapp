@@ -804,7 +804,7 @@ function wgSaison(d = new Date()): number | null { // Jahr des Dezembers, wenn h
   if (m === 1 && t <= 6) return j - 1;
   return null;
 }
-// 4.173.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): Neujahrskarten gehen bis 06.01.; vom 02. bis 06.01. gibt es nur noch Neujahrskarten. Die Kennungen
+// 4.174.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): Neujahrskarten gehen bis 06.01.; vom 02. bis 06.01. gibt es nur noch Neujahrskarten. Die Kennungen
 // sind dieselben wie in der App (WG_VORLAGEN mit kat „neujahr“, tests/weihnachtsgruss.test.mjs vergleicht beide). Mitteilung „🥂 Neujahrsgruß von …“
 const WG_NEUJAHR = new Set(["silvester", "goldsekt", "wintersekt", "hufeisen", "marmorsekt"]);
 const wgNurNeujahr = (d = new Date()) => { const md = berlinTag(d).slice(5); return md >= "01-02" && md <= "01-06"; };

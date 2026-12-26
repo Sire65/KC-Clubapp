@@ -1,11 +1,18 @@
-## 4.173.0 – 2026-12-26 – 🥂 Neujahrsgrüße bis 06.01. und Mitteilung „Neujahrsgruß von …“ (KC-CLUB-NEUJAHRSGRUSS) · App und Server 4.107.0
+## 4.174.0 – 2026-12-26 – 🥂 Neujahrsgrüße bis 06.01. und Mitteilung „Neujahrsgruß von …“ (KC-CLUB-NEUJAHRSGRUSS) · App und Server 4.107.0
 
 Hansi 26.12.2026: „Ja, Umbau“ (Neujahrskarten bis 06.01., beim Empfänger „🥂 Neujahrsgruß von …“).
 - Senden und Einplanen bis 06.01. (vorher 01.01.). Vom 02. bis 06.01. gibt es nur noch Neujahrskarten – App und Server prüfen dasselbe; eine Weihnachtskarte
   lässt sich nicht auf den 02.01. oder später einplanen.
 - Mitteilung aufs Handy bei Neujahrskarten: „🥂 Neujahrsgruß von …“ (sofort und eingeplant), Danke: „für deinen Neujahrsgruß 🥂“. Laufschrift, Start-Fenster
   („Du hast Neujahrspost“), Sende-Fenster und Meldungen sprechen dann ebenso von Neujahr. Weihnachtskarten bleiben, wie sie sind.
-- Keine Datenbank-Änderung. Tests: `tests/weihnachtsgruss.test.mjs`. Rückweg: App 4.172.0, Server 4.106.0.
+- Keine Datenbank-Änderung. Tests: `tests/weihnachtsgruss.test.mjs`. Rückweg: App 4.173.0, Server 4.106.0.
+
+## 4.173.0 – 2026-12-26 – ✅ Türchen 24: wer geantwortet hat, sieht seine Antwort statt „Jetzt antworten“ (KC-CLUB-ADVENT-SCHON-GEANTWORTET) · nur App
+
+Fund Hansi 26.12.2026: „Was hat Willfried heute abgestimmt? Er hatte doch schon abgestimmt“ → Vorschlag → „Ja so bauen“.
+- Ursache: Hinter Türchen 24 stand immer „🙋 Jetzt antworten“, auch wenn die Antwort schon da war. Gezählt wurde weiter nur eine Stimme (die letzte).
+- Jetzt: „✅ Du hast geantwortet: Ja, gern – Deine Antwort ist angekommen.“ mit kleinem Knopf „Antwort ändern“. Auch gleich nach dem Abstimmen.
+- Test: tests/advent-tuer24-abstimmung.test.mjs.
 
 ## 4.172.0 – 2026-12-26 – 🥂 Weihnachtskarten: neue Kategorie „Neujahr“ (KC-CLUB-WEIHNACHTSGRUSS-NEUJAHR) · nur App
 

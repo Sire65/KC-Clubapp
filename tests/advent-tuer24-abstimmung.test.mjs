@@ -22,4 +22,12 @@ assert.ok(/case "advent_tuer24": \{[\s\S]{0,400}if \(m !== 12 \|\| t < 24\) thro
 assert.ok(/if \(T\.art === "einladung"\) akTuer24Melden\(\)\.finally\(akAntwortLaden\);/.test(app) && /if \(AK24_GEMELDET \|\| !akHeute\(\)\) return;/.test(app) && /api\("advent_tuer24", \{\}, \{ still: true \}\)/.test(app), "App meldet das Öffnen, dann erst die Abstimmung");
 // KC-CLUB-ADVENT-TUER24-AUSHILFEN (Fund Hansi 25.12.2026: Leon, Aushilfe): die Meldung muss auch für Aushilfen erlaubt sein – Server und App
 for (const [name, q] of [["Server", srv], ["App", app]]) { const i = q.indexOf('  aushilfe: ["mein_dienst"'); assert.ok(i > 0 && q.slice(i, q.indexOf("\n};", i)).includes('"advent_tuer24"'), name + ": Aushilfen dürfen Türchen 24 melden"); }
+// KC-CLUB-ADVENT-SCHON-GEANTWORTET (Fund Hansi 26.12.2026: Willfried stimmte zweimal ab): wer geantwortet hat, sieht seine Antwort statt „Jetzt antworten“
+{ const q = app.slice(app.indexOf("async function akAntwortLaden()"), app.indexOf("function akTextKarte("));
+  const zeig = async (v) => { const el = { innerHTML: "" }; await new Function("$", "api", "AK_FRUEHSTUECK", "VORSCHLAG_MAP", "esc", q + "; return akAntwortLaden();")(() => el, async () => ({ vorschlaege: v ? [{ id: "x", art: "abstimmung", status: "offen", titel: "Einladung zum Frühstück", ...v }] : [] }), /fr(ü|ue)hst(ü|ue)ck/i, new Map(), String); return el.innerHTML; };
+  const ja = await zeig({ abgestimmt: true, meine: "Ja, gern" }), offen = await zeig({ abgestimmt: false, meine: null });
+  assert.ok(ja.includes("✅ Du hast geantwortet: Ja, gern") && ja.includes("Antwort ändern") && !ja.includes("Jetzt antworten"), "schon geantwortet: eigene Antwort, kleiner Knopf zum Ändern");
+  assert.ok(offen.includes("Jetzt antworten") && !offen.includes("Du hast geantwortet"), "noch offen: Jetzt antworten");
+  assert.ok((await zeig(null)).includes("sobald Hansi die Frage freigeschaltet hat"), "keine Abstimmung: Hinweis wie bisher");
+  assert.ok(/vorschlaegeLaden\(\); neuLaden\(\); akAntwortLaden\(\);/.test(app), "nach dem Abstimmen zeigt das Türchen gleich die Antwort"); }
 console.log("advent-tuer24-abstimmung: alle Prüfungen bestanden");
