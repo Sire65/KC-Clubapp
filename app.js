@@ -24785,7 +24785,7 @@ function ortMeldeKnopf(text, knopfText, tun, zweitText, zweitTun) { // Meldung m
   const k = document.createElement("button"); k.type = "button"; k.className = "knopf haupt"; k.style.cssText = "margin-top:8px;width:100%"; k.textContent = knopfText;
   k.onclick = (e) => { e.stopPropagation(); m.remove(); tun(); };
   m.onclick = () => m.remove(); m.append(t, k);
-  if (zweitText) { const z = document.createElement("button"); z.type = "button"; z.className = "knopf"; z.style.cssText = "margin-top:6px;width:100%"; z.textContent = zweitText; z.onclick = (e) => { e.stopPropagation(); m.remove(); zweitTun(); }; m.append(z); }
+  if (zweitText) { const z = document.createElement("button"); z.type = "button"; z.className = "knopf"; z.style.cssText = "margin-top:6px;width:100%;color:#2b1a1c;background:#efe4d6"; z.textContent = zweitText; z.onclick = (e) => { e.stopPropagation(); m.remove(); zweitTun(); }; m.append(z); }
   document.body.appendChild(m); setTimeout(() => m.remove(), 30000);
 }
 async function ortKommenJetzt() {
