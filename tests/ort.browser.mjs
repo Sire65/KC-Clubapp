@@ -100,6 +100,13 @@ try {
   assert.match(rd, /1 da · 2 erwartet/); assert.match(rd, /Anna Beispiel.*Bernd Muster.*kommt um.*Clara Probe.*nicht gestempelt/s); assert.equal(await s.locator("#rdInhalt svg circle[stroke-dasharray]").count(), 2, "erwartete außen gestrichelt");
   assert.ok(rufe.slice(vorher).every((x) => !("lat" in x)), "„Wer ist da“ sendet keinen Standort"); await s.waitForTimeout(400);
   if (BILDER) await s.screenshot({ path: path.join(BILDER, "radar-stand.png") });
+  // 4.184.0: der Strahl dreht sich – auch im Sparmodus und bei „Bewegung reduzieren“; aus nur über die Einstellung „Bewegungen“
+  const dreh = () => s.evaluate(() => getComputedStyle(document.querySelector("#rdInhalt .rd-dreh")).transform);
+  await s.emulateMedia({ reducedMotion: "reduce" }); await s.evaluate(() => document.documentElement.classList.add("spar"));
+  const d1 = await dreh(); await s.waitForTimeout(700); const d2 = await dreh(); assert.ok(d1 !== d2 && d2 !== "none", "Radarstrahl dreht sich: " + d1 + " → " + d2);
+  assert.equal(await s.evaluate(() => getComputedStyle(document.querySelector("#rdInhalt .rd-echo")).animationName), "rdEcho");
+  await s.evaluate(() => { einstellung("animiert", false); rdZeichnen(); }); assert.equal(await s.evaluate(() => getComputedStyle(document.querySelector("#rdInhalt .rd-dreh")).animationName), "none");
+  await s.evaluate(() => { einstellung("animiert", true); document.documentElement.classList.remove("spar"); rdZeichnen(); }); await s.emulateMedia({ reducedMotion: "no-preference" });
   await s.evaluate(() => rdWahl("orte")); await s.waitForFunction(() => /Norden ist oben/.test($("rdInhalt").textContent)); rd = await s.textContent("#rdInhalt");
   assert.match(rd, /Stand.*du bist hier/s); assert.match(rd, /Testmarkt.*11 km im Norden/s); assert.match(rd, /Testküche.*22 km im Norden/s); assert.ok(rufe.slice(vorher).every((x) => !("lat" in x)), "Standort bleibt auf dem Gerät");
   assert.equal(await s.locator('#rdInhalt a[href*="maps/dir"]').count(), 6, "Route im Bild und in der Liste"); await s.waitForTimeout(300);

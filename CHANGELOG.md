@@ -1,3 +1,11 @@
+## 4.184.0 – 2026-12-27 – 📡 Radar dreht sich wie ein echtes (KC-CLUB-RADAR) · App 4.184.0, Server unverändert 4.112.0
+
+Fund Hansi 27.12.2026: „Das Radar macht keine Kreisbewegungen wie ein echtes“.
+- Ursache: Der Strahl stand im Sparmodus und bei „Bewegung reduzieren“ am Gerät still (so in 4.182.0 gebaut). Hansis Handy meldet das (wie beim Eiszapfen, 2.322.0).
+- Jetzt dreht sich der Strahl immer (4 Sekunden je Umlauf), und jeder Punkt leuchtet auf, wenn der Strahl über ihn streicht. Er läuft nur im geöffneten Radar-Fenster.
+  Abschalten geht weiter über ⚙️ „Bewegungen“ in der App.
+- Tests: `tests/radar.test.mjs`, `tests/ort.browser.mjs` (dreht sich auch mit Sparmodus und „Bewegung reduzieren“). Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.183.0.
+
 ## 4.183.0 – 2026-12-27 – 📍 „Du bist angekommen“ und 🏠 Zuhause (KC-CLUB-ANGEKOMMEN) · App 4.183.0, Server unverändert 4.112.0
 
 Hansi 27.12.2026: „kannst du jeweils melden: Du bist zu Hause angekommen, du bist am Weihnachtsmarkt-Stand angekommen, du bist bei Anne angekommen usw.“

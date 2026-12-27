@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const teil = lies("teile/radar.js"), app = lies("app.js"), sw = lies("sw.js");
 const rein = teil.slice(teil.indexOf("const RD_C"), teil.indexOf("// ----- Fenster"));
-const R = new Function(rein + "return { rdVerteilen, rdAbend, rdStand, rdPeilung, rdOrte, rdWeit, rdVorname };")();
+const R = new Function(rein + "return { rdVerteilen, rdAbend, rdStand, rdPeilung, rdOrte, rdWeit, rdVorname, rdEchoZeit };")();
 const abstand = (p) => Math.hypot(p.x, p.y);
 
 // Verteilung: da innen, erwartet außen, niemand übereinander, immer gleich
@@ -34,7 +34,10 @@ assert.deepEqual([R.rdWeit(44), R.rdWeit(949), R.rdWeit(1234), R.rdWeit(14200), 
 assert.deepEqual([...new Set([...teil.matchAll(/\bapi\("(\w+)"/g)].map((m) => m[1]))].sort(), ["dienst_tafel", "ort_lage"], "nur diese Abfragen – keine neue Server-Aktion");
 assert.ok(!/\bapi\([^)]*\b(lat|lon|pos)\b/.test(teil) && !/getCurrentPosition|watchPosition/.test(teil), "kein Standort an den Server, kein eigener Standortzugriff");
 assert.equal((teil.match(/ortHolen\(/g) || []).length, 1); assert.ok(/a === "orte"\) \{ if \(!ortAktiv\(\)\) throw/.test(teil), "Standort nur in der Orte-Ansicht und nur mit eingeschalteten Hinweisen");
-assert.ok(/async function rdStart\(ansicht\) \{\s*if \(!frei\("ort_hinweis"\)\) return/.test(teil), "Freigabe"); assert.ok(/veraltet/.test(teil) && /html\.spar \.rd-dreh\{animation:none\}/.test(teil) && /prefers-reduced-motion/.test(teil));
+assert.ok(/async function rdStart\(ansicht\) \{\s*if \(!frei\("ort_hinweis"\)\) return/.test(teil), "Freigabe"); assert.ok(/veraltet/.test(teil) && !/prefers-reduced-motion/.test(teil) && /html\.spar \.rd-dreh,html\.spar \.rd-echo\{animation-duration:4s!important;animation-iteration-count:infinite!important\}/.test(teil), "Strahl dreht auch im Sparmodus");
+assert.ok(/\.rd-still \.rd-dreh,\.rd-still \.rd-echo\{animation:none!important\}/.test(teil) && /einst\("animiert", true\) \? "" : " rd-still"/.test(teil), "aus nur über die eigene Einstellung „Bewegungen“");
+// Echo: der Strahl (Vorderkante 30°) trifft Osten nach 1/6 Umlauf, Norden kurz vor dem Ende, die Mitte wie Norden
+const nah = (a, b) => Math.abs(a - b) < 0.01; assert.ok(nah(R.rdEchoZeit(50, 0), (60 / 360) * 4) && nah(R.rdEchoZeit(0, -50), (330 / 360) * 4) && nah(R.rdEchoZeit(0, 0), R.rdEchoZeit(0, -9)) && nah(R.rdEchoZeit(0, 50), (150 / 360) * 4));
 assert.ok(/await teilLaden\("diensttafel"\)/.test(teil) && /rdStand\(RD\.tafel\.zeilen, t, dtfEinordnen\)/.test(teil), "Einordnung von der Tafel – keine zweite Regel");
 assert.ok(app.includes('radar: { einstieg: ["rdStart"]') && /radar: "[\w-]{16}"/.test(sw), "Teil registriert");
 console.log("radar: alles grün");
