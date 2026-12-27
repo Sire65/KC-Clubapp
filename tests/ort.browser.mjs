@@ -30,6 +30,10 @@ const antwort = (d) => { rufe.push(d);
   if (d.action === "ort_anwesend") { da = true; return abend(); }
   if (d.action === "ort_treffpunkt") { treffpunkt = !d.weg; return abend(); }
   if (d.action === "clubabend") return abend();
+  if (d.action === "dienst_tafel") return { jetzt: h(0), admin: true, zeilen: [
+    { id: "A", name: "Anna Beispiel", stand: { an: true, seit: h(-1), quelle: "app", dienst: "D1" }, dienste: [{ ref: "D1", start: h(-1), ende: h(3) }], paare: [], kasseOffen: [] },
+    { id: "B", name: "Bernd Muster", stand: { an: false }, dienste: [{ ref: "D2", start: h(1), ende: h(4) }], paare: [], kasseOffen: [] },
+    { id: "C", name: "Clara Probe", stand: { an: false }, dienste: [{ ref: "D3", start: h(-0.5), ende: h(2) }], paare: [], kasseOffen: [] }] };
   if (d.action === "dienst_orte") { if (d.suche) return { treffer: [{ text: "Testmarkt, Weg 1", lat: 52.1, lon: 7 }] }; if (d.neu) tabelle.push({ id: "n" + tabelle.length, ...d.neu }); return { orte: tabelle, arten: { dienst: 300, kochen: 300, einkauf: 200, treffen: 150 } }; }
   return { treffen_liste: { treffen: [], geburtstage: [] }, terminumfragen_liste: { umfragen: [] }, terminanfragen_liste: { anfragen: [] }, mitglieder: { aemter: [], mitglieder: [] }, unterhaltungen: { unterhaltungen: [] }, todo_liste: { eintraege: [] } }[d.action] || {};
 };
@@ -90,6 +94,18 @@ try {
   if (BILDER) { await s.waitForTimeout(300); await s.screenshot({ path: path.join(BILDER, "orte-neu.png") }); }
   await s.evaluate(() => $("dsoTreffer").querySelector("button").click()); assert.match(await s.textContent("#dsoPos"), /52\.10000, 7\.00000/); await s.evaluate(() => dsOrtSpeichern());
   await s.waitForFunction(() => /Testmarkt/.test($("dsOrteBlatt")?.textContent || "")); const neu = rufe.filter((x) => x.neu).pop().neu; assert.deepEqual([neu.art, neu.lat, neu.lon, neu.radius, neu.aktiv], ["einkauf", 52.1, 7, 200, true]);
+  // 4.182.0 KC-CLUB-RADAR: Markt-Stand (ohne Standort), Orte (Richtung/Entfernung), Clubabend
+  await s.evaluate(() => { fensterZu($("dsOrteBlatt")); }); const vorher = rufe.length;
+  await s.evaluate(() => rdStart("stand")); await s.waitForSelector("#rdInhalt svg"); let rd = await s.textContent("#rdInhalt");
+  assert.match(rd, /1 da · 2 erwartet/); assert.match(rd, /Anna Beispiel.*Bernd Muster.*kommt um.*Clara Probe.*nicht gestempelt/s); assert.equal(await s.locator("#rdInhalt svg circle[stroke-dasharray]").count(), 2, "erwartete außen gestrichelt");
+  assert.ok(rufe.slice(vorher).every((x) => !("lat" in x)), "„Wer ist da“ sendet keinen Standort"); await s.waitForTimeout(400);
+  if (BILDER) await s.screenshot({ path: path.join(BILDER, "radar-stand.png") });
+  await s.evaluate(() => rdWahl("orte")); await s.waitForFunction(() => /Norden ist oben/.test($("rdInhalt").textContent)); rd = await s.textContent("#rdInhalt");
+  assert.match(rd, /Stand.*du bist hier/s); assert.match(rd, /Testmarkt.*11 km im Norden/s); assert.match(rd, /Testküche.*22 km im Norden/s); assert.ok(rufe.slice(vorher).every((x) => !("lat" in x)), "Standort bleibt auf dem Gerät");
+  assert.equal(await s.locator('#rdInhalt a[href*="maps/dir"]').count(), 6, "Route im Bild und in der Liste"); await s.waitForTimeout(300);
+  if (BILDER) await s.screenshot({ path: path.join(BILDER, "radar-orte.png") });
+  if (await s.evaluate(() => rdAnsichten().some((a) => a[0] === "abend"))) { await s.evaluate(() => rdWahl("abend")); await s.waitForFunction(() => /Test Ort/.test($("rdInhalt").textContent)); assert.match(await s.textContent("#rdInhalt"), /1 da/); }
+  await s.evaluate(() => fensterZu($("rdBlatt")));
   // Standort verboten: Schalter springt zurück
   await s.evaluate(async () => { einstellung("ort_hinweis", false); navigator.geolocation.getCurrentPosition = (a, b) => b({ code: 1 }); $("setOrt").checked = true; await ortSchalter(true); });
   assert.deepEqual(await s.evaluate(() => [$("setOrt").checked, ortAn()]), [false, false]);

@@ -460,6 +460,7 @@ jobs:
       - run: node tests/termin-teilen.browser.mjs  # 4.177.0 KC-CLUB-TERMIN-TEILEN: „Wer sieht den Termin?“ im echten Browser
       - run: node tests/privat-laufband.browser.mjs  # 4.178.0 KC-CLUB-PRIVAT-LAUFBAND: eigene 📌-Termine in Terminkachel und Info-Laufband
       - run: node tests/ort.test.mjs  # 4.180.0 KC-CLUB-ORT: Hinweise am Ort (Regeln, gleichzeitige Tipps, Datenschutz)
+      - run: node tests/radar.test.mjs  # 4.182.0 KC-CLUB-RADAR: Radar (Verteilung, Einordnung, Peilung, kein Standort bei „Wer ist da“)
       - run: node tests/ort.browser.mjs  # 4.180.0 KC-CLUB-ORT im echten Browser mit gestelltem Standort
       - run: node tests/rundgang.browser.mjs
       - run: node tests/hilfetexte.browser.mjs  # KC-CLUB-TEILE Stufe 6: Hilfetexte laden nach dem Start, Hilfe/Tipp/Laufschrift warten bzw. ergänzen sich, Netzfehler

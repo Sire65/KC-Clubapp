@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.181.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.182.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -68,6 +68,7 @@ const TEILE_LISTE = {
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-ejBTxv+mdDTaJGXk/CjYhrvB3QWl6AlroNGHGLUX9Ghd/ghgK/F6W3+21IK5PnJ8" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   einweg: { einstieg: ["awStart"], sri: "sha384-ZdLyp3Oe+uqy1ZePRbsC9V8VCa6KqqzY/Kl3E/opTL+8P5QXBIapmAa+sHk8i1SN" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-3V86VwomJz9M7APGIg8NSMT6TzKRifjYYl+I+LMYehUkcLvP25JVZi5geRtpTz95" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
+  radar: { einstieg: ["rdStart"], sri: "sha384-F436KOzqRVBne3bHHr/z3R1KuovNSItarZXU5wTfrYaMvv5AcCyngTs+Nk/SspNH" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
@@ -24686,7 +24687,7 @@ async function ortPruefen(gleich) {
   ortZeichnen();
 }
 function ortZeichnen() {
-  $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); dsKarteZeichnen();
+  $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); $("setOrtRadar")?.classList.toggle("versteckt", !ortAktiv()); dsKarteZeichnen();
   const el = $("ortKarte"); if (!el) return;
   const pos = ortFrisch(), t = pos && ortTreffenDran() ? (ORTL.lage?.treffen || []).find((x) => ortNahC(pos, x.punkt)) : null;
   el.innerHTML = !t ? ortKarteHtml() : `<button type="button" class="ds-karte ds-aus" onclick="ortIchBinDa('${esc(t.id)}',this)"><span class="ds-sym">🍽️</span><span class="ds-text"><b>📍 Du bist beim Clubtreffen – „Ich bin da“${nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : ""}</b>
@@ -24729,7 +24730,8 @@ function ortAbendHtml(r) { // Teil von „Clubabend Live“
   const o = r.ort; if (!o) return "";
   const id = esc(r.treffen.id), test = nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : "";
   return (o.da ? `<p class="hinweis" style="margin:4px 0">✅ Du bist als anwesend eingetragen.</p>` : o.punkt && o.live ? `<button type="button" class="knopf haupt" onclick="ortIchBinDa('${id}',this)">📍 Ich bin da${test}</button><p class="hinweis" style="margin:4px 0">Die App prüft einmal, ob du am Treffpunkt bist. Dein Standort wird nicht gespeichert.</p>` : "")
-    + (o.darf ? `<div class="knoepfe"><button type="button" class="knopf klein" onclick="ortTreffpunkt(false)">📍 ${o.punkt ? "Treffpunkt neu festlegen" : "Hier ist der Treffpunkt"}${test}</button>${o.punkt ? `<button type="button" class="knopf klein" onclick="ortTreffpunkt(true)">Vergessen</button>` : ""}</div>` : "");
+    + (o.darf ? `<div class="knoepfe"><button type="button" class="knopf klein" onclick="ortTreffpunkt(false)">📍 ${o.punkt ? "Treffpunkt neu festlegen" : "Hier ist der Treffpunkt"}${test}</button>${o.punkt ? `<button type="button" class="knopf klein" onclick="ortTreffpunkt(true)">Vergessen</button>` : ""}</div>` : "")
+    + `<div class="knoepfe"><button type="button" class="knopf klein" onclick="rdStart('abend')">📡 Radar: Wer ist da?${test}</button></div>`; // 4.182.0 KC-CLUB-RADAR
 }
 async function ortSchalter(an) { // ⚙️ → 🔒 Privatsphäre; beim Einschalten gleich die Erlaubnis des Handys holen
   if (an) try { await ortHolen(false); } catch (e) { if (e.ortCode === 1 || !navigator.geolocation) { $("setOrt").checked = false; return melde("📍 " + e.message, true); } }
@@ -24851,7 +24853,7 @@ async function dsKorrigieren(id) {
   };
 }
 // Admin: wer ist im Dienst, nachtragen, Dienst-Orte
-function dsAdminKnoepfe() { return (ICH?.admin || INIT?.dienstTafelDarf ? `<button class="knopf" onclick="dtfStart()">🧑‍🍳 Wer ist am Stand?</button>` : "") /* 4.27.0 KC-CLUB-DIENST-TAFEL */ + (ICH?.admin ? `<button class="knopf" onclick="dsWerHeute()">👥 Wer ist im Dienst</button><button class="knopf" onclick="dsWerOeffnen()">🔑 Wer darf stempeln</button><button class="knopf" onclick="dsOrteZeigen()">📍 Orte</button>` : ""); }
+function dsAdminKnoepfe() { return (ICH?.admin || INIT?.dienstTafelDarf ? `<button class="knopf" onclick="dtfStart()">🧑‍🍳 Wer ist am Stand?</button>` : "") /* 4.27.0 KC-CLUB-DIENST-TAFEL */ + (frei("ort_hinweis") && (ICH?.admin || INIT?.dienstTafelDarf) ? `<button class="knopf" onclick="rdStart('stand')">📡 Radar</button>` : "") /* 4.182.0 KC-CLUB-RADAR */ + (ICH?.admin ? `<button class="knopf" onclick="dsWerHeute()">👥 Wer ist im Dienst</button><button class="knopf" onclick="dsWerOeffnen()">🔑 Wer darf stempeln</button><button class="knopf" onclick="dsOrteZeigen()">📍 Orte</button>` : ""); }
 // 3.29.0 KC-CLUB-DS-WER (Wunsch Hansi 25.11.): Stempeluhr für alle, Gruppen oder einzelne freischalten – und Ausnahmen für alle, die sie nicht nutzen wollen.
 // An Tagen ohne Kasse (Aufbau, Nachbereitung) dürfen immer alle mit Dienst stempeln – das regelt der Server von selbst.
 let DSW = null;
@@ -24915,7 +24917,7 @@ async function dsOrteZeigen(r) {
   DSO.orte = r.orte || []; DSO.arten = r.arten || {};
   blattAuf("dsOrteBlatt", `<h3 style="margin-top:0">📍 Orte</h3><p class="hinweis">Die Art bestimmt, was die App dort anbietet. Tippe eine Zeile an, um sie zu ändern.</p>
     ${DSO.orte.map((o) => { const a = ORT_ART[o.art] || ORT_ART.dienst; return `<button type="button" class="knopf" style="width:100%;text-align:left;margin:4px 0${o.aktiv ? "" : ";opacity:.6"}" onclick="dsOrtBlatt(${jsArg(o.id)})">${a[0]} <b>${esc(o.name)}</b><br><small>${a[1]} · ${dsoPos(o) ? `${o.lat}, ${o.lon} · ${o.radius} m` : "⚠️ Koordinaten fehlen noch"}${o.aktiv ? "" : " · aus"}</small></button>`; }).join("") || "<p>Noch keine Orte.</p>"}
-    <div class="knoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" onclick="dsOrtBlatt()">＋ Ort hinzufügen</button><button class="knopf" onclick="fensterZu($('dsOrteBlatt'))">Schließen</button></div>`);
+    <div class="knoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" onclick="dsOrtBlatt()">＋ Ort hinzufügen</button><button class="knopf" onclick="rdStart('orte')">📡 Orte-Radar</button><button class="knopf" onclick="fensterZu($('dsOrteBlatt'))">Schließen</button></div>`);
 }
 // Koordinaten aus einem eingefügten Text: „51.66, 7.63“, „51,66 7,63“ oder ein langer Google-Maps-Link (der Ort selbst geht vor der Bildmitte)
 function ortKoordLesen(t) {
@@ -41865,7 +41867,7 @@ const FENSTER_NAMEN = {
   buGruss: "🏢 Büro: Tagesinfo", buSprachBlatt: "🏢 Büro: Sprechen", buTelBlatt: "🏢 Büro: Person wählen", buTermin: "🍽️ Büro: Termin ansehen", buWahl: "🏢 Büro: Sitzung wählen",
   buWeiter: "🏢 Büro: Wie weiter?", bwEinBlatt: "👋 Bühne: Einladung", caBlatt: "🍽️ Clubabend Live", cfBlatt: "🎨 Chat-Farben", chatBlatt: "💬 Unterhaltung (Fenster)",
   chatMitgliederBlatt: "👥 Teilnehmer der Unterhaltung", cjBlatt: "📅 Clubjahr", cuFenster: "📊 Kurze Abstimmung", dgBlatt: "👨‍🍳 Dienst-Gruß", diagBlatt: "🩺 Server-Diagnose",
-  diktatBlatt: "✍️ Diktieren", druckBlatt: "🖨️ Drucken", dsBlatt: "🗓️ Dienstplan", dsOrteBlatt: "📍 Orte", dsOrtEinBlatt: "📍 Ort ändern", dsWerBlatt: "👥 Wer ist heute im Dienst", dsWerAuswahl: "🔑 Wer darf stempeln", hmBlatt: "🏠 Heimarbeit-Stunden",
+  diktatBlatt: "✍️ Diktieren", druckBlatt: "🖨️ Drucken", dsBlatt: "🗓️ Dienstplan", dsOrteBlatt: "📍 Orte", dsOrtEinBlatt: "📍 Ort ändern", rdBlatt: "📡 Radar", dsWerBlatt: "👥 Wer ist heute im Dienst", dsWerAuswahl: "🔑 Wer darf stempeln", hmBlatt: "🏠 Heimarbeit-Stunden",
   rundBlatt: "🪑 Runder Tisch", rundNeuBlatt: "🪑 Zum Runden Tisch einladen", rundTischBlatt: "🪑 Am Runden Tisch", rundTascheBlatt: "💼 Tasche für den Runden Tisch", rundArchivBlatt: "🗄️ Tasche: aus dem Archiv", // 2.762.0 KC-CLUB-RUNDER-TISCH
   dtBlatt: "🗓️ Dienst-Tausch", dvBlatt: "📊 Dienstzeiten-Übersicht", dwSperreBlatt: "💡 Sperrzeit nicht nötig", egBlatt: "📥 Mein Eingangskorb", eingangBlatt: "📥 In den Eingangskorb eines Mitglieds",
   einlBlatt: "📥 Dokument einlesen", ekAblageBlatt: "🗄️ Eingangskorb: ablegen", ekDwBlatt: "📅 Dienstzeiten", ekErstBlatt: "💶 Erstattung", ekErstOkBlatt: "✅ Erstattung als erstattet markieren?", gkBlatt: "💐 Genesungskarte", tpBlatt: "⚽ Bundesliga-Tippspiel", gkGemBlatt: "👥 Gemeinsame Karte", gkMeineBlatt: "💌 Deine Karte vom Club", gkGesendetWahl: "💌 Verschickte Karte: Auswahl", gkGesendetBlatt: "💌 Verschickte Karte ansehen", gknBlatt: "💐 Frage: Gemeinsame Karte", astBlatt: "📌 Wie steht's mit deiner Aufgabe?", anlAlleBlatt: "📎 Alle Anlagen im Chat", /* KC-CLUB-CHAT-ANLAGEN-SICHTBAR */ekHinweisBlatt: "📥 Hinweis: Eingangskorb",

@@ -1,3 +1,16 @@
+## 4.182.0 – 2026-12-27 – 📡 Radar: Wer ist da? Und wo sind die Orte? (KC-CLUB-RADAR) · App 4.182.0, Server unverändert 4.112.0
+
+Hansi 27.12.2026: „Kannst du auch ein Radar einbauen, was die Orte anzeigt … oder Radar am Markt-Stand, wer da ist“ – „Ja bauen“.
+- Neues Programmteil `teile/radar.js`, ein Radarbild mit bis zu drei Ansichten:
+  🍽️ Clubabend (in Clubabend Live „📡 Radar: Wer ist da?“): innen, wer eingetragen ist; die Clubleitung sieht am Rand, wer zugesagt hat und noch fehlt.
+  🎪 Markt-Stand (Dienst-Blatt „📡 Radar“, Admin und für die Tafel Freigeschaltete): innen, wer im Dienst ist; am Rand, wer noch kommt oder nicht gestempelt hat.
+  Eingeordnet wird mit der Regel der Tafel „Wer ist am Stand?“ (keine zweite Regel).
+  📍 Orte (⚙️ → 🔒 Privatsphäre und Orte-Tabelle): die Orte mit Richtung und Entfernung von mir, Norden oben, Antippen = Route.
+- „Wer ist da“ braucht keinen Standort: gezeigt wird nur, was schon gebucht ist. Kein Live-Standort von Mitgliedern. Bei den Orten bleibt der eigene Standort auf dem Gerät.
+- Unter dem Bild steht alles als Liste; ein Stand älter als 5 Min. ist als veraltet markiert. Bei „Bewegungen reduzieren“ steht der Radarstrahl still.
+- Freigabe: läuft unter „📍 Hinweise am Ort“ (nur Admin, bis freigegeben). Tests: `tests/radar.test.mjs`, `tests/ort.browser.mjs`.
+  Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.181.0.
+
 ## 4.181.0 – 2026-12-26 – 📍 Orte-Tabelle: Markt-Stand, Kochen, Einkauf, Clubtreffen (KC-CLUB-ORTE-TABELLE) · App 4.181.0, Server 4.112.0
 
 Hansi 26.12.2026: „bei Einkaufen … könnten auch vorher bestimmte Orte festgelegt werden in einer Tabelle, dort auch die Koordinaten eintragen“.
