@@ -17,7 +17,11 @@ const code = stripTypeScriptTypes(srv.slice(srv.indexOf("const ANBIETER_QUELLEN"
 const jetzt = new Date(), vor = (t) => new Date(jetzt - t * 86400000).toUTCString();
 const RSS = (items) => `<?xml version="1.0"?><rss><channel><title>X</title>${items.map(([t, d, desc, l]) => `<item><title><![CDATA[${t}]]></title><link>${l || "https://x.example/" + encodeURIComponent(t)}</link><pubDate>${d}</pubDate><description><![CDATA[${desc}]]></description></item>`).join("")}</channel></rss>`;
 const ANT = {
-  "https://status.supabase.com/history.rss": RSS([["Storage uploads failing in us-east-1", vor(1), "<b>Status: Investigating</b>"], ["Logs degraded in multiple regions", vor(1), "<b>Status: Resolved</b> fixed"], ["Alt", vor(40), "x"]]),
+  "https://status.supabase.com/history.rss": RSS([["Storage uploads failing in us-east-1", vor(1), "<b>Status: Investigating</b>"], ["Logs degraded in multiple regions", vor(1), "<b>Status: Resolved</b> fixed"], ["Alt", vor(40), "x"],
+    // Aufbau wie die echte Meldung vom 21.12.2026; Ankündigung älter als 14 Tage, Wartung steht noch bevor
+    ["Maintenance: Scheduled Maintenance for Shared Pooler in eu-west-2", vor(16), `<b>Status: Scheduled (${vor(-2)} - ${vor(-3)})</b><br/><br/>We will perform scheduled maintenance`],
+    ["Maintenance: Scheduled Maintenance for Shared Pooler in ap-south-1", vor(1), `<b>Status: Scheduled (${vor(-2)} - ${vor(-3)})</b> x`],
+    ["Maintenance: Pooler in eu-west-2", vor(9), `<b>Status: Completed (${vor(5)} - ${vor(4)})</b> done`]]),
   "https://supabase.com/changelog/rss.xml": RSS([["Neue Funktion &amp; mehr", vor(3), "<p>Text</p>"], ["Uralt", vor(90), ""]]),
   "https://www.cloudflarestatus.com/api/v2/scheduled-maintenances/upcoming.json": JSON.stringify({ scheduled_maintenances: [{ name: "FRA (Frankfurt) on 2026-11-09", scheduled_for: "2026-11-09T01:00:00Z", scheduled_until: "2026-11-09T05:00:00Z", shortlink: "https://stspg.io/a" }, { name: "NRT (Tokyo) on 2026-11-09", scheduled_for: "x", shortlink: "https://stspg.io/b" }] }),
   "https://www.cloudflarestatus.com/history.rss": RSS([["FRA (Frankfurt) on 2026-11-09", vor(0), "Scheduled", "https://stspg.io/a"], ["Network performance issues", vor(0), "Investigating"]]),
@@ -26,8 +30,14 @@ const ANT = {
 const fetchErsatz = async (url) => { if (!(url in ANT)) throw new Error("offline"); return { ok: true, status: 200, text: async () => ANT[url] }; };
 const holen = new Function("txt", "AbortSignal", "fetch", code + "\nreturn anbieterNeues;")((x, n) => String(x ?? "").slice(0, n), { timeout: () => undefined }, fetchErsatz);
 const d = await holen(true), A = Object.fromEntries(d.anbieter.map((a) => [a.id, a]));
-assert.equal(A.supabase.status.length, 1, "Supabase: fremde Region (us-east-1) ausgeblendet, alte Meldung weg");
-assert.equal(A.supabase.ausgeblendet, 1);
+assert.deepEqual(A.supabase.wartung.map((w) => [w.t, w.von, w.bis]), [["Scheduled Maintenance for Shared Pooler in eu-west-2", new Date(vor(-2)).toISOString(), new Date(vor(-3)).toISOString()]],
+  "Supabase: echter Termin aus dem Feed, auch bei alter Ankündigung; fremde Region weg");
+const fertig = A.supabase.status.find((s) => s.art === "wartung"); assert.ok(fertig.erledigt && fertig.von === new Date(vor(5)).toISOString(), "erledigte Wartung mit ihrem echten Termin");
+assert.equal(A.supabase.status.length, 2, "Supabase: fremde Region (us-east-1) ausgeblendet, alte Meldung weg");
+assert.equal(A.supabase.ausgeblendet, 2, "us-east-1 und Wartung ap-south-1");
+const termin = new Function(code + "\nreturn anbTermin;")();
+assert.deepEqual(termin("Status: Scheduled (Wed, 06 Jan 2027 13:00:00 GMT - Wed, 06 Jan 2027 15:00:00 GMT) We will perform"), { von: "2027-01-06T13:00:00.000Z", bis: "2027-01-06T15:00:00.000Z" });
+assert.equal(termin("Status: Scheduled We will perform scheduled maintenance"), null, "kein Termin → nichts geraten");
 assert.ok(A.supabase.status[0].erledigt && A.supabase.status[0].art === "stoerung", "behoben erkannt");
 assert.deepEqual(A.supabase.neu.map((e) => e.t), ["Neue Funktion & mehr"], "Neuerungen: 30 Tage, Zeichen entschlüsselt");
 assert.deepEqual(A.cloudflare.wartung.map((w) => w.t), ["FRA (Frankfurt) on 2026-11-09"], "Cloudflare: nur nahe Rechenzentren");
@@ -44,6 +54,9 @@ assert.ok(/case "anbieter": return typeof anbLage === "function" \? anbLage\(\) 
 const l0 = teil.indexOf("const anbAktuell"), lcode = teil.slice(l0, teil.indexOf("async function anbStart"));
 const lage = new Function("ANB", lcode + "\nreturn anbLage;")({ daten: null });
 assert.equal(lage(null)[0], "keine");
+const w0 = teil.indexOf("const anbZeit"), wann = new Function("TZ", teil.slice(w0, teil.indexOf("// Offene Störung")) + "\nreturn anbWann;")("Europe/Berlin");
+assert.equal(wann({ von: "2027-01-06T13:00:00Z", bis: "2027-01-06T15:00:00Z", zeit: "2026-12-21T16:53:48Z" }), "06.01., 14:00 – 16:00 Uhr", "Wartung: echter Termin in deutscher Zeit");
+assert.equal(wann({ zeit: "2026-12-21T16:53:48Z" }), "angekündigt am 21.12. · Termin auf der Seite", "ohne Termin: Ankündigung als solche benannt");
 const h = new Date().toISOString(), alt = new Date(Date.now() - 5 * 86400000).toISOString();
 assert.equal(lage({ anbieter: [{ name: "A", status: [{ art: "stoerung", erledigt: false, zeit: h }] }] })[0], "gelb", "offene Störung");
 assert.equal(lage({ anbieter: [{ name: "A", status: [{ art: "stoerung", erledigt: false, zeit: alt }] }] })[0], "gruen", "alte unklare Meldung ist kein Alarm");

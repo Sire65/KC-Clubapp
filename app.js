@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.186.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.187.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -58,7 +58,7 @@ const TEILE_LISTE = {
   magazin: { einstieg: ["magStart", "wmProspekt", "magMenue", "magEinsenden", "magPostfach", "magMeine", "magArchiv", "magDruck", "magTeilen"], sri: "sha384-aZ2oE1sgdJUxlBJ9CMMcJx8CbW3Nd8EfFZKY4ASmPDdOhRiG76MvM7CXsAwryRI7" }, // KC-CLUB-MAGAZIN-GERUEST: Club-Küche und Weihnachtsmarkt-Prospekt (Gerüst, blättern)
   strom: { einstieg: ["stromBlatt", "stromZeichnen"], sri: "sha384-GLBj/9x8uXkr36d3DVLtqagCA0zjcHb1UP83kj7OTl8Rss28azugZdhj93ycthqF" }, // 2.799.0 KC-CLUB-STROM-UEBERSICHT: Admin „🔋 Stromverbrauch“ (nur beim Öffnen)
   aufraeumen: { einstieg: ["aufrStart"], sri: "sha384-C2sg579yIhSNh79NnWTcZXroaYYlOYc6JupICsdN/ORxEnL595fajg0TFGu1x8sV" }, // 4.91.0 KC-CLUB-AUFRAEUM-KACHEL (KICC-F-118): Admin-Kachel „🧹 Aufräumen“ (nur beim Öffnen)
-  anbieter: { einstieg: ["anbStart"], sri: "sha384-BqSywTgaglqQpNrNuH3ARDMGIFaVwMO+3V3bqxmuWIU0Exd4BUwJ0h7YqLUiAp9d" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
+  anbieter: { einstieg: ["anbStart"], sri: "sha384-VRKQJRpJ0sFMbWvGXMd4PTMx696w8wb+P2rYefQ6qAvAXKbkvQm4Ck5xde017jvX" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
   istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-eXr7D0BMY96JkI9jnzENVBNfGWrVap475CUNOMs2k8Afsosh01kWnDdJTJtXedsc" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)

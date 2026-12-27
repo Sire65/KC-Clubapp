@@ -202,7 +202,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.112.0";
+const SERVER_VERSION = "4.113.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -241,6 +241,13 @@ function anbEintraege(xml: string) {
       text: anbText(feld(it, "description", "summary", "content:encoded", "content")).slice(0, 260) };
   }).filter((e) => e.t);
 }
+// KC-CLUB-ANBIETER-TERMIN (27.12.2026, Fund Hansi: „21.12.“ war nur der Tag der Ankündigung): Supabase hat keine eigene Wartungsliste, nennt den Zeitraum aber
+// im Feed: „Status: Scheduled (Wed, 06 Jan 2027 13:00:00 GMT - Wed, 06 Jan 2027 15:00:00 GMT)“. Nicht lesbar → null (die App sagt es dann, nie geraten).
+function anbTermin(text: string): { von: string; bis: string } | null {
+  const m = text.match(/^Status: [^(]{1,40}\(([^()]*?\d{2}:\d{2}:\d{2} GMT) - ([^()]*?\d{2}:\d{2}:\d{2} GMT)\)/i); if (!m) return null;
+  const von = Date.parse(m[1]), bis = Date.parse(m[2]);
+  return Number.isFinite(von) && Number.isFinite(bis) && bis >= von ? { von: new Date(von).toISOString(), bis: new Date(bis).toISOString() } : null;
+}
 async function anbieterNeues(frisch: boolean) {
   if (!frisch && ANB_MERK && Date.now() - ANB_MERK.t < ANB_MERK_MS) return ANB_MERK.d;
   const jetztMs = Date.now(), seit = (tage: number) => jetztMs - tage * 86400000;
@@ -255,12 +262,20 @@ async function anbieterNeues(frisch: boolean) {
     const wartung = (wa ?? []).filter((m: any) => { const ok = betrifft(String(m?.name || "")); if (!ok) ausgeblendet++; return ok; }).slice(0, ANB_JE)
       .map((m: any) => ({ t: txt(m.name, 200), von: m.scheduled_for ?? null, bis: m.scheduled_until ?? null, link: /^https:\/\//.test(String(m.shortlink || "")) ? m.shortlink : q.seite }));
     // Status: nur Fenster ANB_STATUS_TAGE; Titel wie „ES-2331348“ (Neon) → Anfang der Beschreibung ohne Datum; schon als Wartung angekündigt → nicht doppelt
+    // Angekündigte oder laufende Wartung aus dem Feed gehört zu den Wartungen – auch wenn die Ankündigung älter als ANB_STATUS_TAGE ist
+    const kommt = (e: { text: string }) => { const z = anbTermin(e.text); return !!z && Date.parse(z.bis) >= jetztMs && !/^Status: (?:completed|resolved|cancell?ed)/i.test(e.text); };
+    for (const e of (st ?? []).filter(kommt)) {
+      if (!betrifft(e.t + " " + e.text)) ausgeblendet++;
+      else if (wartung.length < ANB_JE && !wartung.some((w: any) => w.link === e.link)) wartung.push({ t: e.t.replace(/^Maintenance:\s*/i, ""), ...anbTermin(e.text), link: e.link || q.seite, zeit: e.zeit });
+    }
+    wartung.sort((a: any, b: any) => String(a.von ?? "9").localeCompare(String(b.von ?? "9")));
     const wLinks = new Set(wartung.map((w: any) => w.link));
-    const status = (st ?? []).filter((e) => e.zeit && Date.parse(e.zeit) >= seit(ANB_STATUS_TAGE)).filter((e) => { const ok = betrifft(e.t + " " + e.text); if (!ok) ausgeblendet++; return ok; })
+    const status = (st ?? []).filter((e) => !kommt(e) && e.zeit && Date.parse(e.zeit) >= seit(ANB_STATUS_TAGE)).filter((e) => { const ok = betrifft(e.t + " " + e.text); if (!ok) ausgeblendet++; return ok; })
       .filter((e) => !wLinks.has(e.link)).slice(0, ANB_JE * 2).map((e) => {
         const text = e.text.replace(/^[A-Z][a-z]+ \d{1,2}, \d{4},? \d{1,2}:\d{2}\s*(?:AM|PM)?\s*(?:UTC)?\s*/, "");
         const t = /^[A-Z]{1,5}-?\d{3,}$/.test(e.t) && text ? anbKurz(text.replace(/^(resolved|monitoring|identified|investigating|update)\s*-\s*/i, ""), 120) : e.t;
-        return { ...e, t, text, art: /maint|wartung|scheduled/i.test(e.t + " " + text.slice(0, 80)) || (q.ortWartung && !!q.fern?.test(e.t)) ? "wartung" : "stoerung",
+        const art = /maint|wartung|scheduled/i.test(e.t + " " + text.slice(0, 80)) || (q.ortWartung && !!q.fern?.test(e.t)) ? "wartung" : "stoerung";
+        return { ...e, t, text, art, ...(art === "wartung" ? anbTermin(e.text) ?? {} : {}),
           erledigt: /\b(resolved|completed|behoben|abgeschlossen)\b/i.test(text.slice(0, 120)) };
       });
     const neu = (ne ?? []).filter((e) => !e.zeit || Date.parse(e.zeit) >= seit(ANB_NEU_TAGE)).slice(0, ANB_JE);

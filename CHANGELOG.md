@@ -1,3 +1,13 @@
+## 4.187.0 – 2026-12-27 – 📰 Anbieter: Wartungen mit echtem Termin (KC-CLUB-ANBIETER-TERMIN) · App 4.187.0, Server 4.113.0
+
+Fund 27.12.2026 (Bild von Hansi), Auftrag Hansi: „ja, behebe den Datumsfehler in der Club-App“.
+- Ursache: Supabase hat keine eigene Wartungsliste, der Zeitraum steht nur im Status-Feed. Die App zeigte darum den Tag der Ankündigung
+  („21.12.“) statt des Termins (06.01., 14:00 – 16:00 Uhr).
+- Der Server liest den Zeitraum aus dem Feed. Kommende und laufende Wartungen stehen unter „🛠️ Angekündigte Wartungen“, die Kachel meldet sie.
+- Sie bleiben bis zum Ende stehen, auch wenn die Ankündigung älter als 14 Tage ist (bisher fielen sie zu früh aus der Liste).
+- Ohne lesbaren Termin: „angekündigt am … · Termin auf der Seite“ – nie geraten.
+- Test: `tests/anbieter-neues.test.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.186.0, Server 4.112.0.
+
 ## 4.186.0 – 2026-12-27 – 🐷 Neujahr: das Glücksschwein mit Feuerwerk, Name und Spruch – vor der Neujahrskarte (KC-CLUB-GLUECKSSCHWEIN) · nur App
 
 Hansi 27.12.2026 (Bild geschickt): „Wer Neujahr die App öffnet, könnte dieses Glücksschwein bekommen mit oben Name und einem Spruch“ → Vorschlag →
