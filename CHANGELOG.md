@@ -1,3 +1,14 @@
+## 4.185.0 – 2026-12-27 – 🟢 „Kommen buchen“ in der Ankunfts-Meldung, 🧭 Radar als Kompass · App 4.185.0, Server unverändert 4.112.0
+
+Hansi 27.12.2026: „Knopf ‚Kommen jetzt buchen‘ in die Ankunfts-Meldung einbauen und das Radar auch als Kompass nutzen“.
+- KC-CLUB-ANGEKOMMEN-KOMMEN: Kommt man am Markt-Stand oder beim Kochen an und hat dort Dienst (noch nicht angemeldet), trägt die Meldung den Knopf
+  „🟢 Kommen 10:00 Uhr buchen“. Ein Tipp bucht – dieselbe Buchung wie im Dienst-Blatt (Vorschlag aus dem Plan, der Server prüft den Ort). Ohne Tipp wird nie gebucht.
+  Liegt die Zeit mehr als 15 Min. neben dem Plan, öffnet der Knopf das Dienst-Blatt, weil dort ein Grund gewählt werden muss. Die Meldung bleibt 30 Sekunden.
+- KC-CLUB-RADAR-KOMPASS: In der Orte-Ansicht „🧭 Kompass einschalten“ – das Bild dreht sich mit dem Handy, oben ist die Blickrichtung, das N wandert mit,
+  dazu „Du schaust nach Nordosten (47°)“. Die Richtung kommt vom Lage-Sensor und bleibt auf dem Gerät. Liefert das Gerät keine Himmelsrichtung, schaltet sich der Kompass
+  nach 4 Sekunden mit Hinweis wieder aus (iPhone fragt einmal nach der Erlaubnis).
+- Tests: `tests/radar.test.mjs`, `tests/ort.test.mjs`, `tests/ort.browser.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.184.0.
+
 ## 4.184.0 – 2026-12-27 – 📡 Radar dreht sich wie ein echtes (KC-CLUB-RADAR) · App 4.184.0, Server unverändert 4.112.0
 
 Fund Hansi 27.12.2026: „Das Radar macht keine Kreisbewegungen wie ein echtes“.

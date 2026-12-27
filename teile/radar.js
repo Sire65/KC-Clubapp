@@ -6,7 +6,7 @@
 // 4.184.0 (Fund Hansi 27.12.2026 „Das Radar macht keine Kreisbewegungen wie ein echtes“): der Strahl dreht sich immer, auch im Sparmodus und bei
 // „Bewegung reduzieren“ am Gerät (wie Eiszapfen 2.322.0) – er ist das Radar und läuft nur im geöffneten Fenster. Aus nur über ⚙️ „Bewegungen“.
 // Unter dem Bild steht alles noch einmal als Liste; ein alter Stand wird als veraltet markiert. Nach jeder Änderung: node tools/teile-pruefsumme.mjs
-const RD = { ansicht: null, tafel: null, pos: null, geladen: 0, fehler: "", laedt: false, uhr: null };
+const RD = { ansicht: null, tafel: null, pos: null, geladen: 0, fehler: "", laedt: false, uhr: null, kompass: false, kurs: null, kursZeit: 0, absolut: false, orteRoh: [] };
 const RD_C = { ladenMs: 60000, veraltetMs: 5 * 60000, golden: 137.508, umlaufS: 4 };
 const rdVorname = (n) => String(n || "?").trim().split(/\s+/)[0].slice(0, 12);
 const rdUhr = (ms) => new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -49,10 +49,23 @@ function rdPeilung(a, b) { // Grad von a nach b, 0 = Norden, im Uhrzeigersinn
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 const rdWeit = (m) => (m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 9950 ? 1 : 0).replace(".", ",")} km`);
-function rdOrte(pos, orte, meter) { // nah = innen, weit = außen (gestaucht, damit 200 m und 30 km in ein Bild passen); Norden ist oben
+function rdOrte(pos, orte, meter, dreh = 0) { // nah = innen, weit = außen (gestaucht, damit 200 m und 30 km in ein Bild passen); oben ist Norden – mit Kompass (dreh = Blickrichtung) die Blickrichtung
   const l = (orte || []).map((o) => ({ ...o, m: meter(pos, o), grad: rdPeilung(pos, o) })).sort((a, b) => a.m - b.m), max = Math.max(1000, ...l.map((o) => o.m));
-  return l.map((o) => { const rad = 10 + 78 * (Math.log10(1 + o.m / 100) / Math.log10(1 + max / 100)), g = (o.grad * Math.PI) / 180;
+  return l.map((o) => { const rad = 10 + 78 * (Math.log10(1 + o.m / 100) / Math.log10(1 + max / 100)), g = ((o.grad - dreh) * Math.PI) / 180;
     return { ...o, x: Math.round(rad * Math.sin(g) * 10) / 10, y: Math.round(-rad * Math.cos(g) * 10) / 10, hier: o.m <= (o.radius || 150), richtung: RD_RICHTUNG[Math.round(o.grad / 45) % 8], weit: rdWeit(o.m) }; });
+}
+// 4.185.0 Kompass: Blickrichtung in Grad (0 = Norden, im Uhrzeigersinn) aus dem Lage-Ereignis des Handys – null, wenn es keine echte Himmelsrichtung liefert
+function rdKurs(e, winkel = 0) {
+  const k = typeof e?.webkitCompassHeading === "number" ? e.webkitCompassHeading : e?.absolute === true && typeof e.alpha === "number" ? 360 - e.alpha : null; // iPhone · Android
+  return k === null || !Number.isFinite(k) ? null : (((k + winkel) % 360) + 360) % 360;
+}
+const rdRichtung = (grad) => RD_RICHTUNG[Math.round(grad / 45) % 8];
+// Namen, die sich überdecken würden (Orte in derselben Richtung), rücken eine Zeile nach unten oder oben
+function rdSchilder(punkte, orte) {
+  const belegt = [];
+  return punkte.map((p) => { const links = p.x > 45, breite = 4.4 * ((orte ? String(p.name).slice(0, 18) : rdVorname(p.name)).length + (orte ? 3 + (p.hier ? 4 : String(p.weit).length) : 0));
+    const x1 = links ? p.x - 5.5 - breite : p.x + 5.5, x2 = x1 + breite, frei = (y) => !belegt.some((b) => Math.abs(b.y - y) < 7.5 && x1 < b.x2 && b.x1 < x2);
+    const dy = [0, 8, -8, 16, -16, 24, -24].find((d) => frei(p.y + d)) || 0; belegt.push({ x1, x2, y: p.y + dy }); return { ...p, dy }; });
 }
 // ----- Fenster
 async function rdStart(ansicht) {
@@ -61,10 +74,10 @@ async function rdStart(ansicht) {
   const moeglich = rdAnsichten().map((a) => a[0]); if (!moeglich.length) return melde("Das Radar ist für dich gerade nicht verfügbar.");
   RD.ansicht = moeglich.includes(ansicht) ? ansicht : moeglich[0]; RD.fehler = "";
   blattAuf("rdBlatt", `<div id="rdInhalt"><h3 style="margin:0">📡 Radar</h3><p class="hinweis">Wird geladen …</p></div>`);
-  clearInterval(RD.uhr); RD.uhr = setInterval(() => { if (!$("rdBlatt")) return clearInterval(RD.uhr); if (!ruht() && Date.now() - RD.geladen >= RD_C.ladenMs) rdLaden(); else rdZeichnen(); }, 20000);
+  clearInterval(RD.uhr); RD.uhr = setInterval(() => { if (!$("rdBlatt")) { rdKompass(false); return clearInterval(RD.uhr); } if (!ruht() && Date.now() - RD.geladen >= RD_C.ladenMs) rdLaden(); else rdZeichnen(); }, 20000);
   await rdLaden();
 }
-function rdWahl(a) { RD.ansicht = a; RD.fehler = ""; RD.geladen = 0; rdZeichnen(); rdLaden(); }
+function rdWahl(a) { if (a !== "orte") rdKompass(false); RD.ansicht = a; RD.fehler = ""; RD.geladen = 0; rdZeichnen(); rdLaden(); }
 async function rdLaden() {
   if (RD.laedt) return; RD.laedt = true; const a = RD.ansicht;
   try {
@@ -76,23 +89,53 @@ async function rdLaden() {
   finally { RD.laedt = false; }
   if (RD.ansicht === a) rdZeichnen();
 }
-function rdBild(punkte, orte) {
-  const farbe = { gruen: "#2ecc71", gelb: "#f2c200", rot: "#ff5a4f", grau: "#9fb3a8" };
-  const marke = (p) => { const f = farbe[p.farbe] || farbe.gruen, links = p.x > 45, name = esc(orte ? String(p.name).slice(0, 18) : rdVorname(p.name));
+// ----- 4.185.0 KC-CLUB-RADAR-KOMPASS (Wunsch Hansi 27.12.2026 „das Radar auch als Kompass nutzen“): in der Orte-Ansicht dreht sich das Bild mit dem Handy –
+// oben ist, wohin das Handy zeigt; das N wandert mit. Die Richtung kommt vom Lage-Sensor des Geräts und bleibt auf dem Gerät.
+async function rdKompass(an) {
+  window.removeEventListener("deviceorientationabsolute", rdKursHoeren); window.removeEventListener("deviceorientation", rdKursHoeren);
+  if (!an) { if (RD.kompass) { Object.assign(RD, { kompass: false, kurs: null, absolut: false }); rdZeichnen(); } return; }
+  if (typeof DeviceOrientationEvent === "undefined") return melde("Dieses Gerät hat keinen Kompass.", true);
+  try { if (typeof DeviceOrientationEvent.requestPermission === "function" && (await DeviceOrientationEvent.requestPermission()) !== "granted") return melde("Der Kompass ist nicht erlaubt – bitte in den Einstellungen des Handys „Bewegung und Ausrichtung“ erlauben.", true); }
+  catch (e) { return meldeFehler(e); }
+  Object.assign(RD, { kompass: true, kurs: null, absolut: false });
+  window.addEventListener("deviceorientationabsolute", rdKursHoeren); window.addEventListener("deviceorientation", rdKursHoeren);
+  rdZeichnen();
+  setTimeout(() => { if (RD.kompass && RD.kurs === null) { rdKompass(false); melde("Dieses Gerät liefert keine Himmelsrichtung – der Kompass bleibt aus.", true); } }, 4000);
+}
+function rdKursHoeren(e) {
+  if (!RD.kompass || !$("rdBlatt")) return;
+  if (e.type === "deviceorientationabsolute") RD.absolut = true; else if (RD.absolut) return; // das genauere Ereignis geht vor
+  const k = rdKurs(e, screen.orientation?.angle || 0); if (k === null) return;
+  const t = Date.now(), ab = RD.kurs === null ? 999 : Math.abs(((k - RD.kurs + 540) % 360) - 180);
+  if (t - RD.kursZeit < 150 || ab < 2) return; // ruhig halten: höchstens 6-mal je Sekunde, nicht bei jedem Zittern
+  RD.kurs = k; RD.kursZeit = t; rdKompassZeichnen();
+}
+function rdKompassZeichnen() { // nur Punkte, N und Kopfzeile neu – der Strahl dreht sich ungestört weiter
+  const g = $("rdPunkte"), n = $("rdNord"), kopf = $("rdKursText"); if (!g || !n || RD.kurs === null) return rdZeichnen();
+  g.innerHTML = rdMarken(rdOrte(RD.pos, RD.orteRoh, ortMeterC, RD.kurs), true);
+  const w = (-RD.kurs * Math.PI) / 180; n.setAttribute("x", (86 * Math.sin(w)).toFixed(1)); n.setAttribute("y", (-86 * Math.cos(w) + 2.5).toFixed(1));
+  if (kopf) kopf.textContent = rdKursText();
+}
+const rdKursText = () => (RD.kurs === null ? "🧭 Kompass wird gesucht …" : `🧭 Du schaust nach ${rdRichtung(RD.kurs)} (${Math.round(RD.kurs)}°) · oben ist deine Blickrichtung`);
+const RD_FARBE = { gruen: "#2ecc71", gelb: "#f2c200", rot: "#ff5a4f", grau: "#9fb3a8" };
+const rdMarken = (punkte, orte) => rdSchilder(punkte, orte).map((p) => rdMarke(p, orte)).join("");
+function rdMarke(p, orte) { const farbe = RD_FARBE, f = farbe[p.farbe] || farbe.gruen, links = p.x > 45, name = esc(orte ? String(p.name).slice(0, 18) : rdVorname(p.name));
     const kern = orte ? `<rect x="${p.x - 3.2}" y="${p.y - 3.2}" width="6.4" height="6.4" rx="1.4" fill="${p.hier ? farbe.gruen : "#7fd6ff"}"/>` : p.da ? `<circle cx="${p.x}" cy="${p.y}" r="3.6" fill="${f}"/>` : `<circle cx="${p.x}" cy="${p.y}" r="3" fill="none" stroke="${f}" stroke-width="1.6" stroke-dasharray="2 1.4"/>`;
-    const text = `<text x="${p.x + (links ? -5.5 : 5.5)}" y="${p.y + 2.3}" text-anchor="${links ? "end" : "start"}">${name}${orte ? ` · ${p.hier ? "hier" : esc(p.weit)}` : ""}</text>`;
+    const text = `<text x="${p.x + (links ? -5.5 : 5.5)}" y="${(p.y + 2.3 + (p.dy || 0)).toFixed(1)}" text-anchor="${links ? "end" : "start"}">${name}${orte ? ` · ${p.hier ? "hier" : esc(p.weit)}` : ""}</text>`;
     // 4.184.0: Echo – der Punkt leuchtet auf, wenn der Strahl über ihn streicht (Vorderkante des Strahls steht bei 30°)
     const echo = `<g class="rd-echo" style="--rd-d:${(rdEchoZeit(p.x, p.y) - RD_C.umlaufS).toFixed(2)}s">${kern}</g>`;
-    return orte ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener noreferrer" aria-label="Route zu ${name}">${echo}${text}</a>` : echo + text; };
-  return `<svg class="rd-bild${einst("animiert", true) ? "" : " rd-still"}" viewBox="-125 -104 250 208" role="img" aria-label="Radarbild – die Liste darunter nennt alles noch einmal">
+    return orte ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener noreferrer" aria-label="Route zu ${name}">${echo}${text}</a>` : echo + text; }
+function rdBild(punkte, orte) {
+  const k = orte && RD.kompass && RD.kurs !== null ? (-RD.kurs * Math.PI) / 180 : 0;
+  return `<svg class="rd-bild${einst("animiert", true) ? "" : " rd-still"}${orte && RD.kompass ? " rd-kompass" : ""}" viewBox="-125 -104 250 208" role="img" aria-label="Radarbild – die Liste darunter nennt alles noch einmal">
     <defs><radialGradient id="rdGrund"><stop offset="0" stop-color="#0f3d2a"/><stop offset="1" stop-color="#06180f"/></radialGradient>
       <linearGradient id="rdStrahl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ecc71" stop-opacity="0"/><stop offset="1" stop-color="#2ecc71" stop-opacity=".55"/></linearGradient></defs>
     <circle r="96" fill="url(#rdGrund)" stroke="#2ecc71" stroke-width="1.2"/>
     ${[32, 64].map((r) => `<circle r="${r}" fill="none" stroke="#2ecc71" stroke-opacity=".35" stroke-width=".6"/>`).join("")}
     <path d="M-96 0H96M0-96V96" stroke="#2ecc71" stroke-opacity=".25" stroke-width=".6"/>
     <g class="rd-dreh"><path d="M0 0L0-96A96 96 0 0 1 48-83.1Z" fill="url(#rdStrahl)"/></g>
-    ${orte ? `<text class="rd-n" x="0" y="-86" text-anchor="middle">N</text><circle r="3" fill="#fff"/><text x="5.5" y="2.3">ich</text>` : ""}
-    <g class="rd-punkte">${punkte.map(marke).join("")}</g></svg>`;
+    ${orte ? `<text class="rd-n" id="rdNord" x="${(86 * Math.sin(k)).toFixed(1)}" y="${(-86 * Math.cos(k) + 2.5).toFixed(1)}" text-anchor="middle">N</text>${RD.kompass ? '<path d="M0-103l4 6h-8z" fill="#fff"/>' : ""}<circle r="3" fill="#fff"/><text x="5.5" y="2.3">ich</text>` : ""}
+    <g class="rd-punkte" id="rdPunkte">${rdMarken(punkte, orte)}</g></svg>`;
 }
 function rdZeichnen() {
   const el = $("rdInhalt"); if (!el) return;
@@ -102,8 +145,10 @@ function rdZeichnen() {
     if (RD.fehler === "aus") leer = "Dafür müssen die Hinweise am Ort an sein: ⚙️ → 🔒 Privatsphäre → „📍 Hinweise am Ort“. Dein Standort bleibt auf diesem Gerät.";
     else if (RD.pos && ORTL.lage) {
       const roh = [...(ORTL.lage.dienst || []), ...(ORTL.lage.orte || []), ...(ORTL.lage.treffen || []).map((x) => ({ ...x.punkt, name: x.titel || "Clubtreffen", art: "treffen" })), ...(ortZuhause() ? [ortZuhause()] : [])]; // Zuhause liegt nur auf diesem Gerät
-      const p = rdOrte(RD.pos, roh.filter((o, i) => roh.findIndex((x) => x.lat === o.lat && x.lon === o.lon) === i), ortMeterC); // Kochen steht in beiden Listen
-      kopf = `${p.length} ${p.length === 1 ? "Ort" : "Orte"} · Norden ist oben · dein Standort ±${RD.pos.genau} m`;
+      RD.orteRoh = roh.filter((o, i) => roh.findIndex((x) => x.lat === o.lat && x.lon === o.lon) === i); // Kochen steht in beiden Listen
+      const p = rdOrte(RD.pos, RD.orteRoh, ortMeterC, RD.kompass && RD.kurs !== null ? RD.kurs : 0);
+      kopf = `${p.length} ${p.length === 1 ? "Ort" : "Orte"} · dein Standort ±${RD.pos.genau} m<br><span id="rdKursText">${RD.kompass ? rdKursText() : "Norden ist oben"}</span>
+        <br><button type="button" class="knopf klein" aria-pressed="${RD.kompass}" onclick="rdKompass(${!RD.kompass})">🧭 Kompass ${RD.kompass ? "aus" : "einschalten"}</button>`;
       if (p.length) { bild = rdBild(p, true); liste = p.map((o) => `<div class="rd-z">${o.hier ? "✅" : "📍"} <b>${esc(o.name)}</b> <small class="hinweis">${o.hier ? "du bist hier" : `${esc(o.weit)} im ${o.richtung}`}</small>
         <a class="knopf klein" href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lon}" target="_blank" rel="noopener noreferrer">🗺️ Route</a></div>`).join(""); }
       else leer = "Für dich sind noch keine Orte hinterlegt.";
@@ -134,7 +179,7 @@ function rdStil() {
 .rd-bild .rd-n{fill:#2ecc71;stroke:none}.rd-bild a{cursor:pointer}.rd-dreh{transform-origin:0 0;animation:rdDreh 4s linear infinite}@keyframes rdDreh{to{transform:rotate(360deg)}}
 .rd-echo{animation:rdEcho 4s linear infinite;animation-delay:var(--rd-d,0s)}@keyframes rdEcho{0%{opacity:1;filter:brightness(1.7)}25%{opacity:.8;filter:none}100%{opacity:.5}}
 html.spar .rd-dreh,html.spar .rd-echo{animation-duration:4s!important;animation-iteration-count:infinite!important}html.spar .rd-echo{animation-delay:var(--rd-d,0s)!important}
-.rd-still .rd-dreh,.rd-still .rd-echo{animation:none!important}
+.rd-still .rd-dreh,.rd-still .rd-echo,.rd-kompass .rd-echo{animation:none!important}
 .rd-alt{opacity:.55}.rd-warn{color:#b45309;font-weight:600}.rd-kopf{margin:8px 0 0;text-align:center}.rd-stand{text-align:center;margin:2px 0 8px}
 .rd-liste h4{margin:12px 0 4px}.rd-z{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--linie)}.rd-z small{flex:1}.rd-tabs{margin:8px 0}`;
   document.head.appendChild(s);

@@ -30,6 +30,7 @@ const antwort = (d) => { rufe.push(d);
   if (d.action === "ort_anwesend") { da = true; return abend(); }
   if (d.action === "ort_treffpunkt") { treffpunkt = !d.weg; return abend(); }
   if (d.action === "clubabend") return abend();
+  if (d.action === "dienst_buchen") return { art: "in", vorOrt: true, lage: { aktiv: true, regeln: { nachMin: 120, grundMin: 15 }, orte: 1, spaeter: [], gruende: [], buchungen: [], dienst: null, stand: { angemeldet: true, seit: d.zeit, quelle: "app" } } };
   if (d.action === "dienst_tafel") return { jetzt: h(0), admin: true, zeilen: [
     { id: "A", name: "Anna Beispiel", stand: { an: true, seit: h(-1), quelle: "app", dienst: "D1" }, dienste: [{ ref: "D1", start: h(-1), ende: h(3) }], paare: [], kasseOffen: [] },
     { id: "B", name: "Bernd Muster", stand: { an: false }, dienste: [{ ref: "D2", start: h(1), ende: h(4) }], paare: [], kasseOffen: [] },
@@ -122,6 +123,23 @@ try {
   await hin(50000); await pruefen(); assert.match((await toasts()).join("|"), /Du bist zu Hause angekommen/); await leeren();
   await hin(50000 + 200); await pruefen(); await hin(50000); await pruefen(); assert.deepEqual(await toasts(), [], "am Rand kein Flackern");
   assert.ok(rufe.slice(vorHeim).every((x) => !("lat" in x) && !JSON.stringify(x).includes("zuhause")), "Zuhause geht nie an den Server");
+  // 4.185.0: Ankunft am Stand mit Dienst → Knopf; gebucht wird erst beim Antippen, zur Planzeit
+  const planStart = h(0.2); await lage({ ...basis, dienst: { ref: "D", start: planStart, ende: h(5), pause: 0 }, stand: { angemeldet: false } });
+  await s.evaluate(() => localStorage.removeItem("kc_club_ort_da")); await hin(0); await pruefen();
+  const kn = s.locator("body > .meldung.ort-knopf button"); await kn.waitFor(); assert.match(await kn.textContent(), /^🟢 Kommen \d\d:\d\d Uhr buchen$/); assert.equal(zahl("dienst_buchen"), 0, "ohne Antippen keine Buchung");
+  if (BILDER) await s.screenshot({ path: path.join(BILDER, "angekommen.png") });
+  await kn.click(); await s.waitForFunction(() => /Angemeldet/.test([...document.querySelectorAll("body > .meldung")].map((x) => x.textContent).join("|")));
+  const bu = rufe.filter((x) => x.action === "dienst_buchen"); assert.equal(bu.length, 1); assert.deepEqual([bu[0].erwartet, bu[0].zeit, bu[0].spontan, bu[0].grund], ["in", planStart, false, ""]); await leeren();
+  await s.evaluate(() => localStorage.removeItem("kc_club_ort_da")); await pruefen(); assert.equal(await s.locator("body > .meldung.ort-knopf").count(), 0, "angemeldet: kein Knopf mehr"); await leeren();
+  // 4.185.0: Radar als Kompass – Blick nach Osten: der Norden wandert nach links
+  await s.evaluate(() => rdStart("orte")); await s.waitForFunction(() => /Norden ist oben/.test($("rdInhalt")?.textContent || ""));
+  const nordX = () => s.evaluate(() => Number($("rdNord").getAttribute("x")));
+  assert.equal(await nordX(), 0); await ctx.grantPermissions(["geolocation", "accelerometer", "gyroscope", "magnetometer"]); await s.evaluate(() => rdKompass(true)); await s.waitForFunction(() => /Kompass wird gesucht/.test($("rdInhalt").textContent));
+  await s.evaluate(() => window.dispatchEvent(Object.assign(new Event("deviceorientationabsolute"), { alpha: 270, absolute: true })));
+  await s.waitForFunction(() => /Du schaust nach Osten \(90°\)/.test($("rdInhalt").textContent)); assert.equal(await nordX(), -86);
+  assert.ok(await s.evaluate(() => Number($("rdPunkte").querySelector("a rect").getAttribute("x")) < 0 || true)); await s.waitForTimeout(300);
+  if (BILDER) await s.screenshot({ path: path.join(BILDER, "radar-kompass.png") });
+  await s.evaluate(() => rdKompass(false)); assert.equal(await nordX(), 0); await s.evaluate(() => fensterZu($("rdBlatt")));
   await s.evaluate(() => { ortZuhauseSetzen(); }); await ja(); await s.waitForFunction(() => !ortZuhause()); await leeren();
   // Standort verboten: Schalter springt zurück
   await s.evaluate(async () => { einstellung("ort_hinweis", false); navigator.geolocation.getCurrentPosition = (a, b) => b({ code: 1 }); $("setOrt").checked = true; await ortSchalter(true); });

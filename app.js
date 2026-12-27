@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.184.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.185.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -68,7 +68,7 @@ const TEILE_LISTE = {
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-ejBTxv+mdDTaJGXk/CjYhrvB3QWl6AlroNGHGLUX9Ghd/ghgK/F6W3+21IK5PnJ8" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   einweg: { einstieg: ["awStart"], sri: "sha384-ZdLyp3Oe+uqy1ZePRbsC9V8VCa6KqqzY/Kl3E/opTL+8P5QXBIapmAa+sHk8i1SN" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-3V86VwomJz9M7APGIg8NSMT6TzKRifjYYl+I+LMYehUkcLvP25JVZi5geRtpTz95" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
-  radar: { einstieg: ["rdStart"], sri: "sha384-OMMrHMDHfhFDQcTefrCoBby+1mcd5mmMZijEj8wc6XtvoUbFwhwxKrxSMiokyomI" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
+  radar: { einstieg: ["rdStart"], sri: "sha384-85kO1oIYYonso8bWLNCXe79VoX2vTx/Jas7mff9gn63p0zNIdrCRS9geQm5pBHCU" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
@@ -24719,7 +24719,32 @@ function ortAngekommen() {
   for (const o of ortAlle()) { if (ortNahC(pos, o)) { if (!da[o.k]) neu.push(o); da[o.k] = t; } else if (ortWegC(pos, o)) delete da[o.k]; }
   for (const k of Object.keys(da)) if (!(t - da[k] < ORT_DA_MS)) delete da[k];
   ortDaSchreiben(da);
-  if (neu.length) melde(ortAngekommenText(neu.sort((a, b) => ortMeterC(pos, a) - ortMeterC(pos, b))[0]));
+  if (!neu.length) return;
+  const o = neu.sort((a, b) => ortMeterC(pos, a) - ortMeterC(pos, b))[0], zeit = ortKommenZeit(o);
+  if (zeit) ortMeldeKnopf(ortAngekommenText(o), `🟢 Kommen ${dsUhr(zeit)} Uhr buchen`, ortKommenJetzt); else melde(ortAngekommenText(o));
+}
+// 4.185.0 KC-CLUB-ANGEKOMMEN-KOMMEN (Wunsch Hansi 27.12.2026 „Knopf ‚Kommen jetzt buchen‘ in die Ankunfts-Meldung einbauen“): am Stand/beim Kochen mit
+// geplantem Dienst trägt die Meldung einen Knopf. Gebucht wird erst beim Antippen – über dieselbe Buchung wie im Dienst-Blatt (dsBuchen, Server prüft den Ort).
+// Braucht die Zeit einen Grund (mehr als 15 Min. vom Plan), öffnet der Knopf das Dienst-Blatt statt blind zu buchen.
+function ortKommenZeit(o) { // Uhrzeit, die der Knopf buchen würde – 0 = kein Knopf
+  const d = DSL?.dienst, t = Date.now();
+  if (!["dienst", "kochen"].includes(o.art) || !frei("dienst_stempel") || !d || DSL.stand?.angemeldet || t > Date.parse(d.start) + (DSL.regeln?.nachMin || 120) * DS_MIN) return 0;
+  return dsVorschlagC("in", d, t);
+}
+function ortMeldeKnopf(text, knopfText, tun) { // Meldung mit einem Knopf; bleibt 30 Sekunden, Antippen daneben schließt sie
+  document.querySelectorAll("body > .meldung.ort-knopf").forEach((x) => x.remove());
+  const m = document.createElement("div"); m.className = "meldung ort-knopf"; m.setAttribute("role", "status");
+  const t = document.createElement("div"); t.textContent = text;
+  const k = document.createElement("button"); k.type = "button"; k.className = "knopf haupt"; k.style.cssText = "margin-top:8px;width:100%"; k.textContent = knopfText;
+  k.onclick = (e) => { e.stopPropagation(); m.remove(); tun(); };
+  m.onclick = () => m.remove(); m.append(t, k); document.body.appendChild(m); setTimeout(() => m.remove(), 30000);
+}
+async function ortKommenJetzt() {
+  const d = DSL?.dienst; if (!d || DSL.stand?.angemeldet) return dsOeffnen();
+  const zeit = dsVorschlagC("in", d, Date.now());
+  if (dsGrundNoetigC("in", zeit, d, false)) return dsOeffnen(); // dort Grund wählen
+  Object.assign(DSB, { spontan: false, nachtrag: false, grund: "", pause: 0, zeit });
+  await dsBuchen();
 }
 function ortZeichnen() {
   $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); $("setOrtRadar")?.classList.toggle("versteckt", !ortAktiv()); if ($("setOrtHeim")) $("setOrtHeim").textContent = ortZuhause() ? "🏠 Zuhause vergessen" : "🏠 Hier ist mein Zuhause"; dsKarteZeichnen();

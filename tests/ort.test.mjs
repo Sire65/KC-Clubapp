@@ -76,4 +76,8 @@ const ank = schnitt(app, "const ORT_HEIM =", "function ortZeichnen()");
 assert.ok(!/\bapi\(/.test(ank) && !/einstellung\(/.test(ank) && /localStorage\.setItem\(ORT_HEIM/.test(ank), "Zuhause geht nie an den Server und nicht in die Einstellungen");
 assert.ok(/else if \(ortWegC\(pos, o\)\) delete da\[o\.k\]/.test(ank) && /if \(!da\[o\.k\]\) neu\.push\(o\)/.test(ank), "einmal je Ankunft, neu erst nach eindeutigem Weggehen");
 assert.ok(!/ort_zuhause|ORT_HEIM/.test(srv) && !/zuhause/i.test(la + an + tr), "der Server kennt kein Zuhause");
+// --- 4.185.0 KC-CLUB-ANGEKOMMEN-KOMMEN: der Knopf bucht nur beim Antippen und nur über die normale Buchung
+const kk = schnitt(app, "function ortKommenZeit(o)", "function ortZeichnen()");
+assert.ok(/await dsBuchen\(\);/.test(kk) && !/\bapi\(/.test(kk) && /if \(dsGrundNoetigC\("in", zeit, d, false\)\) return dsOeffnen\(\);/.test(kk), "keine eigene Buchung, bei Grund-Pflicht das Dienst-Blatt");
+assert.ok(/k\.onclick = \(e\) => \{ e\.stopPropagation\(\); m\.remove\(\); tun\(\); \};/.test(kk) && (kk.match(/ortKommenJetzt/g) || []).length === 1 && /!frei\("dienst_stempel"\)/.test(kk), "nur der Knopf löst aus");
 console.log("ort: alles grün");
