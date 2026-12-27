@@ -1,3 +1,15 @@
+## 4.187.0 – 2026-12-27 – 📍 Spät geöffnet: „Soll ich Kommen für 10:00 Uhr eintragen?“ (KC-CLUB-KOMMEN-NACHFRAGE) · App 4.187.0, Server unverändert
+
+Hansi 27.12.2026: „Wenn die App beim Stand nicht offen ist … dann nachmelden: Du warst um 9:55 am Stand, soll ich deine Dienstzeit eintragen?“
+- Die Ankunftszeit lässt sich nicht messen: geschlossen bekommt die App keinen Standort, und bei Google gibt es keine Abfrage dafür. Deshalb fragt die App:
+  Öffnet man sie am Markt-Stand oder beim Kochen mehr als 30 Min. nach Dienstbeginn und ist nichts gebucht, erscheint
+  „📍 Du bist am Stand. Dein Dienst begann um 10:00 Uhr. Soll ich Kommen für 10:00 Uhr eintragen?“ – Knöpfe „Ja, 10:00 Uhr“ und „Andere Zeit“ (Dienst-Blatt).
+- Die Uhrzeit ist die aus dem Dienstplan, nicht gemessen. An der Buchung steht der Grund „Kommen nachgetragen“, damit der Planer es sieht. Ohne Antippen wird nie gebucht.
+- Auch die Karte auf der Startseite („Kommen ab 10:00 Uhr nachtragen?“) und das Dienst-Blatt schlagen dann die Planzeit vor statt der aktuellen Uhrzeit.
+- Geht wie bisher bis 2 Std. nach Dienstbeginn (Regel des Servers); danach trägt der Admin nach.
+- Die Erinnerung „🟢 Gleich beginnt dein Dienst“ (15 Min. vorher, antippen öffnet die Anmeldung) gibt es schon – sie braucht eingeschaltete Benachrichtigungen.
+- Tests: `tests/ort.test.mjs`, `tests/ort.browser.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.186.0.
+
 ## 4.186.0 – 2026-12-27 – 🐷 Neujahr: das Glücksschwein mit Feuerwerk, Name und Spruch – vor der Neujahrskarte (KC-CLUB-GLUECKSSCHWEIN) · nur App
 
 Hansi 27.12.2026 (Bild geschickt): „Wer Neujahr die App öffnet, könnte dieses Glücksschwein bekommen mit oben Name und einem Spruch“ → Vorschlag →

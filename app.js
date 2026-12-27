@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.186.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.187.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -24623,7 +24623,7 @@ function dsKarteZeichnen() {
   if (!zeigen && !warte) { el.innerHTML = ""; return; }
   const test = nurTest("dienst_stempel") ? ' <span class="ds-test" title="Nur für dich sichtbar – noch nicht freigegeben">🔒 Test</span>' : "";
   el.innerHTML = `<button type="button" class="ds-karte ${an ? "ds-an" : "ds-aus"}" onclick="dsOeffnen()">
-    <span class="ds-sym">${an ? "🔴" : "🟢"}</span><span class="ds-text"><b>${an ? (ort === "weg" ? "📍 Nicht mehr vor Ort – Gehen buchen?" : "Dienst beenden") : ort === "da" ? `📍 Du bist ${ortKochen() ? "beim Kochen" : "am Stand"} – Kommen buchen?` : "Dienst beginnen"}${test}</b>
+    <span class="ds-sym">${an ? "🔴" : "🟢"}</span><span class="ds-text"><b>${an ? (ort === "weg" ? "📍 Nicht mehr vor Ort – Gehen buchen?" : "Dienst beenden") : ort === "da" ? `📍 Du bist ${ortKochen() ? "beim Kochen" : "am Stand"} – Kommen ${ortSpaet() ? `ab ${esc(dsUhr(Date.parse(d.start)))} Uhr nachtragen?` : "buchen?"}` : "Dienst beginnen"}${test}</b>
     <small>${an ? `läuft seit ${esc(dsUhr(Date.parse(l.stand.seit)))} (${esc(DS_QUELLE[l.stand.quelle] || "App")})${d ? ` · geplant bis ${esc(dsUhr(Date.parse(d.ende)))}` : ""}` : d ? `heute ${esc(dsUhr(Date.parse(d.start)))}–${esc(dsUhr(Date.parse(d.ende)))} Uhr${d.bereich ? " · " + esc(d.bereich) : ""}` : ""}${warte ? ` · ⏳ ${warte} Buchung wird übertragen` : ""}</small></span><span class="ds-pfeil">›</span></button>`;
 }
 const DS_NACHLADEN = { lief: false };
@@ -24761,29 +24761,38 @@ function ortAngekommen() {
   ortDaSchreiben(da);
   if (!neu.length) return;
   const o = neu.sort((a, b) => ortMeterC(pos, a) - ortMeterC(pos, b))[0], zeit = ortKommenZeit(o);
-  if (zeit) ortMeldeKnopf(ortAngekommenText(o), `🟢 Kommen ${dsUhr(zeit)} Uhr buchen`, ortKommenJetzt); else melde(ortAngekommenText(o));
+  if (zeit && ortSpaet()) ortMeldeKnopf(`📍 Du bist ${o.art === "kochen" ? "beim Kochen" : "am Stand"}. Dein Dienst begann um ${dsUhr(zeit)} Uhr. Soll ich Kommen für ${dsUhr(zeit)} Uhr eintragen?`, `🟢 Ja, ${dsUhr(zeit)} Uhr`, ortKommenJetzt, "Andere Zeit", dsOeffnen);
+  else if (zeit) ortMeldeKnopf(ortAngekommenText(o), `🟢 Kommen ${dsUhr(zeit)} Uhr buchen`, ortKommenJetzt); else melde(ortAngekommenText(o));
 }
+// 4.187.0 KC-CLUB-KOMMEN-NACHFRAGE (Wunsch Hansi 27.12.2026 „wenn die App beim Stand nicht offen ist … dann nachmelden: soll ich deine Dienstzeit eintragen?“):
+// Die App kann nicht wissen, seit wann man da ist (geschlossen bekommt sie keinen Standort, eine Abfrage bei Google gibt es nicht). Öffnet man sie am Ort
+// mehr als 30 Min. nach Dienstbeginn ohne Buchung, schlägt sie deshalb die Planzeit vor – man bestätigt oder wählt eine andere Zeit. Der Grund
+// „Kommen nachgetragen“ steht an der Buchung, damit der Planer es sieht. Gebucht wird nur beim Antippen.
+const ORT_NACHTRAG = "Kommen nachgetragen";
+function ortSpaet() { const d = DSL?.dienst; return !!d && !DSL.stand?.angemeldet && Date.now() > Date.parse(d.start) + 30 * DS_MIN; }
 // 4.185.0 KC-CLUB-ANGEKOMMEN-KOMMEN (Wunsch Hansi 27.12.2026 „Knopf ‚Kommen jetzt buchen‘ in die Ankunfts-Meldung einbauen“): am Stand/beim Kochen mit
 // geplantem Dienst trägt die Meldung einen Knopf. Gebucht wird erst beim Antippen – über dieselbe Buchung wie im Dienst-Blatt (dsBuchen, Server prüft den Ort).
 // Braucht die Zeit einen Grund (mehr als 15 Min. vom Plan), öffnet der Knopf das Dienst-Blatt statt blind zu buchen.
 function ortKommenZeit(o) { // Uhrzeit, die der Knopf buchen würde – 0 = kein Knopf
   const d = DSL?.dienst, t = Date.now();
   if (!["dienst", "kochen"].includes(o.art) || !frei("dienst_stempel") || !d || DSL.stand?.angemeldet || t > Date.parse(d.start) + (DSL.regeln?.nachMin || 120) * DS_MIN) return 0;
-  return dsVorschlagC("in", d, t);
+  return ortSpaet() ? Date.parse(d.start) : dsVorschlagC("in", d, t);
 }
-function ortMeldeKnopf(text, knopfText, tun) { // Meldung mit einem Knopf; bleibt 30 Sekunden, Antippen daneben schließt sie
+function ortMeldeKnopf(text, knopfText, tun, zweitText, zweitTun) { // Meldung mit einem oder zwei Knöpfen; bleibt 30 Sekunden, Antippen daneben schließt sie
   document.querySelectorAll("body > .meldung.ort-knopf").forEach((x) => x.remove());
   const m = document.createElement("div"); m.className = "meldung ort-knopf"; m.setAttribute("role", "status");
   const t = document.createElement("div"); t.textContent = text;
   const k = document.createElement("button"); k.type = "button"; k.className = "knopf haupt"; k.style.cssText = "margin-top:8px;width:100%"; k.textContent = knopfText;
   k.onclick = (e) => { e.stopPropagation(); m.remove(); tun(); };
-  m.onclick = () => m.remove(); m.append(t, k); document.body.appendChild(m); setTimeout(() => m.remove(), 30000);
+  m.onclick = () => m.remove(); m.append(t, k);
+  if (zweitText) { const z = document.createElement("button"); z.type = "button"; z.className = "knopf"; z.style.cssText = "margin-top:6px;width:100%"; z.textContent = zweitText; z.onclick = (e) => { e.stopPropagation(); m.remove(); zweitTun(); }; m.append(z); }
+  document.body.appendChild(m); setTimeout(() => m.remove(), 30000);
 }
 async function ortKommenJetzt() {
   const d = DSL?.dienst; if (!d || DSL.stand?.angemeldet) return dsOeffnen();
-  const zeit = dsVorschlagC("in", d, Date.now());
+  const spaet = ortSpaet(), zeit = spaet ? Date.parse(d.start) : dsVorschlagC("in", d, Date.now());
   if (dsGrundNoetigC("in", zeit, d, false)) return dsOeffnen(); // dort Grund wählen
-  Object.assign(DSB, { spontan: false, nachtrag: false, grund: "", pause: 0, zeit });
+  Object.assign(DSB, { spontan: false, nachtrag: false, grund: spaet ? ORT_NACHTRAG : "", pause: 0, zeit });
   await dsBuchen();
 }
 function ortZeichnen() {
@@ -24858,6 +24867,7 @@ async function dsOeffnen() {
   try { dsLageSetzen(await api("dienst_stand", {}, { warten: true })); } catch (e) { if (!DSL) { $("dsInhalt").innerHTML = `<p>⚠️ ${esc(fehlerText(e, ""))}</p><button class="knopf" onclick="fensterZu($('dsBlatt'))">Schließen</button>`; return; } }
   const t = Date.now(), an = !!DSL?.stand?.angemeldet, d = DSL?.dienst;
   Object.assign(DSB, { spontan: false, nachtrag: false, grund: "", zeit: dsVorschlagC(an ? "out" : "in", d, t) });
+  if (!an && ortSpaet() && ortDienst() === "da") Object.assign(DSB, { zeit: Date.parse(d.start), grund: ORT_NACHTRAG }); // 4.187.0: am Ort, aber spät geöffnet → Planzeit vorschlagen
   if (an) { DSB.kommen = Date.parse(DSL.stand.seit); DSB.pause = dsPauseC(DSB.kommen, DSB.zeit, d?.pause || 0); }
   dsZeichnen();
 }

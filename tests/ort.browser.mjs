@@ -131,6 +131,14 @@ try {
   await kn.click(); await s.waitForFunction(() => /Angemeldet/.test([...document.querySelectorAll("body > .meldung")].map((x) => x.textContent).join("|")));
   const bu = rufe.filter((x) => x.action === "dienst_buchen"); assert.equal(bu.length, 1); assert.deepEqual([bu[0].erwartet, bu[0].zeit, bu[0].spontan, bu[0].grund], ["in", planStart, false, ""]); await leeren();
   await s.evaluate(() => localStorage.removeItem("kc_club_ort_da")); await pruefen(); assert.equal(await s.locator("body > .meldung.ort-knopf").count(), 0, "angemeldet: kein Knopf mehr"); await leeren();
+  // 4.187.0: spät geöffnet (Dienst begann vor 1 Std., nichts gebucht) → Nachfrage mit der Planzeit; „Ja“ bucht sie mit Grund
+  const frueh = h(-1); await lage({ ...basis, dienst: { ref: "D", start: frueh, ende: h(4), pause: 0 }, stand: { angemeldet: false } });
+  await s.evaluate(() => localStorage.removeItem("kc_club_ort_da")); await pruefen();
+  const nf = s.locator("body > .meldung.ort-knopf"); await nf.waitFor(); assert.match(await nf.textContent(), /Du bist am Stand\. Dein Dienst begann um \d\d:\d\d Uhr\. Soll ich Kommen für \d\d:\d\d Uhr eintragen\?/);
+  assert.deepEqual(await nf.locator("button").allTextContents().then((l) => l.map((x) => x.replace(/\d\d:\d\d/, "Z"))), ["🟢 Ja, Z Uhr", "Andere Zeit"]); assert.match(await ds(), /Kommen ab \d\d:\d\d Uhr nachtragen\?/);
+  if (BILDER) await s.screenshot({ path: path.join(BILDER, "nachfrage.png") });
+  const vorNf = zahl("dienst_buchen"); await nf.locator("button").first().click(); await s.waitForFunction(() => /Angemeldet/.test([...document.querySelectorAll("body > .meldung")].map((x) => x.textContent).join("|")));
+  const nb = rufe.filter((x) => x.action === "dienst_buchen"); assert.equal(nb.length, vorNf + 1); assert.deepEqual([nb[nb.length - 1].zeit, nb[nb.length - 1].grund, nb[nb.length - 1].erwartet], [frueh, "Kommen nachgetragen", "in"]); await leeren();
   // 4.185.0: Radar als Kompass – Blick nach Osten: der Norden wandert nach links
   await s.evaluate(() => rdStart("orte")); await s.waitForFunction(() => /Norden ist oben/.test($("rdInhalt")?.textContent || ""));
   const nordX = () => s.evaluate(() => Number($("rdNord").getAttribute("x")));
