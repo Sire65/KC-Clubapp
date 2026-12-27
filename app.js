@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.185.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.186.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -19994,6 +19994,45 @@ function ftZeigen(danach, vorschau = false) {
       spaeter(letzte + 1200, () => { if (fee) { fee.style.left = "118%"; fee.style.top = "4%"; fee.style.opacity = "0"; } });
     } }, danach, vorschau);
 }
+// ---------- KC-CLUB-GLUECKSSCHWEIN (Hansi 27.12.2026, Bild geschickt: „Wer Neujahr die App öffnet, könnte dieses Glücksschwein bekommen mit oben Name und
+// einem Spruch“ → Vorschlag → „Ja so bauen und einspielen, Neujahrskarte danach behalten und den Spruch C“) ----------
+// Am 1.1. kommt beim ersten Start VOR der Neujahrskarte das Glücksschwein (Bild von Hansi, mit ChatGPT erstellt): erst dunkel, vier Raketen steigen auf
+// (eigene Zeichnung), mit jeder wird es heller; dann strahlt das Bild, oben im Himmel steht „Hallo <Vorname>!“ mit dem Spruch, goldene Sterne rieseln, das
+// Kleeblatt glitzert, „Freude, schöner Götterfunken“ spielt als Spieluhr. Wer am 1.1. nicht in der App war, bekommt es bis 6.1. einmal (zusammen mit der
+// nachträglichen Neujahrskarte – es hängt an deren Merker, kein eigener). Am selben Tag kommt danach keine nachgeholte Krippe (nie zwei Bilder hintereinander).
+const GS = { bild: "gluecksschwein.webp", raketen: [[11, 39], [90, 37], [13, 9], [88, 8]], klee: [72, 74], key: "kc_club_gluecksschwein" }; // Raketen und Kleeblatt in % des Bildes
+const GS_SCHRITT = 750; // ms von Rakete zu Rakete
+const gsSpruch = (jahr) => `Unser Rezept für ${jahr}: ganz viel Glück, eine große Portion Gesundheit und immer nette Leute am Tisch.`;
+// „Freude, schöner Götterfunken“ (Beethoven, 9. Sinfonie, 1824 – gemeinfrei), C-Dur, 4/4-Takt, Länge in Achteln, zweimal
+const GS_VERS = [["e4", 2], ["e4", 2], ["f4", 2], ["g4", 2], ["g4", 2], ["f4", 2], ["e4", 2], ["d4", 2], ["c4", 2], ["c4", 2], ["d4", 2], ["e4", 2], ["e4", 3], ["d4", 1], ["d4", 4],
+  ["e4", 2], ["e4", 2], ["f4", 2], ["g4", 2], ["g4", 2], ["f4", 2], ["e4", 2], ["d4", 2], ["c4", 2], ["c4", 2], ["d4", 2], ["e4", 2], ["d4", 3], ["c4", 1], ["c4", 4]]; // 8 Takte = 64 Achtel
+const GS_LIED = [...GS_VERS, ...GS_VERS].map(([n, l]) => [KR_T[n], l]);
+const GS_HALB = [[130.81, 8], [98, 8], [130.81, 8], [98, 8], [130.81, 8], [98, 8], [130.81, 8], [98, 4], [130.81, 4]];
+const GS_BASS = [...GS_HALB, ...GS_HALB];
+const gsHeute = (b = jwTeile()) => `${b.j}-${b.m}-${b.t}`;
+function gsHeuteGezeigt(b = jwTeile()) { try { return localStorage.getItem(GS.key) === gsHeute(b); } catch { return false; } }
+// Steht das Glücksschwein beim Start an? (Neujahr bzw. nachträglich bis 6.1., Neujahrskarte noch nicht gesehen, Gruß nicht abgeschaltet)
+function gsFaellig(b = jwTeile()) { const ph = jwPhase(b); return (ph === "neujahr" || ph === "nachtraeglich") && meldungAn("a_advent") && jwAn() && !jwGesehen(ph, b); }
+function gsZeigen(danach, vorschau = false) {
+  const b = jwTeile(), jahr = b.m === 12 ? b.j + 1 : b.j, vn = String(ICH?.vorname || String(ICH?.name || "").split(" ")[0] || "").trim();
+  const strahlen = Array.from({ length: 14 }, (_, i) => `<i style="transform:rotate(${(i * 360 / 14).toFixed(1)}deg)"></i>`).join("");
+  const farben = ["#ffd76a", "#ff8a8a", "#9be3ff", "#ffe9a8"];
+  const raketen = GS.raketen.map(([x, y], i) => `<div class="gs-rakete" style="left:${x}%;top:${y}%;color:${farben[i % farben.length]}">${strahlen}</div>`).join("");
+  const teil = (x) => x - Math.floor(x);
+  const sterne = Array.from({ length: 16 }, (_, i) => `<i style="left:${(3 + teil(i * .618034) * 94).toFixed(1)}%;animation-delay:${(teil(i * .37) * 5).toFixed(2)}s;animation-duration:${(4.5 + (i % 4) * .8).toFixed(1)}s">★</i>`).join("");
+  const glitzer = [[-7, -6], [5, -9], [9, 2], [-4, 6], [1, -2]].map(([dx, dy], i) => `<i style="left:${GS.klee[0] + dx}%;top:${GS.klee[1] + dy}%;animation-delay:${(i * .45).toFixed(2)}s"></i>`).join("");
+  szeneZeigen({ bild: GS.bild, klasse: "gs", titel: "Frohes neues Jahr – das Glücksschwein", zeichen: "🐷", alt: "Ein kleines Glücksschwein mit grüner Schleife, daneben ein vierblättriges Kleeblatt und ein Hufeisen, im Hintergrund Feuerwerk",
+    ebenen: `<div class="gs-raketen" aria-hidden="true">${raketen}</div><div class="gs-sterne" aria-hidden="true">${sterne}</div><div class="wb-funken gs-glitzer" aria-hidden="true">${glitzer}</div>
+        <div class="gs-spruch"><b>Hallo${vn ? " " + esc(vn) : ""}!</b><span>${esc(gsSpruch(jahr))}</span><em>Dein Köcheclub Werne</em></div>`,
+    gruss: "Frohes neues Jahr", lied: GS_LIED, bass: GS_BASS, schlag: 0.2,
+    merken: () => { try { localStorage.setItem(GS.key, gsHeute()); } catch (e) { stillFehler(e); } }, spur: "gluecksschwein",
+    // Ablauf: ab 0,7 s steigt alle 0,75 s eine Rakete auf und platzt, das Bild wird mit jeder heller → nach der vierten strahlt es, Spruch und Musik (3,6 s)
+    ablauf: ({ el, spaeter, hell }) => {
+      const bild = el.querySelector(".wb-rahmen img"), rk = [...el.querySelectorAll(".gs-rakete")];
+      rk.forEach((r, i) => spaeter(700 + i * GS_SCHRITT, () => { r.classList.add("an"); if (bild) bild.style.filter = `brightness(${(.42 + (i + 1) * .13).toFixed(2)}) saturate(${(.55 + (i + 1) * .1).toFixed(2)})`; }));
+      spaeter(700 + rk.length * GS_SCHRITT + 150, () => { if (bild) bild.style.filter = ""; el.classList.add("gs-fest"); hell(); });
+    } }, danach, vorschau);
+}
 // ---------- KC-CLUB-WEIHNACHTSGRUSS (Wunsch Hansi 22.12.2026: „Weihnachtskarte bzw. Gruß versenden. Jedes Mitglied kann Weihnachtskarte oder nur Wünsche
 // versenden. Auswahl von Kartenvorlagen, Spruch auswählen, Empfänger auswählen – alle, nur bestimmte, nur Gruppen – und das in die Laufschrift aufnehmen“;
 // „jeder darf an alle senden, Laufschrift einzelne Grüße auch, aber nur für den einzelnen Empfänger, Zeitraum 15.12. bis 01.01., ein Gruß an alle pro Tag
@@ -20779,7 +20818,7 @@ function weihnachtsKartePruefen() {
   let karte = false;
   if (t) try { karte = localStorage.getItem("kc_club_weihnachtskarte") !== merk; } catch { return; }
   const baum = wbTag() && !wbGesehen(b.j);
-  const nachhol = krNachholTag(b) && !krGesehen(b); // KC-CLUB-WEIHNACHTSKRIPPE-NACHHOLEN: Krippe verpasst → 27.12. bis 06.01. einmal
+  const nachhol = krNachholTag(b) && !krGesehen(b) && !gsFaellig() && !gsHeuteGezeigt(); // KC-CLUB-WEIHNACHTSKRIPPE-NACHHOLEN: Krippe verpasst → 27.12. bis 06.01. einmal; KC-CLUB-GLUECKSSCHWEIN: nicht am Tag des Glücksschweins
   if (!karte && !baum && !nachhol) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht") || aktuelleAnsicht !== "start") { WK.offen = true; if (++WK.versuche < 100) setTimeout(weihnachtsKartePruefen, 3000); return; }
   WK.offen = false;
@@ -20853,6 +20892,7 @@ function jwPruefen() {
   if (!ph || jwGesehen(ph, b) || JW.karte?.isConnected) return;
   if (document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht") || aktuelleAnsicht !== "start") { JW.offen = true; if (++JW.versuche < 100) setTimeout(jwPruefen, 3000); return; }
   JW.offen = false;
+  if (ph === "neujahr" || ph === "nachtraeglich") return gsZeigen(() => jwZeigen(jwPhase(jwTeile()) || ph)); // KC-CLUB-GLUECKSSCHWEIN: erst das Glücksschwein, dann die Neujahrskarte
   jwZeigen(ph);
 }
 // App bleibt über Mitternacht offen (Karte schon zu) → um 0:00 kommt der Neujahrsgruß von selbst
@@ -20935,10 +20975,10 @@ async function jwInDenClubchat(text) {
 // ▶ Vorschau (⚙️ → ✨ Effekte): alle Karten jederzeit ansehen, auch den Wechsel um Mitternacht – zählt nicht als gesehen
 function jwVorschau() {
   let f; const zu = () => f?.remove();
-  const wahl = [["silvester", "🥂 Silvester (31.12.)"], ["countdown", "⏳ Silvester kurz vor Mitternacht"], ["neujahr", "🎆 Neujahr (1.1.)"], ["nachtraeglich", "🎆 Nachträglich (2.–6.1.)"]];
+  const wahl = [["silvester", "🥂 Silvester (31.12.)"], ["countdown", "⏳ Silvester kurz vor Mitternacht"], ["schwein", "🐷 Glücksschwein + Neujahr (1.1.)"], ["neujahr", "🎆 Neujahr (1.1.)"], ["nachtraeglich", "🎆 Nachträglich (2.–6.1.)"]];
   f = dlgOeffnen(`<h3 class="dlg-kopf">🎆 Vorschau Silvester und Neujahr</h3><p class="hinweis" style="margin:0 0 12px">So sehen es die Mitglieder. „Kurz vor Mitternacht“ zeigt den Countdown und den Wechsel um 0 Uhr. Die Vorschau zählt nicht – der Gruß kommt am Tag trotzdem.</p>
     <div class="knoepfe" style="flex-direction:column">${wahl.map(([k, t]) => `<button class="knopf" data-jwv="${k}">${t}</button>`).join("")}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
-  f.querySelectorAll("[data-jwv]").forEach((b) => { b.onclick = () => { zu(); jwZeigen(b.dataset.jwv, b.dataset.jwv); }; });
+  f.querySelectorAll("[data-jwv]").forEach((b) => { b.onclick = () => { zu(); if (b.dataset.jwv === "schwein") return gsZeigen(() => jwZeigen("neujahr", "neujahr"), true); jwZeigen(b.dataset.jwv, b.dataset.jwv); }; });
   f.querySelector('[data-w="zu"]').onclick = zu;
 }
 // Handy war im Hintergrund (Zeitgeber schlafen) → beim Zurückkommen nachsehen
@@ -41980,7 +42020,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtskarte_wand: "🎄 Grußkarte: „Weihnachtswand ansehen“ getippt", weihnachtskarte_senden: "💌 Grußkarte: „Selbst einen Gruß senden“ getippt", marienkaefer_gezeigt: "🐞 Marienkäfer gezeigt", kleeblatt_gezeigt: "🍀 Kleeblatt gezeigt", weihnachtskarte_24: "🎄 Grußkarte zu Heiligabend gezeigt", weihnachtskarte_25: "🌟 Grußkarte zum 1. Weihnachtstag gezeigt", weihnachtskarte_26: "❄️ Grußkarte zum 2. Weihnachtstag gezeigt", weihnachtskarte_27: "🎄 Grußkarte nach den Feiertagen gezeigt (27.12.)", weihnachtskarte_28: "🎄 Grußkarte nach den Feiertagen gezeigt (28.12.)", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtskarte_wand: "🎄 Grußkarte: „Weihnachtswand ansehen“ getippt", weihnachtskarte_senden: "💌 Grußkarte: „Selbst einen Gruß senden“ getippt", gluecksschwein: "🐷 Glücksschwein gezeigt (Neujahr)", marienkaefer_gezeigt: "🐞 Marienkäfer gezeigt", kleeblatt_gezeigt: "🍀 Kleeblatt gezeigt", weihnachtskarte_24: "🎄 Grußkarte zu Heiligabend gezeigt", weihnachtskarte_25: "🌟 Grußkarte zum 1. Weihnachtstag gezeigt", weihnachtskarte_26: "❄️ Grußkarte zum 2. Weihnachtstag gezeigt", weihnachtskarte_27: "🎄 Grußkarte nach den Feiertagen gezeigt (27.12.)", weihnachtskarte_28: "🎄 Grußkarte nach den Feiertagen gezeigt (28.12.)", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

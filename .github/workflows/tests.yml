@@ -452,6 +452,7 @@ jobs:
       - run: node tests/fotostatus.test.mjs  # 4.153.0 KC-CLUB-FOTOSTATUS
       - run: node tests/weihnachtskrippe.test.mjs  # KC-CLUB-WEIHNACHTSKRIPPE
       - run: node tests/weihnachtstafel.test.mjs  # KC-CLUB-WEIHNACHTSTAFEL
+      - run: node tests/gluecksschwein.test.mjs  # KC-CLUB-GLUECKSSCHWEIN
       - run: node tests/weihnachtskarte-mehr.test.mjs  # KC-CLUB-WEIHNACHTSKARTE-MEHR
       - run: node tests/advent-tuer24-abstimmung.test.mjs  # 4.145.0 KC-CLUB-ADVENT-TUER24-ABSTIMMUNG
       - run: node tests/weihnachtsgruss-plural.test.mjs  # 4.164.0 KC-CLUB-WEIHNACHTSGRUSS-PLURAL

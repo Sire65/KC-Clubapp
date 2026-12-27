@@ -1,3 +1,17 @@
+## 4.186.0 – 2026-12-27 – 🐷 Neujahr: das Glücksschwein mit Feuerwerk, Name und Spruch – vor der Neujahrskarte (KC-CLUB-GLUECKSSCHWEIN) · nur App
+
+Hansi 27.12.2026 (Bild geschickt): „Wer Neujahr die App öffnet, könnte dieses Glücksschwein bekommen mit oben Name und einem Spruch“ → Vorschlag →
+„Ja so bauen und einspielen, Neujahrskarte danach behalten und den Spruch C“.
+- **Am 1.1.** kommt beim ersten Start das Glücksschwein (Bild von Hansi, mit ChatGPT erstellt; Raketen, Sterne und Glitzer sind eigene Zeichnung):
+  erst dunkel, vier Raketen platzen, mit jeder wird es heller, dann strahlt das Bild. Oben im Himmel: „Hallo <Vorname>! Unser Rezept für <Jahr>: ganz
+  viel Glück, eine große Portion Gesundheit und immer nette Leute am Tisch. – Dein Köcheclub Werne“. Goldene Sterne rieseln, das Kleeblatt glitzert,
+  „Freude, schöner Götterfunken“ spielt als Spieluhr. „Weiter“ nach 8 s, 20 s insgesamt, Musik-Knopf, Zurück-Taste wie bei Krippe und Festtafel.
+- **Danach** die Neujahrskarte wie bisher (Spruch, Teilen, Samentütchen).
+- **Nachholen:** wer am 1.1. nicht in der App war, bekommt beides bis 6.1. einmal. Am Tag des Glücksschweins kommt keine nachgeholte Krippe – die
+  folgt frühestens am nächsten Tag. Abschaltbar wie der Neujahrsgruß (⚙️ → ✨ Effekte).
+- Admin-Vorschau: „🎆 Vorschau Silvester und Neujahr“ → „🐷 Glücksschwein + Neujahr (1.1.)“. Verlauf: „🐷 Glücksschwein gezeigt (Neujahr)“.
+- Test: tests/gluecksschwein.test.mjs.
+
 ## 4.185.0 – 2026-12-27 – 🟢 „Kommen buchen“ in der Ankunfts-Meldung, 🧭 Radar als Kompass · App 4.185.0, Server unverändert 4.112.0
 
 Hansi 27.12.2026: „Knopf ‚Kommen jetzt buchen‘ in die Ankunfts-Meldung einbauen und das Radar auch als Kompass nutzen“.

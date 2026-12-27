@@ -3780,6 +3780,24 @@
   .wb.kr .wb-rahmen img { transition: filter 1.8s; filter: brightness(1.22) saturate(1.06); } /* Hansi 24.12.: „minimal zu dunkel“ → leicht aufgehellt */ .wb.kr.wb-aus .wb-rahmen img { filter: brightness(.32) saturate(.5); }
   .wb.kr .kr-sterne { opacity: 1 !important; } .wb.kr .kr-sterne i { transform-origin: center; scale: .55; }
   /* KC-CLUB-WEIHNACHTSTAFEL (26.12.): Kerzen gehen nacheinander an, Kaminglut flackert, Dampf über dem Braten */
+  /* KC-CLUB-GLUECKSSCHWEIN (Neujahr): ganzes Hochformat-Bild, Raketen platzen, Spruch oben im Himmel, goldene Sterne rieseln, Kleeblatt glitzert */
+  .wb.gs .wb-rahmen { width: auto; height: min(78vh, calc(min(100vw, 560px) * 1.5)); max-height: none; aspect-ratio: 2 / 3; } .wb.gs .wb-text { display: none; }
+  .wb.gs .wb-rahmen img { transition: filter .7s ease-out; filter: brightness(1.06) saturate(1.05); } .wb.gs.wb-aus .wb-rahmen img { filter: brightness(.3) saturate(.45); }
+  .gs-rakete { position: absolute; width: 0; height: 0; z-index: 2; pointer-events: none; opacity: 0; }
+  .gs-rakete i { position: absolute; left: -1.5px; top: 0; width: 3px; height: 15%; min-height: 54px; transform-origin: 50% 0; }
+  .gs-rakete i::after { content: ""; position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(180deg, transparent 20%, currentColor 80%, #fff 100%); transform-origin: 50% 0; transform: scaleY(0); }
+  .gs-rakete.an { opacity: 1; } .gs-rakete.an i::after { animation: gs-platz 1.5s ease-out both; }
+  .wb.gs.gs-fest .gs-rakete.an i::after { animation: gs-platz 2.8s ease-out infinite; } .wb.gs.gs-fest .gs-rakete:nth-child(2) i::after { animation-delay: .7s; } .wb.gs.gs-fest .gs-rakete:nth-child(3) i::after { animation-delay: 1.4s; } .wb.gs.gs-fest .gs-rakete:nth-child(4) i::after { animation-delay: 2.1s; }
+  @keyframes gs-platz { 0% { transform: scaleY(0); opacity: 1; } 35% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1.15); opacity: 0; } }
+  .gs-sterne { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 1s; } .wb.gs.gs-fest .gs-sterne { opacity: 1; }
+  .gs-sterne i { position: absolute; top: -6%; font-style: normal; font-size: 15px; color: #ffd76a; text-shadow: 0 0 6px rgba(255, 214, 110, .9); animation: gs-fall linear infinite; }
+  @keyframes gs-fall { 0% { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: 1; } 85% { opacity: .9; } 100% { transform: translateY(78vh) rotate(260deg); opacity: 0; } }
+  .wb.gs .gs-glitzer i { scale: .7; }
+  .wb.gs.gs-fest .gs-rakete { opacity: .6; } /* nach dem Auftakt leiser, damit der Spruch gut lesbar bleibt */
+  .gs-spruch { position: absolute; left: 4%; right: 4%; top: 4%; z-index: 3; padding: 10px 12px 12px; border-radius: 18px; background: radial-gradient(ellipse at 50% 45%, rgba(4, 14, 44, .62), rgba(4, 14, 44, .28) 70%, rgba(4, 14, 44, 0) 100%); text-align: center; font-family: Georgia, "Times New Roman", serif; color: #fff6dd; text-shadow: 0 2px 8px rgba(0, 0, 0, .85), 0 0 2px #000; transition: opacity 1.2s ease-out .3s, transform 1.2s ease-out .3s; }
+  .wb.wb-aus .gs-spruch { opacity: 0; transform: translateY(-10px); }
+  .gs-spruch b { display: block; font-size: clamp(27px, 8vw, 40px); color: #ffe6a8; text-shadow: 0 0 18px rgba(255, 214, 110, .7), 0 2px 6px #000; }
+  .gs-spruch span { display: block; margin-top: 6px; font-size: clamp(16px, 4.6vw, 21px); line-height: 1.35; } .gs-spruch em { display: block; margin-top: 6px; font-size: 14px; opacity: .92; }
   .wb.ft .wb-rahmen img { transition: filter 1.8s; filter: brightness(1.12) saturate(1.05); } .wb.ft.wb-aus .wb-rahmen img { filter: brightness(.38) saturate(.6); }
   .ft-flamme { position: absolute; width: 3.4%; aspect-ratio: 1 / 2.1; margin: -7.1% 0 0 -1.7%; z-index: 3; pointer-events: none; opacity: 0; transform: scale(.2); transform-origin: 50% 100%; transition: opacity .35s, transform .45s cubic-bezier(.3, 1.6, .5, 1);
     border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(ellipse at 50% 78%, #fff 0 18%, #ffe27a 38%, #ff9a2e 70%, rgba(255, 120, 20, 0) 100%); box-shadow: 0 0 14px 6px rgba(255, 190, 90, .75), 0 0 42px 20px rgba(255, 170, 70, .35); }

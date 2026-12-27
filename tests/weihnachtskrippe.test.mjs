@@ -34,7 +34,7 @@ assert.ok(/weihnachtskrippe: "/.test(app), "Spurname");
   assert.ok(r.krSaison(tag(2027, 1, 3)) === 2026 && r.krSaison(tag(2026, 12, 28)) === 2026, "Januar zählt zur Saison davor");
   assert.equal(r.krGesehen(tag(2027, 1, 3)), false); lager[r.KR_KEY] = "2026";
   assert.ok(r.krGesehen(tag(2027, 1, 3)) && r.krGesehen(tag(2026, 12, 29)) && !r.krGesehen(tag(2027, 12, 27)), "gesehen gilt für die Saison, nächstes Jahr wieder neu"); }
-assert.ok(/const nachhol = krNachholTag\(b\) && !krGesehen\(b\);/.test(app) && /if \(!karte && !baum && !nachhol\) return;/.test(app)
+assert.ok(/const nachhol = krNachholTag\(b\) && !krGesehen\(b\) && !gsFaellig\(\) && !gsHeuteGezeigt\(\);/.test(app) && /if \(!karte && !baum && !nachhol\) return;/.test(app)
   && /if \(nachhol\) return krZeigen\(\(\) => \{ karteMerken\(\); if \(karte\) wkZeigen\(t\); else if \(!t && baum\) wkZeigen\(b\.t\); \}\);/.test(app), "verpasste Krippe wird nachgeholt – statt des nachgeholten Baums");
 assert.ok(/localStorage\.setItem\(KR_KEY, String\(krSaison\(heute\)\)\);/.test(k) && /nachgeholt = !vorschau && !krTag\(heute\)/.test(k) && /weihnachtskrippe_nachgeholt: "/.test(app), "Merker je Saison, eigener Text und Spurname beim Nachholen");
 // 4.158.0 Fund Hansi 25.12.2026 (Bildschirmfoto Verlauf: „weihnachtskarte_25“ stand als roher Name da): die Grußkarten der Feiertage haben lesbare Namen
