@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.182.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.183.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -68,7 +68,7 @@ const TEILE_LISTE = {
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-ejBTxv+mdDTaJGXk/CjYhrvB3QWl6AlroNGHGLUX9Ghd/ghgK/F6W3+21IK5PnJ8" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   einweg: { einstieg: ["awStart"], sri: "sha384-ZdLyp3Oe+uqy1ZePRbsC9V8VCa6KqqzY/Kl3E/opTL+8P5QXBIapmAa+sHk8i1SN" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-3V86VwomJz9M7APGIg8NSMT6TzKRifjYYl+I+LMYehUkcLvP25JVZi5geRtpTz95" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
-  radar: { einstieg: ["rdStart"], sri: "sha384-F436KOzqRVBne3bHHr/z3R1KuovNSItarZXU5wTfrYaMvv5AcCyngTs+Nk/SspNH" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
+  radar: { einstieg: ["rdStart"], sri: "sha384-rXTztM6Q3zN8BjpDy7VTq+h6NkpeL4G7En4JNbYdVt3jESLedUFTL1w7RS5lq86b" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
@@ -24681,13 +24681,48 @@ async function ortPruefen(gleich) {
     ORTL.laeuft = true; ORTL.zuletzt = Date.now();
     // ohne Dienst und Treffen reicht die Tabelle von vorhin (30 Min.) – kein Server-Ruf alle 5 Minuten
     if (!ORTL.lage || ortDienstDran() || ortTreffenDran() || Date.now() - ORTL.lageZeit > 30 * 60000) { ORTL.lage = await api("ort_lage", {}, { still: true }); ORTL.lageZeit = Date.now(); }
-    const brauche = ORTL.lage?.aktiv && (((ortDienstDran() || ICH?.admin) && ORTL.lage.dienst.length) || ORTL.lage.treffen.length || ORTL.lage.orte?.length);
+    const brauche = (ORTL.lage?.aktiv && (ORTL.lage.dienst.length || ORTL.lage.treffen.length || ORTL.lage.orte?.length)) || ortZuhause();
     ORTL.pos = brauche ? await ortHolen(false).catch(stillNull) : null; // kein Standort → einfach kein Hinweis
+    ortAngekommen();
   } catch (e) { stillFehler(e); } finally { ORTL.laeuft = false; }
   ortZeichnen();
 }
+// ---------- 4.183.0 KC-CLUB-ANGEKOMMEN (Wunsch Hansi 27.12.2026 „kannst du jeweils melden: Du bist zu Hause angekommen, du bist am Weihnachtsmarkt-Stand
+// angekommen, du bist bei Anne angekommen usw.“): kurze Meldung, wenn die offene App merkt, dass man an einem Ort der Tabelle angekommen ist – einmal je
+// Ankunft (erst wieder, wenn man eindeutig weg war oder 6 Std. nicht mehr dort gesehen wurde). „Zuhause“ legt jeder selbst fest; der Punkt liegt NUR auf
+// diesem Gerät (localStorage, nicht in den Einstellungen des Servers) und geht nie an den Server. Der Vergleich läuft wie immer auf dem Gerät.
+const ORT_HEIM = "kc_club_ort_zuhause", ORT_DA = "kc_club_ort_da", ORT_DA_MS = 6 * 3600000;
+function ortZuhause() { try { const p = JSON.parse(localStorage.getItem(ORT_HEIM) || "null"); return p && typeof p.lat === "number" && typeof p.lon === "number" ? { name: "Zuhause", art: "zuhause", lat: p.lat, lon: p.lon, radius: 150 } : null; } catch { return null; } }
+async function ortZuhauseSetzen() {
+  if (ortZuhause()) { if (!(await frage("Dein Zuhause auf diesem Gerät vergessen?"))) return; try { localStorage.removeItem(ORT_HEIM); } catch (e) { stillFehler(e); } ortZeichnen(); return melde("🏠 Zuhause vergessen"); }
+  try {
+    const p = await ortHolen(true); if (p.genau > 100) return melde(`Der Standort ist gerade zu ungenau (±${p.genau} m) – bitte am Fenster oder draußen noch einmal.`, true);
+    localStorage.setItem(ORT_HEIM, JSON.stringify({ lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5 }));
+    const da = ortDaLesen(); da.zuhause = Date.now(); ortDaSchreiben(da); // gerade festgelegt = schon da, keine Ankunfts-Meldung
+    ortZeichnen(); melde("🏠 Zuhause gemerkt – nur auf diesem Gerät");
+  } catch (e) { meldeFehler(e); }
+}
+function ortDaLesen() { try { const d = JSON.parse(localStorage.getItem(ORT_DA) || "{}"); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch { return {}; } }
+function ortDaSchreiben(d) { try { localStorage.setItem(ORT_DA, JSON.stringify(d)); } catch (e) { stillFehler(e); } }
+function ortAlle() { // alle Orte, die dieses Gerät gerade kennt – jeder Punkt nur einmal (Kochen steht in zwei Listen)
+  const h = ortZuhause(), l = [...(ORTL.lage?.treffen || []).map((x) => ({ ...x.punkt, id: x.id, name: x.titel || "Clubtreffen", art: "treffen" })), ...(ORTL.lage?.dienst || []), ...(ORTL.lage?.orte || []), ...(h ? [h] : [])];
+  return l.map((o) => ({ ...o, k: o.art === "zuhause" ? "zuhause" : o.lat + "," + o.lon })).filter((o, i, a) => a.findIndex((x) => x.k === o.k) === i);
+}
+function ortAngekommenText(o) {
+  if (o.art === "zuhause") return "🏠 Du bist zu Hause angekommen";
+  if (o.art === "treffen") { const t = INIT?.naechstesTreffen; return `🍽️ Du bist beim Clubtreffen angekommen${t?.id === o.id && t.ort ? ` – ${t.ort}` : ""}`; }
+  return `${o.art === "einkauf" ? "🛒" : o.art === "kochen" ? "🍲" : "🎪"} Du bist angekommen: ${o.name || "Markt-Stand"}`;
+}
+function ortAngekommen() {
+  const pos = ortFrisch(); if (!pos) return;
+  const da = ortDaLesen(), t = Date.now(), neu = [];
+  for (const o of ortAlle()) { if (ortNahC(pos, o)) { if (!da[o.k]) neu.push(o); da[o.k] = t; } else if (ortWegC(pos, o)) delete da[o.k]; }
+  for (const k of Object.keys(da)) if (!(t - da[k] < ORT_DA_MS)) delete da[k];
+  ortDaSchreiben(da);
+  if (neu.length) melde(ortAngekommenText(neu.sort((a, b) => ortMeterC(pos, a) - ortMeterC(pos, b))[0]));
+}
 function ortZeichnen() {
-  $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); $("setOrtRadar")?.classList.toggle("versteckt", !ortAktiv()); dsKarteZeichnen();
+  $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); $("setOrtRadar")?.classList.toggle("versteckt", !ortAktiv()); if ($("setOrtHeim")) $("setOrtHeim").textContent = ortZuhause() ? "🏠 Zuhause vergessen" : "🏠 Hier ist mein Zuhause"; dsKarteZeichnen();
   const el = $("ortKarte"); if (!el) return;
   const pos = ortFrisch(), t = pos && ortTreffenDran() ? (ORTL.lage?.treffen || []).find((x) => ortNahC(pos, x.punkt)) : null;
   el.innerHTML = !t ? ortKarteHtml() : `<button type="button" class="ds-karte ds-aus" onclick="ortIchBinDa('${esc(t.id)}',this)"><span class="ds-sym">🍽️</span><span class="ds-text"><b>📍 Du bist beim Clubtreffen – „Ich bin da“${nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : ""}</b>

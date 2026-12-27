@@ -70,4 +70,10 @@ assert.ok(/const orte = ich\.zugang === "mitglied" \? ortWirksam\(await ortTabel
 const L = new Function(schnitt(app, "function ortKoordLesen", "async function dsOrtBlatt") + "return ortKoordLesen;")();
 for (const t of ["52.5, 7.25", "52,5 7,25", "(52.5, 7.25)", "52,5; 7,25", "https://www.google.com/maps/place/X/@50.1,6.1,17z/data=!3d52.5!4d7.25", "https://maps.google.com/?q=52.5,7.25", "https://www.google.com/maps/@52.5,7.25,17z"]) assert.deepEqual(L(t), { lat: 52.5, lon: 7.25 }, t);
 for (const t of ["", "abc", "52.5", "95.1, 7.2", "https://maps.app.goo.gl/abc", "0.0, 0.0"]) assert.equal(L(t), null, t);
+
+// --- 4.183.0 KC-CLUB-ANGEKOMMEN: Zuhause bleibt auf dem Gerät
+const ank = schnitt(app, "const ORT_HEIM =", "function ortZeichnen()");
+assert.ok(!/\bapi\(/.test(ank) && !/einstellung\(/.test(ank) && /localStorage\.setItem\(ORT_HEIM/.test(ank), "Zuhause geht nie an den Server und nicht in die Einstellungen");
+assert.ok(/else if \(ortWegC\(pos, o\)\) delete da\[o\.k\]/.test(ank) && /if \(!da\[o\.k\]\) neu\.push\(o\)/.test(ank), "einmal je Ankunft, neu erst nach eindeutigem Weggehen");
+assert.ok(!/ort_zuhause|ORT_HEIM/.test(srv) && !/zuhause/i.test(la + an + tr), "der Server kennt kein Zuhause");
 console.log("ort: alles grün");

@@ -95,7 +95,7 @@ function rdZeichnen() {
   if (a === "orte") {
     if (RD.fehler === "aus") leer = "Dafür müssen die Hinweise am Ort an sein: ⚙️ → 🔒 Privatsphäre → „📍 Hinweise am Ort“. Dein Standort bleibt auf diesem Gerät.";
     else if (RD.pos && ORTL.lage) {
-      const roh = [...(ORTL.lage.dienst || []), ...(ORTL.lage.orte || []), ...(ORTL.lage.treffen || []).map((x) => ({ ...x.punkt, name: x.titel || "Clubtreffen", art: "treffen" }))];
+      const roh = [...(ORTL.lage.dienst || []), ...(ORTL.lage.orte || []), ...(ORTL.lage.treffen || []).map((x) => ({ ...x.punkt, name: x.titel || "Clubtreffen", art: "treffen" })), ...(ortZuhause() ? [ortZuhause()] : [])]; // Zuhause liegt nur auf diesem Gerät
       const p = rdOrte(RD.pos, roh.filter((o, i) => roh.findIndex((x) => x.lat === o.lat && x.lon === o.lon) === i), ortMeterC); // Kochen steht in beiden Listen
       kopf = `${p.length} ${p.length === 1 ? "Ort" : "Orte"} · Norden ist oben · dein Standort ±${RD.pos.genau} m`;
       if (p.length) { bild = rdBild(p, true); liste = p.map((o) => `<div class="rd-z">${o.hier ? "✅" : "📍"} <b>${esc(o.name)}</b> <small class="hinweis">${o.hier ? "du bist hier" : `${esc(o.weit)} im ${o.richtung}`}</small>

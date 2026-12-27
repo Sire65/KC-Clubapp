@@ -1,3 +1,15 @@
+## 4.183.0 – 2026-12-27 – 📍 „Du bist angekommen“ und 🏠 Zuhause (KC-CLUB-ANGEKOMMEN) · App 4.183.0, Server unverändert 4.112.0
+
+Hansi 27.12.2026: „kannst du jeweils melden: Du bist zu Hause angekommen, du bist am Weihnachtsmarkt-Stand angekommen, du bist bei Anne angekommen usw.“
+- Merkt die offene App, dass man an einem Ort der Tabelle angekommen ist, zeigt sie kurz „Du bist angekommen: …“ (Markt-Stand, Einkauf, Kochen),
+  „Du bist beim Clubtreffen angekommen – <Ort des Termins>“ oder „Du bist zu Hause angekommen“. Einmal je Ankunft: erst wieder, wenn man eindeutig weg war
+  oder 6 Std. nicht mehr dort gesehen wurde. Geht nur bei offener App und eingeschalteten „Hinweisen am Ort“.
+- 🏠 Zuhause: ⚙️ → 🔒 Privatsphäre → „Hier ist mein Zuhause“ (zu Hause antippen). Der Punkt liegt nur auf diesem Gerät und geht nie an den Server; „Zuhause vergessen“ löscht ihn.
+  Er erscheint auch im Orte-Radar.
+- Der Treffpunkt eines Clubtreffens kommt weiter nur rund um den Abend aufs Handy – die Meldung „bei Anne angekommen“ gibt es also nur dann.
+- Mit eingeschalteten Hinweisen holt die offene App den Standort jetzt auch für Mitglieder ohne Dienst, sobald Dienst-Orte eingetragen sind (für die Ankunfts-Meldung).
+- Tests: `tests/ort.test.mjs`, `tests/ort.browser.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.182.0.
+
 ## 4.182.0 – 2026-12-27 – 📡 Radar: Wer ist da? Und wo sind die Orte? (KC-CLUB-RADAR) · App 4.182.0, Server unverändert 4.112.0
 
 Hansi 27.12.2026: „Kannst du auch ein Radar einbauen, was die Orte anzeigt … oder Radar am Markt-Stand, wer da ist“ – „Ja bauen“.

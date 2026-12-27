@@ -106,6 +106,16 @@ try {
   if (BILDER) await s.screenshot({ path: path.join(BILDER, "radar-orte.png") });
   if (await s.evaluate(() => rdAnsichten().some((a) => a[0] === "abend"))) { await s.evaluate(() => rdWahl("abend")); await s.waitForFunction(() => /Test Ort/.test($("rdInhalt").textContent)); assert.match(await s.textContent("#rdInhalt"), /1 da/); }
   await s.evaluate(() => fensterZu($("rdBlatt")));
+  // 4.183.0 KC-CLUB-ANGEKOMMEN: Meldung einmal je Ankunft, Zuhause nur auf dem Gerät
+  const toasts = () => s.evaluate(() => [...document.querySelectorAll("body > .meldung")].map((x) => x.textContent)), leeren = () => s.evaluate(() => document.querySelectorAll("body > .meldung").forEach((x) => x.remove()));
+  await hin(50000); await pruefen(); await leeren(); const vorHeim = rufe.length;
+  await s.evaluate(() => ortZuhauseSetzen()); await s.waitForFunction(() => !!ortZuhause()); assert.match((await toasts()).join("|"), /Zuhause gemerkt/); assert.equal(await s.textContent("#setOrtHeim"), "🏠 Zuhause vergessen");
+  await leeren(); await pruefen(); assert.deepEqual(await toasts(), [], "gerade festgelegt: keine Ankunft");
+  await hin(0); await pruefen(); assert.match((await toasts()).join("|"), /Du bist angekommen: Stand/); await leeren(); await pruefen(); assert.deepEqual(await toasts(), [], "nur einmal je Ankunft");
+  await hin(50000); await pruefen(); assert.match((await toasts()).join("|"), /Du bist zu Hause angekommen/); await leeren();
+  await hin(50000 + 200); await pruefen(); await hin(50000); await pruefen(); assert.deepEqual(await toasts(), [], "am Rand kein Flackern");
+  assert.ok(rufe.slice(vorHeim).every((x) => !("lat" in x) && !JSON.stringify(x).includes("zuhause")), "Zuhause geht nie an den Server");
+  await s.evaluate(() => { ortZuhauseSetzen(); }); await ja(); await s.waitForFunction(() => !ortZuhause()); await leeren();
   // Standort verboten: Schalter springt zurück
   await s.evaluate(async () => { einstellung("ort_hinweis", false); navigator.geolocation.getCurrentPosition = (a, b) => b({ code: 1 }); $("setOrt").checked = true; await ortSchalter(true); });
   assert.deepEqual(await s.evaluate(() => [$("setOrt").checked, ortAn()]), [false, false]);
