@@ -9,6 +9,10 @@ const ANB = { daten: null, laedt: false };
 const ANB_GESEHEN = "kc_club_anb_gesehen";
 const anbZeit = (iso) => (iso ? new Intl.DateTimeFormat("de-DE", { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : "");
 const anbTag = (iso) => (iso ? new Intl.DateTimeFormat("de-DE", { timeZone: TZ, day: "2-digit", month: "2-digit" }).format(new Date(iso)) : "");
+// Termin einer Wartung (KC-CLUB-ANBIETER-TERMIN): der echte Zeitraum; ohne Termin nie den Tag der Ankündigung als Termin ausgeben
+const anbUhr = (iso) => new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const anbWann = (x) => (x.von ? anbZeit(x.von) + (x.bis ? " – " + (anbTag(x.von) === anbTag(x.bis) ? anbUhr(x.bis) : anbZeit(x.bis)) : "") + " Uhr"
+  : (x.zeit ? `angekündigt am ${anbTag(x.zeit)} · ` : "") + "Termin auf der Seite");
 // Offene Störung = nicht „behoben“ und höchstens 2 Tage alt; ältere ohne „behoben“ → „Stand unklar“ (kein Fehlalarm, aber auch nie als OK – Regel 11)
 const anbAktuell = (s, ab = Date.now() - 2 * 86400000) => s.art === "stoerung" && !s.erledigt && Date.parse(s.zeit) >= ab;
 // Lage für die Kachel und den Kopf: offene Störung (2 Tage) > angekündigte Wartung > alles ruhig; ohne Daten nie „OK“ (AGENTS Regel 11)
@@ -39,8 +43,8 @@ function anbZeigen() {
   const [farbe, satz] = anbLage(d);
   const zeile = (sym, e, rechts = "") => `<li class="anb-zeile"><a href="${esc(e.link || "#")}" target="_blank" rel="noopener"><span class="anb-sym">${sym}</span><span class="anb-t">${esc(e.t)}${neuMarke(e.zeit || e.von)}</span>${rechts}</a></li>`;
   const block = (a) => {
-    const w = (a.wartung || []).map((x) => zeile("🛠️", x, `<small class="anb-wann">${esc(anbZeit(x.von))}${x.bis ? " – " + esc(anbZeit(x.bis)) : ""}</small>`)).join("");
-    const s = (a.status || []).map((x) => { const ak = anbAktuell(x); return zeile(x.art === "wartung" ? "🛠️" : x.erledigt ? "✅" : ak ? "⚠️" : "❔", x, `<small class="anb-wann">${esc(anbTag(x.zeit))}${x.erledigt ? " · behoben" : x.art === "stoerung" ? (ak ? " · offen" : " · Stand unklar") : ""}</small>`); }).join("");
+    const w = (a.wartung || []).map((x) => zeile("🛠️", x, `<small class="anb-wann">${esc(anbWann(x))}</small>`)).join("");
+    const s = (a.status || []).map((x) => { const ak = anbAktuell(x); return zeile(x.art === "wartung" ? "🛠️" : x.erledigt ? "✅" : ak ? "⚠️" : "❔", x, `<small class="anb-wann">${esc(x.art === "wartung" ? anbWann(x) : anbTag(x.zeit))}${x.erledigt ? " · behoben" : x.art === "stoerung" ? (ak ? " · offen" : " · Stand unklar") : ""}</small>`); }).join("");
     const n = (a.neu || []).map((x) => `<li class="anb-zeile anb-mit-knopf"><a href="${esc(x.link || "#")}" target="_blank" rel="noopener"><span class="anb-sym">🆕</span><span class="anb-t">${esc(x.t)}${neuMarke(x.zeit)}</span><small class="anb-wann">${esc(anbTag(x.zeit))}</small></a>
       <button type="button" class="knopf klein" title="Auf die Wunschliste: Claude prüft, ob wir das übernehmen können" onclick="einmal(this, () => anbPruefen('${esc(a.id)}', '${esc(String(x.link || ""))}'))">💡 Prüfen lassen</button></li>`).join("");
     const offen = (a.status || []).filter((x) => anbAktuell(x)).length, wa = (a.wartung || []).length;
