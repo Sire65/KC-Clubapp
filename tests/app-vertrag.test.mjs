@@ -12491,7 +12491,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   for (const id of ["schluesselbund", "versand_leiste", "schreibt_hinweis", "druck_pdf", "meldung_oben"]) assert.ok(new RegExp(`\\{ id: "${id}", thema: "[a-z]+", sym:`).test(html), "Hilfe-Eintrag " + id);
   const vn = html.slice(html.indexOf('{ id: "verschluesselt", thema'), html.indexOf('{ id: "verschluesselt", thema') + 2200);
   assert.ok(/✉️ Normal senden/.test(vn) && /Geheimagent/.test(vn) && /zeig: \(\) => rgListeAbspielen\(\["geheim"\]\)/.test(vn), "Hilfe „verschlüsselt senden“: Rückfrage, Geheimagent, Video");
-  assert.ok(/zwei graue Haken<\/b> heißen auf dem Handy angekommen/.test(html) && /Es landet im <b>📥 Ablagekorb<\/b>/.test(html), "Haken und Teilen auf dem neuen Stand");
+  assert.ok(/zwei graue Haken<\/b> heißen auf dem Handy angekommen/.test(html) && /„💬 In einen Club-Chat …“<\/b> schickt es selbst in einen Chat/.test(html) /* 4.190.0 KC-CLUB-HILFE-4890: seit 4.188.0 Wahl Chat oder Ablagekorb */, "Haken und Teilen auf dem neuen Stand");
   for (const id of ["verschluesseln", "schluessel-frage", "schluessel-oeffnen", "schluesselbund", "geheimagent", "versand-leiste", "teilen-ablagekorb", "schreibt-dir", "tippton-aus", "graue-haken", "erstattung-pdf", "vorschlag-sitzung-offen", "wildwest"])
     assert.ok(new RegExp(`\\{ id: "${id}", sym: "[^"]+", t: "[^"]+[?!]", x: `).test(html), "Twinkey-Frage " + id);
   assert.ok(/"f:verschluesseln": \["geheim"\]/.test(html) && /"f:verschluesseln": "h:verschluesselt"/.test(html) && /"t:ruhe": \["push"\]/.test(html), "Twinkey bietet Video und Hilfetext an (Tipp „ruhe“ mit t:)");

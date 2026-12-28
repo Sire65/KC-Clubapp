@@ -31,7 +31,7 @@ assert.equal(passt(zeit("dienstwunsch_hinweis"), "2027-10-15"), true, "Dienstwü
 assert.equal(passt(zeit("dp_plaene"), "2027-12-05"), true, "Dienstplan: zur Marktzeit wieder da");
 let mitZeit = 0;
 for (const m of app.matchAll(/^  \{ id: "(\w+)", .*, zeit: \["([\d-]+)", "([\d-]+)"\], seit: "[\d.]+"/gm)) { mitZeit++; assert.ok(/^(\d{2}-\d{2}|\d{4}-\d{2}-\d{2})$/.test(m[2]) && m[2].length === m[3].length, `${m[1]}: Zeitraum-Form`); }
-assert.equal(mitZeit, 22, "22 Einträge mit Zeitraum");
+assert.equal(mitZeit, 33, "33 Einträge mit Zeitraum"); // 4.190.0 KC-CLUB-HILFE-4890: + Weihnachten und Neujahr
 
 // alle drei Stellen, die Hilfe-Einträge von selbst anbieten, beachten den Zeitraum – das Hilfe-Zentrum nicht (bleibt nachlesbar)
 assert.ok(/const tipps = HILFE\.filter\(\(h\) => h\.thema !== "erste" && \(!h\.nur \|\| h\.nur\(\)\) && hilfeZeitPasst\(h\)\)/.test(app), "💡 Tipp in der Laufschrift");
