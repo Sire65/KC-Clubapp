@@ -202,7 +202,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.113.0";
+const SERVER_VERSION = "4.114.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -5334,7 +5334,7 @@ const zugangAnwenden = (ich: Ich): Ich => (ich.zugang === "mitglied" ? ich : { .
 // Je Person (nur Aushilfe/Gast) in 🎖️ Ämter und Rechte: Funktionen ZUSÄTZLICH erlauben (plus) oder aus dem Aushilfen-Paket WEGNEHMEN (minus).
 // Gespeichert in kc_club_person_einstellung „zugang_extra“ = { plus: [...], minus: [...] }. Dieselbe Liste steht in app.js (Vertragstest prüft das).
 const ZUGANG_EXTRA: Record<string, { art: "plus" | "minus"; aktionen: readonly string[]; recht?: "protokolle" | "kontakte" }> = {
-  fahrten: { art: "plus", aktionen: ["fahrtprofil", "fahrt_sammel_vorschlag", "fahrt_sammel_einreichen", "parkausweis"] },
+  fahrten: { art: "plus", aktionen: ["fahrtprofil", "fahrt_sammel_vorschlag", "fahrt_sammel_einreichen", "fahrt_auto_widerspruch", "parkausweis"] },
   erstattung: { art: "plus", aktionen: ["erstattung_meine", "erstattung_senden", "erstattung_position_setzen"] },
   mitfahrt: { art: "plus", aktionen: ["mitfahrt_anbieten", "mitfahrt_suchen", "mitfahrt_platz", "mitfahrt_loeschen", "mitfahrt_gast"] },
   fotos_hoch: { art: "plus", aktionen: ["foto_hochladen", "foto_aendern", "foto_loeschen", "foto_ort"] },
@@ -12621,6 +12621,7 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       if (stuendlich) await gkAutoLauf().catch((e) => console.error("gk auto lauf", String(e))); // 4.63.0 KC-CLUB-GK-AUTO: Geburtstagskarte am Geburtstag um 0 Uhr verschicken
       await sonderstundenWartung().catch((e) => console.error("sonderstunden wartung", String(e))); // KICC-F-100 (2.419.0)
       await fsErinnern().catch((e) => console.error("fahrt erinnerung", String(e))); // KICC-F-114
+      await fsAutoEinreichen().catch((e) => console.error("fahrt auto", String(e))); // KC-CLUB-FAHRT-AUTO
       if (stuendlich) await zeitumstellungMelden().catch((e) => console.error("zeitumstellung", String(e))); // 2.442.0 KC-CLUB-ZEITUMSTELLUNG
       await tischWartung(stuendlich).catch((e) => console.error("runder tisch", String(e))); // 2.762.0 KC-CLUB-RUNDER-TISCH: Erinnerung (alle 15 Min.), Aufräumen (stündlich)
       if (stuendlich) await db.from("kc_club_chat_quittung").delete().lt("am", new Date(Date.now() - 400 * 86400000).toISOString()).then(() => {}, () => {}); // 2.447.0: nach 400 Tagen weg
@@ -18266,6 +18267,18 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       case "fahrt_sammel_vorschlag": {
         return json(await fsVorschlag(ich.person_id, txt(p.veranstaltung, 80)));
       }
+      // KC-CLUB-FAHRT-AUTO: Widerspruch gegen die automatische Einreichung setzen oder zurücknehmen (je Veranstaltung)
+      case "fahrt_auto_widerspruch": {
+        const v = await fsVorschlag(ich.person_id, txt(p.veranstaltung, 80));
+        if (!v.auto) throw new Fehler("Für diese Veranstaltung wird nichts automatisch eingereicht.", 409);
+        if (v.sammel) throw new Fehler("Für diese Veranstaltung ist die Abrechnung schon eingereicht.", 409);
+        const { data: alt } = await db.from("kc_club_person_einstellung").select("wert").eq("person_id", ich.person_id).eq("schluessel", FS_AUTO_KEY).maybeSingle();
+        const an = p.widerspruch !== false, wert = { ...(alt?.wert || {}), [v.veranstaltung.id]: { widerspruch: an, am: jetzt() } };
+        const { error } = await db.from("kc_club_person_einstellung").upsert({ person_id: ich.person_id, schluessel: FS_AUTO_KEY, wert, geaendert_am: jetzt() }, { onConflict: "person_id,schluessel" });
+        if (error) throw new Fehler("Das konnte nicht gespeichert werden – bitte gleich noch einmal.", 503);
+        await protokoll(ich.person_id, "fahrt_auto_widerspruch", { veranstaltung: v.veranstaltung.id, widerspruch: an });
+        return json(await fsVorschlag(ich.person_id, v.veranstaltung.id));
+      }
       case "fahrtprofil_liste": {
         nurFahrtLeitung(ich);
         const [aktiv, { data: prof }] = await Promise.all([aktiveMitglieder(), db.from("kc_club_fahrtprofil").select("person_id,art,km,geaendert_am")]);
@@ -21839,69 +21852,7 @@ Köcheclub-App`,
       } // fällt bewusst durch in erstattung_senden
       // falls through
       case "erstattung_senden": {
-        const saetze = await kmSaetze(), sammelKz = FS_SAMMEL.get(p) || null, pos = erstattungPruefen(p.positionen, ich, saetze, sammelKz ? FS.maxPos : 20); // KICC-F-114
-        await fsDoppeltPruefen(ich, pos, !!sammelKz); // KC-CLUB-EIN-WEG: keine Einzel-Fahrt für einen Tag, der schon in der Sammel-Abrechnung steht
-        // KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4): Fahrten aus Besuchen – Besuch muss stattgefunden haben, Datum und km wie im Besuch,
-        // und darf nicht schon in einem anderen (nicht abgelehnten) Antrag stehen
-        const bIds = pos.map((x) => x.besuch_id).filter(Boolean) as string[];
-        if (bIds.length) {
-          if (new Set(bIds).size !== bIds.length) throw new Fehler("Ein Besuch steht doppelt im Antrag.");
-          const [{ data: bes }, schon] = await Promise.all([db.from("kc_besuche").select("besuch_id,datum,status,km_gesamt").in("besuch_id", bIds), erstattungBesucheAbgerechnet(ich.person_id)]);
-          for (const x of pos.filter((y) => y.besuch_id)) {
-            const b = (bes ?? []).find((y: any) => y.besuch_id === x.besuch_id);
-            if (!b || b.status === "geplant") throw new Fehler(`Besuch ${x.besuch_id} hat noch nicht stattgefunden.`);
-            if (b.datum !== x.datum || Math.round(Number(b.km_gesamt) * 10) / 10 !== x.km) throw new Fehler(`Besuch ${x.besuch_id}: Datum oder km passen nicht zum Besuchsprotokoll – bitte neu übernehmen.`);
-            if (schon.has(x.besuch_id)) throw new Fehler(`Besuch ${x.besuch_id} wurde schon abgerechnet.`, 409);
-          }
-        }
-        // Belege: nur eigene, frisch hochgeladene Dateien
-        const belege = [...new Set(pos.flatMap((x) => x.belege))] as string[];
-        if (belege.length) {
-          const { data: att } = await db.from("kc_communication_attachments").select("id,object_path").in("id", belege);
-          if ((att ?? []).length !== belege.length || (att ?? []).some((x: any) => !String(x.object_path).startsWith(`club/${ich.person_id}/`))) throw new Fehler("Beleg nicht gefunden – bitte erneut anhängen.");
-        }
-        // KC-CLUB-ERSTATTUNG-SONDER (2.419.0): Bezug zum Sondereinsatz (Titel) und Fahrgemeinschaft – km-Pauschale nur für Fahrer
-        const seIds = [...new Set(pos.map((x) => x.special_event_id).filter(Boolean))] as string[];
-        if (seIds.length) {
-          const [{ data: evs }, { data: cps }] = await Promise.all([
-            db.from("kc_dp_special_events").select("source_id,titel").eq("org_id", ORG).eq("event_id", DW.veranstaltung).in("source_id", seIds),
-            db.from("kc_dp_carpools").select("special_event_id,fahrer_id,mitfahrer").eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("status", "published").in("special_event_id", seIds)]);
-          for (const x of pos.filter((y) => y.special_event_id)) {
-            const ev = (evs ?? []).find((e: any) => e.source_id === x.special_event_id);
-            if (!ev) { delete x.special_event_id; continue; }
-            x.sonder_titel = txt(ev.titel, 120);
-            const mit = (cps ?? []).find((c: any) => c.special_event_id === x.special_event_id && (c.mitfahrer ?? []).includes(ich.person_id));
-            if (x.art === "fahrt" && mit) x.hinweis = "laut Fahrgemeinschaft Mitfahrer – km-Pauschale bitte prüfen";
-          }
-        }
-        await ersStundenVorpruefen(ich, pos); // KICC-F-112: Zeit fürs Stundenkonto vor dem Speichern prüfen
-        const summe = ersSumme(pos);
-        const vorschuss = Math.min(5000, Math.max(0, Math.round(Number(String(p.vorschuss ?? 0).replace(",", ".")) * 100) / 100 || 0));
-        const auszahlung = p.auszahlung === "bar" ? "bar" : "ueberweisung", bemerkung = txt(p.bemerkung, 1000);
-        const { an, cc, bcc, text } = await erstattungAntragMail(ich, pos, summe, vorschuss, auszahlung, bemerkung); // 4.23.0: gemeinsame Quelle mit dem Nachsenden
-        const { data: a, error } = await db.from("kc_club_erstattung").insert({ person_id: ich.person_id, positionen: pos, summe, km_satz: satzFuer(saetze, berlinTag(new Date())), auszahlung, bemerkung: bemerkung || null, ...(vorschuss ? { vorschuss } : {}), ...(sammelKz ? { sammel: sammelKz.event } : {}) }).select("id").single();
-        if (error || !a) throw new Fehler(sammelKz && /duplicate|unique/i.test(String(error?.message)) ? "Für diese Veranstaltung ist die Abrechnung schon eingereicht." : "Antrag konnte nicht gespeichert werden.", sammelKz ? 409 : 500);
-        const stundenZeilen = await ersStundenAnlegen(ich, a.id, pos); // KICC-F-112: sofort gutgeschrieben (vor dem Versand; Fehler → Antrag zurück)
-        const versand = await routerSenden("club_nachricht_mail", an, {
-          titel: `💶 Erstattung von ${ich.vorname}: ${euro(summe)}`, kurz: `${pos.length} Position${pos.length === 1 ? "" : "en"} · ${euro(summe)}`,
-          betreff: `Köcheclub Werne – Erstattungsantrag ${ich.name}: ${euro(summe)}`, text, url: APP_URL, attachmentIds: belege,
-        }, `club-erstattung:${a.id}`, { cc, bcc }, { pflicht: true }); // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL: der Antrag selbst, keine Meldung
-        await db.from("kc_club_erstattung").update({ versand: { an, cc, bcc: bcc.length, ...versand } }).eq("id", a.id);
-        await protokoll(ich.person_id, "erstattung_beantragt", { antrag: a.id, summe, positionen: pos.length, versand, ...(stundenZeilen ? { stunden: stundenZeilen } : {}) });
-        if (stundenZeilen) await spurServer(ich.person_id, "tat_stunden").catch(() => null); // KC-CLUB-SPUR-DIENST
-        // KC-CLUB-EINGANGSKORB (2.23.6): alle drei der Clubleitung bekommen zusätzlich eine Push-Meldung – bearbeitet wird im Büro-Eingang
-        { const leitung = (await leitungIds()).filter((id) => id !== ich.person_id);
-          if (leitung.length) await sendenGewaehlt("club_nachricht", leitung, ["push"], { titel: `📥 Erstattung von ${ich.vorname}: ${euro(summe)}`, kurz: "Liegt im Büro-Eingangskorb",
-            betreff: `Köcheclub Werne – Erstattung von ${ich.name}`, text: `${ich.name} hat eine Erstattung über ${euro(summe)} eingereicht. Bitte im Büro → 📥 Eingangskorb bearbeiten.`,
-            url: APP_URL + "#eingang" }, `club-erstattung-eingang:${a.id}`).catch(() => null); }
-        // KC-CLUB-BESTAETIGUNG (1.69.0): Antragsteller bekommt zusätzlich eine App-Nachricht mit Link zur Aufstellung (Mail kommt als BCC)
-        if (versand.gesendet) await routerSenden("club_nachricht_push", [ich.person_id], erstattungBestaetigung(ich.vorname, { id: a.id, positionen: pos, summe, auszahlung }), `club-bestaetigung-ers:${a.id}`).catch(() => null);
-        // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL: Antrag ist gespeichert (Büro-Eingangskorb, Stunden gebucht) – kein Fehler mehr, sonst schickt das Mitglied
-        // ihn ein zweites Mal (07.12.2026: zweimal 11,40 €). Stattdessen mailOffen → die App leert den Entwurf und sagt, dass die Mail fehlt.
-        if (!versand.gesendet) await protokoll(ich.person_id, "erstattung_mail_offen", { antrag: a.id, versand });
-        const leute = await personen([...an, ...cc]);
-        return json({ ok: true, id: a.id, summe, ...(versand.gesendet ? {} : { mailOffen: true }), stunden: Math.round(pos.filter((x) => x.stunden && !x.stunden.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100,
-          stundenPlaner: Math.round(pos.filter((x) => x.stunden?.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100, an: an.map((id) => leute.get(id)?.display_name || id), cc: cc.map((id) => leute.get(id)?.display_name || id) });
+        return json(await erstattungEinreichen(ich, p)); // 4.114.0: Kern als Funktion – derselbe Weg für die automatische Einreichung (KC-CLUB-FAHRT-AUTO)
       }
 
       // 4.23.0 KC-CLUB-ERSTATTUNG-NACHSENDEN (Hansi 07.12.2026): Antrag liegt im Eingang, die Mail an Kassenwart/Clubsprecher ging aber nicht raus
@@ -27336,7 +27287,7 @@ async function kontoauszugLaden(pid: string) {
 // Vorschlag nur aus GEPRÜFTEN Zeilen (DP2-Kontoauszug, KICC-F-113); je Tag höchstens eine Fahrt; Mitfahrer einer Fahrgemeinschaft 0 km;
 // schon abgerechnete Tage (Einzel-Erstattung „Fahrt“) nie doppelt. Eingereicht wird über den vorhandenen Weg erstattung_senden (Mail an Kassenwart,
 // Eingangskorb, Bestätigung) – nichts ohne „Ja“ des Mitglieds. Konzept: KICC docs/KONZEPT-CLUB-FAHRTKOSTEN-SAMMEL.md
-const FS = { kmMax: 500, maxPos: 60, erinnerTage: 30 };
+const FS = { kmMax: 500, maxPos: 60, erinnerTage: 30, autoTage: 14, autoBisTage: 60, autoAb: "2026-12-29", autoJeLauf: 5 }; // auto*: KC-CLUB-FAHRT-AUTO
 const FS_SAMMEL = new WeakMap<object, { event: string; name: string }>(); // nur der Server setzt das Kennzeichen „Sammel-Abrechnung“
 async function fsProfil(pid: string) {
   const { data } = await db.from("kc_club_fahrtprofil").select("art,km,geaendert_am").eq("person_id", pid).maybeSingle();
@@ -27387,7 +27338,10 @@ async function fsVorschlag(pid: string, wunsch: string) {
     if (!z.grund) { z.zaehlt = true; z.km = Number(profil.km) || 0; gezaehlt.add(z.datum); }
   }
   const zaehlt = zeilen.filter((z) => z.zaehlt), vorbei = !!ev.ende && heute > ev.ende;
-  return { veranstaltungen: evs, veranstaltung: ev, profil, zeilen, heute, vorbei, // vorbei: KC-CLUB-EIN-WEG (Auslagen gehen mit der Abrechnung am Ende)
+  // KC-CLUB-FAHRT-AUTO: nur für Veranstaltungen ab FS.autoAb – dann zusätzlich Widerspruch und gesammelte Auslagen lesen
+  const autoEins = ev.ende && ev.ende >= FS.autoAb ? ((await db.from("kc_club_person_einstellung").select("schluessel,wert").eq("person_id", pid).in("schluessel", [FS_AUTO_KEY, "erstattung_entwurf"])).data ?? []) : [];
+  const autoWert = (k: string) => (autoEins as any[]).find((x) => x.schluessel === k)?.wert;
+  return { veranstaltungen: evs, veranstaltung: ev, profil, zeilen, heute, vorbei, auto: fsAutoStand(ev, profil.art, zeilen, sammel, autoWert(FS_AUTO_KEY), autoWert("erstattung_entwurf")), // vorbei: KC-CLUB-EIN-WEG (Auslagen gehen mit der Abrechnung am Ende)
     sammel: sammel ? { id: sammel.id, status: sammel.status, summe: Number(sammel.summe), am: sammel.erstellt_am } : null,
     abWann: ev.ende ? fsTagPlus(ev.ende, 1) : null,
     abrechenbar: vorbei && !sammel && profil.art === "auto" && zaehlt.length > 0,
@@ -27455,6 +27409,120 @@ async function fsPark(pid: string) {
   const da = !!data?.park_event && data.park_event === DW.veranstaltung;
   return { kennzeichen: data?.kennzeichen || null, ja: da, aufbau: da && !!data?.park_aufbau, tage: da ? data?.park_tage ?? null : null, von: da ? data?.park_von || null : null, bis: da ? data?.park_bis || null : null };
 }
+// 4.114.0: Kern von erstattung_senden (unverändert) als Funktion – „fahrt_sammel_einreichen“, „erstattung_senden“ und die automatische Einreichung
+// (KC-CLUB-FAHRT-AUTO) gehen denselben Weg: Prüfungen, Speichern, Stunden, Mail an Kassenwart, Eingangskorb, Bestätigung.
+async function erstattungEinreichen(ich: Ich, p: any) {
+        const saetze = await kmSaetze(), sammelKz = FS_SAMMEL.get(p) || null, pos = erstattungPruefen(p.positionen, ich, saetze, sammelKz ? FS.maxPos : 20); // KICC-F-114
+        await fsDoppeltPruefen(ich, pos, !!sammelKz); // KC-CLUB-EIN-WEG: keine Einzel-Fahrt für einen Tag, der schon in der Sammel-Abrechnung steht
+        // KC-CLUB-ERSTATTUNG-BESUCHE (2.25.4): Fahrten aus Besuchen – Besuch muss stattgefunden haben, Datum und km wie im Besuch,
+        // und darf nicht schon in einem anderen (nicht abgelehnten) Antrag stehen
+        const bIds = pos.map((x) => x.besuch_id).filter(Boolean) as string[];
+        if (bIds.length) {
+          if (new Set(bIds).size !== bIds.length) throw new Fehler("Ein Besuch steht doppelt im Antrag.");
+          const [{ data: bes }, schon] = await Promise.all([db.from("kc_besuche").select("besuch_id,datum,status,km_gesamt").in("besuch_id", bIds), erstattungBesucheAbgerechnet(ich.person_id)]);
+          for (const x of pos.filter((y) => y.besuch_id)) {
+            const b = (bes ?? []).find((y: any) => y.besuch_id === x.besuch_id);
+            if (!b || b.status === "geplant") throw new Fehler(`Besuch ${x.besuch_id} hat noch nicht stattgefunden.`);
+            if (b.datum !== x.datum || Math.round(Number(b.km_gesamt) * 10) / 10 !== x.km) throw new Fehler(`Besuch ${x.besuch_id}: Datum oder km passen nicht zum Besuchsprotokoll – bitte neu übernehmen.`);
+            if (schon.has(x.besuch_id)) throw new Fehler(`Besuch ${x.besuch_id} wurde schon abgerechnet.`, 409);
+          }
+        }
+        // Belege: nur eigene, frisch hochgeladene Dateien
+        const belege = [...new Set(pos.flatMap((x) => x.belege))] as string[];
+        if (belege.length) {
+          const { data: att } = await db.from("kc_communication_attachments").select("id,object_path").in("id", belege);
+          if ((att ?? []).length !== belege.length || (att ?? []).some((x: any) => !String(x.object_path).startsWith(`club/${ich.person_id}/`))) throw new Fehler("Beleg nicht gefunden – bitte erneut anhängen.");
+        }
+        // KC-CLUB-ERSTATTUNG-SONDER (2.419.0): Bezug zum Sondereinsatz (Titel) und Fahrgemeinschaft – km-Pauschale nur für Fahrer
+        const seIds = [...new Set(pos.map((x) => x.special_event_id).filter(Boolean))] as string[];
+        if (seIds.length) {
+          const [{ data: evs }, { data: cps }] = await Promise.all([
+            db.from("kc_dp_special_events").select("source_id,titel").eq("org_id", ORG).eq("event_id", DW.veranstaltung).in("source_id", seIds),
+            db.from("kc_dp_carpools").select("special_event_id,fahrer_id,mitfahrer").eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("status", "published").in("special_event_id", seIds)]);
+          for (const x of pos.filter((y) => y.special_event_id)) {
+            const ev = (evs ?? []).find((e: any) => e.source_id === x.special_event_id);
+            if (!ev) { delete x.special_event_id; continue; }
+            x.sonder_titel = txt(ev.titel, 120);
+            const mit = (cps ?? []).find((c: any) => c.special_event_id === x.special_event_id && (c.mitfahrer ?? []).includes(ich.person_id));
+            if (x.art === "fahrt" && mit) x.hinweis = "laut Fahrgemeinschaft Mitfahrer – km-Pauschale bitte prüfen";
+          }
+        }
+        await ersStundenVorpruefen(ich, pos); // KICC-F-112: Zeit fürs Stundenkonto vor dem Speichern prüfen
+        const summe = ersSumme(pos);
+        const vorschuss = Math.min(5000, Math.max(0, Math.round(Number(String(p.vorschuss ?? 0).replace(",", ".")) * 100) / 100 || 0));
+        const auszahlung = p.auszahlung === "bar" ? "bar" : "ueberweisung", bemerkung = txt(p.bemerkung, 1000);
+        const { an, cc, bcc, text } = await erstattungAntragMail(ich, pos, summe, vorschuss, auszahlung, bemerkung); // 4.23.0: gemeinsame Quelle mit dem Nachsenden
+        const { data: a, error } = await db.from("kc_club_erstattung").insert({ person_id: ich.person_id, positionen: pos, summe, km_satz: satzFuer(saetze, berlinTag(new Date())), auszahlung, bemerkung: bemerkung || null, ...(vorschuss ? { vorschuss } : {}), ...(sammelKz ? { sammel: sammelKz.event } : {}) }).select("id").single();
+        if (error || !a) throw new Fehler(sammelKz && /duplicate|unique/i.test(String(error?.message)) ? "Für diese Veranstaltung ist die Abrechnung schon eingereicht." : "Antrag konnte nicht gespeichert werden.", sammelKz ? 409 : 500);
+        const stundenZeilen = await ersStundenAnlegen(ich, a.id, pos); // KICC-F-112: sofort gutgeschrieben (vor dem Versand; Fehler → Antrag zurück)
+        const versand = await routerSenden("club_nachricht_mail", an, {
+          titel: `💶 Erstattung von ${ich.vorname}: ${euro(summe)}`, kurz: `${pos.length} Position${pos.length === 1 ? "" : "en"} · ${euro(summe)}`,
+          betreff: `Köcheclub Werne – Erstattungsantrag ${ich.name}: ${euro(summe)}`, text, url: APP_URL, attachmentIds: belege,
+        }, `club-erstattung:${a.id}`, { cc, bcc }, { pflicht: true }); // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL: der Antrag selbst, keine Meldung
+        await db.from("kc_club_erstattung").update({ versand: { an, cc, bcc: bcc.length, ...versand } }).eq("id", a.id);
+        await protokoll(ich.person_id, "erstattung_beantragt", { antrag: a.id, summe, positionen: pos.length, versand, ...(stundenZeilen ? { stunden: stundenZeilen } : {}) });
+        if (stundenZeilen) await spurServer(ich.person_id, "tat_stunden").catch(() => null); // KC-CLUB-SPUR-DIENST
+        // KC-CLUB-EINGANGSKORB (2.23.6): alle drei der Clubleitung bekommen zusätzlich eine Push-Meldung – bearbeitet wird im Büro-Eingang
+        { const leitung = (await leitungIds()).filter((id) => id !== ich.person_id);
+          if (leitung.length) await sendenGewaehlt("club_nachricht", leitung, ["push"], { titel: `📥 Erstattung von ${ich.vorname}: ${euro(summe)}`, kurz: "Liegt im Büro-Eingangskorb",
+            betreff: `Köcheclub Werne – Erstattung von ${ich.name}`, text: `${ich.name} hat eine Erstattung über ${euro(summe)} eingereicht. Bitte im Büro → 📥 Eingangskorb bearbeiten.`,
+            url: APP_URL + "#eingang" }, `club-erstattung-eingang:${a.id}`).catch(() => null); }
+        // KC-CLUB-BESTAETIGUNG (1.69.0): Antragsteller bekommt zusätzlich eine App-Nachricht mit Link zur Aufstellung (Mail kommt als BCC)
+        if (versand.gesendet) await routerSenden("club_nachricht_push", [ich.person_id], erstattungBestaetigung(ich.vorname, { id: a.id, positionen: pos, summe, auszahlung }), `club-bestaetigung-ers:${a.id}`).catch(() => null);
+        // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL: Antrag ist gespeichert (Büro-Eingangskorb, Stunden gebucht) – kein Fehler mehr, sonst schickt das Mitglied
+        // ihn ein zweites Mal (07.12.2026: zweimal 11,40 €). Stattdessen mailOffen → die App leert den Entwurf und sagt, dass die Mail fehlt.
+        if (!versand.gesendet) await protokoll(ich.person_id, "erstattung_mail_offen", { antrag: a.id, versand });
+        const leute = await personen([...an, ...cc]);
+        return { ok: true, id: a.id, summe, ...(versand.gesendet ? {} : { mailOffen: true }), stunden: Math.round(pos.filter((x) => x.stunden && !x.stunden.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100,
+          stundenPlaner: Math.round(pos.filter((x) => x.stunden?.ohne).reduce((n, x) => n + ersStunden(x.stunden), 0) * 100) / 100, an: an.map((id) => leute.get(id)?.display_name || id), cc: cc.map((id) => leute.get(id)?.display_name || id) };
+}
+// ---------- 4.114.0 KC-CLUB-FAHRT-AUTO (Hansi 28.12.2026: „auf automatisch einreichen mit Widerspruch umstellen und Hinweise, falls jemand
+// noch zusätzlich abrechnen will“; Antworten: 14 Tage Frist · wer Auslagen gesammelt hat, wird nur erinnert · gilt ab der nächsten Veranstaltung) ----------
+// FS.autoTage nach dem letzten Tag reicht der Server die Fahrtkosten selbst ein – genau der Vorschlag (geprüfte Tage, je Tag eine Fahrt, Mitfahrer 0 km,
+// nichts doppelt), über denselben Weg wie von Hand (erstattungEinreichen). NICHT automatisch: Widerspruch · Fahrtprofil „keine“ · gesammelte Auslagen
+// (Bons prüft das Mitglied selbst) · noch ungeprüfte Tage (sonst gingen sie verloren – je Veranstaltung gibt es nur eine Abrechnung) · Veranstaltungen,
+// die vor FS.autoAb zu Ende waren (Weihnachtsmarkt 2026 bleibt, wie er war). Widerspruch je Veranstaltung in kc_club_person_einstellung „fahrt_auto“.
+const FS_AUTO_KEY = "fahrt_auto";
+function fsAutoStand(ev: { id: string; ende: string | null }, profilArt: string, zeilen: any[], sammel: unknown, wert: any, entwurf: any) {
+  if (!ev.ende || ev.ende < FS.autoAb) return null;
+  const widerspruch = wert?.[ev.id]?.widerspruch === true, auslagen = (Array.isArray(entwurf?.pos) ? entwurf.pos : []).some((x: any) => x?.gesammelt === true && x.art !== "fahrt");
+  const hindernis = sammel || profilArt !== "auto" ? null : widerspruch ? "Du hast widersprochen – automatisch wird nichts eingereicht. Du kannst jederzeit selbst einreichen."
+    : auslagen ? "Du hast Auslagen gesammelt – bitte prüfen und selbst einreichen. Mit Auslagen wird nichts automatisch eingereicht."
+    : zeilen.some((z) => !z.geprueft) ? "Noch nicht alle Tage sind geprüft – automatisch eingereicht wird erst danach." : null;
+  return { am: fsTagPlus(ev.ende, FS.autoTage + 1), widerspruch, hindernis, laeuft: !sammel && profilArt === "auto" && !hindernis && zeilen.some((z) => z.zaehlt) };
+}
+async function fsAutoEinreichen() {
+  const std = berlinStunde(new Date()); if (std < 9 || std >= 20) return 0;
+  const heute = berlinTag(new Date()), ende = await fsEnde(DW.veranstaltung);
+  if (!ende || ende < FS.autoAb || heute <= fsTagPlus(ende, FS.autoTage) || heute > fsTagPlus(ende, FS.autoBisTage)) return 0;
+  const [{ data: prof }, { data: abger }, { data: eins }] = await Promise.all([
+    db.from("kc_club_fahrtprofil").select("person_id").eq("art", "auto"),
+    db.from("kc_club_erstattung").select("person_id").eq("sammel", DW.veranstaltung).neq("status", "abgelehnt"),
+    db.from("kc_club_person_einstellung").select("person_id,wert").eq("schluessel", FS_AUTO_KEY).limit(2000)]);
+  const fertig = new Set((abger ?? []).map((x: any) => String(x.person_id))), merk = new Map((eins ?? []).map((x: any) => [String(x.person_id), x.wert || {}]));
+  let n = 0;
+  for (const pid of (prof ?? []).map((x: any) => String(x.person_id))) {
+    if (n >= FS.autoJeLauf) break;
+    const w: any = merk.get(pid) || {}, st = w[DW.veranstaltung] || {};
+    if (fertig.has(pid) || st.widerspruch === true || st.versucht === heute) continue; // je Person höchstens ein Versuch am Tag
+    try {
+      const v = await fsVorschlag(pid, DW.veranstaltung);
+      if (!v.auto?.laeuft || !v.abrechenbar) continue;
+      const ich = await geplantIch(pid); if (!ich) continue;
+      await db.from("kc_club_person_einstellung").upsert({ person_id: pid, schluessel: FS_AUTO_KEY, wert: { ...w, [DW.veranstaltung]: { ...st, versucht: heute } }, geaendert_am: jetzt() }, { onConflict: "person_id,schluessel" });
+      const p: any = { veranstaltung: DW.veranstaltung, auszahlung: "ueberweisung" };
+      await fsSammelVorbereiten(ich, p);
+      p.bemerkung = txt(`${p.bemerkung} Automatisch eingereicht – bis ${fsTagPlus(ende, FS.autoTage).split("-").reverse().join(".")} kam kein Widerspruch.`, 1000);
+      const r = await erstattungEinreichen(ich, p);
+      await protokoll(pid, "fahrt_auto_eingereicht", { veranstaltung: DW.veranstaltung, antrag: r.id, summe: r.summe });
+      await senden("club_dienst", [pid], { titel: "🚗 Deine Fahrtkosten sind eingereicht", kurz: `${DW.name}: ${euro(Number(r.summe))} – automatisch, wie angekündigt`,
+        betreff: `Köcheclub Werne – Fahrtkosten ${DW.name} eingereicht`, text: `Hallo,\n\ndeine Fahrtkosten für ${DW.name} (${euro(Number(r.summe))}) hat die App heute automatisch beim Kassenwart eingereicht – wie angekündigt, weil kein Widerspruch kam.\n\nStimmt etwas nicht? Dann melde dich bitte beim Kassenwart.\n\nViele Grüße\nKöcheclub-App`,
+        url: APP_URL + "#fahrten" }, `club-fahrt-sammel:${DW.veranstaltung}:${pid}:auto`).catch((e) => console.error("fahrt auto meldung", String(e)));
+      n++;
+    } catch (e) { console.error("fahrt auto", pid, String(e)); }
+  }
+  return n;
+}
 // Wartung: nach dem letzten Tag der aktuellen Veranstaltung einmal erinnern (nur 9–20 Uhr, nur Fahrtprofil „Auto“, nur wer Zeilen hat und noch nicht abgerechnet hat)
 async function fsErinnern() {
   const std = berlinStunde(new Date()); if (std < 9 || std >= 20) return 0;
@@ -27476,6 +27544,10 @@ async function fsErinnern() {
     const { count } = mitAuslagen.has(pid) ? { count: 1 } : await db.from("kc_dp_konto_published").select("entry_key", { count: "exact", head: true }).eq("org_id", ORG).eq("person_id", pid).eq("event_id", DW.veranstaltung).eq("status", "published");
     if (!count) continue;
     const { error } = await db.from("kc_club_fahrt_erinnerung").insert({ person_id: pid, event_id: DW.veranstaltung }); if (error) continue; // schon erinnert (parallel)
+    const autoAm = ende >= FS.autoAb && !mitAuslagen.has(pid) ? fsTagPlus(ende, FS.autoTage + 1).split("-").reverse().join(".") : ""; // KC-CLUB-FAHRT-AUTO: Ankündigung mit Frist
+    if (autoAm) { await senden("club_dienst", [pid], { titel: "🚗 Deine Fahrtkosten werden automatisch eingereicht", kurz: `${DW.name}: am ${autoAm}, wenn du nicht widersprichst`,
+      betreff: `Köcheclub Werne – Fahrtkosten ${DW.name}`, text: `Hallo,\n\ndeine Fahrtkosten für ${DW.name} sind fertig vorbereitet. Am ${autoAm} reicht die App sie automatisch beim Kassenwart ein – du musst nichts tun.\n\nMöchtest du noch etwas zusätzlich abrechnen (andere km, weitere Fahrten oder Auslagen mit Bon)? Dann bitte vorher in der App unter ${wo} eintragen und selbst einreichen.\n\nNicht einverstanden? Dort kannst du auch widersprechen – dann wird nichts automatisch eingereicht.\n\nViele Grüße\nKöcheclub-App`,
+      url: APP_URL + (einWeg ? "#abrechnung" : "#fahrten") }, `club-fahrt-sammel:${DW.veranstaltung}:${pid}`).catch((e) => console.error("fahrt erinnerung", String(e))); n++; continue; }
     await senden("club_dienst", [pid], { titel: einWeg ? "🧾 Deine Abrechnung ist bereit" : "🚗 Deine Fahrtkosten-Abrechnung ist bereit", kurz: `${DW.name} – bitte kurz prüfen und einreichen`,
       betreff: `Köcheclub Werne – Fahrtkosten ${DW.name}`, text: `Hallo,\n\ndie ${einWeg ? "Abrechnung (km und Auslagen)" : "Fahrtkosten-Abrechnung"} für ${DW.name} ist fertig vorbereitet. Bitte in der App unter ${wo} kurz prüfen und mit einem Tipp einreichen.\n\nViele Grüße\nKöcheclub-App`,
       url: APP_URL + (einWeg ? "#abrechnung" : "#fahrten") }, `club-fahrt-sammel:${DW.veranstaltung}:${pid}`).catch((e) => console.error("fahrt erinnerung", String(e)));

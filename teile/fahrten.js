@@ -88,6 +88,7 @@ function fsZeichnen(nurAbrechnung) {
       ${evs.length > 1 ? `<select aria-label="Veranstaltung" onchange="fsStart(this.value)">${evs.map((e) => `<option value="${esc(e.id)}" ${e.id === v.veranstaltung?.id ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select>` : ""}</div>
     ${v.sammel ? `<p class="fs-status fs-ok">📨 Eingereicht am ${esc(wann(v.sammel.am))} · ${esc(fsEuro(v.sammel.summe))} · ${v.sammel.status === "erstattet" ? "✅ erstattet" : "beim Kassenwart"}</p>`
       : `<p class="fs-status${v.abrechenbar ? " fs-ok" : ""}">${v.abrechenbar ? "✓ Bereit: bitte prüfen und einreichen." : esc(v.hinweis || "")}</p>`}
+    ${fahrtAutoHtml(v)}
     <p class="hinweis" style="margin:2px 0 6px">Alle deine geprüften Dienste und Einsätze, nach Datum. Ausgegraut ist, was nicht abgerechnet wird – der Grund steht darunter. km kannst du je Fahrt ändern oder die Fahrt abwählen.</p>
     <div class="fs-tabelle" role="table"><div class="fs-zeile fs-kopfzeile" role="row"><div class="fs-links">Tag · Zeit · Einsatz</div><div class="fs-rechts"><span class="fs-km">km</span><span class="fs-haken">✓</span></div></div>
       ${(v.zeilen || []).map(fsZeileHtml).join("") || '<p class="hinweis" style="padding:8px 0">Noch keine geprüften Dienste für diese Veranstaltung.</p>'}

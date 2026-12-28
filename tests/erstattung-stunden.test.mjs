@@ -128,7 +128,7 @@ const ich = { person_id: "KC-P-M0007", name: "Anna Muster", vorname: "Anna" };
 }
 
 // ---------- 2. Einbindung im Server ----------
-const senden = server.slice(server.indexOf('case "erstattung_senden": {'), server.indexOf('case "erstattung_senden": {') + 9000);
+const senden = server.slice(server.indexOf("async function erstattungEinreichen(ich: Ich, p: any) {"), server.indexOf("// ---------- 4.114.0 KC-CLUB-FAHRT-AUTO"));
 assert.ok(senden.indexOf("await ersStundenVorpruefen(ich, pos)") < senden.indexOf('db.from("kc_club_erstattung").insert('), "Zeit wird vor dem Speichern geprüft");
 assert.ok(senden.indexOf("await ersStundenAnlegen(ich, a.id, pos)") < senden.indexOf('routerSenden("club_nachricht_mail"'), "Zeit wird vor dem Mailversand eingetragen");
 assert.match(senden, /stunden: Math\.round\(pos\.filter\(\(x\) => x\.stunden && !x\.stunden\.ohne\)/, "Antwort nennt die gebuchten Stunden");
