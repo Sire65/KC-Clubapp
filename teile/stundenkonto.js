@@ -361,7 +361,7 @@ function kaZeileHtml(r, voll, v1) {
   const vergleich = !r.soll.length ? dazu || KA_STRICH : kaGeklaert(r) ? kaMehrWeniger(kaDienst(r) - r.s) + (plus ? `<small style="display:block;font-size:7.5pt">+ ${kaStdT(plus)} ${dazu}</small>` : "") : '<span style="color:#8a5a00">offen</span>';
   const td = (inhalt, extra = "") => `<td style="${KA_TD}${extra}">${inhalt}</td>`;
   return `<tr style="${bg}break-inside:avoid">${td(`<b style="white-space:nowrap">${esc(skDatum(r.datum))}</b>${mk ? `<small style="display:block;color:#8a5a00;font-size:7.5pt">${esc(mk)}</small>` : ""}`, rand)}
-    ${td(nichtV1(kaWunschHtml(r)))}${td(kaSlots(r.soll, (x) => x.bereich || ""))}
+    ${td(nichtV1(kaWunschHtml(r)))}${td(!r.soll.length && r.ist.some((x) => x.kennz === "sonder") ? '<span style="color:#1f5f99">Sondereinsatz</span>' : kaSlots(r.soll, (x) => x.bereich || ""))}
     ${td((r.ist.length || !hw ? kaSlots(r.ist, (x) => (x.kennz === "sonder" ? kaTitel(x.titel) : "")) : "") + hw)}
     ${td(nichtV1(kaErfasstHtml(r)))}
     ${td(r.ist.length ? kaStdT(r.i) : r.u ? `<span style="color:#8a5a00;font-weight:400">⏳ ${kaStdT(r.u)}</span>` : "–", ";text-align:right;font-weight:800;white-space:nowrap")}

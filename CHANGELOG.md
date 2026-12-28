@@ -1,3 +1,8 @@
+## 4.197.0 – 2026-12-28 – 🔍 Kontoauszug erweitert: „Sondereinsatz“ statt Strich (KC-CLUB-KONTOAUSZUG-KLAR) · nur App
+
+Hansi 28.12.2026: An Tagen nur mit Sondereinsatz steht unter „Eingeteilt“ jetzt „Sondereinsatz“ statt „–“. Stunden und Vergleich unverändert.
+Test: `tests/kontoauszug.test.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.196.0.
+
 ## 4.196.0 – 2026-12-28 – 🔍 Kontoauszug erweitert: verständlich und ohne überlappende Wörter (KC-CLUB-KONTOAUSZUG-KLAR) · nur App
 
 Hansi 28.12.2026: „Die erweiterten Kontoauszüge müssen besser und verständlicher sein. Und Wörter sollen sich nicht überschneiden.“

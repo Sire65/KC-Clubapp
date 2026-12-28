@@ -138,6 +138,7 @@ assert.ok(b.html.includes("9 Std.") && /Dienste laut Dienstplan[\s\S]*?6 Std\.[\
 assert.match(b.html, /Zusätzliche Einsätze[\s\S]*?3 Std\./); assert.match(b.html, />1 von 1</, "nur eingeteilte Tage zählen");
 const z23 = zeileAm("23.11.2026"), z12 = zeileAm("12.12.2026");
 assert.ok(z23.indexOf("13:00–14:30") < z23.indexOf("14:30–16:00"), "der Reihe nach"); assert.equal(z23.split("Hütte").length, 2, "gleicher Titel einmal"); assert.ok(!z23.includes("Ohne Einsatz") && z23.includes("zusätzlich"));
+assert.ok(z23.includes(">Sondereinsatz</span>") && !z12.includes("Sondereinsatz"), "4.197.0: Tag nur mit Sondereinsatz – unter Eingeteilt kein Strich");
 assert.ok(z12.includes("nur Gehen um 22:00, Kommen fehlte") && !z12.includes("00:00–22:00") && z12.includes("vom Planer berichtigt"), "vergessenes Kommen verständlich");
 assert.equal(z12.split("16:00–23:00").length, 3, "Wunsch einmal, Einteilung einmal"); assert.ok(!z12.includes("die Buchung zählt"), "überflüssiger Hinweis weg");
 const nacht = { ...ohneKommen, soll: [{ von: "00:00", bis: "02:00", bereich: "Nacht" }], ist: [{ von: "00:00", bis: "02:00", kennz: "ist", min: 120 }], i: 120, buchungen: [{ von: "00:00", bis: "02:00", quelle: "TimeClock" }], marker: [], hinweise: [] };
