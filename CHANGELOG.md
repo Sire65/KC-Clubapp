@@ -1,3 +1,20 @@
+## 4.194.0 – 2026-12-28 – 🤖 Fahrtkosten automatisch einreichen, mit Widerspruch (KC-CLUB-FAHRT-AUTO) · App 4.194.0 + Server 4.114.0 · keine DB-Migration
+
+Hansi 28.12.2026: „Auf automatisch einreichen mit Widerspruch umstellen und Hinweise, falls jemand noch zusätzlich abrechnen will.“
+Antworten Hansi: Frist **14 Tage** · wer Auslagen gesammelt hat, wird **nur erinnert** · gilt **ab der nächsten Veranstaltung** (Weihnachtsmarkt 2026 bleibt, wie er war).
+- Bisher (KICC-F-114): nichts ohne „Ja“ des Mitglieds. Neu: 14 Tage nach dem letzten Tag reicht der Server die Fahrtkosten selbst beim Kassenwart ein –
+  genau den Vorschlag (geprüfte Tage, je Tag eine Fahrt, Mitfahrer 0 km, nichts doppelt), über denselben Weg wie von Hand (Mail, Eingangskorb, Bestätigung).
+  An der Abrechnung steht „Automatisch eingereicht – bis TT.MM. kam kein Widerspruch“. Auszahlung: Überweisung.
+- **Nicht automatisch:** Widerspruch · Fahrtprofil „keine Fahrtkosten“ · gesammelte Auslagen (Bons prüft das Mitglied selbst) · noch ungeprüfte Tage
+  (sonst gingen sie verloren, je Veranstaltung gibt es nur eine Abrechnung) · Veranstaltungen, die vor dem 29.12.2026 zu Ende waren.
+- **Ankündigung:** am Tag nach der Veranstaltung „Deine Fahrtkosten werden am TT.MM. automatisch eingereicht“ – mit Hinweis für alle, die mehr abrechnen
+  wollen (andere km, weitere Fahrten, Auslagen): vorher selbst eintragen und einreichen. Nach dem Einreichen kommt „Deine Fahrtkosten sind eingereicht“.
+- **In der App:** in „🚗 Fahrten & Abrechnung“ und „🧾 Stunden, km & Auslagen“ steht dieselbe Zeile mit Datum, Hinweis und „✋ Nicht automatisch einreichen“
+  (zurücknehmen geht auch). Widerspruch je Veranstaltung in den Personen-Einstellungen („fahrt_auto“), neue Aktion `fahrt_auto_widerspruch`.
+- Server: Kern von `erstattung_senden` ist jetzt die Funktion `erstattungEinreichen` (Inhalt unverändert). Wartung: höchstens 5 Mitglieder je Lauf,
+  je Person ein Versuch am Tag, nur 9–20 Uhr, bis 60 Tage nach der Veranstaltung.
+- Tests: `tests/fahrt-auto.test.mjs` (neu), angepasst `app-vertrag`, `erstattung-pflichtmail`, `erstattung-stunden`. Konzept: `docs/KONZEPT_FAHRT_AUTO.md`.
+- Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.193.0 + Server 4.113.0 (gespeicherte Widersprüche stören nicht).
 ## 4.193.0 – 2026-12-28 – 🕒 Mittlere Kachel: Minus-Zeit lesbar – kurz („−25m“, „−2h“) und Laufschrift, wenn es nicht passt (KC-CLUB-HEUTE-DA-PASST) · nur App
 
 Hansi 28.12.2026 (Bild): „Willfried kann man noch so gerade lesen, aber nicht die Minus. Mach Vorschlag“ → „Ja so bauen und einspielen“.

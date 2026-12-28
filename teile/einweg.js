@@ -110,6 +110,7 @@ function awZeichnen() {
   const inhalt = { 1: awS1, 2: awS2, 3: awS3, 4: awS4, 5: awS5 };
   box.innerHTML = `<div class="aw-kopf"><div class="aw-ev">${evs.length > 1 ? `<select aria-label="Veranstaltung" onchange="AWS.aend={};awStart(this.value)">${evs.map((e) => `<option value="${esc(e.id)}" ${e.id === AWS.ev ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select>` : `<b>${esc(v.veranstaltung?.name || "")}</b>`}</div>
       <div class="aw-summen"><div><b>${awZahl(std.fest)}</b><small>Std. geprüft</small></div><div><b>${awZahl(std.offen)}</b><small>Std. noch offen</small></div><div><b>${awZahl(f.km)}</b><small>km</small></div><div><b>${awEuro(awSummeAuslagen(AWS.pos))}</b><small>Auslagen</small></div></div></div>
+    ${fahrtAutoHtml(v)}
     <ol class="aw-schritte">${schritte.map((s) => { const auf = AWS.auf === s.nr && !s.gesperrt;
       return `<li class="aw-schritt${s.gesperrt ? " aw-zu" : ""}${s.fertig ? " aw-fertig" : ""}${auf ? " aw-auf" : ""}" id="awS${s.nr}">
         <button type="button" class="aw-titel" aria-expanded="${auf}" ${s.gesperrt ? 'aria-disabled="true"' : ""} onclick="awAuf(${s.nr})"><span class="aw-nr" aria-hidden="true">${s.fertig ? "✓" : s.nr}</span><span class="aw-t"><b>${esc(s.t)}</b><small>${esc(s.gesperrt ? "🔒 " + s.gesperrt : s.kurz)}</small></span><span class="aw-pfeil" aria-hidden="true">${s.gesperrt ? "" : auf ? "▾" : "▸"}</span></button>

@@ -803,7 +803,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
 {
   for (const a of ["erstattung_meine", "erstattung_senden"]) assert.ok(aktionen.has(a) && aufrufe.has(a), `Erstattungs-Aktion ${a} fehlt`);
   assert.ok(/kmSatzStandard: 0\.30/.test(server) && /empfaenger: \{ an: "Kassenwart", cc: "Clubsprecher" \}/.test(server), "Pauschale/Empfänger nicht in der Registry");
-  const es = server.slice(server.indexOf('case "erstattung_senden"'), server.indexOf("// ----- Pinnwand (KC-CLUB-PINNWAND)"));
+  const es = server.slice(server.indexOf("async function erstattungEinreichen(ich: Ich, p: any) {"), server.indexOf("// ---------- 4.114.0 KC-CLUB-FAHRT-AUTO")) /* 4.114.0: Kern ist jetzt die Funktion erstattungEinreichen */;
   assert.ok(/const summe = (Math\.round\(pos\.reduce|ersSumme\(pos\))/.test(es) && /const ersSumme = \(pos: any\[\]\) => Math\.round\(pos\.filter\(ersZaehlt\)\.reduce/.test(server), "Summe kommt nicht vom Server");
   assert.ok(/startsWith\(`club\/\$\{ich\.person_id\}\/`\)/.test(es), "fremde Belege anhängbar");
   assert.ok(/const bcc = \[\.\.\.new Set\(\[wer\.person_id, \.\.\.admins\]\)\]/.test(server) && /await erstattungAntragMail\(ich, pos,/.test(es) && /\{ cc, bcc \}(, \{ pflicht: true \})?\)/.test(es), "BCC an Antragsteller/Admin fehlt"); // 4.22.0 KC-CLUB-ERSTATTUNG-PFLICHTMAIL
@@ -8453,7 +8453,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.deepEqual([p.art, p.datum, p.km, p.betrag, p.besuch_id, p.ziel], ["fahrt", "2026-09-21", 12.8, 3.84, "B-2026-003", "Werne"]);
   assert.ok(p.grund.includes("Marianne Bierkämper (1)") && p.grund.includes("14:59–17:47") && p.grund.length <= 120, "Grund mit Person, Anzahl, Zeit");
   assert.ok(/onclick="ersBesucheWahl\(\)">🎓 Fahrten aus Besuchen übernehmen<\/button>/.test(html) && /art === "fahrt" && ICH\?\.admin/.test(html), "Knopf bei Fahrtkosten, nur Admin");
-  const es = server.slice(server.indexOf('case "erstattung_senden": {'), server.indexOf('case "erstattung_senden": {') + 4000);
+  const es = server.slice(server.indexOf("async function erstattungEinreichen(ich: Ich, p: any) {"), server.indexOf("// ---------- 4.114.0 KC-CLUB-FAHRT-AUTO"));
   assert.ok(/const besuchId = ich\.admin && /.test(server) && /schon\.has\(x\.besuch_id\)/.test(es) && /b\.datum !== x\.datum \|\| Math\.round\(Number\(b\.km_gesamt\) \* 10\) \/ 10 !== x\.km/.test(es) && /b\.status === "geplant"/.test(es), "Server: nur Admin, km/Datum wie im Besuch, keine Doppelabrechnung");
   assert.ok(/\.neq\("status", "abgelehnt"\)/.test(server.slice(server.indexOf("async function erstattungBesucheAbgerechnet("), server.indexOf("async function erstattungBesucheAbgerechnet(") + 400)), "abgelehnte Anträge geben den Besuch wieder frei");
 }

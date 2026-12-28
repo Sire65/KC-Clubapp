@@ -14,7 +14,7 @@ assert.match(roh, /const stumm = opt\.trotzStumm \? new Set<string>\(\) : new Se
 assert.match(server, /async function routerSenden\([^)]*opt: \{ trotzStumm\?: boolean; pflicht\?: boolean \} = \{\}\) \{\s*try \{ return await routerSendenRoh\(eventKey, personIds, vars, korrelation, kopie, opt\)/, "routerSenden reicht pflicht durch");
 
 // Erstattung: Antrag als Pflicht-Mail, kein 502 nach dem Speichern
-const es = server.slice(server.indexOf('case "erstattung_senden": {'), server.indexOf('case "meine_daten": {'));
+const es = server.slice(server.indexOf("async function erstattungEinreichen(ich: Ich, p: any) {"), server.indexOf("// ---------- 4.114.0 KC-CLUB-FAHRT-AUTO"));
 assert.match(es, /`club-erstattung:\$\{a\.id\}`, \{ cc, bcc \}, \{ pflicht: true \}\)/, "Antragsmail ist Pflicht-Mail");
 assert.ok(!/Der Antrag ist gespeichert, aber die Mail konnte nicht verschickt werden/.test(es), "kein Fehler nach dem Speichern");
 assert.match(es, /\.\.\.\(versand\.gesendet \? \{\} : \{ mailOffen: true \}\)/);
