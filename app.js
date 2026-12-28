@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.191.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.192.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -4852,6 +4852,7 @@ async function onlinePing(opt) {
     const r = await api("online", { fenster: fensterKennung(), ...installStandMelden() }); // 2.859.0 KC-CLUB-INSTALL-STAND
     if (r.fensterAnders) zweiBrowserMelden(r.fensterAnders); // KC-CLUB-ZWEI-BROWSER
     else if (r.browserSonst) browserSonstMelden(r.browserSonst); // 4.106.0 KC-CLUB-BROWSER-SONST
+    ONL.heute = r.heute || []; ONL.uhr = r.jetzt ? Date.now() - Date.parse(r.jetzt) : 0; // KC-CLUB-HEUTE-DA (uhr: Abstand Handy-Uhr ↔ Server-Uhr)
     const vorher = [...ONL.ids].sort().join(); // KC-CLUB-ONLINE-EINE-QUELLE (2.24.18)
     ONL.zeigen = r.zeigen; ONL.liste = r.online || []; ONL.ids = new Set(ONL.liste.map((x) => x.person_id)); ONL.stand = ONL.echt = Date.now();
     ONL.gs = r.gespraeche || []; ONL.gsAnonym = r.gespraecheAnonym || 0; // KC-CLUB-GESPRAECHE
@@ -18770,17 +18771,34 @@ const fristStufe = (tage) => tage <= 1 ? "rot" : tage <= 3 ? "orange" : tage <= 
 // role="button" (kein Knopf im Knopf). Laufschrift: Namen zweimal hintereinander, das Band läuft um die halbe Breite (nahtlos); Berühren hält an.
 // Sparmodus/„Bewegung reduzieren“: steht still und lässt sich seitlich wischen. Das Info-Feld zeichnet nur bei geänderter Liste neu (kein Neustart je Takt).
 function onlineNamenHtml() {
-  if (!ONL.zeigen || !mpOnline()) return "";
+  const weg = onHeute(); // KC-CLUB-HEUTE-DA: nur beim Admin gefüllt
+  if (!ONL.zeigen || (!mpOnline() && !weg.length)) return "";
   const l = [...ONL.liste].sort((a, b) => String(a.vorname || "").localeCompare(String(b.vorname || ""), "de"));
   const namen = (kopie) => l.map((x) => `<span class="on-name"${kopie ? ' aria-hidden="true"' : ` role="button" tabindex="0" aria-label="Chat mit ${esc(x.vorname || "Mitglied")}"`}
     onclick="event.stopPropagation();direkt('${esc(x.person_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();direkt('${esc(x.person_id)}')}">${esc(x.vorname || "?")}</span>`).join("");
-  const gs = gsKopf(), alle = (kopie) => gs.map((g) => gsSchild(g, kopie)).join("") + namen(kopie); // KC-CLUB-GESPRAECHE: laufende Telefonate vorne
-  if (l.length + gs.length === 1) return `<span class="on-namen on-einer">${alle(false)}</span>`;
+  // KC-CLUB-HEUTE-DA: hinter den Online-Namen, wer heute schon da war – blasser, mit Minus-Zeit in Gelb. Die Zeit steht NICHT im HTML (sonst würde das
+  // Info-Feld jede Minute neu zeichnen und die Laufschrift von vorn beginnen) – onMinusAuffrischen() trägt sie nach.
+  const wegHtml = (kopie) => weg.map((x) => `<span class="on-name on-weg"${kopie ? ' aria-hidden="true"' : ` role="button" tabindex="0" aria-label="Chat mit ${esc(x.vorname || "Mitglied")} – heute schon da gewesen, jetzt offline"`}
+    onclick="event.stopPropagation();direkt('${esc(x.person_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();direkt('${esc(x.person_id)}')}">${esc(x.vorname || "?")} <i class="on-minus" data-seit="${esc(x.seit)}"></i></span>`).join("");
+  if (weg.length) setTimeout(onMinusAuffrischen, 0);
+  const gs = gsKopf(), alle = (kopie) => gs.map((g) => gsSchild(g, kopie)).join("") + namen(kopie) + wegHtml(kopie); // KC-CLUB-GESPRAECHE: laufende Telefonate vorne
+  if (l.length + gs.length + weg.length === 1) return `<span class="on-namen on-einer">${alle(false)}</span>`;
   // KC-CLUB-ONLINE-LAUF-ZOOM (16.11.2026, Wunsch Hansi „als Laufschrift … der im Vordergrund soll etwas aufzoomen, damit er angeklickt werden kann – langsam alle vorbei laufen“):
   // langsamer (≈ 5 s je Name statt 3 s); onLaufZoom() vergrößert den Namen, der gerade durch die Mitte läuft
   setTimeout(onLaufZoomStart, 0);
-  return `<span class="on-namen on-lauf" style="--on-dauer:${Math.max(10, (l.length + gs.length * 2) * 5)}s"><span class="on-band">${alle(false)}${alle(true)}</span></span>`;
+  return `<span class="on-namen on-lauf" style="--on-dauer:${Math.max(10, (l.length + weg.length + gs.length * 2) * 5)}s"><span class="on-band">${alle(false)}${alle(true)}</span></span>`;
 }
+// ---------- KC-CLUB-HEUTE-DA (Hansi 28.12.2026: „in der mittleren Kachel, wo die Mitglieder aufgelistet sind, die online sind, die Mitglieder anzeigen mit
+// Minus-Werten, z. B. −10 Min. Heißt seit 10 Min. offline, und wenn mehrere, als Laufband. Damit kann ich sehen, wer heute schon in der App war bzw. ist …
+// evtl. die Minus in anderer Farbe“ → Konzept → „Ja so bauen und einspielen“) ----------
+// Nur der Admin (der Server schickt die Liste nur ihm) und nur mit frischem Online-Stand – ein alter Stand wird nie als aktuell gezeigt.
+function onHeute() { return ICH?.admin && ONL.stand && Date.now() - ONL.stand < 3 * 60 * 1000 ? ONL.heute || [] : []; }
+function onMinusText(seit) { // unter einer Stunde in Minuten, danach in vollen Stunden; mit der Server-Uhr gerechnet
+  const min = Math.max(1, Math.round((Date.now() - (ONL.uhr || 0) - Date.parse(seit)) / 60000));
+  return isFinite(min) ? (min < 60 ? `−${min} Min.` : `−${Math.floor(min / 60)} Std.`) : "";
+}
+function onMinusAuffrischen() { document.querySelectorAll(".on-minus[data-seit]").forEach((i) => { const t = onMinusText(i.dataset.seit); if (i.textContent !== t) i.textContent = t; }); }
+setInterval(() => { try { if (!document.hidden) onMinusAuffrischen(); } catch (e) { stillFehler(e); } }, 30000);
 // KC-CLUB-ONLINE-LAUF-ZOOM: je Bild den Abstand jedes Namens zur Feldmitte messen – in der Mitte bis 1,3-fach groß und hervorgehoben (on-vorn),
 // zum Rand hin wieder normal. Läuft nur, solange eine Online-Laufschrift sichtbar ist und die App im Vordergrund ist; Sparmodus und
 // „Bewegung reduzieren“: kein Zoom (dort steht die Laufschrift ohnehin still).
@@ -21256,7 +21274,7 @@ function offlineStandZeigen(an) {
 window.addEventListener("online", () => { if (KEY && !ruht()) neuLaden(); owSenden(); }); // KC-CLUB-SCHLAFMODUS: schlafend/im Hintergrund nicht – Aufwachen bzw. Rückkehr lädt // 2.1.1: INIT nicht leeren – das Neuladen ersetzt den Offline-Stand
 // 2.209.0 KC-CLUB-ONLINE-OFFLINE (Gesamtprüfung 5, AGENTS Regel 11): ohne Netz wissen wir nicht, wer online ist – Anzeige
 // „X sind gerade online“, grüne Zahl und Ameisenlauf verschwinden sofort statt grün stehen zu bleiben; mit Netz kommt der Stand neu
-window.addEventListener("offline", () => { try { ONL.liste = []; ONL.ids = new Set(); ONL.stand = ONL.echt = 0; onlineLeisteZeigen(); if (INIT) heroZeigen(); } catch (e) { stillFehler(e); } });
+window.addEventListener("offline", () => { try { ONL.liste = []; ONL.ids = new Set(); ONL.stand = ONL.echt = 0; ONL.heute = []; onlineLeisteZeigen(); if (INIT) heroZeigen(); } catch (e) { stillFehler(e); } });
 // 2.481.0 KC-CLUB-OFFLINE-KLARTEXT (TÜV B-16: ging das Netz während der Benutzung weg, sagte nur die rote LED etwas; Regel 11: veralteten Stand sichtbar
 // markieren): dieselbe Zeile wie beim Offline-Start – „Kein Netz – das ist dein Stand von …“; kommt das Netz zurück, ersetzt das Neuladen sie
 window.addEventListener("offline", () => { try { if (INIT && !INIT._offline && NEU_ZULETZT) { INIT._offline = NEU_ZULETZT; offlineStandZeigen(true); } } catch (e) { stillFehler(e); } });

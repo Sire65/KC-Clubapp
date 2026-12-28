@@ -2191,6 +2191,23 @@ const klopfArt = (a: unknown) => (a === "sprechen" || a === "dazukommen" ? a : "
 // KC-CLUB-GESPRAECHE: laufende Telefonate (angenommene Beine der letzten GS.alterMs) – je Server-Instanz GS.cacheMs gemerkt, damit der
 // Online-Abgleich höchstens alle 15 s eine Abfrage mehr macht (KC-DB-SPARSAM). Fehler → keine Gespräche (nie geraten).
 let GS_CACHE: { zeit: number; d: any[] } = { zeit: 0, d: [] };
+// KC-CLUB-HEUTE-DA (Hansi 28.12.2026: „in der mittleren Kachel … die Mitglieder anzeigen mit Minus-Werten, z. B. −10 Min. Heißt seit 10 Min. offline …
+// Damit kann ich sehen, wer heute schon in der App war“ → Konzept → „Ja so bauen“): nur für den Admin – wer heute (seit Mitternacht Berlin) schon in der
+// App war und wann zuletzt. Quelle ist zuletzt_gesehen (wie „Zuletzt da“). Inkognito-Admins und Testpersonen fehlen. Je Server-Instanz 30 s gemerkt
+// (KC-DB-SPARSAM). Fehler → leere Liste, nicht gemerkt (nie geraten).
+let HEUTE_CACHE: { zeit: number; d: { id: string; seit: string }[] } = { zeit: 0, d: [] };
+async function heuteGewesen(): Promise<{ id: string; seit: string }[]> {
+  if (Date.now() - HEUTE_CACHE.zeit < 30000) return HEUTE_CACHE.d;
+  const bt = berlinTeile(new Date()), ab = berlinZuUtc(bt.y, bt.m, bt.d, 0, 0).toISOString();
+  const { data, error } = await db.from("kc_club_zugang").select("person_id,zuletzt_gesehen").eq("aktiv", true).gte("zuletzt_gesehen", ab)
+    .not("person_id", "like", "KC-P-TEST%").order("zuletzt_gesehen", { ascending: false }).limit(150);
+  if (error) return [];
+  const neu = new Map<string, string>(); // je Person der neueste Zeitpunkt (mehrere Zugänge möglich)
+  for (const x of data ?? []) if (!neu.has(x.person_id)) neu.set(x.person_id, x.zuletzt_gesehen);
+  const inko = neu.size ? await inkognitoSet([...neu.keys()]) : new Set<string>();
+  HEUTE_CACHE = { zeit: Date.now(), d: [...neu].filter(([id]) => !inko.has(id)).map(([id, seit]) => ({ id, seit })) };
+  return HEUTE_CACHE.d;
+}
 async function laufendeGespraeche(): Promise<any[]> {
   if (Date.now() - GS_CACHE.zeit < GS.cacheMs) return GS_CACHE.d;
   const { data, error } = await db.from("kc_club_anruf").select("id,von,an,art,konferenz_id,automatisch,angenommen_am").eq("status", "angenommen")
@@ -20735,13 +20752,16 @@ Köcheclub-App`,
         // 3.5.0 KC-CLUB-ADMIN-VERBORGEN (Wunsch Hansi 22.11.2026 „Ich brauche die Funktion … mir anzeigen, wenn er online ist“): nur der Admin sieht
         // zusätzlich, wer online ist, obwohl die Online-Anzeige aus ist (markiert verborgen: true). Anklopfen, Ansage u. Ä. bleiben wie bisher (nur „on“).
         const adminVersteckt = ich.admin ? [...(versteckt ?? [])].filter((id) => id !== ich.person_id && !on.has(id)) : [];
-        const leute = await personen([...on, ...adminVersteckt, ...(ss ? [ss.von] : []), ...(anMich ?? []).map((x: any) => x.von), ...(vonMir ?? []).map((x: any) => x.an), ...(rufe ?? []).map((x: any) => x.von), ...verp.map((x: any) => x.von), ...(spAn ?? []).map((x: any) => x.von), ...(vf ? [vf.von] : []), ...kVerp.map((x: any) => x.von), ...gs.liste.flatMap((g: any) => g.teilnehmer), ...dazuAnMich.map((x: any) => x.von), ...dazuVonMir.map((x: any) => x.an)]);
+        // KC-CLUB-HEUTE-DA: nur der Admin bekommt zusätzlich, wer heute schon da war und jetzt nicht mehr online ist
+        const heuteDa = ich.admin ? (await heuteGewesen()).filter((x) => x.id !== ich.person_id && !on.has(x.id) && !adminVersteckt.includes(x.id)) : [];
+        const leute = await personen([...on, ...adminVersteckt, ...heuteDa.map((x) => x.id), ...(ss ? [ss.von] : []), ...(anMich ?? []).map((x: any) => x.von), ...(vonMir ?? []).map((x: any) => x.an), ...(rufe ?? []).map((x: any) => x.von), ...verp.map((x: any) => x.von), ...(spAn ?? []).map((x: any) => x.von), ...(vf ? [vf.von] : []), ...kVerp.map((x: any) => x.von), ...gs.liste.flatMap((g: any) => g.teilnehmer), ...dazuAnMich.map((x: any) => x.von), ...dazuVonMir.map((x: any) => x.an)]);
         const wer = (id: string) => ({ person_id: id, name: leute.get(id)?.display_name || id, vorname: vorname(leute.get(id) ?? null) || id });
         // 2.477.0 KC-CLUB-ONLINE-GERAET: nur für den Admin – mit welchem Gerät (neuester Eintrag der letzten 3 Min.) jemand online ist
         const geraetMap = new Map<string, string>();
         if (ich.admin) for (const id of on) { const l = (einst.get("fenster")?.get(id)?.liste || []).filter((y: any) => y && GERAETE.has(y.g) && Date.now() - Number(y.t) < FENSTER_SEK * 1000).sort((a: any, b: any) => b.t - a.t);
           if (l[0]) geraetMap.set(id, l[0].g); }
         return json({ fensterAnders: fensterAnders?.anders ?? null, ...(fensterAnders?.browserSonst ? { browserSonst: fensterAnders.browserSonst } : {}), liveTermin: liveT ? { id: liveT.id, stand: liveT.geaendert_am } : null, zeigen, verpasst: verp.map((x: any) => ({ id: x.id, von: wer(x.von), art: x.art, zeit: x.erstellt_am })), online: [...on, ...adminVersteckt].map((id) => ({ ...wer(id), ...(adminVersteckt.includes(id) ? { verborgen: true } : {}), klopfbar: !adminVersteckt.includes(id) && klopfbar.get(id) !== false, ...(seitMap.has(id) ? { seitSek: seitMap.get(id) } : {}), ...(geraetMap.has(id) ? { geraet: geraetMap.get(id) } : {}) })), klopfen: (anMich ?? []).map((x: any) => ({ id: x.id, von: wer(x.von), zeit: x.erstellt_am, art: x.art })),
+          ...(ich.admin ? { heute: heuteDa.map((x) => ({ ...wer(x.id), seit: x.seit })), jetzt: new Date().toISOString() } : {}), // KC-CLUB-HEUTE-DA
           klopfAntworten: (anMich ?? []).length ? Object.entries(KLOPF_ANTWORTEN).map(([id, text]) => ({ id, text })) : undefined,
           antworten: (vonMir ?? []).map((x: any) => ({ id: x.id, an: wer(x.an), status: x.status, thread: x.thread_id, antwort: x.antwort ?? null, art: x.art, ...(pushStand.has(x.id) ? { push: pushStand.get(x.id) } : {}) })),
           ...(kVerp.length ? { klopfVerpasst: kVerp.map((x: any) => ({ id: x.id, von: wer(x.von), zeit: x.zeit })) } : {}),

@@ -64,7 +64,7 @@ assert.match(an, /\.eq\("an", ich\.person_id\)/, "nur eigene Frage beantworten")
 assert.match(an, /update\(\{ status: "abgebrochen", beantwortet_am: jetzt\(\) \}\)\.eq\("von", k\.von\)\.eq\("anruf_id", k\.anruf_id\)\.eq\("status", "offen"\)/, "andere Fragen schließen sich");
 
 // App: Schilder im Kopf, Fenster, Netz, Annehmen ohne Klingeln, Frage im Anrufbildschirm, Schalter
-assert.match(app, /const gs = gsKopf\(\), alle = \(kopie\) => gs\.map\(\(g\) => gsSchild\(g, kopie\)\)\.join\(""\) \+ namen\(kopie\);/);
+assert.match(app, /const gs = gsKopf\(\), alle = \(kopie\) => gs\.map\(\(g\) => gsSchild\(g, kopie\)\)\.join\(""\) \+ namen\(kopie\) \+ wegHtml\(kopie\);/);
 for (const f of ["gsBlatt", "gsNetz", "gsAnklopfen", "gsMeineStand", "dazuAnnehmen", "dazuFrage", "dazuAntwort"]) assert.ok(app.includes(`function ${f}(`), f);
 assert.match(app, /if \(klopfSprechenAnnehmen\(\) \|\| dazuAnnehmen\(\)\) return;/);
 assert.match(app, /await konfEinladen\(r\.von\.person_id\);/, "Aufnehmen = vorhandene Konferenz-Einladung");

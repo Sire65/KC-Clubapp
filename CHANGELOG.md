@@ -1,3 +1,15 @@
+## 4.192.0 – 2026-12-28 – 🕒 Mittlere Kachel: wer heute schon da war, mit Minus-Zeit (KC-CLUB-HEUTE-DA) · App + Server
+
+Hansi 28.12.2026: „Im Kopf in der mittleren Kachel, wo die Mitglieder aufgelistet sind, die online sind, die Mitglieder anzeigen mit Minus-Werten,
+z. B. −10 Min. Heißt seit 10 Min. offline, und wenn mehrere, als Laufband. Damit kann ich sehen, wer heute schon in der App war bzw. ist … evtl. die
+Minus in anderer Farbe“ → Konzept → „Ja so bauen und einspielen“.
+- **Nur für den Admin.** Hinter den Online-Namen laufen die Namen derer, die heute (seit Mitternacht) schon in der App waren: blasser, mit Minus-Zeit
+  in Gelb – unter einer Stunde in Minuten („−10 Min.“), danach in Stunden („−2 Std.“). Wer zuletzt da war, steht vorn. Antippen öffnet den Chat.
+- Die Zahl in der Kachel zählt weiter nur, wer gerade online ist. Mitglieder sehen die Kachel wie bisher (der Server schickt die Liste nur dem Admin).
+- Server: Aktion `online` liefert dem Admin `heute` + `jetzt` (Quelle `zuletzt_gesehen`, ohne Testpersonen und Inkognito-Admins, 30 s gemerkt;
+  Fehler → leere Liste). Die Zeit wird mit der Server-Uhr gerechnet und läuft ohne Neuzeichnen weiter. Alter Online-Stand → nichts.
+- Test: tests/online-namen.test.mjs.
+
 ## 4.191.0 – 2026-12-28 – 🔐 Sicherheitsfilm und Sicherheits-PDF berichtigt (KC-CLUB-SICHERHEIT-V4) · nur App
 
 Hansi 28.12.2026: „Prüfe die Filmdateien auf veraltete Stellen“ → Bericht → „Ja“ (Film und PDF neu erstellen).
