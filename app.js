@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.190.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.191.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -2394,7 +2394,7 @@ const FILME = [
   { id: "clubsitzungablauf", sym: "🎬", t: "Clubsitzung vorbereiten und leiten", dauer: "14½ Min. mit Ton", datei: "film/clubsitzung-anleitung.mp4?v=4", bild: "film/clubsitzung-vorschau.webp",
     u: "Neue Fassung: Tagesordnung und Einladung (3 Tage vorher), bis zur Sitzung erinnern, Änderungen, Vertretung durch den Kassenwart, einen Tag vorher vorbereiten, zuletzt die Aktentasche mit Mitnehm-Liste – am Abend Clubabend Live mit Freigeben, „Zum Schluss“ und Live-Abstimmung", fuer: () => (ICH?.aemter || []).includes("Clubsprecher") },
   // 2.756.0 KC-CLUB-SICHERHEITSKONZEPT: für alle Mitglieder über Technik → 🔐 Sicherheit & Datenschutz – kein Hinweis beim Start (fuer: false)
-  { id: "sicherheitsfilm", sym: "🔐", t: "Wie sicher sind deine Daten?", dauer: "3 Min. mit Ton", datei: "film/sicherheit-datenschutz.mp4?v=3", bild: "film/sicherheit-vorschau.webp",
+  { id: "sicherheitsfilm", sym: "🔐", t: "Wie sicher sind deine Daten?", dauer: "3 Min. mit Ton", datei: "film/sicherheit-datenschutz.mp4?v=4", bild: "film/sicherheit-vorschau.webp",
     u: "Zugang, Türsteher, Verschlüsselung, Privatsphäre, Handy, Sicherungen, Prüfung durch KI (die keine Chats liest) und deine Rechte – einfach erklärt", wo: "unter Technik → 🔐 Sicherheit & Datenschutz", fuer: () => false },
   // KC-CLUB-ANSICHTFILM (Anregung Clubsitzung „die App ist zu voll“, Wunsch Hansi 02.11.2026): für alle Mitglieder einmal beim Start angeboten,
   // jederzeit oben in Technik → 🎬 Erklär-Videos (inVideos). Wer ihn gesehen hat: 👀 in der Film-Karte (nur Admin, Server „film_zuschauer“).
@@ -10191,7 +10191,7 @@ const DOKUMENTE = [
   // Anzeige, Drucken, Teilen und ‹ Zurück wie bei allen Dokumenten. PDF exakt A4 für den Duplexdruck (Kasse, Karteikarten 4.4).
   { id: "kasse-karteikarten", sym: "🗂️", t: "Bilderrechner-Training Karteikarten", u: "Version 4.8 · 85 Karten · beidseitig drucken", datei: "dokumente/Bilderrechner-Training_Karteikarten_V4.8.pdf", ort: "technik" }, /* 4.71.0: V4.8 (Stand Kasse 16.12.2026; V4.6 bleibt als Datei) */ // 2.705.0: V4.6 – Name Bilderrechner-Training (Wunsch Hansi „nicht Kasse“), Fußzeile auf Seite 1; V4.5/V4.4 bleiben als Datei · // 2.703.0: V4.5 – Seite 1 (Anleitung) passt wieder auf eine Seite; V4.4 bleibt als Datei
   // 2.756.0 KC-CLUB-SICHERHEITSKONZEPT: ort "sicherheit" = nicht in „Meine Dokumente“, sondern über Technik → 🔐 Sicherheit & Datenschutz (‹ Zurück → Startseite)
-  { id: "sicherheitskonzept", sym: "🔐", t: "Sicherheit & Datenschutz", u: "So sicher sind deine Daten · 10 Seiten", datei: "dokumente/Sicherheit_und_Datenschutz_V3.pdf", ort: "sicherheit" }, // V3 (18.12.2026, 4.83.0): KI-Prüfung neutral formuliert – V2 (30.10.2026): „Die KI liest keine Chats“ (KC-CHATS-PRIVAT) – V1/V2 bleiben als Datei
+  { id: "sicherheitskonzept", sym: "🔐", t: "Sicherheit & Datenschutz", u: "So sicher sind deine Daten · 10 Seiten", datei: "dokumente/Sicherheit_und_Datenschutz_V4.pdf", ort: "sicherheit" }, // V4 (28.12.2026, 4.191.0): Spiegel, Online-Status, Notfallpass berichtigt – V3 (18.12.2026, 4.83.0): KI-Prüfung neutral formuliert – V2 (30.10.2026): „Die KI liest keine Chats“ (KC-CHATS-PRIVAT) – ältere Fassungen im Git-Verlauf
   // 3.19.0 KC-CLUB-PREISLISTEN-WM2026 (Wunsch Hansi 24.11.2026 „baue sie in die Club-App ein“ – Vorstellung in der Sitzung):
   // 30 Entwürfe der Preisliste Weihnachtsmarkt 2026 mit Allergen-Aushang und Stimmzettel (Club-App-Fassung, 6,2 MB) – liegt auf GitHub Pages, kein Supabase-Datenverkehr
   { id: "preislisten-wm2026", sym: "🏷️", t: "Preislisten Weihnachtsmarkt 2026", u: "30 Entwürfe · Allergen-Aushang · Stimmzettel · 34 Seiten", datei: "dokumente/Preislisten_Weihnachtsmarkt_2026_Entwuerfe.pdf", neuBis: "2026-12-13" },
