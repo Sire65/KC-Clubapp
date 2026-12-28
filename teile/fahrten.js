@@ -30,9 +30,9 @@ function fsProfilHtml() {
       <button type="button" role="radio" aria-checked="${!auto}" class="fs-keine${auto ? "" : " an"}" onclick="fsArt('keine')"><span class="fs-sym" aria-hidden="true">🚲</span>Fahrrad / zu Fuß<small>keine Fahrtkosten · wohne am Ort</small></button>
       <button type="button" role="radio" aria-checked="${auto}" class="fs-auto${auto ? " an" : ""}" onclick="fsArt('auto')"><span class="fs-sym" aria-hidden="true">🚗</span>Eigenes Auto<small>km hin und zurück</small></button></div>
     <div id="fsKmZeile" class="fs-kmzeile${auto ? "" : " versteckt"}"><label class="feld" style="margin:0">km hin und zurück (je Dienst)
-      <input id="fsKm" inputmode="decimal" placeholder="z. B. 12" value="${auto && p.km ? esc(String(p.km).replace(".", ",")) : ""}"></label>
+      <input id="fsKm" inputmode="decimal" placeholder="z. B. 12" value="${p.kmStamm != null ? esc(String(p.kmStamm).replace(".", ",")) : auto && p.km ? esc(String(p.km).replace(".", ",")) : ""}" ${p.kmStamm != null ? "readonly" : ""}></label>
       <button type="button" class="knopf haupt" onclick="fsProfilSpeichern('auto')">💾 Speichern</button></div>
-    <p class="hinweis" style="margin:6px 0 0">${p.geaendert ? `✓ Gespeichert am ${esc(fsTag(String(p.geaendert).slice(0, 10)))} · ` : ""}Gespeichert werden nur die km – keine Adresse. Bei einer Fahrgemeinschaft bekommt nur der Fahrer km.</p></section>`;
+    <p class="hinweis" style="margin:6px 0 0">${p.geaendert ? `✓ Gespeichert am ${esc(fsTag(String(p.geaendert).slice(0, 10)))} · ` : ""}Gespeichert werden nur die km – keine Adresse. Bei einer Fahrgemeinschaft bekommt nur der Fahrer km.</p>${fahrtStammHtml(p)}</section>`;
 }
 // KC-CLUB-FAHRT-WECHSEL (Fund Hansi 27.11.2026 „Wechsel zulassen: erst Fahrrad, dann Auto, dann wieder Fahrrad usw., wenn man es sich anders überlegt“):
 // die Anzeige wechselt bei jedem Tipp sofort (vorher blieb nach „Auto“ – noch ohne km gespeichert – ein Tipp auf „Fahrrad“ ohne Wirkung, weil

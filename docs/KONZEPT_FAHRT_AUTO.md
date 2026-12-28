@@ -23,3 +23,8 @@ Keine neue Tabelle. Widerspruch und letzter Versuch je Veranstaltung in `kc_club
 
 ## Definition of Done
 Tests grün (`tests/fahrt-auto.test.mjs`), Widerspruch in beiden Seiten sichtbar, Weihnachtsmarkt 2026 unberührt, Rückweg dokumentiert.
+
+## Nachtrag 28.12.2026: km aus den Stammdaten (KC-CLUB-FAHRT-STAMM, App 4.195.0 · Server 4.115.0)
+Hat die Clubleitung in der Mitgliedskarte die echte Strecke zum Markt eingetragen (ein Weg), rechnet die Abrechnung für den Dienst am Stand mit dieser Zahl × 2;
+die eigene Angabe im Fahrtprofil zählt dann nicht (Feld gesperrt, je Tag höchstens diese km). Ohne Eintrag gilt die eigene Angabe, gekennzeichnet als
+„selbst angegeben“. Sondereinsätze mit anderem Ziel bleiben frei.
