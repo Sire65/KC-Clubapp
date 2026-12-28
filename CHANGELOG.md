@@ -1,3 +1,14 @@
+## 4.191.0 – 2026-12-28 – 🔐 Sicherheitsfilm und Sicherheits-PDF berichtigt (KC-CLUB-SICHERHEIT-V4) · nur App
+
+Hansi 28.12.2026: „Prüfe die Filmdateien auf veraltete Stellen“ → Bericht → „Ja“ (Film und PDF neu erstellen).
+- **Spiegel:** nicht mehr „alle 6 Stunden“, sondern mehrmals am Tag (seit 15.11.2026 dreimal, KC-SPIEGEL-SCHONEND). Zahl der Tabellen entfällt.
+- **Online-Status:** Film und PDF sagten „ab Werk aus“. Richtig ist: Er ist an, bis man ihn ausschaltet. Telefon, Adresse und Geburtstag sind ab Werk aus.
+- **Notfallpass:** bleibt auf dem Handy; an den Server geht er nur, wenn man selbst eine Kopie ins Archiv legt.
+- **PDF zusätzlich:** kein „kostenloser Tarif“ mehr, Hinweis auf das Schloss 🔒 für Geheimes, Takt des Notbetriebs und Zahlen zu Fehlversuchen neutral.
+- Das Wort „Admin“ kommt in beiden nicht mehr vor. Film `?v=4`, PDF `dokumente/Sicherheit_und_Datenschutz_V4.pdf` (V3 entfernt, im Git-Verlauf erhalten).
+- Quellen: KC-Infrastructure-Control-Center `sicherheitsfilm/`, `docs/club-app-sicherheit/`. Keine Funktionsänderung. Rückweg: App 4.190.0.
+- Test: tests/sicherheit-v4.test.mjs.
+
 ## 4.190.0 – 2026-12-28 – 📖 Lupe, Hilfe, Twinkey und Erklär-Videos auf dem Stand von 4.189.0 (KC-CLUB-HILFE-4890) · nur App
 
 Hansi 28.12.2026: „An der Club App wurden viele Änderungen vorgenommen. Passe die Lupe, Hilfe, twinkey und Videos an. … Keine Admin Sachen nennen“.

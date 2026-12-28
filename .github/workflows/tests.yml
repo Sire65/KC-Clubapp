@@ -367,6 +367,7 @@ jobs:
       - run: node tests/hilfe-4660.test.mjs
       - run: node tests/hilfe-4820.test.mjs
       - run: node tests/hilfe-4890.test.mjs  # KC-CLUB-HILFE-4890
+      - run: node tests/sicherheit-v4.test.mjs  # KC-CLUB-SICHERHEIT-V4
       - run: node tests/advent-einladung.test.mjs
       - run: node tests/geb-vorschlag.test.mjs
       - run: node tests/advent-ohne-farbe.test.mjs
