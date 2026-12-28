@@ -102,7 +102,7 @@ assert.ok(/anlieferschein/.test(hilfe), "Lupe findet den Anlieferschein");
 // --- „?“ je Bereich und Videos ---
 for (const k of ['"h:dienst_tausch"', '"h:gehen_fehlt"', '"h:sonderstunden_ohne_einsatz"', '"h:parkausweis"']) assert.ok(app.slice(app.indexOf("const HZ_SICHT_HILFEN")).slice(0, 6000).includes(k), "„?“ zeigt " + k);
 assert.ok(/"h:dienst_tausch": \["dienst"\]/.test(app), "Twinkey zeigt zum Tausch das Dienst-Video");
-for (const [id, st] of [["dienst", 5], ["erstattung", 4], ["push", 3], ["oberflaeche", 5], ["effekte", 5]]) assert.ok(new RegExp(`\\{ id: "${id}", stand: "${st}", zeit: "16\\.12\\.2026"`).test(app), `Video ${id}: Fassung ${st} vom 16.12.2026`);
+for (const [id, st] of [["dienst", 5], ["erstattung", 4], ["push", 3], ["oberflaeche", 5]] /* effekte: seit 4.190.0 Fassung 6, tests/hilfe-4890.test.mjs */) assert.ok(new RegExp(`\\{ id: "${id}", stand: "${st}", zeit: "16\\.12\\.2026"`).test(app), `Video ${id}: Fassung ${st} vom 16.12.2026`);
 assert.ok(/t: "🔁 Tauschbörse",\n\s+x: "/.test(videos) && /nur: \(\) => frei\("dienst_tausch"\), t: "🔁 Tauschbörse"/.test(videos), "Dienst-Video erzählt die Tauschbörse nur mit Freigabe");
 
 // --- Version ---

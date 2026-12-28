@@ -1,3 +1,17 @@
+## 4.190.0 – 2026-12-28 – 📖 Lupe, Hilfe, Twinkey und Erklär-Videos auf dem Stand von 4.189.0 (KC-CLUB-HILFE-4890) · nur App
+
+Hansi 28.12.2026: „An der Club App wurden viele Änderungen vorgenommen. Passe die Lupe, Hilfe, twinkey und Videos an. … Keine Admin Sachen nennen“.
+- **Hilfe, neu:** Foto-Status (erstellen, ansehen), Zahl an der Termine-Kachel gelb/rot, Club-Termine in der kleinen Terminkachel, eigene Termine auf der
+  Startseite, Zusagen bei Veranstaltungen, Grußkarte später oder nach außen, Weihnachtswand, Baum/Krippe/Festtafel/Glücksschwein; mit Freigabe:
+  Hinweise am Ort, Radar; für die Clubleitung: geplante Abstimmung.
+- **Hilfe, berichtigt:** Teilen → Köcheclub (Club-Chat oder Ablagekorb, nur Android), Foto im Chat öffnet groß, Mein Status, Weihnachtskarte, Adventsgruß,
+  Neujahrsgruß, Marienkäfer und Klee („Tipp mich an!“), Club-Küche (Umschlag/Innenteil, Rätsel), zwei Browser, Zurück, Abstimmung.
+- **Nur in ihrer Zeit** als Tipp: Einträge zu Weihnachtskarten und Neujahr (im Hilfe-Zentrum weiter immer nachlesbar).
+- **Twinkey:** 21 neue Fragen, 4 berichtigt. **Lupe:** 28 neue Zeilen. **„?“ je Bereich** und „Hilfe → passendes Video“ ergänzt.
+- **Videos:** Termin, Zu- und absagen, Fotoalbum, Mein Status, Effekte & Wetter, Chat für Fortgeschrittene (neuer Stand 28.12.2026).
+- Nicht freigegebene Funktionen sieht nur, wer sie nutzen darf. Keine Funktionsänderung, keine Datenbank-Änderung. Rückweg: App 4.189.0.
+- Test: tests/hilfe-4890.test.mjs.
+
 ## 4.189.0 – 2026-12-28 – 🐞🍀 Marienkäfer und Kleeblatt: Sprechblase „Tipp mich an!“ wie bei der Fee (KC-CLUB-GLUECK-BLASE) · nur App
 
 Hansi 28.12.2026: „Kann man den Käfer antippen?“ – „Sollte da noch ein Schild ‚Tipp mich an‘ wie bei der Fee? Sonst weiß das keiner.“ (Im Verlauf hatte
