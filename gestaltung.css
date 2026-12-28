@@ -139,6 +139,9 @@
   html.spar *, html.spar *::before, html.spar *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
   .spar-zeichen { display: none; background: none; border: 0; font-size: 1.05rem; padding: 0 4px; cursor: pointer; }
   html.spar .spar-zeichen { display: inline-block; }
+  /* 4.194.0 KC-CLUB-FAHRT-AUTO: Zeile „wird am … automatisch eingereicht“ in beiden Abrechnungs-Seiten */
+  .fa-zeile { margin: 8px 0; padding: 10px 12px; border-radius: 12px; border: 2px solid #c9a46a; background: #fbf5ea; color: #2b1a1c; line-height: 1.35; }
+  .fa-zeile.fa-an { border-color: #2e8b57; background: #edf7f0; }
   #v-start .hero.inko-lauf { position: relative; }
   .hero .inko-ameisen { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); pointer-events: none; overflow: hidden; border-radius: 30px; }
   .hero .inko-ameisen rect { fill: none; stroke: #000; stroke-width: 8; stroke-dasharray: 10 8; animation: ameisenLauf .7s linear infinite; }

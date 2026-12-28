@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.193.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.194.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -65,8 +65,8 @@ const TEILE_LISTE = {
   hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-8g4o24UwN8n77Slf5FiwRl+jMPUynYyolfjt2QQ+xFyN7XKKeHFyQAQ8kRP33y0T" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gartenNeujahr", "gartenNeujahrWahl", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-/ehxXe7Z4nF4fu0fOJCnHC3qqR2t0woFmZTtQdngUwHVtGpT0EPuxPmMRfBczdID" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-FttjbazkDJVQ2lTdpUul+pOaiJx/6PqXWJ+mERnSgth/ojn4Q8UjvhiTaTm2qKR+" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
-  fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-ejBTxv+mdDTaJGXk/CjYhrvB3QWl6AlroNGHGLUX9Ghd/ghgK/F6W3+21IK5PnJ8" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
-  einweg: { einstieg: ["awStart"], sri: "sha384-ZdLyp3Oe+uqy1ZePRbsC9V8VCa6KqqzY/Kl3E/opTL+8P5QXBIapmAa+sHk8i1SN" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
+  fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-cm4ShlLMFoH8cDhUDs/MEUiZzXmvbfDwPsMYRouDhbCkGtxhCimVJmWrkYqwS2bJ" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
+  einweg: { einstieg: ["awStart"], sri: "sha384-q9rTVAajFUUKD1Xa6CdnUy7lUUgYIWI1fddJtzZ/K54HAROkAeBx3fLJRMUjRCKN" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-3V86VwomJz9M7APGIg8NSMT6TzKRifjYYl+I+LMYehUkcLvP25JVZi5geRtpTz95" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   radar: { einstieg: ["rdStart"], sri: "sha384-85kO1oIYYonso8bWLNCXe79VoX2vTx/Jas7mff9gn63p0zNIdrCRS9geQm5pBHCU" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
@@ -7782,6 +7782,25 @@ function spEinladung(versuch = 0) {
       <button class="knopf klein" style="text-align:center" onclick="spEinlAntwort('aus')">🚫 Keine Spiele – nicht mehr fragen</button></div>`);
   f.onclick = (e) => { if (e.target === f) spEinlAntwort("spaeter"); }; // daneben getippt = später
 }
+// ---------- 4.194.0 KC-CLUB-FAHRT-AUTO (Hansi 28.12.2026): Fahrtkosten werden 14 Tage nach der Veranstaltung automatisch eingereicht – mit Widerspruch ----------
+// Der Server liefert im Vorschlag „auto“ ({ am, widerspruch, hindernis, laeuft }) nur für Veranstaltungen, für die das gilt. Diese Zeile steht in beiden
+// Abrechnungs-Seiten (teile/fahrten.js, teile/einweg.js): was passiert wann, Hinweis für alle, die mehr abrechnen wollen, und der Knopf zum Widersprechen.
+function fahrtAutoHtml(v) {
+  const a = v?.auto; if (!a || v.sammel || v.profil?.art !== "auto") return "";
+  const am = String(a.am || "").split("-").reverse().join("."), ev = esc(v.veranstaltung?.id || "");
+  const knopf = (an, t) => `<button type="button" class="knopf klein" style="margin-top:6px" onclick="fahrtAutoWiderspruch('${ev}',${an})">${t}</button>`;
+  if (a.widerspruch) return `<div class="fa-zeile"><b>✋ Du hast widersprochen.</b> Automatisch wird nichts eingereicht – du kannst jederzeit selbst einreichen.<br>${knopf(false, "Doch automatisch einreichen")}</div>`;
+  if (a.hindernis) return `<div class="fa-zeile"><b>ℹ️ Noch nicht automatisch:</b> ${esc(a.hindernis)}</div>`;
+  if (!a.laeuft) return "";
+  return `<div class="fa-zeile fa-an"><b>🤖 Wird am ${esc(am)} automatisch eingereicht</b> – du musst nichts tun.<br>
+    <small>Willst du mehr abrechnen (andere km, weitere Fahrten oder Auslagen mit Bon)? Dann bitte <b>vorher</b> hier eintragen und selbst einreichen – je Veranstaltung gibt es nur eine Abrechnung.</small><br>${knopf(true, "✋ Nicht automatisch einreichen")}</div>`;
+}
+async function fahrtAutoWiderspruch(ev, an) {
+  if (an && !(await frage("Wirklich widersprechen? Dann reicht die App deine Fahrtkosten nicht von selbst ein – du musst es selbst tun."))) return;
+  try { await api("fahrt_auto_widerspruch", { veranstaltung: ev, widerspruch: an }, { warten: true }); melde(an ? "✋ Widerspruch gespeichert" : "🤖 Automatisch einreichen ist wieder an");
+    if ($("fsBlatt") && typeof fsStart === "function") fsStart(ev); if ($("awInhalt") && typeof awStart === "function") awStart(ev); }
+  catch (e) { meldeFehler(e); }
+}
 // ---------- KC-CLUB-ERSTATTUNG (0.38.0): Fahrtkosten, vorgestreckter Einkauf, sonstige Auslagen beantragen ----------
 // Positionen sammeln → Summe → Mail an Kassenwart (An) + Clubsprecher (CC); Antragsteller und Admin bekommen eine Blindkopie.
 let ERS = { pos: [], art: "fahrt", kmSatz: 0.30, saetze: [], gruende: [], arten: [], belege: [], auszahlung: "ueberweisung", geladen: false };
@@ -10601,7 +10620,7 @@ const zugang = () => (ICH?.zugang === "gast" || ICH?.zugang === "aushilfe" ? ICH
 // zusätzlich erlauben (plus) oder aus dem Paket wegnehmen (minus) – eingestellt in 🎖️ Ämter und Rechte, gilt nur für Aushilfe/Gast.
 // aktionen = dieselbe Liste wie ZUGANG_EXTRA im Server (Vertragstest), kacheln = was dazu auf der Startseite erscheint bzw. verschwindet.
 const ZUGANG_EXTRA = {
-  fahrten: { art: "plus", t: "🚗 Fahrten & Abrechnung", u: "Fahrtprofil, km abrechnen, Parkausweis", kacheln: ["fahrten"], aktionen: ["fahrtprofil", "fahrt_sammel_vorschlag", "fahrt_sammel_einreichen", "parkausweis"] },
+  fahrten: { art: "plus", t: "🚗 Fahrten & Abrechnung", u: "Fahrtprofil, km abrechnen, Parkausweis", kacheln: ["fahrten"], aktionen: ["fahrtprofil", "fahrt_sammel_vorschlag", "fahrt_sammel_einreichen", "fahrt_auto_widerspruch", "parkausweis"] },
   erstattung: { art: "plus", t: "💶 Erstattung", u: "eigene Auslagen einreichen", kacheln: ["erstattung"], aktionen: ["erstattung_meine", "erstattung_senden", "erstattung_position_setzen"] },
   mitfahrt: { art: "plus", t: "🚙 Mitfahrt", u: "Mitfahrt anbieten und suchen", kacheln: ["mitfahrt"], aktionen: ["mitfahrt_anbieten", "mitfahrt_suchen", "mitfahrt_platz", "mitfahrt_loeschen", "mitfahrt_gast"] },
   fotos_hoch: { art: "plus", t: "⬆️ Fotos hochladen", u: "eigene Fotos ins Album", kacheln: ["foto_neu"], aktionen: ["foto_hochladen", "foto_aendern", "foto_loeschen", "foto_ort"] },
