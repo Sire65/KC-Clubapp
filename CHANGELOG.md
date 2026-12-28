@@ -1,3 +1,11 @@
+## 4.193.0 – 2026-12-28 – 🕒 Mittlere Kachel: Minus-Zeit lesbar – kurz („−25m“, „−2h“) und Laufschrift, wenn es nicht passt (KC-CLUB-HEUTE-DA-PASST) · nur App
+
+Hansi 28.12.2026 (Bild): „Willfried kann man noch so gerade lesen, aber nicht die Minus. Mach Vorschlag“ → „Ja so bauen und einspielen“.
+- Ursache: Ein einzelner Name stand still; „Willfried −25 Min.“ war breiter als die Kachel, die Zeit wurde abgeschnitten.
+- Die Zeit ist kürzer: „−25m“ (Minuten), „−2h“ (Stunden).
+- Passt ein einzelner Name mit Zeit trotzdem nicht in die Kachel, läuft er als Laufschrift (wie bei mehreren Namen); passt er, bleibt er stehen.
+- Test: tests/online-namen.test.mjs.
+
 ## 4.192.0 – 2026-12-28 – 🕒 Mittlere Kachel: wer heute schon da war, mit Minus-Zeit (KC-CLUB-HEUTE-DA) · App + Server
 
 Hansi 28.12.2026: „Im Kopf in der mittleren Kachel, wo die Mitglieder aufgelistet sind, die online sind, die Mitglieder anzeigen mit Minus-Werten,

@@ -61,8 +61,9 @@ assert.match(html, /\.mini \.on-namen \.on-name\.on-vorn, \.mini \.on-namen\.on-
   assert.equal(lauf({ admin: false }, { stand: t0, heute: [karla] }, t0).heute.length, 0, "Mitglieder sehen es nicht");
   assert.equal(lauf({ admin: true }, { stand: t0 - 4 * 60000, heute: [karla] }, t0).heute.length, 0, "Admin mit altem Stand: nichts");
   const a = lauf({ admin: true }, { stand: t0, heute: [karla], uhr: 0 }, t0);
-  assert.equal(a.heute.length, 1); assert.equal(a.text(karla.seit), "−10 Min."); assert.equal(a.text(willi.seit), "−2 Std."); assert.equal(a.text("2026-12-28T09:01:00.000Z"), "−59 Min."); assert.equal(a.text("quatsch"), "");
-  assert.equal(lauf({ admin: true }, { stand: t0, heute: [], uhr: 120000 }, t0 + 120000).text(karla.seit), "−10 Min.", "Handy-Uhr geht 2 Min. vor → trotzdem richtig (Server-Uhr)");
+  assert.equal(a.heute.length, 1); assert.equal(a.text(karla.seit), "−10m"); assert.equal(a.text(willi.seit), "−2h"); assert.equal(a.text("2026-12-28T09:01:00.000Z"), "−59m"); assert.equal(a.text("quatsch"), "");
+  assert.equal(lauf({ admin: true }, { stand: t0, heute: [], uhr: 120000 }, t0 + 120000).text(karla.seit), "−10m", "Handy-Uhr geht 2 Min. vor → trotzdem richtig (Server-Uhr)");
+  assert.ok(/onMinusText\(i\.dataset\.seit\); if \(i\.textContent !== t\) i\.textContent = t; \}\); onEinerPassend\(\); \}/.test(app) && /if \(!f\.clientWidth \|\| !f\.querySelector\("\.on-weg"\) \|\| f\.scrollWidth <= f\.clientWidth \+ 2\) continue;/.test(app) && /f\.classList\.remove\("on-einer"\); f\.classList\.add\("on-lauf"\);/.test(app), "ein einzelner Name, der nicht passt, läuft als Laufschrift (KC-CLUB-HEUTE-DA-PASST)");
   const srv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
   assert.ok(/const heuteDa = ich\.admin \? \(await heuteGewesen\(\)\)\.filter\(\(x\) => x\.id !== ich\.person_id && !on\.has\(x\.id\) && !adminVersteckt\.includes\(x\.id\)\) : \[\];/.test(srv), "Server: nur Admin, ohne mich, ohne die gerade Online");
   assert.ok(/\.\.\.\(ich\.admin \? \{ heute: heuteDa\.map\(\(x\) => \(\{ \.\.\.wer\(x\.id\), seit: x\.seit \}\)\), jetzt: new Date\(\)\.toISOString\(\) \} : \{\}\)/.test(srv), "Server schickt heute + jetzt nur dem Admin");

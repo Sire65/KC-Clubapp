@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.192.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.193.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -18793,11 +18793,21 @@ function onlineNamenHtml() {
 // evtl. die Minus in anderer Farbe“ → Konzept → „Ja so bauen und einspielen“) ----------
 // Nur der Admin (der Server schickt die Liste nur ihm) und nur mit frischem Online-Stand – ein alter Stand wird nie als aktuell gezeigt.
 function onHeute() { return ICH?.admin && ONL.stand && Date.now() - ONL.stand < 3 * 60 * 1000 ? ONL.heute || [] : []; }
-function onMinusText(seit) { // unter einer Stunde in Minuten, danach in vollen Stunden; mit der Server-Uhr gerechnet
+function onMinusText(seit) { // unter einer Stunde in Minuten („−25m“), danach in vollen Stunden („−2h“); mit der Server-Uhr gerechnet. Kurz, weil die Kachel schmal ist (Hansi 28.12.: „die Minus kann man nicht lesen“)
   const min = Math.max(1, Math.round((Date.now() - (ONL.uhr || 0) - Date.parse(seit)) / 60000));
-  return isFinite(min) ? (min < 60 ? `−${min} Min.` : `−${Math.floor(min / 60)} Std.`) : "";
+  return isFinite(min) ? (min < 60 ? `−${min}m` : `−${Math.floor(min / 60)}h`) : "";
 }
-function onMinusAuffrischen() { document.querySelectorAll(".on-minus[data-seit]").forEach((i) => { const t = onMinusText(i.dataset.seit); if (i.textContent !== t) i.textContent = t; }); }
+function onMinusAuffrischen() { document.querySelectorAll(".on-minus[data-seit]").forEach((i) => { const t = onMinusText(i.dataset.seit); if (i.textContent !== t) i.textContent = t; }); onEinerPassend(); }
+// KC-CLUB-HEUTE-DA-PASST (Hansi 28.12.2026, Bild: „Willfried kann man noch so gerade lesen, aber nicht die Minus“ → „Ja so bauen“): steht nur EIN Name
+// mit Minus-Zeit da und ist er breiter als die Kachel, läuft er als Laufschrift (wie bei mehreren) – passt er, bleibt er ruhig stehen.
+function onEinerPassend() {
+  for (const f of document.querySelectorAll(".mini .on-namen.on-einer")) {
+    if (!f.clientWidth || !f.querySelector(".on-weg") || f.scrollWidth <= f.clientWidth + 2) continue;
+    const band = document.createElement("span"); band.className = "on-band"; while (f.firstChild) band.appendChild(f.firstChild);
+    for (const n of [...band.children]) { const k = n.cloneNode(true); k.setAttribute("aria-hidden", "true"); k.removeAttribute("role"); k.removeAttribute("tabindex"); k.removeAttribute("aria-label"); band.appendChild(k); }
+    f.appendChild(band); f.classList.remove("on-einer"); f.classList.add("on-lauf"); f.style.setProperty("--on-dauer", "10s"); onLaufZoomStart();
+  }
+}
 setInterval(() => { try { if (!document.hidden) onMinusAuffrischen(); } catch (e) { stillFehler(e); } }, 30000);
 // KC-CLUB-ONLINE-LAUF-ZOOM: je Bild den Abstand jedes Namens zur Feldmitte messen – in der Mitte bis 1,3-fach groß und hervorgehoben (on-vorn),
 // zum Rand hin wieder normal. Läuft nur, solange eine Online-Laufschrift sichtbar ist und die App im Vordergrund ist; Sparmodus und
