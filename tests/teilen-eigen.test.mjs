@@ -24,7 +24,7 @@ const rx = stueck("async function geteiltEmpfangen()", "\n}\n");
 const i = rx.indexOf("eigenTeilenHolen(info.titel, info.text)");
 assert.ok(i > 0 && /if \(!dateien\.length\) \{/.test(rx) && /if \(eigen\.dateien\.length\) return eigenTeilenEmpfangen\(eigen\.dateien\);/.test(rx), "Rückfall ohne Datei");
 assert.ok(/api\("diagnose", \{ art: "teilen_eigen", daten: \{ grund: eigen\.grund, anzahl: eigen\.dateien\.length \} \}\)/.test(rx), "Diagnose nur Grund und Anzahl");
-assert.ok(i < rx.indexOf("Es ist nichts angekommen") && i < rx.indexOf("ablkAblegen("), "vor Fehlermeldung und Ablagekorb");
+assert.ok(i < rx.indexOf("Es ist nichts angekommen") && i < rx.indexOf("geteiltWahl("), "vor Fehlermeldung und der Auswahl Club-Chat/Ablagekorb (4.188.0 KC-CLUB-TEILEN-IN-CHAT)");
 
 // 3. „In der Club-App senden“ und der Rückfall nutzen denselben Weg in „Neue Nachricht“
 assert.ok(/druckVorschauZu\(\);\n    await anlageInNeueNachricht\(\[\{ r, name \}\]\);/.test(app), "Druckvorschau nutzt den gemeinsamen Weg");

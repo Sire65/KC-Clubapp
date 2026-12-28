@@ -12314,7 +12314,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
 {
   const mig = lies("supabase/migrations/20261020_kc_club_v2511_ablagekorb.sql");
   assert.ok(/create table if not exists public\.kc_club_ablagekorb/.test(mig) && /enable row level security/.test(mig) && /revoke all on public\.kc_club_ablagekorb from public, anon, authenticated/.test(mig) && /kc_db_mirror_table_rules/.test(mig) && /kc_neon_resume_tables/.test(mig) && /Rückweg:/.test(mig), "Tabelle mit RLS, Spiegel, Rückweg");
-  assert.ok(/if \(await ablkAblegen\(text, dateien, info\.titel\)\) return;/.test(programm) && /teilenWahl\(text, dateien\); \/\/ Korb nicht erreichbar/.test(programm), "Teilen → zuerst Korb, sonst wie bisher wählen");
+  assert.ok(/geteiltWahl\(text, dateien, info\.titel\);/.test(programm) && /if \(!\(await ablkAblegen\(t\.text, t\.dateien, t\.titel\)\)\) teilenWahl\(t\.text, t\.dateien\); \/\/ Korb nicht erreichbar/.test(programm), "Teilen → selbst wählen: Club-Chat oder Korb (KC-CLUB-TEILEN-IN-CHAT); Korb nicht erreichbar → einfache Auswahl");
   const ab = server.slice(server.indexOf('case "ablagekorb_ablegen"'), server.indexOf('case "ablagekorb_liste"'));
   assert.ok(/String\(x\.object_path\)\.startsWith\(`club\/\$\{ich\.person_id\}\/`\)/.test(ab) && /ABLK_MAX_OFFEN/.test(ab) && /await adminIds\(\)/.test(ab) && /#ablagekorb/.test(ab), "nur eigene Dateien, Grenze, Admin bekommt Bescheid");
   for (const c of ["ablagekorb_liste", "ablagekorb_kopie", "ablagekorb_erledigt", "ablagekorb_loeschen"]) {

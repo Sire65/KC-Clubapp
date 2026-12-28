@@ -1,3 +1,14 @@
+## 4.188.0 – 2026-12-28 – 📲 Aus WhatsApp teilen: auch Fotos und Dateien direkt in einen Club-Chat (KC-CLUB-TEILEN-IN-CHAT) · nur App
+
+Hansi 28.12.2026: „Einige Mitglieder wollen sich nicht von WhatsApp trennen … Ich möchte die Nachrichten aus WhatsApp direkt in die Club-App haben“ →
+Lage erklärt (automatisches Mitlesen einer WhatsApp-Gruppe ist nicht erlaubt) → „Ja, Teilen aus WhatsApp so bauen, jedes Mitglied darf“.
+- **Schon da (16.11.2026):** Text aus WhatsApp → „Teilen“ → „Köcheclub“ → „In einen Club-Chat“.
+- **Neu:** Fotos und Dateien landeten bisher ohne Rückfrage im Ablagekorb des Admins. Jetzt fragt die App jedes Mitglied: „💬 In einen Club-Chat …“
+  (Hauptknopf – Chat wählen, Foto und Text hängen am Entwurf, mit ➤ senden) oder „📥 In den Ablagekorb – der Admin entscheidet, wohin“ (wie bisher).
+- Gäste und Aushilfen (ohne Ablagekorb) bekommen unverändert die einfache Auswahl. Schlüssel-Dateien bleiben wie bisher auf dem Handy.
+- Geht auf Android-Handys mit installierter Club-App (das Teilen-Menü von iPhones bietet Web-Apps nicht an).
+- Test: tests/wa-holen.test.mjs.
+
 ## 4.187.0 – 2026-12-27 – 📰 Anbieter: Wartungen mit echtem Termin (KC-CLUB-ANBIETER-TERMIN) · App 4.187.0, Server 4.113.0
 
 Fund 27.12.2026 (Bild von Hansi), Auftrag Hansi: „ja, behebe den Datumsfehler in der Club-App“.

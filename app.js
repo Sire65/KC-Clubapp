@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.187.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.188.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -2201,7 +2201,7 @@ const EINWEISUNG = [
   { id: "b-rolle", blatt: true, adminBereich: true, sym: "🎖️", t: "Ämter und Rechte", x: "Hier legst du fest, welche <b>Ämter</b> das Mitglied hat und was es darf – z. B. Termine anlegen, Protokolle lesen und schreiben oder Kontaktdaten anderer sehen. Schalter aus heißt: darf das nicht. Unter <b>Zugang</b> wählst du 👤 Mitglied (alles), 🧑‍🍳 Aushilfe (Termine, Nachrichten, SOS, Spiele, Mein Dienst, Fotos ansehen) oder 🙋 Gast (Termine, Nachrichten, SOS, Spiele) – das sperrt auch der Server. Aushilfen und Gäste bekommen keine Rundnachrichten „an alle“ (Termine, Abstimmungen, Hilfe-Aufrufe …) – nur, was gezielt an sie geht, und den SOS-Notfall. Bei Aushilfe oder Gast erscheint darunter <b>„Einzeln für diese Person“</b>: ➕ zusätzlich erlauben (z. B. 🚗 Fahrten & Abrechnung, ⬆️ Fotos hochladen, 📖 Rezeptbuch, 📄 Protokolle) oder ➖ wegnehmen (z. B. 🎲 Spiele, 📷 Fotoalbum, 🔁 Diensttausch) – gilt nur für diese Person, auch der Server prüft es. <b>💾 Speichern</b> übernimmt es.", nur: () => !!ICH?.admin },
   { id: "b-sp-herausfordern", blatt: true, sym: "🎲", t: "Herausfordern", x: "<b>Spiel wählen</b> (Tic-Tac-Toe, Schach, Bauernskat, Küchenterror, Mensch ärgere dich nicht), je nach Spiel Feldgröße, Zeit oder Mitspieler, dann antippen, <b>wen</b> du herausfordern möchtest. Das Mitglied bekommt die Einladung und kann annehmen oder ablehnen." },
   { id: "b-sp-termin", blatt: true, sym: "📅", t: "Termin für die Partie", x: "<b>Tag, Uhrzeit</b> und <b>Ort</b> wählen. Dein Mitspieler bekommt die Anfrage und kann zu- oder absagen; danach steht der Termin bei euch beiden im Kalender – auf Wunsch mit Erinnerung." },
-  { id: "b-teilen", blatt: true, sym: "📥", t: "Mit Köcheclub geteilt", x: "Du hast etwas aus einer anderen App mit dem Köcheclub geteilt. Wähle, wohin es soll: in einen <b>💬 Club-Chat</b>, bei Fotos ins <b>📷 Fotoalbum</b> oder in <b>🗄️ dein Archiv</b>." },
+  { id: "b-teilen", blatt: true, sym: "📥", t: "Mit Köcheclub geteilt", x: "Du hast etwas aus einer anderen App (z. B. WhatsApp) mit dem Köcheclub geteilt. Wähle, wohin es soll: in einen <b>💬 Club-Chat</b> – dort prüfen und mit ➤ senden – oder in den <b>📥 Ablagekorb</b>, dann kümmert sich der Admin darum." },
   { id: "b-bu-sitzung", blatt: true, sym: "📝", t: "Sitzung auswählen", x: "Tippe die <b>Sitzung</b> an, um die es gehen soll. Dahinter steht, ob sie schon vorbereitet ist bzw. ob es schon ein Protokoll gibt.", nur: () => !!ICH?.buero },
   { id: "b-aenderungen", blatt: true, sym: "📬", t: "Änderungen der Mitglieder", x: "Hier landen die Änderungen, die Mitglieder melden – nur die, die an dich gehen. Links steht <b>bisher</b>, rechts <b>neu</b> (grün). Tippe <b>👁️ Zur Kenntnis genommen</b>; Clubsprecher oder Admin <b>✅ geben frei</b> – dann trägt die KC-Verwaltung die Änderung ein und das Mitglied bekommt Bescheid. Unten die <b>👕 Größen-Übersicht</b> für Bestellungen. Zu finden im Büro im <b>📥 Eingangskorb</b> und im Ordner <b>📇 Mitglieder</b>; abgelegt wird alles im Archiv-Ordner <b>Personal</b>.", nur: () => !!(ICH?.vorstand || ICH?.admin) },
   // 2.729.0 KC-CLUB-HILFE-PASSEND (Fund Hansi 28.10.2026): Erklärtexte für die Admin-Fenster – dorthin führt Twinkeys Hilfe, wenn jemand im Fenster nicht weiterkommt
@@ -29602,8 +29602,29 @@ async function geteiltEmpfangen() {
   if (dateien.length && info.fehler) melde("⚠️ Nicht alle Dateien passten in den Zwischenspeicher – die übrigen kommen an.", true);
   if (!dateien.length && !text) return melde("Es ist nichts angekommen. Fotos, PDFs und Office-Dateien gehen sofort; andere Dateitypen nimmt die Club-App an, sobald das Handy sie aktualisiert hat (meist nach dem nächsten Start, spätestens nach einem Tag).", true); // 2.514.0
   if (!dateien.length && text) return waTeilenWahl(text); // KC-CLUB-WA-HOLEN: nur Text (z. B. aus WhatsApp) → selbst wählen: Chat oder Ablagekorb
-  if (await ablkAblegen(text, dateien, info.titel)) return; // 2.511.0 KC-CLUB-ABLAGEKORB: zuerst in den Korb
-  teilenWahl(text, dateien); // Korb nicht erreichbar (z. B. Gast/Aushilfe oder alter Server) → wie bisher selbst wählen
+  geteiltWahl(text, dateien, info.titel); // KC-CLUB-TEILEN-IN-CHAT: selbst wählen – Club-Chat oder Ablagekorb
+}
+// ---------- KC-CLUB-TEILEN-IN-CHAT (Hansi 28.12.2026: „Einige Mitglieder wollen sich nicht von WhatsApp trennen … Ich möchte die Nachrichten aus WhatsApp
+// direkt in die Club-App haben“ → Vorschlag → „Ja, Teilen aus WhatsApp so bauen, jedes Mitglied darf“) ----------
+// Text aus WhatsApp ging schon in einen Club-Chat (KC-CLUB-WA-HOLEN). Fotos und Dateien landeten dagegen ohne Rückfrage im Ablagekorb des Admins
+// (2.511.0). Jetzt wählt jedes Mitglied selbst: „In einen Club-Chat“ (Hauptknopf – Foto hängt dann am Entwurf, mit ➤ senden) oder „In den Ablagekorb“
+// (wie bisher: der Admin entscheidet). Wer keinen Ablagekorb hat (Gast/Aushilfe), bekommt wie bisher die einfache Auswahl.
+function geteiltWahl(text, dateien, titel) {
+  if (!zugangAktion("ablagekorb_ablegen")) return teilenWahl(text, dateien);
+  const w = text ? waAufbereiten(text) : null, t = w?.wa ? w.text : text, bilder = dateien.filter((d) => /^image\//.test(d.type)).length;
+  TEILEN = { text: t, dateien, titel: titel || "", wa: true }; // wa: beim Senden nicht wieder WhatsApp öffnen
+  const was = bilder === dateien.length ? (bilder === 1 ? "1 Foto" : `${bilder} Fotos`) : (dateien.length === 1 ? "1 Datei" : `${dateien.length} Dateien`);
+  blattAuf("teilenBlatt", `<h3 style="margin-top:0">📥 Mit Köcheclub geteilt</h3>${einwHtml("b-teilen")}
+    ${t ? `<div class="karte" style="margin:0 0 8px;white-space:pre-wrap;max-height:26vh;overflow:auto">${esc(t.slice(0, 1500))}${t.length > 1500 ? " …" : ""}</div>` : ""}
+    <p class="hinweis" style="margin:0 0 8px">📎 <b>${was}</b>: ${dateien.slice(0, 6).map((d) => esc(d.name)).join(", ")}${dateien.length > 6 ? " …" : ""}</p>
+    <div class="knoepfe" style="flex-direction:column;align-items:stretch">
+      <button class="knopf haupt" onclick="teilenChatWahl()">💬 In einen Club-Chat …</button>
+      <button class="knopf" onclick="geteiltKorb()">📥 In den Ablagekorb – ${esc(INIT?.adminName || "der Admin")} entscheidet, wohin</button>
+      <button class="knopf" onclick="document.getElementById('teilenBlatt').remove();TEILEN=null">Abbrechen</button></div>`);
+}
+async function geteiltKorb() {
+  document.getElementById("teilenBlatt")?.remove(); const t = TEILEN; TEILEN = null; if (!t) return;
+  if (!(await ablkAblegen(t.text, t.dateien, t.titel))) teilenWahl(t.text, t.dateien); // Korb nicht erreichbar → einfache Auswahl
 }
 // ---------- 2.511.0 KC-CLUB-ABLAGEKORB (Wunsch Hansi „Teilen aus anderen Programmen – erst mal in einen Eingangskorb, Info an Admin, dann
 // mir zeigen und ich entscheide: Fotoalbum, Ordner, löschen, in Chats weiterleiten, als Aufgabe delegieren, als Vorschlag für die nächste
