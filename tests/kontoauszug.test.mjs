@@ -91,16 +91,16 @@ assert.equal(s.ist, 390, "Summe Ist = nur DP2"); assert.equal(s.soll, 720); asse
 assert.equal(s.ungeprueft, 60 + 360, "noch nicht geprüft getrennt, nicht in der Summe"); assert.equal(s.keineAntwort, 1); assert.equal(s.istTage, 1); assert.equal(s.sollTage, 2);
 let b = ctx.kaBauen();
 assert.equal(b.quer, true, "A4 quer wie DP2"); assert.match(b.titel, /^Kontoauszug · Anna <Test> · /);
-for (const sp of ["Datum", "Wunsch", "Soll", "Ist geprüft", "Ist aus Buchungen", "Δ W→S", "Δ S→I", "Δ W→I", "Tageszeit"]) assert.ok(b.html.includes(`>${sp}</th>`), `Spalte ${sp}`);
-assert.ok(b.html.includes("Gesamtstunden Ist") && b.html.includes("6,50 h"), "Summenblock"); assert.ok(b.html.includes("noch nicht von DP2 geprüft (nicht in der Summe)"));
-assert.ok(b.html.includes("Buchung fehlt") && b.html.includes("keine Antwort (Soll 18:00–24:00)"), "Marker und Hinweise");
-assert.ok(b.html.includes("Stunden je Tag – Wunsch und Ist") && b.html.includes("Tagesverlauf"), "Grafikseite standardmäßig an");
+for (const sp of ["Tag", "Gewünscht", "Eingeteilt", "Gearbeitet", "So erfasst", "Stunden", "Mehr / weniger", "Eingeteilt gegen Wunsch", "Gearbeitet gegen Wunsch"]) assert.ok(b.html.includes(`>${sp}</th>`), `Spalte ${sp}`);
+assert.ok(b.html.includes("Gearbeitet insgesamt") && b.html.includes("6,5 Std."), "Auf einen Blick"); assert.ok(b.html.includes("zählt noch nicht mit:") && b.html.includes("7 Std. noch nicht geprüft"));
+assert.ok(b.html.includes("Buchung fehlt") && b.html.includes("keine Antwort auf die Rückfrage"), "Marker und Hinweise");
+assert.ok(b.html.includes("Stunden je Tag") && b.html.includes("Von wann bis wann"), "Grafikseite standardmäßig an");
 assert.ok(!b.html.includes("Anna <Test>"), "Namen werden maskiert");
 ctx.SKA.spalten = "kompakt"; ctx.SKA.grafik = false; b = ctx.kaBauen();
-assert.ok(!b.html.includes(">Δ W→S</th>") && b.html.includes(">Δ S→I</th>"), "kompakt: nur Δ S→I"); assert.ok(!b.html.includes("Tagesverlauf"), "Grafik abwählbar");
-// 12 Tage je Blatt, Summen nur auf dem letzten
+assert.ok(!b.html.includes("gegen Wunsch</th>") && b.html.includes(">Mehr / weniger</th>"), "übersichtlich: nur Vergleich mit der Einteilung"); assert.ok(!b.html.includes("Von wann bis wann"), "Grafik abwählbar");
+// Tage nach Zeilenhöhe auf Blätter verteilt, „Auf einen Blick“ nur auf dem ersten
 ctx.SKA.tage = "alle"; ctx.SKA.von = "2026-12-01"; ctx.SKA.bis = "2026-12-31"; b = ctx.kaBauen();
-assert.equal((b.html.match(/Blatt \d+ von 3/g) || []).length, 3, "31 Tage = 3 Blätter"); assert.equal((b.html.match(/Gesamtstunden Ist/g) || []).length, 1);
+assert.equal((b.html.match(/Blatt \d+ von 3/g) || []).length, 3, "31 Tage = 3 Blätter"); assert.equal((b.html.match(/Gearbeitet insgesamt/g) || []).length, 1); assert.ok(b.html.indexOf("Gearbeitet insgesamt") < b.html.indexOf("<table"), "Summen stehen oben");
 assert.equal(ctx.kaZeitraumText(), "Dezember 2026");
 ctx.SKA.von = "2026-12-31"; ctx.SKA.bis = "2026-12-01"; assert.throws(() => ctx.kaBauen(), /gültigen Zeitraum/);
 // Rückfall V1 sichtbar
@@ -116,7 +116,7 @@ vm.runInContext("SKS.d = { person: { id: 'P1' }, zeilen: [{ datum: '2026-12-04',
 Object.assign(ctx.SKA, { ansicht: "einfach", von: "2026-11-01", bis: "2026-12-31", grafik: true }); ctx.SKA.d = { ...k, person: { id: "P1", name: "Anna <Test>" } };
 b = ctx.kaBauen();
 assert.ok(!b.quer, "einfach: A4 hoch"); assert.match(b.titel, /^Deine Stunden · Anna <Test> · /); assert.equal(b.unter, "Kontoauszug einfach");
-for (const nicht of ["Wunsch", "Soll", "Ist aus Buchungen", "Δ", "Tagesverlauf"]) assert.ok(!b.html.includes(nicht), `einfach ohne ${nicht}`);
+for (const nicht of ["Wunsch", "Gewünscht", "Eingeteilt", "So erfasst", "Von wann bis wann"]) assert.ok(!b.html.includes(nicht), `einfach ohne ${nicht}`);
 assert.ok(b.html.includes("6,5 Std.") && b.html.includes("insgesamt"), "Summe = Ist geprüft wie erweitert");
 assert.ok(b.html.includes(">1</b><span style=\"font-size:9pt\">Tag dabei"), "Tage dabei"); assert.ok(b.html.includes("48,5 km"), "km im Zeitraum");
 assert.ok(b.html.includes("So viele Stunden an welchem Tag") && b.html.includes("Deine Einsätze"));
@@ -125,6 +125,24 @@ assert.ok(b.html.includes("⏳ vorläufig") && b.html.includes("zählt noch nich
 assert.ok(b.html.includes("Danke, Anna, für deinen Einsatz!") && !b.html.includes("Anna <Test>"), "Danke mit Vorname, maskiert");
 ctx.SKA.grafik = false; b = ctx.kaBauen(); assert.ok(!b.html.includes("So viele Stunden"), "Diagramm abwählbar");
 ctx.SKA.ansicht = "erweitert"; b = ctx.kaBauen(); assert.equal(b.quer, true, "erweitert unverändert");
+
+// 4.196.0 KC-CLUB-KONTOAUSZUG-KLAR: Zusatzeinsätze getrennt vom Dienst, vergessenes Kommen ist keine Arbeitszeit, nichts doppelt, Zeiten der Reihe nach
+const leerTag = { veranstaltung: "", quelle: "dp2", wunsch: [], soll: [], ist: [], buchungen: [], hinweise: [], marker: [], w: 0, s: 0, i: 0, b: 0, sp: 0, p: 0, rp: 0, self: 0 };
+const zusatz = { ...leerTag, datum: "2026-11-23", i: 180, sp: 180, ist: [{ von: "14:30", bis: "16:00", kennz: "sonder", titel: "➕ Ohne Einsatz: Hütte", min: 90 }, { von: "13:00", bis: "14:30", kennz: "sonder", titel: "➕ Ohne Einsatz: Hütte", min: 90 }],
+  buchungen: [{ von: "14:30", bis: "16:00", quelle: "Meldung" }, { von: "13:00", bis: "14:30", quelle: "Meldung" }] };
+const ohneKommen = { ...leerTag, datum: "2026-12-12", w: 420, s: 420, i: 360, b: 1320, wunsch: [{ von: "16:00", bis: "23:00", art: "Verfügbar" }, { von: "16:00", bis: "23:00", art: "Bevorzugt" }], soll: [{ von: "16:00", bis: "23:00", bereich: "Verkauf" }],
+  ist: [{ von: "16:00", bis: "22:00", kennz: "ist", min: 360 }], buchungen: [{ von: "00:00", bis: "22:00", quelle: "TimeClock" }], hinweise: [{ code: "ueberlagert", soll: "16:00–23:00", ist: "16:00–22:00" }], marker: ["korrigiert"] };
+Object.assign(ctx.SKA, { spalten: "kompakt", tage: "aktiv", grafik: true, von: "2026-11-01", bis: "2026-12-31", d: { ...k, person: { id: "P1", name: "Anna Test" }, tage: [zusatz, ohneKommen], ungeprueft: [] } }); b = ctx.kaBauen();
+const zeileAm = (d) => b.html.split("<tr").find((x) => x.includes(d)) || "";
+assert.ok(b.html.includes("9 Std.") && /Dienste laut Dienstplan[\s\S]*?6 Std\.[\s\S]*?eingeteilt: 7 Std\.[\s\S]*?1 Std\. weniger/.test(b.html), "Zusatzstunden verdecken das Weniger am Dienst nicht");
+assert.match(b.html, /Zusätzliche Einsätze[\s\S]*?3 Std\./); assert.match(b.html, />1 von 1</, "nur eingeteilte Tage zählen");
+const z23 = zeileAm("23.11.2026"), z12 = zeileAm("12.12.2026");
+assert.ok(z23.indexOf("13:00–14:30") < z23.indexOf("14:30–16:00"), "der Reihe nach"); assert.equal(z23.split("Hütte").length, 2, "gleicher Titel einmal"); assert.ok(!z23.includes("Ohne Einsatz") && z23.includes("zusätzlich"));
+assert.ok(z12.includes("nur Gehen um 22:00, Kommen fehlte") && !z12.includes("00:00–22:00") && z12.includes("vom Planer berichtigt"), "vergessenes Kommen verständlich");
+assert.equal(z12.split("16:00–23:00").length, 3, "Wunsch einmal, Einteilung einmal"); assert.ok(!z12.includes("die Buchung zählt"), "überflüssiger Hinweis weg");
+const nacht = { ...ohneKommen, soll: [{ von: "00:00", bis: "02:00", bereich: "Nacht" }], ist: [{ von: "00:00", bis: "02:00", kennz: "ist", min: 120 }], i: 120, buchungen: [{ von: "00:00", bis: "02:00", quelle: "TimeClock" }], marker: [], hinweise: [] };
+ctx.SKA.d.tage = [nacht]; b = ctx.kaBauen(); assert.ok(!b.html.includes("Kommen fehlte"), "echter Nachtdienst bleibt");
+ctx.SKA.d.tage = [{ ...ohneKommen, i: 0, b: 0, ist: [], buchungen: [], hinweise: [], marker: ["buchung_fehlt"] }]; b = ctx.kaBauen(); assert.ok(b.html.includes(">offen</span>") && !b.html.includes("7 Std. weniger"), "fehlende Buchung ist offen, nicht weniger");
 
 // ---------- 5. Einbindung ----------
 assert.match(teil, /onclick="kaStart\(this, 'einfach'\)">🧾 Kontoauszug einfach<\/button>/, "Knopf einfach in Mein Stundenkonto");
@@ -135,6 +153,6 @@ assert.match(teil, /druckStarten\("kontoauszug"\)/);
 assert.ok(!/https?:\/\//.test(teil), "kein fremder Dienst");
 assert.match(app, /const druckAblegenFuer = \(\) =>/); assert.match(app, /await api\(cfg\.fuerAktion, \{ person: fuer\.id/, "Ablage für ein anderes Mitglied über dessen Eingangskorb");
 assert.match(app, /\$\("druckVorschauAblegen"\)\.textContent = druckAblegenText\(\)/);
-assert.match(app, /<b>🧾 Kontoauszug einfach<\/b> zeigt auf einer Seite[\s\S]*<b>🔍 Kontoauszug erweitert<\/b> zeigt alles wie der Kontoauszug in DP2/, "Hilfetext");
+assert.match(app, /<b>🧾 Kontoauszug einfach<\/b> zeigt auf einer Seite[\s\S]*<b>🔍 Kontoauszug erweitert<\/b> zeigt Tag für Tag/, "Hilfetext");
 assert.match(ci, /node tests\/kontoauszug\.test\.mjs/, "Test läuft in den GitHub-Tests");
 console.log("kontoauszug: alle Prüfungen bestanden");

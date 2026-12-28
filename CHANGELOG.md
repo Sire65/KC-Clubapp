@@ -1,3 +1,14 @@
+## 4.196.0 – 2026-12-28 – 🔍 Kontoauszug erweitert: verständlich und ohne überlappende Wörter (KC-CLUB-KONTOAUSZUG-KLAR) · nur App
+
+Hansi 28.12.2026: „Die erweiterten Kontoauszüge müssen besser und verständlicher sein. Und Wörter sollen sich nicht überschneiden.“
+- Oben „Auf einen Blick“: Gearbeitet insgesamt = Dienste laut Dienstplan + zusätzliche Einsätze. Bisher stand „Soll → Ist +2 h“ und „15 von 12 Einsätzen“,
+  weil Sondereinsätze mit dem Dienst verrechnet wurden; jetzt steht der Dienst für sich (z. B. 53 von 63 Std.).
+- Spalten mit Alltagswörtern: Gewünscht, Eingeteilt, Gearbeitet, So erfasst, Stunden, Mehr / weniger. Die Vergleiche mit dem Wunsch gibt es weiter unter „Spalten“.
+- Vergessenes „Kommen“ (DP2 liefert 00:00) erscheint als „nur Gehen um 23:00, Kommen fehlte“, nicht mehr als 23 Stunden. „Rohbuchungen“ und „Ø je Einsatz“ entfallen.
+- Lange Titel brechen um, gleiche Wünsche/Titel stehen einmal, mehrere Zeiten am Tag der Reihe nach. Fehlende Buchung = „offen“ statt „weniger“.
+- Bilder: Zahlen stehen in den Säulen, bis 16 Tage auf einer Seite, danach gleichmäßig verteilt (nie ein Tag allein).
+- Die gezählten Stunden sind unverändert (Zahlen fertig aus DP2). Tests: `tests/kontoauszug.test.mjs`. Rückweg: App 4.195.0.
+
 ## 4.195.0 – 2026-12-28 – 📏 Fahrtkosten rechnen mit den km aus den Stammdaten (KC-CLUB-FAHRT-STAMM) · App 4.195.0 + Server 4.115.0 · keine DB-Migration
 
 Hansi 28.12.2026: „Nimmt dieses Konzept jetzt die km, die in den Stammdaten hinterlegt sind?“ – bisher nein → „Ja so umstellen“.

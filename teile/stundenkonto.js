@@ -221,26 +221,24 @@ function skDruckSeite() {
 // 4.71.0 KC-CLUB-KONTOAUSZUG-EINFACH (Wunsch Hansi 16.12.2026: „der ganze Aufbau ist zu kompliziert für die Mitglieder mit zu vielen Zahlen und Vergleichen …
 // in Mein Stundenkonto anbieten: einfache Version und erweiterte Version, dann können die User wählen“): ansicht „einfach“ = eine Seite mit Stunden, Tagen, km,
 // einem Säulendiagramm und der Liste der Einsätze – keine Wunsch-/Soll-/Buchungs-Vergleiche; „erweitert“ = der bisherige DP2-Aufbau (unverändert).
-const SKA = { d: null, von: null, bis: null, veranstaltung: "", spalten: "voll", tage: "aktiv", grafik: true, ansicht: "erweitert" };
-const KA_KENNZ = { sonder: "★ Sondereinsatz", selbst_bestaetigt: "✅ bestätigt (Ist = Soll)", selbst_geaendert: "✏️ selbst geändert", korrigiert_rueckmeldung: "✏️ korrigiert nach Rückmeldung", korrigiert: "geprüft/korrigiert", ist: "Ist" };
+const SKA = { d: null, von: null, bis: null, veranstaltung: "", spalten: "kompakt", tage: "aktiv", grafik: true, ansicht: "erweitert" };
 const KA_MARKER = { korrigiert: "korrigiert", buchung_fehlt: "Buchung fehlt", meldung_ausstehend: "Meldung ausstehend", meldung_offen: "Meldung offen", nicht_da: "nicht da", rueckmeldung_offen: "Rückmeldung offen", keine_antwort: "keine Antwort" };
-const KA_FARBE = { wunsch: "#a8dcb8", soll: "#1f5f99", ist: "#1e8449", fehlt: "#c0392b" }; // wie im DP2-Kontoauszug
-const kaStd = (min) => `${(Number(min || 0) / 60).toFixed(2).replace(".", ",")} h`;
+const KA_FARBE = { wunsch: "#a8dcb8", soll: "#1f5f99", ist: "#1e8449", fehlt: "#c0392b", plus: "#7fb069" }; // wie im DP2-Kontoauszug
 const kaStdZahl = (t) => { if (!t) return NaN; const [h, m] = String(t).split(":").map(Number); return h + (m || 0) / 60; };
 const kaKurz = (iso) => iso.split("-").reverse().join(".");
 function kaHinweisText(h) {
   const zeit = h.von ? `${h.von}–${h.bis}` : "";
   switch (h.code) {
     case "gemeldet": return `${zeit} gemeldet, noch nicht bestätigt${h.titel ? " · " + h.titel : ""}`;
-    case "wartet": return `⏳ wartet auf Bestätigung · Soll ${h.soll || "–"} → Ist ${h.ist || "–"} (zählt noch nicht)`;
+    case "wartet": return `⏳ gemeldet ${h.ist || "–"}, wartet auf Bestätigung (zählt noch nicht)`;
     case "wartet_nicht_da": return "⏳ wartet auf Bestätigung · „nicht da“";
     case "nicht_da": return "🚫 nicht da";
     case "abgelehnt": return `❌ abgelehnt${h.ist ? " · gemeldet " + h.ist : ""}`;
-    case "keine_antwort": return `⏳ keine Antwort (Soll ${h.soll || "–"})`;
+    case "keine_antwort": return `⏳ keine Antwort auf die Rückfrage`;
     case "ueberlagert": return `ℹ️ Rückmeldung ${h.ist || "„passt“"} – die Buchung zählt`;
     case "korrektur_offen": return `⏳ Korrektur auf ${h.ist || "–"} bestätigt – wird gebucht`;
     case "nicht_gebucht": return "⏳ noch nicht gebucht";
-    case "ungeprueft": return `⏳ ${zeit} noch nicht von DP2 geprüft${h.titel ? " · " + h.titel : ""}`;
+    case "ungeprueft": return `⏳ ${zeit} vom Planer noch nicht geprüft${h.titel ? " · " + h.titel : ""}`;
     default: return "";
   }
 }
@@ -264,14 +262,14 @@ async function kaStart(knopf, ansicht = "erweitert") {
 function kaOptionen() {
   const veranst = [...new Set([...SKA.d.tage, ...SKA.d.ungeprueft].map((t) => t.veranstaltung).filter(Boolean))].sort();
   const wahl = (id, liste, wert) => `<select id="${id}">${liste.map(([w, t]) => `<option value="${esc(w)}" ${w === wert ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
-  return `<label class="feld" style="margin:2px 0 6px">Ansicht${wahl("kaAnsicht", [["einfach", "Einfach – nur deine Stunden"], ["erweitert", "Erweitert – mit Wunsch, Soll und Buchungen"]], SKA.ansicht)}</label>
-    <p class="hinweis" style="margin:0 0 6px">Einfach: eine Seite mit deinen Stunden, Tagen und km. Erweitert: Aufbau wie der Kontoauszug in DP2 – je Tag Wunsch, Soll, geprüftes Ist und ursprüngliche Buchung, mit Abweichungen und Summen.</p>
+  return `<label class="feld" style="margin:2px 0 6px">Ansicht${wahl("kaAnsicht", [["einfach", "Einfach – nur deine Stunden"], ["erweitert", "Erweitert – mit Wunsch und Einteilung"]], SKA.ansicht)}</label>
+    <p class="hinweis" style="margin:0 0 6px">Einfach: eine Seite mit deinen Stunden, Tagen und km. Erweitert: je Tag, was du dir gewünscht hast, wie du eingeteilt warst und was du gearbeitet hast.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <label class="feld" style="margin:2px 0">Von<input type="date" id="kaVon" value="${esc(SKA.von)}"></label>
       <label class="feld" style="margin:2px 0">Bis<input type="date" id="kaBis" value="${esc(SKA.bis)}"></label></div>
     ${veranst.length > 1 ? `<label class="feld" style="margin:2px 0">Veranstaltung${wahl("kaVeranst", [["", "Alle"], ...veranst.map((v) => [v, v])], SKA.veranstaltung)}</label>` : ""}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <label class="feld" style="margin:2px 0">Spalten (erweitert)${wahl("kaSpalten", [["voll", "Alle Abweichungen"], ["kompakt", "Kompakt"]], SKA.spalten)}</label>
+      <label class="feld" style="margin:2px 0">Spalten (erweitert)${wahl("kaSpalten", [["kompakt", "Übersichtlich"], ["voll", "Auch Vergleich mit dem Wunsch"]], SKA.spalten)}</label>
       <label class="feld" style="margin:2px 0">Tage (erweitert)${wahl("kaTage", [["aktiv", "Nur Tage mit Eintrag"], ["alle", "Alle Kalendertage"]], SKA.tage)}</label></div>
     <label class="schalter"><span>Grafikseite mitdrucken</span><input type="checkbox" id="kaGrafik" ${SKA.grafik ? "checked" : ""}></label>`;
 }
@@ -294,7 +292,8 @@ function kaZeilen() {
   }
   if (SKA.tage === "alle") for (let d = SKA.von, n = 0; d <= SKA.bis && n < 400; d = kaTagPlus(d, 1), n++)
     if (!tage.has(d)) tage.set(d, { datum: d, leer: true, wunsch: [], soll: [], ist: [], buchungen: [], hinweise: [], marker: [], w: 0, s: 0, i: 0, b: 0, sp: 0, p: 0, rp: 0, self: 0, u: 0 });
-  return [...tage.values()].sort((a, b) => a.datum.localeCompare(b.datum));
+  const nachZeit = (l) => [...l].sort((a, b) => String(a.von || "").localeCompare(String(b.von || ""))); // 4.196.0: mehrere Zeiten am Tag der Reihe nach
+  return [...tage.values()].map((t) => ({ ...t, soll: nachZeit(t.soll), ist: nachZeit(t.ist), buchungen: nachZeit(t.buchungen) })).sort((a, b) => a.datum.localeCompare(b.datum));
 }
 const kaSum = (z, k) => z.reduce((n, r) => n + Number(r[k] || 0), 0);
 function kaSummen(z) { // wie DP2 summary(): nur addieren
@@ -304,89 +303,141 @@ function kaSummen(z) { // wie DP2 summary(): nur addieren
     gemeldet: kaSum(z, "p"), selbst: kaSum(z, "self"), wartet: kaSum(z, "rp"), wartetTage: z.filter((r) => hat(r, "wartet")).length,
     nichtDa: z.filter((r) => hat(r, "nicht_da")).length, keineAntwort: z.filter((r) => hat(r, "keine_antwort")).length, ungeprueft: kaSum(z, "u") };
 }
-const KA_TD = "border:0.25mm solid #999;padding:1.4mm 1.2mm;vertical-align:top", KA_TH = KA_TD + ";background:#eee;text-align:left;font-size:7.5pt";
-function kaSlots(liste, text) {
-  if (!liste.length) return '<span style="color:#999">–</span>';
-  return liste.map((x) => `<span style="display:inline-block;margin:0 2mm .6mm 0;white-space:nowrap">${esc(x.von || "–")}–${esc(x.bis || "–")}<small style="display:block;color:#666;font-size:6.8pt">${esc(text(x))}</small></span>`).join("");
+// 4.196.0 KC-CLUB-KONTOAUSZUG-KLAR (Wunsch Hansi 28.12.2026 am Beispiel eines Auszugs: „die erweiterten müssen besser und verständlicher sein, Wörter sollen
+// sich nicht überschneiden“): Alltagswörter statt Δ/Ist/Soll, oben „Auf einen Blick“, Zusatzeinsätze getrennt vom Dienst (sonst verdecken sie, dass weniger
+// Dienst gemacht wurde als eingeteilt), gleiche Wünsche nur einmal, Zeiten der Reihe nach, lange Titel brechen um, Zahlen stehen IN den Säulen.
+const KA_TD = "border:0.25mm solid #999;padding:1.3mm 1.4mm;vertical-align:top;overflow-wrap:anywhere;hyphens:auto", KA_TH = KA_TD + ";background:#eee;text-align:left;font-size:8pt;hyphens:auto";
+const KA_STRICH = '<span style="color:#999">–</span>';
+const kaStdT = (min) => `${kaZahl(Number(min || 0))} Std.`;
+const kaTitel = (t) => String(t || "Sondereinsatz").replace(/^➕\s*Ohne Einsatz:\s*/, "");
+const kaVonBis = (x) => `${x.von || "–"}–${x.bis || "–"}`;
+// Zusätzlich = Sondereinsätze und Tage ohne Einteilung; Dienst = der Rest. Dienst + zusätzlich = gearbeitet (Ist geprüft).
+const kaPlus = (r) => (r.soll.length ? Math.min(r.sp || 0, r.i) : r.i);
+const kaDienst = (r) => r.i - kaPlus(r);
+// Vergleich mit der Einteilung nur, wenn der Tag geklärt ist (gearbeitet oder „nicht da“) – fehlende Buchungen sind offen, nicht „weniger“
+const kaGeklaert = (r) => r.soll.length > 0 && !r.marker.includes("buchung_fehlt") && (r.ist.length > 0 || r.marker.includes("nicht_da"));
+function kaMehrWeniger(min, gleich = "wie geplant") {
+  if (!min) return `<span style="color:#555">${gleich}</span>`;
+  return `<b style="white-space:nowrap;color:${min > 0 ? "#1b6939" : "#9a1d2c"}">${kaStdT(Math.abs(min))} ${min > 0 ? "mehr" : "weniger"}</b>`;
 }
-function kaDelta(min, da) {
-  if (!da) return '<span style="color:#999">–</span>';
-  const farbe = min > 0 ? "#1b6939" : min < 0 ? "#9a1d2c" : "#555";
-  return `<b style="color:${farbe};white-space:nowrap">${min > 0 ? "+" : ""}${kaStd(min)}</b>`;
+function kaSlots(liste, text) { // je Zeitraum eine Zeile, der Text dahinter bricht um; derselbe Text steht nur einmal
+  if (!liste.length) return KA_STRICH;
+  const texte = liste.map(text), einmal = liste.length > 1 && texte[0] && texte.every((t) => t === texte[0]), klein = (t) => `<small style="color:#555;font-size:8pt">${esc(t)}</small>`;
+  return liste.map((x, i) => `<div style="line-height:1.3"><span style="white-space:nowrap">${esc(kaVonBis(x))}</span>${texte[i] && !einmal ? " " + klein(texte[i]) : ""}</div>`).join("") + (einmal ? klein(texte[0]) : "");
+}
+// Höhe einer Zeile in Textzeilen (geschätzt) – danach werden die Tage auf die Blätter verteilt, damit kein Blatt überläuft
+function kaZeilenHoehe(r, voll) {
+  const breit = voll ? 20 : 30, zl = (t) => Math.ceil(String(t || "").length / breit), titel = [...new Set(r.ist.map((x) => (x.kennz === "sonder" ? kaTitel(x.titel) : "")).filter(Boolean))];
+  return Math.max(1, new Set(r.wunsch.map(kaVonBis)).size, r.soll.reduce((n, x) => n + zl(kaVonBis(x) + " " + (x.bereich || "")), 0),
+    r.ist.length + titel.reduce((n, t) => n + zl(t), 0) + r.hinweise.reduce((n, h) => n + zl(kaHinweisText(h)), 0),
+    r.buchungen.reduce((n, x) => n + (kaKommenFehlt(r, x) ? 2 : 1), 0) + (r.marker.includes("korrigiert") ? 1 : 0), r.marker.some((m) => m !== "korrigiert") || (r.soll.length && kaPlus(r)) ? 2 : 1);
+}
+function kaWunschHtml(r) { // „verfügbar“ und „am liebsten“ zur selben Zeit nur einmal
+  const rest = [], je = new Map();
+  for (const x of r.wunsch) { const a = /bevorzugt/i.test(x.art || "") ? "am liebsten" : /verfügbar/i.test(x.art || "") && !/nicht/i.test(x.art) ? "" : x.art || ""; je.set(kaVonBis(x), [...(je.get(kaVonBis(x)) || []), a]); }
+  for (const [zeit, arten] of je) { const [von, bis] = zeit.split("–"); rest.push({ von, bis, t: arten.includes("") ? "" : [...new Set(arten)].join(", ") }); }
+  if (rest.length === 1 && rest[0].t === "am liebsten") rest[0].t = "";
+  return kaSlots(rest, (x) => x.t);
+}
+const KA_QUELLE = { TimeClock: "gestempelt", Kasse: "gestempelt", Meldung: "selbst gemeldet", "✅ selbst bestätigt": "selbst bestätigt", "✏️ selbst geändert": "selbst gemeldet", plan: "aus dem Dienstplan", Korrektur: "vom Planer eingetragen", manuell: "vom Planer eingetragen", Datei: "eingelesen" };
+// Vergessenes „Kommen“ kommt aus DP2 als 00:00 (z. B. 00:00–23:00) – das ist keine Arbeitszeit. Echte Nachtdienste (Einteilung/Ist vor 4 Uhr) bleiben.
+const kaKommenFehlt = (r, x) => x.von === "00:00" && /^(TimeClock|Kasse)$/.test(x.quelle || "") && ![...r.soll, ...r.ist].some((s) => s.von && s.von < "04:00");
+function kaErfasstHtml(r) {
+  if (!r.buchungen.length) return KA_STRICH;
+  const zeiten = (l) => l.map(kaVonBis).join("|"), gleich = zeiten(r.buchungen) === zeiten(r.ist);
+  const texte = r.buchungen.map((x) => { const q = KA_QUELLE[x.quelle] || x.quelle || "gebucht";
+    return kaKommenFehlt(r, x) ? `${q}: nur Gehen um ${x.bis}, Kommen fehlte` : gleich ? q : `${kaVonBis(x)} ${q}`; });
+  if (r.marker.includes("korrigiert") || r.ist.some((x) => /^korrigiert/.test(x.kennz || ""))) texte.push("→ vom Planer berichtigt");
+  return [...new Set(texte)].map((t) => `<div style="font-size:8pt;line-height:1.3">${esc(t)}</div>`).join("");
 }
 function kaZeileHtml(r, voll, v1) {
-  const mk = r.marker.map((m) => KA_MARKER[m]).filter(Boolean)[0] || (r.quelle === "club" && !r.ist.length ? "nicht geprüft" : "");
-  const hw = r.hinweise.map((h) => kaHinweisText(h)).filter(Boolean).map((t) => `<span style="display:block;color:#8a5a00;font-style:italic;font-size:7pt">${esc(t)}</span>`).join("");
+  const mk = r.marker.filter((m) => m !== "korrigiert" && !(m === "nicht_da" && r.hinweise.some((h) => h.code === "nicht_da"))).map((m) => KA_MARKER[m]).filter(Boolean)[0] || (r.quelle === "club" && !r.ist.length ? "nicht geprüft" : "");
+  // Rückmeldung mit genau der gezählten Zeit braucht keinen Hinweis
+  const hw = r.hinweise.filter((h) => !(h.code === "ueberlagert" && r.ist.some((x) => kaVonBis(x) === h.ist))).map((h) => kaHinweisText(h)).filter(Boolean)
+    .map((t) => `<span style="display:block;color:#8a5a00;font-size:7.5pt;line-height:1.25">${esc(t)}</span>`).join("");
   const bg = r.marker.includes("korrigiert") ? "background:#fff8df;" : "", rand = r.marker.includes("buchung_fehlt") ? ";border-left:2mm solid #b62b39" : "";
   const nichtV1 = (inhalt) => (v1 ? '<span style="color:#999">– <small>folgt mit DP2-Update</small></span>' : inhalt);
-  return `<tr style="${bg}"><td style="${KA_TD};white-space:nowrap${rand}">${esc(skDatum(r.datum))}${mk ? `<small style="display:block;color:#666;font-size:6.8pt">${esc(mk)}</small>` : ""}</td>
-    <td style="${KA_TD}">${nichtV1(kaSlots(r.wunsch, (x) => x.art || "Wunsch"))}</td>
-    <td style="${KA_TD}">${kaSlots(r.soll, (x) => (x.bereich ? "Soll · " + x.bereich : "Soll"))}</td>
-    <td style="${KA_TD}">${r.ist.length || !hw ? kaSlots(r.ist, (x) => (x.kennz === "sonder" ? "★ " + (x.titel || "Sondereinsatz") : KA_KENNZ[x.kennz] || "Ist")) : ""}${hw}</td>
-    <td style="${KA_TD}">${nichtV1(kaSlots(r.buchungen, (x) => x.quelle || "Buchung"))}</td>
-    ${voll ? `<td style="${KA_TD};text-align:right">${v1 ? "–" : kaDelta(r.s - r.w, r.w > 0 || r.s > 0)}</td>` : ""}
-    <td style="${KA_TD};text-align:right">${kaDelta(r.i - r.s, r.s > 0 || r.i > 0)}</td>
-    ${voll ? `<td style="${KA_TD};text-align:right">${v1 ? "–" : kaDelta(r.i - r.w, r.w > 0 || r.i > 0)}</td>` : ""}
-    <td style="${KA_TD};text-align:right;font-weight:800">${r.i || r.b ? kaStd(r.i || r.b) : r.u ? `<span style="color:#8a5a00;font-weight:400">⏳ ${kaStd(r.u)}</span>` : "–"}</td></tr>`;
+  const plus = kaPlus(r), dazu = plus ? '<span style="color:#1f5f99">zusätzlich</span>' : "";
+  const vergleich = !r.soll.length ? dazu || KA_STRICH : kaGeklaert(r) ? kaMehrWeniger(kaDienst(r) - r.s) + (plus ? `<small style="display:block;font-size:7.5pt">+ ${kaStdT(plus)} ${dazu}</small>` : "") : '<span style="color:#8a5a00">offen</span>';
+  const td = (inhalt, extra = "") => `<td style="${KA_TD}${extra}">${inhalt}</td>`;
+  return `<tr style="${bg}break-inside:avoid">${td(`<b style="white-space:nowrap">${esc(skDatum(r.datum))}</b>${mk ? `<small style="display:block;color:#8a5a00;font-size:7.5pt">${esc(mk)}</small>` : ""}`, rand)}
+    ${td(nichtV1(kaWunschHtml(r)))}${td(kaSlots(r.soll, (x) => x.bereich || ""))}
+    ${td((r.ist.length || !hw ? kaSlots(r.ist, (x) => (x.kennz === "sonder" ? kaTitel(x.titel) : "")) : "") + hw)}
+    ${td(nichtV1(kaErfasstHtml(r)))}
+    ${td(r.ist.length ? kaStdT(r.i) : r.u ? `<span style="color:#8a5a00;font-weight:400">⏳ ${kaStdT(r.u)}</span>` : "–", ";text-align:right;font-weight:800;white-space:nowrap")}
+    ${td(vergleich, ";text-align:right")}
+    ${voll ? td(!v1 && r.wunsch.length && r.soll.length ? kaMehrWeniger(r.s - r.w, "wie gewünscht") : KA_STRICH, ";text-align:right") + td(!v1 && r.wunsch.length && r.ist.length ? kaMehrWeniger(r.i - r.w, "wie gewünscht") : KA_STRICH, ";text-align:right") : ""}</tr>`;
 }
-function kaSummenHtml(s, voll, v1) {
-  const feld = (t, w, art = "") => `<div style="padding:1.4mm;border-right:0.25mm solid #bbb;border-bottom:0.25mm solid #bbb;${art === "warn" ? "background:#fff1d6;" : art === "summe" ? "background:#edf4ef;" : ""}"><small style="display:block;font-size:6.8pt;color:#555">${t}</small><b style="display:block;font-size:10.5pt">${w}</b></div>`;
-  return `<div style="display:grid;grid-template-columns:repeat(6,1fr);border:0.25mm solid #999;margin-top:3mm;break-inside:avoid">
-    ${feld("Einsätze Soll / Ist", `${s.sollTage} / ${s.istTage}`)}${feld("Wunsch", v1 ? "–" : kaStd(s.wunsch))}${feld("Soll", kaStd(s.soll))}${feld("Ist geprüft", kaStd(s.ist))}
-    ${feld("Rohbuchungen", v1 ? "–" : kaStd(s.buchung))}${feld("Ø je Ist-Einsatz", kaStd(s.schnitt))}${feld("Buchungen fehlen", s.fehlt, s.fehlt ? "warn" : "")}${feld("Nachbearbeitet", s.korrigiert)}
-    ${feld("davon Sondereinsätze", kaStd(s.sonder))}
-    ${s.gemeldet > 0 ? feld("Gemeldet, noch nicht bestätigt (nicht in der Summe)", kaStd(s.gemeldet), "warn") : ""}${s.selbst > 0 ? feld("davon selbst bestätigt/geändert", kaStd(s.selbst)) : ""}
-    ${s.wartetTage ? feld("⏳ Rückmeldung wartet auf Bestätigung (nicht in der Summe)", kaStd(s.wartet), "warn") : ""}${s.nichtDa ? feld("🚫 nicht da", s.nichtDa) : ""}${s.keineAntwort ? feld("⏳ keine Antwort", s.keineAntwort, "warn") : ""}
-    ${s.ungeprueft > 0 ? feld("⏳ noch nicht von DP2 geprüft (nicht in der Summe)", kaStd(s.ungeprueft), "warn") : ""}
-    ${voll && !v1 ? feld("Δ Wunsch → Soll", `${s.soll - s.wunsch >= 0 ? "+" : ""}${kaStd(s.soll - s.wunsch)}`) : ""}${voll ? feld("Δ Soll → Ist", `${s.ist - s.soll >= 0 ? "+" : ""}${kaStd(s.ist - s.soll)}`) : ""}
-    ${feld("<b>Gesamtstunden Ist</b>", kaStd(s.ist), "summe")}</div>`;
+function kaBilanz(z) { // Dienst/zusätzlich/Vergleich – nur addiert, dieselben Zahlen wie in den Zeilen
+  const mitSoll = z.filter((r) => r.soll.length), klar = mitSoll.filter(kaGeklaert);
+  return { dienst: kaSum(z.map((r) => ({ v: kaDienst(r) })), "v"), plus: kaSum(z.map((r) => ({ v: kaPlus(r) })), "v"), plusTage: z.filter((r) => kaPlus(r) > 0).length,
+    eingeteilt: mitSoll.length, geleistet: mitSoll.filter((r) => kaDienst(r) > 0).length, offen: mitSoll.length - klar.length,
+    diff: klar.reduce((n, r) => n + kaDienst(r) - r.s, 0) };
+}
+function kaSummenHtml(s, voll, v1, z) {
+  const b = kaBilanz(z), farbe = b.diff < 0 ? "#9a1d2c" : "#1b6939";
+  const feld = (t, w, u, haupt) => `<div style="flex:1;padding:2mm 3mm;border-radius:2mm;background:${haupt ? "#741521;color:#fff" : "#f4ece9"}"><span style="display:block;font-size:8.5pt">${t}</span><b style="display:block;font-size:16pt;line-height:1.25">${w}</b><span style="display:block;font-size:8pt;line-height:1.3">${u}</span></div>`;
+  const zeichen = (t) => `<div style="align-self:center;font-size:16pt;font-weight:800;color:#741521">${t}</div>`;
+  const offen = [
+    s.fehlt && `${s.fehlt} ${s.fehlt === 1 ? "Tag" : "Tage"} ohne Buchung (Buchung fehlt)`, s.gemeldet > 0 && `${kaStdT(s.gemeldet)} gemeldet, noch nicht bestätigt`,
+    s.wartetTage && `${kaStdT(s.wartet)} Rückmeldung wartet auf Bestätigung`, s.keineAntwort && `${s.keineAntwort} × keine Antwort auf die Rückfrage`, s.ungeprueft > 0 && `${kaStdT(s.ungeprueft)} noch nicht geprüft`].filter(Boolean);
+  return `<div style="break-inside:avoid;margin:0 0 3mm"><div style="display:flex;gap:2.5mm">
+    ${feld("Gearbeitet insgesamt", kaStdT(s.ist), `an ${s.istTage} ${s.istTage === 1 ? "Tag" : "Tagen"}`, true)}${zeichen("=")}
+    ${feld("Dienste laut Dienstplan", kaStdT(b.dienst), `eingeteilt: ${kaStdT(s.soll)}${b.eingeteilt > b.offen ? ` · <b style="color:${b.diff ? farbe : "#555"}">${b.diff ? `${kaStdT(Math.abs(b.diff))} ${b.diff > 0 ? "mehr" : "weniger"}` : "wie geplant"}</b>` : ""}${b.offen ? ` · ${b.offen} ${b.offen === 1 ? "Tag" : "Tage"} offen` : ""}`)}${zeichen("+")}
+    ${feld("Zusätzliche Einsätze", kaStdT(b.plus), b.plusTage ? `an ${b.plusTage} ${b.plusTage === 1 ? "Tag" : "Tagen"}, nicht im Dienstplan` : "keine")}
+    ${feld("Eingeteilte Tage", `${b.geleistet} von ${b.eingeteilt}`, s.nichtDa ? `gearbeitet · ${s.nichtDa} × nicht da` : "gearbeitet")}</div>
+    ${offen.length ? `<p style="margin:2mm 0 0;padding:1.5mm 3mm;background:#fff1d6;border-radius:2mm;font-size:8.5pt"><b>⏳ Noch offen – zählt noch nicht mit:</b> ${offen.join(" · ")}</p>` : ""}
+    ${voll && !v1 && s.wunsch ? `<p style="margin:1.5mm 0 0;font-size:8.5pt">Gewünscht waren zusammen: <b>${kaStdT(s.wunsch)}</b></p>` : ""}</div>`;
 }
 // ---- Grafikseite (wie DP2: Säulen je Tag, Gesamt, Tagesverlauf) ----
 const kaMuster = (id) => `<defs><pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><rect width="3" height="6" fill="${KA_FARBE.fehlt}"/></pattern></defs>`;
 const kaTagKurz = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+const KA_JE_GRAFIK = 16;
 function kaGrafikTage(z, id) {
-  const max = Math.max(60, ...z.flatMap((r) => [r.w, r.s, r.i])), step = 640 / Math.max(1, z.length), y = (v) => 180 - (v / max) * 155;
-  let svg = kaMuster(id);
-  for (let j = 0; j <= 4; j++) { const yy = y((max * j) / 4); svg += `<line x1="0" y1="${yy}" x2="640" y2="${yy}" stroke="#ddd"/>`; }
+  // Zahl steht unten in der Säule: dort kann sie weder die Nachbarzahl noch den blauen Strich treffen
+  const max = Math.max(60, ...z.flatMap((r) => [r.w, r.s, r.i])), step = Math.min(80, 640 / Math.max(1, z.length)), x0 = (640 - step * z.length) / 2, y = (v) => 160 - (v / max) * 145;
+  let svg = kaMuster(id) + '<line x1="0" y1="160" x2="640" y2="160" stroke="#999"/>';
   z.forEach((r, n) => {
-    const x = n * step + step / 2, bw = Math.min(24, step * 0.3), fehlt = r.marker.includes("buchung_fehlt");
-    const saeule = (v, xx, f, t) => `<rect x="${xx}" y="${y(v)}" width="${bw}" height="${180 - y(v)}" fill="${f}" stroke="#555" stroke-width=".4"/><text x="${xx + bw / 2}" y="${y(v) - 5}" text-anchor="middle" font-size="9"${t === "fehlt" ? ' fill="#a32620" font-weight="bold"' : ""}>${t}</text>`;
-    svg += r.wunsch.length ? saeule(r.w, x - bw - 1, KA_FARBE.wunsch, kaStd(r.w)) : `<path d="M${x - bw - 1} 180h${bw}" stroke="#555" stroke-dasharray="3 2"/>`;
-    if (fehlt) svg += saeule(r.s, x + 1, `url(#${id})`, "fehlt"); else if (r.ist.length) svg += saeule(r.i, x + 1, KA_FARBE.ist, kaStd(r.i));
-    if (r.soll.length) svg += `<line x1="${x - bw - 4}" x2="${x + bw + 4}" y1="${y(r.s)}" y2="${y(r.s)}" stroke="${KA_FARBE.soll}" stroke-width="2"/>`;
-    svg += `<text x="${x}" y="199" text-anchor="middle" font-size="9">${kaTagKurz(r.datum)}</text>`;
+    const x = x0 + n * step + step / 2, bw = Math.min(26, step * 0.42), fehlt = r.marker.includes("buchung_fehlt");
+    const saeule = (v, xx, f, tf, t) => { const innen = 160 - y(v) >= 16;
+      return `<rect x="${xx}" y="${y(v)}" width="${bw}" height="${160 - y(v)}" fill="${f}"/>${t ? `<text x="${xx + bw / 2}" y="${innen ? 155 : y(v) - 4}" text-anchor="middle" font-size="10" font-weight="bold" fill="${innen ? tf : "#222"}">${t}</text>` : ""}`; };
+    if (r.wunsch.length) svg += saeule(r.w, x - bw - 0.5, KA_FARBE.wunsch, "#1d1a17", kaZahl(r.w));
+    if (fehlt) svg += saeule(r.s, x + 0.5, `url(#${id})`, "", ""); else if (r.ist.length) svg += saeule(r.i, x + 0.5, KA_FARBE.ist, "#fff", kaZahl(r.i));
+    if (r.soll.length) svg += `<line x1="${x - bw - 2}" x2="${x + bw + 2}" y1="${y(r.s)}" y2="${y(r.s)}" stroke="${KA_FARBE.soll}" stroke-width="2.5"/>`;
+    svg += `<text x="${x}" y="174" text-anchor="middle" font-size="10">${kaTagKurz(r.datum)}</text>`;
   });
-  return `<svg viewBox="-3 0 646 205" role="img" aria-label="Wunsch und Ist je Tag, Soll als Strich" style="display:block;width:100%;height:auto;max-height:46mm">${svg}</svg>`;
+  return `<svg viewBox="0 0 640 178" role="img" aria-label="Gewünschte und gearbeitete Stunden je Tag, eingeteilt als Strich" style="display:block;width:100%;height:auto;max-height:43mm">${svg}</svg>`;
 }
 function kaGrafikGesamt(z, s, v1) {
-  const max = Math.max(1, s.wunsch, s.soll, s.ist), hatW = !v1 && z.some((r) => r.wunsch.length), hatI = z.some((r) => r.ist.length);
-  const balken = [["Wunsch", s.wunsch, KA_FARBE.wunsch, hatW], ["Soll", s.soll, KA_FARBE.soll, z.some((r) => r.soll.length)], ["Ist geprüft", s.ist, KA_FARBE.ist, hatI]];
-  return `${balken.map(([t, v, f, da]) => `<svg viewBox="0 0 300 27" role="img" aria-label="${t}: ${da ? kaStd(v) : "keine Angabe"}" style="display:block;width:100%;height:auto"><text x="0" y="17" font-size="11">${t}</text><rect x="83" y="4" width="135" height="19" fill="#eee"/><rect x="83" y="4" width="${da ? (v / max) * 135 : 0}" height="19" fill="${f}"/><text x="297" y="17" text-anchor="end" font-size="10">${da ? kaStd(v) : "–"}</text></svg>`).join("")}
-    <p style="font-size:8.5pt;line-height:1.6;margin:2mm 0">${s.fehlt ? `<b>${s.fehlt} Buchung(en) fehlen – Ist unvollständig.</b><br>Ist − Soll: offen<br>` : `Ist − Soll: ${hatI ? kaStd(s.ist - s.soll) : "–"}<br>`}Ist − Wunsch: ${!hatW ? "– (kein Wunsch)" : s.fehlt ? "offen" : hatI ? kaStd(s.ist - s.wunsch) : "–"}<br>Einsätze: <b>${s.istTage} von ${s.sollTage}</b></p>`;
+  const b = kaBilanz(z), max = Math.max(1, s.wunsch, s.soll, s.ist), hatW = !v1 && z.some((r) => r.wunsch.length);
+  const zeile = (t, teile, wert) => { let x = 0; return `<svg viewBox="0 0 300 34" role="img" aria-label="${t}: ${wert}" style="display:block;width:100%;height:auto"><text x="0" y="11" font-size="11">${t}</text><text x="300" y="11" text-anchor="end" font-size="11" font-weight="bold">${wert}</text><rect x="0" y="16" width="300" height="12" fill="#eee"/>${teile.map(([v, f]) => { const w = (v / max) * 300, r = `<rect x="${x}" y="16" width="${w}" height="12" fill="${f}"/>`; x += w; return r; }).join("")}</svg>`; };
+  return `${hatW ? zeile("Gewünscht", [[s.wunsch, KA_FARBE.wunsch]], kaStdT(s.wunsch)) : ""}${zeile("Eingeteilt", [[s.soll, KA_FARBE.soll]], kaStdT(s.soll))}${zeile("Gearbeitet", [[b.dienst, KA_FARBE.ist], [b.plus, KA_FARBE.plus]], kaStdT(s.ist))}
+    <p style="font-size:8.5pt;line-height:1.5;margin:1mm 0 0"><i style="display:inline-block;width:9px;height:9px;background:${KA_FARBE.ist}"></i> Dienst ${kaStdT(b.dienst)}${b.plus ? ` &nbsp; <i style="display:inline-block;width:9px;height:9px;background:${KA_FARBE.plus}"></i> zusätzlich ${kaStdT(b.plus)}` : ""}${b.offen ? `<br><b>${b.offen} ${b.offen === 1 ? "Tag" : "Tage"} noch offen</b>` : ""}</p>`;
 }
 function kaGrafikVerlauf(z, id) {
   const slots = (r) => [...r.wunsch, ...r.soll, ...r.ist], zahlen = (k) => z.flatMap((r) => slots(r).map((x) => kaStdZahl(x[k]))).filter(Number.isFinite);
-  const anf = Math.min(8, ...zahlen("von")), ende = Math.max(24, ...zahlen("bis")), span = ende - anf, x = (h) => 100 + ((h - anf) / span) * 740, H = z.length * 24 + 28;
+  const anf = Math.min(8, ...zahlen("von").map(Math.floor)), ende = Math.max(24, ...zahlen("bis").map(Math.ceil)), span = ende - anf, x = (h) => 60 + ((h - anf) / span) * 760, HZ = 14, H = z.length * HZ + 18;
   let svg = kaMuster(id);
-  for (let h = anf; h <= ende; h += 2) svg += `<line x1="${x(h)}" x2="${x(h)}" y1="0" y2="${z.length * 24}" stroke="#ddd"/><text x="${x(h)}" y="${H - 7}" text-anchor="middle" font-size="10">${h}</text>`;
+  z.forEach((r, n) => { if (n % 2) svg += `<rect x="0" y="${n * HZ}" width="905" height="${HZ}" fill="#f6f3f1"/>`; });
+  for (let h = anf; h <= ende; h += 2) svg += `<line x1="${x(h)}" x2="${x(h)}" y1="0" y2="${z.length * HZ}" stroke="#ddd"/><text x="${x(h)}" y="${H - 5}" text-anchor="middle" font-size="10">${h} Uhr</text>`;
   z.forEach((r, n) => {
-    const yy = n * 24, fehlt = r.marker.includes("buchung_fehlt");
-    svg += `<text x="0" y="${yy + 14}" font-size="10">${kaTagKurz(r.datum)}</text>`;
+    const yy = n * HZ, fehlt = r.marker.includes("buchung_fehlt");
+    svg += `<text x="4" y="${yy + 10.5}" font-size="10">${kaTagKurz(r.datum)}</text>`;
     [[r.wunsch, KA_FARBE.wunsch], [r.soll, KA_FARBE.soll], [fehlt ? r.soll : r.ist, fehlt ? `url(#${id})` : KA_FARBE.ist]].forEach(([liste, f], j) => {
       for (const sl of liste) { const a = kaStdZahl(sl.von), b = kaStdZahl(sl.bis); if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
-        svg += `<rect x="${x(a)}" y="${yy + j * 6 + 1}" width="${Math.max(0, ((b - a) / span) * 740)}" height="5" fill="${f}" stroke="#555" stroke-width=".3"/>`; }
+        svg += `<rect x="${x(a)}" y="${yy + j * 4.1 + 1}" width="${Math.max(0, ((b - a) / span) * 760)}" height="3.7" fill="${f}"/>`; }
     });
-    svg += `<text x="900" y="${yy + 14}" text-anchor="end" font-size="10"${fehlt ? ' fill="#a32620" font-weight="bold"' : ""}>${fehlt ? "fehlt" : r.ist.length ? kaStd(r.i) : "–"}</text>`;
+    svg += `<text x="901" y="${yy + 10.5}" text-anchor="end" font-size="10" font-weight="bold"${fehlt ? ' fill="#a32620"' : ""}>${fehlt ? "fehlt" : r.ist.length ? kaStdT(r.i) : "–"}</text>`;
   });
-  return `<svg viewBox="0 0 905 ${H}" role="img" aria-label="Zeitspuren Wunsch, Soll und Ist von ${anf} bis ${ende} Uhr" style="display:block;width:100%;height:auto;max-height:70mm">${svg}</svg>`;
+  return `<svg viewBox="0 0 905 ${H}" role="img" aria-label="Gewünschte, eingeteilte und gearbeitete Zeiten von ${anf} bis ${ende} Uhr" style="display:block;width:100%;height:auto">${svg}</svg>`;
 }
-function kaGrafikHtml(z, s, v1, teil, teile) {
-  const box = (t, inhalt) => `<div style="border:0.25mm solid #999;padding:2.5mm;break-inside:avoid"><h2 style="font-size:10pt;margin:0 0 2mm">${t}</h2>${inhalt}</div>`;
-  const key = (f, t, extra = "") => `<span><i style="display:inline-block;width:16px;height:7px;border:1px solid #444;margin-right:3px;background:${f};${extra}"></i>${t}</span>`;
-  return `${teile > 1 ? `<p style="font-size:7.5pt;margin:0 0 1mm">Grafiken – Teil ${teil} von ${teile}</p>` : ""}
-    <div style="display:flex;gap:4mm;font-size:7.5pt;margin:0 0 2mm">${key(KA_FARBE.wunsch, "Wunsch")}${key(KA_FARBE.soll, "Soll (Strich)", "height:3px")}${key(KA_FARBE.ist, "Ist geprüft")}${key(`repeating-linear-gradient(45deg,${KA_FARBE.fehlt} 0 2px,#fff 2px 4px)`, "Buchung fehlt")}</div>
-    <div style="display:grid;grid-template-columns:2fr 1fr;gap:3mm;margin-bottom:3mm">${box("Stunden je Tag – Wunsch und Ist", kaGrafikTage(z, "kaM1" + teil) + '<p style="font-size:7pt;margin:1mm 0 0">Linke Säule = Wunsch, rechte Säule = Ist geprüft, blauer Strich = Soll</p>')}${box("Gesamt", kaGrafikGesamt(z, s, v1))}</div>
-    ${box(`Tagesverlauf`, kaGrafikVerlauf(z, "kaM2" + teil))}`;
+function kaGrafikHtml(z, s, v1, teil, teile, alle) {
+  const box = (t, inhalt) => `<div style="border:0.25mm solid #999;padding:2mm 2.5mm;break-inside:avoid"><h2 style="font-size:10pt;margin:0 0 1.5mm">${t}</h2>${inhalt}</div>`;
+  const key = (f, t, extra = "") => `<span style="white-space:nowrap"><i style="display:inline-block;width:16px;height:8px;margin-right:4px;background:${f};${extra}"></i>${t}</span>`;
+  const fehlt = z.some((r) => r.marker.includes("buchung_fehlt"));
+  return `<div style="display:flex;flex-wrap:wrap;gap:1mm 6mm;font-size:8.5pt;margin:0 0 2mm">${teile > 1 ? `<b>Bilder ${teil} von ${teile}</b>` : ""}${v1 ? "" : key(KA_FARBE.wunsch, "gewünscht")}${key(KA_FARBE.soll, "eingeteilt")}${key(KA_FARBE.ist, "gearbeitet")}${fehlt ? key(`repeating-linear-gradient(45deg,${KA_FARBE.fehlt} 0 2px,#fff 2px 4px)`, "Buchung fehlt") : ""}</div>
+    <div style="display:grid;grid-template-columns:${teil === 1 ? "2.4fr 1fr" : "1fr"};gap:3mm;margin-bottom:2.5mm">${box("Stunden je Tag", kaGrafikTage(z, "kaM1" + teil))}${teil === 1 ? box("Zusammen", kaGrafikGesamt(alle, s, v1)) : ""}</div>
+    ${box("Von wann bis wann", kaGrafikVerlauf(z, "kaM2" + teil))}`;
 }
 function kaBauen() {
   if (!SKA.d) return null;
@@ -397,16 +448,21 @@ function kaBauen() {
   if (SKA.ansicht === "einfach") return kaEinfachBauen();
   const z = kaZeilen(), s = kaSummen(z), voll = SKA.spalten === "voll", v1 = SKA.d.vertrag !== "KC_DP_KONTO_V2", d = SKA.d;
   const alt = d.standDp2 && Date.now() - Date.parse(d.standDp2) > 7 * 86400000;
-  const stand = d.standDp2 ? `<span${alt ? ' style="color:#b45309"' : ""}>Stand DP2: ${esc(wann(d.standDp2))}${alt ? " – vielleicht nicht mehr aktuell" : ""}</span>` : '<span style="color:#b45309">Noch kein Stand aus DP2</span>';
-  const kopf = `<tr><th style="${KA_TH};width:24mm">Datum</th><th style="${KA_TH}">Wunsch</th><th style="${KA_TH}">Soll</th><th style="${KA_TH}">Ist geprüft</th><th style="${KA_TH}">Ist aus Buchungen</th>${voll ? `<th style="${KA_TH};width:17mm;text-align:right">Δ W→S</th>` : ""}<th style="${KA_TH};width:17mm;text-align:right">Δ S→I</th>${voll ? `<th style="${KA_TH};width:17mm;text-align:right">Δ W→I</th>` : ""}<th style="${KA_TH};width:16mm;text-align:right">Tageszeit</th></tr>`;
-  const JE = 12, blaetter = []; for (let i = 0; i < z.length; i += JE) blaetter.push(z.slice(i, i + JE)); if (!blaetter.length) blaetter.push([]);
-  const gz = z.filter((r) => r.wunsch.length || r.soll.length || r.ist.length), gteile = []; if (SKA.grafik) for (let i = 0; i < Math.max(1, gz.length); i += 14) gteile.push(gz.slice(i, i + 14));
+  const stand = d.standDp2 ? `<span${alt ? ' style="color:#b45309"' : ""}>Stand aus dem Dienstplan: ${esc(wann(d.standDp2))}${alt ? " – vielleicht nicht mehr aktuell" : ""}</span>` : '<span style="color:#b45309">Noch kein Stand aus DP2</span>';
+  const th = (t, w, rechts) => `<th style="${KA_TH}${w ? `;width:${w}mm` : ""}${rechts ? ";text-align:right" : ""}">${t}</th>`;
+  const kopf = `<tr>${th("Tag", 27)}${th("Gewünscht", voll ? 0 : 40)}${th("Eingeteilt")}${th("Gearbeitet")}${th("So erfasst")}${th("Stunden", 19, true)}${th("Mehr / weniger", 30, true)}${voll ? th("Eingeteilt gegen Wunsch", 30, true) + th("Gearbeitet gegen Wunsch", 30, true) : ""}</tr>`;
+  const blaetter = []; let frei = 0; // mm; Blatt 1 hat oben „Auf einen Blick“
+  for (const r of z) { const h = 3.4 + 4.3 * kaZeilenHoehe(r, voll); if (!blaetter.length || h > frei) { frei = blaetter.length ? 150 : 100; blaetter.push([]); } blaetter[blaetter.length - 1].push(r); frei -= h; }
+  if (!blaetter.length) blaetter.push([]);
+  const gz = z.filter((r) => r.wunsch.length || r.soll.length || r.ist.length), gteile = [];
+  if (SKA.grafik) { const n = Math.max(1, Math.ceil(gz.length / KA_JE_GRAFIK)), je = Math.ceil(gz.length / n) || 1; for (let i = 0; i < n; i++) gteile.push(gz.slice(i * je, (i + 1) * je)); } // gleichmäßig – nie ein Tag allein
+  const hatGelb = z.some((r) => r.marker.includes("korrigiert"));
   const html = `<p style="font-size:8pt;margin:0 0 2mm;color:#555">${stand}${v1 ? " · Wunsch und Buchungen folgen, sobald DP2 die Tageszeilen meldet." : ""}</p>
-    ${blaetter.map((b, n) => `<section style="${n < blaetter.length - 1 || gteile.length ? "break-after:page" : ""}">${blaetter.length > 1 ? `<p style="font-size:8pt;margin:0 0 1mm"><b>${esc(d.person.name)}</b> · Blatt ${n + 1} von ${blaetter.length}</p>` : ""}
-      <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:8pt"><thead>${kopf}</thead><tbody>${b.length ? b.map((r) => kaZeileHtml(r, voll, v1)).join("") : `<tr><td colspan="${voll ? 9 : 7}" style="${KA_TD}">Keine Einträge im gewählten Zeitraum.</td></tr>`}</tbody></table>
-      ${n === blaetter.length - 1 ? kaSummenHtml(s, voll, v1) + `<p class="dklein" style="margin-top:2mm">Zahlen aus dem DP2-Kontoauszug. ⏳-Werte zählen nicht in die Summe. Stunden dezimal (1,50 h = 1 Std. 30 Min.). Persönliches Dokument.</p>` : ""}</section>`).join("")}
-    ${gteile.map((g, n) => `<section style="${n < gteile.length - 1 ? "break-after:page" : ""}">${gz.length ? kaGrafikHtml(g, s, v1, n + 1, gteile.length) : `<p class="hinweis">Für die Grafiken gibt es im gewählten Zeitraum keine Einträge.</p>`}</section>`).join("")}`;
-  return { titel: `Kontoauszug · ${d.person.name} · ${kaZeitraumText()}`, unter: "Wunsch · Soll · Ist geprüft · Ist aus Buchungen – wie im DP2-Kontoauszug", quer: true, html, fuss: `Kontoauszug · ${kaStd(s.ist)} Ist geprüft` };
+    ${blaetter.map((b, n) => `<section style="${n < blaetter.length - 1 || gteile.length ? "break-after:page" : ""}">${n ? "" : kaSummenHtml(s, voll, v1, z)}${blaetter.length > 1 ? `<p style="font-size:8pt;margin:0 0 1mm"><b>${esc(d.person.name)}</b> · Blatt ${n + 1} von ${blaetter.length}</p>` : ""}
+      <table lang="de" style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt"><thead>${kopf}</thead><tbody>${b.length ? b.map((r) => kaZeileHtml(r, voll, v1)).join("") : `<tr><td colspan="${voll ? 9 : 7}" style="${KA_TD}">Keine Einträge im gewählten Zeitraum.</td></tr>`}</tbody></table>
+      ${n === blaetter.length - 1 ? `<p class="dklein" style="margin:2mm 0 0;padding-bottom:1.5mm"><b>Gearbeitet</b> = diese Zeit zählt. <b>So erfasst</b> = woher die Zeit kommt.${hatGelb ? ' <span style="background:#fff8df;border:0.25mm solid #999;padding:0 1mm">Gelb</span> = der Planer hat die Zeit berichtigt.' : ""} <b>Mehr / weniger</b> = verglichen mit dem Dienstplan. 1,5 Std. = 1 Stunde 30 Minuten.</p>` : ""}</section>`).join("")}
+    ${gteile.map((g, n) => `<section style="${n < gteile.length - 1 ? "break-after:page" : ""}">${gz.length ? kaGrafikHtml(g, s, v1, n + 1, gteile.length, z) : `<p class="hinweis">Für die Bilder gibt es im gewählten Zeitraum keine Einträge.</p>`}</section>`).join("")}`;
+  return { titel: `Kontoauszug · ${d.person.name} · ${kaZeitraumText()}`, unter: "Gewünscht, eingeteilt und gearbeitet – Tag für Tag", quer: true, html, fuss: `Kontoauszug · ${kaStdT(s.ist)} gearbeitet` };
 }
 
 // ---- 4.71.0 KC-CLUB-KONTOAUSZUG-EINFACH: eine Seite für Mitglieder – gleiche Zahlen wie der erweiterte Auszug (Ist geprüft aus DP2), ohne Vergleiche ----
@@ -416,10 +472,10 @@ function kaEinsaetze(z) { // je Ist-Zeitraum eine Zeile; ⏳ ungeprüft eigene Z
   for (const r of z) {
     for (const x of r.ist) {
       const min = x.min != null && Number.isFinite(Number(x.min)) ? Number(x.min) : Math.max(0, Math.round((kaStdZahl(x.bis) - kaStdZahl(x.von)) * 60)) || 0;
-      const was = x.kennz === "sonder" ? x.titel || "Sondereinsatz" : r.soll.length === 1 && r.soll[0].bereich ? `Dienst · ${r.soll[0].bereich}` : "Dienst";
+      const was = x.kennz === "sonder" ? kaTitel(x.titel) : r.soll.length === 1 && r.soll[0].bereich ? `Dienst · ${r.soll[0].bereich}` : "Dienst";
       out.push({ datum: r.datum, von: x.von, bis: x.bis, min, was, vorl: false });
     }
-    for (const h of r.hinweise.filter((h) => h.code === "ungeprueft")) out.push({ datum: r.datum, von: h.von, bis: h.bis, min: 0, was: h.titel || "Einsatz", vorl: true });
+    for (const h of r.hinweise.filter((h) => h.code === "ungeprueft")) out.push({ datum: r.datum, von: h.von, bis: h.bis, min: 0, was: h.titel ? kaTitel(h.titel) : "Einsatz", vorl: true });
   }
   return out;
 }
