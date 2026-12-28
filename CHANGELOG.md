@@ -1,3 +1,11 @@
+## 4.189.0 – 2026-12-28 – 🐞🍀 Marienkäfer und Kleeblatt: Sprechblase „Tipp mich an!“ wie bei der Fee (KC-CLUB-GLUECK-BLASE) · nur App
+
+Hansi 28.12.2026: „Kann man den Käfer antippen?“ – „Sollte da noch ein Schild ‚Tipp mich an‘ wie bei der Fee? Sonst weiß das keiner.“ (Im Verlauf hatte
+bisher niemand Käfer oder Klee angetippt.)
+- Über dem Marienkäfer steht „Tipp mich an!“, solange er in der Mitte stehen bleibt und lächelt; über dem Kleeblatt, solange es liegt.
+- Nach dem Antippen (Glücksspruch) verschwindet die Blase. Rot beim Käfer, grün beim Klee.
+- Test: tests/glueck.test.mjs.
+
 ## 4.188.0 – 2026-12-28 – 📲 Aus WhatsApp teilen: auch Fotos und Dateien direkt in einen Club-Chat (KC-CLUB-TEILEN-IN-CHAT) · nur App
 
 Hansi 28.12.2026: „Einige Mitglieder wollen sich nicht von WhatsApp trennen … Ich möchte die Nachrichten aus WhatsApp direkt in die Club-App haben“ →

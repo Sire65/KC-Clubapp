@@ -28,4 +28,9 @@ assert.ok(/\{ id: "kaefer", thema: "darstellung", sym: "🐞"/.test(app) && /\{ 
 assert.ok(/mitte = \[bw \/ 2 - W \/ 2, Math\.round\(bh \* 0\.5\)\]/.test(teil) && /k\.classList\.add\("vorn", "lacht"\)/.test(teil), "Käfer: Mitte, Kopf zum Mitglied, Lächeln");
 assert.ok(/glWindstoss\(0, bh \* 0\.4, true\)/.test(teil) && /glWindstoss\(landeY - 80, 160, true\)/.test(teil) && /liegen = 8000/.test(teil), "Klee: Windstoß, 8 s liegen, zweiter Windstoß");
 assert.ok(!/api\(/.test(teil), "Glücksbringer speichern nichts");
+// KC-CLUB-GLUECK-BLASE (Hansi 28.12.2026: „Schild ‚Tipp mich an‘ wie bei der Fee? Sonst weiß das keiner“)
+{ const css = readFileSync(new URL("../gestaltung.css", import.meta.url), "utf8");
+  assert.ok(/const GL_BLASE = '<div class="gl-blase" aria-hidden="true">Tipp mich an!<\/div>';/.test(teil) && /<\/div><\/div>\$\{GL_BLASE\}`;/.test(teil) && /k\.innerHTML = GL_KLEE_SVG \+ GL_BLASE;/.test(teil), "Sprechblase an Käfer und Klee");
+  assert.ok(/\.gl-kaefer\.lacht:not\(\.getippt\) \.gl-blase, \.gl-klee\.liegt:not\(\.getippt\) \.gl-blase \{ opacity: 1;/.test(css), "sichtbar, solange der Käfer lächelt bzw. das Klee liegt – weg nach dem Antippen");
+  assert.ok((teil.match(/k\.classList\.add\("getippt"\);/g) || []).length === 2, "Antippen blendet die Blase aus"); }
 console.log("glueck: alle Prüfungen bestanden");

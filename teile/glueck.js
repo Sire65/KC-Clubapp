@@ -5,6 +5,9 @@
 //    damit die Wege-Ansicht sie übersetzen kann). Welcher Start was bringt, entscheidet der Server (start_melden: kaefer / klee / fee).
 // Gespeichert wird nichts. Nach jeder Änderung: node tools/teile-pruefsumme.mjs
 const GL = { kaefer: false, klee: false };
+// KC-CLUB-GLUECK-BLASE (Hansi 28.12.2026: „Sollte da noch ein Schild ‚Tipp mich an‘ wie bei der Fee? Sonst weiß das keiner“): Sprechblase wie bei der Fee –
+// beim Käfer, solange er stehen bleibt und lächelt; beim Klee, solange es liegt. Weg nach dem Antippen.
+const GL_BLASE = '<div class="gl-blase" aria-hidden="true">Tipp mich an!</div>';
 const GL_KAEFER_SVG = `<svg viewBox="0 0 60 70" aria-hidden="true">
   <g class="gl-beine" stroke="#1d1d1d" stroke-width="2.4" stroke-linecap="round" fill="none">
     <path class="gl-bein a" d="M14 30 L4 24"/><path class="gl-bein b" d="M13 40 L2 40"/><path class="gl-bein a" d="M15 50 L5 58"/>
@@ -59,14 +62,14 @@ function kaeferKommt(vorschau) {
   if (GL.kaefer || !glWarten(kaeferKommt, vorschau, "kaefer")) return;
   GL.kaefer = true; if (vorschau !== true) spur("marienkaefer_gezeigt");
   const k = document.createElement("div"); k.className = "gl-kaefer"; k.setAttribute("role", "button"); k.setAttribute("aria-label", "Marienkäfer – antippen für einen Glücksspruch");
-  k.innerHTML = `<div class="gl-k-dreh"><div class="gl-k-oben">${GL_KAEFER_SVG}</div><div class="gl-k-vorn">${GL_KAEFER_VORN_SVG}</div></div>`;
+  k.innerHTML = `<div class="gl-k-dreh"><div class="gl-k-oben">${GL_KAEFER_SVG}</div><div class="gl-k-vorn">${GL_KAEFER_VORN_SVG}</div></div>${GL_BLASE}`;
   document.body.appendChild(k);
   const W = 52, bw = innerWidth, bh = innerHeight, unten = Math.max(160, bh - 120);
   // Weg: von links unten schräg zur Mitte, dann nach rechts oben hinaus – mit kleinen Schlenkern
   const start = [-W, unten - 20], mitte = [bw / 2 - W / 2, Math.round(bh * 0.5)], ziel = [bw + W, Math.round(bh * 0.28)];
   const hin = 5200, steh = 3800, weg = 4200;
   let t0 = 0, ende = false, stufe = "", getippt = false, winkel = 0;
-  k.onclick = (e) => { e.stopPropagation(); if (getippt) return; getippt = true; glSpruch("kaefer"); };
+  k.onclick = (e) => { e.stopPropagation(); if (getippt) return; getippt = true; k.classList.add("getippt"); glSpruch("kaefer"); };
   const setze = (x, y, w) => { k.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; k.querySelector(".gl-k-dreh").style.transform = `rotate(${w.toFixed(1)}deg)`; };
   const schlenker = (t) => Math.sin(t / 380) * 6;
   const fertig = () => { ende = true; k.remove(); GL.kaefer = false; };
@@ -118,11 +121,11 @@ function kleeKommt(vorschau) {
   if (GL.klee || !glWarten(kleeKommt, vorschau, "klee")) return;
   GL.klee = true; if (vorschau !== true) spur("kleeblatt_gezeigt");
   const k = document.createElement("div"); k.className = "gl-klee"; k.setAttribute("role", "button"); k.setAttribute("aria-label", "Vierblättriges Kleeblatt – antippen für einen Glücksspruch");
-  k.innerHTML = GL_KLEE_SVG; document.body.appendChild(k);
+  k.innerHTML = GL_KLEE_SVG + GL_BLASE; document.body.appendChild(k);
   const W = 64, bw = innerWidth, bh = innerHeight, landeX = Math.round(bw * (0.3 + Math.random() * 0.4) - W / 2), landeY = Math.round(bh * (0.42 + Math.random() * 0.12));
   const fall = 3600, liegen = 8000, weg = 2200, startX = landeX - bw * 0.35;
   let t0 = 0, ende = false, getippt = false;
-  k.onclick = (e) => { e.stopPropagation(); if (getippt) return; getippt = true; glSpruch("klee"); };
+  k.onclick = (e) => { e.stopPropagation(); if (getippt) return; getippt = true; k.classList.add("getippt"); glSpruch("klee"); };
   const setze = (x, y, w, s = 1) => { k.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${w.toFixed(1)}deg) scale(${s})`; };
   const fertig = () => { ende = true; k.remove(); GL.klee = false; };
   glWindstoss(0, bh * 0.4, true);

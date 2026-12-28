@@ -6308,6 +6308,12 @@
   @keyframes glFuehler { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
   .gl-klee { position: fixed; left: 0; top: 0; width: 64px; height: 72px; z-index: 60; cursor: pointer; will-change: transform; filter: drop-shadow(0 3px 4px rgba(0,0,0,.3)); }
   .gl-klee svg { width: 100%; height: 100%; overflow: visible; }
+  /* KC-CLUB-GLUECK-BLASE: „Tipp mich an!“ über Käfer (solange er lächelt) und Klee (solange es liegt), wie bei der Fee */
+  .gl-blase { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%) scale(.6); opacity: 0; transition: opacity .35s, transform .35s cubic-bezier(.3,1.6,.5,1); pointer-events: none;
+    white-space: nowrap; padding: 6px 12px; border-radius: 14px; font: 700 15px/1.2 system-ui, sans-serif; color: #fff; background: #c62828; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  .gl-blase::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -7px; border: 7px solid transparent; border-top-color: #c62828; }
+  .gl-klee .gl-blase { background: #2e7d32; } .gl-klee .gl-blase::after { border-top-color: #2e7d32; }
+  .gl-kaefer.lacht:not(.getippt) .gl-blase, .gl-klee.liegt:not(.getippt) .gl-blase { opacity: 1; transform: translateX(-50%) scale(1); }
   .gl-wind { position: fixed; left: 0; top: 0; height: 3px; z-index: 59; pointer-events: none; border-radius: 3px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.9) 40%, rgba(220,240,255,.9) 70%, rgba(255,255,255,0)); box-shadow: 0 0 6px rgba(255,255,255,.6); }
   /* KC-CLUB-GLUECK-IMMER (4.179.0): Käfer und Klee auch bei „Bewegungen reduzieren“ (vorher display: none) */
   .fee-blase { position: absolute; left: 50%; bottom: calc(100% - 6px); transform: translateX(-50%) scale(.6); opacity: 0; transition: opacity .35s, transform .35s cubic-bezier(.3,1.6,.5,1); pointer-events: none;
