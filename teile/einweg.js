@@ -136,9 +136,9 @@ function awS1() {
     <div class="umschalter aw-wahl" role="radiogroup" aria-label="Fahrt zum Stand">
       <button type="button" role="radio" aria-checked="${gewaehlt && !auto}" class="${gewaehlt && !auto ? "an" : ""}" onclick="awProfil('keine')">🚲 Fahrrad / zu Fuß<small>keine Fahrtkosten</small></button>
       <button type="button" role="radio" aria-checked="${auto}" class="${auto ? "an" : ""}" onclick="$('awKmZeile').classList.remove('versteckt');$('awKm').focus()">🚗 Eigenes Auto<small>km hin und zurück</small></button></div>
-    <div id="awKmZeile" class="aw-raster aw-r2${auto ? "" : " versteckt"}"><label class="feld">km hin und zurück (je Diensttag)<input id="awKm" inputmode="decimal" placeholder="z. B. 12" value="${auto && p.km ? esc(String(p.km).replace(".", ",")) : ""}"></label>
+    <div id="awKmZeile" class="aw-raster aw-r2${auto ? "" : " versteckt"}"><label class="feld">km hin und zurück (je Diensttag)<input id="awKm" inputmode="decimal" placeholder="z. B. 12" value="${p.kmStamm != null ? esc(String(p.kmStamm).replace(".", ",")) : auto && p.km ? esc(String(p.km).replace(".", ",")) : ""}" ${p.kmStamm != null ? "readonly" : ""}></label>
       <button type="button" class="knopf haupt" onclick="awProfil('auto')">💾 Speichern</button></div>
-    <p class="hinweis aw-erkl">Fahrgemeinschaft: nur der Fahrer bekommt km.</p>
+    <p class="hinweis aw-erkl">Fahrgemeinschaft: nur der Fahrer bekommt km.</p>${fahrtStammHtml(p)}
     ${auto ? awStreckenHtml() : ""}${gewaehlt ? awWeiter(2) : ""}`;
 }
 // „Meine Strecken“: andere Ziele als der Stand (z. B. Kochen in Dortmund) – einmal km merken, dann sind sie bei jedem Einsatz mit diesem Namen vorbelegt

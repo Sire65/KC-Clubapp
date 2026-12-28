@@ -202,7 +202,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.114.0";
+const SERVER_VERSION = "4.115.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -18184,7 +18184,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const art = p.art === "auto" ? "auto" : p.art === "keine" ? "keine" : null;
           if (!art) throw new Fehler("Bitte wählen: keine Fahrtkosten oder eigenes Auto.");
           let km: number | null = null;
-          if (art === "auto") { km = Math.round(Number(String(p.km ?? "").replace(",", ".")) * 10) / 10; if (!(km >= 0.5 && km <= FS.kmMax)) throw new Fehler(`Bitte die km hin und zurück angeben (0,5 bis ${FS.kmMax}).`); }
+          const stamm = art === "auto" ? (await fsProfil(ich.person_id)).kmStamm : null; // KC-CLUB-FAHRT-STAMM: Stammdaten gehen vor
+          if (art === "auto" && stamm != null) km = stamm;
+          else if (art === "auto") { km = Math.round(Number(String(p.km ?? "").replace(",", ".")) * 10) / 10; if (!(km >= 0.5 && km <= FS.kmMax)) throw new Fehler(`Bitte die km hin und zurück angeben (0,5 bis ${FS.kmMax}).`); }
           const { error } = await db.from("kc_club_fahrtprofil").upsert({ person_id: ich.person_id, art, km, geaendert_am: jetzt() });
           if (error) throw new Fehler("Das Fahrtprofil konnte nicht gespeichert werden.", 500);
           await protokoll(ich.person_id, "fahrtprofil_gesetzt", { art, km });
@@ -27289,9 +27291,17 @@ async function kontoauszugLaden(pid: string) {
 // Eingangskorb, Bestätigung) – nichts ohne „Ja“ des Mitglieds. Konzept: KICC docs/KONZEPT-CLUB-FAHRTKOSTEN-SAMMEL.md
 const FS = { kmMax: 500, maxPos: 60, erinnerTage: 30, autoTage: 14, autoBisTage: 60, autoAb: "2026-12-29", autoJeLauf: 5 }; // auto*: KC-CLUB-FAHRT-AUTO
 const FS_SAMMEL = new WeakMap<object, { event: string; name: string }>(); // nur der Server setzt das Kennzeichen „Sammel-Abrechnung“
+// 4.115.0 KC-CLUB-FAHRT-STAMM (Hansi 28.12.2026 „in den Stammdaten müssen die wirklichen Kilometer hinterlegt werden“ / „Ja so umstellen“): Hat die
+// Clubleitung in der Mitgliedskarte die echte Strecke zum Markt eingetragen (KC-CLUB-ANFAHRT-ECHT, km ein Weg), gilt für die Abrechnung diese Zahl × 2 –
+// die eigene Angabe im Fahrtprofil zählt dann nicht. Ohne Eintrag bleibt die eigene Angabe (kmQuelle „selbst“, steht so an der Abrechnung).
+// „Auto“ oder „keine Fahrtkosten“ entscheidet weiter das Mitglied.
 async function fsProfil(pid: string) {
-  const { data } = await db.from("kc_club_fahrtprofil").select("art,km,geaendert_am").eq("person_id", pid).maybeSingle();
-  return data ? { art: data.art === "auto" ? "auto" : "keine", km: data.km == null ? null : Number(data.km), geaendert: data.geaendert_am } : { art: "keine", km: null, geaendert: null };
+  const [{ data }, { data: st }] = await Promise.all([
+    db.from("kc_club_fahrtprofil").select("art,km,geaendert_am").eq("person_id", pid).maybeSingle(),
+    db.from("kc_club_person_einstellung").select("wert").eq("person_id", pid).eq("schluessel", "anfahrt_km").maybeSingle()]);
+  const ein = Number(st?.wert?.km), stamm = Number.isFinite(ein) && ein > 0 ? Math.round(ein * 2 * 10) / 10 : null;
+  const art = data?.art === "auto" ? "auto" : "keine", eigen = data?.km == null ? null : Number(data.km);
+  return { art, km: art === "auto" && stamm != null ? stamm : eigen, geaendert: data?.geaendert_am ?? null, kmQuelle: stamm != null ? "stamm" : "selbst", kmStamm: stamm, kmEin: stamm != null ? ein : null };
 }
 const fsName = (ev: unknown) => (ev === DW.veranstaltung ? DW.name : String(ev || "Veranstaltung"));
 async function fsEnde(eventId: string) { // letzter veröffentlichter Veranstaltungstag
@@ -27373,6 +27383,8 @@ async function fsSammelVorbereiten(ich: Ich, p: any) {
     const e = aend[z.key] || {}; if (e.aus === true) continue;
     const km = e.km == null || e.km === "" ? z.km : Math.round(Number(String(e.km).replace(",", ".")) * 10) / 10;
     if (!(km >= 0 && km <= FS.kmMax)) throw new Fehler(`${z.datum.split("-").reverse().join(".")}: bitte km zwischen 0 und ${FS.kmMax} angeben.`);
+    // KC-CLUB-FAHRT-STAMM: für den Dienst am Stand nie mehr als die Strecke aus den Stammdaten (weniger geht; andere Ziele – Sondereinsätze – bleiben frei)
+    if (v.profil.kmStamm != null && z.art === "stand" && km > v.profil.kmStamm) throw new Fehler(`${z.datum.split("-").reverse().join(".")}: für den Dienst am Stand gelten höchstens ${String(v.profil.kmStamm).replace(".", ",")} km (laut Stammdaten).`);
     if (!km) continue;
     minuten += z.min;
     pos.push({ art: "fahrt", datum: z.datum, km, grund: txt(z.art === "sonder" ? `Sondereinsatz: ${z.anlass}` : `Budendienst ${v.veranstaltung.name}`, 120), ziel: "", ...(z.special_event_id ? { special_event_id: z.special_event_id } : {}) });
@@ -27380,7 +27392,7 @@ async function fsSammelVorbereiten(ich: Ich, p: any) {
   if (!pos.length && !auslagen.length) throw new Fehler("Es ist keine Fahrt ausgewählt.");
   if (pos.length + auslagen.length > FS.maxPos) throw new Fehler(`Höchstens ${FS.maxPos} ${auslagen.length ? "Positionen" : "Fahrten"} je Abrechnung.`);
   Object.assign(p, { positionen: [...pos, ...auslagen], vorschuss: auslagen.length ? p.vorschuss : 0, auszahlung: p.auszahlung === "bar" ? "bar" : "ueberweisung",
-    bemerkung: txt(`Sammel-Abrechnung ${v.veranstaltung.name}: ${pos.length} Fahrt${pos.length === 1 ? "" : "en"}${auslagen.length ? `, ${auslagen.length} Auslage${auslagen.length === 1 ? "" : "n"}` : ""}${minuten ? `, dabei ${String(Math.round(minuten / 60 * 100) / 100).replace(".", ",")} Std. (stehen im Stundenkonto)` : ""}.`, 1000) });
+    bemerkung: txt(`Sammel-Abrechnung ${v.veranstaltung.name}: ${pos.length} Fahrt${pos.length === 1 ? "" : "en"}${auslagen.length ? `, ${auslagen.length} Auslage${auslagen.length === 1 ? "" : "n"}` : ""}${minuten ? `, dabei ${String(Math.round(minuten / 60 * 100) / 100).replace(".", ",")} Std. (stehen im Stundenkonto)` : ""}.${!pos.length ? "" : v.profil.kmStamm != null ? ` km zum Stand laut Stammdaten (2 × ${String(v.profil.kmEin).replace(".", ",")} km).` : " km zum Stand selbst angegeben (keine Strecke in den Stammdaten)."}`, 1000) });
   FS_SAMMEL.set(p, { event: v.veranstaltung.id, name: v.veranstaltung.name });
 }
 // ---------- KC-CLUB-PARKAUSWEIS (Hansi 26.11.2026): Parkausweis für die Veranstaltung (Kennzeichen, von–bis); Kassenwart druckt die Liste für die Stadt ----------

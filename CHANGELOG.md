@@ -1,3 +1,15 @@
+## 4.195.0 – 2026-12-28 – 📏 Fahrtkosten rechnen mit den km aus den Stammdaten (KC-CLUB-FAHRT-STAMM) · App 4.195.0 + Server 4.115.0 · keine DB-Migration
+
+Hansi 28.12.2026: „Nimmt dieses Konzept jetzt die km, die in den Stammdaten hinterlegt sind?“ – bisher nein → „Ja so umstellen“.
+- Bisher rechnete die Abrechnung (von Hand und automatisch) nur mit den km, die das Mitglied selbst ins Fahrtprofil geschrieben hat. Die echte Strecke,
+  die die Clubleitung in der Mitgliedskarte einträgt (KC-CLUB-ANFAHRT-ECHT, km ein Weg), wurde dafür nicht benutzt.
+- Neu: Steht in den Stammdaten eine Strecke, gilt für den Dienst am Stand **diese Zahl × 2**. Die eigene Angabe zählt dann nicht; das km-Feld ist gesperrt,
+  und je Diensttag gehen höchstens diese km (weniger geht). Sondereinsätze mit anderem Ziel bleiben frei änderbar.
+- Ohne Eintrag in den Stammdaten gilt wie bisher die eigene Angabe – an der Abrechnung steht dann „km zum Stand selbst angegeben“, sonst
+  „km zum Stand laut Stammdaten (2 × … km)“. So sieht der Kassenwart es bei der Freigabe.
+- „Eigenes Auto“ oder „keine Fahrtkosten“ entscheidet weiter jedes Mitglied selbst.
+- Tests: `tests/fahrt-stamm.test.mjs` (neu). Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.194.0 + Server 4.114.0.
+
 ## 4.194.0 – 2026-12-28 – 🤖 Fahrtkosten automatisch einreichen, mit Widerspruch (KC-CLUB-FAHRT-AUTO) · App 4.194.0 + Server 4.114.0 · keine DB-Migration
 
 Hansi 28.12.2026: „Auf automatisch einreichen mit Widerspruch umstellen und Hinweise, falls jemand noch zusätzlich abrechnen will.“

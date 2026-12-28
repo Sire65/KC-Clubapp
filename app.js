@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.194.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.195.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -65,8 +65,8 @@ const TEILE_LISTE = {
   hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-8g4o24UwN8n77Slf5FiwRl+jMPUynYyolfjt2QQ+xFyN7XKKeHFyQAQ8kRP33y0T" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gartenNeujahr", "gartenNeujahrWahl", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-/ehxXe7Z4nF4fu0fOJCnHC3qqR2t0woFmZTtQdngUwHVtGpT0EPuxPmMRfBczdID" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
   stundenkonto: { einstieg: ["skStart"], sri: "sha384-FttjbazkDJVQ2lTdpUul+pOaiJx/6PqXWJ+mERnSgth/ojn4Q8UjvhiTaTm2qKR+" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
-  fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-cm4ShlLMFoH8cDhUDs/MEUiZzXmvbfDwPsMYRouDhbCkGtxhCimVJmWrkYqwS2bJ" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
-  einweg: { einstieg: ["awStart"], sri: "sha384-q9rTVAajFUUKD1Xa6CdnUy7lUUgYIWI1fddJtzZ/K54HAROkAeBx3fLJRMUjRCKN" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
+  fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-VdeavOplnCL/fQ2eFFBiseUaSm70YFAre8uaanYO9UbS81Hv2fbTEsYPWlZ5JSqK" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
+  einweg: { einstieg: ["awStart"], sri: "sha384-O6WHakd4VpVhy8JyYW+VtoU62O/jiW1VIn+hCfwVXA5ifQWXZGifaWaDHAl5naBE" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-3V86VwomJz9M7APGIg8NSMT6TzKRifjYYl+I+LMYehUkcLvP25JVZi5geRtpTz95" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   radar: { einstieg: ["rdStart"], sri: "sha384-85kO1oIYYonso8bWLNCXe79VoX2vTx/Jas7mff9gn63p0zNIdrCRS9geQm5pBHCU" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
@@ -7794,6 +7794,11 @@ function fahrtAutoHtml(v) {
   if (!a.laeuft) return "";
   return `<div class="fa-zeile fa-an"><b>🤖 Wird am ${esc(am)} automatisch eingereicht</b> – du musst nichts tun.<br>
     <small>Willst du mehr abrechnen (andere km, weitere Fahrten oder Auslagen mit Bon)? Dann bitte <b>vorher</b> hier eintragen und selbst einreichen – je Veranstaltung gibt es nur eine Abrechnung.</small><br>${knopf(true, "✋ Nicht automatisch einreichen")}</div>`;
+}
+// 4.195.0 KC-CLUB-FAHRT-STAMM: Hinweis in beiden Abrechnungs-Seiten, woher die km zum Stand kommen (Stammdaten gehen vor der eigenen Angabe)
+function fahrtStammHtml(p) {
+  if (p?.kmStamm == null) return p?.art === "auto" ? '<p class="hinweis" style="margin:6px 0 0">ℹ️ In deinen Stammdaten ist noch keine Strecke hinterlegt – es gilt deine eigene Angabe. Die Clubleitung kann die echte Strecke eintragen.</p>' : "";
+  return `<p class="hinweis" style="margin:6px 0 0">📏 <b>${esc(String(p.kmStamm).replace(".", ","))} km</b> hin und zurück laut Stammdaten (2 × ${esc(String(p.kmEin).replace(".", ","))} km). Für den Dienst am Stand gilt diese Zahl; ändern kann sie nur die Clubleitung.</p>`;
 }
 async function fahrtAutoWiderspruch(ev, an) {
   if (an && !(await frage("Wirklich widersprechen? Dann reicht die App deine Fahrtkosten nicht von selbst ein – du musst es selbst tun."))) return;

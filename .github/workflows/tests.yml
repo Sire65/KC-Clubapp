@@ -250,6 +250,7 @@ jobs:
       # KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: Fahrtprofil + Sammel-Abrechnung
       - run: node tests/fahrten.test.mjs
       - run: node tests/fahrt-auto.test.mjs
+      - run: node tests/fahrt-stamm.test.mjs
       - run: node tests/nutzung-person.test.mjs
       - run: node tests/ist-rueckfrage.test.mjs
       - run: node tests/gehen-fehlt.test.mjs
