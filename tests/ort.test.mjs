@@ -80,4 +80,14 @@ assert.ok(!/ort_zuhause|ORT_HEIM/.test(srv) && !/zuhause/i.test(la + an + tr), "
 const kk = schnitt(app, "function ortKommenZeit(o)", "function ortZeichnen()");
 assert.ok(/await dsBuchen\(\);/.test(kk) && !/\bapi\(/.test(kk) && /if \(dsGrundNoetigC\("in", zeit, d, false\)\) return dsOeffnen\(\);/.test(kk), "keine eigene Buchung, bei Grund-Pflicht das Dienst-Blatt");
 assert.ok(/k\.onclick = \(e\) => \{ e\.stopPropagation\(\); m\.remove\(\); tun\(\); \};/.test(kk) && (kk.match(/ortKommenJetzt/g) || []).length === 1 && /!frei\("dienst_stempel"\)/.test(kk), "nur der Knopf löst aus");
+// --- KC-CLUB-ORT-GENAU: Roggenmarkt (101 m vom Stand) liegt bei 50 m Umkreis draußen – auch mit ungenauem GPS; am Stand selbst bleibt man drin
+const stand50 = { ...punkt, radius: 50 };
+for (const g of [5, 20, 60, 150, 300]) { assert.equal(C.ortNahC(weg(101, g), stand50), false, "Roggenmarkt ±" + g); assert.equal(ortNah(weg(101, g), stand50), "nein"); }
+for (const [m, g] of [[0, 30], [40, 10], [70, 30], [74, 200]]) { assert.equal(C.ortNahC(weg(m, g), stand50), true, m + " m"); assert.equal(ortNah(weg(m, g), stand50), "ja"); }
+assert.equal(C.ortNahC(weg(60, 5), stand50), false, "ohne Ungenauigkeit gilt der Umkreis");
+assert.ok(!C.ortWegC(weg(101, 10), stand50) && C.ortWegC(weg(115, 10), stand50), "eindeutig weg bei kleinem Umkreis früher");
+assert.equal(ortZeile({ name: "X", radius: 50 }, null, "x").radius, 50); assert.equal(ortZeile({ name: "X", radius: 5 }, null, "x").radius, 30);
+{ const { dsVorOrt } = await import("../supabase/functions/kc-club/dienst-stempel.js"); const o = [{ lat: punkt.lat, lon: punkt.lon, radius: 50 }];
+  assert.equal(dsVorOrt(weg(101, 60), o), false, "Stempeln: Roggenmarkt ist nicht vor Ort"); assert.equal(dsVorOrt(weg(60, 60), o), true);
+  assert.equal(dsVorOrt(weg(380, 100), [{ ...o[0], radius: 300 }]), true, "große Umkreise wie bisher"); }
 console.log("ort: alles grün");

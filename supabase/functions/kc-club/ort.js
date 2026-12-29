@@ -3,7 +3,7 @@
 // Gleich halten mit ortMeterC/ortNahC in app.js (der Test rechnet beide gegeneinander).
 import { dsMeter } from "./dienst-stempel.js";
 
-export const ORT = { radiusM: 150, genauMax: 300, genauSetzenMax: 100, zugabeMax: 100, punkteMax: 30 };
+export const ORT = { radiusMin: 30, radiusM: 150, genauMax: 300, genauSetzenMax: 100, zugabeMax: 100, punkteMax: 30 };
 const zahl = (x) => typeof x === "number" && Number.isFinite(x);
 export const ortPosOk = (p) => !!p && zahl(p.lat) && zahl(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 && !(p.lat === 0 && p.lon === 0);
 
@@ -12,7 +12,10 @@ export function ortNah(pos, punkt) {
   if (!ortPosOk(pos) || !ortPosOk(punkt)) return null;
   const genau = zahl(pos.genau) && pos.genau >= 0 ? pos.genau : ORT.genauMax + 1; // ohne Angabe zählt es als ungenau
   if (genau > ORT.genauMax) return "ungenau";
-  return dsMeter(pos, punkt) <= (punkt.radius || ORT.radiusM) + Math.min(genau, ORT.zugabeMax) ? "ja" : "nein";
+  // KC-CLUB-ORT-GENAU (Fund Hansi 28.12.2026: am Roggenmarkt, 101 m vom Stand, galt er als „am Stand“): bei einem klein gestellten Umkreis (unter 100 m) ist
+  // die Zugabe für ungenaues GPS höchstens der halbe Umkreis; ab 100 m bleibt es bei höchstens ORT.zugabeMax.
+  const r = punkt.radius || ORT.radiusM;
+  return dsMeter(pos, punkt) <= r + Math.min(genau, r < 100 ? r / 2 : ORT.zugabeMax) ? "ja" : "nein";
 }
 
 // Unter welchem Schlüssel wird der Treffpunkt gemerkt? Steht ein Ort am Termin, gilt der Ort – sonst der Gastgeber („bei Anne“) – sonst nur dieser Termin.
@@ -45,7 +48,7 @@ export function ortZeile(neu, alt, id) {
   const art = Object.hasOwn(ORT_ARTEN, neu?.art) ? neu.art : alt?.art || "dienst", hat = (k) => neu?.[k] !== undefined;
   const pos = hat("lat") || hat("lon") ? { lat: neu.lat, lon: neu.lon } : { lat: alt?.lat, lon: alt?.lon };
   const z = { id: alt?.id || id, name: text(hat("name") ? neu.name : alt?.name, 40) || "Ort", art,
-    radius: Math.max(100, Math.min(1000, Math.round(Number(neu?.radius) || alt?.radius || ORT_ARTEN[art]))), aktiv: hat("aktiv") ? neu.aktiv !== false : alt?.aktiv !== false };
+    radius: Math.max(ORT.radiusMin, Math.min(1000, Math.round(Number(neu?.radius) || alt?.radius || ORT_ARTEN[art]))), aktiv: hat("aktiv") ? neu.aktiv !== false : alt?.aktiv !== false };
   if (ortPosOk(pos)) Object.assign(z, { lat: rund(pos.lat), lon: rund(pos.lon) });
   const wort = art === "treffen" ? text(hat("wort") ? neu.wort : alt?.wort, 40) : ""; if (wort) z.wort = wort;
   return z;
