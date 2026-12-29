@@ -1,3 +1,10 @@
+## 4.199.0 – 2026-12-29 – 📡 Radar: Entfernungen heißen jetzt „Luftlinie“ (KC-CLUB-RADAR-LUFTLINIE) · App 4.199.0, Server unverändert
+
+Fund Hansi 29.12.2026: Im Orte-Radar stand beim Metzger „4 km“, Google Maps zeigt mit dem Auto 7,5 km.
+- Das Radar misst die gerade Linie (Luftlinie), nicht die Straße. In der Liste steht jetzt „4,0 km Luftlinie im Süden“, darunter der Hinweis,
+  dass „🗺️ Route“ die Strecke mit dem Auto zeigt. Gerechnet wird unverändert.
+- Tests: `tests/radar.test.mjs`, `tests/ort.browser.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: App 4.198.0.
+
 ## 4.198.0 – 2026-12-29 – 📍 Orte genauer: Umkreis ab 30 m, weniger Zugabe (KC-CLUB-ORT-GENAU) · App 4.198.0 + Server 4.116.0 · keine DB-Migration
 
 Fund Hansi 28.12.2026: Am Roggenmarkt (Nr. 32, 101 m Luftlinie vom Stand-Punkt Kirchhof 3) galt er als „am Stand“.

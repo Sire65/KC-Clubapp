@@ -149,9 +149,11 @@ function rdZeichnen() {
       const p = rdOrte(RD.pos, RD.orteRoh, ortMeterC, RD.kompass && RD.kurs !== null ? RD.kurs : 0);
       kopf = `${p.length} ${p.length === 1 ? "Ort" : "Orte"} · dein Standort ±${RD.pos.genau} m<br><span id="rdKursText">${RD.kompass ? rdKursText() : "Norden ist oben"}</span>
         <br><button type="button" class="knopf klein" aria-pressed="${RD.kompass}" onclick="rdKompass(${!RD.kompass})">🧭 Kompass ${RD.kompass ? "aus" : "einschalten"}</button>`;
-      if (p.length) { bild = rdBild(p, true); liste = p.map((o) => `<div class="rd-z">${o.hier ? "✅" : "📍"} <b>${esc(o.name)}</b> <small class="hinweis">${o.hier ? "du bist hier" : `${esc(o.weit)} im ${o.richtung}`}</small>
+      if (p.length) { bild = rdBild(p, true); liste = p.map((o) => `<div class="rd-z">${o.hier ? "✅" : "📍"} <b>${esc(o.name)}</b> <small class="hinweis">${o.hier ? "du bist hier" : `${esc(o.weit)} Luftlinie im ${o.richtung}`}</small>
         <a class="knopf klein" href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lon}" target="_blank" rel="noopener noreferrer">🗺️ Route</a></div>`).join(""); }
       else leer = "Für dich sind noch keine Orte hinterlegt.";
+      // KC-CLUB-RADAR-LUFTLINIE (Fund Hansi 29.12.2026: Metzger „4 km“ im Radar, 7,5 km mit dem Auto): das Radar misst Luftlinie – das steht jetzt dabei
+      if (p.length) liste += '<p class="hinweis">Die Entfernungen sind Luftlinie. Die Strecke mit dem Auto zeigt „🗺️ Route“.</p>';
     }
   } else {
     const g = a === "abend" ? (CA.stand?.aktiv ? rdAbend(CA.stand) : null) : RD.tafel && typeof dtfEinordnen === "function" ? rdStand(RD.tafel.zeilen, t, dtfEinordnen) : null;
