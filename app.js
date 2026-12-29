@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.197.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.198.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -24743,8 +24743,10 @@ function ortMeterC(a, b) {
   const r = (x) => (x * Math.PI) / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-function ortNahC(pos, o) { return !!pos && pos.genau <= ORT_GENAU_MAX && ortMeterC(pos, o) <= o.radius + Math.min(pos.genau, ORT_ZUGABE_MAX); }
-function ortWegC(pos, o) { return !!pos && pos.genau <= ORT_GENAU_MAX && ortMeterC(pos, o) > o.radius + pos.genau + 100; } // nur wenn es eindeutig ist
+// KC-CLUB-ORT-GENAU (Fund Hansi 28.12.2026: am Roggenmarkt, 101 m vom Stand entfernt, hieß es „am Stand“): bei einem klein gestellten Umkreis (unter 100 m) ist die Zugabe für ungenaues GPS
+// höchstens der halbe Umkreis (ab 100 m wie bisher bis 100 m), und „eindeutig weg“ braucht bei kleinen Umkreisen weniger Abstand. So bleibt ein klein gestellter Umkreis (ab 30 m) auch klein.
+function ortNahC(pos, o) { return !!pos && pos.genau <= ORT_GENAU_MAX && ortMeterC(pos, o) <= o.radius + Math.min(pos.genau, o.radius < 100 ? o.radius / 2 : ORT_ZUGABE_MAX); }
+function ortWegC(pos, o) { return !!pos && pos.genau <= ORT_GENAU_MAX && ortMeterC(pos, o) > o.radius + pos.genau + Math.min(100, o.radius); } // nur wenn es eindeutig ist
 function ortDienstDran() {
   const d = DSL?.dienst; if (DSL?.stand?.angemeldet) return true;
   return !!d && Date.now() <= Date.parse(d.start) + (DSL.regeln?.nachMin || 120) * DS_MIN;
@@ -25092,7 +25094,7 @@ async function dsOrtBlatt(id) {
       <label class="feld" id="dsoPersonFeld">👤 oder Anschrift eines Mitglieds<select id="dsoPerson" onchange="dsOrtSuchen(this.value)"><option value="">– wählen –</option>${(MITGLIEDER || []).map((m) => `<option value="${esc(m.person_id)}">${esc(m.name)}</option>`).join("")}</select><small class="hinweis">Bitte vorher fragen. Zum Suchen geht nur die Anschrift ohne Namen an den Kartendienst (OpenStreetMap).</small></label>
       <div id="dsoTreffer"></div>
       <label class="feld">📋 oder aus Google Maps einfügen<input id="dsoKoord" placeholder="51.12345, 7.12345" oninput="dsOrtEinfuegen(this.value)"></label></div>
-    <label class="feld">Umkreis<select id="dsoRadius">${[...new Set([100, 150, 200, 300, 500, o.radius])].sort((a, b) => a - b).map((r) => `<option value="${r}"${r === o.radius ? " selected" : ""}>${r} m</option>`).join("")}</select></label>
+    <label class="feld">Umkreis<select id="dsoRadius">${[...new Set([30, 50, 75, 100, 150, 200, 300, 500, o.radius])].sort((a, b) => a - b).map((r) => `<option value="${r}"${r === o.radius ? " selected" : ""}>${r} m</option>`).join("")}</select></label>
     <label class="schalter"><span>Aktiv</span><input type="checkbox" id="dsoAktiv"${o.aktiv ? " checked" : ""}></label>
     <div class="knoepfe" style="flex-direction:column;align-items:stretch"><button class="knopf haupt" onclick="dsOrtSpeichern()">💾 Speichern</button>${id ? `<button class="knopf" onclick="dsOrtWeg(${jsArg(id)})">🗑️ Entfernen</button>` : ""}<button class="knopf" onclick="fensterZu($('dsOrtEinBlatt'))">Abbrechen</button></div>`);
   dsOrtArt(true); dsOrtPosZeigen();

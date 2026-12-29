@@ -86,7 +86,8 @@ export function dsMeter(a, b) {
 export function dsVorOrt(pos, orte) {
   if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lon) || !(orte || []).length) return null;
   const ungenau = Number.isFinite(pos.genau) ? Math.min(pos.genau, 500) : 0; // GPS-Ungenauigkeit zählt zugunsten des Mitglieds (höchstens 500 m)
-  return orte.some((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && dsMeter(pos, o) <= (o.radius || DS.radiusM) + ungenau);
+  // KC-CLUB-ORT-GENAU: bei einem bewusst klein gestellten Umkreis (unter 100 m) höchstens der halbe Umkreis als Zugabe
+  return orte.some((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && dsMeter(pos, o) <= (o.radius || DS.radiusM) + (o.radius && o.radius < 100 ? Math.min(ungenau, o.radius / 2) : ungenau));
 }
 
 // Paare für die Übersicht (Kommen + Gehen); offene Kommen = noch angemeldet, Gehen ohne Kommen = fehlender Beginn

@@ -1,3 +1,14 @@
+## 4.198.0 – 2026-12-29 – 📍 Orte genauer: Umkreis ab 30 m, weniger Zugabe (KC-CLUB-ORT-GENAU) · App 4.198.0 + Server 4.116.0 · keine DB-Migration
+
+Fund Hansi 28.12.2026: Am Roggenmarkt (Nr. 32, 101 m Luftlinie vom Stand-Punkt Kirchhof 3) galt er als „am Stand“.
+- Ursache: Umkreis 300 m, dazu bis zu 100 m Zugabe bei ungenauem GPS; kleiner als 100 m ließ sich der Umkreis nicht stellen.
+- Umkreis jetzt ab **30 m** wählbar (30, 50, 75, 100 …). Bei Umkreisen unter 100 m ist die Zugabe für ungenaues GPS höchstens der **halbe Umkreis** (bei 50 m also bis 75 m); ab 100 m bleibt sie wie bisher (bis 100 m).
+- „Eindeutig weg“ braucht bei kleinen Umkreisen weniger Abstand (Umkreis + Ungenauigkeit + höchstens der Umkreis, bisher immer + 100 m).
+- Die Prüfung „vor Ort“ beim Stempeln folgt dem bei Umkreisen unter 100 m (höchstens halber Umkreis Zugabe); ab 100 m bleibt sie wie bisher.
+- Der Markt-Stand wird nach dem Einspielen auf 50 m gestellt (Daten, nicht Code). Grenze: GPS ist zwischen Häusern oft nur 10–30 m genau –
+  bei 50 m kann die App einen am Stand gelegentlich nicht erkennen.
+- Tests: `tests/ort.test.mjs`. Update-Hinweis: „Kleine Systemanpassung“. Rückweg: vorherige App + vorheriger Server (ein Umkreis unter 100 m zählt dann wieder als 100 m).
+
 ## 4.197.0 – 2026-12-28 – 🔍 Kontoauszug erweitert: „Sondereinsatz“ statt Strich (KC-CLUB-KONTOAUSZUG-KLAR) · nur App
 
 Hansi 28.12.2026: An Tagen nur mit Sondereinsatz steht unter „Eingeteilt“ jetzt „Sondereinsatz“ statt „–“. Stunden und Vergleich unverändert.
