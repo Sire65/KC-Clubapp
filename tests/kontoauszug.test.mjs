@@ -145,6 +145,12 @@ const nacht = { ...ohneKommen, soll: [{ von: "00:00", bis: "02:00", bereich: "Na
 ctx.SKA.d.tage = [nacht]; b = ctx.kaBauen(); assert.ok(!b.html.includes("Kommen fehlte"), "echter Nachtdienst bleibt");
 ctx.SKA.d.tage = [{ ...ohneKommen, i: 0, b: 0, ist: [], buchungen: [], hinweise: [], marker: ["buchung_fehlt"] }]; b = ctx.kaBauen(); assert.ok(b.html.includes(">offen</span>") && !b.html.includes("7 Std. weniger"), "fehlende Buchung ist offen, nicht weniger");
 
+// 4.202.0 KC-CLUB-KONTOAUSZUG-PLATZ: ausgeblendete Hinweise kosten keinen Platz – 10 Tage samt Erklärung stehen auf einem Blatt, mit und ohne Bilder
+const dienstTag = (n) => ({ ...leerTag, datum: `2026-12-${String(n).padStart(2, "0")}`, w: 300, s: 300, i: 360, b: 360, wunsch: [{ von: "11:00", bis: "16:00", art: "Verfügbar" }], soll: [{ von: "11:00", bis: "16:00", bereich: "Vorne/Hinten" }],
+  ist: [{ von: "11:00", bis: "17:00", kennz: "ist", min: 360 }], buchungen: [{ von: "11:00", bis: "17:00", quelle: "TimeClock" }], hinweise: [{ code: "ueberlagert", soll: "11:00–16:00", ist: "11:00–17:00" }] });
+const blattZahl = (n, bilder) => { ctx.SKA.grafik = bilder; ctx.SKA.d.tage = Array.from({ length: n }, (_, i) => dienstTag(i + 1)); const h = ctx.kaBauen().html; assert.equal(h.split("Vorne/Hinten").length - 1, n, "kein Tag verloren"); return (h.match(/<table lang/g) || []).length; };
+assert.equal(blattZahl(10, true), 1, "10 Tage mit Bildern = 1 Blatt"); assert.equal(blattZahl(10, false), 1, "10 Tage ohne Bilder = 1 Blatt"); assert.equal(blattZahl(31, true), 2, "31 Tage = 2 Blätter");
+
 // ---------- 5. Einbindung ----------
 assert.match(teil, /onclick="kaStart\(this, 'einfach'\)">🧾 Kontoauszug einfach<\/button>/, "Knopf einfach in Mein Stundenkonto");
 assert.match(teil, /onclick="kaStart\(this, 'erweitert'\)">🔍 Kontoauszug erweitert<\/button>/, "Knopf erweitert in Mein Stundenkonto");

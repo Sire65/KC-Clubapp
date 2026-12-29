@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.201.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.202.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -64,7 +64,7 @@ const TEILE_LISTE = {
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-8g4o24UwN8n77Slf5FiwRl+jMPUynYyolfjt2QQ+xFyN7XKKeHFyQAQ8kRP33y0T" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gartenNeujahr", "gartenNeujahrWahl", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-/ehxXe7Z4nF4fu0fOJCnHC3qqR2t0woFmZTtQdngUwHVtGpT0EPuxPmMRfBczdID" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
-  stundenkonto: { einstieg: ["skStart"], sri: "sha384-9okAZ7aZCQF7U4AZXxsqIyTp604NGE7ycDlxNVscoZebX/ooxm4/vg62O7B6Ly4r" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
+  stundenkonto: { einstieg: ["skStart"], sri: "sha384-ZyXBt60pKsNmctkrfFc6EMEP9UIaV6A79Ka8m2T4k+rbA/tpXuNQGkgx39XouivM" }, // KICC-F-113 KC-CLUB-STUNDENKONTO (3.22.0): „⏱️ Mein Stundenkonto“ – Filter, Diagramme, PDF
   fahrten: { einstieg: ["fsStart", "fsLeitung"], sri: "sha384-VdeavOplnCL/fQ2eFFBiseUaSm70YFAre8uaanYO9UbS81Hv2fbTEsYPWlZ5JSqK" }, // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL: „🚗 Fahrten & Abrechnung“ + Clubleitung
   einweg: { einstieg: ["awStart"], sri: "sha384-O6WHakd4VpVhy8JyYW+VtoU62O/jiW1VIn+hCfwVXA5ifQWXZGifaWaDHAl5naBE" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-3V86VwomJz9M7APGIg8NSMT6TzKRifjYYl+I+LMYehUkcLvP25JVZi5geRtpTz95" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)

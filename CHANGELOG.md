@@ -1,3 +1,10 @@
+## 4.202.0 – 2026-12-29 – 🧾 Kontoauszug erweitert: Platz auf der Seite besser genutzt (KC-CLUB-KONTOAUSZUG-PLATZ) · nur App
+
+Fund Hansi 29.12.2026: „Platz besser nutzen. Hätte noch auf Seite 1 gepasst“ (10 Tage standen auf 2 Blättern, das erste war halb leer).
+- Ursache: Die Höhe jeder Zeile wurde zu groß geschätzt – ausgeblendete Hinweise und doppelte Buchungen zählten mit – und je Blatt war zu wenig Platz angesetzt.
+- Jetzt zählt nur, was gedruckt wird, und die Maße stammen aus dem echten Druckbild. Erklärzeile und Fußzeile werden eingerechnet und stehen nie allein.
+- Zahlen, Spalten und Bilder unverändert. Test: tests/kontoauszug.test.mjs. Rückweg: App 4.201.0.
+
 ## 4.201.0 – 2026-12-29 – 📬 Der Postkasten heißt wie der Anlass: Meine Neujahrspost, Osterpost, Pfingstpost … (KC-CLUB-GRUSSPOST-NAME) · nur App
 
 Hansi 29.12.2026: „Nenne es dann immer, wie der Anlass ist, z. B. Meine Neujahrspost, Meine Osterpost, Meine Pfingstpost.“

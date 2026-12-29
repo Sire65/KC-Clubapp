@@ -325,13 +325,27 @@ function kaSlots(liste, text) { // je Zeitraum eine Zeile, der Text dahinter bri
   const texte = liste.map(text), einmal = liste.length > 1 && texte[0] && texte.every((t) => t === texte[0]), klein = (t) => `<small style="color:#555;font-size:8pt">${esc(t)}</small>`;
   return liste.map((x, i) => `<div style="line-height:1.3"><span style="white-space:nowrap">${esc(kaVonBis(x))}</span>${texte[i] && !einmal ? " " + klein(texte[i]) : ""}</div>`).join("") + (einmal ? klein(texte[0]) : "");
 }
-// Höhe einer Zeile in Textzeilen (geschätzt) – danach werden die Tage auf die Blätter verteilt, damit kein Blatt überläuft
+// KC-CLUB-KONTOAUSZUG-PLATZ (Fund Hansi 29.12.2026: „Platz besser nutzen, hätte noch auf Seite 1 gepasst“): Höhe einer Zeile in mm aus genau den Texten,
+// die gedruckt werden (vorher zählten auch ausgeblendete Hinweise und doppelte Buchungen mit) – danach werden die Tage auf die Blätter verteilt
 function kaZeilenHoehe(r, voll) {
-  const breit = voll ? 20 : 30, zl = (t) => Math.ceil(String(t || "").length / breit), titel = [...new Set(r.ist.map((x) => (x.kennz === "sonder" ? kaTitel(x.titel) : "")).filter(Boolean))];
-  return Math.max(1, new Set(r.wunsch.map(kaVonBis)).size, r.soll.reduce((n, x) => n + zl(kaVonBis(x) + " " + (x.bereich || "")), 0),
-    r.ist.length + titel.reduce((n, t) => n + zl(t), 0) + r.hinweise.reduce((n, h) => n + zl(kaHinweisText(h)), 0),
-    r.buchungen.reduce((n, x) => n + (kaKommenFehlt(r, x) ? 2 : 1), 0) + (r.marker.includes("korrigiert") ? 1 : 0), r.marker.some((m) => m !== "korrigiert") || (r.soll.length && kaPlus(r)) ? 2 : 1);
+  const breit = voll ? 20 : 30, zl = (s) => Math.max(1, Math.ceil(String(s || "").length / breit)), summe = (l) => l.reduce((n, x) => n + x, 0);
+  const slots = (l, text) => { const x = l.map(text), einmal = l.length > 1 && x[0] && x.every((y) => y === x[0]); return einmal ? l.length + zl(x[0]) : summe(l.map((s, i) => zl(kaVonBis(s) + " " + x[i]))); };
+  const wunsch = new Set(r.wunsch.map(kaVonBis)).size * (voll && r.wunsch.some((x) => /bevorzugt/i.test(x.art || "")) ? 2 : 1);
+  const zeilen = Math.max(1, wunsch, slots(r.soll, (x) => x.bereich || ""), slots(r.ist, (x) => (x.kennz === "sonder" ? kaTitel(x.titel) : "")) + summe(kaHinweise(r).map(zl)),
+    summe(kaErfasstTexte(r).map(zl)), kaMarkerText(r) || (r.soll.length && kaPlus(r)) ? 2 : 1);
+  return 3 + 4.15 * zeilen; // am echten Druckbild gemessen: 1 Zeile 7,1 mm, 2 Zeilen 10,6 mm, 3 Zeilen 15,4 mm
 }
+// Tage auf Blätter verteilen (A4 quer): erstes Blatt mit Kopf und Summen, letztes mit Erklärzeile (und Fußzeile, wenn keine Bilder folgen)
+function kaBlaetter(z, voll, platz1, unten) {
+  const blaetter = [[]], platz = (n) => (n ? KA_PLATZ : platz1); let voraus = 0;
+  for (const r of z) { const h = kaZeilenHoehe(r, voll), b = blaetter[blaetter.length - 1];
+    if (b.length && voraus + h > platz(blaetter.length - 1)) { blaetter.push([r]); voraus = h; } else { b.push(r); voraus += h; } }
+  // Passt die Erklärung nicht mehr unter die letzte Zeile, wandern die letzten Tage mit – sie steht nie allein
+  const letztes = blaetter[blaetter.length - 1];
+  if (letztes.length > 1 && voraus + unten > platz(blaetter.length - 1)) blaetter.push(letztes.splice(-Math.min(3, letztes.length - 1)));
+  return blaetter;
+}
+const KA_PLATZ = 167; // mm für Tageszeilen auf einem Folgeblatt
 function kaWunschHtml(r) { // „verfügbar“ und „am liebsten“ zur selben Zeit nur einmal
   const rest = [], je = new Map();
   for (const x of r.wunsch) { const a = /bevorzugt/i.test(x.art || "") ? "am liebsten" : /verfügbar/i.test(x.art || "") && !/nicht/i.test(x.art) ? "" : x.art || ""; je.set(kaVonBis(x), [...(je.get(kaVonBis(x)) || []), a]); }
@@ -342,18 +356,20 @@ function kaWunschHtml(r) { // „verfügbar“ und „am liebsten“ zur selben 
 const KA_QUELLE = { TimeClock: "gestempelt", Kasse: "gestempelt", Meldung: "selbst gemeldet", "✅ selbst bestätigt": "selbst bestätigt", "✏️ selbst geändert": "selbst gemeldet", plan: "aus dem Dienstplan", Korrektur: "vom Planer eingetragen", manuell: "vom Planer eingetragen", Datei: "eingelesen" };
 // Vergessenes „Kommen“ kommt aus DP2 als 00:00 (z. B. 00:00–23:00) – das ist keine Arbeitszeit. Echte Nachtdienste (Einteilung/Ist vor 4 Uhr) bleiben.
 const kaKommenFehlt = (r, x) => x.von === "00:00" && /^(TimeClock|Kasse)$/.test(x.quelle || "") && ![...r.soll, ...r.ist].some((s) => s.von && s.von < "04:00");
-function kaErfasstHtml(r) {
-  if (!r.buchungen.length) return KA_STRICH;
+function kaErfasstTexte(r) {
+  if (!r.buchungen.length) return [];
   const zeiten = (l) => l.map(kaVonBis).join("|"), gleich = zeiten(r.buchungen) === zeiten(r.ist);
   const texte = r.buchungen.map((x) => { const q = KA_QUELLE[x.quelle] || x.quelle || "gebucht";
     return kaKommenFehlt(r, x) ? `${q}: nur Gehen um ${x.bis}, Kommen fehlte` : gleich ? q : `${kaVonBis(x)} ${q}`; });
   if (r.marker.includes("korrigiert") || r.ist.some((x) => /^korrigiert/.test(x.kennz || ""))) texte.push("→ vom Planer berichtigt");
-  return [...new Set(texte)].map((t) => `<div style="font-size:8pt;line-height:1.3">${esc(t)}</div>`).join("");
+  return [...new Set(texte)];
 }
+const kaErfasstHtml = (r) => kaErfasstTexte(r).map((t) => `<div style="font-size:8pt;line-height:1.3">${esc(t)}</div>`).join("") || KA_STRICH;
+const kaMarkerText = (r) => r.marker.filter((m) => m !== "korrigiert" && !(m === "nicht_da" && r.hinweise.some((h) => h.code === "nicht_da"))).map((m) => KA_MARKER[m]).filter(Boolean)[0] || (r.quelle === "club" && !r.ist.length ? "nicht geprüft" : "");
+// Rückmeldung mit genau der gezählten Zeit braucht keinen Hinweis
+const kaHinweise = (r) => r.hinweise.filter((h) => !(h.code === "ueberlagert" && r.ist.some((x) => kaVonBis(x) === h.ist))).map((h) => kaHinweisText(h)).filter(Boolean);
 function kaZeileHtml(r, voll, v1) {
-  const mk = r.marker.filter((m) => m !== "korrigiert" && !(m === "nicht_da" && r.hinweise.some((h) => h.code === "nicht_da"))).map((m) => KA_MARKER[m]).filter(Boolean)[0] || (r.quelle === "club" && !r.ist.length ? "nicht geprüft" : "");
-  // Rückmeldung mit genau der gezählten Zeit braucht keinen Hinweis
-  const hw = r.hinweise.filter((h) => !(h.code === "ueberlagert" && r.ist.some((x) => kaVonBis(x) === h.ist))).map((h) => kaHinweisText(h)).filter(Boolean)
+  const mk = kaMarkerText(r), hw = kaHinweise(r)
     .map((t) => `<span style="display:block;color:#8a5a00;font-size:7.5pt;line-height:1.25">${esc(t)}</span>`).join("");
   const bg = r.marker.includes("korrigiert") ? "background:#fff8df;" : "", rand = r.marker.includes("buchung_fehlt") ? ";border-left:2mm solid #b62b39" : "";
   const nichtV1 = (inhalt) => (v1 ? '<span style="color:#999">– <small>folgt mit DP2-Update</small></span>' : inhalt);
@@ -451,11 +467,10 @@ function kaBauen() {
   const stand = d.standDp2 ? `<span${alt ? ' style="color:#b45309"' : ""}>Stand aus dem Dienstplan: ${esc(wann(d.standDp2))}${alt ? " – vielleicht nicht mehr aktuell" : ""}</span>` : '<span style="color:#b45309">Noch kein Stand aus DP2</span>';
   const th = (t, w, rechts) => `<th style="${KA_TH}${w ? `;width:${w}mm` : ""}${rechts ? ";text-align:right" : ""}">${t}</th>`;
   const kopf = `<tr>${th("Tag", 27)}${th("Gewünscht", voll ? 0 : 40)}${th("Eingeteilt")}${th("Gearbeitet")}${th("So erfasst")}${th("Stunden", 19, true)}${th("Mehr / weniger", 30, true)}${voll ? th("Eingeteilt gegen Wunsch", 30, true) + th("Gearbeitet gegen Wunsch", 30, true) : ""}</tr>`;
-  const blaetter = []; let frei = 0; // mm; Blatt 1 hat oben „Auf einen Blick“
-  for (const r of z) { const h = 3.4 + 4.3 * kaZeilenHoehe(r, voll); if (!blaetter.length || h > frei) { frei = blaetter.length ? 150 : 100; blaetter.push([]); } blaetter[blaetter.length - 1].push(r); frei -= h; }
-  if (!blaetter.length) blaetter.push([]);
   const gz = z.filter((r) => r.wunsch.length || r.soll.length || r.ist.length), gteile = [];
   if (SKA.grafik) { const n = Math.max(1, Math.ceil(gz.length / KA_JE_GRAFIK)), je = Math.ceil(gz.length / n) || 1; for (let i = 0; i < n; i++) gteile.push(gz.slice(i * je, (i + 1) * je)); } // gleichmäßig – nie ein Tag allein
+  const offen = s.fehlt || s.gemeldet > 0 || s.wartetTage || s.keineAntwort || s.ungeprueft > 0;
+  const blaetter = kaBlaetter(z, voll, 115 - (offen ? 13 : 0) - (voll && !v1 && s.wunsch ? 6 : 0), 8 + (gteile.length ? 0 : 20));
   const hatGelb = z.some((r) => r.marker.includes("korrigiert"));
   const html = `<p style="font-size:8pt;margin:0 0 2mm;color:#555">${stand}${v1 ? " · Wunsch und Buchungen folgen, sobald DP2 die Tageszeilen meldet." : ""}</p>
     ${blaetter.map((b, n) => `<section style="${n < blaetter.length - 1 || gteile.length ? "break-after:page" : ""}">${n ? "" : kaSummenHtml(s, voll, v1, z)}${blaetter.length > 1 ? `<p style="font-size:8pt;margin:0 0 1mm"><b>${esc(d.person.name)}</b> · Blatt ${n + 1} von ${blaetter.length}</p>` : ""}
