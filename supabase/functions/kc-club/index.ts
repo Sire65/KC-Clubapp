@@ -5415,6 +5415,22 @@ const nurTermineSchreiben = (ich: Ich) => { if (!ich.vorstand && ich.buero !== "
 // 4.91.0 KC-CLUB-AUFRAEUM-KACHEL: nur Kennungen aus dem Register (klein, Bindestrich) oder Sicherungskopien „s:<schema>.<tabelle>_sicherung_<datum>…“
 const AUFR_KENNUNG = /^(?:[a-z0-9][a-z0-9-]{1,60}|s:(?:public|kc_internal)\.[a-z0-9_]{1,60})$/;
 const AUFR_SICHERUNG = /^[a-z0-9_]{1,45}_sicherung_[0-9]{8}(?:_[0-9_]+)?$/;
+// KC-CLUB-VORSCHUSS: Eingaben prüfen (Betrag 0,01–5.000 € mit höchstens 2 Nachkommastellen, Datum ab Jahresbeginn und nicht in der Zukunft)
+const VORSCHUSS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function vorschussJahr(v: unknown) {
+  const j = Number(v);
+  if (!Number.isInteger(j) || j < 2026 || j > 2100) throw new Fehler("Bitte ein gültiges Jahr wählen.");
+  return j;
+}
+function vorschussPruefen(p: any, jahr: number, heute: string) {
+  const id = String(p.id || ""), betrag = typeof p.betrag === "number" ? p.betrag : NaN, datum = String(p.datum || ""), notiz = txt(p.notiz, 200);
+  if (!VORSCHUSS_ID.test(id)) throw new Fehler("Bitte neu laden und noch einmal eingeben.");
+  if (!Number.isFinite(betrag) || betrag < 0.01 || betrag > 5000 || Math.abs(betrag * 100 - Math.round(betrag * 100)) > 1e-6) throw new Fehler("Bitte einen Betrag zwischen 0,01 € und 5.000 € eingeben.");
+  const zeit = /^\d{4}-\d{2}-\d{2}$/.test(datum) ? new Date(datum + "T12:00:00Z") : null;
+  if (!zeit || Number.isNaN(zeit.getTime()) || zeit.toISOString().slice(0, 10) !== datum || datum > heute || datum < `${jahr}-01-01`) throw new Fehler("Bitte ein gültiges Datum wählen (nicht in der Zukunft).");
+  if (p.art !== "bar" && p.art !== "ueberweisung") throw new Fehler("Bitte bar oder Überweisung wählen.");
+  return { id, person_id: txt(p.person, 80), betrag: Math.round(betrag * 100) / 100, datum, art: p.art as string, notiz: notiz || null };
+}
 const nurAdmin = (ich: Ich) => { if (!ich.admin) throw new Fehler("Das darf nur der Admin.", 403); };
 
 // ---------- KC-CLUB-SCHACH-UHR (2.23.38): Zeitüberschreitung ----------
@@ -25586,6 +25602,43 @@ Köcheclub-App`,
           bargeld: bgZeile ? klBargeld(bgZeile.inhalt) : null, bargeld_stand: bgZeile?.stand_zeit || null, // 4.30.0 KC-CLUB-KASSEN-BARGELD
           wechselgeld: wgZeile ? klWechselgeld(wgZeile.inhalt) : null, wechselgeld_stand: wgZeile?.stand_zeit || null, // 4.36.0 KC-CLUB-KASSEN-WECHSELGELD
           zeitraum: zr, summe_voll: summeVoll, liste_voll: l.length < KL.start });
+      }
+      // ----- KC-CLUB-VORSCHUSS (Hansi 29.12.2026): Vorschüsse auf die Aufwandsentschädigung je Person – Büro → Weihnachtsmarkt → „<Jahr> › Aufwandsentschädigungen“.
+      // Vorerst nur Admin, keine Nachricht an das Mitglied. Nie löschen oder überschreiben: Storno mit Grund. -----
+      case "vorschuss_laden": {
+        nurAdmin(ich);
+        const jahr = vorschussJahr(p.jahr);
+        const { data, error } = await db.from("kc_club_vorschuss").select("id,person_id,betrag,datum,art,notiz,storno_am,storno_grund").eq("event_id", `KC-WM-${jahr}`).order("datum").order("erstellt_am").limit(1000);
+        if (error) throw new Fehler("Die Vorschüsse sind gerade nicht abrufbar.", 503);
+        const [mg, namen] = await Promise.all([aktiveMitglieder(), personen((data ?? []).map((x: any) => x.person_id))]);
+        return json({ jahr, mitglieder: mg.map((m) => ({ id: m.person_id, name: m.display_name })).sort((a, b) => String(a.name).localeCompare(String(b.name), "de")),
+          zeilen: (data ?? []).map((x: any) => ({ id: x.id, person: x.person_id, name: namen.get(x.person_id)?.display_name || x.person_id, betrag: Number(x.betrag), datum: x.datum, art: x.art, notiz: x.notiz,
+            storno: x.storno_am ? { am: berlinTag(new Date(x.storno_am)), grund: x.storno_grund } : null })) });
+      }
+      case "vorschuss_speichern": {
+        nurAdmin(ich);
+        const jahr = vorschussJahr(p.jahr), x = vorschussPruefen(p, jahr, berlinTag(new Date()));
+        if (!(await aktiveMitglieder()).some((m) => m.person_id === x.person_id)) throw new Fehler("Mitglied nicht gefunden.", 404);
+        const { error } = await db.from("kc_club_vorschuss").insert({ ...x, event_id: `KC-WM-${jahr}`, erstellt_von: ich.person_id });
+        if (error?.code === "23505") { // gleiche Kennung: dieselbe Eingabe kam schon an → ok, andere Angaben → ablehnen
+          const { data: da } = await db.from("kc_club_vorschuss").select("person_id,betrag,datum,art,storno_am").eq("id", x.id).maybeSingle();
+          if (da && !da.storno_am && da.person_id === x.person_id && Number(da.betrag) === x.betrag && da.datum === x.datum && da.art === x.art) return json({ ok: true, schon: true });
+          throw new Fehler("Dieser Vorschuss ist schon mit anderen Angaben gespeichert – bitte neu laden.", 409);
+        }
+        if (error) throw new Fehler("Der Vorschuss konnte nicht gespeichert werden.", 500);
+        await protokoll(ich.person_id, "vorschuss_eingetragen", { vorschuss: x.id, person: x.person_id, jahr });
+        return json({ ok: true });
+      }
+      case "vorschuss_stornieren": {
+        nurAdmin(ich);
+        const id = String(p.id || ""), grund = txt(p.grund, 200);
+        if (!VORSCHUSS_ID.test(id)) throw new Fehler("Vorschuss nicht gefunden.", 404);
+        if (!grund) throw new Fehler("Bitte kurz den Grund angeben.");
+        const { data, error } = await db.from("kc_club_vorschuss").update({ storno_am: jetzt(), storno_von: ich.person_id, storno_grund: grund }).eq("id", id).is("storno_am", null).select("id,person_id").maybeSingle();
+        if (error) throw new Fehler("Das Storno konnte nicht gespeichert werden.", 500);
+        if (!data) throw new Fehler("Der Vorschuss ist schon storniert oder nicht vorhanden.", 409);
+        await protokoll(ich.person_id, "vorschuss_storniert", { vorschuss: id, person: data.person_id });
+        return json({ ok: true });
       }
       // ----- 4.39.0 KC-CLUB-WM-FINANZEN: Finanzbericht im Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live). Nur lesen, gleiche Freigabe wie Kassen live. -----
       case "wm_finanzen": {

@@ -69,6 +69,7 @@ const TEILE_LISTE = {
   einweg: { einstieg: ["awStart"], sri: "sha384-O6WHakd4VpVhy8JyYW+VtoU62O/jiW1VIn+hCfwVXA5ifQWXZGifaWaDHAl5naBE" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-3V86VwomJz9M7APGIg8NSMT6TzKRifjYYl+I+LMYehUkcLvP25JVZi5geRtpTz95" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   radar: { einstieg: ["rdStart"], sri: "sha384-yBfqbt/hK1Qkfl2N1lBTgNAqT1qt3VwFx1huWkAoFyR6eCzCzx23aCKFW2WSutJZ" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
+  aufwand: { einstieg: ["aevStart"], sri: "sha384-duBfQ1rB0Bnp/BMz1I3zn4St8NeyRgfKjmtVKrkeFmi6IqDpdQ6LyR43+Tfnap9z" }, // KC-CLUB-VORSCHUSS: Büro → Weihnachtsmarkt → „<Jahr> › Aufwandsentschädigungen“ (nur Admin)
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
@@ -40870,8 +40871,8 @@ function arOrdnerZeigen() {
   const o = arOrdnerAktuell(), d = AR.daten;
   if (!o) { AR.ordner = null; return arZeigen(); }
   const eintraege = arEintraege(o);
-  const reg = wmfRegister(o, o.auto ? o.register.filter((r) => eintraege.some((x) => x.register === r))
-    : o.besitzer && !o.eigen ? o.register.filter((r) => arFreiRegister(o).includes(r) || eintraege.some((x) => x.register === r)) : o.register);
+  const reg = wmfRegister(o, aevRegister(o, o.auto ? o.register.filter((r) => eintraege.some((x) => x.register === r))
+    : o.besitzer && !o.eigen ? o.register.filter((r) => arFreiRegister(o).includes(r) || eintraege.some((x) => x.register === r)) : o.register));
   if (AR.register && !reg.some((r) => r === AR.register || r.startsWith(AR.register + AR_TRENN))) AR.register = "";
   if (o.art === "chronik") eintraege.sort((a, b) => String(a.datum || "9999").localeCompare(String(b.datum || "9999"))); // KC-CLUB-CHRONIK: Zeitleiste alt → neu
   const sichtbar = eintraege.filter((x) => arImRegister(x, AR.register));
@@ -40890,7 +40891,7 @@ function arOrdnerZeigen() {
     ${eintraege.length > 3 ? `<input id="arOrdnerSuche" class="ar-ordnersuche" type="search" autocomplete="off" enterkeyhint="search" placeholder="🔍 In diesem Ordner suchen …" value="${esc(AR.ordnerSuche || "")}" oninput="AR.ordnerSuche=this.value;arOrdnerListe()" onkeydown="if(event.key==='Escape'){this.value='';AR.ordnerSuche='';arOrdnerListe()}">` : ""}
     ${arRegisterTabs(reg, eintraege)}
     ${!o.besitzer && !o.auto && d.darf && arMehrjahr(o) ? `<div class="knoepfe" style="margin:6px 0 0;justify-content:flex-end"><button class="knopf klein" onclick="arJahrDazu('${o.id}')">＋ Jahr ${esc(String(arNaechstesJahr(o)))} anlegen</button></div>` : ""}
-    ${AR.register && reg.includes(AR.register) && !wmfJahrVon(o, AR.register) /* 4.39.0: Finanzen ist nur angezeigt */ && (o.eigen || (!o.besitzer && !o.auto && d.darf)) ? `<div class="knoepfe" style="margin:6px 0 0;justify-content:flex-end"><button class="knopf klein" onclick="arRegisterLoeschen()">🗑️ Register „${esc(AR.register)}“ löschen</button></div>` : ""}
+    ${AR.register && reg.includes(AR.register) && !wmfJahrVon(o, AR.register) && !aevJahrVon(o, AR.register) /* 4.39.0: Finanzen (und Aufwandsentschädigungen) sind nur angezeigt */ && (o.eigen || (!o.besitzer && !o.auto && d.darf)) ? `<div class="knoepfe" style="margin:6px 0 0;justify-content:flex-end"><button class="knopf klein" onclick="arRegisterLoeschen()">🗑️ Register „${esc(AR.register)}“ löschen</button></div>` : ""}
     <div class="ar-blatt" id="arOrdnerListe"></div>`;
   arOrdnerListe();
 }
@@ -40950,13 +40951,15 @@ async function arJahrDazu(oid) {
 function arOrdnerListe() {
   const o = arOrdnerAktuell(), d = AR.daten; if (!o || !$("arOrdnerListe")) return;
   const wmfJahr = wmfJahrVon(o, AR.register); // 4.39.0 KC-CLUB-WM-FINANZEN: Register „<Jahr> › Finanzen“ zeigt den Live-Finanzbericht über den Dokumenten
+  const aevJahr = aevJahrVon(o, AR.register); // KC-CLUB-VORSCHUSS
   const q = AR.ordnerSuche || "", suchen = arSuchLang(q), m = suchen ? suMusterFuer(arWoerter(q)) : null;
   const liste = arEintraege(o).filter((x) => arImRegister(x, AR.register)
     && (!suchen || (o.auto ? arPasstAlle(q, x.titel, x.text, x.voll) : arPasstAlle(q, x.titel, x.name, x.register, x.stichworte || [], x.beschreibung || ""))));
   if (o.art === "chronik") liste.sort((a, b) => String(a.datum || "9999").localeCompare(String(b.datum || "9999"))); // KC-CLUB-CHRONIK: Zeitleiste
   $("arOrdnerListe").innerHTML = arEinfuegenLeiste(o) + (suchen ? `<p class="hinweis ar-zahl" style="margin:4px 6px">${liste.length} Treffer${AR.register ? ` im Register „${esc(AR.register)}“ <button class="knopf klein" onclick="AR.register='';arZeigen()">in allen suchen</button>` : ""}</p>` : "")
-    + (liste.sort((a, b) => (b.status === "pruefung") - (a.status === "pruefung")).map((x) => arZeile(x, o.auto, false, m)).join("") || (wmfJahr && !suchen ? "" : `<p class="hinweis" style="margin:6px">${suchen ? "Nichts gefunden." : o.auto ? "Hier ist nichts." : o.eigen || (!o.besitzer && d.darf) ? "Noch leer – tippe auf „＋ Dokument“." : "Noch leer."}</p>`));
+    + (liste.sort((a, b) => (b.status === "pruefung") - (a.status === "pruefung")).map((x) => arZeile(x, o.auto, false, m)).join("") || ((wmfJahr || aevJahr) && !suchen ? "" : `<p class="hinweis" style="margin:6px">${suchen ? "Nichts gefunden." : o.auto ? "Hier ist nichts." : o.eigen || (!o.besitzer && d.darf) ? "Noch leer – tippe auf „＋ Dokument“." : "Noch leer."}</p>`));
   if (wmfJahr) { $("arOrdnerListe").insertAdjacentHTML("afterbegin", '<div id="wmFin"></div>'); wmFinStart(wmfJahr); }
+  if (aevJahr) { $("arOrdnerListe").insertAdjacentHTML("afterbegin", '<div id="aevBlatt"></div>'); aevStart(aevJahr); }
 }
 // ---------- 4.39.0 KC-CLUB-WM-FINANZEN (Wunsch Hansi 10.12.2026 „Baue in das Büro in den Ordner Weihnachtsmarkt 2026 ein Register Finanzen den Finanzbericht
 // ein, der sich automatisch an die neuesten Zahlen anpasst“): im festen Ordner „Weihnachtsmarkt“ je Jahr ab 2026 ein Register „<Jahr> › Finanzen“, nur für
@@ -40980,6 +40983,23 @@ function wmfJahrVon(o, register) {
   if (!register || !wmfDarf() || !arIstFest(o, "weihnachtsmarkt")) return 0;
   const [j, u] = String(register).split(AR_TRENN);
   return u === WMF_REGISTER && /^\d{4}$/.test(j) && Number(j) >= WMF_AB_JAHR ? Number(j) : 0;
+}
+// ---------- KC-CLUB-VORSCHUSS (Wunsch Hansi 29.12.2026 „Abrechnung im Büro … Weihnachtsmarkt 2026, Register Aufwandsentschädigungen“): wie „Finanzen“ ein nur
+// angezeigtes Register je Jahr ab 2026 – vorerst nur für den Admin (der Server prüft dasselbe). Inhalt: teile/aufwand.js.
+const AEV_REGISTER = "Aufwandsentschädigungen", AEV_AB_JAHR = 2026;
+function aevRegister(o, reg) {
+  if (!ICH?.admin || !arIstFest(o, "weihnachtsmarkt")) return reg;
+  const jahre = [...new Set(reg.map((r) => String(r).split(AR_TRENN)[0]).filter((j) => /^\d{4}$/.test(j) && Number(j) >= AEV_AB_JAHR))], aus = [...reg];
+  for (const j of jahre) {
+    const name = j + AR_TRENN + AEV_REGISTER; if (aus.includes(name)) continue;
+    aus.splice(aus.map((r) => String(r).split(AR_TRENN)[0] === j).lastIndexOf(true) + 1, 0, name);
+  }
+  return aus;
+}
+function aevJahrVon(o, register) {
+  if (!register || !ICH?.admin || !arIstFest(o, "weihnachtsmarkt")) return 0;
+  const [j, u] = String(register).split(AR_TRENN);
+  return u === AEV_REGISTER && /^\d{4}$/.test(j) && Number(j) >= AEV_AB_JAHR ? Number(j) : 0;
 }
 function arDateiSym(mime) { return /pdf/.test(mime || "") ? "📕" : /^image\//.test(mime || "") ? "🖼️" : /word/.test(mime || "") ? "📝" : /excel|sheet/.test(mime || "") ? "📊" : "📄"; }
 const arGroesse = (b) => !b ? "" : b > 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
