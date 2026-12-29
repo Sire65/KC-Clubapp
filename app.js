@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.204.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.205.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -14092,13 +14092,14 @@ function akEinladungKarte() {
 async function akAntwortLaden() { // vorhandener Abstimmungs-Baustein – kein eigener Server-Weg
   const ziel = () => $("akAntwort"); if (!ziel()) return;
   try {
-    const { vorschlaege } = await api("vorschlaege_liste");
+    const { vorschlaege, probe } = await api("vorschlaege_liste"); VS_PROBE = !!probe;
     const v = (vorschlaege || []).find((x) => x.art === "abstimmung" && x.status === "offen" && AK_FRUEHSTUECK.test(x.titel || ""));
     if (!ziel()) return;
     if (!v) { ziel().innerHTML = '<p class="hinweis">🙋 Hast du Lust? Antworten kannst du hier, sobald Hansi die Frage freigeschaltet hat.</p>'; return; }
     VORSCHLAG_MAP.set(v.id, v);
     // KC-CLUB-ADVENT-SCHON-GEANTWORTET (4.173.0, Fund Hansi 26.12.2026: Willfried stimmte zweimal ab, weil hinter Türchen 24 immer „Jetzt antworten“ stand)
     if (v.abgestimmt) { ziel().innerHTML = `<b>✅ Du hast geantwortet${v.meine ? ": " + esc(v.meine) : ""}</b><p class="hinweis" style="margin:4px 0 0">Deine Antwort ist angekommen.</p><button type="button" class="knopf klein" style="margin-top:6px" onclick="vorschlagInfo('${esc(v.id)}')">Antwort ändern</button>`; return; }
+    if (VS_PROBE) { ziel().innerHTML = vsProbeHinweis(); return; } // KC-CLUB-PROBE-STIMME
     ziel().innerHTML = `<b>Hast du Lust?</b><button type="button" class="knopf haupt" style="width:100%;margin-top:6px" onclick="vorschlagInfo('${esc(v.id)}')">🙋 Jetzt antworten</button>`;
   } catch { if (ziel()) ziel().innerHTML = '<p class="hinweis">Gerade keine Verbindung – später noch einmal öffnen.</p>'; }
 }
@@ -22425,8 +22426,8 @@ const vsDringendMarke = (v) => (v.status !== "offen" || !v.dringend ? "" : v.dri
 const vsTerminWert = (w) => (/^s:\d$/.test(w || "") ? { treffen_id: null, sitzung_nr: Number(w.slice(2)) } : { treffen_id: w || null });
 async function vorschlaegeLaden() {
   try {
-    const { vorschlaege, treffen, spenden: spCfg } = await api("vorschlaege_liste");
-    VORSCHLAG_TREFFEN = treffen; if (spCfg) VORSCHLAG_SPENDEN = spCfg;
+    const { vorschlaege, treffen, spenden: spCfg, probe } = await api("vorschlaege_liste");
+    VS_PROBE = !!probe; VORSCHLAG_TREFFEN = treffen; if (spCfg) VORSCHLAG_SPENDEN = spCfg;
     VORSCHLAG_MAP = new Map(vorschlaege.map((v) => [v.id, v]));
     VS_PAKETE = vsPakete(vorschlaege); // 2.555.0 KC-CLUB-ABSTIMMUNG-PAKET
     const offenesInfo = document.getElementById("vorschlagInfo");
@@ -22438,7 +22439,7 @@ async function vorschlaegeLaden() {
     const geplant = sichtbar.filter((v) => v.status === "geplant"); // KC-CLUB-ABSTIMMUNG-ZEITPUNKT: nur Ersteller und Clubleitung bekommen sie
     const offen = sichtbar.filter((v) => (v.paket ? paketOffen(v) : v.status === "offen")), fertig = sichtbar.filter((v) => !offen.includes(v) && !geplant.includes(v));
     const abst = offen.filter((v) => v.art === "abstimmung"), themen = offen.filter((v) => v.art === "thema"), spenden = offen.filter((v) => v.art === "spende");
-    $("vorschlagListe").innerHTML =
+    $("vorschlagListe").innerHTML = vsProbeHinweis() +
       (abst.length ? `<div class="abschnitt"><h3>🗳️ Abstimmungen</h3></div><div class="mini-kacheln">${abst.map(vorschlagKachel).join("")}</div>` : "")
       + (geplant.length ? `<div class="abschnitt"><h3>⏳ Geplante Abstimmungen</h3></div><p class="hinweis" style="margin:0 0 6px">Nur für dich und die Clubleitung sichtbar – die Mitglieder sehen sie ab dem Zeitpunkt.</p><div class="mini-kacheln">${geplant.map(vorschlagKachel).join("")}</div>` : "")
       + (spenden.length ? `<div class="abschnitt"><h3>💝 Spendenprojekte für die nächste Sitzung</h3></div><div class="mini-kacheln">${spenden.map(spendeKachel).join("")}</div>` : "")
@@ -22537,6 +22538,13 @@ async function vorschlagInOrdner(id) {
       ...(mitAnlagen !== false ? await Promise.all(anl.map(async (a) => { const d = await anlageAlsDatei(a); return { titel: (a.name || "Anlage").replace(/\.[^.]+$/, "").slice(0, 120), name: a.name || "Anlage", mime: d.mime, blob: d.blob, stichworte: "Anlage" }; })) : [])] });
   if (!ok) melde("⚠️ Gerade kein Ordner erreichbar – bitte später nochmal.", true);
 }
+// KC-CLUB-PROBE-STIMME (Fund Hansi 29.12.2026: Manfred versuchte in der Probephase sechsmal abzustimmen – „erkennt man nicht, dass man klicken muss?“ –
+// die Knöpfe sahen normal aus, erst der Server lehnte ab): wer in der Probephase ist, sieht den Grund schon vor dem Tippen. Tippt er trotzdem, sagt der
+// Server dem Admin Bescheid (höchstens einmal am Tag).
+let VS_PROBE = false;
+function vsProbeHinweis() {
+  return VS_PROBE ? `<div class="karte hinweis" style="margin:0 0 10px;border-left:4px solid #e0a800"><b>🧪 Du bist noch in der Probephase.</b><br>Abstimmen geht, sobald ${esc(INIT?.adminName || "der Admin")} dich übernommen hat. Tippst du trotzdem auf eine Antwort, bekommt ${esc(INIT?.adminName || "der Admin")} sofort Bescheid.</div>` : "";
+}
 async function stimme(id, wahl) {
   try { await api("vorschlag_stimme", { id, wahl }); melde(wahl && wahl.length !== 0 ? "Deine Stimme ist gespeichert 👍" : "Zurückgenommen"); vorschlaegeLaden(); neuLaden(); akAntwortLaden(); /* Türchen 24 offen → zeigt gleich die eigene Antwort */ } // 2.555.0: Mehrfachauswahl leer = zurückgenommen
   catch (e) { meldeFehler(e); }
@@ -22623,6 +22631,7 @@ function vorschlagInfo(id) {
   if (v.paket?.id && VS_PAKETE.has(v.paket.id)) return vorschlagPaketInfo(v.paket.id); // 2.555.0: Frage einer Abstimmung mit mehreren Fragen → ganze Abstimmung
   if (vsGegenGruppe(v).length > 1) return vorschlagGegenInfo(vsGegenKey(v)); // KC-CLUB-GEGENVORSCHLAG: alle Vorschläge zum Thema zusammen
   const f = blattAuf("vorschlagInfo", `<div class="info-gross">${vorschlagKarte(v)}</div><button class="knopf" style="text-align:center" onclick="$('vorschlagInfo').remove()">Schließen</button>`);
+  if (v.status === "offen" && VS_PROBE) f.querySelector(".info-gross")?.insertAdjacentHTML("beforebegin", vsProbeHinweis()); // KC-CLUB-PROBE-STIMME
   f.dataset.id = id;
 }
 // ---------- KC-CLUB-GEGENVORSCHLAG (Wunschliste #93, Hansi 15.11.2026: „Gegenvorschlag einreichen … damit die Mitglieder über 2 Vorschläge abstimmen“ –

@@ -208,6 +208,7 @@ jobs:
       - run: node tests/puls.test.mjs
       - run: node tests/wa-lieber.test.mjs
       - run: node tests/wa-holen.test.mjs
+      - run: node tests/probe-stimme.test.mjs
       - run: node tests/kontaktkarte.test.mjs
       - run: node tests/anordnung.test.mjs
       - run: node tests/spur-online.test.mjs

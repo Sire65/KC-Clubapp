@@ -8252,6 +8252,20 @@ async function probeErinnern() {
     await protokoll(null, "probe_frist_erinnert", { fuer: pid });
   }
 }
+// KC-CLUB-PROBE-STIMME (Fund Hansi 29.12.2026: Manfred war „mehrmals in Vorschläge, hat aber nicht abgestimmt“ – er hatte es sechsmal versucht und wurde
+// jedes Mal abgewiesen, weil seine Probephase seit dem 11.12. abgelaufen, aber nicht entschieden war; Hansi: „Verbesserungen bauen“): will jemand in der
+// Probephase abstimmen, bekommen die Admins eine Mitteilung – höchstens einmal am Tag je Person. Kein Inhalt der Abstimmung, nur der Titel.
+async function probeStimmeMelden(ich: Ich, v: any) {
+  const heute = berlinTag(new Date()), admins = await adminIds();
+  const name = (await personen([ich.person_id])).get(ich.person_id)?.display_name || ich.name || ich.person_id;
+  await senden("club_nachricht", admins, {
+    titel: "🧪 Abstimmen in der Probephase", kurz: `${name} möchte abstimmen, ist aber noch in der Probephase – übernehmen?`,
+    betreff: `Köcheclub-App – ${name} möchte abstimmen (Probephase)`,
+    text: `Hallo,\n\n${name} wollte gerade abstimmen („${String(v.titel || "").slice(0, 80)}“), ist aber noch in der Probephase. Dort geht Abstimmen nicht.\nBitte in der App unter Mitglieder → ${name} entscheiden: ✅ Übernehmen (dann kann abgestimmt werden) oder 🚪 Beenden.\n${APP_URL}#mitglieder\n\nViele Grüße\nKöcheclub-App`,
+    url: APP_URL + "#mitglieder",
+  }, `club-probe-stimme:${ich.person_id}:${heute}`);
+  await protokoll(null, "probe_stimme_versucht", { fuer: ich.person_id });
+}
 async function sperreFuer(personId: string) {
   return (await sperrenAktuell()).liste.get(personId) ?? null;
 }
@@ -14539,7 +14553,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           db.from("kc_club_treffen").select("id,titel,beginn,art").eq("status", "geplant").gte("beginn", jetzt()).order("beginn").limit(10),
           spendenEmpfaenger(),
         ]);
-        return json({ vorschlaege, treffen: kommend ?? [], spenden: { empfaenger, betraege: SPENDEN_BETRAEGE, max: SPENDE_MAX } });
+        return json({ vorschlaege, treffen: kommend ?? [], spenden: { empfaenger, betraege: SPENDEN_BETRAEGE, max: SPENDE_MAX }, ...((await ichInProbe(ich)) ? { probe: true } : {}) }); // KC-CLUB-PROBE-STIMME: die App zeigt den Hinweis schon vor dem Tippen
       }
 
       case "vorschlag_speichern": {
@@ -14705,7 +14719,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (!v) throw new Fehler("Vorschlag nicht gefunden.", 404);
         if (v.status !== "offen") throw new Fehler("Hier kann nicht mehr abgestimmt werden.", 409);
         if ((await ak24Gesperrt(ich).catch(() => new Set<string>())).has(String(v.id))) throw new Fehler("Diese Frage steckt hinter Türchen 24 im Adventskalender – öffne es zuerst. 🎄", 403); // KC-CLUB-ADVENT-TUER24-ABSTIMMUNG
-        if (await inProbe(ich.person_id)) throw new Fehler("In der Probephase kann noch nicht abgestimmt werden.", 403); // KC-CLUB-PROBEPHASE
+        if (await inProbe(ich.person_id)) { // KC-CLUB-PROBEPHASE
+          await probeStimmeMelden(ich, v).catch((e) => console.error("probe stimme melden", String(e))); // KC-CLUB-PROBE-STIMME
+          throw new Fehler("In der Probephase kann noch nicht abgestimmt werden – der Admin hat gerade Bescheid bekommen und schaltet dich frei. Danach bitte noch einmal abstimmen.", 403);
+        }
         if (v.ziel_ids && !v.ziel_ids.includes(ich.person_id)) throw new Fehler("Diese Abstimmung ist nur für eine bestimmte Gruppe.", 403); // KC-CLUB-ABSTIMMUNG-ZIEL
         if (ich.vertreter && v.geheim) throw new Fehler("Geheime Abstimmungen gehen nicht in Vertretung – das Wahlgeheimnis bleibt beim Mitglied.", 403); // KC-CLUB-VERTRETUNG
         if (unterstuetzbar(v.art)) {

@@ -1,3 +1,15 @@
+## 4.205.0 – 2026-12-29 – 🧪 Probephase: Abstimmen nicht möglich – jetzt mit klarem Hinweis und Mitteilung an den Admin (KC-CLUB-PROBE-STIMME) · App + Server
+
+Fund Hansi 29.12.2026: „Manfred war heute in der App, war mehrmals in Vorschläge, hat aber nicht abgestimmt! Erkennt man nicht, dass man klicken muss?“
+Ursache: Manfred hatte es sechsmal versucht. Seine Probephase (seit 08.10., Frist 11.12.) war abgelaufen, aber nicht entschieden – in der Probephase
+lehnt der Server Stimmen ab. Die Knöpfe sahen normal aus, erst nach dem Tippen kam eine Fehlermeldung. Hansi: „Manfred übernehmen und Verbesserungen bauen“.
+- Manfred wurde auf Hansis Auftrag übernommen (Probephase beendet, im Protokoll vermerkt).
+- **Für das Mitglied:** Wer in der Probephase ist, sieht in den Vorschlägen, im Abstimmungsfenster und hinter Türchen 24 schon vorher den Hinweis
+  „🧪 Du bist noch in der Probephase. Abstimmen geht, sobald … dich übernommen hat.“
+- **Für den Admin:** Tippt jemand in der Probephase trotzdem auf eine Antwort, bekommen die Admins eine Mitteilung „… möchte abstimmen, ist aber noch in
+  der Probephase – übernehmen?“ (höchstens einmal am Tag je Person). Die Sperre selbst bleibt wie gewünscht.
+- Test: tests/probe-stimme.test.mjs.
+
 ## 4.204.0 – 2026-12-29 – 🚗 Kontoauszug mit km-Abrechnung (KC-CLUB-KONTOAUSZUG-KM) · App + Server · keine DB-Migration
 
 Hansi 29.12.2026: „Baue bei allen unter dem Kontoauszug ein: keine km-Erstattung eingereicht … bei denen, die km eingereicht haben, muss die km-Abrechnung dazu.“
