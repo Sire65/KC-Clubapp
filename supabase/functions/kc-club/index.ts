@@ -27258,10 +27258,12 @@ const kaMin = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
 async function kontoauszugLaden(pid: string) {
   const ab = berlinTag(new Date(Date.now() - SK.tage * 86400000));
   const veranst = (ev: unknown) => (ev === DW.veranstaltung ? DW.name : String(ev || "Sonstiges"));
-  const [{ data: tg, error: tgFehler }, sk] = await Promise.all([
+  const [{ data: tg, error: tgFehler }, sk, { data: ers, error: ersFehler }] = await Promise.all([
     db.from("kc_dp_konto_tage_published").select("event_id,work_date,wunsch,soll,ist,buchungen,hinweise,marker,w_min,s_min,i_min,b_min,sp_min,p_min,rp_min,self_min,published_at")
       .eq("org_id", ORG).eq("person_id", pid).eq("status", "published").gte("work_date", ab).order("work_date").limit(3000),
-    stundenkontoLaden(pid)]);
+    stundenkontoLaden(pid),
+    db.from("kc_club_erstattung").select("id,positionen,status,sammel").eq("person_id", pid).limit(500)]);
+  if (ersFehler) console.error("kontoauszug fahrten", String(ersFehler.message || ersFehler));
   if (tgFehler) console.error("kontoauszug tage", String(tgFehler.message || tgFehler));
   let tage: any[] = (tg ?? []).map((t: any) => ({
     datum: t.work_date, veranstaltung: veranst(t.event_id), quelle: "dp2",
@@ -27288,7 +27290,15 @@ async function kontoauszugLaden(pid: string) {
   const ungeprueft = sk.zeilen.filter((z: any) => z.status !== "bestaetigt" && z.min > 0 && !bekannt.has(z.datum))
     .map((z: any) => ({ datum: z.datum, von: z.von, bis: z.bis, min: z.min, anlass: z.anlass, veranstaltung: z.veranstaltung, hinweis: z.hinweis || null }))
     .sort((a: any, b: any) => a.datum.localeCompare(b.datum));
-  return { vertrag: v2 ? "KC_DP_KONTO_V2" : "KC_DP_KONTO_V1", tage, ungeprueft, standDp2: (v2 ? standTage : sk.standDp2) || null };
+  // KC-CLUB-KONTOAUSZUG-KM (Hansi 29.12.2026): eingereichte Fahrten mit km (hin und zurück), Satz und Betrag wie im Antrag. null = nicht lesbar –
+  // dann behauptet der Auszug nicht „keine eingereicht“
+  const fahrten = ersFehler ? null : (ers ?? []).flatMap((a: any) => (a.positionen || []).filter((x: any) => x?.art === "fahrt" && Number(x.km) > 0 && String(x.datum || "") >= ab).map((x: any) => {
+    const km = Number(x.km), satz = Number(x.satz) || 0;
+    return { datum: String(x.datum), km, satz, betrag: x.betrag == null ? Math.round(km * satz * 100) / 100 : Number(x.betrag) || 0, wofuer: txt(x.sonder_titel || x.grund, 120) || "Fahrt",
+      strecke: x.besuch_id ? null : txt(x.ziel, 80), // beim Mitgliederbesuch wäre das die Anschrift – die gehört nicht in den Auszug
+      veranstaltung: a.sammel ? veranst(a.sammel) : x.sonder_titel ? DW.name : null, status: a.status === "erstattet" || a.status === "abgelehnt" ? a.status : "eingereicht" };
+  })).sort((a: any, b: any) => a.datum.localeCompare(b.datum));
+  return { fahrten, vertrag: v2 ? "KC_DP_KONTO_V2" : "KC_DP_KONTO_V1", tage, ungeprueft, standDp2: (v2 ? standTage : sk.standDp2) || null };
 }
 // ---------- KICC-F-114 / KC-CLUB-FAHRTKOSTEN-SAMMEL (Hansi 25./26.11.2026): Fahrtprofil + Sammel-Abrechnung je Veranstaltung ----------
 // Entscheidungen: Fahrt zum Budendienst wird erstattet · Abrechnung einmal nach der Veranstaltung · Kassenwart gibt alle auf einmal frei ·

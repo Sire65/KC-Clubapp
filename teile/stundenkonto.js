@@ -250,7 +250,7 @@ async function kaStart(knopf, ansicht = "erweitert") {
   try { SKA.d = await api("kontoauszug", pid !== ICH?.person_id ? { person: pid } : {}, { warten: true }); }
   catch (e) { return meldeFehler(e); }
   finally { if (knopf) { knopf.disabled = false; knopf.textContent = SKA.ansicht === "einfach" ? "🧾 Kontoauszug einfach" : "🔍 Kontoauszug erweitert"; } }
-  const [von, bis] = skZeitraum(), daten = [...SKA.d.tage, ...SKA.d.ungeprueft].map((t) => t.datum).sort();
+  const [von, bis] = skZeitraum(), daten = [...SKA.d.tage, ...SKA.d.ungeprueft, ...(SKA.d.fahrten || []).filter((f) => f.status !== "abgelehnt")].map((t) => t.datum).sort();
   SKA.von = von === "0000-01-01" ? daten[0] || heuteIso() : von;
   SKA.bis = bis === "9999-12-31" ? daten[daten.length - 1] || heuteIso() : bis;
   SKA.veranstaltung = SKS.anlass.startsWith("v:") ? SKS.anlass.slice(2) : "";
@@ -342,7 +342,8 @@ function kaBlaetter(z, voll, platz1, unten) {
     if (b.length && voraus + h > platz(blaetter.length - 1)) { blaetter.push([r]); voraus = h; } else { b.push(r); voraus += h; } }
   // Passt die Erklärung nicht mehr unter die letzte Zeile, wandern die letzten Tage mit – sie steht nie allein
   const letztes = blaetter[blaetter.length - 1];
-  if (letztes.length > 1 && voraus + unten > platz(blaetter.length - 1)) blaetter.push(letztes.splice(-Math.min(3, letztes.length - 1)));
+  // (steht alles auf einem Blatt, entfällt die Zeile „Blatt 1 von x“ = 5 mm mehr Platz)
+  if (letztes.length > 1 && voraus + unten > platz(blaetter.length - 1) + (blaetter.length === 1 ? 5 : 0)) blaetter.push(letztes.splice(-Math.min(3, letztes.length - 1)));
   return blaetter;
 }
 const KA_PLATZ = 167; // mm für Tageszeilen auf einem Folgeblatt
@@ -455,6 +456,34 @@ function kaGrafikHtml(z, s, v1, teil, teile, alle) {
     <div style="display:grid;grid-template-columns:${teil === 1 ? "2.4fr 1fr" : "1fr"};gap:3mm;margin-bottom:2.5mm">${box("Stunden je Tag", kaGrafikTage(z, "kaM1" + teil))}${teil === 1 ? box("Zusammen", kaGrafikGesamt(alle, s, v1)) : ""}</div>
     ${box("Von wann bis wann", kaGrafikVerlauf(z, "kaM2" + teil))}`;
 }
+// ---- KC-CLUB-KONTOAUSZUG-KM (Wunsch Hansi 29.12.2026: „bei allen unter dem Kontoauszug: keine km-Erstattung eingereicht – oder die km-Abrechnung dazu,
+// z. B. 6 × gefahren = 6 × hin/zurück = 12 Fahrten à x km × 0,30 = Betrag“). Im Antrag stehen die km hin und zurück; eine Fahrt = die Hälfte.
+// Beträge kommen aus dem Antrag und werden nur addiert. Abgelehnte Anträge zählen nicht.
+const kaEuro = (n) => `${Number(n || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const kaKm2 = (n) => (Math.round(n * 100) / 100).toLocaleString("de-DE", { maximumFractionDigits: 2 });
+function kaFahrten() { // null = nicht lesbar (Fehler oder alter Server)
+  if (!Array.isArray(SKA.d.fahrten)) return null;
+  const tage = new Set(SKA.veranstaltung ? [...SKA.d.tage, ...SKA.d.ungeprueft].filter((t) => t.veranstaltung === SKA.veranstaltung).map((t) => t.datum) : []);
+  const im = SKA.d.fahrten.filter((f) => f.datum >= SKA.von && f.datum <= SKA.bis && (!SKA.veranstaltung || (f.veranstaltung ? f.veranstaltung === SKA.veranstaltung : tage.has(f.datum))));
+  const liste = im.filter((f) => f.status !== "abgelehnt"), je = new Map();
+  for (const f of liste) { const strecke = kaStrecke(f.strecke), k = [f.km, f.satz, f.wofuer, strecke, f.status].join("|"), g = je.get(k) || { ...f, strecke, n: 0, summe: 0, tage: [] }; g.n++; g.summe += f.betrag; g.tage.push(f.datum); je.set(k, g); }
+  return { gruppen: [...je.values()], n: liste.length, km: kaSum(liste, "km"), betrag: kaSum(liste, "betrag"), abgelehnt: im.length - liste.length };
+}
+// „Hamm Rhynern,Werne, hin und Rück“ → „Hamm Rhynern – Werne“ (hin und zurück steht schon in der Rechnung)
+const kaStrecke = (s) => String(s || "").replace(/,?\s*hin\s*(und|\+|&|\/)\s*(zu)?r(ü|ue)ck/gi, "").split(/\s*,\s*/).filter(Boolean).join(" – ");
+const kaFahrtTage = (g) => [...new Set(g.tage)].map(kaTagKurz).join(" ");
+function kaFahrtenHtml(f, quer = false) { // quer: alles in einer Zeile je Ziel
+  const huelle = (x) => `<div style="break-inside:avoid;margin:2mm 0 0">${x}</div>`, titel = '<b style="color:#741521">🚗 km-Erstattung</b>';
+  if (!f) return huelle(`<p style="margin:0;font-size:9pt;color:#8a5a00">${titel}: Die Fahrten konnten gerade nicht geladen werden.</p>`);
+  if (!f.n) return huelle(`<p style="margin:0;font-size:9pt">${titel}: Keine km-Erstattung eingereicht${f.abgelehnt ? " (abgelehnte Anträge zählen nicht)" : ""}.</p>`);
+  const td = (x, extra = "") => `<td style="${KA_TD}${extra}">${x}</td>`, th = (x, w, r) => `<th style="${KA_TH}${w ? `;width:${w}mm` : ""}${r ? ";text-align:right" : ""}">${x}</th>`, rechts = ";text-align:right;white-space:nowrap";
+  return huelle(`<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt;margin:0"><thead><tr>${th(titel)}${th("Rechnung", quer ? 84 : 62)}${th("km", 18, true)}${th("Betrag", 22, true)}${th("Stand", 23)}</tr></thead><tbody>
+    ${f.gruppen.map((g) => `<tr style="break-inside:avoid">${td(`${esc(g.wofuer)}<small style="${quer ? "margin-left:1.5mm" : "display:block"};color:#555;font-size:7.5pt">${g.strecke ? esc(g.strecke) + " · " : ""}${kaFahrtTage(g)}</small>`)}
+      ${td(`${g.n} × hin und zurück = ${g.n * 2} Fahrten${quer ? " · " : "<br>"}${g.n * 2} × ${kaKm2(g.km / 2)} km × ${kaEuro(g.satz)}`)}${td(kaKm2(g.km * g.n), rechts)}${td(`<b>${kaEuro(g.summe)}</b>`, rechts)}${td(g.status === "erstattet" ? "erstattet" : "eingereicht")}</tr>`).join("")}
+    ${f.gruppen.length < 2 ? "" : `<tr>${td("<b>Zusammen</b>")}${td(`<b>${f.n} × hin und zurück = ${f.n * 2} Fahrten</b>`)}${td(`<b>${kaKm2(f.km)}</b>`, rechts)}${td(`<b>${kaEuro(f.betrag)}</b>`, rechts)}${td("")}</tr>`}</tbody></table>`);
+}
+// Höhe des km-Blocks in mm (A4 quer)
+const kaFahrtenHoehe = (f) => (!f?.n ? 7 : (f.gruppen.length > 1 ? 16 : 9) + f.gruppen.reduce((n, g) => n + 3 + 4.15 * Math.ceil((g.wofuer.length + g.strecke.length + 3 + kaFahrtTage(g).length) / 62), 0));
 function kaBauen() {
   if (!SKA.d) return null;
   const von = $("kaVon")?.value || SKA.von, bis = $("kaBis")?.value || SKA.bis;
@@ -470,13 +499,18 @@ function kaBauen() {
   const gz = z.filter((r) => r.wunsch.length || r.soll.length || r.ist.length), gteile = [];
   if (SKA.grafik) { const n = Math.max(1, Math.ceil(gz.length / KA_JE_GRAFIK)), je = Math.ceil(gz.length / n) || 1; for (let i = 0; i < n; i++) gteile.push(gz.slice(i * je, (i + 1) * je)); } // gleichmäßig – nie ein Tag allein
   const offen = s.fehlt || s.gemeldet > 0 || s.wartetTage || s.keineAntwort || s.ungeprueft > 0;
-  const blaetter = kaBlaetter(z, voll, 115 - (offen ? 13 : 0) - (voll && !v1 && s.wunsch ? 6 : 0), 8 + (gteile.length ? 0 : 20));
+  const fahrten = kaFahrten();
+  // km-Abrechnung: unter die Tage, wenn sie dort noch passt – sonst unter die Bilder, sonst auf ein eigenes Blatt. Kein Tag rutscht ihretwegen weiter.
+  const platz1 = 115 - (offen ? 13 : 0) - (voll && !v1 && s.wunsch ? 6 : 0), fuss = 20, hoch = kaFahrtenHoehe(fahrten);
+  const mitKm = kaBlaetter(z, voll, platz1, 7 + hoch + (gteile.length ? 0 : fuss)), ohneKm = kaBlaetter(z, voll, platz1, 7);
+  const kmWo = !fahrten?.n || mitKm.length === ohneKm.length && mitKm[mitKm.length - 1].length === ohneKm[ohneKm.length - 1].length ? "tage" : gteile.length === 1 && 73 + (gz.length * 14 + 18) * 0.3 + hoch + fuss <= 180 ? "bilder" : "blatt";
+  const blaetter = kmWo === "tage" ? mitKm : ohneKm, kmBlatt = kmWo === "blatt" ? `<section style="${gteile.length ? "break-after:page" : ""}"><p style="font-size:8pt;margin:0"><b>${esc(d.person.name)}</b></p>${kaFahrtenHtml(fahrten, true)}</section>` : "";
   const hatGelb = z.some((r) => r.marker.includes("korrigiert"));
   const html = `<p style="font-size:8pt;margin:0 0 2mm;color:#555">${stand}${v1 ? " · Wunsch und Buchungen folgen, sobald DP2 die Tageszeilen meldet." : ""}</p>
-    ${blaetter.map((b, n) => `<section style="${n < blaetter.length - 1 || gteile.length ? "break-after:page" : ""}">${n ? "" : kaSummenHtml(s, voll, v1, z)}${blaetter.length > 1 ? `<p style="font-size:8pt;margin:0 0 1mm"><b>${esc(d.person.name)}</b> · Blatt ${n + 1} von ${blaetter.length}</p>` : ""}
+    ${blaetter.map((b, n) => `<section style="${n < blaetter.length - 1 || kmBlatt || gteile.length ? "break-after:page" : ""}">${n ? "" : kaSummenHtml(s, voll, v1, z)}${blaetter.length > 1 ? `<p style="font-size:8pt;margin:0 0 1mm"><b>${esc(d.person.name)}</b> · Blatt ${n + 1} von ${blaetter.length}</p>` : ""}
       <table lang="de" style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt"><thead>${kopf}</thead><tbody>${b.length ? b.map((r) => kaZeileHtml(r, voll, v1)).join("") : `<tr><td colspan="${voll ? 9 : 7}" style="${KA_TD}">Keine Einträge im gewählten Zeitraum.</td></tr>`}</tbody></table>
-      ${n === blaetter.length - 1 ? `<p class="dklein" style="margin:2mm 0 0;padding-bottom:1.5mm"><b>Gearbeitet</b> = diese Zeit zählt. <b>So erfasst</b> = woher die Zeit kommt.${hatGelb ? ' <span style="background:#fff8df;border:0.25mm solid #999;padding:0 1mm">Gelb</span> = der Planer hat die Zeit berichtigt.' : ""} <b>Mehr / weniger</b> = verglichen mit dem Dienstplan. 1,5 Std. = 1 Stunde 30 Minuten.</p>` : ""}</section>`).join("")}
-    ${gteile.map((g, n) => `<section style="${n < gteile.length - 1 ? "break-after:page" : ""}">${gz.length ? kaGrafikHtml(g, s, v1, n + 1, gteile.length, z) : `<p class="hinweis">Für die Bilder gibt es im gewählten Zeitraum keine Einträge.</p>`}</section>`).join("")}`;
+      ${n === blaetter.length - 1 ? `<p class="dklein" style="margin:2mm 0 0;padding-bottom:1.5mm"><b>Gearbeitet</b> = diese Zeit zählt. <b>So erfasst</b> = woher die Zeit kommt.${hatGelb ? ' <span style="background:#fff8df;border:0.25mm solid #999;padding:0 1mm">Gelb</span> = der Planer hat die Zeit berichtigt.' : ""} <b>Mehr / weniger</b> = verglichen mit dem Dienstplan. 1,5 Std. = 1 Stunde 30 Minuten.</p>${kmWo === "tage" ? kaFahrtenHtml(fahrten, true) : ""}` : ""}</section>`).join("")}${kmBlatt}
+    ${gteile.map((g, n) => `<section style="${n < gteile.length - 1 ? "break-after:page" : ""}">${gz.length ? kaGrafikHtml(g, s, v1, n + 1, gteile.length, z) : `<p class="hinweis">Für die Bilder gibt es im gewählten Zeitraum keine Einträge.</p>`}${kmWo === "bilder" ? kaFahrtenHtml(fahrten, true) : ""}</section>`).join("")}`;
   return { titel: `Kontoauszug · ${d.person.name} · ${kaZeitraumText()}`, unter: "Gewünscht, eingeteilt und gearbeitet – Tag für Tag", quer: true, html, fuss: `Kontoauszug · ${kaStdT(s.ist)} gearbeitet` };
 }
 
@@ -497,8 +531,7 @@ function kaEinsaetze(z) { // je Ist-Zeitraum eine Zeile; ⏳ ungeprüft eigene Z
 function kaEinfachBauen() {
   const d = SKA.d, z = kaZeilen().filter((r) => r.ist.length || r.hinweise.some((h) => h.code === "ungeprueft")), s = kaSummen(z), e = kaEinsaetze(z);
   const tage = [...new Set(e.filter((x) => !x.vorl).map((x) => x.datum))], proTag = tage.map((t) => [t, e.filter((x) => x.datum === t && !x.vorl).reduce((n, x) => n + x.min, 0)]);
-  const km = ((SKS.d && SKS.d.person && SKS.d.person.id === d.person.id ? SKS.d.zeilen : []) || [])
-    .filter((x) => x.datum >= SKA.von && x.datum <= SKA.bis && (!SKA.veranstaltung || x.veranstaltung === SKA.veranstaltung)).reduce((n, x) => n + (Number(x.km) || 0), 0);
+  const fahrten = kaFahrten(), km = fahrten?.km || 0; // dieselben Fahrten wie in der km-Abrechnung darunter
   const vorname = String(d.person.name || "").split(" ")[0];
   const kachel = (zahl, text) => `<div style="flex:1;background:#f4ece9;border-radius:3mm;padding:3mm;text-align:center"><b style="display:block;font-size:19pt;color:#741521">${zahl}</b><span style="font-size:9pt">${text}</span></div>`;
   const max = Math.max(60, ...proTag.map(([, m]) => m)), bw = 560 / Math.max(1, proTag.length);
@@ -507,11 +540,12 @@ function kaEinfachBauen() {
   const zeilen = e.map((x) => `<tr${x.vorl ? ' style="color:#7a6f69;font-style:italic"' : ""}><td style="white-space:nowrap">${esc(skDatum(x.datum))}</td><td>${esc(x.was)}</td><td style="white-space:nowrap">${esc(x.von || "–")}–${esc(x.bis || "–")} Uhr</td>`
     + `<td style="text-align:right;white-space:nowrap"><b>${x.vorl ? "⏳ vorläufig" : kaZahl(x.min) + " Std."}</b></td></tr>`).join("");
   const html = `<div style="display:flex;gap:4mm;margin:0 0 5mm">${kachel(kaZahl(s.ist) + " Std.", "insgesamt")}${kachel(tage.length, tage.length === 1 ? "Tag dabei" : "Tage dabei")}${km ? kachel(skKm(km) + " km", "Fahrten eingereicht") : ""}</div>
-    ${SKA.grafik && proTag.length ? `<h2 style="font-size:11pt;margin:0 0 1mm;color:#741521">So viele Stunden an welchem Tag</h2><svg viewBox="0 0 560 172" role="img" aria-label="Stunden je Tag" style="display:block;width:100%;height:auto;max-height:60mm">${saeulen}</svg>` : ""}
+    ${SKA.grafik && proTag.length ? `<h2 style="font-size:11pt;margin:0 0 1mm;color:#741521">So viele Stunden an welchem Tag</h2><svg viewBox="0 0 560 172" role="img" aria-label="Stunden je Tag" style="display:block;width:100%;height:auto;max-height:${fahrten?.gruppen.length > 1 ? 36 : 60}mm">${saeulen}</svg>` : ""}
     <h2 style="font-size:11pt;margin:4mm 0 1mm;color:#741521">Deine Einsätze</h2>
     <table style="width:100%;border-collapse:collapse"><tbody>${zeilen || '<tr><td colspan="4">Keine Einsätze im gewählten Zeitraum.</td></tr>'}
       <tr><td colspan="3" style="border-top:0.5mm solid #741521"><b>Zusammen</b></td><td style="text-align:right;border-top:0.5mm solid #741521"><b>${kaZahl(s.ist)} Std.</b></td></tr></tbody></table>
     ${s.ungeprueft ? `<p class="dklein">⏳ vorläufig = noch nicht geprüft, zählt noch nicht in die Summe.</p>` : ""}
+    ${kaFahrtenHtml(fahrten)}
     <p style="margin-top:6mm;padding:3mm 4mm;background:#f6f3f1;border-radius:3mm">Danke, ${esc(vorname)}, für deinen Einsatz! Wenn etwas nicht stimmt, sag einfach Bescheid.</p>`;
   return { titel: `Deine Stunden · ${d.person.name} · ${kaZeitraumText()}`, unter: "Kontoauszug einfach", html, fuss: `Kontoauszug einfach · ${kaZahl(s.ist)} Std.` };
 }

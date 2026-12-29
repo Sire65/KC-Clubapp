@@ -1,3 +1,12 @@
+## 4.204.0 – 2026-12-29 – 🚗 Kontoauszug mit km-Abrechnung (KC-CLUB-KONTOAUSZUG-KM) · App + Server · keine DB-Migration
+
+Hansi 29.12.2026: „Baue bei allen unter dem Kontoauszug ein: keine km-Erstattung eingereicht … bei denen, die km eingereicht haben, muss die km-Abrechnung dazu.“
+- Unter jedem Kontoauszug (einfach und erweitert) steht „🚗 km-Erstattung“: je Ziel „6 × hin und zurück = 12 Fahrten, 12 × 19 km × 0,30 €“ mit Strecke, Tagen, km,
+  Betrag und Stand (eingereicht/erstattet), darunter die Summe. Ohne Antrag: „Keine km-Erstattung eingereicht.“
+- Im Antrag stehen die km hin und zurück – eine Fahrt ist die Hälfte. Beträge kommen unverändert aus dem Antrag; abgelehnte Anträge zählen nicht.
+- Server: `kontoauszug` liefert zusätzlich `fahrten`. Können sie nicht gelesen werden, steht das da – nie fälschlich „keine“.
+- Test: tests/kontoauszug.test.mjs. Rückweg: App/Server 4.203.0.
+
 ## 4.203.0 – 2026-12-29 – 🥂 Silvesterwand: Neujahrskarten an alle hängen an einer eigenen Wand (KC-CLUB-SILVESTERWAND) · App + Server
 
 Hansi 29.12.2026: „Baue auch die Silvesterwand ein mit den Silvesterkarten. Die Weihnachtskarten kommen am 06.01.27 weg. Aber nur ausblenden, nicht

@@ -113,7 +113,7 @@ assert.equal(ctx.kaHinweisText({ code: "unbekannt" }), "", "unbekannte Codes ers
 // 4.71.0 KC-CLUB-KONTOAUSZUG-EINFACH: eine Seite ohne Vergleiche, gleiche Summe, ⏳ getrennt, km aus dem Stundenkonto derselben Person
 assert.equal(ctx.SKA.ansicht, "erweitert", "Standard bleibt erweitert (bisheriges Verhalten)");
 vm.runInContext("SKS.d = { person: { id: 'P1' }, zeilen: [{ datum: '2026-12-04', veranstaltung: '', km: 36 }, { datum: '2026-12-05', veranstaltung: '', km: 12.5 }, { datum: '2025-12-05', veranstaltung: '', km: 99 }] };", ctx);
-Object.assign(ctx.SKA, { ansicht: "einfach", von: "2026-11-01", bis: "2026-12-31", grafik: true }); ctx.SKA.d = { ...k, person: { id: "P1", name: "Anna <Test>" } };
+Object.assign(ctx.SKA, { ansicht: "einfach", von: "2026-11-01", bis: "2026-12-31", grafik: true }); ctx.SKA.d = { ...k, fahrten: [["2026-12-04", 36], ["2026-12-05", 12.5], ["2025-12-05", 99]].map(([datum, km]) => ({ datum, km, satz: 0.3, betrag: km * 0.3, wofuer: "Budendienst", veranstaltung: null, status: "eingereicht" })), person: { id: "P1", name: "Anna <Test>" } };
 b = ctx.kaBauen();
 assert.ok(!b.quer, "einfach: A4 hoch"); assert.match(b.titel, /^Deine Stunden · Anna <Test> · /); assert.equal(b.unter, "Kontoauszug einfach");
 for (const nicht of ["Wunsch", "Gewünscht", "Eingeteilt", "So erfasst", "Von wann bis wann"]) assert.ok(!b.html.includes(nicht), `einfach ohne ${nicht}`);
@@ -148,8 +148,35 @@ ctx.SKA.d.tage = [{ ...ohneKommen, i: 0, b: 0, ist: [], buchungen: [], hinweise:
 // 4.202.0 KC-CLUB-KONTOAUSZUG-PLATZ: ausgeblendete Hinweise kosten keinen Platz – 10 Tage samt Erklärung stehen auf einem Blatt, mit und ohne Bilder
 const dienstTag = (n) => ({ ...leerTag, datum: `2026-12-${String(n).padStart(2, "0")}`, w: 300, s: 300, i: 360, b: 360, wunsch: [{ von: "11:00", bis: "16:00", art: "Verfügbar" }], soll: [{ von: "11:00", bis: "16:00", bereich: "Vorne/Hinten" }],
   ist: [{ von: "11:00", bis: "17:00", kennz: "ist", min: 360 }], buchungen: [{ von: "11:00", bis: "17:00", quelle: "TimeClock" }], hinweise: [{ code: "ueberlagert", soll: "11:00–16:00", ist: "11:00–17:00" }] });
-const blattZahl = (n, bilder) => { ctx.SKA.grafik = bilder; ctx.SKA.d.tage = Array.from({ length: n }, (_, i) => dienstTag(i + 1)); const h = ctx.kaBauen().html; assert.equal(h.split("Vorne/Hinten").length - 1, n, "kein Tag verloren"); return (h.match(/<table lang/g) || []).length; };
+const blattZahl = (n, bilder) => { ctx.SKA.d.fahrten = []; ctx.SKA.grafik = bilder; ctx.SKA.d.tage = Array.from({ length: n }, (_, i) => dienstTag(i + 1)); const h = ctx.kaBauen().html; assert.equal(h.split("Vorne/Hinten").length - 1, n, "kein Tag verloren"); return (h.match(/<table lang/g) || []).length; };
 assert.equal(blattZahl(10, true), 1, "10 Tage mit Bildern = 1 Blatt"); assert.equal(blattZahl(10, false), 1, "10 Tage ohne Bilder = 1 Blatt"); assert.equal(blattZahl(31, true), 2, "31 Tage = 2 Blätter");
+
+// 4.204.0 KC-CLUB-KONTOAUSZUG-KM: Server liefert die Fahrten aus den eigenen Anträgen; Auszug zeigt Rechnung und Summe oder „keine eingereicht“
+T.kc_club_erstattung = [
+  { id: "A1", person_id: "P1", status: "eingereicht", sammel: "KC-WM-2026", positionen: [4, 5, 6, 8, 11, 12].map((t) => ({ art: "fahrt", datum: `2026-12-${String(t).padStart(2, "0")}`, km: 80, satz: 0.3, betrag: 24, grund: "Budendienst" })).concat([{ art: "einkauf", datum: "2026-12-04", betrag: 99 }]) },
+  { id: "A2", person_id: "P1", status: "erstattet", sammel: null, positionen: [{ art: "fahrt", datum: "2026-12-07", km: 13.5, satz: 0.3, betrag: 4.05, grund: "Einkauf <x>" }] },
+  { id: "A3", person_id: "P1", status: "abgelehnt", sammel: null, positionen: [{ art: "fahrt", datum: "2026-12-07", km: 500, satz: 0.3, betrag: 150, grund: "abgelehnt" }] },
+  { id: "A4", person_id: "P2", status: "eingereicht", sammel: null, positionen: [{ art: "fahrt", datum: "2026-12-07", km: 77, satz: 0.3, betrag: 23.1, grund: "fremd" }] }];
+const kf = await S.kontoauszugLaden("P1"); assert.equal(kf.fahrten.length, 8, "nur eigene Fahrten, keine Auslagen"); assert.equal(kf.fahrten[0].veranstaltung, "Weihnachtsmarkt Werne 2026");
+for (const ansicht of ["einfach", "erweitert"]) {
+  Object.assign(ctx.SKA, { ansicht, von: "2026-11-01", bis: "2026-12-31", veranstaltung: "", grafik: false, d: { ...kf, person: { id: "P1", name: "Anna Test" } } });
+  let h = ctx.kaBauen().html;
+  assert.ok(/6 × hin und zurück = 12 Fahrten(<br>| · )12 × 40 km × 0,30 €/.test(h) && h.includes("144,00 €"), ansicht + ": Rechnung je Ziel");
+  assert.ok(h.includes("2 × 6,75 km × 0,30 €") && h.includes("148,05 €") && h.includes(">erstattet<"), ansicht + ": Summe und Stand");
+  assert.ok(!h.includes("150,00 €") && !h.includes("Einkauf <x>") && !h.includes("Keine km-Erstattung"), ansicht + ": abgelehnt zählt nicht, maskiert");
+  ctx.SKA.veranstaltung = "Weihnachtsmarkt Werne 2026"; assert.ok(ctx.kaBauen().html.includes("148,05 €"), "Fahrt ohne Veranstaltung zählt am Tag der Veranstaltung mit"); ctx.SKA.veranstaltung = "";
+  ctx.SKA.d.fahrten = []; h = ctx.kaBauen().html; assert.ok(h.includes("Keine km-Erstattung eingereicht."), ansicht + ": ohne Antrag");
+  ctx.SKA.d.fahrten = null; h = ctx.kaBauen().html; assert.ok(!h.includes("Keine km-Erstattung") && h.includes("konnten gerade nicht geladen werden"), ansicht + ": Lesefehler ist nicht „keine“");
+}
+ctx.SKA.ansicht = "erweitert"; ctx.SKA.d.fahrten = [["04", "Hamm Rhynern,Werne, hin und Rück"], ["05", "Hamm Rhynern,Werne hin und Rück"]].map(([t, strecke]) => ({ datum: "2026-12-" + t, km: 64, satz: 0.3, betrag: 19.2, wofuer: "Weihnachtsmarkt", strecke, veranstaltung: null, status: "eingereicht" }));
+{ const h = ctx.kaBauen().html; assert.ok(h.includes("Hamm Rhynern – Werne · 04.12. 05.12.") && h.includes("2 × hin und zurück = 4 Fahrten · 4 × 32 km") && h.includes("38,40 €"), "gleiche Strecke zusammengefasst"); }
+
+// Die km-Abrechnung schiebt keinen Tag auf das nächste Blatt und steht genau einmal da – unter den Tagen, unter den Bildern oder auf eigenem Blatt
+for (const bilder of [true, false]) for (const n of [5, 10, 13, 31]) for (const ziele of [1, 3, 9]) {
+  ctx.SKA.grafik = bilder; ctx.SKA.d.ungeprueft = []; ctx.SKA.d.tage = Array.from({ length: n }, (_, i) => dienstTag(i + 1)); ctx.SKA.d.fahrten = Array.from({ length: ziele }, (_, i) => ({ datum: "2026-12-05", km: 64, satz: 0.3, betrag: 19.2, wofuer: "Ziel " + i, strecke: null, veranstaltung: null, status: "eingereicht" }));
+  const h = ctx.kaBauen().html, voll1 = Math.min(n, 15); assert.equal(h.split("🚗 km-Erstattung").length - 1, 1, "genau einmal"); assert.equal(h.split("Vorne/Hinten").length - 1, n);
+  assert.ok(h.split("<section")[1].split("Vorne/Hinten").length - 1 >= voll1, "Blatt 1 bleibt voll");
+}
 
 // ---------- 5. Einbindung ----------
 assert.match(teil, /onclick="kaStart\(this, 'einfach'\)">🧾 Kontoauszug einfach<\/button>/, "Knopf einfach in Mein Stundenkonto");
