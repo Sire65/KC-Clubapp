@@ -48,4 +48,5 @@ assert.ok(/\.rd-still \.rd-dreh,\.rd-still \.rd-echo,\.rd-kompass \.rd-echo\{ani
 const nah = (a, b) => Math.abs(a - b) < 0.01; assert.ok(nah(R.rdEchoZeit(50, 0), (60 / 360) * 4) && nah(R.rdEchoZeit(0, -50), (330 / 360) * 4) && nah(R.rdEchoZeit(0, 0), R.rdEchoZeit(0, -9)) && nah(R.rdEchoZeit(0, 50), (150 / 360) * 4));
 assert.ok(/await teilLaden\("diensttafel"\)/.test(teil) && /rdStand\(RD\.tafel\.zeilen, t, dtfEinordnen\)/.test(teil), "Einordnung von der Tafel – keine zweite Regel");
 assert.ok(app.includes('radar: { einstieg: ["rdStart"]') && /radar: "[\w-]{16}"/.test(sw), "Teil registriert");
+assert.ok(/\$\{esc\(o\.weit\)\} Luftlinie im \$\{o\.richtung\}/.test(teil) && /Die Entfernungen sind Luftlinie/.test(teil), "Radar sagt, dass es Luftlinie misst");
 console.log("radar: alles grün");

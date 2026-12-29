@@ -109,7 +109,7 @@ try {
   await s.evaluate(() => { einstellung("animiert", false); rdZeichnen(); }); assert.equal(await s.evaluate(() => getComputedStyle(document.querySelector("#rdInhalt .rd-dreh")).animationName), "none");
   await s.evaluate(() => { einstellung("animiert", true); document.documentElement.classList.remove("spar"); rdZeichnen(); }); await s.emulateMedia({ reducedMotion: "no-preference" });
   await s.evaluate(() => rdWahl("orte")); await s.waitForFunction(() => /Norden ist oben/.test($("rdInhalt").textContent)); rd = await s.textContent("#rdInhalt");
-  assert.match(rd, /Stand.*du bist hier/s); assert.match(rd, /Testmarkt.*11 km im Norden/s); assert.match(rd, /Testküche.*22 km im Norden/s); assert.ok(rufe.slice(vorher).every((x) => !("lat" in x)), "Standort bleibt auf dem Gerät");
+  assert.match(rd, /Stand.*du bist hier/s); assert.match(rd, /Testmarkt.*11 km Luftlinie im Norden/s); assert.match(rd, /Testküche.*22 km Luftlinie im Norden/s); assert.ok(rufe.slice(vorher).every((x) => !("lat" in x)), "Standort bleibt auf dem Gerät"); assert.match(rd, /Die Entfernungen sind Luftlinie/);
   assert.equal(await s.locator('#rdInhalt a[href*="maps/dir"]').count(), 6, "Route im Bild und in der Liste"); await s.waitForTimeout(300);
   if (BILDER) await s.screenshot({ path: path.join(BILDER, "radar-orte.png") });
   if (await s.evaluate(() => rdAnsichten().some((a) => a[0] === "abend"))) { await s.evaluate(() => rdWahl("abend")); await s.waitForFunction(() => /Test Ort/.test($("rdInhalt").textContent)); assert.match(await s.textContent("#rdInhalt"), /1 da/); }
