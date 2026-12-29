@@ -118,8 +118,8 @@ console.log("weihnachtsgruss 4.131 ok");
   assert.ok(/\.select\("id,sendung,von,an,erstellt,sichtbar_ab,gesehen_am,danke_am"\)/.test(w) && /\.select\("id,vorlage,titel,text,absender"\)\.in\("id", liste\.map\(\(k\) => k\.erste\)\)/.test(w), "Server sparsam: Texte nur einmal je Karte");
   assert.ok(/danke: k\.danke, id: k\.meine, bedankt: k\.bedankt, neu: k\.neu, eigen: k\.von === ich\.person_id/.test(w) && !/danke_namen|dankeVon/.test(w), "Danke nur als Zahl");
   assert.ok(/case "wg_wand": \{/.test(srvW), "Aktion angemeldet (Mitglieder und Aushilfen)");
-  assert.ok(/async function wgWandZeigen\(\)[\s\S]{0,200}api\("wg_wand"/.test(app) && /blattAuf\("wgWand"/.test(app) && /wgWand: "🎄 Weihnachtswand"/.test(app), "App: Fenster Weihnachtswand");
-  assert.ok(/add\(\{ id: "wg:wand", stufe: "weiss", sym: "🎄", t: "Weihnachtswand ansehen"[^}]*auf: "wgWandZeigen\(\)" \}\)/.test(app) && /onclick="wgWandZeigen\(\)">🎄 Weihnachtswand<\/button>/.test(app), "App: Zugang über Laufschrift und Knöpfe");
+  assert.ok(/async function wgWandZeigen\(wand\)[\s\S]{0,200}api\("wg_wand"/.test(app) && /blattAuf\("wgWand"/.test(app) && /wgWand: "🎄 Weihnachtswand"/.test(app), "App: Fenster Weihnachtswand");
+  assert.ok(/add\(\{ id: "wg:wand", stufe: "weiss", sym: wgWand\(\)\.sym, t: wgWand\(\)\.name \+ " ansehen"[^}]*auf: "wgWandZeigen\(\)" \}\)/.test(app) && /onclick="wgWandZeigen\(\)">\$\{wgWand\(\)\.sym\} \$\{wgWand\(\)\.name\}<\/button>/.test(app), "App: Zugang über Laufschrift und Knöpfe");
   assert.ok(/\.wgw \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/.test(h) && /:root\.ohne-anim \.wgw-kette i \{ animation: none; \}/.test(h), "Darstellung: zwei Spalten, Lichterkette ruhig bei Bewegung aus");
 }
 console.log("weihnachtsgruss 4.133 ok");
@@ -221,4 +221,16 @@ const welt = (tag, WG = null, uhr = tag + "T10:00:00Z") => new Function("akBerli
   assert.equal(name("2027-01-05"), "Neujahrspost"); assert.equal(name("2027-02-10"), "Grußpost", "außerhalb der Grußzeiten neutral");
   assert.equal(name("2027-03-20", true), "Osterpost", "sobald Ostern freigeschaltet ist"); assert.equal(name("2027-05-10", true), "Pfingstpost");
   assert.ok(/<h3 style="margin:0 0 6px">📬 Meine \$\{wgPostName\(\)\}<\/h3>/.test(appN) && (appN.match(/onclick="wgPostZeigen\(\)">📬 Meine \$\{wgPostName\(\)\}<\/button>/g) || []).length === 2 && !/📬 Meine Weihnachtspost<\//.test(appN), "Überschrift und Knöpfe heißen nach dem Anlass"); }
+// KC-CLUB-SILVESTERWAND (Hansi 29.12.2026: „Baue auch die Silvesterwand ein mit den Silvesterkarten. Die Weihnachtskarten kommen am 06.01.27 weg. Aber
+// nur ausblenden, nicht löschen, nächstes Jahr wieder verwenden“)
+{ const appS = lies("app.js"), srvS = lies("supabase/functions/kc-club/index.ts");
+  const q = appS.slice(appS.indexOf("const WG_WAENDE = {"), appS.indexOf("async function wgWandZeigen(wand)"));
+  const wand = (anlass, id) => new Function("wgAnlassErster", q + "return wgWand(arguments[1]).name;")(() => (anlass ? { id: anlass } : null), id);
+  assert.equal(wand("weihnachten"), "Weihnachtswand"); assert.equal(wand("neujahr"), "Silvesterwand", "ab 27.12. öffnet die Silvesterwand"); assert.equal(wand(null), "Weihnachtswand");
+  assert.equal(wand("neujahr", "weihnachten"), "Weihnachtswand", "die andere Wand lässt sich gezielt öffnen");
+  assert.ok(/karten = alleKarten\.filter\(\(k\) => !!k\.neujahr === \(w\.id === "neujahr"\)\)/.test(appS) && /onclick="wgWandZeigen\('\$\{andere\.id\}'\)">\$\{andere\.sym\} Zur \$\{andere\.name\}/.test(appS), "jede Wand zeigt nur ihre Karten; Knopf zur anderen Wand");
+  assert.ok(/if \(d\.vorbei\) return blattAuf\("wgWand"/.test(appS) && /nicht gelöscht/.test(appS), "nach dem 06.01.: abgehängt, nichts gelöscht");
+  const wS = srvS.slice(srvS.indexOf('if (a === "wg_wand") {'), srvS.indexOf('if (a === "wg_gesehen") {'));
+  assert.ok(/if \(wgSaison\(\) == null\) return json\(\{ ok: true, offen: false, vorbei: true, saison, karten: \[\] \}\);/.test(wS) && /\.\.\.\(WG_NEUJAHR\.has\(x\.vorlage\) \? \{ neujahr: true \} : \{\}\)/.test(wS) && !/\.delete\(\)/.test(wS), "Server: Neujahrskarten markiert; nach der Saison keine Karten, aber kein Löschen");
+  assert.ok(/silvesterwand: "/.test(appS) && /spur\(w\.id === "neujahr" \? "silvesterwand" : "weihnachtswand"\)/.test(appS), "Verlauf mit lesbarem Namen"); }
 console.log("weihnachtsgruss: Neujahrsgruß bis 06.01. ok"); }

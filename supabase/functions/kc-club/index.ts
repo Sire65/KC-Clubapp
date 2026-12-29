@@ -15700,6 +15700,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const { data: zeilen, error } = await db.from("kc_club_weihnachtsgruss").select("id,sendung,von,an,erstellt,sichtbar_ab,gesehen_am,danke_am")
             .eq("saison", saison).eq("ohne_wand", false).eq("an_alle", true).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(5000);
           if (error) throw new Fehler("Die Weihnachtswand lädt gerade nicht – bitte gleich nochmal.", 500);
+          // KC-CLUB-SILVESTERWAND (Hansi 29.12.2026: „Baue auch die Silvesterwand ein mit den Silvesterkarten. Die Weihnachtskarten kommen am 06.01.27 weg.
+          // Aber nur ausblenden, nicht löschen“): jede Karte sagt, ob sie eine Neujahrskarte ist (die App hängt sie an die Silvesterwand). Nach dem 06.01.
+          // sind beide Wände abgehängt (vorbei: true, keine Karten) – in der Datenbank bleibt alles stehen, gelöscht wird nichts.
+          if (wgSaison() == null) return json({ ok: true, offen: false, vorbei: true, saison, karten: [] });
           const karten = new Map<string, any>();
           for (const z of zeilen ?? []) {
             const k = karten.get(z.sendung) || { sendung: z.sendung, erste: z.id, von: z.von, zeit: z.sichtbar_ab || z.erstellt, danke: 0, meine: null as string | null, bedankt: false, neu: false };
@@ -15707,12 +15711,12 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             if (z.an === ich.person_id) { k.meine = z.id; k.bedankt = !!z.danke_am; k.neu = !z.gesehen_am; }
             karten.set(z.sendung, k);
           }
-          const liste = [...karten.values()].sort((x, y) => String(y.zeit).localeCompare(String(x.zeit))).slice(0, 60);
+          const liste = [...karten.values()].sort((x, y) => String(y.zeit).localeCompare(String(x.zeit))).slice(0, 120); // 120: zwei Wände (Weihnachten + Silvester)
           const { data: inhalte } = liste.length ? await db.from("kc_club_weihnachtsgruss").select("id,vorlage,titel,text,absender").in("id", liste.map((k) => k.erste)) : { data: [] as any[] };
           const inhalt = new Map((inhalte ?? []).map((x: any) => [x.id, x])), leute = await personen(liste.map((k) => k.von));
           const bilder = await wgBilder(liste.map((k) => ({ sendung: k.sendung, vorlage: (inhalt.get(k.erste) as any)?.vorlage }))); // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
           return json({ ok: true, offen: wgSaison() != null, saison, karten: liste.filter((k) => inhalt.has(k.erste)).map((k) => { const x: any = inhalt.get(k.erste);
-            return { sendung: k.sendung, von: vorname(leute.get(k.von)) || "Ein Mitglied", absender: x.absender || "", vorlage: wgKarte(x.vorlage), bild: bilder.get(k.sendung) || null, titel: x.titel, text: x.text, zeit: k.zeit,
+            return { sendung: k.sendung, von: vorname(leute.get(k.von)) || "Ein Mitglied", absender: x.absender || "", vorlage: wgKarte(x.vorlage), ...(WG_NEUJAHR.has(x.vorlage) ? { neujahr: true } : {}), bild: bilder.get(k.sendung) || null, titel: x.titel, text: x.text, zeit: k.zeit,
               danke: k.danke, id: k.meine, bedankt: k.bedankt, neu: k.neu, eigen: k.von === ich.person_id }; }) });
         }
         if (a === "wg_gesehen") {

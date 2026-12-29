@@ -1,3 +1,15 @@
+## 4.203.0 – 2026-12-29 – 🥂 Silvesterwand: Neujahrskarten an alle hängen an einer eigenen Wand (KC-CLUB-SILVESTERWAND) · App + Server
+
+Hansi 29.12.2026: „Baue auch die Silvesterwand ein mit den Silvesterkarten. Die Weihnachtskarten kommen am 06.01.27 weg. Aber nur ausblenden, nicht
+löschen, nächstes Jahr wieder verwenden.“
+- Zwei Wände im selben Fenster: **🎄 Weihnachtswand** (Weihnachtskarten an alle) und **🥂 Silvesterwand** (Silvester-/Neujahrskarten an alle). Bisher
+  hingen alle zusammen an der Weihnachtswand. Geöffnet wird die Wand, deren Anlass gerade zählt (bis 26.12. Weihnachten, danach Silvester); oben
+  wechselt ein Knopf zur anderen Wand (mit Anzahl). Knöpfe und Laufschrift heißen entsprechend.
+- **Nach dem 06.01.** sind beide Wände abgehängt (Hinweis im Fenster). In der Datenbank bleibt alles stehen – es wird nichts gelöscht.
+- Server: `wg_wand` markiert Neujahrskarten (`neujahr`), liefert nach der Saison `vorbei` ohne Karten; bis zu 120 Karten für beide Wände.
+- Unverändert: Kartenbilder von Foto-Karten werden wie bisher ab 15.01. entfernt (Regel aus 4.148.0) – die Karte bleibt als Text-Karte.
+- Test: tests/weihnachtsgruss.test.mjs.
+
 ## 4.202.0 – 2026-12-29 – 🧾 Kontoauszug erweitert: Platz auf der Seite besser genutzt (KC-CLUB-KONTOAUSZUG-PLATZ) · nur App
 
 Fund Hansi 29.12.2026: „Platz besser nutzen. Hätte noch auf Seite 1 gepasst“ (10 Tage standen auf 2 Blättern, das erste war halb leer).
