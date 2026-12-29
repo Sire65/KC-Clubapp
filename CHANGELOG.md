@@ -1,3 +1,15 @@
+## 4.206.0 – 2026-12-29 – 💶 Vorschuss je Person eintragen, vorerst nur Admin (KC-CLUB-VORSCHUSS) · App + Server 4.117.0 · DB-Migration
+
+Hansi 29.12.2026: „Der Vorschuss muss zwischendurch eingegeben werden können. Pro Person unterschiedlich“ – „erstmal nur für Admin, aber keine weiteren
+Eingaben von Beträgen. Der Stundensatz gebe ich noch bekannt.“
+- Büro → 🎄 Weihnachtsmarkt → neues Register **„<Jahr> › Aufwandsentschädigungen“** (ab 2026, nur angezeigt wie „Finanzen“, nur für den Admin).
+- **➕ Vorschuss eintragen:** Mitglied, Betrag (bis 5.000 €), Datum, bar/Überweisung, Notiz; Rückfrage vor dem Speichern. Beliebig viele je Person,
+  Summe je Person und gesamt. Doppeltes Tippen legt nichts doppelt an.
+- **Stornieren mit Grund** statt Löschen – der Eintrag bleibt durchgestrichen stehen und zählt nicht.
+- Mitglieder sehen nichts und bekommen keine Nachricht. Die Abrechnung je Person folgt, sobald der Satz je Stunde feststeht (Konzept im KICC).
+- Server: `vorschuss_laden`, `vorschuss_speichern`, `vorschuss_stornieren`. Neue Tabelle `kc_club_vorschuss` (RLS, nur Club-Server, gespiegelt und gesichert).
+- Test: tests/vorschuss.test.mjs. Rückweg: App 4.205.0/Server 4.116.0 mit neuer Nummer; die Tabelle darf stehen bleiben.
+
 ## 4.205.0 – 2026-12-29 – 🧪 Probephase: Abstimmen nicht möglich – jetzt mit klarem Hinweis und Mitteilung an den Admin (KC-CLUB-PROBE-STIMME) · App + Server
 
 Fund Hansi 29.12.2026: „Manfred war heute in der App, war mehrmals in Vorschläge, hat aber nicht abgestimmt! Erkennt man nicht, dass man klicken muss?“
