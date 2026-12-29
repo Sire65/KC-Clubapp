@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.200.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.201.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -49,8 +49,8 @@ const TEILE_LISTE = {
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-KP+RtjKWjC0btrZaXwq6/iZ3ohbFHuAmptPpiheyhn6mXxZNP6P4Sn2wjtC8beJD" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-xP4LXyeyTp1iHZNWH93P74wgJzhX7GEm1y/XT6pUWPCmGC/b7krunCwxbopoxfs4" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-Q/Mfe4dyrfJq6HsWt0i8pikKlfu280r41pycmIdvrloC8g8t+UyuTN5vQQ/Rhrub" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
-  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-fyOMahLpSW1wvjF2nn5mfjyroSeXVHvEJSMdQyaTqmPHcgFMkwLYP1i2kxtu4T1/" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-foh78JequRYI52Rg0qoEplJxhBwRxa96Mi2UhCEit9++f4Wm3uyMiWJ+QpJ6FQKJ" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
+  hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-Ts88WpIgIx3tnDLWeViL5QM35KtxCXRnQA5nLZcdwg6VsOPGoynNYF8UtjAs1sRk" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
+  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-EN/+umz9dYYUpAqJiuWIhAef2iN3XjrOUXykQ4Ez8b0PmlVSCjaX/GjMFJQVogM4" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-Nkx+nkIR70lWEWqYHNeAOErLqa8ynlfpWbWpSlZW2hqd8ZI7A2bR/eZotFJkYFVf" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -20177,10 +20177,10 @@ const wgPasst = (x, anlass = WG?.anlass) => [].concat(x.anlass || "weihnachten")
 // ein Verzeichnis für alle Anlässe. zeit(j) = [erster, letzter Tag] und tag(j) = Festtag des Durchgangs, der im Jahr j beginnt; bereit = Karten, Überschriften
 // und Sprüche sind da (Ostern und Pfingsten folgen: bis dahin sichtbar, aber grau). Weitere Anlässe: hier eine Zeile, dazu Karten mit anlass: "…"
 const WG_ANLAESSE = [
-  { id: "weihnachten", sym: "🎄", name: "Weihnachten", gruss: "Weihnachtsgruß", gruesse: "Weihnachtsgrüße", karte: "Weihnachtskarte", bereit: true, tag: (j) => `${j}-12-26`, zeit: (j) => [`${j}-12-15`, `${j + 1}-01-01`] },
-  { id: "neujahr", sym: "🥂", name: "Neujahr", gruss: "Neujahrsgruß", gruesse: "Neujahrsgrüße", karte: "Neujahrskarte", bereit: true, tag: (j) => `${j + 1}-01-01`, zeit: (j) => [`${j}-12-15`, `${j + 1}-01-06`] },
-  { id: "ostern", sym: "🐣", name: "Ostern", gruss: "Ostergruß", gruesse: "Ostergrüße", karte: "Osterkarte", bereit: false, tag: (j) => osterSonntag(j), zeit: (j) => [tagPlus(osterSonntag(j), -14), tagPlus(osterSonntag(j), 1)] },
-  { id: "pfingsten", sym: "🕊️", name: "Pfingsten", gruss: "Pfingstgruß", gruesse: "Pfingstgrüße", karte: "Pfingstkarte", bereit: false, tag: (j) => tagPlus(osterSonntag(j), 49), zeit: (j) => [tagPlus(osterSonntag(j), 35), tagPlus(osterSonntag(j), 50)] },
+  { id: "weihnachten", sym: "🎄", name: "Weihnachten", post: "Weihnachtspost", gruss: "Weihnachtsgruß", gruesse: "Weihnachtsgrüße", karte: "Weihnachtskarte", bereit: true, tag: (j) => `${j}-12-26`, zeit: (j) => [`${j}-12-15`, `${j + 1}-01-01`] },
+  { id: "neujahr", sym: "🥂", name: "Neujahr", post: "Neujahrspost", gruss: "Neujahrsgruß", gruesse: "Neujahrsgrüße", karte: "Neujahrskarte", bereit: true, tag: (j) => `${j + 1}-01-01`, zeit: (j) => [`${j}-12-15`, `${j + 1}-01-06`] },
+  { id: "ostern", sym: "🐣", name: "Ostern", post: "Osterpost", gruss: "Ostergruß", gruesse: "Ostergrüße", karte: "Osterkarte", bereit: false, tag: (j) => osterSonntag(j), zeit: (j) => [tagPlus(osterSonntag(j), -14), tagPlus(osterSonntag(j), 1)] },
+  { id: "pfingsten", sym: "🕊️", name: "Pfingsten", post: "Pfingstpost", gruss: "Pfingstgruß", gruesse: "Pfingstgrüße", karte: "Pfingstkarte", bereit: false, tag: (j) => tagPlus(osterSonntag(j), 49), zeit: (j) => [tagPlus(osterSonntag(j), 35), tagPlus(osterSonntag(j), 50)] },
 ];
 const wgTagIso = (d = akJetzt()) => { const b = akBerlin(d); return `${b.j}-${String(b.m).padStart(2, "0")}-${String(b.t).padStart(2, "0")}`; };
 const wgTagKurz = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
@@ -20194,6 +20194,9 @@ function wgAnlaesse(heute = wgTagIso()) {
   return WG_ANLAESSE.map((a) => wgAnlassStand(a, heute)).sort((x, y) => rang(x).localeCompare(rang(y)));
 }
 const wgAnlassErster = () => wgAnlaesse().find((a) => a.offen) || null; // der Anlass, der gerade zählt (Kachel, Laufschrift)
+// KC-CLUB-GRUSSPOST-NAME (Hansi 29.12.2026: „Nenne es dann immer, wie der Anlass ist, z. B. Meine Neujahrspost, Meine Osterpost, Meine Pfingstpost“):
+// der Postkasten heißt wie der Anlass, der gerade zählt (bis 26.12. Weihnachtspost, danach Neujahrspost …); außerhalb der Grußzeiten „Grußpost“.
+const wgPostName = () => wgAnlassErster()?.post || "Grußpost";
 const wgAnlassVon = (id = WG?.anlass) => { const a = WG_ANLAESSE.find((x) => x.id === id); return a ? wgAnlassStand(a) : null; };
 // 4.165.0 KC-CLUB-WEIHNACHTSGRUSS-UMSCHALTER (Hansi 25.12.2026: „Die neue Taste Plural kommt nicht gut zur Geltung. Sie sollte als Toggle fungieren, als
 // Umschalter für Plural oder das Gegenteil“): Umschalter mit zwei Seiten „👤 Ich → dir“ | „👥 Wir → euch“, die gewählte Seite ist golden. Steht ein fertiger Spruch unverändert im Feld, wird er mit umgeschrieben – selbst Geschriebenes bleibt stehen
@@ -20354,7 +20357,7 @@ async function wgStart() {
       <button type="button" class="knopf klein" onclick="wgSpeichern()">⬇️ Als Bild speichern</button></div>
     <div class="wg-schritt">Vorschau</div><div id="wgVorschau"></div>
     <div class="knoepfe" style="margin-top:10px"><button class="knopf haupt" id="wgKnopf" onclick="wgAbsenden(this)">💌 Gruß senden</button></div></div>
-    <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="wgWandZeigen()">🎄 Weihnachtswand</button><button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgBlatt'))">Schließen</button></div>`);
+    <div class="knoepfe" style="margin-top:10px"><button class="knopf" onclick="wgWandZeigen()">🎄 Weihnachtswand</button><button class="knopf" onclick="wgPostZeigen()">📬 Meine ${wgPostName()}</button><button class="knopf" onclick="fensterZu($('wgBlatt'))">Schließen</button></div>`);
   $("wgAbs").value = WG.absender;
   // 4.152.0 KC-CLUB-FENSTER-AUSWAHL (Fund aus Karlas Verlauf 24.12.2026): „Zurück“ schloss das ganze Fenster wortlos, die Auswahl war weg. Jetzt fragt
   // Zurück/Escape nach, sobald etwas gewählt ist („Schließen“ im Fenster schließt weiter ohne Frage).
@@ -20507,7 +20510,7 @@ async function wgSenden() {
     const r = await api("wg_senden", { anlass: WG.anlass, vorlage: WG.vorlage, titel: WG.titel, text: wgKartenText(), absender: wgVon(), an: { alle: WG.alle, personen: WG.personen, gruppen: WG.gruppen }, ...(wann ? { wann: wann.toISOString() } : {}), ...(bild ? { bild, wand: WG.alle && WG.wand === true } : {}) }, { warten: true });
     const a = wgAnlassVon(); fensterZu($("wgBlatt")); WG = null;
     const wer = r.empfaenger === 1 ? "1 Mitglied" : r.empfaenger + " Mitglieder";
-    if (r.wann) return melde(`🕒 Eingeplant: Dein ${a.gruss} geht am ${wgWannText(r.wann)} an ${wer}. Unter „📬 Meine Weihnachtspost“ kannst du ihn noch löschen.`);
+    if (r.wann) return melde(`🕒 Eingeplant: Dein ${a.gruss} geht am ${wgWannText(r.wann)} an ${wer}. Unter „📬 Meine ${wgPostName()}“ kannst du ihn noch ansehen oder löschen.`);
     konfetti?.();
     melde(`${a.sym} Dein ${a.gruss} ist unterwegs – an ${wer}!`);
   } catch (e) { meldeFehler(e); }
@@ -20753,9 +20756,9 @@ async function wgTeilen() {
 async function wgPostZeigen(startId) {
   let d; try { d = await api("wg_liste", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
   const er = d.erhalten || [], ge = d.gesendet || [], gp = d.geplant || [];
-  const f = blattAuf("wgPost", `<h3 style="margin:0 0 6px">📬 Meine Weihnachtspost</h3>
+  const f = blattAuf("wgPost", `<h3 style="margin:0 0 6px">📬 Meine ${wgPostName()}</h3>
     ${er.length ? `<div class="wg-post">${er.map((g) => `<button type="button" class="wg-postkarte${g.neu ? " neu" : ""}" data-wg="${esc(g.id)}">${wgKarteHtml(g, { klein: true })}<span>${g.neu ? "🆕 " : ""}von <b>${esc(g.von)}</b></span></button>`).join("")}</div>`
-      : '<p class="hinweis">Noch keine Weihnachtspost – vielleicht schickst du den ersten Gruß? 🎄</p>'}
+      : `<p class="hinweis">Noch keine ${wgPostName()} – vielleicht schickst du den ersten Gruß? ${wgAnlassErster()?.sym || "💌"}</p>`}
     ${gp.length ? `<h4 style="margin:14px 0 6px">🕒 Geplant</h4>${gp.map((x) => `<div class="hinweis" style="margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><span style="flex:1 1 100%">🕒 <b>${esc(wgWannText(x.wann))}</b> – „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}</span><button type="button" class="knopf klein" data-wgsehen="${esc(x.sendung)}">👁️ Ansehen</button><button type="button" class="knopf klein" data-wgweg="${esc(x.sendung)}">🗑️ Löschen</button></div>`).join("")}` : ""}
     ${ge.length ? `<h4 style="margin:14px 0 6px">Von dir gesendet</h4>${ge.map((x) => `<div class="hinweis" style="margin:0 0 4px;display:flex;gap:8px;align-items:center"><span style="flex:1">${x.neujahr ? "🥂" : "🎄"} „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}${x.danke.length ? ` · 🙏 ${esc(x.danke.join(", "))}` : ""}</span><button type="button" class="knopf klein" data-wgsehen="${esc(x.sendung)}">👁️ Ansehen</button></div>`).join("")}` : ""}
     <div class="knoepfe" style="margin-top:10px">${d.offen ? '<button class="knopf haupt" onclick="fensterZu($(\'wgPost\'));wgStart()">🎄 Gruß senden</button>' : ""}<button class="knopf" onclick="wgWandZeigen()">🎄 Weihnachtswand</button><button class="knopf" onclick="fensterZu($('wgPost'))">Schließen</button></div>`);
@@ -20803,7 +20806,7 @@ async function wgWandZeigen() {
       ${wgKarteHtml({ vorlage: k.vorlage, titel: k.titel, text: k.text, von: k.absender || k.von }).replace('class="wgk"', 'class="wgk wgw-k"')}
       <span class="wgw-fuss"><span>${k.eigen ? "von dir" : k.bedankt ? "🙏 bedankt" : k.id ? "🙏 Danke" : "von " + esc(k.von)}</span><b>${k.danke} ♥</b></span></button>`).join("")}</div>`
       : '<p class="hinweis" style="margin:14px 0">Noch hängt keine Karte hier – häng die erste auf: einen Gruß „an alle Mitglieder“ senden. 🎄</p>'}
-    <div class="knoepfe" style="margin-top:12px">${d.offen && !wgNurEmpfang() ? '<button class="knopf haupt" onclick="fensterZu($(\'wgWand\'));wgStart()">🎄 Selbst eine Karte aufhängen</button>' : ""}<button class="knopf" onclick="wgPostZeigen()">📬 Meine Weihnachtspost</button><button class="knopf" onclick="fensterZu($('wgWand'))">Schließen</button></div>
+    <div class="knoepfe" style="margin-top:12px">${d.offen && !wgNurEmpfang() ? '<button class="knopf haupt" onclick="fensterZu($(\'wgWand\'));wgStart()">🎄 Selbst eine Karte aufhängen</button>' : ""}<button class="knopf" onclick="wgPostZeigen()">📬 Meine ${wgPostName()}</button><button class="knopf" onclick="fensterZu($('wgWand'))">Schließen</button></div>
     <p class="hinweis" style="margin:8px 0 0;text-align:center">Karten an Einzelne bleiben privat und hängen nicht hier.</p>`);
   f.querySelectorAll("[data-wgw]").forEach((b) => { b.onclick = () => wgWandKarte(karten.find((k) => k.sendung === b.dataset.wgw)); });
   // KC-CLUB-WEIHNACHTSKARTE-MEHR: wer die Wand geöffnet hat, hat die Karten „an alle“ gesehen – die Zahl an der Kachel verschwindet (persönliche Post bleibt neu)
@@ -42062,7 +42065,7 @@ const FENSTER_NAMEN = {
   expressBlatt: "🏎️ Express-Sendung", externBlatt: "🌐 Externer Inhalt", faAlbenKorb: "🗑️ Gelöschte Alben", faAlbumBlatt: "📸 Foto in welches Album?", faAlbumForm: "📸 Album anlegen/ändern",
   fdkFrageBlatt: "🧪 Hygienekontrolle", fdkKarteBlatt: "🃏 Fang den Koch: Karte", fdkRegelBlatt: "📖 So geht Fang den Koch", feeBlatt: "🧚 Die Fee", kaeferBlatt: "🐞 Der Marienkäfer", kleeBlatt: "🍀 Der Glücksklee", fiBlatt: "🏋️ Fit bleiben",
   flAng: "✏️ Angaben ändern", flInfo: "📣 Mitglieder informieren", ggBlatt: "🎂 Meine Geburtstagsgrüße", ggWahlBlatt: "🎂 Geburtstagsgruß wählen", gmFenster: "⭐ Gemerkte Nachrichten",
-  gpBlatt: "⏰ Geplante Nachricht", gpMenue: "⏰ Geplante Nachricht", hbBlatt: "🎂 Geburtstagsgruß", wgBlatt: "💌 Grußkarte senden", wgPost: "📬 Meine Weihnachtspost", wgWand: "🎄 Weihnachtswand", fstBlatt: "📷 Foto-Status", fstNeuBlatt: "📷 Neuer Status", wgFotoBlatt: "📷 Karte mit eigenem Foto", herzBlatt: "❤️ Lebenszeichen", hilfeInfo: "🙋 Hilfe-Aufruf ansehen",
+  gpBlatt: "⏰ Geplante Nachricht", gpMenue: "⏰ Geplante Nachricht", hbBlatt: "🎂 Geburtstagsgruß", wgBlatt: "💌 Grußkarte senden", wgPost: "📬 Meine Grußpost", wgWand: "🎄 Weihnachtswand", fstBlatt: "📷 Foto-Status", fstNeuBlatt: "📷 Neuer Status", wgFotoBlatt: "📷 Karte mit eigenem Foto", herzBlatt: "❤️ Lebenszeichen", hilfeInfo: "🙋 Hilfe-Aufruf ansehen",
   hzBewBlatt: "📊 Bewertungen der Hilfen", ilLesenBlatt: "📰 Info-Feld: Meldung gelesen", ivBlatt: "🗂️ Inhaltsverzeichnis", kaBlatt: "📵 Wen herausnehmen?", kalWahlBlatt: "📅 Kalender wählen",
   karteBlatt: "🗺️ Karte", kcCodeBlatt: "🔢 Code für ein anderes Gerät", kcIosBlatt: "📲 iPhone: Kochmütze auf den Home-Bildschirm", keksBlatt: "🥠 Glückskeks", klopfBlatt: "👋 Es klopft",
   klopfWarten: "👋 Anklopfen – warten", konfWahlBlatt: "📞 Konferenz: wen dazu", kwFenster: "👤 Kontakt teilen", leihInfo: "🔧 Leihen: ansehen", leihNein: "❌ Ablehnen – warum?",

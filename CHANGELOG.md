@@ -1,3 +1,11 @@
+## 4.201.0 – 2026-12-29 – 📬 Der Postkasten heißt wie der Anlass: Meine Neujahrspost, Osterpost, Pfingstpost … (KC-CLUB-GRUSSPOST-NAME) · nur App
+
+Hansi 29.12.2026: „Nenne es dann immer, wie der Anlass ist, z. B. Meine Neujahrspost, Meine Osterpost, Meine Pfingstpost.“
+- „📬 Meine Weihnachtspost“ heißt jetzt nach dem Anlass, der gerade zählt: bis 26.12. Weihnachtspost, danach bis 06.01. **Neujahrspost**; Osterpost und
+  Pfingstpost kommen von selbst, sobald diese Anlässe freigeschaltet sind. Außerhalb der Grußzeiten: „Grußpost“.
+- Gilt für Überschrift, Knöpfe, den leeren Postkasten und den Hinweis nach dem Einplanen. Der Name steht einmal je Anlass in WG_ANLAESSE (`post`).
+- Test: tests/weihnachtsgruss.test.mjs.
+
 ## 4.200.0 – 2026-12-29 – 👁️ Eigene Grußkarten ansehen – geplant und gesendet (KC-CLUB-WEIHNACHTSGRUSS-ANSEHEN) · App + Server
 
 Hansi 29.12.2026: „Ich habe eine Silvesterkarte vorbereitet. Die soll automatisch versendet werden. Ich kann sie aber nicht aufrufen und nochmals ansehen.“
