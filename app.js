@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.199.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.200.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -20756,10 +20756,11 @@ async function wgPostZeigen(startId) {
   const f = blattAuf("wgPost", `<h3 style="margin:0 0 6px">📬 Meine Weihnachtspost</h3>
     ${er.length ? `<div class="wg-post">${er.map((g) => `<button type="button" class="wg-postkarte${g.neu ? " neu" : ""}" data-wg="${esc(g.id)}">${wgKarteHtml(g, { klein: true })}<span>${g.neu ? "🆕 " : ""}von <b>${esc(g.von)}</b></span></button>`).join("")}</div>`
       : '<p class="hinweis">Noch keine Weihnachtspost – vielleicht schickst du den ersten Gruß? 🎄</p>'}
-    ${gp.length ? `<h4 style="margin:14px 0 6px">🕒 Geplant</h4>${gp.map((x) => `<div class="hinweis" style="margin:0 0 6px;display:flex;gap:8px;align-items:center"><span style="flex:1">🕒 <b>${esc(wgWannText(x.wann))}</b> – „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}</span><button type="button" class="knopf klein" data-wgweg="${esc(x.sendung)}">🗑️ Löschen</button></div>`).join("")}` : ""}
-    ${ge.length ? `<h4 style="margin:14px 0 6px">Von dir gesendet</h4>${ge.map((x) => `<div class="hinweis" style="margin:0 0 4px">${x.neujahr ? "🥂" : "🎄"} „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}${x.danke.length ? ` · 🙏 ${esc(x.danke.join(", "))}` : ""}</div>`).join("")}` : ""}
+    ${gp.length ? `<h4 style="margin:14px 0 6px">🕒 Geplant</h4>${gp.map((x) => `<div class="hinweis" style="margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><span style="flex:1 1 100%">🕒 <b>${esc(wgWannText(x.wann))}</b> – „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}</span><button type="button" class="knopf klein" data-wgsehen="${esc(x.sendung)}">👁️ Ansehen</button><button type="button" class="knopf klein" data-wgweg="${esc(x.sendung)}">🗑️ Löschen</button></div>`).join("")}` : ""}
+    ${ge.length ? `<h4 style="margin:14px 0 6px">Von dir gesendet</h4>${ge.map((x) => `<div class="hinweis" style="margin:0 0 4px;display:flex;gap:8px;align-items:center"><span style="flex:1">${x.neujahr ? "🥂" : "🎄"} „${esc(x.titel)}“ an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}${x.danke.length ? ` · 🙏 ${esc(x.danke.join(", "))}` : ""}</span><button type="button" class="knopf klein" data-wgsehen="${esc(x.sendung)}">👁️ Ansehen</button></div>`).join("")}` : ""}
     <div class="knoepfe" style="margin-top:10px">${d.offen ? '<button class="knopf haupt" onclick="fensterZu($(\'wgPost\'));wgStart()">🎄 Gruß senden</button>' : ""}<button class="knopf" onclick="wgWandZeigen()">🎄 Weihnachtswand</button><button class="knopf" onclick="fensterZu($('wgPost'))">Schließen</button></div>`);
   f.querySelectorAll("[data-wg]").forEach((b) => { b.onclick = () => wgEinzeln(er.find((g) => g.id === b.dataset.wg)); });
+  f.querySelectorAll("[data-wgsehen]").forEach((b) => { b.onclick = () => wgEigeneAnsehen([...gp, ...ge].find((x) => x.sendung === b.dataset.wgsehen)); });
   f.querySelectorAll("[data-wgweg]").forEach((b) => { b.onclick = async () => {
     if (!(await frage("Diesen geplanten Gruß löschen? Er wird dann nicht verschickt."))) return;
     try { await api("wg_geplant_loeschen", { sendung: b.dataset.wgweg }, { warten: true }); melde("🗑️ Geplanter Gruß gelöscht"); wgPostZeigen(); } catch (e) { meldeFehler(e); }
@@ -20767,6 +20768,16 @@ async function wgPostZeigen(startId) {
   const neu = er.filter((g) => g.neu).map((g) => g.id);
   if (neu.length) { api("wg_gesehen", { ids: neu }, { still: true }).catch(stillFehler); if (INIT?.weihnachtspost) INIT.weihnachtspost.erhalten.forEach((g) => { if (neu.includes(g.id)) g.neu = false; }); try { ilZeigen(); } catch (e) { stillFehler(e); } }
   const s = startId ? er.find((g) => g.id === startId) : null; if (s) wgEinzeln(s);
+}
+// KC-CLUB-WEIHNACHTSGRUSS-ANSEHEN (Hansi 29.12.2026: „Ich habe eine Silvesterkarte vorbereitet. Die soll automatisch versendet werden. Ich kann sie aber
+// nicht aufrufen und nochmals ansehen“): die eigene Karte – geplant oder schon gesendet – groß ansehen, genau so, wie die Empfänger sie bekommen.
+function wgEigeneAnsehen(x) {
+  if (!x) return;
+  let f; const zu = () => f?.remove();
+  f = dlgOeffnen(`${wgKarteHtml({ ...x, von: x.absender || ICH?.vorname || "" })}${WG_LUPE}
+    <p class="hinweis" style="margin:8px 0 0">${x.wann ? `🕒 Geht am <b>${esc(wgWannText(x.wann))}</b>` : "✅ Gesendet"} an ${x.alle ? "alle Mitglieder" : esc(x.an.join(", "))}${x.anzahl > 1 ? ` (${x.anzahl})` : ""}.</p>
+    <div class="dlg-knoepfe"><button class="knopf haupt" data-w="zu">Schließen</button></div>`, zu);
+  f.querySelector('[data-w="zu"]').onclick = zu;
 }
 function wgEinzeln(g) {
   if (!g) return;

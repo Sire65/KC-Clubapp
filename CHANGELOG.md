@@ -1,3 +1,11 @@
+## 4.200.0 – 2026-12-29 – 👁️ Eigene Grußkarten ansehen – geplant und gesendet (KC-CLUB-WEIHNACHTSGRUSS-ANSEHEN) · App + Server
+
+Hansi 29.12.2026: „Ich habe eine Silvesterkarte vorbereitet. Die soll automatisch versendet werden. Ich kann sie aber nicht aufrufen und nochmals ansehen.“
+- Unter „📬 Meine Weihnachtspost“ hat jede geplante und jede gesendete Karte den Knopf „👁️ Ansehen“: Die Karte erscheint groß, so wie die Empfänger
+  sie bekommen (mit Unterschrift, bei Foto-Karten mit dem Kartenbild), darunter wann und an wen sie geht. Vergrößern wie gewohnt.
+- Server: `wg_liste` liefert für die eigenen Karten zusätzlich Unterschrift und Kartenbild. Löschen der geplanten Karte bleibt wie bisher.
+- Test: tests/weihnachtsgruss.test.mjs.
+
 ## 4.199.0 – 2026-12-29 – 📡 Radar: Entfernungen heißen jetzt „Luftlinie“ (KC-CLUB-RADAR-LUFTLINIE) · App 4.199.0, Server unverändert
 
 Fund Hansi 29.12.2026: Im Orte-Radar stand beim Metzger „4 km“, Google Maps zeigt mit dem Auto 7,5 km.

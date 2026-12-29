@@ -15676,12 +15676,15 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
           const [er, ge] = await Promise.all([
             db.from("kc_club_weihnachtsgruss").select("id,sendung,von,absender,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,gesehen_am,danke_am").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(200),
-            db.from("kc_club_weihnachtsgruss").select("sendung,an,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,danke_am").eq("von", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(2000)]);
+            db.from("kc_club_weihnachtsgruss").select("sendung,an,absender,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,danke_am").eq("von", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(2000)]);
           const leute = await personen([...(er.data ?? []).map((g: any) => g.von), ...(ge.data ?? []).map((g: any) => g.an)]);
           const bilder = await wgBilder(er.data ?? []); // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
+          // KC-CLUB-WEIHNACHTSGRUSS-ANSEHEN (Hansi 29.12.2026: „Ich habe eine Silvesterkarte vorbereitet … Ich kann sie aber nicht aufrufen und nochmals
+          // ansehen“): die eigenen Karten (geplant und gesendet) kommen mit Unterschrift und Kartenbild zurück – die App zeigt sie mit „👁️ Ansehen“
+          const bilderEigen = await wgBilder(ge.data ?? []);
           const gesendet = new Map<string, any>();
           for (const g of ge.data ?? []) {
-            const x = gesendet.get(g.sendung) || { sendung: g.sendung, ...(WG_NEUJAHR.has(g.vorlage) ? { neujahr: true } : {}), vorlage: wgKarte(g.vorlage), titel: g.titel, text: g.text, erstellt: g.erstellt, wann: g.sichtbar_ab && new Date(g.sichtbar_ab).getTime() > Date.now() ? g.sichtbar_ab : null, alle: g.an_alle, an: [] as string[], danke: [] as string[] };
+            const x = gesendet.get(g.sendung) || { sendung: g.sendung, ...(WG_NEUJAHR.has(g.vorlage) ? { neujahr: true } : {}), vorlage: wgKarte(g.vorlage), absender: g.absender || "", bild: bilderEigen.get(g.sendung) || null, titel: g.titel, text: g.text, erstellt: g.erstellt, wann: g.sichtbar_ab && new Date(g.sichtbar_ab).getTime() > Date.now() ? g.sichtbar_ab : null, alle: g.an_alle, an: [] as string[], danke: [] as string[] };
             x.an.push(vorname(leute.get(g.an)) || "?"); if (g.danke_am) x.danke.push(vorname(leute.get(g.an)) || "?"); gesendet.set(g.sendung, x);
           }
           return json({ ok: true, offen: wgSaison() != null, saison,
