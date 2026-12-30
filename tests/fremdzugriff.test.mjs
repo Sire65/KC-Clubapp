@@ -68,3 +68,16 @@ console.log("fremdzugriff: alle Prüfungen bestanden");
   assert.ok(/'kaputt','test'\]/.test(lies("supabase/migrations/20261230_kc_club_fremdzugriff_test.sql")), "Datenbank kennt die Art");
   assert.ok(/test: "🧪 Test-Anmeldeversuch" \};/.test(lies("app.js")), "die App nennt sie beim Namen");
 }
+
+// KC-CLUB-FREMDZUGRIFF-LOESCHEN (Wunsch Hansi 30.12.2026): Löschknopf mit Sicherheitsabfrage – nur Admin, vorher Sicherung
+{
+  const fsx = await import("node:fs"), lies = (d) => fsx.readFileSync(new URL("../" + d, import.meta.url), "utf8"), srv = lies("supabase/functions/kc-club/index.ts"), app = lies("app.js");
+  const c = srv.slice(srv.indexOf('case "fremdzugriffe_loeschen": {'), srv.indexOf('case "zugaenge_pruefen": {'));
+  assert.ok(/^case "fremdzugriffe_loeschen": \{\n\s*nurAdmin\(ich\);/.test(c), "nur der Admin");
+  assert.ok(/if \(art === "test"\) q = q\.eq\("grund", "test"\);/.test(c) && /if \(!art\) throw new Fehler/.test(c), "nur Test-Einträge oder ausdrücklich alle");
+  assert.ok(c.indexOf('await geloescht(ich, "fremdzugriff", { art, anzahl: data.length, eintraege: data });') > 0 && c.indexOf("await geloescht(") < c.indexOf(".delete()"), "erst die Sicherung, dann löschen");
+  assert.ok(/\.delete\(\)\.in\("id", data\.map/.test(c), "gelöscht wird genau das Gesicherte");
+  const f = app.slice(app.indexOf("async function fremdLoeschen("), app.indexOf("async function fremdZeigen("));
+  assert.ok(/if \(!\(await frage\(`🗑️ Wirklich \$\{was\} aus der Liste löschen\?/.test(f) && f.indexOf("await frage(") < f.indexOf('api("fremdzugriffe_loeschen"'), "Sicherheitsabfrage vor dem Löschen");
+  assert.ok(/onclick="fremdLoeschen\('test', /.test(app) && /onclick="fremdLoeschen\('alle', /.test(app), "zwei Knöpfe: Test-Einträge / alle");
+}

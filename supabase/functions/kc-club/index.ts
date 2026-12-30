@@ -20535,6 +20535,22 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (error) return json({ tage, eintraege: [], fehlt: true });
         return json({ tage, eintraege: data ?? [] });
       }
+      // KC-CLUB-FREMDZUGRIFF-LOESCHEN (Wunsch Hansi 30.12.2026 „einen Löschbutton mit Sicherheitsabfrage – sonst werden es zu viele Meldungen“):
+      // Liste leeren – nur die Test-Anmeldeversuche oder alle. Nur Admin; vorher Sicherung ins Protokoll (Recovery-Punkt), scheitert sie, wird nichts gelöscht.
+      case "fremdzugriffe_loeschen": {
+        nurAdmin(ich);
+        const art = p.art === "test" ? "test" : p.art === "alle" ? "alle" : "";
+        if (!art) throw new Fehler("Bitte wählen: nur die Test-Einträge oder alle.");
+        let q = db.from("kc_club_fremdzugriff").select("id,zeit,grund,schluessel,person_vermutung,vermutung,netz,geraet,version,land").order("zeit", { ascending: false }).limit(1000);
+        if (art === "test") q = q.eq("grund", "test");
+        const { data, error } = await q;
+        if (error) throw new Fehler("Die Liste konnte nicht gelesen werden – es wurde nichts gelöscht.", 503);
+        if (!data?.length) return json({ ok: true, anzahl: 0 });
+        await geloescht(ich, "fremdzugriff", { art, anzahl: data.length, eintraege: data });
+        const { error: le } = await db.from("kc_club_fremdzugriff").delete().in("id", data.map((x: any) => x.id));
+        if (le) throw new Fehler("Das Löschen hat nicht geklappt – bitte noch einmal versuchen.", 500);
+        return json({ ok: true, anzahl: data.length });
+      }
       // ----- 2.607.0 KC-CLUB-ZUGANG-AUFRAEUMEN (Sicherheit Punkt 6): Zugangslinks prüfen, alte abschalten – nur Admin, nie automatisch -----
       case "zugaenge_pruefen": {
         nurAdmin(ich);

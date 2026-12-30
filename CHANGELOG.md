@@ -1,3 +1,11 @@
+## 4.213.0 – 2026-12-30 – 🗑️ Fremde Anmeldeversuche: Löschknopf mit Sicherheitsabfrage (KC-CLUB-FREMDZUGRIFF-LOESCHEN) · App + Server
+
+Wunsch Hansi 30.12.2026: „Baue mir hier einen Löschbutton ein. Mit Sicherheitsabfrage. Sonst werden es zu viele Meldungen.“
+- Über der Liste zwei Knöpfe: „🗑️ Test-Einträge löschen (n)“ (nur die 🧪 Test-Anmeldeversuche) und „🗑️ Alle löschen (n)“.
+- Vor dem Löschen kommt eine Sicherheitsabfrage; „Abbrechen“ ist vorbelegt.
+- Nur der Admin. Der Server sichert die Einträge vorher ins Protokoll (fremdzugriff_geloescht) – scheitert die Sicherung, wird nichts gelöscht.
+- Test: tests/fremdzugriff.test.mjs erweitert.
+
 ## 4.212.0 – 2026-12-30 – 👁️ Gelesen-Meldung für den Admin: „Klaus hat gerade deine Nachricht von 10:36 gelesen“ (KC-CLUB-GELESEN-MELDUNG) · App + Server + Datenbank
 
 Wunsch Hansi 30.12.2026: „Wenn ein Mitglied meine Nachricht gelesen hat, will ich eine Meldung haben.“ Entscheidungen: nur der Admin bekommt Meldungen ·
