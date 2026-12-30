@@ -201,7 +201,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <!-- KC-CLUB-GESTALTUNG-DATEI (KC-CLUB-TEILE Stufe 7): die Gestaltung liegt in gestaltung.css. Adresse und integrity trägt tools/teile-pruefsumme.mjs ein –
      unverändert bleibt sie beim Update im Speicher, und eine unpassende Fassung wird nie benutzt (Regel 16). Lädt sie nicht: gestaltungNeu oben. -->
-<link rel="stylesheet" id="gestaltung" href="gestaltung.css?h=sImSlLRFzWpeEv8t" integrity="sha384-sImSlLRFzWpeEv8t8e4046woykxh2Pi9ZeDUOzEzYO+Q5wU+7j5RX0ZOxFWTbdcl">
+<link rel="stylesheet" id="gestaltung" href="gestaltung.css?h=M4UgeH42vtjIZFBb" integrity="sha384-M4UgeH42vtjIZFBbNeA+9YUjpPBvu5ScI1+wgy3gviGyfH/U2Z5WrQLQKeHJi7lc">
 <!-- Club-Küche: redaktionelles Premium-Design, nur für Magazin (nicht Weihnachtsmarkt-Prospekt) -->
 <link rel="stylesheet" href="magazin/premium.css">
 </head>
@@ -765,6 +765,8 @@
       <div class="schalter"><div><b>🟢 Anderen zeigen, wann ich online bin</b><div class="hinweis">Dann sehen andere einen grünen Punkt bei dir und können „anklopfen“. Ausgeschaltet siehst du auch selbst nicht, wer online ist. <small style="opacity:.75">Aus Sicherheitsgründen sieht nur der Admin, wenn du online bist – und wann du in der App warst.</small></div></div><input type="checkbox" id="setOnline" onchange="onlineZeigen(this.checked)"></div>
       <!-- KC-CLUB-INKOGNITO (2.3.0): Hauptschalter nur für den Admin -->
       <div class="schalter" id="setInkognitoZeile"><div><b>🕶️ Inkognito (nur Admin)</b><div class="hinweis">Niemand sieht, dass du online oder heute da warst – kein grüner Punkt, keine Ansage, kein „zuletzt da“. Du selbst siehst die anderen weiter.</div></div><input type="checkbox" id="setInkognito" onchange="inkognitoSetzen(this.checked)"></div>
+      <!-- KC-CLUB-GELESEN-MELDUNG (Wunsch Hansi 30.12.2026): Meldung, sobald ein Mitglied eine Nachricht des Admins gelesen hat (nur Admin) -->
+      <div class="schalter" id="setGelesenZeile"><div><b>👁️ Gelesen-Meldung (nur Admin)</b><div class="hinweis">Du bekommst Bescheid, sobald ein Mitglied deine Nachricht gelesen hat – z. B. „Klaus hat gerade deine Nachricht von 10:36 gelesen“. Bei Einzel-Nachrichten auch aufs Handy, wenn die App zu ist; bei Gruppen und Rundschreiben nur in der offenen App. Für eine einzelne Nachricht: im Menü deiner Nachricht → 🔔.</div></div><input type="checkbox" id="setGelesen" onchange="gelesenSetzen(this.checked)"></div>
       <!-- KC-CLUB-INKO-KNOPF (2.27.1, Wunsch Hansi): Brille auf der Startseite ausblenden, z. B. bei einer Vorführung (nur Admin, je Gerät) -->
       <div class="schalter" id="setInkoKnopfZeile"><div><b>🕶️ Brille oben auf der Startseite zeigen (nur Admin)</b><div class="hinweis">Aus: Die Brille ist auf der Startseite ausgeblendet – z. B. bei einer Vorführung. Gilt für dieses Gerät.</div></div><input type="checkbox" id="setInkoKnopf" checked onchange="inkoKnopfSetzen(this.checked)"></div>
       <!-- KC-CLUB-SPIELE (2.7.0) -->
@@ -1318,7 +1320,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.211.0" data-v="4.211.0"></script>
+<script src="app.js?v=4.212.0" data-v="4.212.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

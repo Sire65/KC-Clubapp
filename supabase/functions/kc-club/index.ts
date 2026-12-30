@@ -1014,6 +1014,62 @@ function quittungMerken(ich: { person_id: string; nurLesen?: boolean }, threads:
   try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch {}
   return p;
 }
+// KC-CLUB-GELESEN-MELDUNG (Wunsch Hansi 30.12.2026 „Wenn ein Mitglied meine Nachricht gelesen hat, will ich eine Meldung haben – z. B. Klaus hat
+// gerade deine Nachricht von 10:36 gelesen“; Antworten: nur der Admin bekommt Meldungen · Push nur bei Einzel-Nachrichten · Schalter + je Nachricht):
+// Öffnet ein Mitglied eine Unterhaltung, wird für jede bis dahin ungelesene Nachricht eines Admins (höchstens 7 Tage alt) genau EIN Eintrag angelegt
+// (kc_club_gelesen_meldung, Schlüssel Nachricht + Leser – darum nie doppelt). Ist der Admin gerade in der App, bekommt seine App ein Signal über die
+// direkte Leitung und zeigt den Hinweis; ist er nicht in der App, kommt bei Einzel-Nachrichten eine Push (bei Gruppen/Rundschreiben nicht).
+// Kein Inhalt – nur wer wann geöffnet hat (dasselbe wie die Lese-Haken). Läuft nebenher; Fehler stören das Öffnen nie.
+const GM = { tage: 7, max: 30, frischMin: 3, aufbewahrenTage: 30 };
+const gmUhr = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+function gelesenMelden(ich: { person_id: string; nurLesen?: boolean }, threadId: string, tn: any[], msgs: any[]) {
+  if (ich.nurLesen || /^KC-P-TEST/.test(ich.person_id)) return Promise.resolve();
+  return nebenbei((async () => {
+    const t = Date.now(), vorher = String(tn.find((x: any) => x.person_id === ich.person_id)?.last_read_at || "");
+    const grenze = new Date(t - GM.tage * 86400000).toISOString(), ab = vorher > grenze ? vorher : grenze;
+    const neu = msgs.filter((m: any) => m.sender_person_id && m.sender_person_id !== ich.person_id && String(m.created_at) > ab);
+    if (!neu.length) return;
+    const admins = new Set(await adminIds()), meine = neu.filter((m: any) => admins.has(m.sender_person_id)).slice(-GM.max);
+    if (!meine.length) return;
+    const [{ data: ein }, { data: wu }] = await Promise.all([
+      db.from("kc_club_person_einstellung").select("person_id,wert").eq("schluessel", "gelesen_melden").in("person_id", [...new Set(meine.map((m: any) => m.sender_person_id as string))]),
+      db.from("kc_club_gelesen_wunsch").select("message_id,an").in("message_id", meine.map((m: any) => m.id)),
+    ]);
+    const gewollt = (m: any) => { const w = (wu ?? []).find((x: any) => x.message_id === m.id); return w ? !!w.an : (ein ?? []).find((x: any) => x.person_id === m.sender_person_id)?.wert?.an !== false; };
+    const zeilen = meine.filter(gewollt).map((m: any) => ({ message_id: m.id, leser: ich.person_id, absender: m.sender_person_id, thread_id: threadId }));
+    if (!zeilen.length) return;
+    const { data: frisch, error } = await db.from("kc_club_gelesen_meldung").upsert(zeilen, { onConflict: "message_id,leser", ignoreDuplicates: true }).select("message_id,absender");
+    if (error || !frisch?.length) { if (error) console.error("gelesen melden", error.message); return; }
+    const absender = [...new Set(frisch.map((x: any) => x.absender as string))], inApp = await geradeInDerApp(absender).catch(() => new Set<string>());
+    const da = absender.filter((a) => inApp.has(a)), fort = absender.filter((a) => !inApp.has(a));
+    if (da.length) await db.rpc("kc_club_rt_klingeln", { p_personen: da, p_art: "gelesenmeldung" }).then(() => {}, () => {});
+    if (fort.length && tn.length === 2) { // Einzel-Nachricht: Push (Gruppen und Rundschreiben nicht – das wären zu viele)
+      const name = vorname((await personen([ich.person_id])).get(ich.person_id)) || "Ein Mitglied";
+      for (const a of fort) {
+        const m = meine.filter((x: any) => x.sender_person_id === a && frisch.some((f: any) => f.message_id === x.id)), letzte = m[m.length - 1]; if (!letzte) continue;
+        const kurz = m.length === 1 ? `${name} hat gerade deine Nachricht von ${gmUhr(letzte.created_at)} Uhr gelesen` : `${name} hat gerade deine ${m.length} Nachrichten gelesen (zuletzt von ${gmUhr(letzte.created_at)} Uhr)`;
+        await routerSenden("club_nachricht_push", [a], { titel: "👁️ Nachricht gelesen", kurz, betreff: "👁️ Nachricht gelesen", url: `${APP_URL}#nachricht=${threadId}` }, `club-gelesen:${letzte.id}:${ich.person_id}`);
+        await db.from("kc_club_gelesen_meldung").update({ gezeigt_am: jetzt() }).eq("leser", ich.person_id).in("message_id", m.map((x: any) => x.id));
+      }
+    }
+    if (Math.random() < 0.02) await db.from("kc_club_gelesen_meldung").delete().lt("gelesen_am", new Date(t - GM.aufbewahrenTage * 86400000).toISOString());
+  })().catch((e) => console.error("gelesen melden", String(e))));
+}
+async function gelesenStand(ich: { person_id: string }, mids: string[]) {
+  const [{ data: e }, { data: w }] = await Promise.all([
+    db.from("kc_club_person_einstellung").select("wert").eq("person_id", ich.person_id).eq("schluessel", "gelesen_melden").maybeSingle(),
+    mids.length ? db.from("kc_club_gelesen_wunsch").select("message_id,an").in("message_id", mids) : Promise.resolve({ data: [] as any[] })]);
+  return { alle: (e?.wert as any)?.an !== false, je: new Map<string, boolean>((w ?? []).map((x: any) => [x.message_id as string, !!x.an])) };
+}
+// Frische, noch nicht gezeigte Gelesen-Meldungen für den Admin (kommt mit dem Online-Abgleich; die App zeigt jede nur einmal je Gerät)
+async function gelesenFrisch(ich: { person_id: string }) {
+  const { data } = await db.from("kc_club_gelesen_meldung").select("message_id,leser,thread_id,gelesen_am").eq("absender", ich.person_id).is("gezeigt_am", null)
+    .gte("gelesen_am", new Date(Date.now() - GM.frischMin * 60000).toISOString()).order("gelesen_am", { ascending: false }).limit(60);
+  if (!data?.length) return [];
+  const [leute, { data: ms }] = await Promise.all([personen([...new Set(data.map((x: any) => x.leser as string))]),
+    db.from("kc_communication_messages").select("id,created_at").in("id", data.map((x: any) => x.message_id))]);
+  return data.map((x: any) => ({ id: `${x.message_id}|${x.leser}`, t: x.thread_id, name: vorname(leute.get(x.leser)) || "?", zeit: (ms ?? []).find((m: any) => m.id === x.message_id)?.created_at || x.gelesen_am }));
+}
 // 2.448.0 KC-CLUB-OBJEKT-ANLAGEN (Wunschliste #10, Wunsch Hansi „bei allen Möglichkeiten eine Anlage mit hochladen – Foto, PDF oder
 // Dateimanager“): Anlagen (gleiche Ablage wie im Chat, vorher per anlage_hochladen geladen) an Vorschlag/Spende, Terminfindung, Terminanfrage.
 const OBJ_ANLAGEN_MAX = 5;
@@ -2988,6 +3044,7 @@ const EINSTELLUNGEN: Record<string, (w: any) => unknown> = {
   avatar: (w) => ({ figur: typeof w?.figur === "string" && (/^(w(0[1-9]|1[0-5])|m(0[1-9]|1[0-9]|2[0-5]))$/.test(w.figur) || /^b[0-9a-z]{9}$/.test(w.figur) || /^c[0-9a-z]{15,33}$/.test(w.figur) || /^p[0-9a-z]{26,33}$/.test(w.figur) || AVF_CODE.test(w.figur) || /^g[wm][0-9]{2,3}$/.test(w.figur)) ? w.figur : null }), // 2.414.0 KC-CLUB-AVATAR-PREMIUM: „p…“ = hochwertiger Stil, c/p bis 31 Zeichen (Ohrringe, Kette, Piercing, Jackenschnitt, Falten) // 2.23.99: „c…“ = erweiterter Baukasten // 2.23.89: „f…“ = eigenes Foto; 2.23.96: Köche bis m25 // KC-CLUB-AVATAR (2.23.85); „b…“ = Baukasten (2.23.86)
   // KC-CLUB-INKOGNITO (2.3.0): nur Admins (Prüfung in einstellung_setzen) – Standard: aus
   inkognito: (w) => ({ an: w?.an === true }),
+  gelesen_melden: (w) => ({ an: w?.an !== false }), // KC-CLUB-GELESEN-MELDUNG: Schalter des Admins (Standard an)
   // KC-CLUB-SPIELE (2.7.0): darf man mich herausfordern (Standard: nein) + welche Spiele (bisher nur Tic-Tac-Toe)
   spiele: (w) => ({ herausforderung: w?.herausforderung === true, spiele: [...new Set((Array.isArray(w?.spiele) ? w.spiele : ["ttt"]).filter((x: unknown) => x === "ttt" || x === "schach" || x === "bsk" || x === "kt"))].slice(0, 4) }),
   // KC-CLUB-CHAT-VORLESEN (2.16.0, Wunsch Hansi): eigene Vorlese-Stimme – Mann oder Frau (null = nach Vorname raten)
@@ -19077,6 +19134,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const aaIds = new Set((aaRows ?? []).map((x: any) => x.message_id));
         const midSet = new Set(mids), pinIds = (pins ?? []).map((x: any) => x.message_id).filter((x: string) => midSet.has(x)).slice(0, 3);
         const gemSet = new Set((gem ?? []).map((x: any) => x.message_id));
+        const gmStand = ich.admin ? await gelesenStand(ich, mids).catch(() => null) : null; // KC-CLUB-GELESEN-MELDUNG: 🔔 an/aus je eigener Nachricht (nur Admin)
         const xLeute = await personen([...(stim ?? []).map((x: any) => x.person_id), ...(kon ?? []).map((x: any) => x.person_id)]);
         const umfrageVon = (mid: string) => {
           const u: any = (umf ?? []).find((x: any) => x.message_id === mid); if (!u) return null;
@@ -19118,11 +19176,13 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             bearbeitet: bearbMap.get(m.id) ?? null, loeschtAm: ablaufMap.get(m.id) ?? null,
             gemerkt: gemSet.has(m.id), angeheftet: pinIds.includes(m.id), umfrage: umfrageVon(m.id), kontakt: kontaktVon(m.id), wichtig: wichtigIds.has(m.id),
             ...(aaIds.has(m.id) ? { autoantwort: true } : {}), // KC-CLUB-AUTOANTWORT
+            ...(eigen && gmStand ? { gm: gmStand.je.has(m.id) ? gmStand.je.get(m.id) : gmStand.alle } : {}), // KC-CLUB-GELESEN-MELDUNG
             ...(exIds.has(m.id) ? { express: eigen ? { quittungen: exQuittung(m.id), versandt: m.created_at, empfaenger: exEmpfaenger(m) } : true } : {}),
             ...(eigen && !(umf ?? []).some((x: any) => x.message_id === m.id) && !(kon ?? []).some((x: any) => x.message_id === m.id) && Date.now() - Date.parse(m.created_at) < BEARBEITEN_MIN * 60000 ? { bearbeitbarBis: new Date(Date.parse(m.created_at) + BEARBEITEN_MIN * 60000).toISOString() } : {}),
           };
         });
         // KC-CLUB-CHAT-KARTEI (2.191.0): „vorschau“ = Blick in die Rollkartei der Chats – zählt NICHT als gelesen (keine Lesehaken für andere)
+        if (!ich.nurLesen && p.vorschau !== true) gelesenMelden(ich, id, tn ?? [], msgs ?? []); // KC-CLUB-GELESEN-MELDUNG (nebenher, liest den Stand VOR dem Weitersetzen)
         if (!ich.nurLesen && p.vorschau !== true) await quittungMerken(ich, [id], "gelesen"); // 2.447.0: VOR dem Weitersetzen von „gelesen bis“ (zählt die Uhrzeit)
         if (!ich.nurLesen && p.vorschau !== true) await db.from("kc_communication_thread_participants").update({ last_read_at: jetzt() }).eq("thread_id", id).eq("person_id", ich.person_id);
         // 2.385.0 KC-CLUB-EXPRESS-ZUSTELLUNG: Chat mit Express-Sendung geöffnet = gelesen (nicht bei der Vorschau in der Rollkartei)
@@ -20351,6 +20411,16 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         else await db.from("kc_club_gemerkt").delete().eq("person_id", ich.person_id).eq("message_id", m.id);
         return json({ ok: true });
       }
+      // KC-CLUB-GELESEN-MELDUNG: Meldung für EINE eigene Nachricht an- oder ausschalten (weicht vom Schalter in den Einstellungen ab) – nur der Admin
+      case "nachricht_gelesen_melden": {
+        nurAdmin(ich);
+        const { data: m } = await db.from("kc_communication_messages").select("id,thread_id,sender_person_id").eq("id", String(p.id || "")).maybeSingle();
+        if (!m) throw new Fehler("Nachricht nicht gefunden.", 404);
+        if (m.sender_person_id !== ich.person_id) throw new Fehler("Das geht nur bei deinen eigenen Nachrichten.", 403);
+        const { error } = await db.from("kc_club_gelesen_wunsch").upsert({ message_id: m.id, person_id: ich.person_id, an: !!p.an, am: jetzt() }, { onConflict: "message_id" });
+        if (error) throw new Fehler("Das konnte nicht gespeichert werden – bitte noch einmal versuchen.", 500);
+        return json({ ok: true, an: !!p.an });
+      }
       // KC-CLUB-WICHTIG-NACHTRAEGLICH (2.23.80, Wunsch Hansi): Nachricht nachträglich ❗ wichtig markieren / zurücknehmen –
       // nur wer sie geschrieben hat oder der Admin; alle im Chat sehen den orangenen Rahmen, es geht keine neue Benachrichtigung raus
       case "nachricht_wichtig": {
@@ -20910,6 +20980,7 @@ Köcheclub-App`,
           if (l[0]) geraetMap.set(id, l[0].g); }
         return json({ fensterAnders: fensterAnders?.anders ?? null, ...(fensterAnders?.browserSonst ? { browserSonst: fensterAnders.browserSonst } : {}), liveTermin: liveT ? { id: liveT.id, stand: liveT.geaendert_am } : null, zeigen, verpasst: verp.map((x: any) => ({ id: x.id, von: wer(x.von), art: x.art, zeit: x.erstellt_am })), online: [...on, ...adminVersteckt].map((id) => ({ ...wer(id), ...(adminVersteckt.includes(id) ? { verborgen: true } : {}), klopfbar: !adminVersteckt.includes(id) && klopfbar.get(id) !== false, ...(seitMap.has(id) ? { seitSek: seitMap.get(id) } : {}), ...(geraetMap.has(id) ? { geraet: geraetMap.get(id) } : {}) })), klopfen: (anMich ?? []).map((x: any) => ({ id: x.id, von: wer(x.von), zeit: x.erstellt_am, art: x.art })),
           ...(ich.admin ? { heute: heuteDa.map((x) => ({ ...wer(x.id), seit: x.seit })), jetzt: new Date().toISOString() } : {}), // KC-CLUB-HEUTE-DA
+          ...(ich.admin ? { gelesen: await gelesenFrisch(ich).catch(() => []) } : {}), // KC-CLUB-GELESEN-MELDUNG
           klopfAntworten: (anMich ?? []).length ? Object.entries(KLOPF_ANTWORTEN).map(([id, text]) => ({ id, text })) : undefined,
           antworten: (vonMir ?? []).map((x: any) => ({ id: x.id, an: wer(x.an), status: x.status, thread: x.thread_id, antwort: x.antwort ?? null, art: x.art, ...(pushStand.has(x.id) ? { push: pushStand.get(x.id) } : {}) })),
           ...(kVerp.length ? { klopfVerpasst: kVerp.map((x: any) => ({ id: x.id, von: wer(x.von), zeit: x.zeit })) } : {}),
@@ -26443,6 +26514,7 @@ Köcheclub-App`,
           if (!fig || !AVF_CODE.test(fig)) await db.from("kc_club_person_einstellung").delete().eq("person_id", ich.person_id).eq("schluessel", "avatar_foto");
         }
         if (schluessel === "inkognito" && !ich.admin && (wert as any).an) throw new Fehler("Nur für den Admin.", 403); // 2.6.1: Ausschalten darf jeder
+        if (schluessel === "gelesen_melden" && !ich.admin) throw new Fehler("Nur für den Admin.", 403); // KC-CLUB-GELESEN-MELDUNG
         const { error } = await db.from("kc_club_person_einstellung").upsert({ person_id: ich.person_id, schluessel, wert, geaendert_am: jetzt() }, { onConflict: "person_id,schluessel" });
         if (error) throw new Fehler("Einstellung konnte nicht gespeichert werden.", 500);
         if (schluessel === "inkognito") await protokoll(ich.person_id, "inkognito_geaendert", { an: (wert as any).an });

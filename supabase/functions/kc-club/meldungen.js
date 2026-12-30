@@ -49,7 +49,7 @@ export const MELDUNG_ZEILEN = [
       "club-terminanfrage-vorschlag-mit", "club-terminanfrage-vorschlag-nein", "club-tisch", "club-tisch-nachgerueckt", "club-anw-", "club-privat-teilen"] },
   { id: "erinnerungen", art: "versand", sym: "🔔", t: "Automatische Erinnerungen", u: "„Morgen Treffen“, Fristen, „noch nicht geantwortet“, „Wichtiges ungelesen“, Zeitumstellung, Heimarbeit, „Wie lief dein Dienst?“ …",
     standard: { push: false, mail: false }, kennung: ["club-erinnerung", "club-antwort-2t", "club-frist", "club-wichtig-ungelesen", "club-mail-zusage-erinnern", "club-terminanfrage-erinnerung",
-      "club-terminanfrage-nachfass", "club-nachfass", "club-probe-frist", "club-probe-stimme", "club-reise-checkliste", "club-verlassen", "club-protokoll-erinnern", "club-tipp-erinnern", "club-aufgabe-erinnerung",
+      "club-terminanfrage-nachfass", "club-nachfass", "club-probe-frist", "club-probe-stimme", "club-gelesen", "club-reise-checkliste", "club-verlassen", "club-protokoll-erinnern", "club-tipp-erinnern", "club-aufgabe-erinnerung",
       "club-sonderstunden-erinnerung", "club-dw-erinnerung", "club-gericht-erinnerung", "club-zeitumstellung", "club-zeitumstellung-mail", "club-heimarbeit", "club-ist-", "club-ist-bescheid", "club-ruhezeit",
       "club-boerse-ablauf", "club-leihe"] },
   { id: "dienste", art: "versand", sym: "🗓️", t: "Dienstplan und Dienste", u: "Planänderung, Dienst-Tausch, Dienstwünsche, Vertretung, Stempel (der Dienstgruß hat eine eigene Zeile).",

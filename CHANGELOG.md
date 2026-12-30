@@ -1,3 +1,17 @@
+## 4.212.0 – 2026-12-30 – 👁️ Gelesen-Meldung für den Admin: „Klaus hat gerade deine Nachricht von 10:36 gelesen“ (KC-CLUB-GELESEN-MELDUNG) · App + Server + Datenbank
+
+Wunsch Hansi 30.12.2026: „Wenn ein Mitglied meine Nachricht gelesen hat, will ich eine Meldung haben.“ Entscheidungen: nur der Admin bekommt Meldungen ·
+Push nur bei Einzel-Nachrichten · Schalter in den Einstellungen + je Nachricht · kein Hinweis in der Hilfe (die blauen Haken zeigen es ohnehin).
+- Öffnet ein Mitglied eine Unterhaltung, entsteht für jede bis dahin ungelesene Nachricht des Admins (höchstens 7 Tage alt) genau ein Eintrag –
+  darum kommt jede Meldung nur einmal je Person und Nachricht.
+- **App offen:** Hinweis oben „👁️ Klaus hat gerade deine Nachricht von 10:36 gelesen“ (über die direkte Leitung, sonst mit dem nächsten Abgleich).
+  Antippen öffnet die Unterhaltung. Mehrere Nachrichten: „… deine 3 Nachrichten“; mehrere Leser: „Klaus, Anne und 4 weitere haben …“.
+- **App zu:** Push aufs Handy – nur bei Einzel-Nachrichten; bei Gruppen und Rundschreiben nicht.
+- Einstellungen → „👁️ Gelesen-Meldung (nur Admin)“ (Standard an). Je Nachricht im Menü: „🔕 Keine Gelesen-Meldung“ / „🔔 Bescheid, wenn gelesen“.
+- Kein Inhalt wird gespeichert oder verschickt – nur wer wann geöffnet hat (wie die Lese-Haken). Einträge werden nach 30 Tagen gelöscht.
+- Datenbank: kc_club_gelesen_meldung, kc_club_gelesen_wunsch (geschützt, nur Server).
+- Test: tests/gelesen-meldung.test.mjs.
+
 ## 4.211.0 – 2026-12-30 – 🧪 Fremde Anmeldeversuche: Test-Browser steht als „Test-Anmeldeversuch“ in der Liste (KC-CLUB-FREMDZUGRIFF-TEST) · App + Server + Datenbank
 
 Fund Hansi 30.12.2026: viele „❓ Schlüssel unbekannt“ von „Linux-PC · Chrome 159“ – „Kann es Thomas sein?“ Nein: die Kurzkennung gehört zum festen

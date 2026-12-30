@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.211.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.212.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -4859,6 +4859,7 @@ async function onlinePing(opt) {
     const r = await api("online", { fenster: fensterKennung(), ...installStandMelden() }); // 2.859.0 KC-CLUB-INSTALL-STAND
     if (r.fensterAnders) zweiBrowserMelden(r.fensterAnders); // KC-CLUB-ZWEI-BROWSER
     else if (r.browserSonst) browserSonstMelden(r.browserSonst); // 4.106.0 KC-CLUB-BROWSER-SONST
+    try { gelesenMeldungen(r.gelesen); } catch (e) { stillFehler(e); } // KC-CLUB-GELESEN-MELDUNG
     ONL.heute = r.heute || []; ONL.uhr = r.jetzt ? Date.now() - Date.parse(r.jetzt) : 0; // KC-CLUB-HEUTE-DA (uhr: Abstand Handy-Uhr ↔ Server-Uhr)
     const vorher = [...ONL.ids].sort().join(); // KC-CLUB-ONLINE-EINE-QUELLE (2.24.18)
     ONL.zeigen = r.zeigen; ONL.liste = r.online || []; ONL.ids = new Set(ONL.liste.map((x) => x.person_id)); ONL.stand = ONL.echt = Date.now();
@@ -5165,6 +5166,7 @@ function rtSignal(s) {
   // (Mitglieder ohne Leitung stehen nicht in der Anwesenheit). „gespraech“ (Telefonat angenommen/beendet) und „sichtbar“ (Online-Anzeige/Inkognito/
   // Anklopfen geändert) kommen vom Club-Server an alle in der App – ebenfalls gebremst abgleichen.
   if (s.art === "online") { if (onlLeitungVoll()) anwAnders(); else onlinePing(); return; }
+  if (s.art === "gelesenmeldung") { if (ICH?.admin) onlinePing(); return; } // KC-CLUB-GELESEN-MELDUNG: sofort nachsehen (nur der Admin bekommt das Signal)
   if (s.art === "gespraech" || s.art === "sichtbar") { anwAnders(); return; }
   if (s.art === "livetermin") { ltHolen(); return; } // KC-CLUB-LIVE-TERMIN (2.231.0)
   if (s.art === "terminanfrage") { clearTimeout(RT.ta); RT.ta = setTimeout(taSignal, 600 + Math.random() * 1400); return; } // 2.874.0 KC-CLUB-RT-TERMINANFRAGE
@@ -5782,6 +5784,48 @@ function zuletztText(z) {
   const tage = Math.round((Date.parse(heuteIso() + "T12:00:00Z") - Date.parse(z.tag + "T12:00:00Z")) / 86400000);
   return tage <= 1 ? "zuletzt da gestern" : tage < 7 ? `zuletzt da vor ${tage} Tagen` : `zuletzt da am ${z.tag.slice(8, 10)}.${z.tag.slice(5, 7)}.`;
 }
+// ---------- KC-CLUB-GELESEN-MELDUNG (Wunsch Hansi 30.12.2026 „Wenn ein Mitglied meine Nachricht gelesen hat, will ich eine Meldung haben – z. B.
+// Klaus hat gerade deine Nachricht von 10:36 gelesen“): nur der Admin; der Server legt je Nachricht und Leser einen Eintrag an, die App zeigt ihn
+// einmal je Gerät (gemerkt für diese Sitzung). Mehrere Nachrichten/Leser derselben Unterhaltung werden zu EINEM Hinweis; Antippen öffnet den Chat.
+const gelesenAn = () => !!(ICH?.admin && INIT?.einstellungen?.gelesen_melden?.an !== false);
+async function gelesenSetzen(an) {
+  if (!ICH?.admin || !INIT) return;
+  const vorher = gelesenAn();
+  INIT.einstellungen = { ...(INIT.einstellungen || {}), gelesen_melden: { an: !!an } }; inkognitoZeigen();
+  try { await einstSpeichern("gelesen_melden", { an: !!an }); melde(an ? "👁️ Gelesen-Meldung an – du bekommst Bescheid, wenn jemand deine Nachricht liest" : "Gelesen-Meldung aus"); }
+  catch (e) { INIT.einstellungen.gelesen_melden = { an: vorher }; inkognitoZeigen(); meldeFehler(e); }
+}
+const GM_KEY = "kc_club_gm_gezeigt";
+function gmGezeigt() { try { return JSON.parse(sessionStorage.getItem(GM_KEY) || "[]"); } catch { return []; } }
+function gmText(namen, zeiten) {
+  const wer = namen.length <= 2 ? namen.join(" und ") : `${namen.slice(0, 2).join(", ")} und ${namen.length - 2} weitere`, uhr = zeitKurzUhr(zeiten[zeiten.length - 1]);
+  return namen.length === 1
+    ? (zeiten.length === 1 ? `👁️ ${wer} hat gerade deine Nachricht von ${uhr} gelesen` : `👁️ ${wer} hat gerade deine ${zeiten.length} Nachrichten gelesen`)
+    : (zeiten.length === 1 ? `👁️ ${wer} haben deine Nachricht von ${uhr} gelesen` : `👁️ ${wer} haben deine Nachrichten gelesen`);
+}
+const zeitKurzUhr = (iso) => new Date(iso).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+function gelesenMeldungen(liste) {
+  if (!ICH?.admin || !Array.isArray(liste) || !liste.length) return;
+  const schon = gmGezeigt(), neu = liste.filter((x) => x?.id && !schon.includes(x.id));
+  if (!neu.length) return;
+  try { sessionStorage.setItem(GM_KEY, JSON.stringify([...schon, ...neu.map((x) => x.id)].slice(-300))); } catch (e) { stillFehler(e); }
+  const je = new Map(); // je Unterhaltung ein Hinweis
+  for (const x of neu) { const g = je.get(x.t) || { namen: [], zeiten: [] }; if (!g.namen.includes(x.name)) g.namen.push(x.name); if (!g.zeiten.includes(x.zeit)) g.zeiten.push(x.zeit); je.set(x.t, g); }
+  let i = 0;
+  for (const [t, g] of je) { g.zeiten.sort(); const text = gmText(g.namen, g.zeiten); setTimeout(() => gmHinweis(text, t), 400 * i++); }
+}
+function gmHinweis(text, thread) {
+  const h = document.createElement("button"); h.type = "button"; h.className = "gm-hinweis"; h.textContent = text; h.title = "Antippen: zur Unterhaltung";
+  const weg = () => h.remove();
+  h.onclick = () => { weg(); spur("gelesen_meldung"); if (!(thread === chatId && aktuelleAnsicht === "chat")) chatOeffnen(thread); };
+  let b = $("gmStapel"); if (!b) { b = document.createElement("div"); b.id = "gmStapel"; b.setAttribute("aria-live", "polite"); document.body.appendChild(b); }
+  b.appendChild(h); while (b.children.length > 4) b.firstChild.remove();
+  setTimeout(weg, 9000);
+}
+async function naGelesenMelden(id, an) {
+  try { await api("nachricht_gelesen_melden", { id, an }); melde(an ? "🔔 Du bekommst Bescheid, sobald diese Nachricht gelesen wird" : "🔕 Für diese Nachricht kommt keine Gelesen-Meldung"); chatStand = ""; await chatLaden(false); }
+  catch (e) { meldeFehler(e); }
+}
 // ---------- KC-CLUB-INKOGNITO (2.3.0, Wunsch Hansi): Admin unsichtbar online sein ----------
 const inkognitoAn = () => !!(ICH?.admin && INIT?.einstellungen?.inkognito?.an);
 // KC-CLUB-INKO-KNOPF (2.27.1, Wunsch Hansi): Brille auf der Startseite ein-/ausblenden (je Gerät, z. B. für Vorführungen)
@@ -5789,6 +5833,7 @@ const INKO_KNOPF_KEY = "kc_club_inko_knopf", inkoKnopfSichtbar = () => lsLesen(I
 function inkoKnopfSetzen(an) { lsSetzen(INKO_KNOPF_KEY, an ? "an" : "aus"); inkognitoZeigen(); melde(an ? "🕶️ Die Brille ist wieder auf der Startseite" : "🕶️ Die Brille ist auf der Startseite ausgeblendet"); }
 function inkognitoZeigen() {
   if ($("setInkognito")) $("setInkognito").checked = inkognitoAn();
+  if ($("setGelesen")) $("setGelesen").checked = gelesenAn(); // KC-CLUB-GELESEN-MELDUNG
   if ($("setInkoKnopf")) $("setInkoKnopf").checked = inkoKnopfSichtbar();
   sparZeigen(); // KC-CLUB-SPARMODUS
   document.body.classList.toggle("inko-knopf-aus", !inkoKnopfSichtbar());
@@ -27557,6 +27602,7 @@ function naPfeilMenue(id) {
       ${m.text ? `<button class="knopf" onclick="${zu}naAusschneiden('${id}')">✂️ Ausschneiden</button>` : ""}
       <button class="knopf" onclick="${zu}naInsArchiv('${id}')">🗄️ Archivieren</button>
       ${naZurueckMoeglich(m) ? `<button class="knopf" onclick="${zu}naZurueckholen('${id}')">↩️ Zurückholen</button>` : ""}
+      ${m.eigen && ICH?.admin && typeof m.gm === "boolean" ? `<button class="knopf" onclick="${zu}naGelesenMelden('${id}', ${!m.gm})">${m.gm ? "🔕 Keine Gelesen-Meldung" : "🔔 Bescheid, wenn gelesen"}</button>` : ""}
       ${m.eigen || ICH?.admin ? `<button class="knopf" onclick="${zu}naWichtig('${id}', ${!m.wichtig})">${m.wichtig ? "➖ Nicht wichtig" : "❗ Wichtig"}</button>` : ""}
       <button class="knopf" onclick="${zu}naLoeschenFragen('${id}')">🗑️ Löschen</button>
       <button class="knopf" onclick="${zu}">Abbrechen</button></div></div>`;
@@ -42161,7 +42207,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", kachel_zahl: "▦ Kachel-Anzahl oben umgeschaltet", weihnachtskarte_wand: "🎄 Grußkarte: „Weihnachtswand ansehen“ getippt", weihnachtskarte_senden: "💌 Grußkarte: „Selbst einen Gruß senden“ getippt", gluecksschwein: "🐷 Glücksschwein gezeigt (Neujahr)", marienkaefer_gezeigt: "🐞 Marienkäfer gezeigt", kleeblatt_gezeigt: "🍀 Kleeblatt gezeigt", weihnachtskarte_24: "🎄 Grußkarte zu Heiligabend gezeigt", weihnachtskarte_25: "🌟 Grußkarte zum 1. Weihnachtstag gezeigt", weihnachtskarte_26: "❄️ Grußkarte zum 2. Weihnachtstag gezeigt", weihnachtskarte_27: "🎄 Grußkarte nach den Feiertagen gezeigt (27.12.)", weihnachtskarte_28: "🎄 Grußkarte nach den Feiertagen gezeigt (28.12.)", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", silvesterwand: "🥂 Silvesterwand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", gelesen_meldung: "👁️ Gelesen-Meldung angetippt", kachel_zahl: "▦ Kachel-Anzahl oben umgeschaltet", weihnachtskarte_wand: "🎄 Grußkarte: „Weihnachtswand ansehen“ getippt", weihnachtskarte_senden: "💌 Grußkarte: „Selbst einen Gruß senden“ getippt", gluecksschwein: "🐷 Glücksschwein gezeigt (Neujahr)", marienkaefer_gezeigt: "🐞 Marienkäfer gezeigt", kleeblatt_gezeigt: "🍀 Kleeblatt gezeigt", weihnachtskarte_24: "🎄 Grußkarte zu Heiligabend gezeigt", weihnachtskarte_25: "🌟 Grußkarte zum 1. Weihnachtstag gezeigt", weihnachtskarte_26: "❄️ Grußkarte zum 2. Weihnachtstag gezeigt", weihnachtskarte_27: "🎄 Grußkarte nach den Feiertagen gezeigt (27.12.)", weihnachtskarte_28: "🎄 Grußkarte nach den Feiertagen gezeigt (28.12.)", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", silvesterwand: "🥂 Silvesterwand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

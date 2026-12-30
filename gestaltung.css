@@ -113,7 +113,7 @@
   .gp-zusammen { margin: 12px 0 8px; line-height: 1.5; }
   /* KC-CLUB-KOPF-EINFACH (2.1.0): Mitglieder ohne Technik-Lämpchen und Lebenszeichen-Herz (nur Admin) */
   body:not(.ist-admin) #ledComm, body:not(.ist-admin) #ledDaten, body:not(.ist-admin) #herzKnopf { display: none; }
-  body:not(.ist-admin) #setInkognitoZeile, body:not(.ist-admin) #setInkoKnopfZeile, body:not(.ist-admin) #inkoKnopf, body.inko-knopf-aus #inkoKnopf { display: none; }
+  body:not(.ist-admin) #setGelesenZeile, body:not(.ist-admin) #setInkognitoZeile, body:not(.ist-admin) #setInkoKnopfZeile, body:not(.ist-admin) #inkoKnopf, body.inko-knopf-aus #inkoKnopf { display: none; }
   body:not(.ist-admin):not(.sos-frei) #naSosKnopf { display: none; } #naSosKnopf { margin: 0; padding: 8px 10px; } #v-nachrichten .kopf2 > h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #v-nachrichten .kopf2 > #naSosKnopf + .knopf.haupt { margin-left: 0; } /* 2.22.0 KC-CLUB-NOTFALL-KANAELE: SOS im Nachrichten-Kopf nur für den Admin */
   /* 2.3.1: Hauptschalter in der Kopfleiste – aus = blass, an = deutlich markiert */
   /* 2.4.1 (Wunsch Hansi): Inkognito an → Rahmen um den Kopfbereich, beim Einschalten kurz Ameisen.
@@ -1170,6 +1170,10 @@
   .kopf-pfeil:active { background: rgba(0,0,0,.35); }
   #v-start .hero.eingerollt > .statusleiste, #v-start .hero.eingerollt > #heroInfo, #v-start .hero.eingerollt > #infoPunkte { display: none; }
   .kopf-pfeil.dreh span.kp-p { transform: rotate(180deg); margin-top: 0; }
+  /* KC-CLUB-GELESEN-MELDUNG: Hinweise oben („Klaus hat gerade deine Nachricht von 10:36 gelesen“) – antippbar, verschwinden von selbst */
+  #gmStapel { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%); z-index: 9000; display: flex; flex-direction: column; gap: 6px; width: min(94vw, 460px); pointer-events: none; }
+  .gm-hinweis { pointer-events: auto; text-align: left; border: 2px solid #1565c0; border-radius: 14px; background: #e8f1fd; color: #0b2a4a; font: inherit; font-weight: 600; padding: 10px 14px; box-shadow: 0 6px 18px rgba(0,0,0,.28); cursor: pointer; animation: gmRein .25s ease-out; }
+  @keyframes gmRein { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
   /* KC-CLUB-KACHEL-ZAHL-OBEN: kleiner Knopf links neben dem Griff – Kacheln nebeneinander 2 → 3 → 4 */
   .kopf-kz { position: absolute; top: 0; right: calc(50% + 58px); height: 22px; min-width: 40px; padding: 0 8px 2px; border: none; border-radius: 0 0 12px 12px; background: rgba(0,0,0,.22); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; z-index: 3; white-space: nowrap; }
   .kopf-kz b { font-size: 14px; } .kopf-kz:active { background: rgba(0,0,0,.35); }
