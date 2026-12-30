@@ -19,7 +19,7 @@ const db = { from: (t) => { assert.equal(t, "kc_club_vorschuss", "nur die eigene
     maybeSingle: async () => { const r = lauf(); return { ...r, data: r.data?.[0] ?? null }; }, then: (ok, nein) => Promise.resolve(lauf()).then(ok, nein) };
   return q; } };
 const LEUTE = [{ person_id: "P1", display_name: "Max Muster" }, { person_id: "P2", display_name: "Anna Probe" }];
-const hilfen = server.slice(server.indexOf("const VORSCHUSS_ID"), server.indexOf("const nurAdmin = (ich: Ich)")), admin = /const nurAdmin = .*/.exec(server)[0];
+const hilfen = server.slice(server.indexOf("const VORSCHUSS_ID"), server.indexOf("// ---------- KC-CLUB-AUFWAND-BLATT")), admin = /const nurAdmin = .*/.exec(server)[0];
 const lauf = new Function("Fehler", "db", "json", "aktiveMitglieder", "personen", "protokoll", "berlinTag", "jetzt", "txt",
   `${ohneTypen(hilfen + admin)}\nreturn async (aktion, p, ich) => { switch (aktion) { ${ohneTypen(["vorschuss_laden", "vorschuss_speichern", "vorschuss_stornieren"].map(fall).join("\n"))} } };`)(
   Fehler, db, (x) => x, async () => LEUTE, async () => new Map(LEUTE.map((m) => [m.person_id, m])), async (...a) => { protokolliert.push(a); }, () => "2026-12-29", () => "2026-12-29T12:00:00Z", (v, n) => String(v ?? "").trim().slice(0, n));
@@ -54,12 +54,12 @@ const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const T = new Function("window", "$", "esc", "eur", "heuteIso", "sqNeueId", teil + "\nreturn { AEV, aevBetrag, aevSumme, aevZeichnen, aevNeu };")({}, (id) => (id === "aevBlatt" ? el : null), esc, (n) => n.toFixed(2).replace(".", ",") + " €", () => "2026-12-29", () => ID(7));
 for (const [t, w] of [["50", 50], ["50,5", 50.5], ["50.00", 50], ["1.250", 1250], ["1.250,75", 1250.75], [" 12,00 € ", 12], ["", null], ["0", null], ["-5", null], ["5000,01", null], ["12,345", null], ["1,2,3", null], ["abc", null]]) assert.equal(T.aevBetrag(t), w, t);
 assert.equal(T.aevSumme([{ betrag: 0.1 }, { betrag: 0.2 }, { betrag: 9, storno: {} }]), 0.3, "Cent genau, Storno zählt nicht");
-Object.assign(T.AEV, { jahr: 2026, form: T.aevNeu(), daten: { ...geladen, zeilen: [...geladen.zeilen, { id: ID(4), person: "P2", name: "Anna Probe", betrag: 5, datum: "2026-12-12", art: "bar", notiz: "<b>x</b>", storno: null }] } });
+Object.assign(T.AEV, { abr: { satz: null, personen: [] }, jahr: 2026, form: T.aevNeu(), daten: { ...geladen, zeilen: [...geladen.zeilen, { id: ID(4), person: "P2", name: "Anna Probe", betrag: 5, datum: "2026-12-12", art: "bar", notiz: "<b>x</b>", storno: null }] } });
 T.aevZeichnen();
 assert.ok(/Vorschüsse gesamt<\/b><b>90,00 €/.test(html) && /<s>40,50 €<\/s>/.test(html) && /&lt;b&gt;x/.test(html), "Summe, Storno durchgestrichen, Notiz geschützt");
-assert.ok(html.indexOf("Anna Probe</b>") < html.indexOf("Max Muster</b>"), "nach Name"); assert.ok(/noch nicht festgelegt/.test(html));
-assert.equal((html.match(/inputmode="decimal"/g) || []).length, 1, "genau ein Betragsfeld (Wunsch: keine weiteren Eingaben von Beträgen)");
-Object.assign(T.AEV, { daten: null, fehler: "weg" }); T.aevZeichnen(); assert.ok(/Vorschüsse unbekannt/.test(html) && !/0,00 €/.test(html), "nicht geladen ist nicht 0");
+assert.ok(html.indexOf("Anna Probe</b>") < html.indexOf("Max Muster</b>"), "nach Name"); assert.ok(/Noch nicht festgelegt/.test(html));
+assert.equal((html.match(/inputmode="decimal"/g) || []).length, 2, "genau zwei Betragsfelder: Vorschuss und Betrag je Stunde (Wunsch 30.12.2026)");
+Object.assign(T.AEV, { daten: null, fehler: "weg" }); T.aevZeichnen(); assert.ok(/Beträge unbekannt/.test(html) && !/0,00 €/.test(html), "nicht geladen ist nicht 0");
 
 // ---- Register: nur Admin, nur im Ordner Weihnachtsmarkt, ab 2026, nicht gespeichert ----
 const reg = new Function("ICH", "AR_TRENN", "arIstFest", app.slice(app.indexOf("const AEV_REGISTER"), app.indexOf("function arDateiSym(")) + "; return { aevRegister, aevJahrVon };");

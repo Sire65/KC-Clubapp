@@ -5431,6 +5431,85 @@ function vorschussPruefen(p: any, jahr: number, heute: string) {
   if (p.art !== "bar" && p.art !== "ueberweisung") throw new Fehler("Bitte bar oder Überweisung wählen.");
   return { id, person_id: txt(p.person, 80), betrag: Math.round(betrag * 100) / 100, datum, art: p.art as string, notiz: notiz || null };
 }
+// ---------- KC-CLUB-AUFWAND-BLATT (Hansi 30.12.2026): Abrechnung der Aufwandsentschädigung je Person – EINE Rechnung für Anzeige und Druck ----------
+// Stunden: geprüfte DP2-Zeilen + bestätigte Meldungen (Sondereinsätze zählen wie Stand, Zeit aus Erstattungen zählt mit), jede Minute nur einmal:
+// DP2-Zeile ersetzt ihre Meldung (hour_report_id); überschneiden sich zwei Zeiten, zählt die gemeinsame Zeit einmal. Fehlt Von/Bis und liegt am selben Tag
+// eine andere Zeit, wird nicht geraten (sperrt). Beträge in Cent. satz null = noch nicht festgelegt → Gesamt und Auszahlung unbekannt (null), nie 0.
+function aufwandStunden(konto: any, meldungen: any, stechuhr: any) {
+  const hinweise = [] as any[], zeilen = [] as any[], hr = new Map(), inDp2 = new Set(), standTage = new Set();
+  const tagText = (d: any) => String(d).split("-").reverse().join("."), num = (v: any) => (v == null ? null : Number(v));
+  for (const m of meldungen) hr.set(String(m.id), m);
+  for (const d of konto) {
+    const m = d.hour_report_id ? hr.get(String(d.hour_report_id)) : null;
+    if (d.hour_report_id) inDp2.add(String(d.hour_report_id));
+    if (d.art === "stand") standTage.add(d.work_date);
+    if (m && ["zurueckgezogen", "abgelehnt"].includes(m.status)) { hinweise.push({ text: `${tagText(d.work_date)}: Zeit wurde abgelehnt oder zurückgezogen – zählt nicht` }); continue; }
+    zeilen.push({ datum: d.work_date, von: num(d.start_h), bis: num(d.end_h), min: Number(d.minutes) || 0, art: d.art, text: d.anlass || (d.art === "stand" ? "Dienst am Stand" : "Sondereinsatz") });
+  }
+  let offen = 0;
+  for (const m of meldungen) {
+    if (inDp2.has(String(m.id))) continue;
+    if (m.status === "gemeldet") { offen++; continue; }
+    if (m.status !== "bestaetigt") continue;
+    zeilen.push({ datum: m.work_date, von: num(m.start_h), bis: num(m.end_h), min: Math.max(0, Math.round((Number(m.end_h) - Number(m.start_h)) * 60)), art: m.source === "erstattung" ? "erstattung" : "sonder", text: m.special_event_title || "Sondereinsatz" });
+  }
+  offen += new Set(stechuhr.filter((t: any) => !standTage.has(t.work_date)).map((t: any) => t.work_date)).size;
+  if (offen) hinweise.unshift({ text: `${offen === 1 ? "1 Zeit ist" : offen + " Zeiten sind"} noch nicht vom Planer bestätigt – zählt nicht mit` });
+  const gueltig = zeilen.filter((z: any) => z.min > 0), rang = (z: any) => (z.art === "stand" ? 0 : z.art === "sonder" ? 1 : 2), std = (z: any) => Date.parse(z.datum + "T00:00:00Z") / 3600000;
+  gueltig.sort((a: any, b: any) => rang(a) - rang(b) || String(a.datum).localeCompare(String(b.datum)) || (a.von ?? 0) - (b.von ?? 0));
+  const belegt = [] as any[]; // schon gezählte Zeiten, ohne Überschneidung untereinander
+  let minuten = 0;
+  for (const z of gueltig) {
+    z.doppelt = 0;
+    if (z.von == null || z.bis == null || z.bis <= z.von) {
+      if (gueltig.some((y: any) => y !== z && y.datum === z.datum)) hinweise.push({ sperrt: true, text: `${tagText(z.datum)}: Bei „${z.text}“ fehlt Von/Bis, am selben Tag gibt es eine weitere Zeit – bitte erst im Dienstplan klären` });
+    } else {
+      let frei = [[std(z) + z.von, std(z) + z.bis]], weg = 0;
+      for (const [a, b] of belegt) frei = frei.flatMap(([x, y]: any) => { const u = Math.max(x, a), v = Math.min(y, b); if (v <= u) return [[x, y]]; weg += v - u; return [[x, u], [v, y]].filter(([p, q]: any) => q > p); });
+      z.doppelt = Math.min(z.min, Math.round(weg * 60)); belegt.push(...frei);
+      if (z.doppelt) hinweise.push({ text: `${tagText(z.datum)}: „${z.text}“ überschneidet sich mit einer anderen Zeit – ${String(Math.round(z.doppelt / 60 * 100) / 100).replace(".", ",")} Std. zählen nur einmal` });
+    }
+    z.min -= z.doppelt; minuten += z.min;
+  }
+  return { stunden: Math.round(minuten / 60 * 100) / 100, hinweise, zeilen: gueltig.sort((a: any, b: any) => String(a.datum).localeCompare(String(b.datum)) || (a.von ?? 0) - (b.von ?? 0)) };
+}
+function aufwandRechnen(satz: any, zeit: any, antraege: any, vorschuesse: any) {
+  const c = (n: any) => Math.round(Number(n || 0) * 100), summe = (l: any) => l.reduce((n: any, x: any) => n + c(x.betrag), 0), hinweise = [...zeit.hinweise];
+  const saetze = new Map(), auslagen = [] as any[], erstattet = [] as any[];
+  let offen = 0, kaution = 0, papier = 0, vorAngabe = 0;
+  for (const a of antraege) {
+    const pos = a.positionen || [], zaehlt = pos.filter(ersZaehlt);
+    for (const x of zaehlt) {
+      if (x.beleg_status === "papier") papier++;
+      if (x.art === "fahrt") { const k = x.satz ? Number(x.satz) : 0, r = saetze.get(k) || { satz: k || null, km: 0, betrag: 0 }; r.km = Math.round((r.km + Number(x.km || 0)) * 10) / 10; r.betrag = (c(r.betrag) + c(x.betrag)) / 100; saetze.set(k, r); }
+      else auslagen.push({ datum: x.datum, text: [ERS_NAME[x.art] || "Auslage", x.was].filter(Boolean).join(" · "), betrag: Number(x.betrag) });
+    }
+    kaution += pos.filter((x: any) => x.art === "kaution" && x.kaution_status === "offen").length;
+    vorAngabe += c(a.vorschuss);
+    if (summe(zaehlt) !== c(a.summe)) hinweise.push({ sperrt: true, text: `Antrag vom ${String(a.erstellt_am).slice(0, 10).split("-").reverse().join(".")}: Die Summe passt nicht zu den Positionen – bitte erst prüfen` });
+    if (a.status === "erstattet") erstattet.push({ datum: a.erledigt_am ? berlinTag(new Date(a.erledigt_am)) : null, betrag: (c(a.summe) - c(a.vorschuss)) / 100 }); else offen++;
+  }
+  const vor = vorschuesse.map((v: any) => ({ datum: v.datum, art: v.art, betrag: Number(v.betrag) }));
+  if (offen) hinweise.push({ text: `${offen === 1 ? "1 Erstattungsantrag ist" : offen + " Erstattungsanträge sind"} noch nicht erledigt – steht mit auf dem Blatt, bitte nicht zusätzlich einzeln auszahlen` });
+  if (papier) hinweise.push({ text: `${papier === 1 ? "1 Beleg" : papier + " Belege"} auf Papier noch nicht als erhalten markiert` });
+  if (kaution) hinweise.push({ text: `${kaution === 1 ? "1 Kaution ist" : kaution + " Kautionen sind"} noch offen – zählt nicht zur Summe` });
+  if (vorAngabe !== summe(vor) && vorAngabe) hinweise.push({ text: `In den Anträgen stehen ${euroText(vorAngabe / 100)} Vorschuss, in der Vorschuss-Liste ${euroText(summe(vor) / 100)} – abgezogen wird nur die Liste` });
+  const fahrten = [...saetze.values()].sort((a: any, b: any) => (a.satz || 0) - (b.satz || 0)), stundenC = satz == null ? null : Math.round(Math.round(zeit.stunden * 100) * c(satz) / 100);
+  auslagen.sort((a: any, b: any) => String(a.datum).localeCompare(String(b.datum)));
+  const gesamt = stundenC == null ? null : stundenC + summe(fahrten) + summe(auslagen);
+  return { stunden: zeit.stunden, stundenBetrag: stundenC == null ? null : stundenC / 100, fahrten, auslagen, auslagenSumme: summe(auslagen) / 100, vorschuesse: vor, erstattet,
+    gesamt: gesamt == null ? null : gesamt / 100, auszahlung: gesamt == null ? null : (gesamt - summe(vor) - summe(erstattet)) / 100, hinweise, sperrt: hinweise.some((h: any) => h.sperrt) };
+}
+// Alle Seiten lesen (Supabase liefert höchstens 1000 Zeilen je Abfrage); ein Fehler bricht ab – nie mit halben Daten rechnen
+async function aufwandAlle(frage: any) {
+  const aus = [] as any[];
+  for (let s = 0; s < 20; s++) {
+    const { data, error } = await frage().order("id").range(s * 1000, s * 1000 + 999);
+    if (error || !data) throw new Fehler("Die Abrechnung ist gerade nicht abrufbar.", 503);
+    aus.push(...data); if (data.length < 1000) return aus;
+  }
+  throw new Fehler("Zu viele Daten für die Abrechnung.", 500);
+}
 const nurAdmin = (ich: Ich) => { if (!ich.admin) throw new Fehler("Das darf nur der Admin.", 403); };
 
 // ---------- KC-CLUB-SCHACH-UHR (2.23.38): Zeitüberschreitung ----------
@@ -25647,6 +25726,48 @@ Köcheclub-App`,
         if (error) throw new Fehler("Das Storno konnte nicht gespeichert werden.", 500);
         if (!data) throw new Fehler("Der Vorschuss ist schon storniert oder nicht vorhanden.", 409);
         await protokoll(ich.person_id, "vorschuss_storniert", { vorschuss: id, person: data.person_id });
+        return json({ ok: true });
+      }
+      // ----- KC-CLUB-AUFWAND-BLATT (Hansi 30.12.2026): Abrechnungsblatt je Person, Satz je Stunde änderbar – vorerst nur Admin, immer Entwurf (Festschreiben folgt) -----
+      case "aufwand_laden": { // ohne person: Übersicht aller; mit person: ein Blatt mit Anrede und Anschrift
+        nurAdmin(ich);
+        const jahr = vorschussJahr(p.jahr), ev = `KC-WM-${jahr}`, nur = p.person ? txt(p.person, 80) : "";
+        const von = (tabelle: string, felder: string) => aufwandAlle(() => { const q = db.from(tabelle).select(felder); return nur ? q.eq("person_id", nur) : q; });
+        const mitEv = (tabelle: string, felder: string, mehr: any) => aufwandAlle(() => { const q = mehr(db.from(tabelle).select(felder).eq("event_id", ev)); return nur ? q.eq("person_id", nur) : q; });
+        const [satzR, konto, meldungen, stechuhr, antraegeAlle, vors, mg] = await Promise.all([
+          db.from("kc_club_aufwand_satz").select("satz,erstellt_am").eq("event_id", ev).order("erstellt_am", { ascending: false }).limit(1),
+          mitEv("kc_dp_konto_published", "id,person_id,work_date,start_h,end_h,minutes,art,anlass,hour_report_id", (q: any) => q.eq("org_id", ORG).eq("status", "published")),
+          mitEv("kc_dp_hour_reports", "id,person_id,work_date,start_h,end_h,status,source,special_event_title", (q: any) => q.eq("org_id", ORG)),
+          mitEv("kc_dp_timeclock_actuals", "id,person_id,work_date", (q: any) => q.eq("org_id", ORG).neq("status", "voided")),
+          von("kc_club_erstattung", "id,person_id,positionen,summe,vorschuss,status,sammel,erstellt_am,erledigt_am"),
+          mitEv("kc_club_vorschuss", "id,person_id,betrag,datum,art", (q: any) => q.is("storno_am", null)),
+          aktiveMitglieder()]);
+        if (satzR.error || !mg.length) throw new Fehler("Die Abrechnung ist gerade nicht abrufbar.", 503);
+        // Antrag gehört ganz in ein Jahr: Sammel-Antrag nach Veranstaltung, sonst Datum der ersten Position
+        const antraege = antraegeAlle.filter((a: any) => a.status !== "abgelehnt" && (a.sammel ? a.sammel === ev : String((a.positionen || []).map((x: any) => String(x.datum || "")).filter(Boolean).sort()[0] || a.erstellt_am).slice(0, 4) === String(jahr)));
+        const satz = satzR.data?.[0]?.satz == null ? null : Number(satzR.data[0].satz), mein = (l: any[], id: string) => l.filter((x: any) => x.person_id === id);
+        const mitDaten = [konto, meldungen, antraege, vors].flatMap((l: any[]) => l.map((x: any) => String(x.person_id))).filter((id) => !id.startsWith("KC-P-TEST"));
+        const ids = nur ? [nur] : [...new Set([...mg.map((m) => m.person_id), ...mitDaten])], namen = await personen(ids);
+        if (nur && !namen.get(nur)) throw new Fehler("Mitglied nicht gefunden.", 404);
+        const leute = ids.map((id) => ({ id, name: namen.get(id)?.display_name || id,
+          ...aufwandRechnen(satz, aufwandStunden(mein(konto, id), mein(meldungen, id), mein(stechuhr, id)), mein(antraege, id), mein(vors, id).sort((a: any, b: any) => String(a.datum).localeCompare(String(b.datum)))) }))
+          .sort((a, b) => String(a.name).localeCompare(String(b.name), "de"));
+        const kopf = { jahr, satz, satzSeit: satz == null ? null : satzR.data![0].erstellt_am };
+        if (!nur) return json({ ...kopf, personen: leute });
+        const [{ data: pe, error: pf }, { data: an, error: af }] = await Promise.all([db.from("kc_core_people").select("given_name,preferred_name,street,postal_code,city").eq("person_id", nur).maybeSingle(),
+          db.from("kc_besuche_anrede").select("anrede").eq("person_id", nur).maybeSingle()]);
+        if (pf || af) throw new Fehler("Die Abrechnung ist gerade nicht abrufbar.", 503);
+        await protokoll(ich.person_id, "aufwand_blatt", { person: nur, jahr });
+        return json({ ...kopf, blatt: { ...leute[0], vorname: pe?.preferred_name || pe?.given_name || leute[0].name, anrede: ["Lieber", "Liebe"].includes(an?.anrede) ? an!.anrede : null,
+          anschrift: [txt(pe?.street, 120), [txt(pe?.postal_code, 10), txt(pe?.city, 80)].filter(Boolean).join(" ")].filter(Boolean) } });
+      }
+      case "aufwand_satz_speichern": { // jede Änderung = neue Zeile, die neueste gilt; satz null = wieder offen
+        nurAdmin(ich);
+        const jahr = vorschussJahr(p.jahr), satz = p.satz === null ? null : typeof p.satz === "number" ? p.satz : NaN;
+        if (satz !== null && (!Number.isFinite(satz) || satz < 0.01 || satz > 100 || Math.abs(satz * 100 - Math.round(satz * 100)) > 1e-6)) throw new Fehler("Bitte einen Betrag zwischen 0,01 € und 100 € je Stunde eingeben.");
+        const { error } = await db.from("kc_club_aufwand_satz").insert({ event_id: `KC-WM-${jahr}`, satz: satz === null ? null : Math.round(satz * 100) / 100, erstellt_von: ich.person_id });
+        if (error) throw new Fehler("Der Betrag konnte nicht gespeichert werden.", 500);
+        await protokoll(ich.person_id, "aufwand_satz", { jahr, satz });
         return json({ ok: true });
       }
       // ----- 4.39.0 KC-CLUB-WM-FINANZEN: Finanzbericht im Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live). Nur lesen, gleiche Freigabe wie Kassen live. -----
