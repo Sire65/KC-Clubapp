@@ -39,4 +39,8 @@ export function fzAlarm(anzahlFenster, letzterAlarmMs, t, bot) {
 }
 
 // Kurzkennung des Schlüssels (aus seinem SHA-256): gleicher Wert = gleicher Schlüssel, der Schlüssel selbst bleibt geheim
+// KC-CLUB-FREMDZUGRIFF-TEST (Wunsch Hansi 30.12.2026 „in die Liste eintragen als Test-Anmeldeversuche“): Kurzkennung des festen Test-Schlüssels der
+// automatischen Prüfungen (kein echter Zugang – der Server lehnt ihn ab). Solche Versuche stehen als „test“ in der Liste und lösen keinen Alarm aus.
+export const FZ_TEST_KENNUNG = "3eb1bd439947";
+export const FZ_TEST_TEXT = "Automatische Prüfung der App (Test-Browser) – kein Mitglied, kein Fremder";
 export const fzKennung = (hash) => (/^[0-9a-f]{12,}$/.test(String(hash || "")) ? String(hash).slice(0, 12) : null);

@@ -28,7 +28,7 @@ import { GS, gespraecheBilden, gespraecheSichtbar, dazuEmpfaenger, dazuStand } f
 // @ts-ignore: reine JS-Datei ohne Typen
 import { AB, abSekOk, abStand, abAnlageOk } from "./anrufbeantworter.js"; // KC-CLUB-ANRUFBEANTWORTER (2.568.0)
 // @ts-ignore: reine JS-Datei ohne Typen
-import { FZ, fzGeraet, fzVermutung, fzAlarm, fzKennung } from "./fremdzugriff.js"; // KC-CLUB-FREMDZUGRIFF (2.579.0)
+import { FZ, fzGeraet, fzVermutung, fzAlarm, fzKennung, FZ_TEST_KENNUNG, FZ_TEST_TEXT } from "./fremdzugriff.js"; // KC-CLUB-FREMDZUGRIFF (2.579.0)
 import { SI, siGeraetKlasse, siGeraetMerken, siLinksVerdacht } from "./sicherheit.js"; // 2.726.0 KC-CLUB-SICHERHEIT-WAECHTER
 // @ts-ignore: reine JS-Datei ohne Typen
 import { DS, DS_GRUENDE, dsStand, dsDienstJetzt, dsKarteZeigen, dsPruefen, dsGrundNoetig, dsKorrekturErlaubt, dsVorOrt, dsPaare, dsPause, dsMinuten } from "./dienst-stempel.js"; // KC-CLUB-DIENST-STEMPEL (2.590.0)
@@ -5135,6 +5135,11 @@ function fremdMerken(req: Request, grund: string, hash: string | null, person: s
     if (t - FZ_STUNDE.ab > 3600000) FZ_STUNDE = { ab: t, n: 0 };
     if (++FZ_STUNDE.n > FZ.proStunde) return;
     FZ_ZULETZT.set(schl, t); if (FZ_ZULETZT.size > 500) for (const [k, v] of FZ_ZULETZT) if (t - v > FZ.gleichMin * 60000) FZ_ZULETZT.delete(k);
+    if (kennung === FZ_TEST_KENNUNG) { // KC-CLUB-FREMDZUGRIFF-TEST: Test-Browser der Prüfungen – eigene Art, keine Vermutung, kein Alarm
+      await db.from("kc_club_fremdzugriff").insert({ grund: "test", schluessel: kennung, person_vermutung: null, vermutung: FZ_TEST_TEXT, netz, geraet: fzGeraet(ua), ua,
+        version: txt(req.headers.get("x-club-version"), 20) || null, land: txt(req.headers.get("cf-ipcountry") || req.headers.get("x-country"), 8) || null });
+      return;
+    }
     const h: any = {};
     if (grund === "gesperrt" && person) h.gesperrt = { person };
     if (hash && !h.gesperrt) {
@@ -5160,7 +5165,7 @@ function fremdMerken(req: Request, grund: string, hash: string | null, person: s
     const geraet = fzGeraet(ua);
     await db.from("kc_club_fremdzugriff").insert({ grund, schluessel: kennung, person_vermutung: v.person, vermutung: v.text.slice(0, 300), netz, geraet, ua,
       version: txt(req.headers.get("x-club-version"), 20) || null, land: txt(req.headers.get("cf-ipcountry") || req.headers.get("x-country"), 8) || null });
-    const { count } = await db.from("kc_club_fremdzugriff").select("id", { count: "exact", head: true }).gte("zeit", new Date(t - FZ.alarmFensterMin * 60000).toISOString());
+    const { count } = await db.from("kc_club_fremdzugriff").select("id", { count: "exact", head: true }).neq("grund", "test").gte("zeit", new Date(t - FZ.alarmFensterMin * 60000).toISOString());
     if (!fzAlarm(count ?? 0, FZ_ALARM_MS, t, /^Programm/.test(geraet))) return;
     const { count: schon } = await db.from("kc_club_protokoll").select("id", { count: "exact", head: true }).eq("aktion", "fremd_alarm").gte("zeit", new Date(t - FZ.alarmPauseMin * 60000).toISOString());
     FZ_ALARM_MS = t; if (schon) return;

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.210.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.211.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -27334,7 +27334,7 @@ const SI_UHREN = [
 let SI = { laeuft: false, r: null, zeit: null };
 function sicherheitStart() { zeige("sicherheit"); }
 // ---------- 2.579.0 KC-CLUB-FREMDZUGRIFF (Wunsch Hansi „Fremde Anmeldeversuche: wann, mit welchem Schlüssel, Vermutung wer“) – nur Admin ----------
-const FZ_GRUND = { unbekannt: "❓ Schlüssel unbekannt", alt: "🗝️ alter Link", gesperrt: "⛔ Zugang gesperrt", kaputt: "🧩 Schlüssel beschädigt" };
+const FZ_GRUND = { unbekannt: "❓ Schlüssel unbekannt", alt: "🗝️ alter Link", gesperrt: "⛔ Zugang gesperrt", kaputt: "🧩 Schlüssel beschädigt", test: "🧪 Test-Anmeldeversuch" }; // test: KC-CLUB-FREMDZUGRIFF-TEST (Test-Browser der automatischen Prüfungen)
 async function fremdZeigen() {
   if (!ICH?.admin || !$("siInhalt")) return;
   let z = $("siFremd"); if (!z) { z = document.createElement("div"); z.id = "siFremd"; $("siInhalt").appendChild(z); }
@@ -27346,7 +27346,7 @@ async function fremdZeigen() {
     <small>🔑 Schlüssel ${x.schluessel ? `<code>${esc(x.schluessel)}</code>` : "–"} · 🌐 Netz <code>${esc(String(x.netz || "").slice(0, 6))}</code></small>
     <small class="fz-wer">🔎 ${esc(x.vermutung || "unbekannt")}</small></li>`;
   z.innerHTML = `<div class="karte" style="margin-top:12px"><b>🕵️ Fremde Anmeldeversuche (${r.tage} Tage)</b>
-    <p class="hinweis" style="margin:4px 0 8px">${r.fehlt ? "Noch nicht eingerichtet (Datenbank)." : l.length ? `${l.length} abgelehnt · ${schl} verschiedene Schlüssel · ${netze} verschiedene Internetverbindungen. Gleiche Kurzkennung = gleicher Schlüssel, gleiches „Netz“ = gleiche Verbindung. Der Schlüssel selbst wird nie gespeichert.` : "✅ Keine – niemand hat es mit einem falschen oder alten Link versucht."}</p>
+    <p class="hinweis" style="margin:4px 0 8px">${r.fehlt ? "Noch nicht eingerichtet (Datenbank)." : l.length ? `${l.length} abgelehnt${l.some((x) => x.grund === "test") ? ` (davon ${l.filter((x) => x.grund === "test").length} 🧪 Test-Anmeldeversuche der automatischen Prüfung – kein Mitglied, kein Fremder)` : ""} · ${schl} verschiedene Schlüssel · ${netze} verschiedene Internetverbindungen. Gleiche Kurzkennung = gleicher Schlüssel, gleiches „Netz“ = gleiche Verbindung. Der Schlüssel selbst wird nie gespeichert.` : "✅ Keine – niemand hat es mit einem falschen oder alten Link versucht."}</p>
     ${l.length ? `<ul class="fz-liste">${l.slice(0, 60).map(zeile).join("")}</ul>` : ""}</div>`;
   if (location.hash === "#fremdzugriffe") z.scrollIntoView({ behavior: "smooth", block: "start" });
 } // 2.480.0: Prüfen startet zeige("sicherheit") selbst

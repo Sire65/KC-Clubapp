@@ -1,3 +1,14 @@
+## 4.211.0 – 2026-12-30 – 🧪 Fremde Anmeldeversuche: Test-Browser steht als „Test-Anmeldeversuch“ in der Liste (KC-CLUB-FREMDZUGRIFF-TEST) · App + Server + Datenbank
+
+Fund Hansi 30.12.2026: viele „❓ Schlüssel unbekannt“ von „Linux-PC · Chrome 159“ – „Kann es Thomas sein?“ Nein: die Kurzkennung gehört zum festen
+Test-Schlüssel der automatischen Prüfungen (kein echter Zugang, jede Anfrage wurde abgelehnt). Hansi: „in die Liste eintragen als Test-Anmeldeversuche“.
+- Solche Versuche stehen jetzt als „🧪 Test-Anmeldeversuch“ in der Liste, mit dem Hinweis „Automatische Prüfung der App (Test-Browser) – kein Mitglied, kein Fremder“.
+- Sie lösen keinen Alarm aus und zählen nicht für die Alarm-Schwelle. Die Bremsen gegen Fluten gelten weiter.
+- Die Überschrift nennt, wie viele der abgelehnten Versuche Tests waren.
+- Datenbank: Art „test“ erlaubt; die 14 bisherigen Einträge des Test-Schlüssels wurden umbenannt (nichts gelöscht).
+- Offen: Auf welchem Weg ein Testlauf den echten Server erreicht hat, ist nicht gefunden (die Prüfungen sperren die Server-Adressen eigentlich).
+- Test: tests/fremdzugriff.test.mjs.
+
 ## 4.210.0 – 2026-12-30 – ▦ Kachel-Anzahl oben umschalten: 2 → 3 → 4 (KC-CLUB-KACHEL-ZAHL-OBEN) · nur App
 
 Wunsch Hansi 30.12.2026: „Oben links neben dem Schalter zum Ein- und Ausklappen eine 2, 3, 4 – als Umschalter“ („der Griff ganz oben, nur auf der Startseite“).

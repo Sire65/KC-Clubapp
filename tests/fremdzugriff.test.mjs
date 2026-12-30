@@ -55,3 +55,16 @@ assert.equal(fzKennung("a".repeat(64)), "aaaaaaaaaaaa"); assert.equal(fzKennung(
   assert.ok(lies(".github/workflows/tests.yml").includes("node tests/fremdzugriff.test.mjs"), "läuft in der CI");
 }
 console.log("fremdzugriff: alle Prüfungen bestanden");
+
+// KC-CLUB-FREMDZUGRIFF-TEST (Wunsch Hansi 30.12.2026): der Test-Browser der Prüfungen steht als „Test-Anmeldeversuch“ in der Liste – ohne Alarm
+{
+  const { createHash } = await import("node:crypto"); const m = await import("../supabase/functions/kc-club/fremdzugriff.js");
+  assert.equal(m.fzKennung(createHash("sha256").update("0123456789abcdef0123456789abcdef").digest("hex")), m.FZ_TEST_KENNUNG, "Kurzkennung gehört zum festen Test-Schlüssel");
+  const fsx = await import("node:fs"), lies = (d) => fsx.readFileSync(new URL("../" + d, import.meta.url), "utf8");
+  const srv = lies("supabase/functions/kc-club/index.ts"), f = srv.slice(srv.indexOf("function fremdMerken"), srv.indexOf("async function anmelden("));
+  assert.ok(/if \(kennung === FZ_TEST_KENNUNG\) \{[^\n]*\n\s*await db\.from\("kc_club_fremdzugriff"\)\.insert\(\{ grund: "test", schluessel: kennung, person_vermutung: null, vermutung: FZ_TEST_TEXT,[\s\S]{0,260}?\n\s*return;/.test(f), "eigene Art, keine Vermutung, danach Schluss (kein Alarm)");
+  assert.ok(f.indexOf("if (kennung === FZ_TEST_KENNUNG)") > f.indexOf("++FZ_STUNDE.n > FZ.proStunde"), "die Bremsen gegen Fluten gelten auch hier");
+  assert.ok(/\.neq\("grund", "test"\)\.gte\("zeit", new Date\(t - FZ\.alarmFensterMin/.test(f), "Tests zählen nicht für den Alarm");
+  assert.ok(/'kaputt','test'\]/.test(lies("supabase/migrations/20261230_kc_club_fremdzugriff_test.sql")), "Datenbank kennt die Art");
+  assert.ok(/test: "🧪 Test-Anmeldeversuch" \};/.test(lies("app.js")), "die App nennt sie beim Namen");
+}
