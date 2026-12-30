@@ -156,3 +156,36 @@ console.log("kluge-helfer: alle Prüfungen bestanden");
   assert.ok(programm.includes("$(id).checked = einst(k, khStandard(k));") && programm.includes("const khAn = (k) => einst(k, khStandard(k));"), "Anzeige und Wirkung gleich");
 }
 console.log("kluge-helfer Android-Standard: ok");
+
+// --- KC-CLUB-KLUGE-HELFER-2 (30.12.2026): 📎 Anhang vergessen · 📞/🗺️ antippbar · 🎂 Geburtstag im Zweier-Chat
+{
+  const R2 = new Function(programm.slice(von, bis) + "\nreturn { khAnhangFehlt, khKontaktLinks, khGratuliert, khZeile };")();
+  for (const [t, n, f] of [["Im Anhang findest du die Liste.", 0, true], ["Anbei das Foto vom Samstag", 0, true], ["Hier ist das Foto", 0, true], ["Ich hänge dir die Rechnung an", 0, true],
+    ["Siehe Anhang", 0, true], ["Im Anhang die Liste", 1, false], ["Anbei der Link: https://beispiel.de/liste", 0, false], ["Er schrieb „siehe Anhang“ – war aber nichts dran", 0, false],
+    ["Ich fange morgen an", 0, false], ["Wir fangen um 18 Uhr an", 0, false], ["Kommst du morgen?", 0, false], ["", 0, false]])
+    assert.equal(R2.khAnhangFehlt(t, n), f, `Anhang vergessen: ${t}`);
+  const route = (a) => "https://karte.test/?q=" + encodeURIComponent(a), L = (h) => R2.khKontaktLinks(h, route);
+  assert.match(L("Ruf an: 0171 1234567"), /<a class="kh-tel" href="tel:01711234567"[^>]*>📞 0171 1234567<\/a>/, "Handynummer");
+  assert.match(L("+49 2389 12345-6 ist das Büro"), /href="tel:\+492389123456"/, "Festnetz mit +49");
+  assert.match(L("Tel. (02389/98765)"), /href="tel:0238998765"/, "Schrägstrich, in Klammern");
+  for (const t of ["Am 01.01.2027 um 18:30 Uhr", "0 Euro", "Um 08 00 Uhr", "PLZ 59368 Werne", "IBAN DE89 3704 0044 0532 0130 00", "Bestellung 0123", "Kosten: 0,50 Euro", "Seite https://x.de/0171234567"])
+    assert.ok(!/kh-tel/.test(L(t)), `keine Telefonnummer: ${t}`);
+  assert.equal(L('<span title="0171 1234567">Hallo</span>'), '<span title="0171 1234567">Hallo</span>', "nie in Tags ersetzen");
+  assert.match(L("Treffen: Bahnhofstraße 12, 59368 Werne"), /<a class="kh-adr" href="https:\/\/karte\.test\/\?q=Bahnhofstra%C3%9Fe%2012%2C%2059368%20Werne"[^>]*>🗺️ Bahnhofstraße 12, 59368 Werne<\/a>/, "Adresse mit PLZ");
+  assert.ok(L("Wir sind in der Kamener Str. 5").includes(">🗺️ Kamener Str. 5</a>"), "Straße ohne PLZ (zwei Wörter)");
+  assert.ok(L("Komm zur Bahnhofstr. 7a bitte").includes(">🗺️ Bahnhofstr. 7a</a>"), "Straße ohne PLZ (ein Wort)");
+  assert.ok(!/kh-adr/.test(L("Die Straße 2 mal überquert")), "Satzanfang ist keine Adresse");
+  assert.match(L("Mühlenweg 3, 59368 Werne"), /kh-adr/, "…weg nur mit PLZ und Ort");
+  for (const t of ["Auf dem Radweg 3 km gefahren", "Parkplatz 12 ist frei", "Rückweg 2 Stunden", "Straße gesperrt", "die Straße 2 mal überquert"]) assert.ok(!/kh-adr/.test(L(t)), `keine Adresse: ${t}`);
+  assert.equal(L("Kein Treffer hier."), "Kein Treffer hier.");
+  const tag = (iso) => String(iso).slice(0, 10);
+  assert.equal(R2.khGratuliert([{ eigen: true, zeit: "2026-12-30T08:00:00Z", text: "Alles Gute zum Geburtstag, Klaus!" }], "2026-12-30", tag), true);
+  assert.equal(R2.khGratuliert([{ eigen: false, zeit: "2026-12-30T08:00:00Z", text: "Herzlichen Glückwunsch" }, { eigen: true, zeit: "2026-12-29T08:00:00Z", text: "Alles Gute" }, { eigen: true, zeit: "2026-12-30T09:00:00Z", text: "Bis später" }], "2026-12-30", tag), false, "nur eigene von heute zählen");
+  assert.equal(R2.khZeile([{ art: "frage" }, { art: "geburtstag", name: "Klaus" }]), "🎂 Klaus hat heute Geburtstag · 1 Frage");
+  assert.ok(/if \(khAn\("khAnhang"\) && khAnhangFehlt\(text, anlagen\.length\) && !\(await frage\(/.test(programm), "Rückfrage vor dem Senden");
+  assert.ok(/gbHeute\(gp\.person_id\) && !khWeg\(\)\.has\(gKey\) && !khGratuliert\(/.test(programm) && /!gruppe && andere\.length === 1 \? andere\[0\] : null/.test(programm), "Geburtstag nur im Zweier-Chat, nur freigegebene, nicht nach dem Gratulieren");
+  assert.ok(/id="setKhAnhang"/.test(html) && /id="setKhKontakt"/.test(html) && /\["setKhAnhang", "khAnhang"\], \["setKhKontakt", "khKontakt"\]/.test(programm), "zwei neue Schalter");
+  assert.ok(/id="setKhGeburtstag"/.test(html) && programm.includes('["setKhGeburtstag", "khGeburtstag"]') && programm.includes('gp && khAn("khGeburtstag") && gbHeute(gp.person_id)'), "Geburtstag: eigener Schalter (Wunsch Hansi: einstellbar wie die anderen)");
+  assert.ok(!/\(\?<[!=]/.test(programm.slice(von, bis)), "kein Lookbehind (ältere iPhones)");
+}
+console.log("kluge-helfer-2: ok");

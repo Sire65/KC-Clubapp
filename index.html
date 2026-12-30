@@ -201,7 +201,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <!-- KC-CLUB-GESTALTUNG-DATEI (KC-CLUB-TEILE Stufe 7): die Gestaltung liegt in gestaltung.css. Adresse und integrity trägt tools/teile-pruefsumme.mjs ein –
      unverändert bleibt sie beim Update im Speicher, und eine unpassende Fassung wird nie benutzt (Regel 16). Lädt sie nicht: gestaltungNeu oben. -->
-<link rel="stylesheet" id="gestaltung" href="gestaltung.css?h=M4UgeH42vtjIZFBb" integrity="sha384-M4UgeH42vtjIZFBbNeA+9YUjpPBvu5ScI1+wgy3gviGyfH/U2Z5WrQLQKeHJi7lc">
+<link rel="stylesheet" id="gestaltung" href="gestaltung.css?h=oR0eVFYOKz_Bv9G9" integrity="sha384-oR0eVFYOKz/Bv9G9Bc3rYDKJmu8rnf0++hXxfZNc3Yg5CM4ZC/Fr4GFwMmNdBXx1">
 <!-- Club-Küche: redaktionelles Premium-Design, nur für Magazin (nicht Weihnachtsmarkt-Prospekt) -->
 <link rel="stylesheet" href="magazin/premium.css">
 </head>
@@ -945,9 +945,12 @@
     <details class="karte" data-klappe="klugeHelfer">
       <summary>✨ Kluge Helfer</summary>
       <p class="hinweis" style="margin:0 0 6px">Kleine Hilfen im Chat. Deine App sucht sie auf dem Handy aus den Nachrichten heraus – nichts geht an fremde Dienste, nichts wird ungefragt gesendet. Gilt für dieses Gerät.</p>
-      <div class="schalter"><div><b>📌 Zeile „Für dich“</b><div class="hinweis">Oben im Chat eine Zeile, wenn etwas auf dich wartet: Fragen an dich, Erwähnungen, offene Umfragen, Aufgaben mit Frist, Fotos fürs Album. Antippen zeigt die Liste, ✕ blendet sie aus.</div></div><input type="checkbox" id="setKhFuerDich" aria-label="📌 Zeile „Für dich“" onchange="einstellung('khFuerDich', this.checked);chatStand=''"></div>
+      <div class="schalter"><div><b>📌 Zeile „Für dich“</b><div class="hinweis">Oben im Chat eine Zeile, wenn etwas auf dich wartet: Fragen an dich, Erwähnungen, offene Umfragen, Aufgaben mit Frist, Fotos fürs Album Antippen zeigt die Liste, ✕ blendet sie aus.</div></div><input type="checkbox" id="setKhFuerDich" aria-label="📌 Zeile „Für dich“" onchange="einstellung('khFuerDich', this.checked);chatStand=''"></div>
       <div class="schalter"><div><b>💬 Schnellantworten</b><div class="hinweis">Unter der neuesten Nachricht an dich bis zu 3 Knöpfe, z. B. „✅ Bin dabei“ oder „👍 Mach ich“. Antippen sendet nach 5 Sekunden – bis dahin rückgängig.</div></div><input type="checkbox" id="setKhChips" aria-label="💬 Schnellantworten" onchange="einstellung('khChips', this.checked);chatStand=''"></div>
       <div class="schalter"><div><b>📅 Termin-Vorschlag an Nachrichten</b><div class="hinweis">Steht in einer Nachricht ein Termin, erscheint darunter „📅 … – eintragen“. Das rote ✕ daneben schaltet die Vorschläge sofort aus; hier wieder ein. Von Hand geht es immer: Nachricht antippen → „📅 Als Termin übernehmen“.</div></div><input type="checkbox" id="setKhTermin" aria-label="📅 Termin-Vorschlag an Nachrichten" onchange="einstellung('khTermin', this.checked);chatStand=''"></div>
+      <div class="schalter"><div><b>📎 Anhang vergessen?</b><div class="hinweis">Schreibst du „im Anhang“ oder „anbei das Foto“ und hängst nichts an, fragt die App vor dem Senden einmal nach.</div></div><input type="checkbox" id="setKhAnhang" aria-label="📎 Anhang vergessen?" onchange="einstellung('khAnhang', this.checked)"></div>
+      <div class="schalter"><div><b>📞 Nummern und Adressen antippen</b><div class="hinweis">Steht in einer Nachricht eine Telefonnummer, kannst du sie antippen und anrufen. Eine Adresse (Straße mit Hausnummer) öffnet den Weg dorthin.</div></div><input type="checkbox" id="setKhKontakt" aria-label="📞 Nummern und Adressen antippen" onchange="einstellung('khKontakt', this.checked);chatStand=''"></div>
+      <div class="schalter"><div><b>🎂 Geburtstag im Chat</b><div class="hinweis">Hat dein Gesprächspartner heute Geburtstag, steht das oben in der Zeile „Für dich“ – mit „🎉 Gratulieren“. Der Glückwunsch kommt ins Schreibfeld, gesendet wird erst mit ➤.</div></div><input type="checkbox" id="setKhGeburtstag" aria-label="🎂 Geburtstag im Chat" onchange="einstellung('khGeburtstag', this.checked);chatStand=''"></div>
       <div class="schalter"><div><b>❓ Hinweis auf offene Fragen</b><div class="hinweis">Hast du etwas gefragt und nach 12 Stunden noch keine Antwort, steht ein ❓ am Chat – mit „🔔 Freundlich nachfragen“.</div></div><input type="checkbox" id="setKhFragen" aria-label="❓ Hinweis auf offene Fragen" onchange="einstellung('khFragen', this.checked);chatStand=''"></div>
       <div class="schalter"><div><b>📝 Text zu Sprachnachrichten</b><div class="hinweis">Beim Aufnehmen schreibt die Spracherkennung des Handys mit. Der Text steht einklappbar unter der Sprachnachricht („automatisch erkannt“). Geht das auf deinem Handy nicht, kommt die Sprachnachricht wie bisher ohne Text.</div></div><input type="checkbox" id="setKhSprachText" aria-label="📝 Text zu Sprachnachrichten" onchange="einstellung('khSprachText', this.checked);chatStand=''"></div>
     </details>
@@ -1320,7 +1323,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.213.0" data-v="4.213.0"></script>
+<script src="app.js?v=4.214.0" data-v="4.214.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>

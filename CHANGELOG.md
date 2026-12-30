@@ -1,3 +1,19 @@
+## 4.214.0 – 2026-12-30 – ✨ Drei neue Kluge Helfer im Chat: 📎 Anhang vergessen · 📞 Nummern/🗺️ Adressen antippen · 🎂 Geburtstag (KC-CLUB-KLUGE-HELFER-2) · nur App
+
+Wunsch Hansi 30.12.2026: „Alle bauen, aber checken, ob es sinnvoll ist, ob es das nicht schon gibt, und einfach zu bedienen.“ Sieben Vorschläge geprüft:
+- **Gebaut – 📎 Anhang vergessen?** Text spricht von einem Anhang („im Anhang“, „anbei das Foto“ …), es hängt aber nichts dran → eine Rückfrage vor dem
+  Senden („Ja, ohne Anhang senden“ / „Zurück – erst anhängen“). Nicht bei einem Link im Text, nicht in Zitaten. Schalter in ⚙️ → ✨ Kluge Helfer.
+- **Gebaut – 📞 Nummern und 🗺️ Adressen antippen:** Telefonnummern in Nachrichten rufen beim Antippen an; Adressen (Straße + Hausnummer) zeigen den Weg
+  (vorhandene Routen-Funktion). Strenge Regeln gegen Fehlalarme (kein Datum, keine Uhrzeit, keine IBAN, kein „Radweg 3“). Eigener Schalter.
+- **Gebaut – 🎂 Geburtstag im Zweier-Chat:** in der vorhandenen Zeile „📌 Für dich“ (kein neues Banner) – „🎉 Gratulieren“ legt den Glückwunsch ins
+  Schreibfeld, gesendet wird erst mit ➤. Nur freigegebene Geburtstage; weg, sobald man gratuliert hat oder „Nein danke“ tippt. Eigener Schalter (Wunsch Hansi: „in Einstellungen einstellbar wie die anderen Helfer“).
+- **Nicht gebaut, weil schon da:** „Neu ab hier“ (Linie „⬇ Neue Nachrichten“ seit 1.12.0) · „spät abends senden?“ (jedes Mitglied hat seine Ruhezeit,
+  „⏰ Später senden“ gibt es).
+- **Nicht gebaut, weil es mehr stört als hilft:** „Das geht an alle“ (Anreden in Gruppen sind normal – die Frage käme ständig) · „Was habe ich
+  verpasst?“ (leisten „📌 Für dich“ und die Linie bereits).
+- Alles rechnet nur die App auf dem Handy; nichts geht an den Server oder fremde Dienste. Kein Lookbehind (ältere iPhones).
+- Test: tests/kluge-helfer.test.mjs erweitert.
+
 ## 4.213.0 – 2026-12-30 – 🗑️ Fremde Anmeldeversuche: Löschknopf mit Sicherheitsabfrage (KC-CLUB-FREMDZUGRIFF-LOESCHEN) · App + Server
 
 Wunsch Hansi 30.12.2026: „Baue mir hier einen Löschbutton ein. Mit Sicherheitsabfrage. Sonst werden es zu viele Meldungen.“
