@@ -41,6 +41,9 @@ const MAG_AUSGABEN = {
   1: {
     // KC-CLUB-MAGAZIN-TITELFOTO-1 (Hansi 21.12.2026: „Als Titelfoto … das Hintergrundbild von der TV-Präsentation, das Rathaus. Mit kleiner Unterschrift. Altes Rathaus
     // und St. Christophorus, KI-generiert“ – „C mit noch glätten und optimieren und in der App mit Originalfoto“): App farbig, Heft/Druck als tintensparende Bleistiftzeichnung.
+    // KC-CLUB-MAGAZIN-RUECKSEITE (Hansi 30.12.2026: „Was könnte hinten auf den Deckel … Grünkohl-Anzeige, ohne farbigen Hintergrund, seit 1995 … Leckere Zutaten wie schon bei
+    // Großmutter … jedes Jahr auf dem Weihnachtsmarkt Werne“): ganzseitige Anzeige in eigener Sache als letzte Seite (App) und als Rückseite des A5-Hefts
+    rueckseite: { bild: "magazin/rueckseite/nr01-gruenkohl.webp", alt: "Anzeige: Club-Grünkohl seit 1995 – „Da weiß man, was man hat!“ 1 Tonne frisch gekocht. Leckere Zutaten wie schon bei Großmutter. Mit Mettendchen. Jedes Jahr auf dem Weihnachtsmarkt Werne." },
     titelbild: "magazin/titel/nr01-rathaus-werne.webp", titelbildDruck: "magazin/titel/nr01-rathaus-werne-zeichnung.webp",
     titelbildText: "Altes Rathaus und St. Christophorus – KI-generiert",
     // KC-CLUB-MAGAZIN-TERMINE (Wunsch Hansi 11.11.2026 „Bei Termine im Januar: voraussichtliches Clubessen (Termin und Ort wird noch abgestimmt),
@@ -1116,7 +1119,7 @@ async function magStart(jahr, monat) {
   const { termine, rezept } = await magDaten();
   const seiten = magSeiten({ termine, rezept });
   const nr = magNummer(MAG.jahr, MAG.monat); // KC-CLUB-MAGAZIN-TEILEN: „📤 Teilen“ oben in der Leseansicht
-  blOeffnen(`📰 Club-Küche Nr. ${nr} · ${MAG_MONATE[MAG.monat - 1]} ${MAG.jahr}`, seiten, ["Titel", "Vorwort", "Inhalt", ...MAG_RUBRIKEN.map((r) => r.t), "Vorschau", "Impressum"],
+  blOeffnen(`📰 Club-Küche Nr. ${nr} · ${MAG_MONATE[MAG.monat - 1]} ${MAG.jahr}`, seiten, ["Titel", "Vorwort", "Inhalt", ...MAG_RUBRIKEN.map((r) => r.t), "Vorschau", "Impressum", "Rückseite"],
     { text: "📤 Teilen", onclick: `magTeilen(${nr})` });
 }
 function magSeiten({ termine, rezept }) {
@@ -1198,6 +1201,8 @@ function magSeiten({ termine, rezept }) {
       <dt>Erscheinungsweise</dt><dd>monatlich, nur für Mitglieder in der Club-App</dd>
       <dt>Fotos und Rezepte</dt><dd>von Mitgliedern, mit ihrer Zustimmung</dd>
       ${heft.roman && magRomanNachweis(heft.roman) ? `<dt>Fortsetzungsroman</dt><dd>„${esc(heft.roman.reihe.charAt(0) + heft.roman.reihe.slice(1).toLowerCase().replace(/ pass$/, " Pass"))}“${heft.roman.staffel ? " (" + esc(heft.roman.staffel) + ")" : ""} – ${esc(magRomanNachweis(heft.roman))}</dd>` : ""}</dl>`, vorK + 2) });
+  if (heft.rueckseite?.bild) seiten.push({ art: "html", register: "Rückseite", titel: "", magRueckseite: true, // KC-CLUB-MAGAZIN-RUECKSEITE
+    html: `<div class="mag-seite${MAG.fertig ? " mag-fertig" : ""} mag-rueckseite" style="padding:0;background:#fff;overflow:hidden"><img src="${esc(heft.rueckseite.bild)}" alt="${esc(heft.rueckseite.alt || "Rückseite")}" loading="lazy" style="width:100%;display:block"></div>` });
   return seiten;
 }
 
@@ -1380,7 +1385,7 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
   magHeftStand("Inhalte werden zusammengestellt …");
   const alle = magSeiten(daten || await magDaten());
   const nurPlatz = (x) => { if (x.leer) return true; const t = document.createElement("div"); t.innerHTML = x.html; t.querySelectorAll(".mag-platz, .mag-kopf, .mag-fuss, .mag-h, .mag-unterzeile").forEach((e) => e.remove()); return !t.textContent.trim() && !t.querySelector("img, .mag-roman-bild, .mag-kw"); };
-  const titel = alle.find((x) => x.register === "Titel"), fluss = alle.filter((x) => x.register !== "Titel" && (x.register === "Inhalt" || !nurPlatz(x)));
+  const titel = alle.find((x) => x.register === "Titel"), fluss = alle.filter((x) => x.register !== "Titel" && !x.magRueckseite && (x.register === "Inhalt" || !nurPlatz(x)));
   const NEU = new Set(["Vorwort", "Inhalt", "Fortsetzungsroman", "Rätsel-Ecke"]);
   const symVon = (r) => ({ Vorwort: "✒️", Vorschau: "🔭", Impressum: "§" })[r] || MAG_RUBRIKEN.find((x) => x.t === r)?.sym || "•";
   const inhaltHtml = (zahlen) => `<h2 class="mag-h">Inhalt</h2><ol class="mag-inhalt mag-heft-inhalt">${fluss.filter((x) => x.register !== "Inhalt").map((x) => `<li><span class="mag-sym">${symVon(x.register)}</span><span><b>${esc(x.register === "Vorschau" ? "Im nächsten Heft" : x.register)}</b></span><span class="mag-seitenzahl">${zahlen?.[x.register] ?? "00"}</span></li>`).join("")}</ol>`;
@@ -1397,6 +1402,8 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
     catch { (img.closest("figure") || img).remove(); }
   }
   let ruecken = ""; try { ruecken = await magDatenUrl("kc-kochmuetze-weinrot.webp"); } catch (e) { stillFehler(e); }
+  let anzeige = ""; const rs = (MAG_AUSGABEN[nr] || {}).rueckseite; // KC-CLUB-MAGAZIN-RUECKSEITE: Anzeige der Ausgabe statt der Logo-Rückseite (fehlt das Bild: Logo wie bisher)
+  if (rs?.bild) try { anzeige = await magDatenUrl(rs.bild); } catch (e) { stillFehler(e); }
   const stil = [...document.styleSheets].flatMap((sh) => { try { return [...sh.cssRules].map((r) => r.cssText); } catch { return []; } }).filter((t) => /\.mag-/.test(t) && !/^@media/.test(t)).join("\n");
   const css = `${stil}
     .heft { width: ${MAGH.cb}px; font: 12.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #2b1a1c; }
@@ -1455,7 +1462,8 @@ async function magHeftSeiten(nr, daten = null) { // daten: schon geholte magDate
       const c = await magHeftBild(html, css); magHeftRahmen(c, nr, i + 2, mon); bilder.push(c);
     }
     for (let i = 0; i < notizen; i++) { const c = await magHeftBild(`<div class="heft" style="position:absolute;left:${MAGH.seite}px;top:${MAGH.oben}px"><section class="hs notiz"><h2>Notizen &amp; eigene Rezepte</h2>${'<div class="notiz-zeile"></div>'.repeat(Math.floor((MAGH.ch - 40) / 27))}</section></div>`, css); magHeftRahmen(c, nr, bilder.length + 1, mon); bilder.push(c); }
-    bilder.push(await magHeftBild(`<div class="rueck"><div><div style="font:800 30px Georgia,serif;letter-spacing:.08em">CLUB-KÜCHE</div><div style="font-style:italic;color:#5a4a40;margin:4px 0 26px">Das Magazin des Köcheclubs Werne</div>${ruecken ? `<img src="${ruecken}" alt="" style="width:110px"/>` : ""}<div style="font:italic 600 15px Georgia,serif;color:#9a7a2e;margin-top:6px">since 1991</div><div style="width:120px;height:1.5px;background:#c9a44c;margin:20px auto 0"></div><div style="margin-top:14px;font:600 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9a7a2e">Nr. ${nr} · ${esc(mon)}</div><div style="margin-top:6px;font:11px system-ui,sans-serif;color:#5a4a40">Nur für Mitglieder · auch in der Club-App</div></div></div>`, css));
+    if (anzeige) bilder.push(await magHeftBild(`<img src="${anzeige}" alt="" style="display:block;width:${MAGH.b}px;height:${MAGH.h}px;object-fit:cover"/>`, css));
+    else bilder.push(await magHeftBild(`<div class="rueck"><div><div style="font:800 30px Georgia,serif;letter-spacing:.08em">CLUB-KÜCHE</div><div style="font-style:italic;color:#5a4a40;margin:4px 0 26px">Das Magazin des Köcheclubs Werne</div>${ruecken ? `<img src="${ruecken}" alt="" style="width:110px"/>` : ""}<div style="font:italic 600 15px Georgia,serif;color:#9a7a2e;margin-top:6px">since 1991</div><div style="width:120px;height:1.5px;background:#c9a44c;margin:20px auto 0"></div><div style="margin-top:14px;font:600 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9a7a2e">Nr. ${nr} · ${esc(mon)}</div><div style="margin-top:6px;font:11px system-ui,sans-serif;color:#5a4a40">Nur für Mitglieder · auch in der Club-App</div></div></div>`, css));
     return bilder;
   } finally { ifr.remove(); }
 }

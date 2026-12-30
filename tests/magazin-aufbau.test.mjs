@@ -27,10 +27,10 @@ for (const i of ["rezept", "backstube", "saison", "tipp", "latein", "witz", "rue
 // 2. Admin-Entwurf: alle Rubriken (auch leere) mit Plätzen; Inhalt mit echten Seitenzahlen
 Object.assign(m.MAG, { jahr: 2027, monat: 1 });
 const entwurf = m.magSeiten({ termine: [], rezept: null });
-assert.equal(entwurf.length, 3 + ids.length + 2, "Entwurf: Titel, Vorwort, Inhalt, alle Rubriken, Vorschau, Impressum");
+assert.equal(entwurf.length, 3 + ids.length + 3, "Entwurf: Titel, Vorwort, Inhalt, alle Rubriken, Vorschau, Impressum, Rückseite (Nr. 1 hat eine Anzeige)");
 assert.ok(!entwurf[3].html.includes("mag-fertig"), "Entwurf zeigt Redaktionsplätze");
 const inhalt = entwurf[2].html;
-entwurf.slice(3, -2).forEach((s, i) => assert.ok(inhalt.includes(`onclick="blGehe(${3 + i})"`) && s.magSeitenNr === 4 + i, "Sprung und Seitenzahl: " + s.register));
+entwurf.slice(3, -3).forEach((s, i) => assert.ok(inhalt.includes(`onclick="blGehe(${3 + i})"`) && s.magSeitenNr === 4 + i, "Sprung und Seitenzahl: " + s.register));
 
 // 3. Fertiges Heft (Mitglied): leere Rubriken fallen weg, Platzhalter versteckt, Sprünge stimmen
 const mm = lade(false, "2027-01-02"); Object.assign(mm.MAG, { jahr: 2027, monat: 1 });
@@ -89,3 +89,19 @@ console.log("magazin-aufbau: alle Prüfungen bestanden");
   assert.ok(p.includes("Wer kocht da eigentlich? In dieser Ausgabe: Hansi"), "Porträt-Unterzeile nennt das Mitglied der Ausgabe");
 }
 console.log("✓ Termin-Zusatz und Porträt-Unterzeile");
+
+// KC-CLUB-MAGAZIN-RUECKSEITE (Hansi 30.12.2026): Grünkohl-Anzeige als letzte Seite, nicht im Inhaltsverzeichnis, im A5-Heft als Rückseite
+{
+  const r = lade(false, "2027-01-02"); Object.assign(r.MAG, { jahr: 2027, monat: 1 });
+  const s = r.magSeiten({ termine: [], rezept: null }), letzte = s[s.length - 1];
+  assert.equal(letzte.register, "Rückseite", "Rückseite ist die letzte Seite");
+  assert.ok(letzte.magRueckseite && letzte.html.includes('src="magazin/rueckseite/nr01-gruenkohl.webp"') && /Weihnachtsmarkt Werne/.test(letzte.html), "Anzeige mit Bild und Beschreibung");
+  assert.ok(fs.existsSync(new URL("../magazin/rueckseite/nr01-gruenkohl.webp", import.meta.url)), "Bild liegt im Repo");
+  assert.ok(!s[2].html.includes("Rückseite"), "nicht im Inhaltsverzeichnis");
+  assert.equal(s[s.length - 2].register, "Impressum", "Impressum davor");
+  assert.ok(teil.includes("!x.magRueckseite && (") && teil.includes("if (anzeige) bilder.push(await magHeftBild("), "A5-Heft: Anzeige als Rückseite, nicht im Fließtext");
+  const r2 = lade(false, "2027-02-02"); Object.assign(r2.MAG, { jahr: 2027, monat: 2 });
+  const s2 = r2.magSeiten({ termine: [], rezept: null });
+  assert.equal(s2[s2.length - 1].register, "Impressum", "Ausgabe ohne Anzeige: wie bisher");
+}
+console.log("✓ Rückseite mit Grünkohl-Anzeige");

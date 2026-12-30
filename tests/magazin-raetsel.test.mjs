@@ -58,7 +58,7 @@ assert.ok(teil.includes('.replace(/Ü/g, "UE")') && teil.includes('.replace(/ß/
 assert.ok(teil.includes("magRubrik: r.id, magSeitenNr:"), "Seite merkt sich die Rubrik – Stand bleibt beim Zurückblättern");
 assert.ok(!/fetch\(|api\("raetsel/.test(teil.slice(teil.indexOf("KC-CLUB-MAGAZIN-RAETSEL: Rätsel-Ecke"), teil.indexOf("// Saisonkalender"))), "Rätsel verschicken nichts");
 // Vorschau und Lesezeit
-assert.ok(teil.includes('register: "Vorschau"') && teil.includes("Im nächsten Heft") && teil.includes('"Vorschau", "Impressum"]'), "Vorschau-Seite mit Register");
+assert.ok(teil.includes('register: "Vorschau"') && teil.includes("Im nächsten Heft") && teil.includes('"Vorschau", "Impressum", "Rückseite"]'), "Vorschau-Seite mit Register");
 assert.ok(teil.includes("Lesezeit") && html.includes(".mag-lesezeit"), "Lesezeit im Roman");
 const vor = teil.slice(teil.indexOf("KC-CLUB-MAGAZIN-PROFI: „Im nächsten Heft“"), teil.indexOf('register: "Vorschau"'));
 assert.ok(vor.length > 100 && !/Folge \d|folge \+ 1/.test(vor), "Vorschau nennt keine Folgennummer oder Inhalte späterer Folgen");
