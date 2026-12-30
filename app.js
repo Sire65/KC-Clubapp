@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.209.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.210.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -1090,12 +1090,18 @@ function einst(k, def) { try { const v = localStorage.getItem("kc_club_" + k); r
 // KC-CLUB-KACHEL-MINI (2.54.0, Wunsch Hansi): zusätzlich „sehr klein“ – 4 nebeneinander (nur Symbol + Name, ohne Untertitel)
 function kachelStufe() { try { const g = localStorage.getItem("kc_club_kachelgroesse"); return g === "klein" || g === "mini" ? g : "normal"; } catch { return "normal"; } }
 // KC-CLUB-RC-PRUEFUNG (20.10.2026): kachelKlein entfernt – nirgends benutzt
-function kachelGroesse(g) {
+function kachelGroesse(g, still) { // still: vom Knopf oben – die Zahl am Knopf ist die Rückmeldung (die Meldung würde ihn verdecken)
   try { localStorage.setItem("kc_club_kachelgroesse", g); } catch (e) { stillFehler(e); }
   document.querySelectorAll("#kachelGroesseWahl button").forEach((b) => b.classList.toggle("an", b.dataset.g === g));
+  kachelZahlZeigen();
   try { kachelnZeigen(); } catch (e) { stillFehler(e); }
-  melde(g === "mini" ? "▪ Kacheln sehr klein – 4 nebeneinander" : g === "klein" ? "▦ Kacheln klein – 3 nebeneinander" : "▣ Kacheln normal – 2 nebeneinander");
+  if (!still) melde(g === "mini" ? "▪ Kacheln sehr klein – 4 nebeneinander" : g === "klein" ? "▦ Kacheln klein – 3 nebeneinander" : "▣ Kacheln normal – 2 nebeneinander");
 }
+// KC-CLUB-KACHEL-ZAHL-OBEN (Wunsch Hansi 30.12.2026 „oben links neben dem Schalter zum Ein- und Ausklappen eine 2, 3, 4 – als Umschalter“): ein Knopf
+// links neben dem Griff auf der Startseite; Antippen schaltet 2 → 3 → 4 → 2. Dieselbe Einstellung wie „Kachelgröße“ (kein zweiter Speicher).
+const KACHEL_ZAHL = { normal: 2, klein: 3, mini: 4 };
+function kachelZahlZeigen() { const k = $("kachelZahl"), n = KACHEL_ZAHL[kachelStufe()]; if (!k) return; const b = k.querySelector("b"); if (b) b.textContent = n; k.setAttribute("aria-label", `Kacheln nebeneinander: ${n} – antippen schaltet weiter`); }
+function kachelWeiter() { const r = ["normal", "klein", "mini"]; kachelGroesse(r[(r.indexOf(kachelStufe()) + 1) % r.length], true); spur("kachel_zahl"); }
 function einstellung(k, an) { try { localStorage.setItem("kc_club_" + k, an ? "1" : "0"); } catch (e) { stillFehler(e); } anwendenDesign(); }
 // ---------- KC-CLUB-DESIGN: fertige Farbdesigns (je mit Tag- und Nacht-Variante) ----------
 // Nur die Grundfarben wechseln; Status-/Warnfarben (grün = OK, rot = Störung, gelb = Hinweis) bleiben in jedem Design gleich.
@@ -13093,7 +13099,8 @@ function hoernchenPruefen() {
   if (c?.tag === heuteIso() && !(c.h?.nuesse >= 3 && c.h.nuesse > (Number(c.gemeldet) || 0))) return; // heute schon geholt, nichts Neues → keine Abfrage, kein Laden
   hoernchenTag().catch(stillFehler);
 }
-function kachelnZeigen() {
+function kachelnZeigen() { try { kachelZahlZeigen(); } catch (e) { stillFehler(e); } // KC-CLUB-KACHEL-ZAHL-OBEN
+ 
   if (ZIEHEN) return; // nicht neu zeichnen, während eine Kachel am Finger hängt
   if (KR.offen && document.querySelector("#raster > .kachel.kr-hinten")) return; // 2.54.0: Rückseite bleibt, bis sie zurückdreht
   $("raster").classList.toggle("ad-raster", reg === "admin" && !einfach()); // KC-CLUB-ADMIN-REGISTER: kleinere Kacheln, 3 je Reihe
@@ -32590,7 +32597,7 @@ function mgAnsichtSetzen(a) {
   melde(MG_ANSICHT === "kartei" ? `🗂️ Mitglieder als Rollkartei – ${rkBedienText()}` : MG_ANSICHT === "kacheln" ? "👥 Mitglieder werden als Kacheln gezeigt" : MG_ANSICHT === "tafel" ? "📋 Anwesenheitstafel: Name und Lämpchen – antippen öffnet das Mitglied" : "👥 Mitglieder werden als Liste gezeigt");
 }
 function mgAnsichtWahlZeigen() { document.querySelectorAll("#mgAnsichtWahl button, #mgAnsichtOben button").forEach((b) => b.classList.toggle("an", b.dataset.a === MG_ANSICHT)); if ($("setRkMitgl")) $("setRkMitgl").checked = MG_ANSICHT === "kartei";
-  document.querySelectorAll("#kachelGroesseWahl button").forEach((b) => b.classList.toggle("an", b.dataset.g === kachelStufe())); } // 2.23.87; 2.54.0: + sehr klein
+  document.querySelectorAll("#kachelGroesseWahl button").forEach((b) => b.classList.toggle("an", b.dataset.g === kachelStufe())); kachelZahlZeigen(); } // 2.23.87; 2.54.0: + sehr klein
 // KC-CLUB-ANWESENHEIT (2.23.89, Wunsch Hansi): Anwesenheitstafel – nur Name + LED (Farben wie KREIS_ARTEN), keine Knöpfe;
 // antippen öffnet das Mitglied (dort Nachricht, Anklopfen, Anruf). Reihenfolge: online, abwesend, heute da, Rest.
 function mgTafelHtml(liste) {
@@ -42154,7 +42161,7 @@ Object.assign(SPUR_WAS, {
   unterstuetzung_keine: "🤝 Unterstützung gewählt: keine", unterstuetzung_etwas: "🤝 Unterstützung gewählt: etwas", unterstuetzung_viel: "🤝 Unterstützung gewählt: viel",
   hz_kapitel: "❓ Hilfe-Kapitel geöffnet:", hz_eintrag: "❓ Hilfetext aufgerufen:", hz_zeig: "👉 Hilfe „Zeig mir wo“:", hz_vorlesen: "🔊 Hilfetext vorgelesen:",
   hz_frage: "❔ „?“ angetippt auf der Seite", hz_suche: "🔍 In der Hilfe gesucht (Suchwort wird nicht gespeichert)", hz_gut: "👍 Hilfe war hilfreich:", hz_schlecht: "👎 Hilfe war nicht hilfreich:", hz_bew_weg: "↩️ Hilfe-Bewertung zurückgenommen:",
-  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", weihnachtskarte_wand: "🎄 Grußkarte: „Weihnachtswand ansehen“ getippt", weihnachtskarte_senden: "💌 Grußkarte: „Selbst einen Gruß senden“ getippt", gluecksschwein: "🐷 Glücksschwein gezeigt (Neujahr)", marienkaefer_gezeigt: "🐞 Marienkäfer gezeigt", kleeblatt_gezeigt: "🍀 Kleeblatt gezeigt", weihnachtskarte_24: "🎄 Grußkarte zu Heiligabend gezeigt", weihnachtskarte_25: "🌟 Grußkarte zum 1. Weihnachtstag gezeigt", weihnachtskarte_26: "❄️ Grußkarte zum 2. Weihnachtstag gezeigt", weihnachtskarte_27: "🎄 Grußkarte nach den Feiertagen gezeigt (27.12.)", weihnachtskarte_28: "🎄 Grußkarte nach den Feiertagen gezeigt (28.12.)", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", silvesterwand: "🥂 Silvesterwand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
+  advent_zufrueh: "🙈 Adventskalender: zu früh an ein Türchen geklopft –", advent_fenster: "🎄 Adventskalender: Begrüßungsfenster gezeigt", kachel_zahl: "▦ Kachel-Anzahl oben umgeschaltet", weihnachtskarte_wand: "🎄 Grußkarte: „Weihnachtswand ansehen“ getippt", weihnachtskarte_senden: "💌 Grußkarte: „Selbst einen Gruß senden“ getippt", gluecksschwein: "🐷 Glücksschwein gezeigt (Neujahr)", marienkaefer_gezeigt: "🐞 Marienkäfer gezeigt", kleeblatt_gezeigt: "🍀 Kleeblatt gezeigt", weihnachtskarte_24: "🎄 Grußkarte zu Heiligabend gezeigt", weihnachtskarte_25: "🌟 Grußkarte zum 1. Weihnachtstag gezeigt", weihnachtskarte_26: "❄️ Grußkarte zum 2. Weihnachtstag gezeigt", weihnachtskarte_27: "🎄 Grußkarte nach den Feiertagen gezeigt (27.12.)", weihnachtskarte_28: "🎄 Grußkarte nach den Feiertagen gezeigt (28.12.)", fotostatus_neu: "📷 Foto-Status erstellt", fotostatus_angesehen: "📷 Foto-Status angesehen", weihnachtsgruss_foto: "📷 Weihnachtskarte: eigenes Foto übernommen", weihnachtswand: "🎄 Weihnachtswand angesehen", silvesterwand: "🥂 Silvesterwand angesehen", weihnachtstafel: "🕯️ Festtafel gezeigt (26.12.)", weihnachtskrippe: "🌟 Weihnachtskrippe gezeigt (25.12.)", weihnachtskrippe_nachgeholt: "🌟 Weihnachtskrippe nachgeholt (27.12.–06.01.)", weihnachtsbaum_tipp: "🎄 Großen Weihnachtsbaum angetippt (Kopf)", wg_frage: "🎄 Frage beim Start: Weihnachtskarte versenden?", wg_frage_ja: "🎄 Frage beim Start: Ja, Karte aussuchen", wg_frage_nein: "🎄 Frage beim Start: Nein, danke", wg_frage_weg: "🎄 Frage beim Start: ohne Antwort geschlossen", weihnachtsbaum: "🎄 Weihnachtsbaum gezeigt", restaurant_essen: "🍽️ Restaurant-Besuch: Fenster mit dem gewählten Essen gezeigt", restaurant_essen_auf: "🍽️ Restaurant-Besuch: eigene Speisekarte auf der Startseite geöffnet", restaurant_essen_lauf: "🍽️ Restaurant-Besuch: Termin in der Laufschrift angetippt", /* KC-CLUB-RESTAURANT-ESSEN */ advent_fenster_auf: "🎄 Adventskalender aus dem Begrüßungsfenster geöffnet", // KC-CLUB-ADVENT-FENSTER
   rg_start: "🎬 Erklär-Video gestartet:", rg_stumm: "🔇 Erklär-Video: Handy-Stimme antwortete nicht, ohne Ton weiter –", rg_ende: "✅ Erklär-Video bis zum Ende gesehen:",
   film_start: "🎞️ Anleitungsfilm gestartet:", film_ende: "✅ Anleitungsfilm bis zum Ende gesehen:",
   film_frage_an: "🎞️ Film-Angebot beim Start: ▶ jetzt ansehen –", film_frage_spaeter: "🎞️ Film-Angebot beim Start: ⏰ später –", film_frage_nein: "🎞️ Film-Angebot beim Start: 🙅 nein danke –",

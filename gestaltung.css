@@ -1170,6 +1170,10 @@
   .kopf-pfeil:active { background: rgba(0,0,0,.35); }
   #v-start .hero.eingerollt > .statusleiste, #v-start .hero.eingerollt > #heroInfo, #v-start .hero.eingerollt > #infoPunkte { display: none; }
   .kopf-pfeil.dreh span.kp-p { transform: rotate(180deg); margin-top: 0; }
+  /* KC-CLUB-KACHEL-ZAHL-OBEN: kleiner Knopf links neben dem Griff – Kacheln nebeneinander 2 → 3 → 4 */
+  .kopf-kz { position: absolute; top: 0; right: calc(50% + 58px); height: 22px; min-width: 40px; padding: 0 8px 2px; border: none; border-radius: 0 0 12px 12px; background: rgba(0,0,0,.22); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; z-index: 3; white-space: nowrap; }
+  .kopf-kz b { font-size: 14px; } .kopf-kz:active { background: rgba(0,0,0,.35); }
+  .kopf-kz::after { content: ""; position: absolute; left: -4px; right: -2px; top: 0; height: 36px; }
   /* KC-CLUB-KOPF-ROLLO-2 (2.214.0): zwei gleiche Laschen symmetrisch zur Mitte, deutlicher Abstand; Tippfläche nach unten vergrößert */
   /* KC-CLUB-KOPF-EIN-KNOPF (11.11.2026): ein Knopf etwas links der Mitte (rechts daneben Flagge und Verbindungs-Balken) – Pfeil + drei Punkte für die Stufe (●●● offen, ●●○ halb, ●○○ ganz) */
   .kopf-pfeil.kp-eins { left: calc(50% - 16px); width: auto; min-width: 58px; padding: 0 9px 3px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; }

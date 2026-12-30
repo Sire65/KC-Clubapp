@@ -1,3 +1,10 @@
+## 4.210.0 – 2026-12-30 – ▦ Kachel-Anzahl oben umschalten: 2 → 3 → 4 (KC-CLUB-KACHEL-ZAHL-OBEN) · nur App
+
+Wunsch Hansi 30.12.2026: „Oben links neben dem Schalter zum Ein- und Ausklappen eine 2, 3, 4 – als Umschalter“ („der Griff ganz oben, nur auf der Startseite“).
+- Neuer kleiner Knopf „▦ 2“ links neben dem Griff im Kopf der Startseite. Antippen schaltet weiter: 2 → 3 → 4 → 2 Kacheln nebeneinander.
+- Die Zahl am Knopf zeigt den Stand. Es ist dieselbe Einstellung wie „Kachelgröße“ in den Einstellungen (kein zweiter Speicher), gilt je Gerät.
+- Test: tests/kachel-zahl-oben.test.mjs.
+
 ## 4.209.0 – 2026-12-30 – 🥬 Club-Küche Nr. 1: Rückseite mit Grünkohl-Anzeige (KC-CLUB-MAGAZIN-RUECKSEITE)
 
 Hansi 30.12.2026: „Was könnte hinten auf den Deckel? In professionellen Magazinen ist dort meistens Werbung.“ – Entwurf A gewählt:
