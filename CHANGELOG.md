@@ -1,3 +1,13 @@
+## 4.207.0 – 2026-12-30 – 👣 Wege der Mitglieder: „Dokument gelesen“ nennt den Titel (KC-CLUB-SPUR-DOK-TITEL) · App + Server
+
+Wunsch Hansi 30.12.2026: „Welches Dokument hat Willfried sich angesehen? Ich habe gar keins reingestellt“ – in den Wegen stand nur „Dokument gelesen“.
+- Die App schickt beim Lesen nur die Kennung des Dokuments mit (nie den Titel).
+- Dokumente der App (z. B. Kurzanleitung) und Archiv-Dokumente erscheinen mit Titel: „📄 Dokument gelesen „Wunschbogen““.
+- Schutz: Den Titel gibt es nur bei Club-Ordnern und bei Dokumenten, die der Admin selbst geschickt hat. Eigene Dokumente eines Mitglieds
+  erscheinen als „🔒 (eigenes Dokument aus dem Archiv)“, Chat-Anlagen bleiben ganz ohne Angabe.
+- Gilt für neue Einträge; ältere bleiben „Dokument gelesen“. „Was nutzt jeder?“ zählt unverändert.
+- Test: tests/spur-dok-titel.test.mjs.
+
 ## 4.206.0 – 2026-12-29 – 💶 Vorschuss je Person eintragen, vorerst nur Admin (KC-CLUB-VORSCHUSS) · App + Server 4.117.0 · DB-Migration
 
 Hansi 29.12.2026: „Der Vorschuss muss zwischendurch eingegeben werden können. Pro Person unterschiedlich“ – „erstmal nur für Admin, aber keine weiteren

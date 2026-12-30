@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.206.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.207.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -10279,6 +10279,9 @@ async function dokAnzeigen(d, ausHistorie) {
   $("dokaTitel").textContent = d.t; $("dokaSeiten").innerHTML = ""; $("dokaDrucken").disabled = true;
   $("dokaStand").textContent = "Wird geladen …";
   $("dokaZurueck").textContent = DOKA.zurueck ? "‹ Zurück" : dokZurueckZiel() === "programme" ? "‹ Zurück zu „Freigegebene Programme“" : "‹ Zurück zu „Meine Dokumente“";
+  // KC-CLUB-SPUR-DOK-TITEL (Wunsch Hansi 30.12.2026 „Welches Dokument hat Willfried sich angesehen?“): nur die Kennung geht mit (nie der Titel) –
+  // Dokumente der App nennt die App des Admins, Archiv-Dokumente der Server (Chat-Anlagen bleiben ohne Namen)
+  DOKA.spur = /^anl:[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(d.id)) || DOKUMENTE.some((x) => x.id === d.id) ? String(d.id) : "";
   zeige("dokansicht", ausHistorie);
   try {
     const pdfjs = await pdfjsHolen();
@@ -21591,7 +21594,7 @@ function zeige(v, ausHistorie) {
   if (kaBearb && v !== "start") kaBearbeiten(false); // Anordnen beim Verlassen der Startseite abschließen
   const vorher = aktuelleAnsicht;
   if (v === "start" && vorher !== "start") kachelNeuWackeln(650); // 2.566.0 KC-CLUB-KACHEL-EXTRAS
-  if (v !== vorher && v !== "chat" && v !== "mitglied") spur(v); // KC-CLUB-SPUR (2.23.88): Chat/Mitglied mit „mit wem“ eigens
+  if (v !== vorher && v !== "chat" && v !== "mitglied") spur(v, v === "dokansicht" ? DOKA.spur || undefined : undefined); // KC-CLUB-SPUR (2.23.88): Chat/Mitglied mit „mit wem“ eigens
   if (v !== vorher) setTimeout(() => neuPulsieren(v), 350); // KC-CLUB-NEU-PULS (2.23.91)
   if (v === "dokansicht" && !DOKA.id) v = "dokumente"; // KC-CLUB-DOK-ANZEIGE: ohne Dokument zur Liste
   // 2.480.0 KC-CLUB-ZEIGE-FUELLEN (TÜV 18.10.: SOS-Seite über Hilfe/Twinkey/Zurück leer – ohne Notrufnummern): Seiten, die vorbereitet werden
@@ -42210,6 +42213,7 @@ function spurMitName(w, k) {
     if (w === "fenster") { const fee = /^(feeBlatt|kaeferBlatt|kleeBlatt):(\d+)$/.exec(k || ""); if (fee) { const s = { feeBlatt: FEE_SPRUECHE, kaeferBlatt: KAEFER_SPRUECHE, kleeBlatt: KLEE_SPRUECHE }[fee[1]][Number(fee[2])]; return s ? `${FENSTER_NAMEN[fee[1]]}: „${s}“` : FENSTER_NAMEN[fee[1]]; } } // 2.855.0 KC-CLUB-SPUR-FEE
     if (w === "fenster") { const fp = /^fpFenster:([a-z_]+)$/.exec(k || ""); if (fp) { const h = FP_HINWEISE.find((x) => x.id === fp[1]); return "🩺 Hilfe-Hinweis: " + (h ? h.titel : fp[1]); } } // 4.106.0 KC-CLUB-SPUR-HINWEIS-ART
     if (w === "fenster") return FENSTER_NAMEN[k] || `„${k}“`; // ohne Namen: die Kennung (der Vertragstest meldet das)
+    if (w === "dokansicht") { const d = DOKUMENTE.find((x) => x.id === k); return d ? `„${d.t}“` : ""; } // KC-CLUB-SPUR-DOK-TITEL: Archiv-Titel liefert der Server als „mit“
     if (w === "hz_kapitel") { const t = HILFE_THEMEN.find((x) => x.id === k); return t ? `${t.sym} ${t.t}` : k; }
     if (w === "hz_frage") return NZ_NAMEN[k] || k;
     if (/^hz_/.test(w)) { const e = hzEintraege().find((x) => x.id === k); return e ? `${e.sym} ${e.t}` : k; }

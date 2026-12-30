@@ -19949,6 +19949,15 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           db.from("kc_communication_threads").select("id,subject,created_by_person_id").in("id", chats),
           db.from("kc_communication_thread_participants").select("thread_id,person_id").in("thread_id", chats),
           db.from("kc_club_gruppen").select("thread_id,name,symbol").in("thread_id", chats), aktiveMitglieder().catch(() => [] as any[])]) : [{ data: [] }, { data: [] }, { data: [] }, [] as any[]];
+        // KC-CLUB-SPUR-DOK-TITEL (Wunsch Hansi 30.12.2026): „Dokument gelesen“ nennt den Titel – nur bei Archiv-Dokumenten, und nur wenn es ein Club-Ordner
+        // ist oder der Admin es selbst hingeschickt hat. Eigene Dokumente der Mitglieder bleiben ohne Titel (🔒), Chat-Anlagen ohne jede Angabe.
+        const dokIds = [...new Set<string>(schritte.filter((x: any) => x.w === "dokansicht" && /^anl:/.test(x.mit || "")).map((x: any) => (x.mit as string).slice(4)))].filter((x) => spurUuid(x)).slice(0, 200);
+        const { data: dokZ } = dokIds.length ? await db.from("kc_club_archiv_dokumente").select("attachment_id,titel,hochgeladen_von,ordner_id").in("attachment_id", dokIds) : { data: [] as any[] };
+        const dokOrd = [...new Set<string>((dokZ ?? []).map((x: any) => x.ordner_id).filter(Boolean))];
+        const { data: dokO } = dokOrd.length ? await db.from("kc_club_archiv_ordner").select("id,besitzer").in("id", dokOrd) : { data: [] as any[] };
+        const dokName = (m: string) => { const d = (dokZ ?? []).find((x: any) => x.attachment_id === m.slice(4)); if (!d) return null;
+          const club = (dokO ?? []).some((o: any) => o.id === d.ordner_id && !o.besitzer);
+          return club || d.hochgeladen_von === ich.person_id ? `„${String(d.titel || "ohne Titel").slice(0, 80)}“` : "🔒 (eigenes Dokument aus dem Archiv)"; };
         const leute = await personen([pid, ...schritte.filter((x: any) => x.mit?.startsWith("KC-P-")).map((x: any) => x.mit), ...(tn ?? []).map((x: any) => x.person_id), ...(th ?? []).map((x: any) => x.created_by_person_id)]);
         const name = (id: string) => leute.get(id)?.display_name || "unbekannt", vorn = (id: string) => vorname(leute.get(id)) || name(id);
         // 2.365.0 KC-CLUB-WEGE-KLAR (Fund Hansi: „Wilfried hat Nachrichten angesehen, die an andere gegangen sind“ – es waren Rundschreiben an alle, in denen
@@ -19976,7 +19985,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           online = { da, verborgen: da && sichtbar ? !sichtbar.has(pid) : null };
         }
         return json({ tag, name: name(pid!), online, schritte: schritte.map((x: any) => ({ t: new Date(x.t).toISOString(), w: x.w,
-          mit: !x.mit ? null : x.mit.startsWith("KC-P-") ? name(x.mit) : spurUuid(x.mit) ? chatName(x.mit) : null, k: x.mit && !SPUR_MIT.test(x.mit) ? x.mit : null,
+          mit: !x.mit ? null : x.mit.startsWith("KC-P-") ? name(x.mit) : spurUuid(x.mit) ? chatName(x.mit) : x.w === "dokansicht" && /^anl:/.test(x.mit) ? dokName(x.mit) : null, k: x.mit && !SPUR_MIT.test(x.mit) ? x.mit : null,
           // 2.796.0 KC-CLUB-WEGE-LINKS (Wunsch Hansi 31.10. „Eintrag anklicken – der Link geht direkt ins Programm zu dem Punkt“): Mitglied → Kennung;
           // Unterhaltung → Kennung NUR, wenn der Admin selbst Teilnehmer ist (fremde Chats bleiben zu – KC-CHATS-PRIVAT)
           ...(x.mit?.startsWith("KC-P-") ? { p: x.mit } : {}), ...(spurUuid(x.mit) && (tn ?? []).some((z: any) => z.thread_id === x.mit && z.person_id === ich.person_id) ? { c: x.mit } : {}) })) }); // k: Kennung (Fenster, Hilfe, Video) – Name macht die App
@@ -19992,7 +20001,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const je = new Map<string, { z: Record<string, number>; tage: Set<string>; letzte: number; weit: Record<string, string> }>(), doppelt = new Set<string>();
         for (const r of zeilen) for (const x of Array.isArray(r.details?.s) ? r.details.s : []) {
           const t = Number(x[0]); if (!(t >= von && t <= bis + 300000)) continue;
-          const w = String(x[1] ?? ""), k = x[2] == null || SPUR_MIT.test(String(x[2])) ? "" : String(x[2]);
+          const w = String(x[1] ?? ""), k = x[2] == null || SPUR_MIT.test(String(x[2])) || /^anl:/.test(String(x[2])) ? "" : String(x[2]); // anl: einzelne Datei – zählt nur als „Dokument gelesen“
           if (!SPUR_WAS.test(w) || (k && !SPUR_KENNUNG.test(k))) continue;
           const d = `${r.person_id}|${t}|${w}|${x[2] ?? ""}`; if (doppelt.has(d)) continue; doppelt.add(d); // keepalive: doppelt gesendete Schritte nur einmal
           const e = je.get(r.person_id) ?? { z: {}, tage: new Set<string>(), letzte: 0, weit: {} }; je.set(r.person_id, e);
