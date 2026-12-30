@@ -1,3 +1,12 @@
+## 4.209.0 – 2026-12-30 – 🥬 Club-Küche Nr. 1: Rückseite mit Grünkohl-Anzeige (KC-CLUB-MAGAZIN-RUECKSEITE)
+
+Hansi 30.12.2026: „Was könnte hinten auf den Deckel? In professionellen Magazinen ist dort meistens Werbung.“ – Entwurf A gewählt:
+„ohne farbigen Hintergrund, seit 1995 … Leckere Zutaten wie schon bei Großmutter … jedes Jahr auf dem Weihnachtsmarkt Werne“.
+- **Anzeige in eigener Sache:** „★ Seit 1995 ★ CLUB-GRÜNKOHL – „Da weiß man, was man hat!“ – 1 Tonne frisch gekocht!“ (Bild `magazin/rueckseite/nr01-gruenkohl.webp`).
+- **App:** letzte Seite nach dem Impressum (Register „Rückseite“, nicht im Inhaltsverzeichnis).
+- **A5-Heft / Teilen:** die Anzeige ist die Rückseite (statt Logo mit Kochmütze); Ausgaben ohne Anzeige wie bisher.
+- Tests: `tests/magazin-aufbau.test.mjs`, `tests/magazin-raetsel.test.mjs`.
+
 ## 4.208.0 – 2026-12-30 – 📄 Abrechnungsblatt Aufwandsentschädigung je Person, vorerst nur Admin (KC-CLUB-AUFWAND-BLATT) · App + Server 4.118.0 · DB-Migration
 
 Hansi 30.12.2026: „bereite das Abrechnungsblatt vor, erstmal nur für Admin, und baue ein Eingabefeld für den Betrag ein, damit das änderbar ist“.
