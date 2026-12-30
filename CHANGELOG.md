@@ -1,3 +1,15 @@
+## 4.208.0 – 2026-12-30 – 📄 Abrechnungsblatt Aufwandsentschädigung je Person, vorerst nur Admin (KC-CLUB-AUFWAND-BLATT) · App + Server 4.118.0 · DB-Migration
+
+Hansi 30.12.2026: „bereite das Abrechnungsblatt vor, erstmal nur für Admin, und baue ein Eingabefeld für den Betrag ein, damit das änderbar ist“.
+- Büro → 🎄 Weihnachtsmarkt → „<Jahr> › Aufwandsentschädigungen“: Feld **Betrag je Stunde** (gilt für alle, jederzeit änderbar, frühere Beträge bleiben gespeichert).
+  Ohne Betrag steht überall „Betrag offen“, nie 0 €.
+- **Abrechnung je Person:** Stunden, km, Auslagen, Vorschuss, schon Erstattetes, Auszahlungsbetrag und Hinweise. „📄 Blatt ansehen“: eine A4-Seite mit Kopfbogen,
+  Anrede, drei Blöcken, Abzügen und Feld für Datum und Unterschrift. Jedes Blatt trägt noch **„ENTWURF“** (Festschreiben und Auszahlen folgen).
+- **Stunden:** Sondereinsätze zählen wie Standstunden, Zeit aus Erstattungen zählt mit, jede Minute nur einmal. Unklares sperrt das Blatt, bis es geklärt ist.
+- Offene Erstattungsanträge stehen mit auf dem Blatt; ein Hinweis warnt vor zusätzlicher Einzel-Auszahlung (noch keine Sperre).
+- Server: `aufwand_laden`, `aufwand_satz_speichern`. Neue Tabelle `kc_club_aufwand_satz` (RLS, nur Club-Server, gespiegelt und gesichert).
+- Test: tests/aufwand-blatt.test.mjs. Rückweg: App 4.207.0/Server 4.117.0 mit neuer Nummer; die Tabelle darf stehen bleiben.
+
 ## 4.207.0 – 2026-12-30 – 👣 Wege der Mitglieder: „Dokument gelesen“ nennt den Titel (KC-CLUB-SPUR-DOK-TITEL) · App + Server
 
 Wunsch Hansi 30.12.2026: „Welches Dokument hat Willfried sich angesehen? Ich habe gar keins reingestellt“ – in den Wegen stand nur „Dokument gelesen“.
