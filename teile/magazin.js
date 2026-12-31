@@ -1133,9 +1133,10 @@ function magSeiten({ termine, rezept }) {
   MAG.fertig = magErschienen(nr) || !(typeof ICH !== "undefined" && ICH?.admin); // KC-CLUB-MAGAZIN-SAUBER: Entwurf mit Redaktionsplätzen nur für den Admin
   // Titelblatt: Kopf, Ausgabe-Nr., Titelfoto (Platzhalter bis die Redaktion eins wählt), drei Schlagzeilen
   const heft = MAG_AUSGABEN[nr] || {}, schlag = heft.schlagzeilen ? heft.schlagzeilen.map(([sym, t]) => ({ sym, t })) : MAG_RUBRIKEN.filter((r) => !/später/.test(r.u)).slice(0, 3);
+  // KC-CLUB-MAGAZIN-TITEL-LOGO (31.12.2026, Hansi): Kochmütze mit „since 1991“ links neben CLUB-KÜCHE, so hoch wie die Überschrift.
   // KC-CLUB-MAGAZIN-TITEL-HELL (27.11.2026, Wunsch Hansi „weißer Hintergrund, weinrot und gold – beim Ausdruck wird viel Tinte gebraucht“): Vorschlag A „Klassisch“
   seiten.push({ art: "html", register: "Titel", titel: "", html: `<div class="mag-titel">
-    <div class="mag-titel-kopf"><span class="mag-ueber">Köcheclub Werne</span><span class="mag-marke">CLUB-KÜCHE</span><span class="mag-unter">Das Magazin des Köcheclubs Werne</span>
+    <div class="mag-titel-kopf"><span class="mag-ueber">Köcheclub Werne</span><span class="mag-marke"><span class="mag-marke-logo" aria-hidden="true"><img src="kc-kochmuetze-weinrot.webp" alt=""><i>since 1991</i></span><span>CLUB-KÜCHE</span></span><span class="mag-unter">Das Magazin des Köcheclubs Werne</span>
       <span class="mag-ausgabe">Ausgabe Nr. ${nr} · ${mon}</span></div>
     ${heft.titelbild ? `<figure class="mag-titelfoto mag-titelfoto-echt">${heft.titelbildDruck ? `<img class="mag-nur-bildschirm" src="${esc(heft.titelbild)}" alt="${esc(heft.titelbildText || "Titelfoto")}"><img class="mag-nur-druck" src="${esc(heft.titelbildDruck)}" alt="${esc(heft.titelbildText || "Titelfoto")}">` : `<img src="${esc(heft.titelbild)}" alt="${esc(heft.titelbildText || "Titelfoto")}">`}${heft.titelbildText ? `<figcaption>${esc(heft.titelbildText)}</figcaption>` : ""}</figure>`
       : `<div class="mag-titelfoto" role="img" aria-label="Titelfoto (Platzhalter)"><img src="kc-kochmuetze-weinrot.webp" alt="">${MAG.fertig ? "" : "<small>Titelfoto – wählt die Redaktion</small>"}</div>`}

@@ -1,3 +1,8 @@
+## 4.224.0 – 2026-12-31 – 🧑‍🍳 Club-Küche Nr. 1: Kochmütze im Titel, Himmel ohne Sterne, Rückseite gerade (KC-CLUB-MAGAZIN-TITEL-LOGO)
+
+Hansi 31.12.2026: Kochmütze aus dem Club-Logo mit „since 1991“ links neben CLUB-KÜCHE, so hoch wie die Überschrift. Titelbild (Druck) ohne Sterne und Halbmond.
+Bildzeile steht unter dem Titelbild statt über dem Titelthema. Rückseite: Überschrift gerade, neu „à la Köcheclub“.
+
 ## 4.223.0 – 2026-12-31 – 🥬 Club-Küche Nr. 1: Rückseite mit Grünkohl-Grafik (KC-CLUB-MAGAZIN-RUECKSEITE)
 
 Hansi 31.12.2026: „Gibt es noch ein besseres Grünkohlblatt?“ – Grafik von Hansi (ohne Wasserzeichen geprüft, Nutzung laut Hansi erlaubt) statt des Emojis
