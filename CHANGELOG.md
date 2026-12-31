@@ -1,3 +1,8 @@
+## 4.223.0 – 2026-12-31 – 🥬 Club-Küche Nr. 1: Rückseite mit Grünkohl-Grafik (KC-CLUB-MAGAZIN-RUECKSEITE)
+
+Hansi 31.12.2026: „Gibt es noch ein besseres Grünkohlblatt?“ – Grafik von Hansi (ohne Wasserzeichen geprüft, Nutzung laut Hansi erlaubt) statt des Emojis
+im hellen Kreis der Rückseite. Rahmen, Texte und Stempel unverändert.
+
 ## 4.222.0 – 2026-12-31 – 🎁 Mein Club-Jahr: persönlicher Jahresrückblick, für den Admin alle im Vergleich (KC-CLUB-MEIN-JAHR) · App + Server 4.120.0 + Datenbank
 
 Wunsch Hansi 31.12.2026: „Eine personalisierte Statistik. Hallo Manfred, so war dein Jahr 2026 mit der Köcheclub-App … auf Kopfbogen mit Logo und CD“ und „als Vergleich
