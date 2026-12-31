@@ -1,3 +1,14 @@
+## 4.221.0 – 2026-12-31 – 🔒 Aufwandsentschädigung: Festschreiben, Ausgezahlt, Doppelt-Sperre (KC-CLUB-AUFWAND-ABSCHLUSS) · App + Server 4.119.0 + Datenbank
+
+Wunsch Hansi 31.12.2026: „bau Festschreiben, Ausgezahlt und Doppelt-Sperre“. Nur für den Admin; Mitglieder sehen nichts und bekommen keine Nachricht.
+- **Festschreiben:** Abrechnung bekommt eine Nummer (AE-2026-001) und feste Zahlen – nur mit Betrag je Stunde und ohne offene Klärung.
+- **Ausgezahlt:** Datum, bar oder Überweisung; die Anträge auf dem Blatt werden im selben Schritt auf „erstattet“ gesetzt.
+- **Storno** mit Grund; nimmt genau diese Anträge zurück. Die Nummer bleibt vergeben.
+- **Doppelt-Sperre in der Datenbank:** je Person und Weihnachtsmarkt eine gültige Abrechnung; Anträge darin lassen sich nicht einzeln erstatten, ablehnen oder
+  im Betrag ändern, Vorschüsse der Person sind bis zum Storno gesperrt.
+- Warnung, wenn festgeschriebene Blätter einen anderen Betrag je Stunde haben als jetzt eingestellt.
+- Migration 20261231_kc_club_abrechnung.sql. Tests: tests/aufwand-abschluss.test.mjs, tools/db-test/100_abrechnung_test.sql.
+
 ## 4.220.0 – 2026-12-31 – 🪩🎆 Silvester schöner: Kugel tiefer und heller, Laser, echtes Feuerwerk auch in der Mitte, Disco erst ab 16 Uhr (KC-CLUB-SILVESTER-SCHOENER) · nur App
 
 Wunsch Hansi 31.12.2026: „Die Disco an Silvester und das Feuerwerk sieht nicht gut aus. Die Spiegelkugel und Spot sollen tiefer und besser zu sehen
