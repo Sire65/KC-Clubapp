@@ -80,7 +80,7 @@ const aevAbrStorno = (pid) => aevTun(async () => {
 function aevPersonenHtml(a) {
   const mit = a.personen.filter((x) => x.stunden || x.fahrten.length || x.auslagen.length || x.vorschuesse.length || x.erstattet.length || x.hinweise.length || x.abr), ohne = a.personen.length - mit.length;
   const fest = mit.filter((x) => x.abr), bezahlt = fest.filter((x) => x.abr.ausgezahlt);
-  return `<h4 style="margin:14px 0 4px">📄 Abrechnung je Person</h4>${fest.length ? `<p class="hinweis" style="margin:4px 0">🔒 ${fest.length} festgeschrieben · ✅ ${bezahlt.length} erledigt</p>` : ""}${mit.map((x) => `<div class="karte" style="margin:8px 0">
+  return `<h4 style="margin:14px 0 4px">📄 Abrechnung je Person</h4>${fest.length ? `<p class="hinweis" style="margin:4px 0">🔒 ${fest.length} festgeschrieben · ✅ ${bezahlt.length} erledigt</p>${fest.some((x) => x.abr.satz !== a.satz) ? `<p class="hinweis" role="alert" style="margin:4px 0">⚠️ Anderer Betrag je Stunde als jetzt eingestellt: ${fest.filter((x) => x.abr.satz !== a.satz).map((x) => `${esc(x.name)} (${eur(x.abr.satz)})`).join(", ")}</p>` : ""}` : ""}${mit.map((x) => `<div class="karte" style="margin:8px 0">
     <div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(x.name)}</b><b style="white-space:nowrap">${x.sperrt ? "⚠️ klären" : x.auszahlung == null ? "Betrag offen" : eur(x.auszahlung)}</b></div>
     <p class="hinweis" style="margin:4px 0">${aevZahl(x.stunden)} Std. · ${aevZahl(Math.round(x.fahrten.reduce((n, f) => n + f.km, 0) * 10) / 10)} km · Auslagen ${eur(x.auslagenSumme)}${x.vorschuesse.length ? ` · Vorschuss ${eur(aevSumme(x.vorschuesse))}` : ""}${x.erstattet.length ? ` · schon erstattet ${eur(aevSumme(x.erstattet))}` : ""}</p>
     ${x.hinweise.map((h) => `<p class="hinweis" style="margin:2px 0">${h.sperrt ? "⛔" : "⚠️"} ${esc(h.text)}</p>`).join("")}
@@ -121,9 +121,10 @@ async function aevSatzSpeichern() {
   const text = String(AEV.satzText ?? "").trim(), satz = text ? aevBetrag(text, 100) : null, alt = AEV.abr.satz;
   if (text && satz == null) return melde("Bitte einen Betrag zwischen 0,01 € und 100 € je Stunde eingeben, z. B. 8,00.", true);
   if (satz === alt) return melde(satz == null ? "Bitte zuerst einen Betrag eingeben." : "Dieser Betrag gilt schon.");
+  const fest = AEV.abr.personen.filter((x) => x.abr && x.abr.satz !== satz).length;
   AEV.sendet = true;
   try {
-    if (!(await frage(`Betrag je Stunde ${satz == null ? "wieder auf offen setzen" : alt == null ? "festlegen" : "ändern"}?\n\n${alt == null ? "" : `bisher ${eur(alt)} → `}${satz == null ? "noch offen" : eur(satz)} · gilt für alle, Weihnachtsmarkt ${AEV.jahr}`, { ja: "💾 Speichern", nein: "Abbrechen" }))) return;
+    if (!(await frage(`Betrag je Stunde ${satz == null ? "wieder auf offen setzen" : alt == null ? "festlegen" : "ändern"}?\n\n${alt == null ? "" : `bisher ${eur(alt)} → `}${satz == null ? "noch offen" : eur(satz)} · gilt für alle, Weihnachtsmarkt ${AEV.jahr}${fest ? `\n\n⚠️ ${fest === 1 ? "1 Abrechnung ist" : `${fest} Abrechnungen sind`} schon mit einem anderen Betrag festgeschrieben und ${fest === 1 ? "bleibt" : "bleiben"} so. Damit alle dasselbe bekommen, dort stornieren und neu festschreiben.` : ""}`, { ja: "💾 Speichern", nein: "Abbrechen" }))) return;
     await api("aufwand_satz_speichern", { jahr: AEV.jahr, satz }, { warten: true });
     melde(satz == null ? "Betrag je Stunde ist wieder offen" : `✅ ${eur(satz)} je Stunde gespeichert`); if ($("aevBlatt")) $("aevBlatt").innerHTML = ""; AEV.satzText = null; await aevLaden();
   } catch (e) { meldeFehler(e); }

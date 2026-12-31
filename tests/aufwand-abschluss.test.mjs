@@ -77,12 +77,15 @@ antwort = { data: { ok: true, nummer: "AE-2026-001", war_ausgezahlt: true } }; a
 assert.ok(protokolliert.filter((q) => /^aufwand_/.test(q[1])).every((q) => !/42[.,]5|47[.,]5/.test(JSON.stringify(q))), "Protokoll ohne Beträge");
 
 // ---- App ----
-const esc = (t) => String(t ?? ""), A = new Function("window", "$", "esc", "eur", "heuteIso", "sqNeueId", "KC_CD", teil + "\nreturn { AEV, aevStandHtml, aevBlattHtml };")({}, () => null, esc, (n) => n.toFixed(2).replace(".", ",") + " €", () => "2026-12-31", () => "x", { weinrot: "#741521", beige: "#eee", schrift: "x" });
+const esc = (t) => String(t ?? ""), A = new Function("window", "$", "esc", "eur", "heuteIso", "sqNeueId", "KC_CD", teil + "\nreturn { AEV, aevPersonenHtml, aevStandHtml, aevBlattHtml };")({}, () => null, esc, (n) => n.toFixed(2).replace(".", ",") + " €", () => "2026-12-31", () => "x", { weinrot: "#741521", beige: "#eee", schrift: "x" });
 const p1 = { id: "P1", name: "Max Muster", auszahlung: 42.5, sperrt: false }, abr = { id: ID, nummer: "AE-2026-001", am: "2026-12-31", ausgezahlt: null, art: null }, hat = (h, ...w) => ["blatt", "fest", "zahlt", "zahlen", "abrstorno"].filter((k) => h.includes(`data-aev="${k}"`)).join() === w.join();
 assert.ok(hat(A.aevStandHtml(p1), "blatt", "fest")); assert.ok(hat(A.aevStandHtml({ ...p1, sperrt: true }), "blatt")); assert.ok(hat(A.aevStandHtml({ ...p1, auszahlung: null }), "blatt"), "Betrag offen → nicht festschreiben");
 assert.ok(hat(A.aevStandHtml({ ...p1, abr }), "blatt", "zahlt", "abrstorno")); assert.ok(hat(A.aevStandHtml({ ...p1, abr: { ...abr, ausgezahlt: "2026-12-31", art: "bar" } }), "blatt", "abrstorno"), "ausgezahlt → kein zweites Mal");
 A.AEV.zahlt = { id: ID, datum: "2026-12-31", art: "bar" }; assert.ok(hat(A.aevStandHtml({ ...p1, abr }), "blatt", "zahlen", "abrstorno")); assert.match(A.aevStandHtml({ ...p1, auszahlung: -5, abr }), /5,00 € erhalten/);
 assert.match(teil, /unter: b\.abr \? `Nr\. \$\{b\.abr\.nummer\}` : "ENTWURF – noch nicht zur Auszahlung"/); assert.match(A.aevBlattHtml({ ...b.blatt, abr: { ...abr, art: "bar" } }, 2026, 8), /☒ bar/);
+
+const voll = { ...p1, stunden: 4, fahrten: [], auslagen: [], auslagenSumme: 0, vorschuesse: [], erstattet: [], hinweise: [], abr: { ...abr, satz: 8 } };
+assert.match(A.aevPersonenHtml({ satz: 9, personen: [voll] }), /Anderer Betrag je Stunde.*Max Muster \(8,00 €\)/); assert.ok(!/Anderer Betrag/.test(A.aevPersonenHtml({ satz: 8, personen: [voll] })), "alle mit gleichem Betrag → keine Warnung");
 
 // ---- Migration ----
 assert.ok(/unique index[^;]*\(event_id, person_id\) where storno_am is null/.test(mig), "nur eine gültige Abrechnung je Person");

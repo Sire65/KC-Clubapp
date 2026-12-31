@@ -69,7 +69,7 @@ const TEILE_LISTE = {
   einweg: { einstieg: ["awStart"], sri: "sha384-O6WHakd4VpVhy8JyYW+VtoU62O/jiW1VIn+hCfwVXA5ifQWXZGifaWaDHAl5naBE" }, // KC-CLUB-EIN-WEG: „🧾 Stunden, km & Auslagen“ – ein Weg, Schritt für Schritt (nur beim Öffnen)
   diensttafel: { einstieg: ["dtfStart", "dtfWer"], sri: "sha384-3V86VwomJz9M7APGIg8NSMT6TzKRifjYYl+I+LMYehUkcLvP25JVZi5geRtpTz95" }, // 4.27.0 KC-CLUB-DIENST-TAFEL: „🧑‍🍳 Wer ist am Stand?“ (Admin + einzeln Freigeschaltete, nur beim Öffnen)
   radar: { einstieg: ["rdStart"], sri: "sha384-yBfqbt/hK1Qkfl2N1lBTgNAqT1qt3VwFx1huWkAoFyR6eCzCzx23aCKFW2WSutJZ" }, // 4.182.0 KC-CLUB-RADAR: 📡 Radar – wer ist da (Clubabend, Markt-Stand), Orte mit Richtung und Entfernung
-  aufwand: { einstieg: ["aevStart"], sri: "sha384-xuBJNdek02GxBrLQvhwo4ZRv6B4+jCpXqytLAl0BWFavQxVdZthubRpXRpk+wzPk" }, // KC-CLUB-VORSCHUSS: Büro → Weihnachtsmarkt → „<Jahr> › Aufwandsentschädigungen“ (nur Admin)
+  aufwand: { einstieg: ["aevStart"], sri: "sha384-C+cljCrIWNeU1B4t0EtZZFtjcQHqt9+JfVlVs9Bt1qhpXZEBAXoB4YFosoh7nunO" }, // KC-CLUB-VORSCHUSS: Büro → Weihnachtsmarkt → „<Jahr> › Aufwandsentschädigungen“ (nur Admin)
   wmfinanzen: { einstieg: ["wmFinStart"], sri: "sha384-E1VkVm2OaO5cpUMsJtxST9BdhraHyFxlFzOGJI4MnN2c5mePb0zhs2F8US8s1o2X" }, // 4.39.0 KC-CLUB-WM-FINANZEN: Büro → Weihnachtsmarkt → „<Jahr> › Finanzen“ (live, Admin + Kassen-live-Freigabe)
   probe: { einstieg: ["teilProbe"], sri: "sha384-11uzQ0U/9pY4FZjTqOq5jlmzO0XsA4hQVrV8iqqTT7Jp9y3/VSG/gTIggGmcZud8" }, // Probe für den Nachlade-Weg (Klick-Rundgang, Sicherheits-Check)
 };
