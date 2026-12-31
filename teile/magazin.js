@@ -49,7 +49,7 @@ const MAG_AUSGABEN = {
     // KC-CLUB-MAGAZIN-TITELFOTO-1 (31.12.2026, Hansi: „oben rechts im Rathausbild ein störendes Objekt, das muss weg“): Zweig oben rechts in beiden Fassungen entfernt
     // 31.12.2026 (Hansi: „Lass mal den unteren Marktplatz weg und mach mal die Häuser … das neue colorierte“): Druckfassung auf Kirche, Rathaus und Häuser zugeschnitten, ohne Lichtspiegelung auf dem Platz und ohne Tannenzweig mit Kugeln oben links
     titelbild: "magazin/titel/nr01-rathaus-werne.webp", titelbildDruck: "magazin/titel/nr01-rathaus-werne-zeichnung.webp",
-    titelbildText: "Altes Rathaus und St. Christophorus – KI-generiert",
+    titelbildText: "Altes Rathaus und St.-Christophorus-Kirche – KI-generiert",
     // KC-CLUB-MAGAZIN-TERMINE (Wunsch Hansi 11.11.2026 „Bei Termine im Januar: voraussichtliches Clubessen (Termin und Ort wird noch abgestimmt),
     // Nachbesprechung Weihnachtsmarkt, nächste Clubsitzung, Geburtstage Mitglieder im Januar“). Feste Einträge stehen vor den Kalenderterminen;
     // die Geburtstage kommen automatisch aus dem Kalender (nur wer seinen Geburtstag in der App freigegeben hat).
