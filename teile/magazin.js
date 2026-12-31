@@ -45,6 +45,7 @@ const MAG_AUSGABEN = {
     // Großmutter … jedes Jahr auf dem Weihnachtsmarkt Werne“): ganzseitige Anzeige in eigener Sache als letzte Seite (App) und als Rückseite des A5-Hefts
     // 31.12.2026 (Hansi): Rahmen wie die Titelseite des A5-Hefts (Gold #c9a44c, 14/19 px bei 560 px Breite), Kohl-Kreis heller (weniger Tinte), „Seit 1995“ nach unten,
     // „wie schon bei der Oma“, ohne Mettendchen. Bild 1120 × 1590 = A5-Seite des Hefts in Druckauflösung.
+    // 31.12.2026: Grünkohl-Grafik von Hansi (ohne Wasserzeichen geprüft, Nutzung laut Hansi erlaubt) statt Emoji.
     rueckseite: { bild: "magazin/rueckseite/nr01-gruenkohl.webp", alt: "Anzeige: Club-Grünkohl – „Da weiß man, was man hat!“ 1 Tonne frisch gekocht. Leckere Zutaten wie schon bei der Oma. Jedes Jahr auf dem Weihnachtsmarkt Werne. Seit 1995." },
     // KC-CLUB-MAGAZIN-TITELFOTO-1 (31.12.2026, Hansi: „oben rechts im Rathausbild ein störendes Objekt, das muss weg“): Zweig oben rechts in beiden Fassungen entfernt
     // 31.12.2026 (Hansi: „Lass mal den unteren Marktplatz weg und mach mal die Häuser … das neue colorierte“): Druckfassung auf Kirche, Rathaus und Häuser zugeschnitten, ohne Lichtspiegelung auf dem Platz und ohne Tannenzweig mit Kugeln oben links
