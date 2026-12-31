@@ -43,7 +43,10 @@ const MAG_AUSGABEN = {
     // und St. Christophorus, KI-generiert“ – „C mit noch glätten und optimieren und in der App mit Originalfoto“): App farbig, Heft/Druck als tintensparende Bleistiftzeichnung.
     // KC-CLUB-MAGAZIN-RUECKSEITE (Hansi 30.12.2026: „Was könnte hinten auf den Deckel … Grünkohl-Anzeige, ohne farbigen Hintergrund, seit 1995 … Leckere Zutaten wie schon bei
     // Großmutter … jedes Jahr auf dem Weihnachtsmarkt Werne“): ganzseitige Anzeige in eigener Sache als letzte Seite (App) und als Rückseite des A5-Hefts
-    rueckseite: { bild: "magazin/rueckseite/nr01-gruenkohl.webp", alt: "Anzeige: Club-Grünkohl seit 1995 – „Da weiß man, was man hat!“ 1 Tonne frisch gekocht. Leckere Zutaten wie schon bei Großmutter. Mit Mettendchen. Jedes Jahr auf dem Weihnachtsmarkt Werne." },
+    // 31.12.2026 (Hansi): Rahmen wie die Titelseite des A5-Hefts (Gold #c9a44c, 14/19 px bei 560 px Breite), Kohl-Kreis heller (weniger Tinte), „Seit 1995“ nach unten,
+    // „wie schon bei der Oma“, ohne Mettendchen. Bild 1120 × 1590 = A5-Seite des Hefts in Druckauflösung.
+    rueckseite: { bild: "magazin/rueckseite/nr01-gruenkohl.webp", alt: "Anzeige: Club-Grünkohl – „Da weiß man, was man hat!“ 1 Tonne frisch gekocht. Leckere Zutaten wie schon bei der Oma. Jedes Jahr auf dem Weihnachtsmarkt Werne. Seit 1995." },
+    // KC-CLUB-MAGAZIN-TITELFOTO-1 (31.12.2026, Hansi: „oben rechts im Rathausbild ein störendes Objekt, das muss weg“): Zweig oben rechts in beiden Fassungen entfernt
     titelbild: "magazin/titel/nr01-rathaus-werne.webp", titelbildDruck: "magazin/titel/nr01-rathaus-werne-zeichnung.webp",
     titelbildText: "Altes Rathaus und St. Christophorus – KI-generiert",
     // KC-CLUB-MAGAZIN-TERMINE (Wunsch Hansi 11.11.2026 „Bei Termine im Januar: voraussichtliches Clubessen (Termin und Ort wird noch abgestimmt),
