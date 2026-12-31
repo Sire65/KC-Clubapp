@@ -25,7 +25,8 @@ assert.equal(await send(), 1, "Express geht direkt raus");
 assert.equal(welt.post[0][0], "https://test.invalid/realtime/v1/api/broadcast");
 const paket = JSON.parse(welt.post[0][1].body).messages[0];
 assert.ok(paket.topic === "kc-club-bbb" && paket.event === "neu" && paket.payload.art === "direkt" && paket.private === false);
-assert.ok(!/Beispiel|Anna|Küche|t1/.test(welt.post[0][1].body), "auf der Leitung steht nichts im Klartext");
+assert.ok(!/Beispieltext|Anna Beispiel|Küche|"thread"|"text"/.test(welt.post[0][1].body), "auf der Leitung steht nichts im Klartext"); // nur lange Wörter: „t1“ kam zufällig im Geheimtext vor
+assert.deepEqual(Object.keys(paket.payload).sort(), ["art", "c", "iv", "v"], "nur Geheimtext und IV, keine weiteren Felder");
 assert.ok(!JSON.stringify(welt.rpc).includes("Beispieltext"), "die Datenbank-Funktion bekommt keinen Text");
 assert.equal(welt.rpc[0][1].p_ohne, "KC-P-A", "nie an den Absender");
 assert.equal(await send({ express: false }), 1, "normale Nachrichten: ab Werk derselbe Weg");
