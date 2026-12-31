@@ -202,7 +202,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.119.0";
+const SERVER_VERSION = "4.120.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -11574,6 +11574,19 @@ function npZeitraum(p: any) {
   if (!(tage >= 1 && tage <= NP_TAGE_MAX)) throw new Fehler(`Bitte einen Zeitraum von 1 bis ${NP_TAGE_MAX} Tagen wählen.`);
   return { von, bis, tage, vorVon: tagDazu(von, -tage), vorBis: tagDazu(von, -1) };
 }
+// ---------- KC-CLUB-MEIN-JAHR (Wunsch Hansi 31.12.2026): Jahresrückblick je Mitglied, „als Vergleich will ich die Blätter der anderen sehen“ (nur Admin) ----------
+// Nur Mitglieder (auch passive), keine Aushilfen, Gäste, Testkonten oder Probephase. Festgeschrieben ab 2. Januar, 4 Uhr – vorher sieht nur der Admin vorläufige Zahlen.
+async function jahrLeute() {
+  const [leute, ng, probe] = await Promise.all([aktiveMitglieder(), nurGezieltStand(), probeListe()]);
+  return leute.filter((x) => (!ng.ids.has(x.person_id) || ng.passiv.has(x.person_id)) && !probe.has(x.person_id));
+}
+async function jahrFestschreiben() {
+  const [j, m, t] = berlinTag(new Date()).split("-").map(Number); if (m !== 1 || t < 2 || j - 1 < 2026) return;
+  const { data: da, error: fd } = await db.from("kc_club_jahresrueckblick").select("jahr").eq("jahr", j - 1).limit(1); if (fd) throw new Error(fd.message); if (da?.length) return;
+  const { data, error } = await db.rpc("kc_club_jahr_festschreiben", { p_jahr: j - 1, p_personen: (await jahrLeute()).map((x) => x.person_id) });
+  if (error) throw new Error(error.message);
+  await protokoll(null, "mein_jahr_festgeschrieben", { jahr: j - 1, mitglieder: data });
+}
 async function nutzungBericht(von: string, bis: string, ids: string[], details: boolean): Promise<Record<string, any>> {
   const { data, error } = await db.rpc("kc_club_nutzung_bericht", { p_von: von, p_bis: bis, p_personen: ids, p_details: details });
   if (error) throw new Fehler("Die Nutzungsstatistik ist gerade nicht verfügbar.", 503);
@@ -12913,6 +12926,7 @@ const kcAnfrage = async (req: Request): Promise<Response> => {
       if (stuendlich) await fristErinnerung().catch((e) => console.error("frist erinnerung", String(e))); // 2.883.0 KC-CLUB-FRIST-ERINNERUNG
       if (stuendlich) await gerichtErinnerung().catch((e) => console.error("gericht erinnerung", String(e))); // KC-CLUB-GEMEINSCHAFTSGERICHT
       if (stuendlich && berlinStunde(new Date()) === 3) { const { error } = await db.rpc("kc_club_nutzung_person_verdichten"); if (error) console.error("nutzung verdichten", error.message); } // KC-CLUB-NUTZUNG-PERSON: älter als 1 Jahr → Monate
+      if (stuendlich && berlinStunde(new Date()) === 4) await jahrFestschreiben().catch((e) => console.error("mein jahr", String(e))); // KC-CLUB-MEIN-JAHR: einmal im Januar
       if (stuendlich) await wichtigUngelesenMelden().catch((e) => console.error("wichtig ungelesen", String(e))); // KC-CLUB-WICHTIG-UNGELESEN (2.287.0)
       await archivKopieLauf().catch((e) => archivKopieStand("fehler", String((e as any)?.message || e), {})); // KC-CLUB-ARCHIV-KOPIE (2.232.0): nur nachts 2–5 Uhr
       if (stuendlich) await probeErinnern().catch((e) => console.error("probe erinnern", String(e))); // KC-CLUB-PROBEPHASE (2.51.0)
@@ -20344,6 +20358,27 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         if (!/^KC-P-[A-Z0-9-]{1,40}$/.test(pid)) throw new Fehler("Ungültig.");
         const [jetzt0, vorher, leute] = await Promise.all([nutzungBericht(zr.von, zr.bis, [pid], true), nutzungBericht(zr.vorVon, zr.vorBis, [pid], false), personen([pid])]);
         return json({ ...zr, person_id: pid, name: leute.get(pid)?.display_name ?? pid, daten: jetzt0[pid] ?? null, vorher: vorher[pid] ?? null });
+      }
+      // KC-CLUB-MEIN-JAHR: eigenes Blatt für jedes Mitglied, alle im Vergleich nur für den Admin
+      case "mein_jahr": {
+        if (ich.zugang !== "mitglied") throw new Fehler("Das Club-Jahr ist nur für Mitglieder.", 403);
+        const alle = p.alle === true; if (alle) nurAdmin(ich);
+        const { data: jz, error: fj } = await db.from("kc_club_jahresrueckblick").select("jahr").eq("person_id", ich.person_id).order("jahr", { ascending: false });
+        if (fj) throw new Fehler("Das Club-Jahr ist gerade nicht verfügbar.", 503);
+        const [hj, hm] = berlinTag(new Date()).split("-").map(Number), aktuell = Math.max(2026, hm === 12 ? hj : hj - 1);
+        const jahr = Number.isInteger(p.jahr) && p.jahr >= 2026 && p.jahr <= aktuell ? p.jahr : ich.admin ? aktuell : (jz?.[0]?.jahr ?? aktuell);
+        let q = db.from("kc_club_jahresrueckblick").select("person_id,daten").eq("jahr", jahr); if (!alle) q = q.eq("person_id", ich.person_id);
+        const { data: fest, error: ff } = await q; if (ff) throw new Fehler("Das Club-Jahr ist gerade nicht verfügbar.", 503);
+        const jahre = [...new Set([...(jz ?? []).map((x: any) => x.jahr), jahr])].sort((a, b) => b - a);
+        let zeilen = new Map<string, any>((fest ?? []).map((x: any) => [x.person_id, x.daten])); const fertig = zeilen.size > 0;
+        if (!fertig && ich.admin) {
+          const { data, error } = await db.rpc("kc_club_jahr_berechnen", { p_jahr: jahr, p_personen: (await jahrLeute()).map((x) => x.person_id) });
+          if (error) throw new Fehler("Das Club-Jahr ist gerade nicht verfügbar.", 503);
+          zeilen = new Map(Object.entries(data ?? {}));
+        }
+        const namen = await personen(alle ? [...zeilen.keys()] : [ich.person_id]);
+        const blatt = (id: string) => ({ person_id: id, name: namen.get(id)?.display_name ?? id, vorname: namen.get(id) ? vorname(namen.get(id)!) : "", daten: zeilen.get(id) ?? null });
+        return json({ jahr, jahre, fertig, ...(alle ? { alle: [...zeilen.keys()].map(blatt) } : blatt(ich.person_id)) });
       }
       case "nutzung_melden": {
         if (await ichInProbe(ich)) return json({ ok: true, probe: true }); // KC-CLUB-PROBEPHASE: Probe zählt nicht in der Nutzung

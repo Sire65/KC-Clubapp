@@ -425,7 +425,7 @@ const SP_EN = {
   // Kacheln der Startseite (Namen = Wegweiser; die Untertitel sind Inhalt und bleiben deutsch)
   "Clubabend Live": "Club night live", "Unser Clubjahr": "Our club year", "Runder Tisch": "Round table", "Unterstützung": "Support", "Schulungen": "Trainings",
   "Ungelesen": "Unread", "Rezeptbuch": "Recipe book", "Club-Küche": "Club kitchen", "Weihnachtsmarkt-Prospekt": "Christmas market brochure", "Mein Status": "My status",
-  "Mein Bild": "My picture", "Mein Dienst": "My duty", "Dienstwünsche": "Duty wishes", "Erstattung": "Reimbursement", "Meine Nutzung": "My usage",
+  "Mein Bild": "My picture", "Mein Dienst": "My duty", "Dienstwünsche": "Duty wishes", "Erstattung": "Reimbursement", "Meine Nutzung": "My usage", "Mein Club-Jahr": "My club year",
   "Unterstützung anfragen": "Request support", "Meine Schulung": "My training", "Mein Garten": "My garden", "Fit bleiben": "Stay fit", "Studio": "Studio",
   "Meine Einstellungen": "My settings", "Sicherheit & Datenschutz": "Security & privacy", "Einstellungen erklärt": "Settings explained", "Frag Twinkey": "Ask Twinkey",
   "Erklär-Videos": "Explainer videos", "So nutzen wir die App": "How we use the app", "Nutzung je Mitglied": "Usage per member",

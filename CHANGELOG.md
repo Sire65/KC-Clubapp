@@ -1,3 +1,16 @@
+## 4.222.0 – 2026-12-31 – 🎁 Mein Club-Jahr: persönlicher Jahresrückblick, für den Admin alle im Vergleich (KC-CLUB-MEIN-JAHR) · App + Server 4.120.0 + Datenbank
+
+Wunsch Hansi 31.12.2026: „Eine personalisierte Statistik. Hallo Manfred, so war dein Jahr 2026 mit der Köcheclub-App … auf Kopfbogen mit Logo und CD“ und „als Vergleich
+will ich die Blätter der anderen sehen als Statistik. Alle gesamten auf ein Blatt oder mehrere Blätter“. Konzept: KICC docs/club-app-mein-jahr/KONZEPT.md.
+- **Meins → 🎁 Mein Club-Jahr:** Zeit in der App, geschriebene und bekommene Nachrichten, Menüpunkte („x von y“ mit Balken), Nachrichten je Monat, Lieblingsplätze, Termine,
+  Abstimmungen, Fotos, Anrufe, liebste App-Zeit. Vorlesen, dazu eine Seite auf dem Club-Kopfbogen (PDF, Drucken, Ablegen). Werte mit 0 entfallen.
+- **Startkarte** „Dein Club-Jahr ist fertig“: einmal je Gerät zwischen 2. und 31. Januar, erst nach dem Neujahrsgruß.
+- **Technik → 🎁 Club-Jahr: alle im Vergleich** (nur Admin): Liste nach neun Werten sortierbar, Name antippen zeigt das Blatt. Druck: Übersicht, Einzelblätter oder beides.
+- **Festgeschrieben** wird einmal am 2. Januar, 4 Uhr. Vorher sieht nur der Admin vorläufige Zahlen. Nur Anzahl und Dauer, nie Inhalte; das Mitglied liest, dass der Admin
+  die Zahlen im Vergleich sieht. Fußnote für 2026: Zeit und Menüpunkte erst seit 8.11., Nachrichten seit Ende September.
+- Nicht dabei: Aushilfen, Gäste, Testkonten, Probephase.
+- Migration 20261231_kc_club_mein_jahr.sql. Tests: tests/mein-jahr.test.mjs, tests/mein-jahr.browser.mjs, tools/db-test/mein-jahr-lokal.sql.
+
 ## 4.221.0 – 2026-12-31 – 🔒 Aufwandsentschädigung: Festschreiben, Ausgezahlt, Doppelt-Sperre (KC-CLUB-AUFWAND-ABSCHLUSS) · App + Server 4.119.0 + Datenbank
 
 Wunsch Hansi 31.12.2026: „bau Festschreiben, Ausgezahlt und Doppelt-Sperre“. Nur für den Admin; Mitglieder sehen nichts und bekommen keine Nachricht.

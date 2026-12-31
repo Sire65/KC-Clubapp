@@ -261,6 +261,7 @@ jobs:
       - run: node tests/fahrt-auto.test.mjs
       - run: node tests/fahrt-stamm.test.mjs
       - run: node tests/nutzung-person.test.mjs
+      - run: node tests/mein-jahr.test.mjs  # KC-CLUB-MEIN-JAHR
       - run: node tests/ist-rueckfrage.test.mjs
       - run: node tests/gehen-fehlt.test.mjs
       - run: node tests/start-balken.test.mjs

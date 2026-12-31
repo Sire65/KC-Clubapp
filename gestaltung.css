@@ -3222,6 +3222,22 @@
     #druck .cd-fuss b { color: var(--cd-rot); }
     #druck .cd-fuss { break-before: avoid; page-break-before: avoid; break-inside: avoid; } /* KC-CLUB-DRUCK-FUSS-NIE-ALLEIN: auch beim Drucken aus dem Browser */
     #druck .cd-brief { font-family: Georgia, "Times New Roman", serif; color: #111; font-size: 4mm; line-height: 1.45; min-height: 255mm; display: flex; flex-direction: column; }
+    /* KC-CLUB-MEIN-JAHR: ein Blatt je Mitglied + Übersicht aller */
+    #druck .mj-gruss { font-size: 11pt; margin: 0 0 4mm; } #druck .mj-gruss b { font: 700 20pt/1.25 Georgia, "Times New Roman", serif; color: var(--cd-rot); }
+    #druck .mj-haupt { display: flex; flex-wrap: wrap; gap: 3.5mm; } #druck .mj-k { flex: 1 1 40%; box-sizing: border-box; background: var(--cd-beige); border: .3mm solid var(--cd-beige-rand); border-radius: 2.5mm; padding: 3mm 4mm; break-inside: avoid; }
+    #druck .mj-k span, #druck .mj-k small { font-size: 9pt; color: var(--cd-grau); } #druck .mj-w { font-size: 10pt; white-space: nowrap; } #druck .mj-w b { font: 700 21pt/1.25 Georgia, "Times New Roman", serif; color: var(--cd-rot); }
+    #druck .mj-bal { height: 2mm; border-radius: 1mm; background: var(--cd-beige-rand); margin: 1mm 0; overflow: hidden; } #druck .mj-bal i { display: block; height: 100%; background: var(--cd-rot); }
+    #druck .mj-seite h3 { font: 700 12pt/1.2 Georgia, "Times New Roman", serif; color: var(--cd-rot); margin: 0 0 2mm; }
+    #druck .mj-zwei { display: flex; gap: 9mm; margin: 5mm 0 4mm; break-inside: avoid; } #druck .mj-zwei > div { flex: 1; min-width: 0; }
+    #druck .mj-saeulen { display: flex; gap: 1.5mm; align-items: flex-end; height: 34mm; } #druck .mj-saeulen div { flex: 1; text-align: center; font-size: 8pt; } #druck .mj-saeulen i { display: block; width: 70%; margin: .5mm auto 0; background: var(--cd-rot); border-radius: .8mm .8mm 0 0; }
+    #druck .mj-saeulen span { display: block; border-top: .3mm solid var(--cd-grau); color: var(--cd-grau); padding-top: .5mm; }
+    #druck .mj-reihe { display: flex; align-items: center; gap: 2mm; height: 6.6mm; font-size: 9.5pt; } #druck .mj-reihe span { width: 32mm; white-space: nowrap; overflow: hidden; } #druck .mj-reihe div { flex: 1; } #druck .mj-reihe i { display: block; height: 3mm; background: var(--cd-rot); border-radius: 0 .8mm .8mm 0; } #druck .mj-reihe b { width: 11mm; text-align: right; }
+    #druck .mj-sonst { display: flex; flex-wrap: wrap; border-top: .3mm solid var(--cd-beige-rand); border-left: .3mm solid var(--cd-beige-rand); break-inside: avoid; } #druck .mj-sonst div { flex: 1 1 30%; box-sizing: border-box; border-right: .3mm solid var(--cd-beige-rand); border-bottom: .3mm solid var(--cd-beige-rand); padding: 2mm 3.5mm; }
+    #druck .mj-sonst b { display: block; font: 700 13pt/1.25 Georgia, "Times New Roman", serif; } #druck .mj-sonst span { font-size: 9pt; color: var(--cd-grau); }
+    #druck .mj-dank { margin: 5mm 0 4mm; border-left: 1mm solid #c9a227; padding-left: 4mm; font: italic 11.5pt/1.4 Georgia, "Times New Roman", serif; } #druck .mj-dank b { font-style: normal; color: var(--cd-rot); }
+    #druck .mj-noten { font-size: 7.5pt; color: var(--cd-grau); margin: 2mm 0 0; } #druck .mj-seite .cd-fuss { margin-top: 3mm; } #druck .mj-kopfzahlen { margin: 0 0 3mm; }
+    #druck .mj-tab { width: 100%; border-collapse: collapse; font-size: 8.5pt; } #druck .mj-tab th, #druck .mj-tab td { text-align: right; padding: 1mm 1.2mm; border-bottom: .2mm solid var(--cd-beige-rand); white-space: nowrap; vertical-align: top; }
+    #druck .mj-tab th { font-size: 7.5pt; } #druck .mj-tab th:first-child, #druck .mj-tab td:first-child { text-align: left; white-space: normal; } #druck .mj-tab .mj-bal { height: 1.2mm; margin: .6mm 0 0; } #druck .mj-summe td { font-weight: 700; border-top: .5mm solid var(--cd-rot); }
     #druck .cd-brief .cd-fuss { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
     #druck .dkopf { display: flex; align-items: center; gap: 10px; border-bottom: 2.5pt solid #741521; padding-bottom: 6pt; margin-bottom: 10pt; }
     #druck .dkopf img { width: 38pt; height: 38pt; }
@@ -6687,3 +6703,11 @@
 .wl-chat{margin:2px 12px 0 54px;padding:3px 8px;border-radius:8px;font-size:.82em;background:var(--wl-bg,#e8f1ff);color:var(--wl-fg,#1d4f91);width:max-content;max-width:calc(100% - 70px)}
 @media (prefers-color-scheme: dark){.wl-chat{--wl-bg:#1d2f4a;--wl-fg:#cfe2ff}}
 .wl-ziel{display:flex;gap:8px;margin:6px 0}.wl-ziel label{flex:1;display:flex;gap:6px;align-items:center;padding:8px;border:1px solid var(--linie,#ccc);border-radius:10px}
+
+/* KC-CLUB-MEIN-JAHR: Jahresrückblick am Bildschirm */
+.mj-kopf { background: linear-gradient(135deg, #4d0c16, #741521 50%, #9b2536); color: #fff; border-radius: 16px; padding: 14px 16px; margin: 0 0 10px; }
+.mj-kopf h3 { margin: 0; color: #fff; font-family: Georgia, "Times New Roman", serif; } .mj-kopf p { margin: 4px 0 0; }
+.mj-feld b { font: 700 1.6rem/1.2 Georgia, "Times New Roman", serif; color: var(--textRot, #741521); }
+.mj-balken { height: 8px; border-radius: 4px; background: var(--linie); margin: 6px 0; overflow: hidden; } .mj-balken i { display: block; height: 100%; background: var(--rot); }
+.mj-neben { text-align: center; margin: 8px 0; }
+.mj-karte .cd-logo { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #741521; } .mj-karte .cd-logo img { width: 80%; }

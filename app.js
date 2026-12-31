@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.221.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.222.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -44,13 +44,13 @@ const TEILE_LISTE = {
   etiketten: { einstieg: ["peStart"], sri: "sha384-RsLmUNF6uN5zYnaOMeujQh2WO6lk3e0XLjX6OVSHOMglvhryO1BEBUyJbi5uwkpH" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
   videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-oGN4zs1S6c9Yg3heYaG42piUze33HV72RpqoQk2IEITFLD3IfSVEKT1s+4/ipGc5" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
   szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-W6RKVLF5jM0REuZBVRQAIHaZF8JSj/phcfbd0gq7o3ESQtl2pSLW5ZdeLELYl4Wm" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
-  sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-lF0EpiKecIYMchNkDPrldCLySLgJa0YM9PJFcCcvGLUu93LNHC/2Xgjs/HLznWWq" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
+  sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-x/A2+DcpUoAZiTz44lyj0tD186wD50CMfeN9tCkznxabsn61USp2FPHF3N/8625e" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-ODmOH88Su+BwMvUiv34bi2PIb+uznKa6LpWeTN+zur8kJtYo+v84pMDXWBA/mGM4" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-KP+RtjKWjC0btrZaXwq6/iZ3ohbFHuAmptPpiheyhn6mXxZNP6P4Sn2wjtC8beJD" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-xP4LXyeyTp1iHZNWH93P74wgJzhX7GEm1y/XT6pUWPCmGC/b7krunCwxbopoxfs4" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
   buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-Q/Mfe4dyrfJq6HsWt0i8pikKlfu280r41pycmIdvrloC8g8t+UyuTN5vQQ/Rhrub" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-38OsnFUIXM/ZL+OkkAmwZ4B5jmFA0lVq3UfoRixlH3R41Hly7g7Xqdt7Ya/qZ3MS" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-a9EzU+kkjdVG3lPzE+/n4q4R1jDUdJNBh//B3EoV43h/RlGNLNkQGjwC6HDNerB2" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
+  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-bMFzyIlo4s/6Q+pKlbC7BCIAraGA0LGdmxHtCOC2r4+S03qzo1kOlgqVnvpeBKks" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-Nkx+nkIR70lWEWqYHNeAOErLqa8ynlfpWbWpSlZW2hqd8ZI7A2bR/eZotFJkYFVf" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -61,6 +61,7 @@ const TEILE_LISTE = {
   anbieter: { einstieg: ["anbStart"], sri: "sha384-VRKQJRpJ0sFMbWvGXMd4PTMx696w8wb+P2rYefQ6qAvAXKbkvQm4Ck5xde017jvX" }, // 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78): Admin-Kachel „📰 Anbieter“ (nur beim Öffnen)
   istzeit: { einstieg: ["irOeffnen", "irAenderungen"], sri: "sha384-eXr7D0BMY96JkI9jnzENVBNfGWrVap475CUNOMs2k8Afsosh01kWnDdJTJtXedsc" }, // KC-CLUB-IST-RUECKFRAGE: „🗓️ Meine Ist-Zeiten“ nach dem Dienst (nur beim Öffnen)
   nutzperson: { einstieg: ["npStart", "npAlle"], sri: "sha384-Z+v9oW3/Vp/DObApKnj6423OFyD/mLKqkI6+rUmBzRUYABaoE9X1rnta/qubtMEX" }, // KC-CLUB-NUTZUNG-PERSON: „📊 Meine Nutzung“ / „📊 Nutzung je Mitglied“ (nur beim Öffnen)
+  meinjahr: { einstieg: ["mjStart", "mjAlle"], sri: "sha384-cfCYb2r6iHDU1HRMExe08gPgchSUl9Dz1evEgIS0LpC/FMAtxG/wTT4kvyBuolFr" }, // KC-CLUB-MEIN-JAHR: „🎁 Mein Club-Jahr“ / „alle im Vergleich“ (nur beim Öffnen)
   nutzung: { einstieg: ["nuStart"], sri: "sha384-V8qj7CYfmmydkhppRZkaB/XjF0ATARL/4dwYcdXMeRUQ+cFMm2ijWGLzZIt1uha/" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE: „📈 So nutzen wir die App“ für alle (nur beim Öffnen)
   hoernchen: { einstieg: ["hoernchenTag", "hoernchenBuehne", "hoernchenSchenken", "hoernchenVorschau"], sri: "sha384-8g4o24UwN8n77Slf5FiwRl+jMPUynYyolfjt2QQ+xFyN7XKKeHFyQAQ8kRP33y0T" }, // KC-CLUB-HOERNCHEN (11.12.2026): „🐿️ Streifenhörnchen“ – nur bei neuen Nüssen und beim Öffnen
   garten: { einstieg: ["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk", "gartenNeujahr", "gartenNeujahrWahl", "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk"], sri: "sha384-/ehxXe7Z4nF4fu0fOJCnHC3qqR2t0woFmZTtQdngUwHVtGpT0EPuxPmMRfBczdID" }, // KC-CLUB-SAMEN (#84): „🌱 Mein Garten“ – nur beim Öffnen und einmal am Tag beim Start
@@ -10727,6 +10728,7 @@ const KACHELN = {
     { id: "ausweis", sym: "🪪", t: "Mein Ausweis-QR", u: "Für Kasse & Stechuhr", aktion: "ausweisZeigen()" },
     { id: "meinedaten", sym: "🔐", t: "Meine Daten", u: "Was ist über mich gespeichert?", aktion: "mdatStart()" },
     { id: "meine_nutzung", sym: "📊", t: "Meine Nutzung", u: "Zeit in der App, Nachrichten, Termine", aktion: "npStart()", nur: () => zugang() === "mitglied" }, // KC-CLUB-NUTZUNG-PERSON
+    { id: "mein_jahr", sym: "🎁", t: "Mein Club-Jahr", u: "Dein Jahresrückblick, auch als PDF", aktion: "mjStart()", nur: () => zugang() === "mitglied" }, // KC-CLUB-MEIN-JAHR
     { id: "aenderung", sym: "✏️", t: "Änderung melden", u: "Neue Anschrift, Telefon, Größe …", aktion: "aeStart()", zahl: () => (ICH?.vorstand || ICH?.admin ? AE.offen : 0) },
     { id: "unterstuetzung", sym: "🙋", t: "Unterstützung anfragen", u: "Hilfe bei der Club-App", aktion: "uaStart()", nur: () => !ICH?.admin }, // 2.492.0 KC-CLUB-UNTERSTUETZUNG-ANFRAGE
     { id: "schulungen", sym: "🎓", t: "Meine Schulung", u: "Termin aussuchen · Zusammenfassungen", aktion: "smStart()", zahl: () => smOffen().length }, // 2.23.62 KC-CLUB-SCHULUNG-MITGLIED
@@ -10751,6 +10753,7 @@ const KACHELN = {
     { id: "erklaer", sym: "🎬", t: "Erklär-Videos", u: "Rundgänge mit Ton – Schritt für Schritt", aktion: "erklaerVideos()" }, // KC-CLUB-ERKLAERVIDEOS (2.244.0)
     { id: "nutzung_alle", sym: "📈", t: "So nutzen wir die App", u: "Wann, wie oft, welche Bereiche", aktion: "nuStart()", nur: () => zugang() === "mitglied" }, // 2.829.0 KC-CLUB-NUTZUNG-ALLE (Wunsch #73)
     { id: "nutzung_person", sym: "📊", t: "Nutzung je Mitglied", u: "Statistik pro Person (Admin)", aktion: "npAlle()", nur: () => !!ICH?.admin }, // KC-CLUB-NUTZUNG-PERSON
+    { id: "mein_jahr_alle", sym: "🎁", t: "Club-Jahr: alle im Vergleich", u: "Jahresrückblick aller Mitglieder (Admin)", aktion: "mjAlle()", nur: () => !!ICH?.admin }, // KC-CLUB-MEIN-JAHR
   ],
   // KC-CLUB-ADMIN-REGISTER (2.20.0, Wunsch Hansi): Register „Admin“ – nur Admin/Vertretung; kleine Kacheln (3 je Reihe) mit Lämpchen,
   // Antippen öffnet ein Blatt mit Einzelheiten, Grafik und den Werkzeugen für genau diese Stelle (siehe AD_KACHELN weiter unten)
@@ -21291,6 +21294,26 @@ async function jwInDenClubchat(text) {
   } catch (e) { meldeFehler(e); }
 }
 // ▶ Vorschau (⚙️ → ✨ Effekte): alle Karten jederzeit ansehen, auch den Wechsel um Mitternacht – zählt nicht als gesehen
+// ---------- KC-CLUB-MEIN-JAHR (Wunsch Hansi 31.12.2026): 2. bis 31.1. einmal „Dein Club-Jahr ist fertig“ – erst nach dem Neujahrsgruß, nie über einem offenen Fenster.
+// Gefragt wird der Server nur, solange die Karte auf diesem Gerät noch aussteht, und höchstens einmal je Tag.
+const MJK = { gesehen: "kc_club_mj_gesehen", gefragt: "kc_club_mj_gefragt", versuche: 0 };
+const mjLies = (k) => { try { return localStorage.getItem(k); } catch { return "x"; } };
+const mjMerk = (k, w) => { try { localStorage.setItem(k, w); } catch (e) { stillFehler(e); } };
+function mjFaellig(b = jwTeile(), gesehen = mjLies(MJK.gesehen), gefragt = mjLies(MJK.gefragt)) {
+  return b.m === 1 && b.t >= 2 && b.j - 1 >= 2026 && gesehen !== "x" && gesehen !== String(b.j - 1) && gefragt !== `${b.j}-${b.m}-${b.t}`;
+}
+async function mjPruefen() {
+  const b = jwTeile(); if (!ICH || zugang() !== "mitglied" || !mjFaellig(b)) return;
+  if (gsFaellig(b) || document.querySelector(FENSTER_OFFEN + ", .dlg, #rgSchicht, #wbSchicht") || aktuelleAnsicht !== "start") { if (++MJK.versuche < 60) setTimeout(mjPruefen, 5000); return; }
+  mjMerk(MJK.gefragt, `${b.j}-${b.m}-${b.t}`);
+  let r; try { r = await api("mein_jahr", { jahr: b.j - 1 }, { still: true }); } catch (e) { return stillFehler(e); }
+  if (!r?.fertig || !r.daten || document.querySelector(FENSTER_OFFEN + ", .dlg")) return; // noch nicht festgeschrieben oder etwas anderes offen → morgen wieder
+  mjMerk(MJK.gesehen, String(r.jahr));
+  const f = dlgOeffnen(`<div class="mj-karte vorlese-karte">${cdLogo(14)}<h3>Hallo ${esc(ICH.vorname || "")}!</h3><p>Dein Club-Jahr ${Number(r.jahr)} ist fertig. Möchtest du sehen, was du mit der App alles gemacht hast?</p>
+    <p class="hinweis">Du findest es jederzeit unter Meins → 🎁 Mein Club-Jahr.</p></div><div class="dlg-knoepfe"><button class="knopf haupt" data-w="ja">🎁 Mein Jahr ansehen</button><button class="knopf" data-w="nein">Später</button></div>`, () => f.remove());
+  f.querySelector('[data-w="nein"]').onclick = () => f.remove();
+  f.querySelector('[data-w="ja"]').onclick = () => { f.remove(); mjStart(r.jahr); };
+}
 function jwVorschau() {
   let f; const zu = () => f?.remove();
   const wahl = [["silvester", "🥂 Silvester (31.12.)"], ["countdown", "⏳ Silvester kurz vor Mitternacht"], ["schwein", "🐷 Glücksschwein + Neujahr (1.1.)"], ["neujahr", "🎆 Neujahr (1.1.)"], ["nachtraeglich", "🎆 Nachträglich (2.–6.1.)"]];
@@ -21500,7 +21523,7 @@ async function neuLadenRoh(vonHand) {
     if (!ONL.timer) nachUpdatePruefen(begruesst);
     if (!ONL.timer) { onlinePing(); onlineTakt(); pushAktivPruefen(); herzStarten(); const a = /#anklopfen=([0-9a-f-]{36})/.exec(START_HASH || ""); if (a) anklopfenAusLink(a[1]); const c = /#anruf=([0-9a-f-]{36})/.exec(START_HASH || ""); if (c) { ONL.erledigt.add("r" + c[1]); anrufEingehend(c[1]); } }
     if (!PW.startGeprueft) { PW.startGeprueft = true; pwStart(begruesst); }
-    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-WEIHNACHTSKARTE */ setTimeout(weihnachtsKartePruefen, 7500); setTimeout(wgPostPruefen, 9500) /* KC-CLUB-WEIHNACHTSGRUSS */; setTimeout(wgFragePruefen, 12500); /* KC-CLUB-WEIHNACHTSGRUSS-FRAGE */ setTimeout(jwPruefen, 7700); /* KC-CLUB-JAHRESWECHSEL */ setTimeout(restaurantEssenPruefen, 7800); /* KC-CLUB-RESTAURANT-ESSEN */ /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
+    if (!SH_START.geprueft) { SH_START.geprueft = true; setTimeout(startHinweisPruefen, 2500); setTimeout(filmHinweisPruefen, 4000); setTimeout(eingangHinweisPruefen, 5000); setTimeout(neuesGeraetFragen, 6000); setTimeout(gartenTagPruefen, 8000); setTimeout(aeBittePruefen, 9000); /* 2.953.0 KC-CLUB-AENDERUNG-ERBITTEN */ setTimeout(adventGrussPruefen, 7000); /* 3.63.0 KC-CLUB-ADVENTSGRUSS */ setTimeout(akFensterPruefen, 9500); /* KC-CLUB-WEIHNACHTSKARTE */ setTimeout(weihnachtsKartePruefen, 7500); setTimeout(wgPostPruefen, 9500) /* KC-CLUB-WEIHNACHTSGRUSS */; setTimeout(wgFragePruefen, 12500); /* KC-CLUB-WEIHNACHTSGRUSS-FRAGE */ setTimeout(jwPruefen, 7700); /* KC-CLUB-JAHRESWECHSEL */ setTimeout(mjPruefen, 15000); /* KC-CLUB-MEIN-JAHR */ setTimeout(restaurantEssenPruefen, 7800); /* KC-CLUB-RESTAURANT-ESSEN */ /* KC-CLUB-ADVENT-FENSTER */ setTimeout(gbVorschlagPruefen, 11000); /* 3.69.0 KC-CLUB-GEB-VORSCHLAG */ setTimeout(() => lsPruefen(true), 1500); } // KC-CLUB-START-HINWEIS · 2.726.0 neues Gerät + Liegen-Schutz
     if (!begruesst) ustPruefen(); // KC-CLUB-UNTERSTUETZUNG (2.85.0): einmal fragen, wie viel Hilfe gewünscht ist
     designUebernehmen(INIT.einstellungen?.design); infoFelderAktualisieren(); infoStartUebernehmen(INIT.einstellungen?.infofeld); ansichtInfo();
     VB.wartung = INIT.wartung || null; VB.server = INIT.server || null; vbCommSetzen(INIT.communicator || null);
@@ -42372,7 +42395,7 @@ const FENSTER_NAMEN = {
   abBlatt: "📼 Mein Anrufbeantworter", ttBlatt: "🔬 Internet-Tiefentest", wchBlatt: "🛡️ Wächter", wchInfoBlatt: "🛡️ Wächter: Einzelheiten", wuBlatt: "📝 Wunschliste",
   stadtBlatt: "🏙️ Termine der Stadt Werne", uaBlatt: "🙋 Unterstützung bei der Club-App", treffenInfo: "📅 Termin-Details", ugBlatt: "📭 Noch nicht gelesen", snAdmin: "📣 Startnachricht schreiben",
   ltBlatt: "🔴 Live-Abstimmung", aeBlatt: "✏️ Meine Daten haben sich geändert", aeEingBlatt: "📬 Änderungen der Mitglieder", ausweisBlatt: "🪪 Mitgliedsausweis", fdkAbgabeBlatt: "🃏 Fang den Koch: Abgabe",
-  abAufnahmeBlatt: "🎙️ Sprachaufnahme", ablageBlatt: "🗄️ Ablage", ablkBlatt: "📥 Ablagekorb", ablkEgBlatt: "📥 In die Eingangskörbe der Mitglieder", ablkPrBlatt: "📋 Als Protokoll-Anlage", pfoBlatt: "🔎 Protokoll-Fotos lesen", prWunschBlatt: "✏️ Protokoll: Änderung wünschen", nuBlatt: "📈 So nutzen wir die App", npBlatt: "📊 Nutzungsstatistik", irBlatt: "🗓️ Meine Ist-Zeiten", kwxBlatt: "📤 Kontakt weiterleiten", kkBlatt: "📇 Kontaktkarte",irAeBlatt: "📋 Zeitänderungen", impressumBlatt: "§ Impressum", teilnahmeBlatt: "👥 Teilnahme an den Sitzungen", einlEgBlatt: "👥 Einlesen: in die Eingangskörbe", adBlatt: "🛠️ Verwaltung",
+  abAufnahmeBlatt: "🎙️ Sprachaufnahme", ablageBlatt: "🗄️ Ablage", ablkBlatt: "📥 Ablagekorb", ablkEgBlatt: "📥 In die Eingangskörbe der Mitglieder", ablkPrBlatt: "📋 Als Protokoll-Anlage", pfoBlatt: "🔎 Protokoll-Fotos lesen", prWunschBlatt: "✏️ Protokoll: Änderung wünschen", nuBlatt: "📈 So nutzen wir die App", npBlatt: "📊 Nutzungsstatistik", mjBlatt: "🎁 Mein Club-Jahr", irBlatt: "🗓️ Meine Ist-Zeiten", kwxBlatt: "📤 Kontakt weiterleiten", kkBlatt: "📇 Kontaktkarte",irAeBlatt: "📋 Zeitänderungen", impressumBlatt: "§ Impressum", teilnahmeBlatt: "👥 Teilnahme an den Sitzungen", einlEgBlatt: "👥 Einlesen: in die Eingangskörbe", adBlatt: "🛠️ Verwaltung",
   adbBlatt: "📒 Adressbuch", akPreisBlatt: "📋 Adventskalender – wer bekommt was", akMitBlatt: "🎒 Mitnehmen zum Markt", adbFormBlatt: "📒 Adresse melden/ändern", adminBlatt: "🛠️ Verwaltungsfenster", akBlatt: "🎄 Adventskalender", alarmBlatt: "🚨 Notfall-Meldung",
   alarmVorschau: "🚨 Notfall-Probe", ampelInfo: "🚦 Die Ampel", angebotInfo: "🎁 Angebot ansehen", anlAnsehBlatt: "📎 Anhang", anlBlatt: "📄 Anhang",
   anlLinkBlatt: "📄 Anhang (Link)", anlageBlatt: "📎 Anlage hinzufügen", ansichtBlatt: "👓 Ansicht wählen", arMenue: "🗄️ Archiv: Dokument", arWegBlatt: "🗑️ Dokument entfernen",
