@@ -202,7 +202,7 @@ const schwerText = (l: { was: string; rest: number }) => `Zurzeit hat die Datenb
 const dbWeg = () => { const l = schwerLage(); return json({ error: l ? schwerText(l) : "Die Datenbank antwortet gerade nicht – bitte gleich noch einmal versuchen.", db: "weg", ...(l ? { schwer: l } : {}) }, 503); };
 const db = createClient(SUPA, SERVICE, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: dbFetch } });
 
-const SERVER_VERSION = "4.120.0";
+const SERVER_VERSION = "4.121.0";
 const START_VORAB = new Set(["init", "online", "unterhaltungen", "unterhaltung"]); // 2.839.0 KC-CLUB-START-VORAB: häufige Aktionen – Vorab-Lesen parallel zur Anmeldung
 // ---------- 2.842.0 KC-CLUB-ANBIETER-NEUES (Wunschliste #78, Wunsch Hansi 03.11.2026 „Einen Knopf im Adminbereich, der bei allen unseren Anbietern wie
 // Supabase, Neon, Cloudflare, B2, GitHub usw. nach Updates schaut … neue Version, Changelog, Ankündigung von Wartungsarbeiten“) ----------
@@ -8442,6 +8442,26 @@ const klKassen = (inhalt: any) => (Array.isArray(inhalt?.kassen) ? inhalt.kassen
   .map((k: any) => ({ kasse: txt(k.kasse, 40), gekoppelt: !!k.gekoppelt, zustand: txt(k.zustand, 30) || null, zuletzt: k.zuletztGemeldet || null, akku: klAkku(k.akku) }));
 // 4.14.0 KC-CLUB-KASSEN-STATISTIK (Festlegung Hansi 05.12.2026): Antwortzeit gut bis 200 ms, gelb ab 1 s, rot ab 3 s. Fenster 90 Tage, Tagessummen Saison.
 const KST_SCHWELLEN = { gutMs: 200, gelbMs: 1000, rotMs: 3000 };
+// KC-CLUB-KASSEN-BEDIENUNG (Festlegung Hansi 31.12.2026): „Bedienung am Tablet“ nur als Ampel je Kasse, letzte 15 Minuten, der schlechteste Wert zählt.
+// Grün unter 1 s, gelb ab 1 s, rot ab 3 s oder ab 5 Hängern. Eine Kasse ohne Messung fehlt in der Antwort – die App zeigt sie grau, nie grün (Regel 11).
+const KL_BEDIEN = { minuten: 15, vieleHaenger: 5, spalten: "kasse,fenster_start,haenger_anzahl,haenger_ms_max,speichern_ms_max,wechsel_ms_max" };
+function klBedienung(zeilen: any[], jetztMs: number) {
+  const je: Record<string, { ms: number; haenger: number }> = {}, zahl = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  for (const z of zeilen || []) {
+    const kasse = txt(z?.kasse, 40), start = Date.parse(z?.fenster_start), n = zahl(z?.haenger_anzahl);
+    if (!kasse || n === null || !(start >= jetztMs - KL_BEDIEN.minuten * 60000)) continue; // null = nicht gemessen
+    const x = (je[kasse] ||= { ms: 0, haenger: 0 });
+    x.haenger += n; x.ms = Math.max(x.ms, zahl(z.haenger_ms_max) ?? 0, zahl(z.speichern_ms_max) ?? 0, zahl(z.wechsel_ms_max) ?? 0);
+  }
+  return Object.fromEntries(Object.entries(je).map(([k, x]) => [k,
+    x.ms >= KST_SCHWELLEN.rotMs || x.haenger >= KL_BEDIEN.vieleHaenger ? "fehlt" : x.ms >= KST_SCHWELLEN.gelbMs || x.haenger > 0 ? "warn" : "ok"]));
+}
+// Nicht lesbar → null (App: „keine Messung“). Kassen live selbst läuft weiter.
+async function klBedienungLesen(standId: unknown) {
+  const { data, error } = await db.from("kc_kassen_statistik_fenster").select(KL_BEDIEN.spalten).eq("stand_id", standId)
+    .gte("fenster_start", new Date(Date.now() - KL_BEDIEN.minuten * 60000).toISOString()).limit(100);
+  return error ? null : klBedienung(data ?? [], Date.now());
+}
 const KST_MAX_FENSTER = 2000, KST_MAX_TAGE = 400, KST_MAX_BUCHUNGEN = 6000;
 const KST_FENSTER_SPALTEN = "kasse,fenster_start,lebenszeichen,antwort_ms_typisch,antwort_ms_max,antwort_anzahl,sek_verbunden,sek_standby,sek_weg,abbrueche,standby_wechsel,akku_min,abgeschlossen,geaendert_am";
 // KICC-F-118 KC-CLUB-KASSEN-AUSLASTUNG (12.12.2026): Buchungen je 5-Min.-Fenster (nur die Anzahl, vom Mini-PC gezählt; Migration Kasse 20261212_kc_kassen_statistik_buchungen.sql).
@@ -25936,15 +25956,16 @@ Köcheclub-App`,
           // 4.10.0 KC-CLUB-KASSEN-AKKU: Kassen-Übersicht (Akku, Kopplung) auch beim Folgeabruf – eine kleine Zeile, sonst bliebe der Akkustand vom Öffnen stehen
           // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS: Abschlüsse nur, wenn die App sie verlangt (höchstens jede Minute) – in derselben Spiegel-Abfrage
           const mitAbschluss = p.abschluss === true || p.abschluss === 1 || p.abschluss === "1";
-          const [{ data, error }, kv] = await Promise.all([
+          const [{ data, error }, kv, bedienung] = await Promise.all([
             db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id).gt("id", nach).order("id").limit(KL.max),
             db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", mitAbschluss ? ["/kassen-verbindungen", KL_ABSCHLUSS.pfad, KL_BARGELD.pfad, KL_WECHSELGELD.pfad] : ["/kassen-verbindungen"]), // 4.30.0 + Bargeld
+            mitAbschluss ? klBedienungLesen(stand.id) : Promise.resolve(undefined), // KC-CLUB-KASSEN-BEDIENUNG: höchstens jede Minute
           ]);
           if (error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
           const l = (data ?? []).map(klEreignis), kvZeile = kv.error ? null : klSpiegelZeile(kv.data, "/kassen-verbindungen"), abZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_ABSCHLUSS.pfad), bgZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_BARGELD.pfad), wgZeile = kv.error ? null : klSpiegelZeile(kv.data, KL_WECHSELGELD.pfad);
           return json({ ...kopf, ereignisse: l, letzte: l.length ? l[l.length - 1].id : nach, mehr: l.length >= KL.max,
             ...(!kvZeile ? {} : { kassen: klKassen(kvZeile.inhalt), kassen_stand: kvZeile.stand_zeit || null }),
-            ...(!mitAbschluss ? {} : { abschluesse: abZeile ? klAbschluesse(abZeile.inhalt) : null, abschluesse_stand: abZeile?.stand_zeit || null,
+            ...(!mitAbschluss ? {} : { bedienung, abschluesse: abZeile ? klAbschluesse(abZeile.inhalt) : null, abschluesse_stand: abZeile?.stand_zeit || null,
               bargeld: bgZeile ? klBargeld(bgZeile.inhalt) : null, bargeld_stand: bgZeile?.stand_zeit || null, // 4.30.0 KC-CLUB-KASSEN-BARGELD
               wechselgeld: wgZeile ? klWechselgeld(wgZeile.inhalt) : null, wechselgeld_stand: wgZeile?.stand_zeit || null }) }); // 4.36.0 KC-CLUB-KASSEN-WECHSELGELD
         }
@@ -25954,11 +25975,12 @@ Köcheclub-App`,
         // bis heute: ohne Obergrenze wie bisher (eine Kasse mit vorgehender Uhr fällt nicht heraus)
         const beginn = zr.von ? tagBeginn(zr.von) : null, ende = zr.bis === kopf.tag ? null : tagBeginn(klTagPlus(zr.bis, 1));
         const imZeitraum = (q: any) => { const r = beginn ? q.gte("zeitpunkt", beginn) : q; return ende ? r.lt("zeitpunkt", ende) : r; };
-        const [letzte, kv, neueste] = await Promise.all([
+        const [letzte, kv, neueste, bedienung] = await Promise.all([
           imZeitraum(db.from("kc_stand_ereignis").select("id,art,kasse,payload,zeitpunkt,empfangen").eq("stand_id", stand.id)).order("id", { ascending: false }).limit(KL.start),
           db.from("kc_stand_spiegel").select("pfad,inhalt,stand_zeit").eq("stand_id", stand.id).in("pfad", ["/kassen-verbindungen", KL_ABSCHLUSS.pfad, KL_BARGELD.pfad, KL_WECHSELGELD.pfad]), // 4.29.0 mit Abschlüssen, 4.30.0 mit Bargeld, 4.36.0 mit Wechselgeld
           // Folgeabrufe zählen ab der neuesten Meldung überhaupt – sonst holte ein vergangener Tag danach alles Spätere nach
           zr.bis === kopf.tag ? Promise.resolve(null) : db.from("kc_stand_ereignis").select("id").eq("stand_id", stand.id).order("id", { ascending: false }).limit(1),
+          klBedienungLesen(stand.id), // KC-CLUB-KASSEN-BEDIENUNG
         ]);
         if (letzte.error) throw new Fehler("Buchungen gerade nicht abrufbar.", 503);
         const summe: Record<string, any> = {};
@@ -25980,7 +26002,7 @@ Köcheclub-App`,
           abschluesse: abZeile ? klAbschluesse(abZeile.inhalt) : null, abschluesse_stand: abZeile?.stand_zeit || null, // 4.29.0 KC-CLUB-KASSEN-ABSCHLUSS
           bargeld: bgZeile ? klBargeld(bgZeile.inhalt) : null, bargeld_stand: bgZeile?.stand_zeit || null, // 4.30.0 KC-CLUB-KASSEN-BARGELD
           wechselgeld: wgZeile ? klWechselgeld(wgZeile.inhalt) : null, wechselgeld_stand: wgZeile?.stand_zeit || null, // 4.36.0 KC-CLUB-KASSEN-WECHSELGELD
-          zeitraum: zr, summe_voll: summeVoll, liste_voll: l.length < KL.start });
+          bedienung, zeitraum: zr, summe_voll: summeVoll, liste_voll: l.length < KL.start });
       }
       // ----- KC-CLUB-VORSCHUSS (Hansi 29.12.2026): Vorschüsse auf die Aufwandsentschädigung je Person – Büro → Weihnachtsmarkt → „<Jahr> › Aufwandsentschädigungen“.
       // Vorerst nur Admin, keine Nachricht an das Mitglied. Nie löschen oder überschreiben: Storno mit Grund. -----

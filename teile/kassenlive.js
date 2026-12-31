@@ -193,6 +193,14 @@ function klRuhendGilt(d, k, aktivIso) {
   if (!seit || !aktivIso || Number.isNaN(Date.parse(seit)) || Number.isNaN(Date.parse(aktivIso))) return true;
   return Date.parse(aktivIso) <= Date.parse(seit);
 }
+// KC-CLUB-KASSEN-BEDIENUNG (Festlegung Hansi 31.12.2026 „nur kurz als Ampel“): reagiert das Tablet flott? Der Server bewertet die letzten 15 Minuten
+// (Warengruppe wechseln, Bon speichern, Hänger). Ohne Messung grau, nie grün. Älterer Server ohne das Feld: keine Zeile.
+const KL_BEDIEN_TEXT = { ok: "läuft flott", warn: "manchmal langsam", fehlt: "hängt, bitte nachsehen" };
+function klBedienZeile(d, k) {
+  if (d?.bedienung === undefined) return [];
+  const st = d.bedienung?.[k], text = Object.hasOwn(KL_BEDIEN_TEXT, st) ? KL_BEDIEN_TEXT[st] : "";
+  return [[`${klKasseName(k)} · Bedienung`, text ? st : "info", text ? `${text} (letzte 15 Min.)` : "keine Messung"]];
+}
 // Ampel oben: ok (grün), warn (gelb), fehlt (rot), info (grau). Daten älter als 2 Takte → alles höchstens gelb („veraltet“)
 function klAmpel(d, summe, alterMs = 0, liste = []) {
   const z = [], s = d?.stand, veraltet = alterMs > 2 * KL_TAKT_MS + 5000;
@@ -219,7 +227,7 @@ function klAmpel(d, summe, alterMs = 0, liste = []) {
     // überhaupt wirkt – gekoppelt und seit über 2 Min. still. Eine Kasse, die sich gerade meldet (nur gelb wegen Abbruch/Akku), bekommt ihn nicht.
     // 4.33.0 KC-CLUB-KASSEN-RUHEND-ENDET: eine Markierung, die nicht mehr gilt (Kasse meldet sich seitdem), zeigt keinen Knopf „Doch im Einsatz“
     const markiert = ruht || (gilt && !getrennt && a > 2), ruhenMoeglich = !markiert && !getrennt && a > 2;
-    z.push([klKasseName(k), klSchlechter(st, akku?.st), teile.join(" · "), k, markiert, ruhenMoeglich]);
+    z.push([klKasseName(k), klSchlechter(st, akku?.st), teile.join(" · "), k, markiert, ruhenMoeglich], ...klBedienZeile(d, k));
   }
   if (!namen.length) z.push(["Kassen", "fehlt", "keine Kasse gemeldet"]);
   return veraltet ? z.map(([t, st, u, ...r]) => [t, st === "ok" ? "warn" : st, u + " · ⚠️ Anzeige veraltet", ...r]) : z;
@@ -342,7 +350,7 @@ function klHtml() {
   const unter = KL.arten.has("auff") ? chip("", "Alle Gründe", !KL.auffArt, "data-klauff") + KL_AUFF_ARTEN.filter(([w]) => auffZahl[w] || KL.auffArt === w)
     .map(([w, t]) => chip(w, `${t} ${auffZahl[w] || 0}`, KL.auffArt === w, "data-klauff")).join("") : "";
   const aktiv = KL.arten.size || KL.bediener || KL.zahlweg, ls = klListenSumme(gefiltert);
-  return `<p class="hinweis" style="margin:0 0 8px">${schlecht ? `❌ <b>${schlecht} Problem${schlecht === 1 ? "" : "e"}</b> – bitte ansehen.` : gelb ? `⚠️ <b>Läuft – ${gelb}× aufpassen.</b>` : "✅ <b>Alles läuft.</b>"}${grau ? ` <small>ℹ️ ${grau}× grau (Standby oder heute nicht im Einsatz)</small>` : ""}
+  return `<p class="hinweis" style="margin:0 0 8px">${schlecht ? `❌ <b>${schlecht} Problem${schlecht === 1 ? "" : "e"}</b> – bitte ansehen.` : gelb ? `⚠️ <b>Läuft – ${gelb}× aufpassen.</b>` : "✅ <b>Alles läuft.</b>"}${grau ? ` <small>ℹ️ ${grau}× grau (Standby, heute nicht im Einsatz oder keine Messung)</small>` : ""}
       <br><small>${KL.fehler ? `⚠️ Letzter Abruf fehlgeschlagen (${esc(KL.fehler)}) – ` : ""}Stand ${esc(klUhr(new Date(KL.geholt).toISOString()))} · ${d.stand?.name ? esc(d.stand.name) + " · " : ""}neu alle 20 Sekunden</small></p>
     <div class="kl-ampel">${ampel.map(([t, st, u, k, ruht, ruhenMoeglich]) => `<div class="kl-a kl-${st}"><span aria-hidden="true">${{ ok: "✅", warn: "⚠️", fehlt: "❌", info: "ℹ️" }[st]}</span><span><b>${esc(t)}</b><small>${esc(u)}</small>${!k ? ""
       : ruht ? `<button type="button" class="knopf klein" data-klruhend="${esc(k)}" data-an="0">↩️ Doch im Einsatz</button>`
@@ -365,6 +373,8 @@ function klHtml() {
     ${auff.length && !KL.arten.has("auff") ? `<p class="hinweis"><small>⚠️ ${auff.length} auffällige Meldung${auff.length === 1 ? "" : "en"} ${nurHeute ? "heute" : "im Zeitraum"} – Filter „Auffällig“.</small></p>` : ""}
     <p class="hinweis"><small>🌙 Standby = Bildschirm des Tablets ist aus, die Verbindung ist nicht weg. Gelb wegen „Verbindung weg“ nur, wenn der letzte Abbruch höchstens ${KL_WEG_FRISCH_MIN} Min. her ist.
       Steht eine Kasse heute gar nicht am Stand und meldet sich nicht: Knopf „💤 Als ‚heute nicht im Einsatz‘ markieren“ – gilt nur für heute und hört auf, sobald sie sich meldet.</small></p>
+    <p class="hinweis"><small>👆 Bedienung = wie schnell das Tablet auf Antippen reagiert: grün unter 1 Sekunde, gelb ab 1 Sekunde, rot ab 3 Sekunden oder bei 5 Hängern in 15 Minuten.
+      Rot → am Stand nachfragen, ob die Kasse hängt.</small></p>
     <p class="hinweis"><small>Eingreifen: Kasse rot → am Stand anrufen (Tablet an? WLAN? Kassen-Symbol grün?). Mini-PC rot → Router und Mini-PC prüfen lassen
       („ALLES BEREIT“ im schwarzen Fenster). Am Stand wird auch ohne Internet normal weiter kassiert – die Buchungen kommen nach.</small></p>
     ${ICH?.admin || ICH?.vorstand ? '<div class="knoepfe"><button class="knopf" onclick="acStart()">🧰 Stand-Check ›</button></div>' : ""}

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.227.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.228.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -37,7 +37,7 @@ function stillNull(e) { stillFehler(e); return null; } // für .catch(stillNull)
 // Pflege: gleiche Namen in sw.js (TEILE); nach jeder Änderung an teile/*.js: node tools/teile-pruefsumme.mjs (der Vertragstest prüft beides).
 // Rückweg: docs/AUFTEILEN.md.
 const TEILE_LISTE = {
-  kassenlive: { einstieg: ["klStart"], sri: "sha384-4bGbN84cMHvgdQl2RPSUfcLhPUPYWimXYucRRk5/aW4vTqJWKltCi3NT+SFxBV8P" }, // 4.8.0 KC-CLUB-KASSEN-LIVE: Register Admin → 🧾 Kassen live (Buchungen, Storno, Verbindung – Überwachung)
+  kassenlive: { einstieg: ["klStart"], sri: "sha384-iiKvb4CF46Wun/aqiyiVxAEgApm1FCREsoGywRnaP1yHE4qDAHbBdo+EpbwV9J+P" }, // 4.8.0 KC-CLUB-KASSEN-LIVE: Register Admin → 🧾 Kassen live (Buchungen, Storno, Verbindung – Überwachung)
   aufbaucheck: { einstieg: ["acStart"], sri: "sha384-NSDW7YTpye6djZPdyWhHZdSzFOwPWKDFZwyYQadFvuLqgqobXJK0G9b2WlfQ0jFx" }, // 3.45.0 KC-CLUB-AUFBAU-CHECK: Admin-Zentrale → 🧰 Aufbau-Check (Stand startklar? Mini-PC, Kassen, WLAN, TV + Liste zum Abhaken)
   druckordner: { einstieg: ["doStart"], sri: "sha384-RgByN4L75hJR5WXnfklNYLQpOpXeZ/XStlUayuIAl5mne8Ra7jYqiA6Q92mvZijJ" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-BxEjHxxnYSpZ+UXvDIXjrrJGku7FC7V6f5WYw0TQnHEPzSV/VDSczBcDYouux+DN" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)

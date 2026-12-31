@@ -1,3 +1,12 @@
+## 4.228.0 – 2026-12-31 – 👆 Kassen live: Bedienung am Tablet als Ampel (KC-CLUB-KASSEN-BEDIENUNG) · App + Server 4.121.0
+
+Hansi 31.12.2026: Bedienung am Tablet in der Club-App „nur kurz als Ampel“, Grenzen „Ja, so bauen“. Admin → 🧾 Kassen live: je Kasse eine Zeile
+„Kasse 1 · Bedienung“ für die letzten 15 Minuten, der schlechteste Wert zählt (Warengruppe wechseln, Bon speichern, Hänger).
+- Grün unter 1 Sekunde, gelb ab 1 Sekunde, rot ab 3 Sekunden oder ab 5 Hängern. Ohne Messung grau, nie grün.
+- Nur lesen aus `kc_kassen_statistik_fenster`, keine Migration. Eine kleine Abfrage beim Öffnen, danach höchstens jede Minute.
+- Nach dem nächsten Markttag die Grenzen prüfen (bisher nur 14 gemessene Bons).
+- Test: tests/kassen-live.test.mjs.
+
 ## 4.227.0 – 2026-12-31 – 🎆 Um 0 Uhr das große Feuerwerk (10 Minuten), Funkensonnen, Leuchtspuren (KC-CLUB-FEUERWERK-MITTERNACHT) · nur App
 
 Wunsch Hansi 31.12.2026: „Um 0 Uhr mehr Feuerwerk, unten rechts und links stehende Funkensonnen. Bei einigen Raketen mehr Leuchtspuren. Mach
