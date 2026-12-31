@@ -1,3 +1,10 @@
+## 4.218.0 – 2026-12-31 – 🥬 Club-Küche Nr. 1: Rückseite überarbeitet, Titelbild bereinigt (KC-CLUB-MAGAZIN-RUECKSEITE · KC-CLUB-MAGAZIN-TITELFOTO-1)
+
+Hansi 31.12.2026: „Der Rahmen der Rückseite muss mit der Front übereinstimmen in Farbe und Maßen. Das Grün … etwas heller machen, verbraucht zu viel Tinte …“
+- **Rückseite:** goldener Doppelrahmen wie die Titelseite des A5-Hefts (#c9a44c, 14/19 px), Kohl-Kreis hell (weniger Tinte), „★ Seit 1995 ★“ ganz unten,
+  „Leckere Zutaten wie schon bei der Oma“, ohne Mettendchen. Bild in Heftgröße (1120 × 1590).
+- **Titelbild:** störender Zweig oben rechts entfernt (Zeichnung fürs Heft und farbige Fassung in der App).
+
 ## 4.217.0 – 2026-12-31 – ⚡ Kontingent der direkten Leitung vorsichtig gezählt (KC-CLUB-RT-ZAEHLER-VORSICHTIG) · App + Server + Datenbank
 
 Anlass: Frage Hansi „Nimmt man der Leitung nicht Kapazität weg?“ – Supabase zählt Senden und jedes Empfangen einzeln, unser Zähler nur das Senden.
