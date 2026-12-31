@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.215.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.216.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -4856,7 +4856,7 @@ async function onlinePing(opt) {
   // und die Liste ohnehin leer ist (nicht bei Start, Rückkehr, Signal) – der leere Stand gilt dann als bestätigt.
   if (opt?.sicher === true && anwNurIch() && !ONL.liste.length && !ONL.wartet) { ONL.stand = ONL.echt = Date.now(); return; }
   try {
-    const r = await api("online", { fenster: fensterKennung(), ...installStandMelden() }); // 2.859.0 KC-CLUB-INSTALL-STAND
+    const r = await direktMit("online", { fenster: fensterKennung(), ...installStandMelden() }); // 2.859.0 KC-CLUB-INSTALL-STAND
     if (r.fensterAnders) zweiBrowserMelden(r.fensterAnders); // KC-CLUB-ZWEI-BROWSER
     else if (r.browserSonst) browserSonstMelden(r.browserSonst); // 4.106.0 KC-CLUB-BROWSER-SONST
     try { gelesenMeldungen(r.gelesen); } catch (e) { stillFehler(e); } // KC-CLUB-GELESEN-MELDUNG
@@ -5146,6 +5146,26 @@ async function direktSchalterZeigen(ziel, aendern) {
     <p class="hinweis" style="margin:2px 0 8px">Die Nachricht kommt verschlüsselt gleich mit, statt erst geholt zu werden. Aus = wie bisher.</p>`;
   ziel.querySelectorAll("[data-d]").forEach((k) => { k.onchange = () => { ziel.querySelectorAll("input").forEach((y) => { y.disabled = true; }); direktSchalterZeigen(ziel, { [k.dataset.d]: k.checked }); }; });
 }
+// 4.216.0 KC-CLUB-DIREKT-MESSUNG (nur Admin): nur Summen – keine Namen, keine Chats, keine einzelnen Nachrichten
+async function direktAuswertung(tage) {
+  $("dirAuswertung")?.remove(); blattAuf("dirAuswertung", '<h3 style="margin:0">📊 Direkte Leitung – Auswertung</h3><div id="dirInhalt" class="hinweis">Wird geladen …</div>');
+  let d; try { d = await api("direkt_auswertung", { tage }, { warten: true }); } catch (e) { if ($("dirInhalt")) $("dirInhalt").textContent = "⚠️ " + fehlerText(e); return; }
+  if ($("dirInhalt")) $("dirInhalt").outerHTML = `<div id="dirInhalt">${direktAuswertungHtml(d)}</div>`;
+}
+function direktAuswertungHtml(d) {
+  const a = d.arten || {}, g = d.gruende || {}, summe = (feld) => Object.values(a).reduce((s, x) => s + (x[feld] || 0), 0);
+  const zeit = (weg, art) => (d.zeiten || []).find((z) => z.weg === weg && (z.art || null) === art), direkt = summe("direkt"), alt = summe("alt"), offen = direkt - summe("gemeldet");
+  const schnell = (z) => !z ? "noch keine Messung" : z.mitte == null ? `noch zu wenig Daten (${z.n} von 20)` : `<b>${direktSek(z.mitte)}</b> · ${z.unter1} % unter 1 s`;
+  const zeile = (sym, name, art) => { const x = a[art] || {}; return `<tr><td>${sym} ${name}</td><td>${x.direkt || 0} direkt${x.direkt ? ` · ${x.gemeldet || 0} zurückgemeldet` : ""}<br><small>${schnell(zeit("direkt", art))}</small></td></tr>`; };
+  const gruende = Object.keys(DIR_GRUND).filter((k) => g[k]).map((k) => `${g[k]}× ${DIR_GRUND[k]}`).join(" · ");
+  return `<div class="knoepfe">${[[1, "Heute"], [7, "7 Tage"], [30, "30 Tage"]].map(([t, n]) => `<button class="knopf klein${d.tage === t ? " haupt" : ""}" onclick="direktAuswertung(${t})">${n}</button>`).join("")}</div>
+    ${direkt + alt ? `<p style="margin:10px 0 4px"><b>${Math.round(100 * direkt / (direkt + alt))} % gingen direkt</b> (${direkt} von ${direkt + alt} Zustellungen in offene Apps)</p>
+    <table class="vb-tabelle">${zeile("🏎️", "Express", "express")}${zeile("❗", "Wichtig", "wichtig")}${zeile("📝", "Normal", "normal")}</table>
+    <p style="margin:12px 0 4px"><b>Vergleich – typische Zeit bis zur Anzeige</b></p>
+    <table class="vb-tabelle"><tr><td>⚡ Direkte Leitung</td><td>${schnell(zeit("direkt", null))}</td></tr><tr><td>🔄 Alter Weg</td><td>${schnell(zeit("alt", null))}</td></tr></table>
+    <p class="hinweis" style="margin:8px 0">Alter Weg: ${alt}${gruende ? ` – ${gruende}` : ""}<br>Ohne Rückmeldung: ${offen} – unbekannt, nicht verloren (App z. B. gleich geschlossen)</p>` : '<p class="hinweis">In diesem Zeitraum wurde noch nichts gezählt.</p>'}
+    <p class="hinweis" style="margin:8px 0 0">Gezählt wird je Empfänger, der beim Senden in der App war${d.seit ? ` (Daten ab ${fTag.format(new Date(d.seit))})` : ""}. Die Zeit läuft vom Speichern auf dem Server bis zur Anzeige und ist eher etwas zu lang als zu kurz. Beim alten Weg sind viele Anlagen dabei – der Vergleich ist nur ein Anhalt.</p>`;
+}
 function rtBlatt() {
   const [farbe, text] = rtZustand(), zu = () => f.remove();
   const f = dlgOeffnen(`<h3 class="dlg-kopf">⚡ Direkte Leitung (Realtime)</h3>
@@ -5157,8 +5177,10 @@ function rtBlatt() {
     </table>
     <p class="hinweis" style="margin:8px 0">🟢 steht – Neues kommt sofort<br>🟡 wird aufgebaut oder antwortet nicht<br>🔴 unterbrochen – die App fragt solange selbst nach<br>🔵 pausiert (Hintergrund, Notbetrieb)<br>⚪ nicht verfügbar</p>
     <div data-direkt-schalter><p class="hinweis">Schalter werden geladen …</p></div>
+    ${ICH?.admin ? '<button class="knopf" style="width:100%;margin-bottom:8px" data-auswertung>📊 Auswertung – wie viele, wie schnell</button>' : ""}
     <div class="dlg-knoepfe"><button class="knopf" data-neu>🔄 Neu verbinden</button><button class="knopf haupt" data-zu>Schließen</button></div>`, zu);
   direktSchalterZeigen(f.querySelector("[data-direkt-schalter]")); // 4.215.0 KC-CLUB-DIREKT
+  f.querySelector("[data-auswertung]")?.addEventListener("click", () => { zu(); direktAuswertung(7); }); // 4.216.0 KC-CLUB-DIREKT-MESSUNG
   f.querySelector("[data-zu]").onclick = zu;
   f.querySelector("[data-neu]").onclick = () => { RT.warte = 1000; rtTrennen(); rtVerbinden(); zu(); setTimeout(rtLedZeigen, 1500); };
 }
@@ -5171,7 +5193,8 @@ function rtNachholen() { onlinePing(); dtSignalLaden(); if (typeof spNachsehen =
 // sonst öffnet sich das Express-Fenster sofort (ohne die Startseite neu zu laden) und die Nachricht steht beim Öffnen schon im Chat.
 // Maßgeblich bleibt der Server: jedes frische Laden des Chats ersetzt die vorläufige Blase. „Gelesen“ zählt weiter nur über das Laden des offenen Chats.
 // Lässt sich etwas nicht entschlüsseln, passiert nichts – das bisherige Signal „chat“ kommt ohnehin.
-const DIR = { liste: [], gesehen: new Set(), roh: "", key: null, wartet: new Map(), ergebnis: new Map() };
+const DIR = { liste: [], gesehen: new Set(), roh: "", key: null, wartet: new Map(), ergebnis: new Map(),
+  mess: new Map(), gemessen: new Set(), holt: new Set(), sicht: 0, chat: null }; // 4.216.0 KC-CLUB-DIREKT-MESSUNG
 const DIR_ALT_MS = 5 * 60000, DIR_ERGEBNIS_MS = 30000;
 const direktBytes = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
 async function direktOeffnen(s) {
@@ -5179,6 +5202,37 @@ async function direktOeffnen(s) {
   if (DIR.roh !== roh) { DIR.key = await crypto.subtle.importKey("raw", direktBytes(roh), "AES-GCM", false, ["decrypt"]); DIR.roh = roh; }
   const k = await crypto.subtle.decrypt({ name: "AES-GCM", iv: direktBytes(s.iv), additionalData: new TextEncoder().encode(kanal) }, DIR.key, direktBytes(s.c));
   return JSON.parse(new TextDecoder().decode(k));
+}
+// ---------- 4.216.0 KC-CLUB-DIREKT-MESSUNG (Wunsch Hansi „wie schnell die Nachricht gekommen ist … mit Vergleich zum alten Weg, und in der Info zur Nachricht“) ----------
+// weg: "direkt" / "alt" = so wurde sie angezeigt · null = angekommen, aber nicht angezeigt (anderer Chat, App im Hintergrund) – dann ohne Zeit.
+// Verschickt wird das mit Anfragen, die ohnehin laufen (Chat laden, Online-Meldung, Express-Fenster) – nie eine eigene Anfrage.
+const direktJetzt = () => akJetzt().getTime();
+DIR.sicht = Date.now();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { DIR.sicht = direktJetzt(); DIR.chat = null; } });
+function direktMess(id, weg) {
+  if (!id || DIR.gemessen.has(id)) return;
+  DIR.gemessen.add(id); if (DIR.gemessen.size > 300) DIR.gemessen.delete(DIR.gemessen.values().next().value);
+  const am = Date.now(); DIR.mess.set(id, { toJSON: () => ({ id, weg, vor: Date.now() - am }) }); // „vor“ erst beim Verschicken ausrechnen (auch beim zweiten Versuch richtig)
+  if (DIR.mess.size > 50) DIR.mess.delete(DIR.mess.keys().next().value);
+}
+async function direktMit(action, daten, opt) { // Anfrage mit beigelegten Messungen; klappt sie nicht, bleiben sie für die nächste liegen
+  const l = [...DIR.mess]; DIR.mess.clear();
+  try { return await api(action, l.length ? { ...daten, direkt_mess: l.map((x) => x[1]) } : daten, opt); }
+  catch (e) { for (const [k, v] of l) DIR.mess.set(k, v); throw e; }
+}
+// Alter Weg: Nachricht erschien durch das Laden vom Server. Zeit nur, wenn der Chat beim Senden schon offen vor einem lag – sonst wäre es die Zeit bis zum Hinsehen.
+function direktMessLaden(id, nachrichten) {
+  if (document.hidden || aktuelleAnsicht !== "chat") return;
+  if (DIR.chat?.id !== id) { DIR.chat = { id, seit: direktJetzt() }; DIR.holt.clear(); return; }
+  for (const m of nachrichten.slice(-20)) if (!m.eigen && !NA.nachrichten.has(m.id) && Date.parse(m.zeit) > DIR.chat.seit && (!DIR.gesehen.has(m.id) || DIR.holt.delete(m.id))) direktMess(m.id, "alt");
+}
+const direktSek = (ms) => ms < 100 ? "unter 0,1 s" : `${(ms / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+const DIR_GRUND = { inhalt: "Anlage, Abstimmung o. Ä.", aus: "abgeschaltet", gebremst: "Kontingent-Bremse", fehler: "Leitung klappte nicht" };
+function direktInfoText(d) { // Regel 11: ohne Rückmeldung wird das gesagt, nie eine Zeit geraten
+  if (!d) return "";
+  if (d.gezeigt && d.ms != null) return `${d.gezeigt === "direkt" ? "⚡ über direkte Leitung" : "🔄 über den normalen Weg"} in ${direktSek(d.ms)}`;
+  if (d.weg === "direkt") return d.gemeldet ? "⚡ über direkte Leitung angekommen" : "⚡ über direkte Leitung geschickt – noch keine Rückmeldung";
+  return `🔄 über den normalen Weg${DIR_GRUND[d.grund] ? ` (${DIR_GRUND[d.grund]})` : ""}`;
 }
 async function direktEmpfangen(s) {
   let x; try { x = await direktOeffnen(s); } catch { return; } // fremd, beschädigt oder alter Schlüssel → bisheriger Weg
@@ -5191,14 +5245,16 @@ async function direktEmpfangen(s) {
   if (typeof x.text === "string" && !(offen && NA.nachrichten.has(x.id))) DIR.liste.push({ ...x, am: performance.now() });
   if (DIR.liste.length > 50) DIR.liste.shift();
   if (offen) {
-    if (document.hidden) return; // im Hintergrund nichts als gelesen melden – das bisherige Signal regelt den Rest
+    if (document.hidden) { direktMess(x.id, null); return; } // im Hintergrund nichts als gelesen melden – das bisherige Signal regelt den Rest
     const unten = !weitOben(); direktZeigen();
+    if (typeof x.text !== "string") DIR.holt.add(x.id); else if (!NA.nachrichten.has(x.id)) direktMess(x.id, "direkt"); // 4.216.0 (ohne Text: Zeit zählt erst beim Laden)
     if (unten) setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
     chatSignalLaden(typeof x.text === "string"); // mit Text: gebündelt abgleichen · ohne Text (Anlage …): sofort holen
   } else if (x.express && INIT) {
     if (!(INIT.express || []).some((y) => y.id === x.id)) INIT.express = [...(INIT.express || []), { id: x.id, thread: x.thread, von: x.von, zeit: x.zeit, chat: x.chat || "" }];
     expressPruefen();
   }
+  if (!offen) direktMess(x.id, null); // 4.216.0: ging das Express-Fenster auf, ist die Zeit dort schon gemerkt
 }
 // vorläufige Blasen (nur, was der Server für diesen Chat noch nicht geliefert hat)
 function direktBlasenHtml(id) {
@@ -25912,6 +25968,7 @@ function chatAusMerk(id) { const e = chatMerkAlle().get(id); return e && Date.no
 let CHAT_MG_HOLEN = null; // Mitgliederliste nur einmal gleichzeitig holen
 const chatMgHolen = () => CHAT_MG_HOLEN || (CHAT_MG_HOLEN = mitgliederHolen().finally(() => { CHAT_MG_HOLEN = null; }));
 async function chatOeffnen(id, ausHistorie) {
+  DIR.chat = null; // 4.216.0 KC-CLUB-DIREKT-MESSUNG: erst ab dem ersten frischen Laden messen
   if (TH.thread === id) tippHinweisWeg(); // 2.529.0 KC-CLUB-SCHREIBT-HINWEIS
   vorlesenZeigen(); // KC-CLUB-VORLESEN: Lautsprecher oben zeigt den gespeicherten Zustand
   if (id !== chatId) { naAntwortWeg(); NA.erw.clear(); } // KC-CLUB-ANTWORT: Antwort/Erwähnung gehört zum vorigen Chat
@@ -25947,10 +26004,10 @@ async function chatLaden(scrollen, merk) {
   try {
     // 2.578.0 KC-CLUB-CHAT-SOFORT: merk = gemerkter Stand (nur anzeigen, abgelaufene Selbstlösch-Nachrichten weglassen), sonst frisch vom Server
     const direktAb = performance.now(); // 4.215.0 KC-CLUB-DIREKT
-    const fuer = chatId, u = merk ? { ...merk.u, nachrichten: merk.u.nachrichten.filter((m) => !m.loeschtAm || Date.parse(m.loeschtAm) > Date.now()) } : await api("unterhaltung", { id: fuer });
+    const fuer = chatId, u = merk ? { ...merk.u, nachrichten: merk.u.nachrichten.filter((m) => !m.loeschtAm || Date.parse(m.loeschtAm) > Date.now()) } : await direktMit("unterhaltung", { id: fuer });
     if (fuer !== chatId) return; // 1.97.0: inzwischen eine andere Unterhaltung geöffnet → alte Antwort verwerfen
     if (merk && CHAT?.id === fuer) return; // frische Antwort war schneller – nichts Älteres drüberzeichnen
-    if (!merk) { chatMerken(fuer, u); direktAbgleich(fuer, direktAb, u.nachrichten); }
+    if (!merk) { chatMerken(fuer, u); direktMessLaden(fuer, u.nachrichten); direktAbgleich(fuer, direktAb, u.nachrichten); }
     if (VN.an && VN.chat !== fuer) vnUmschalten(false); // 2.529.0 KC-CLUB-VN-RUECKFRAGE: Schloss gilt nur im Chat, in dem es eingeschaltet wurde
     CHAT = u; if (!merk) CHAT_VOLL_AM = Date.now(); setTimeout(owZeigen, 0); setTimeout(gpZeigen, 0); slAnzeigen(); setTimeout(daPruefen, 0); /* 3.62.0 KC-CLUB-AUGEN */ setTimeout(waLieberVorbereiten, 0); /* KC-CLUB-WA-LIEBER */ // 2.362.0 KC-CLUB-SPAETER-SENDEN: eigene geplante Nachrichten unten // KC-CLUB-SELBSTLOESCHEN // KC-CLUB-OFFLINE: vorgemerkte Nachrichten unten zeigen
     const andere = u.teilnehmer.filter((x) => x.person_id !== ICH.person_id);
@@ -28156,7 +28213,7 @@ function niQuittungHtml(r) {
   const gel = l.filter((e) => e.quittung.gelesen || e.quittung.gelesenOhneZeit).sort(nachZeit("gelesen")), gs = new Set(gel);
   const zu = l.filter((e) => !gs.has(e) && (e.quittung.zugestellt || e.quittung.zugestelltOhneZeit)).sort(nachZeit("zugestellt")), zs = new Set(zu);
   const nicht = l.filter((e) => !gs.has(e) && !zs.has(e));
-  const zeile = (e, wann, ohne) => `<div class="ni-zeile ni-q"><b>${esc(e.name)}</b><span class="hinweis">${wann ? esc(niUhr(wann)) : ohne ? "Uhrzeit unbekannt" : ""}</span></div>`;
+  const zeile = (e, wann, ohne) => `<div class="ni-zeile ni-q"><b>${esc(e.name)}</b><span class="hinweis">${wann ? esc(niUhr(wann)) : ohne ? "Uhrzeit unbekannt" : ""}</span>${e.direkt ? `<small class="hinweis" style="flex-basis:100%">${esc(direktInfoText(e.direkt))}</small>` : ""}</div>`; // 4.216.0 KC-CLUB-DIREKT-MESSUNG
   const block = (kopf, liste, fn, leer) => `<div class="ni-q-block"><div class="ni-q-kopf">${kopf}</div>${liste.length ? liste.map(fn).join("") : `<div class="hinweis ni-q-leer">${leer}</div>`}</div>`;
   return block(`<span class="haken blau">${HAKEN_ZWEI}</span> Gelesen von`, gel, (e) => zeile(e, e.quittung.gelesen, e.quittung.gelesenOhneZeit), "noch niemand")
     + block(`<span class="haken">${HAKEN_ZWEI}</span> Zugestellt an`, zu, (e) => zeile(e, e.quittung.zugestellt, e.quittung.zugestelltOhneZeit), gel.length === l.length ? "– alle haben schon gelesen –" : "noch niemand")
@@ -28186,6 +28243,7 @@ async function nachrichtInfo(id) {
     ${r.wichtig ? '<div class="ni-zeile ni-wichtig"><span>❗ <b>Wichtige Nachricht</b></span><span>Wichtigkeit: hoch</span></div>' : ""}
     ${r.express ? '<div class="ni-zeile"><span>🏎️ <b>Express-Nachricht</b></span><span class="hinweis">kommt sofort an, auch nachts</span></div>' : ""}
     <div class="ni-zeile"><span>✍️ Geschrieben ${r.eigen ? "von dir" : "von " + esc(r.von)}</span><span class="hinweis">${esc(niZeit(r.zeit))}</span></div>
+    ${r.meinDirekt ? `<div class="ni-zeile"><span>📲 Bei dir</span><span class="hinweis">${esc(direktInfoText(r.meinDirekt))}</span></div>` : ""}
     ${quittung ? `<b>👥 ${r.empfaenger.length > 1 ? `${gel} von ${r.empfaenger.length} gelesen` : "Empfänger"}</b>${quittung}
       <details class="ni-mehr"><summary>🔎 Mehr Einzelheiten (Ampel, Push, E-Mail)</summary>${empf}${r.wegeSichtbar ? `<b>🚚 Zustellung</b>${wege}` : ""}</details>`
     : `<b>👥 Empfänger${r.empfaenger.length > 1 ? ` – ${gel} von ${r.empfaenger.length} gelesen` : ""}</b>${empf || '<p class="hinweis" style="margin:0">Nur du (Test-Unterhaltung)</p>'}`}
@@ -29419,7 +29477,8 @@ function expressPruefen() {
     <button class="knopf haupt" onclick="expressAntwort('geoeffnet')">📬 Öffnen</button>
     <button class="knopf" onclick="expressAntwort('spaeter')">⏰ Später – in 30 Minuten nochmal</button>
     <button class="knopf" onclick="expressAntwort('nein')">✖ Nein, jetzt nicht</button>`).classList.add("express-blatt");
-  api("express_angezeigt", { id: x.id }, { still: true }).catch(stillFehler); // 2.403.0 KC-CLUB-EXPRESS-ANKUNFT-ECHT: erst jetzt gilt sie als angekommen
+  if (DIR.gesehen.has(x.id)) direktMess(x.id, "direkt"); else if (l.length === 1 && Date.parse(x.zeit) > DIR.sicht) direktMess(x.id, "alt"); // 4.216.0 KC-CLUB-DIREKT-MESSUNG
+  direktMit("express_angezeigt", { id: x.id }, { still: true }).catch(stillFehler); // 2.403.0 KC-CLUB-EXPRESS-ANKUNFT-ECHT: erst jetzt gilt sie als angekommen
   if (fxAn()) setTimeout(() => { const k = document.querySelector("#expressBlatt .express-kopf"); if (k) sendeFahrzeug({ left: innerWidth, right: innerWidth + 20, top: k.getBoundingClientRect().top, width: 1 }, "express"); }, 150);
 }
 async function expressAntwort(antwort) {
@@ -42243,6 +42302,7 @@ const SPUR_WAS = { schlaf_ein: "💤 App eingeschlafen (Schlafmodus)", glueckske
 // (Fenster-ID, Hilfe-ID, Video-/Film-ID) – erst der Admin-Bildschirm übersetzt sie in Namen (spurMitName). Übersicht je Mitglied: spurUebersicht().
 // Registry FENSTER_NAMEN: Fenster-ID → Name in den Wegen. Fehlt ein Name, steht dort „🪟 Fenster: „ID““ – tests/spur-voll.test.mjs meldet fehlende Namen.
 const FENSTER_NAMEN = {
+  dirAuswertung: "📊 Direkte Leitung – Auswertung", // 4.216.0 KC-CLUB-DIREKT-MESSUNG
   geraetBlatt: "📲 Weiteres Gerät freischalten", geraetCodeBlatt: "🔢 Code für ein weiteres Gerät", // KC-CLUB-ZUGANG-GERAET (3.77.0)
   awBlatt: "🧾 Stunden, km & Auslagen", // KC-CLUB-EIN-WEG
   fsBlatt: "🚗 Fahrten & Abrechnung", fsLeitBlatt: "🚗 Fahrtkosten – Clubleitung", // KICC-F-114 KC-CLUB-FAHRTKOSTEN-SAMMEL

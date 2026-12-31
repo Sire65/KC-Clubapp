@@ -1,3 +1,15 @@
+## 4.216.0 – 2026-12-31 – 📊 Direkte Leitung: wie viele, wie schnell – auch in den Details der Nachricht (KC-CLUB-DIREKT-MESSUNG) · App + Server + Datenbank
+
+Wunsch Hansi 31.12.2026: „Auswertung, wie viele über die direkte Leitung gehen und wie schnell … mit Vergleich zum alten Weg, und in der Info zu der Nachricht auch anzeigen.“
+- **ℹ️ Details einer Nachricht:** je Empfänger „⚡ über direkte Leitung in 0,4 s“ bzw. „🔄 über den normalen Weg in 2,4 s“. Das sehen Absender und Admin; Empfänger
+  sehen nur ihre eigene Zeit. Bei Inkognito und bei Empfängern, deren App zu war, steht nichts. Ohne Rückmeldung wird das gesagt.
+- **📊 Auswertung (Admin):** ⚡ Direkte Leitung → Auswertung: heute/7/30 Tage, Anteil direkt, je Art, Gründe für den alten Weg, Vergleich der typischen Zeit. Nur Summen; Zeiten ab 20 Messungen.
+- **Messung:** vom Speichern bis zur Anzeige, mit der Uhr des Servers; enthält den Rückweg der Meldung, ist also eher zu lang. Alter Weg nur, wenn der Chat beim Senden schon offen war.
+- **Keine zusätzlichen Anfragen der App:** Messwerte fahren mit „Chat laden“, Online-Meldung und Express-Fenster mit.
+- **Daten:** neue Tabelle `kc_club_direkt_messung` je Nachricht und Empfänger (kein Text, kein Absender), 31 Tage, nicht gespiegelt, nur service_role.
+- **Reihenfolge beim Einspielen:** zuerst `supabase/migrations/20261231_kc_club_direkt_messung.sql`. Fehlt sie, wird nur nicht gemessen.
+- Tests: tests/direkt.test.mjs, tests/direkt.browser.mjs, tools/db-test/rt-direkt.sql.
+
 ## 4.215.0 – 2026-12-31 – 🏎️ Express, normale und wichtige Nachrichten stehen sofort im Chat (KC-CLUB-DIREKT) · App + Server + Datenbank
 
 Wunsch Hansi 31.12.2026: „Wie können wir Express weiter beschleunigen? Gäbe es eine direkte Leitung, dass die Nachricht schon direkt in den Chat der anderen

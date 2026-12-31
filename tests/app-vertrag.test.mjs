@@ -6424,7 +6424,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok(/const v = \{ \.\.\.vars, eilig: true, wichtigkeit: vars\.wichtigkeit \?\? "hoch" \};/.test(server), "Express immer mit eilig → Priorität critical");
   assert.ok(/ergebnis\.wege = Object\.fromEntries\(out\.results/.test(server) && /function routerWege\(attempts: any\[\]\)/.test(server), "Wege je Empfänger aus der Router-Antwort");
   assert.ok(!/await expressZustellung\(ich, ungelesen, false\)/.test(server) && /case "express_angezeigt":/.test(server), "angekommen nicht mehr beim bloßen Laden");
-  assert.ok(/api\("express_angezeigt", \{ id: x\.id \}/.test(html) && /api\("express_stand", vorab/.test(html) && /expressOhnePushText\(st\?\.ohnePush\)/.test(html) && /expressWegeText\(r\?\.versand\)/.test(html), "App: Fenster meldet Ankunft, Hinweis vorab, Wege nach dem Senden");
+  assert.ok(/(?:api|direktMit)\("express_angezeigt", \{ id: x\.id \}/.test(html) && /api\("express_stand", vorab/.test(html) && /expressOhnePushText\(st\?\.ohnePush\)/.test(html) && /expressWegeText\(r\?\.versand\)/.test(html), "App: Fenster meldet Ankunft, Hinweis vorab, Wege nach dem Senden");
   assert.ok(aufrufe.has("express_angezeigt") || /case "express_angezeigt"/.test(server), "Aktion vorhanden");
 }
 // DB 14.10.2026 KC-CLUB-DB-AUFRAEUMEN-KUERZER (Hansi „das Journal müsste ziemlich voll sein“): Messwerte 30 Tage, System-Check nach 14 Tagen ausgedünnt
@@ -10969,7 +10969,7 @@ function BW_LOB_ANZAHL(b) { const m = /const BW_LOB = \[([\s\S]*?)\];/.exec(b); 
 {
   const srv = lies("supabase/functions/kc-club/index.ts");
   assert.ok(/new BroadcastChannel\("kc_club_fenster"\)/.test(html) && /function zweiFensterMelden\(\)/.test(html) && /function fensterSchlafen\(selbst\)/.test(html) && /fensterStart\(\); \/\/ KC-CLUB-ZWEI-FENSTER/.test(html), "gleicher Browser: Funkkanal, Meldung, anderes Fenster schläft");
-  assert.ok(/await api\("online", \{ fenster: fensterKennung\(\)(, \.\.\.installStandMelden\(\))? \}\)/.test(html) && /if \(r\.fensterAnders\) zweiBrowserMelden\(r\.fensterAnders\)/.test(html) && /data-w="anderes">📲 Das ist ein anderes Gerät/.test(html), "anderer Browser: Meldung mit „anderes Gerät“");
+  assert.ok(/await (?:api|direktMit)\("online", \{ fenster: fensterKennung\(\)(, \.\.\.installStandMelden\(\))? \}\)/.test(html) && /if \(r\.fensterAnders\) zweiBrowserMelden\(r\.fensterAnders\)/.test(html) && /data-w="anderes">📲 Das ist ein anderes Gerät/.test(html), "anderer Browser: Meldung mit „anderes Gerät“");
   assert.ok(/async function fensterAbgleich\(ich: Ich, f: any, req: Request(, vorab\?: \{ wert: any \} \| null)?\)/.test(srv) && /x\.n === netz && (x\.s === sy|gleichesGeraet\(x\)) && t - Number\(x\.t\) < FENSTER_SEK \* 1000/.test(srv) && /return json\(\{ fensterAnders(, | ?: fensterAnders\?\.anders \?\? null)/.test(srv) /* 4.106.0 KC-CLUB-BROWSER-SONST: System-Familie (tests/browser-sonst.test.mjs) */, "Server: gleiche Person, gleiches Netz, gleiches System, andere Kennung");
 }
 

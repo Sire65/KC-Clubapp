@@ -1729,25 +1729,52 @@ async function direktPacken(personId: string, kanal: string, inhalt: unknown) {
   return { topic: kanal, event: "neu", payload: { art: "direkt", v: 1, iv: direktB64(iv), c: direktB64(c) }, private: false };
 }
 // ziel: entweder ein Chat (alle Teilnehmer außer mir, die in der App sind) oder einzelne Personen. Wirft nie.
-async function direktSenden(ziel: { thread: string; ohne: string } | { personen: string[] }, inhalt: Record<string, unknown>, grenze: number): Promise<number> {
+// merken (4.216.0 KC-CLUB-DIREKT-MESSUNG): läuft gleichzeitig mit dem Versand – hält ihn nie auf
+type DirektMerken = (weg: "direkt" | "alt", grund: string | null, personen: string[] | null) => Promise<unknown>;
+async function direktSenden(ziel: { thread: string; ohne: string } | { personen: string[] }, inhalt: Record<string, unknown>, grenze: number, merken: DirektMerken = () => Promise.resolve()): Promise<number> {
+  let pids: string[] | null = null, gemerkt: Promise<unknown> = Promise.resolve();
   try {
     const { data, error } = await db.rpc("kc_club_rt_direkt", { p_personen: "personen" in ziel ? ziel.personen : null, p_thread: "thread" in ziel ? ziel.thread : null,
       p_ohne: "ohne" in ziel ? ziel.ohne : null, p_sek: IN_APP_SEK, p_grenze: grenze });
     const kanaele = Object.entries((data as any)?.kanaele ?? {}) as [string, string][];
+    if (error || (data as any)?.gebremst) await merken("alt", error ? "fehler" : "gebremst", null);
     if (error || !kanaele.length) return 0;
+    pids = kanaele.map(([pid]) => pid);
     const mit = { ...inhalt, ...("thread" in ziel ? { chat: String((data as any).chat || "") } : {}) };
     const messages = await Promise.all(kanaele.map(([pid, kanal]) => direktPacken(pid, kanal, mit)));
+    gemerkt = merken("direkt", null, pids);
     const r = await fetch(`${SUPA}/realtime/v1/api/broadcast`, { method: "POST", signal: AbortSignal.timeout(4000),
       headers: { "Content-Type": "application/json", apikey: SERVICE, Authorization: `Bearer ${SERVICE}` }, body: JSON.stringify({ messages }) });
-    if (!r.ok) { console.error("direkt", r.status); return 0; } // nie den Inhalt protokollieren
+    await gemerkt;
+    if (!r.ok) { console.error("direkt", r.status); await merken("alt", "fehler", pids); return 0; } // nie den Inhalt protokollieren
     return messages.length;
-  } catch (e) { console.error("direkt", String((e as any)?.name || "Fehler")); return 0; }
+  } catch (e) { console.error("direkt", String((e as any)?.name || "Fehler")); await gemerkt; await merken("alt", "fehler", pids); return 0; }
 }
-async function direktNachricht(ich: Ich, m: { id: string; created_at: string }, threadId: string, x: { text: string; express: boolean; wichtig: boolean; ohneText: boolean }) {
-  const st = await direktStand().catch(() => null); if (!st) return 0;
-  if (x.express ? !st.express : !st.normal || x.ohneText) return 0; // normale Nachricht mit Anlage o. Ä. → bisheriger Weg
+async function direktNachricht(ich: Ich, m: { id: string; created_at: string }, threadId: string, x: { text: string; express: boolean; wichtig: boolean; ohneText: boolean; nieDirekt?: boolean }) {
+  const merken: DirektMerken = (weg, grund, personen) => Promise.resolve(db.rpc("kc_club_direkt_merken", { p_message: m.id, p_thread: threadId, p_ohne: ich.person_id, p_zeit: m.created_at,
+    p_art: x.express ? "express" : x.wichtig ? "wichtig" : "normal", p_weg: weg, p_grund: grund, p_personen: personen, p_sek: IN_APP_SEK }))
+    .then((r: any) => { if (r?.error) console.error("direkt messung", r.error.message); }, () => {});
+  const st = await direktStand().catch(() => null);
+  const grund = x.nieDirekt ? "inhalt" : !st || !st.lesbar ? "fehler" : x.express ? (st.express ? null : "aus") : !st.normal ? "aus" : x.ohneText ? "inhalt" : null; // normale Nachricht mit Anlage o. Ä. → bisheriger Weg
+  if (grund) { await merken("alt", grund, null); return 0; }
   return await direktSenden({ thread: threadId, ohne: ich.person_id }, { typ: "nachricht", id: m.id, thread: threadId, zeit: m.created_at, vonId: ich.person_id, von: ich.name,
-    express: x.express, wichtig: x.wichtig, ...(x.ohneText ? {} : { text: x.text }) }, x.express ? DIREKT_GRENZE.express : DIREKT_GRENZE.normal);
+    express: x.express, wichtig: x.wichtig, ...(x.ohneText ? {} : { text: x.text }) }, x.express ? DIREKT_GRENZE.express : DIREKT_GRENZE.normal, merken);
+}
+// ---------- 4.216.0 KC-CLUB-DIREKT-MESSUNG (Wunsch Hansi 31.12.2026 „wie viele über die direkte Leitung gehen und wie schnell … auch in der Info zu der
+// Nachricht“) ---------- Die App legt ihre Messungen Anfragen bei, die ohnehin laufen (direkt_mess): vor = ms seit der Anzeige. Der Server rechnet mit seiner
+// eigenen Uhr zurück – die Zeit enthält darum auch den Rückweg der Meldung, ist also eher etwas zu lang als zu kurz.
+const DIREKT_MESS_MIT = new Set(["unterhaltung", "online", "express_angezeigt"]);
+function direktMessung(ich: { person_id: string; nurLesen?: boolean; vertreter?: unknown }, roh: unknown, eingang: number) {
+  if (!Array.isArray(roh) || ich.nurLesen || ich.vertreter) return;
+  const liste = roh.slice(0, 50).filter((x: any) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(x?.id)) && Number.isFinite(x.vor))
+    .map((x: any) => ({ id: String(x.id).toLowerCase(), weg: x.weg === "direkt" || x.weg === "alt" ? x.weg : null, vor: Math.round(Math.min(Math.max(x.vor, 0), 1e10)) }));
+  if (liste.length) nebenbei(Promise.resolve(db.rpc("kc_club_direkt_melden", { p_person: ich.person_id, p_liste: liste, p_eingang: new Date(eingang).toISOString() }))
+    .then((r: any) => { if (r?.error) console.error("direkt melden", r.error.message); }, () => {}));
+}
+// Für die Info an der Nachricht: je Empfänger Weg und Dauer – ohne Zeile (App war zu, ältere Nachricht) bleibt es leer
+async function direktInfo(mid: string): Promise<Map<string, any>> {
+  const { data } = await db.from("kc_club_direkt_messung").select("person_id,weg,grund,gezeigt,ms,gemeldet_am").eq("message_id", mid);
+  return new Map((data ?? []).map((x: any) => [x.person_id as string, { weg: x.weg, grund: x.grund, gezeigt: x.gezeigt, ms: x.ms, gemeldet: !!x.gemeldet_am }]));
 }
 
 // Vorhandenes Zweiergespräch (genau zwei Teilnehmer, ohne Betreff) zwischen a und b – sonst null
@@ -13454,6 +13481,7 @@ async function ungelesenJeChat(ich: Ich, kern?: Promise<any | null>): Promise<{ 
 }
 async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anfrage: number, anmeldungMs: number): Promise<Response> {
     zugangPruefen(a, ich); // 2.422.0 KC-CLUB-ZUGANG: Gäste/Aushilfen nur freigegebene Aktionen – hier, damit es für alle vier Aufrufwege gilt
+  if (p.direkt_mess && DIREKT_MESS_MIT.has(a)) direktMessung(ich, p.direkt_mess, t0Anfrage); // 4.216.0 KC-CLUB-DIREKT-MESSUNG
     await sitzungVorgaben(); // 2.751.0 KC-CLUB-SITZUNG-VORGABEN: gemerkt, höchstens alle 5 Minuten neu gelesen
     siZaehlen(a, ich); // 2.726.0 KC-CLUB-SICHERHEIT-WAECHTER: Angriffs- und Absaug-Wächter (nur zählen im Speicher; Bremse ab SI.bremsenAb)
     if (NOTAUS_SPERRT.has(a)) await notausSperre(); // KC-NOTAUS: Nachrichten angehalten – für alle, auch den Admin (erst entriegeln); gilt auch für geplante/Geburtstagsgrüße
@@ -14622,6 +14650,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           person_id: x.person_id, name: name(x.person_id), gelesen: !!(x.last_read_at && x.last_read_at >= m.created_at), zuletztGeoeffnet: x.last_read_at || null,
         })).sort((a: any, b: any) => a.name.localeCompare(b.name, "de"));
         let wege: any[] = [];
+        const dirZeiten = await direktInfo(m.id).catch(() => new Map<string, any>()); // 4.216.0 KC-CLUB-DIREKT-MESSUNG
         if (darfWege) {
           const { data: req } = await db.from("kc_communication_requests").select("id,channel,status,recipient_refs,created_at,sent_at,error_code,error_message,attempt_count,next_attempt_at,dead_lettered_at")
             .like("correlation_id", `club-nachricht:${mid}%`).order("created_at");
@@ -14669,6 +14698,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
             const zu = [e.pushAm, ink ? null : erste(e.person_id, "angekommen"), ink ? null : xz?.angekommen_am, gel].filter(Boolean).map(String).sort()[0] ?? null;
             e.quittung = { zugestellt: zu, gelesen: gel, gelesenOhneZeit: !gel && !!e.gelesen, zugestelltOhneZeit: !zu && (!!e.gelesen || !!e.ampel?.angekommen) };
             delete e.pushAm;
+            if (!ink && dirZeiten.has(e.person_id)) e.direkt = dirZeiten.get(e.person_id); // 4.216.0 KC-CLUB-DIREKT-MESSUNG (Inkognito: nicht verraten, dass jemand in der App war)
           }
           wege = (req ?? []).map((r: any) => ({
             kanal: r.channel, status: r.status,
@@ -14681,7 +14711,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // KC-CLUB-WICHTIG (1.53.1, Wunsch Hansi): in den Infos zeigen, dass es eine wichtige Nachricht ist
         const [{ data: wi }, { data: exr }] = await Promise.all([db.from("kc_club_nachricht_wichtig").select("am").eq("message_id", m.id).maybeSingle(),
           db.from("kc_club_express").select("message_id").eq("message_id", m.id).maybeSingle()]); // 2.447.0: auch Express in den Infos
-        return json({ id: m.id, zeit: m.created_at, von: eigen ? "Du" : name(m.sender_person_id), eigen, empfaenger, wege, wegeSichtbar: darfWege, wichtig: !!wi, express: !!exr });
+        return json({ ...(dirZeiten.has(ich.person_id) ? { meinDirekt: dirZeiten.get(ich.person_id) } : {}), id: m.id, zeit: m.created_at, von: eigen ? "Du" : name(m.sender_person_id), eigen, empfaenger, wege, wegeSichtbar: darfWege, wichtig: !!wi, express: !!exr }); // 4.216.0 meinDirekt: der Empfänger sieht nur seine eigene Zeit
       }
 
       // ----- KC-CLUB-FEHLERPROTOKOLL (0.93.0) -----
@@ -19654,7 +19684,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // 2.517.0 KC-CLUB-VERSCHLUESSELT: verschlüsselte Nachricht (nur das Handy kennt den Schlüssel) → Push/Mail ohne Zeichensalat
         const slHinweis = /^🔒KCV1:/.test(text) ? "🔒 Verschlüsselte Nachricht – in der Club-App mit dem Schlüssel öffnen" : slNachricht ? `⏳ Nachricht löscht sich nach ${slText(slNachricht)} – nur in der App lesen` : "";
         // 4.215.0 KC-CLUB-DIREKT: gespeichert → sofort (nebenher) verschlüsselt in die offenen Apps der Empfänger; Notfall, Abstimmung und Kontaktkarte wie bisher
-        if (!notfall && !probe && !umfrage && !kontaktPid) nebenbei(direktNachricht(ich, m, threadId, { text, express, wichtig, ohneText: !!anlagen.length || !!einmal || !!slHinweis }));
+        if (!notfall && !probe) nebenbei(direktNachricht(ich, m, threadId, { text, express, wichtig, ohneText: !!anlagen.length || !!einmal || !!slHinweis, nieDirekt: !!umfrage || !!kontaktPid }));
         const wMarke = notfall ? "🚨 NOTFALL – " : wichtig ? "❗ Wichtig – " : "";
         await Promise.all([
           cid ? db.from("kc_club_sende_kennung").update({ message_id: m.id, thread_id: threadId }).eq("cid", cid) : Promise.resolve(null), // 2.603.0: jetzt gilt sie als gespeichert
@@ -21925,6 +21955,13 @@ Köcheclub-App`,
         DIREKT_STAND = null;
         await protokoll(ich.person_id, "direkt_schalter", wert);
         return json({ ...wert, lesbar: true });
+      }
+      case "direkt_auswertung": { // 4.216.0 KC-CLUB-DIREKT-MESSUNG: nur Summen, nur Admin
+        nurAdmin(ich);
+        const tage = [1, 7, 30].includes(Number(p.tage)) ? Number(p.tage) : 7;
+        const { data, error } = await db.rpc("kc_club_direkt_auswertung", { p_tage: tage });
+        if (error) throw new Fehler("Die Auswertung ist gerade nicht lesbar.", 503);
+        return json({ tage, ...(data as any) });
       }
       case "startnachricht_senden": {
         await snNurWennDarf(ich);

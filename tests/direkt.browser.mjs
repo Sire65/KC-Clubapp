@@ -9,14 +9,14 @@ import { fileURLToPath } from "node:url";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ICH = { person_id: "KC-P-TEST-DIR-A", vorname: "Anna", name: "Anna Probe", admin: false, vorstand: false, aemter: [], rollen: [] };
+const ICH = { person_id: "KC-P-TEST-DIR-A", vorname: "Anna", name: "Anna Probe", admin: true, vorstand: false, aemter: [], rollen: [] };
 const B = { person_id: "KC-P-TEST-DIR-B", vorname: "Bernd", name: "Bernd Probe", klopfbar: true };
 const RT_KANAL = "kc-rt-test-anw-a", RT_CLUB = "club-anw-test";
 const T = "11111111-1111-4111-8111-111111111111";
 const INIT = { ok: true, ich: ICH, rtKanal: RT_KANAL, rtClub: RT_CLUB, rtSchluessel: Buffer.alloc(32, 7).toString("base64"),
   einstellungen: { begruessung: { gesehen: true }, unterstuetzung: "normal", einweisung: { an: false, gesehen: {} }, spiel_einladung: { an: false }, ansicht: { art: "erweitert", gewaehlt: true }, einladung: { aus: true } },
   mitglieder: [], treffen: [], chats: [], pinnwand: [], termine: [], zaehler: {}, kacheln: null };
-let CHATS = []; const LANGSAM_MS = 3000;
+const MESS = []; let CHATS = []; const LANGSAM_MS = 3000;
 const chatDaten = () => ({ id: T, betreff: "", gruppe: null, teilnehmer: [ICH, B], nachrichten: CHATS, gelesenBis: null, stand: String(CHATS.length), tippt: [], angeheftet: [], sendeEffekte: {} });
 const nachricht = (id, text, zeit, x = {}) => ({ id, eigen: false, von: B.name, vonId: B.person_id, text, zeit, anlagen: [], reaktionen: [], erwaehnt: [], ...x });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json",
@@ -60,9 +60,12 @@ try {
     const u = new URL(r.request().url());
     if (u.origin === BASIS || u.protocol === "data:" || u.protocol === "blob:") return r.continue();
     if (/\/functions\/v1\/kc-club$/.test(u.pathname)) {
-      let a = ""; try { a = JSON.parse(r.request().postData() || "{}").action; } catch {}
+      let a = ""; try { const q = JSON.parse(r.request().postData() || "{}"); a = q.action; MESS.push(...(q.direkt_mess || [])); } catch {}
       if (a === "unterhaltung") { const d = chatDaten(); return setTimeout(() => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(d) }).catch(() => {}), LANGSAM_MS); }
-      const ant = a === "init" ? INIT : a === "online" ? { zeigen: true, online: [], gespraeche: [], anrufe: [], klopfen: [], antworten: [], verpasst: [], klopfVerpasst: [] } : { ok: true };
+      const ant = a === "init" ? INIT : a === "nachricht_details" ? { id: "m1", zeit: new Date().toISOString(), von: "Du", eigen: true, wege: [], wegeSichtbar: true, empfaenger: [{ person_id: B.person_id, name: B.name, gelesen: true,
+          quittung: { gelesen: new Date().toISOString() }, direkt: { weg: "direkt", gezeigt: "direkt", ms: 420, gemeldet: true } }] }
+        : a === "direkt_schalter" ? { express: true, normal: true, lesbar: true } : a === "direkt_auswertung" ? { tage: 7, arten: { express: { direkt: 24, gemeldet: 23, alt: 2 }, normal: { direkt: 180, gemeldet: 171, alt: 36 } }, gruende: { inhalt: 30, aus: 6, fehler: 2 },
+          zeiten: [{ weg: "direkt", art: "express", n: 23, mitte: 410, unter1: 96 }, { weg: "direkt", art: "normal", n: 90, mitte: 520, unter1: 93 }, { weg: "direkt", art: null, n: 113, mitte: 500, unter1: 94 }, { weg: "alt", art: null, n: 12, mitte: null, unter1: null }], seit: "2026-12-31T06:00:00Z" } : a === "online" ? { zeigen: true, online: [], gespraeche: [], anrufe: [], klopfen: [], antworten: [], verpasst: [], klopfVerpasst: [] } : { ok: true };
       return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(ant) });
     }
     if (/\/functions\/v1\//.test(u.pathname)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "{}" });
@@ -88,6 +91,20 @@ try {
     // andere Chats: normale Nachricht öffnet kein Fenster
     await seite.evaluate(() => zeige("start")); await sende("m4", "Noch eine normale", false); await seite.waitForTimeout(500);
     if (await seite.$("#expressBlatt")) melde("normale Nachricht öffnet das Express-Fenster");
+    // 4.216.0 KC-CLUB-DIREKT-MESSUNG: Messungen liegen den ohnehin laufenden Anfragen bei
+    await seite.evaluate(() => onlinePing()); await seite.waitForTimeout(300);
+    const von = (id) => MESS.filter((x) => x.id === id), m1 = von("m1"), m2 = von("m2");
+    if (m1.length !== 1 || m1[0].weg !== "direkt" || m1[0].vor > 500) melde("Messung Express-Fenster: " + JSON.stringify(m1));
+    if (m2.length !== 1 || m2[0].weg !== "direkt" || !(m2[0].vor >= 300)) melde("Messung im Chat: " + JSON.stringify(m2));
+    if (von("m4").length !== 1 || von("m4")[0].weg !== null) melde("Messung ohne Anzeige: " + JSON.stringify(von("m4")));
+    await seite.evaluate(() => nachrichtInfo("m1"));
+    await warte(() => /⚡ über direkte Leitung in 0,4 s/.test(document.getElementById("niFenster")?.textContent || ""), null, 3000, "Info zur Nachricht ohne Zeit");
+    if (process.env.BILD) await seite.screenshot({ path: process.env.BILD + "/info.png" });
+    await seite.evaluate(() => { document.getElementById("niFenster")?.remove(); rtBlatt(); });
+    await seite.click("[data-auswertung]");
+    await warte(() => /84 % gingen direkt/.test(document.getElementById("dirInhalt")?.textContent || "") && /zu wenig Daten \(12 von 20\)/.test(document.getElementById("dirInhalt").textContent), null, 3000, "Auswertung fehlt");
+    if (await seite.evaluate(() => { const e = document.getElementById("dirInhalt"); return e && e.scrollWidth > e.clientWidth + 1; })) melde("Auswertung breiter als das Handy");
+    if (process.env.BILD) await seite.screenshot({ path: process.env.BILD + "/auswertung.png" });
   }
 } finally { await browser.close(); server.close(); }
 if (fehler.length) { console.error("direkt (Browser): FEHLER\n- " + fehler.join("\n- ")); process.exit(1); }
