@@ -28,8 +28,9 @@ revoke all on public.kc_club_gelesen_wunsch from public, anon, authenticated;
 grant select, insert, update, delete on public.kc_club_gelesen_wunsch to service_role;
 comment on table public.kc_club_gelesen_wunsch is 'KC-CLUB-GELESEN-MELDUNG: Gelesen-Meldung je Nachricht an/aus (weicht vom Schalter ab). Nur kc-club (service_role).';
 
+-- Einstufung 'sensitive', nicht 'personal': 'personal' lehnt kc_db_mirror_snapshot ab, wenn die Tabelle dort nicht namentlich steht (Alarm 31.12.2026).
 insert into public.kc_db_mirror_table_rules (table_name, area, sensitivity, realtime_allowed, mirror_enabled, backup_enabled, note)
-values ('kc_club_gelesen_meldung', 'Club-App', 'personal', false, true, true, 'KC-CLUB-GELESEN-MELDUNG: Lese-Zeitpunkte für die Gelesen-Meldung (30.12.2026)'),
+values ('kc_club_gelesen_meldung', 'Club-App', 'sensitive', false, true, true, 'KC-CLUB-GELESEN-MELDUNG: Lese-Zeitpunkte für die Gelesen-Meldung (30.12.2026)'),
        ('kc_club_gelesen_wunsch', 'Club-App', 'normal', false, true, true, 'KC-CLUB-GELESEN-MELDUNG: je Nachricht an/aus (30.12.2026)')
 on conflict (table_name) do nothing;
 insert into public.kc_neon_resume_tables (table_name) values ('kc_club_gelesen_meldung'), ('kc_club_gelesen_wunsch') on conflict (table_name) do nothing;

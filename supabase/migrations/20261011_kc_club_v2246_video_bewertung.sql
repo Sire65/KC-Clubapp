@@ -14,5 +14,7 @@ alter table public.kc_club_video_bewertung enable row level security;
 revoke all on public.kc_club_video_bewertung from anon, authenticated;
 
 insert into public.kc_db_mirror_table_rules(table_name, area, sensitivity, realtime_allowed, mirror_enabled, backup_enabled, note, updated_at)
-values ('kc_club_video_bewertung', 'Club-App', 'normal', false, false, true, 'KC-CLUB-VIDEO-BEWERTUNG: Daumen hoch/runter zu den Erklär-Videos', now())
+values ('kc_club_video_bewertung', 'Club-App', 'sensitive', false, true, true, 'KC-CLUB-VIDEO-BEWERTUNG: Daumen hoch/runter zu den Erklär-Videos', now())
 on conflict (table_name) do nothing;
+-- Stand der Datenbank nachgezogen (31.12.2026): gespiegelt und im Hauptlauf statt nur über das Nachholen
+insert into public.kc_neon_resume_tables (table_name) values ('kc_club_video_bewertung') on conflict (table_name) do nothing;
