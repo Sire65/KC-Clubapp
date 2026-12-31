@@ -4910,11 +4910,23 @@ const DISCO_LASER = [[8, 13], [29, 34]]; // Laser-Zeiten im Lauf (Sekunden)
 // „vor Nebel, Schalter an, ja trotzdem laufen“): einmal je Lauf, 2 Sekunden, nach dem zweiten Laser und vor dem Nebel. Bewusst sanft: höchstens
 // 3 Blitze je Sekunde (anerkannte Grenze für Bildschirme), kein hartes Vollweiß, nur im Kopf bzw. auf der Bühne – nie über den ganzen Bildschirm.
 // Abschaltbar: ⚙️ → ✨ Effekte → „⚡ Stroboskop in der Disco“ (je Gerät, ab Werk an; läuft wie die ganze Szene auch bei „Bewegung reduzieren“).
-const DISCO_STROBO = [35, 37], DISCO_STROBO_HZ = 3, DISCO_STROBO_AN = .3, DISCO_STROBO_HELL = .5;
+// Nachgebessert (Hansi 31.12.2026: „Der Stroboskop-Effekt kommt noch nicht gut zur Geltung! Das muss besser werden“): 3 statt 2 Sekunden; jeder Blitz
+// ist kurz und hell und klingt ab, dazwischen ist es fast schwarz; die Tänzer bewegen sich nur noch von Blitz zu Blitz (eingefrorene Einzelbilder –
+// das macht das Stroboskop aus); Spots und Lichtpunkte sind in der Zeit aus. Die Grenze von 3 Blitzen je Sekunde bleibt.
+// Zweite Nachbesserung (Hansi 31.12.2026: „Der Stroboskop-Effekt sollte kommen, wenn der Nebel da ist, und der Nebel muss rechts vom Discjockey aus
+// einer Nebelmaschine kommen“): Stroboskop jetzt im Nebel (Sekunde 41–44), die Blitze lassen den Nebel aufleuchten. Die Nebelmaschine steht rechts
+// neben dem DJ-Pult und pustet nach rechts über die Tanzfläche (discoNebelOrt).
+const discoNebelOrt = (w, h, k) => ({ x: w * .04 + Math.min(70 * k, w * .2) + 6 * k, y: h - 6 * k }); // linke untere Ecke der Maschine (Boden)
+const DISCO_STROBO = [41, 44], DISCO_STROBO_HZ = 3, DISCO_STROBO_AN = .12, DISCO_STROBO_NACH = .42, DISCO_STROBO_HELL = .85, DISCO_STROBO_DUNKEL = .88;
 const discoStroboAn = () => { try { return typeof einst !== "function" || einst("discoStrobo", true); } catch { return true; } };
 function discoStrobo(t) { // 0 = kein Stroboskop · > 0 = Blitz (Deckkraft Weiß) · < 0 = Dunkelphase zwischen den Blitzen (Deckkraft Schwarz)
   if (t < DISCO_STROBO[0] || t >= DISCO_STROBO[1]) return 0;
-  return ((t - DISCO_STROBO[0]) * DISCO_STROBO_HZ) % 1 < DISCO_STROBO_AN ? DISCO_STROBO_HELL : -.4;
+  const p = ((t - DISCO_STROBO[0]) * DISCO_STROBO_HZ) % 1; // Stelle im Takt: Blitz → Abklingen (die Szene ist kurz klar zu sehen) → dunkel
+  return p < DISCO_STROBO_AN ? DISCO_STROBO_HELL : p < DISCO_STROBO_NACH ? Math.max(.001, DISCO_STROBO_HELL * .5 * (1 - (p - DISCO_STROBO_AN) / (DISCO_STROBO_NACH - DISCO_STROBO_AN))) : -DISCO_STROBO_DUNKEL;
+}
+function discoStroboZeit(t, T) { // Tänzer-Zeit: im Stroboskop springt sie nur bei jedem Blitz weiter (sonst unverändert)
+  if (t < DISCO_STROBO[0] || t >= DISCO_STROBO[1] || !discoStroboAn()) return T;
+  return T - (((t - DISCO_STROBO[0]) * DISCO_STROBO_HZ) % 1) / DISCO_STROBO_HZ;
 }
 const DISCO_DAUER = 60, DISCO_SOLO = [16, 28], DISCO_NEBEL = [38, 50], DISCO_NEON = ["#ff3df2", "#39f3ff", "#b6ff3b", "#ffe14d", "#ff7a3d"];
 const DISCO_TAENZER = [{ x: .36, f: "#39f3ff", haut: "#f1c7a3", art: 0, haar: "#3b2416", zopf: false }, { x: .47, f: "#ff3df2", haut: "#c98d63", art: 1, haar: "#1d1d1d", zopf: true },
@@ -4927,7 +4939,7 @@ function discoSchritt(D, dt, w, h, k) { // gibt true zurück, wenn der Lauf zu E
   D.t += dt; const t = D.t;
   const dicht = t < DISCO_NEBEL[0] ? 0 : t < DISCO_NEBEL[1] ? (t - DISCO_NEBEL[0]) / (DISCO_NEBEL[1] - DISCO_NEBEL[0]) : Math.max(0, 1 - (t - DISCO_NEBEL[1]) / 5);
   if (t > DISCO_NEBEL[0] - 1 && t < DISCO_NEBEL[1] && (D.nebelUhr -= dt) <= 0) { // Maschine pustet: eine freie Wolke wird neu geboren
-    D.nebelUhr = .45; const n = D.nebel.find((x) => !x.an); if (n) Object.assign(n, { an: true, x: w - 34 * k, y: h - 10 * k, r: 8 * k, vx: -(22 + Math.random() * 20) * k, vy: -(2 + Math.random() * 5) * k }); }
+    D.nebelUhr = .45; const n = D.nebel.find((x) => !x.an); if (n) { const m = discoNebelOrt(w, h, k); Object.assign(n, { an: true, x: m.x + 30 * k, y: m.y - 8 * k, r: 9 * k, vx: (26 + Math.random() * 26) * k, vy: -(2 + Math.random() * 6) * k }); } }
   for (const n of D.nebel) { if (!n.an) continue; n.x += n.vx * dt; n.y = Math.max(h * .2, n.y + n.vy * dt * (1 + dicht * 3)); n.r = Math.min(70 * k, n.r + 9 * k * dt); n.vx *= 1 - .25 * dt;
     if (t > DISCO_NEBEL[1] + 5) n.an = false; }
   return t >= DISCO_DAUER;
@@ -4955,6 +4967,7 @@ function discoFigur(c, x, boden, s, f, tz, art, sicht, kochKopf) { // Tänzer (F
 }
 function discoMalen(c, D, w, h, k, T, a = 1, o = {}) { // ganze Szene; T: laufende Zeit für Drehungen; a: Gesamt-Deckkraft; o.kugelY/o.kugelR: Kugel tiefer/größer (Kopf)
   const t = D.t, flacker = t < 4 ? (t < 1 ? 0 : (Math.sin(t * 31) > .2 || t > 3.2 ? 1 : .25) * Math.min(1, (t - 1) / 2)) : t > DISCO_DAUER - 4 ? Math.max(0, (DISCO_DAUER - t) / 4) : 1;
+  const strobo = discoStroboAn() && discoStrobo(t) !== 0, Tt = discoStroboZeit(t, T); // KC-CLUB-DISCO-STROBO
   const uv = flacker * a, tanz = t > 4 && t < DISCO_NEBEL[1] + 1, solo = t >= DISCO_SOLO[0] && t < DISCO_SOLO[1];
   const dicht = t < DISCO_NEBEL[0] ? 0 : t < DISCO_NEBEL[1] ? (t - DISCO_NEBEL[0]) / (DISCO_NEBEL[1] - DISCO_NEBEL[0]) : Math.max(0, 1 - (t - DISCO_NEBEL[1]) / 5);
   const boden = h - 6 * k, s = k * 1.05;
@@ -4968,10 +4981,10 @@ function discoMalen(c, D, w, h, k, T, a = 1, o = {}) { // ganze Szene; T: laufen
   // KC-CLUB-SILVESTER-SCHOENER (Hansi 31.12.2026 „Spiegelkugel und Spot sollen tiefer und besser zu sehen sein“): Kugel größer mit Lichthof, die
   // Lichtpunkte größer und heller, und bunte Spots aus der Kugel schon beim Tanzen (nicht erst im Nebel). Der Kopf hängt sie über o.kugelY tiefer.
   const kx = w * .5, ky = o.kugelY ?? 14 * k, kr = o.kugelR ?? 10 * k;
-  if (tanz) { c.save(); c.globalCompositeOperation = "lighter"; // Spots: vier bunte Lichtkegel schwenken aus der Kugel über die Tanzfläche
+  if (tanz && !strobo) { c.save(); c.globalCompositeOperation = "lighter"; // Spots: vier bunte Lichtkegel schwenken aus der Kugel über die Tanzfläche
     for (let i = 0; i < 4; i++) { const wi = Math.sin(T * .9 + i * 1.7) * .75, b = .1; c.globalAlpha = .17 * uv; c.fillStyle = DISCO_NEON[(i + Math.floor(T * .5)) % DISCO_NEON.length];
       c.beginPath(); c.moveTo(kx, ky); c.lineTo(kx + Math.sin(wi - b) * h * 2, ky + Math.cos(wi - b) * h * 2); c.lineTo(kx + Math.sin(wi + b) * h * 2, ky + Math.cos(wi + b) * h * 2); c.closePath(); c.fill(); } c.restore(); }
-  if (tanz) for (const p of D.flecken) { const wi = p.a + T * .5; c.globalAlpha = .8 * uv; c.fillStyle = p.f; c.beginPath(); c.arc(kx + Math.cos(wi) * p.d * w * .55, ky + kr + Math.sin(wi) * p.d * Math.min(h * .45, h - ky - kr), 2.6 * k, 0, 7); c.fill(); }
+  if (tanz && !strobo) for (const p of D.flecken) { const wi = p.a + T * .5; c.globalAlpha = .8 * uv; c.fillStyle = p.f; c.beginPath(); c.arc(kx + Math.cos(wi) * p.d * w * .55, ky + kr + Math.sin(wi) * p.d * Math.min(h * .45, h - ky - kr), 2.6 * k, 0, 7); c.fill(); }
   // Diskokugel mit Lichthof
   c.globalAlpha = a; c.strokeStyle = "#8a8aa0"; c.lineWidth = 1; c.beginPath(); c.moveTo(kx, 0); c.lineTo(kx, ky - kr); c.stroke();
   { const hof = c.createRadialGradient(kx, ky, kr * .6, kx, ky, kr * 2.4); hof.addColorStop(0, `rgba(215,225,255,${.5 * uv})`); hof.addColorStop(1, "rgba(215,225,255,0)"); c.globalAlpha = a; c.fillStyle = hof; c.beginPath(); c.arc(kx, ky, kr * 2.4, 0, 7); c.fill(); }
@@ -4984,6 +4997,12 @@ function discoMalen(c, D, w, h, k, T, a = 1, o = {}) { // ganze Szene; T: laufen
   c.globalAlpha = a; c.fillStyle = "#1b1030"; c.fillRect(px, py, pw, ph); c.globalAlpha = .85 * uv; c.strokeStyle = "#39f3ff"; c.lineWidth = 1.4; c.strokeRect(px, py, pw, ph);
   for (const tx of [px + pw * .27, px + pw * .73]) { c.save(); c.translate(tx, py); c.globalAlpha = a; c.fillStyle = "#0d0d12"; c.beginPath(); c.ellipse(0, 0, pw * .2, 3 * k, 0, 0, 7); c.fill();
     c.rotate(tanz ? T * 6 : 0); c.fillStyle = "#ff3df2"; c.fillRect(-1, -1, 2, 2); c.restore(); }
+  { const m = discoNebelOrt(w, h, k), blaest = t > DISCO_NEBEL[0] - 1 && t < DISCO_NEBEL[1], mb = 20 * k, mh = 13 * k; // Nebelmaschine rechts neben dem Pult: Kasten mit Düse, Lämpchen leuchtet beim Pusten
+    c.globalAlpha = a; c.fillStyle = "#15101f"; c.fillRect(m.x, m.y - mh, mb, mh); c.fillStyle = "#3a3150"; c.fillRect(m.x + mb, m.y - mh * .85, 6 * k, mh * .5);
+    c.globalAlpha = .9 * uv; c.strokeStyle = "#ffa94d"; c.lineWidth = 1.4; c.strokeRect(m.x, m.y - mh, mb, mh);
+    c.globalAlpha = a; c.fillStyle = blaest ? "#ff5252" : "#5a2a2a"; c.beginPath(); c.arc(m.x + 5 * k, m.y - mh * .6, 2 * k, 0, 7); c.fill();
+    if (blaest) { const x0 = m.x + mb + 6 * k, y0 = m.y - mh * .6, sg = c.createLinearGradient(x0, 0, x0 + 60 * k, 0); sg.addColorStop(0, "rgba(240,236,252,.9)"); sg.addColorStop(1, "rgba(240,236,252,0)"); // Strahl aus der Düse
+      c.globalAlpha = a * (.75 + .25 * Math.sin(T * 9)); c.fillStyle = sg; c.beginPath(); c.moveTo(x0, y0 - 2 * k); c.lineTo(x0 + 60 * k, y0 - 16 * k); c.lineTo(x0 + 60 * k, y0 + 8 * k); c.lineTo(x0, y0 + 2 * k); c.closePath(); c.fill(); } }
   const nick = tanz ? Math.sin(T * 7.6) * 1.6 * k : 0, djx = px + pw / 2, djy = py - 2 * k;
   c.globalAlpha = a; c.fillStyle = "#e9e9ef"; c.fillRect(djx - 5 * k, djy - 14 * k, 10 * k, 14 * k); // Hemd (leuchtet im Schwarzlicht)
   c.globalAlpha = .35 * uv; c.fillStyle = "#c9b6ff"; c.fillRect(djx - 6.5 * k, djy - 15.5 * k, 13 * k, 17 * k);
@@ -4993,7 +5012,7 @@ function discoMalen(c, D, w, h, k, T, a = 1, o = {}) { // ganze Szene; T: laufen
   // Tänzer (beim Solo treten sie zur Seite und klatschen), Twinkey in der Mitte
   const sicht = Math.max(0, uv * (1 - dicht * .9));
   DISCO_TAENZER.forEach((d, i) => { const weg = solo ? (i < 2 ? -1 : 1) * Math.min(1, (t - DISCO_SOLO[0]) / 1.5, (DISCO_SOLO[1] - t) / 1.5) * w * .07 : 0;
-    discoFigur(c, w * d.x + weg, boden, s, d.f, tanz ? T : 0, solo ? 3 : d.art, sicht, false); });
+    discoFigur(c, w * d.x + weg, boden, s, d.f, tanz ? Tt : 0, solo ? 3 : d.art, sicht, false); });
   if (t > DISCO_SOLO[0] - 1 && t < DISCO_SOLO[1] + 1) { const ein = Math.max(0, Math.min(1, (t - DISCO_SOLO[0] + 1) / 1.2, (DISCO_SOLO[1] + 1 - t) / 1.2)), tx = w * .535;
     c.globalAlpha = .22 * ein * uv; c.fillStyle = "#fff6c8"; c.beginPath(); c.moveTo(kx - 3 * k, ky + 6 * k); c.lineTo(tx - 22 * s, boden + 3 * k); c.lineTo(tx + 22 * s, boden + 3 * k); c.closePath(); c.fill(); // Spot
     discoFigur(c, tx, boden, s * 1.08, "#ffffff", T, 4, ein * sicht, true); }
@@ -5011,11 +5030,11 @@ function discoMalen(c, D, w, h, k, T, a = 1, o = {}) { // ganze Szene; T: laufen
       c.strokeStyle = farbe; c.globalAlpha = .22 * ein * uv; c.lineWidth = 5 * k; c.beginPath(); c.moveTo(sx, 4 * k); c.lineTo(ex, ey); c.stroke();
       c.globalAlpha = .95 * ein * uv; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(sx, 4 * k); c.lineTo(ex, ey); c.stroke(); }
     c.restore(); }
-  { const sb = discoStroboAn() ? discoStrobo(t) : 0; if (sb) { c.globalAlpha = Math.abs(sb) * a; c.fillStyle = sb > 0 ? "#f4f6ff" : "#05020c"; c.fillRect(0, 0, w, h); } } // KC-CLUB-DISCO-STROBO
   // Nebel: wenige weiche Wolken, zum Schluss deckt er alles zu
-  for (const nb of D.nebel) { if (!nb.an) continue; const ng = c.createRadialGradient(nb.x, nb.y, 0, nb.x, nb.y, nb.r); ng.addColorStop(0, `rgba(225,220,245,${.55 * Math.max(.25, dicht)})`); ng.addColorStop(1, "rgba(225,220,245,0)");
+  for (const nb of D.nebel) { if (!nb.an) continue; const ng = c.createRadialGradient(nb.x, nb.y, 0, nb.x, nb.y, nb.r); ng.addColorStop(0, `rgba(225,220,245,${.55 * Math.max(.45, dicht)})`); ng.addColorStop(1, "rgba(225,220,245,0)");
     c.globalAlpha = a; c.fillStyle = ng; c.beginPath(); c.arc(nb.x, nb.y, nb.r, 0, 7); c.fill(); }
   if (dicht > .55) { c.globalAlpha = a * Math.min(.85, (dicht - .55) * 1.9); c.fillStyle = "#d8d2ea"; c.fillRect(0, 0, w, h); }
+  { const sb = discoStroboAn() ? discoStrobo(t) : 0; if (sb) { c.globalAlpha = Math.abs(sb) * a; c.fillStyle = sb > 0 ? "#f4f6ff" : "#05020c"; c.fillRect(0, 0, w, h); } } // KC-CLUB-DISCO-STROBO: über dem Nebel – der Blitz lässt den Nebel aufleuchten
   c.restore();
 }
 // Kopf: Lauf im Rahmen der Themen-Bühne (jzbFest → jzbDsSchritt, jzbFestMalen → jzbDsMalen)

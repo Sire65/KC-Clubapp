@@ -1,3 +1,22 @@
+## 4.227.0 – 2026-12-31 – 🎆 Um 0 Uhr das große Feuerwerk (10 Minuten), Funkensonnen, Leuchtspuren (KC-CLUB-FEUERWERK-MITTERNACHT) · nur App
+
+Wunsch Hansi 31.12.2026: „Um 0 Uhr mehr Feuerwerk, unten rechts und links stehende Funkensonnen. Bei einigen Raketen mehr Leuchtspuren. Mach
+Konzept.“ → „Ja so bauen und einspielen. Das große Feuerwerk 10 Minuten.“
+- **Großes Feuerwerk:** am 1.1. von 0:00 bis 0:10 Uhr deutscher Zeit – etwa 3 Raketen je Sekunde, größere Sterne, zum Auftakt eine Salve aus fünf.
+  In dieser Zeit wechselt der Kopf nicht zur Disco.
+- **Nachholen:** wer um 0 Uhr nicht in der App war, sieht es am 1.1. beim ersten Öffnen einmal für 30 Sekunden (je Gerät gemerkt).
+- **Funkensonnen:** zwei stehende Fontänen unten links und rechts, nur während des großen Feuerwerks.
+- **Leuchtspuren (immer):** etwa jede dritte Rakete ist Goldregen (lange goldene Schweife), Komet (wenige dicke Sterne mit Schweif) oder
+  Knisterstern (zerplatzt am Ende noch einmal).
+- **Bremse:** auf langsamen Geräten wird automatisch nur die halbe Menge Funken gezeichnet. Kein Ton.
+- **Stroboskop nachgebessert** (Hansi: „kommt noch nicht gut zur Geltung“): 3 statt 2 Sekunden, jetzt **im Nebel** (Sekunde 41–44, Hansi: „sollte kommen, wenn der Nebel da ist“), jeder Blitz kurz und hell mit Abklingen,
+  dazwischen fast schwarz; die Tänzer bewegen sich nur noch von Blitz zu Blitz (Einzelbilder); Spots und Lichtpunkte in der Zeit aus. Weiter
+  höchstens 3 Blitze je Sekunde.
+- **Nebelmaschine** (Hansi: „der Nebel muss rechts vom Discjockey aus einer Nebelmaschine kommen“): Kasten mit Düse und Lämpchen rechts neben dem
+  DJ-Pult; der Nebel strömt von dort nach rechts über die Tanzfläche (vorher kam er vom rechten Rand).
+- Vorschau des großen Feuerwerks: ⚙️ → Silvester- und Neujahrsgruß → ▶ Vorschau → „🎇 Großes Feuerwerk um 0 Uhr“.
+- Test: tests/silvester-schoener.test.mjs erweitert (Zeiten, Nachholen nur einmal, keine Disco, Funkensonnen, Leuchtspuren, Bremse).
+
 ## 4.226.0 – 2026-12-31 – 🩹 Club-Küche Nr. 1: Titelseite im Druck wieder passend (KC-CLUB-MAGAZIN-TITEL-LOGO)
 
 Hansi 31.12.2026: „Ganze Front passt nicht mehr“ – die Regeln für Kochmütze und Bildzeile standen in magazin/premium.css (nur Bildschirm),
