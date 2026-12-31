@@ -62,8 +62,13 @@ assert.ok(/h\.querySelector\("\.jz-fw"\)\?\.remove\(\);/.test(app) && /if \(art 
   assert.ok(/discoTag\(d\) && !jzFwGrossRest\(d\)/.test(app), "beim großen Feuerwerk keine Disco");
   assert.ok(/if \(gross && !war\) \{[^\n]*for \(let i = 0; i < 5; i\+\+\) start\(w \* \(\.14 \+ i \* \.18\)\);/.test(f), "Auftakt: Salve aus fünf");
   assert.ok(/if \(gross\) spruehen\(dt\);/.test(f) && /for \(const \[sx, neig\] of \[\[w \* \.07, \.16\], \[w \* \.93, -\.16\]\]\)/.test(f), "Funkensonnen unten links und rechts, nur beim großen Feuerwerk");
-  assert.ok(/const JZ_FW_ARTEN = \["goldregen", "komet", "knister"\];/.test(app) && /const art = Math\.random\(\) < \.34 \?/.test(f) && /sp: r\.art \? \[\] : null/.test(f), "etwa jede dritte Rakete mit Leuchtspur");
-  assert.ok(/if \(schnitt > 58\) sparsam = true;/.test(f), "Bremse für ältere Handys");
+  assert.ok(/const JZ_FW_REGEN = \{ goldregen: \[[^\]]+\], silberregen: \[[^\]]+\] \};/.test(app) && /if \(regen\) \{ p\.sp\.push\(p\.x, p\.y\); if \(p\.sp\.length > 24\)/.test(f) && /fall = regen \? 150 : 70/.test(f), "KC-CLUB-GOLDREGEN: Gold- und Silberregen mit langen feinen Schweifen, die herabfallen");
+  assert.ok(/const JZ_FW_ARTEN = \["goldregen", "silberregen", "goldregen", "silberregen", "komet", "knister"\];/.test(app) && /const art = Math\.random\(\) < \(gross \? \.45 : \.34\) \?/.test(f) && /sp: r\.art \? \[\] : null/.test(f), "etwa jede dritte Rakete mit Leuchtspur");
+  assert.ok(/if \(schnitt > 48\) sparsam = true;/.test(f), "Bremse für ältere Handys");
+  { const J = new Function("HW_TAG", app.match(/const jzFwJahr = [^\n]*?\};/)[0] + " return jzFwJahr;")(new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }));
+    assert.equal(J(new Date("2026-12-31T20:00:00Z")), 2027, "Vorschau an Silvester zeigt schon das neue Jahr"); assert.equal(J(new Date("2026-12-31T23:00:30Z")), 2027, "um 0 Uhr"); assert.equal(J(new Date("2027-01-01T10:00:00Z")), 2027);
+    assert.ok(/if \(gross\) \{ const jt = /.test(f) && /c\.strokeText\(text, mx, my\)/.test(f) && /F R O H E S   N E U E S   J A H R/.test(f) && !/drawImage|new Image/.test(f), "KC-CLUB-FEUERWERK-JAHR: Jahreszahl selbst gezeichnet, nur im großen Feuerwerk, kein fremdes Bild"); }
+  assert.ok(/const JZ_FW_SONNE = \{ dauer: 6, duesen: 4, dreh: 8\.5, max: 220 \};/.test(app) && /sonnen\.length < \(gross \? 2 : 1\)/.test(f) && /gross \? 5000 \+ Math\.random\(\) \* 4000 : 14000 \+ Math\.random\(\) \* 10000/.test(f) && /dreh\.length < JZ_FW_SONNE\.max \* \(sparsam \? \.5 : 1\)/.test(f), "KC-CLUB-SONNENRAD: drehende Sonne auch im normalen Feuerwerk, mit Obergrenze");
   assert.ok(!/new Audio|AudioContext|\.play\(/.test(f), "kein Ton");
 }
 console.log("silvester-schoener: ok");

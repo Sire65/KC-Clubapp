@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.228.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.229.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -12436,25 +12436,40 @@ function jzFwNachholen(d = new Date()) { // am 1.1. beim ersten Öffnen einmal 3
   return true;
 }
 function jzFwGrossVorschau(sek = 30) { JZ_FW_GROSS.bis = Date.now() + sek * 1000; try { zeige("start"); jahreszeitKopf(); } catch (e) { stillFehler(e); } } // zum Ansehen: ⚙️ → Silvester- und Neujahrsgruß → ▶ Vorschau
-const JZ_FW_ARTEN = ["goldregen", "komet", "knister"];
+const JZ_FW_ARTEN = ["goldregen", "silberregen", "goldregen", "silberregen", "komet", "knister"];
+// KC-CLUB-GOLDREGEN (Hansi 31.12.2026, mit Foto: „Bau das Feuerwerk noch mit Gold- und Silberregen“): Gold- und Silberregen wie eine Palme bzw.
+// Trauerweide – viele feine Sterne, die lange dünne Schweife ziehen, im Bogen herabfallen und am Ende glitzern. Etwa jede vierte Rakete; beim
+// großen Feuerwerk um 0 Uhr jede dritte. Selbst gezeichnet (keine fremden Bilder).
+// KC-CLUB-SONNENRAD (Hansi 31.12.2026, mit Foto: „Bau die drehende Sonne auch ein, ins normale“): ein Sonnenrad auf einem Ständer – vier Düsen drehen
+// sich schnell und versprühen weiß-goldene Funken, die als Spirale nach außen fliegen. Im normalen Feuerwerk alle 14–24 Sekunden für 6 Sekunden an
+// wechselnder Stelle, beim großen Feuerwerk alle 5–9 Sekunden. Selbst gezeichnet.
+// KC-CLUB-FEUERWERK-JAHR (Hansi 31.12.2026, mit Beispielbild: „Bau das Bild ins große Feuerwerk ein“): das fremde Bild wird nicht verwendet –
+// stattdessen selbst gezeichnet: die neue Jahreszahl als hellblaue Lichtlinie, auf der Sternchen funkeln, darunter „FROHES NEUES JAHR“. Nur beim großen
+// Feuerwerk: erscheint kurz nach dem Start für 10 Sekunden und dann alle 24 Sekunden wieder; die Raketen platzen davor.
+const JZ_FW_JAHR = { takt: 24, von: 1.5, dauer: 10 };
+const jzFwJahr = (d = new Date()) => { const t = HW_TAG.format(d); return Number(t.slice(0, 4)) + (t.slice(5) === "12-31" ? 1 : 0); }; // in der Vorschau an Silvester schon das neue Jahr
+const JZ_FW_SONNE = { dauer: 6, duesen: 4, dreh: 8.5, max: 220 };
+const JZ_FW_REGEN = { goldregen: ["#ffd76a", "#ffb84a", "#fff1c1"], silberregen: ["#eef2ff", "#c3cff0", "#ffffff"] };
 function jzFeuerwerk(h) {
   const cv = document.createElement("canvas"); cv.className = "jz-fw"; cv.setAttribute("aria-hidden", "true"); h.appendChild(cv);
   const c = cv.getContext("2d"); if (!c) { cv.remove(); return false; }
-  let w = 0, ho = 0, letzt = 0, naechste = 0, n = 0, gross = false, grossGeprueft = 0, schnitt = 33, sparsam = false; const raketen = [], funken = [], blitze = [], sprueh = [];
+  let w = 0, ho = 0, letzt = 0, naechste = 0, n = 0, gross = false, grossGeprueft = 0, schnitt = 33, sparsam = false; const raketen = [], funken = [], blitze = [], sprueh = [], sonnen = [], dreh = []; let sonneAb = 0, grossSeit = 0, jahrPunkte = null, jahrFuer = "";
   const mass = () => { const r = h.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); w = r.width; ho = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(ho * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); };
   mass();
   const farbe = () => JZ_FW_FARBEN[Math.floor(Math.random() * JZ_FW_FARBEN.length)], grenze = () => (gross ? 700 : 320) * (sparsam ? .5 : 1);
   const start = (xFest) => { // abwechselnd Mitte und Seiten, damit nie nur der Rand leuchtet
     const mitte = n++ % 2 === 0, x = xFest ?? w * (mitte ? .3 + Math.random() * .4 : Math.random() < .5 ? .08 + Math.random() * .2 : .72 + Math.random() * .2);
-    const art = Math.random() < .34 ? JZ_FW_ARTEN[Math.floor(Math.random() * JZ_FW_ARTEN.length)] : "";
-    raketen.push({ x, y: ho + 4, vx: (Math.random() - .5) * 22, vy: -(ho * (.62 + Math.random() * .28)) / .95, t: 0, bis: .85 + Math.random() * .25, f: art === "goldregen" ? "#ffcf5a" : farbe(), art });
+    const art = Math.random() < (gross ? .45 : .34) ? JZ_FW_ARTEN[Math.floor(Math.random() * JZ_FW_ARTEN.length)] : "";
+    raketen.push({ x, y: ho + 4, vx: (Math.random() - .5) * 22, vy: -(ho * (.62 + Math.random() * .28)) / .95, t: 0, bis: .85 + Math.random() * .25, f: JZ_FW_REGEN[art] ? JZ_FW_REGEN[art][0] : farbe(), art });
   };
   const platzen = (r) => {
     blitze.push({ x: r.x, y: r.y, t: 0, f: r.f });
-    const gr = gross ? 1.18 : 1, anz = r.art === "komet" ? 14 : 46 + Math.floor(Math.random() * 26), kraft = Math.min(w, ho) * (.42 + Math.random() * .26) * gr * (r.art === "goldregen" ? .8 : 1),
-      f2 = r.art === "goldregen" ? "#fff1c1" : Math.random() < .4 ? farbe() : r.f, glitzer = !r.art && Math.random() < .35;
+    const regen = JZ_FW_REGEN[r.art], gr = gross ? 1.18 : 1, anz = r.art === "komet" ? 14 : regen ? 40 + Math.floor(Math.random() * 10) : 46 + Math.floor(Math.random() * 26), kraft = Math.min(w, ho) * (.42 + Math.random() * .26) * gr * (regen ? 1.05 : 1),
+      f2 = regen ? regen[1] : Math.random() < .4 ? farbe() : r.f, glitzer = !r.art && Math.random() < .35;
+    if (regen) { for (let i = 0; i < anz && funken.length < grenze(); i++) { const wi = (i / anz) * Math.PI * 2 + Math.random() * .2, v = kraft * (.25 + Math.random() * .8); // Palme: unterschiedlich weit, leicht nach oben geworfen
+        funken.push({ x: r.x, y: r.y, vx: Math.cos(wi) * v, vy: Math.sin(wi) * v - kraft * .18, t: 0, bis: 2.4 + Math.random() * 1.1, f: regen[i % 3], glitzer: false, art: r.art, sp: [] }); } return; }
     for (let i = 0; i < anz && funken.length < grenze(); i++) { const wi = (i / anz) * Math.PI * 2 + Math.random() * .12, v = kraft * (.55 + Math.random() * .5);
-      funken.push({ x: r.x, y: r.y, vx: Math.cos(wi) * v, vy: Math.sin(wi) * v, t: 0, bis: (r.art === "goldregen" ? 2.3 : r.art === "komet" ? 1.8 : 1.4) + Math.random() * .8, f: i % 3 === 0 ? f2 : r.f, glitzer, art: r.art, sp: r.art ? [] : null }); }
+      funken.push({ x: r.x, y: r.y, vx: Math.cos(wi) * v, vy: Math.sin(wi) * v, t: 0, bis: (r.art === "komet" ? 1.8 : 1.4) + Math.random() * .8, f: i % 3 === 0 ? f2 : r.f, glitzer, art: r.art, sp: r.art ? [] : null }); }
   };
   const spruehen = (dt) => { // Funkensonnen: zwei Fontänen unten links und rechts, leicht zur Mitte geneigt
     for (const [sx, neig] of [[w * .07, .16], [w * .93, -.16]]) for (let i = 0, m = Math.round(75 * dt + Math.random()); i < m && sprueh.length < 320 * (sparsam ? .5 : 1); i++) {
@@ -12466,13 +12481,33 @@ function jzFeuerwerk(h) {
     requestAnimationFrame(bild);
     if (document.hidden || aktuelleAnsicht !== "start" || jetzt - letzt < 32) return;
     const roh = jetzt - (letzt || jetzt), dt = Math.min(.06, roh / 1000); letzt = jetzt;
-    if (roh > 0 && roh < 400) { schnitt = schnitt * .95 + roh * .05; if (schnitt > 58) sparsam = true; else if (schnitt < 40) sparsam = false; } // Bremse für ältere Handys
+    if (roh > 0 && roh < 400) { schnitt = schnitt * .95 + roh * .05; if (schnitt > 48) sparsam = true; else if (schnitt < 38) sparsam = false; } // Bremse für ältere Handys
     if (Math.abs(h.clientWidth - w) > 2 || Math.abs(h.clientHeight - ho) > 2) mass();
     if (jetzt - grossGeprueft > 500) { grossGeprueft = jetzt; const war = gross; gross = jzFwGrossRest() > 0;
-      if (gross && !war) { try { localStorage.setItem("kc_club_fw_gross", HW_TAG.format(new Date()).slice(0, 4)); } catch (e) { stillFehler(e); } for (let i = 0; i < 5; i++) start(w * (.14 + i * .18)); } } // Auftakt: Salve aus fünf
+      if (gross && !war) { grossSeit = jetzt; try { localStorage.setItem("kc_club_fw_gross", HW_TAG.format(new Date()).slice(0, 4)); } catch (e) { stillFehler(e); } for (let i = 0; i < 5; i++) start(w * (.14 + i * .18)); } } // Auftakt: Salve aus fünf
     if (jetzt >= naechste) { start(); if (Math.random() < .35) start(); if (gross && Math.random() < .25) start(); naechste = jetzt + (gross ? 260 + Math.random() * 240 : 550 + Math.random() * 900); }
     if (gross) spruehen(dt);
+    if (!sonneAb) sonneAb = jetzt + 2500; // die erste Sonne kurz nach dem Start
+    if (jetzt >= sonneAb && sonnen.length < (gross ? 2 : 1)) { sonneAb = jetzt + (gross ? 5000 + Math.random() * 4000 : 14000 + Math.random() * 10000);
+      sonnen.push({ x: w * (.2 + Math.random() * .6), y: ho * (.42 + Math.random() * .26), t: 0, wi: Math.random() * 6.3, ri: Math.random() < .5 ? 1 : -1, gold: Math.random() < .5 }); }
+    for (let i = sonnen.length - 1; i >= 0; i--) { const so = sonnen[i]; so.t += dt; if (so.t >= JZ_FW_SONNE.dauer) { sonnen.splice(i, 1); continue; }
+      const kraftS = Math.min(1, so.t / .8, (JZ_FW_SONNE.dauer - so.t) / .8), rad = Math.min(w, ho) * .05; so.wi += so.ri * JZ_FW_SONNE.dreh * dt * (.5 + .5 * kraftS);
+      for (let d = 0; d < JZ_FW_SONNE.duesen; d++) for (let j = 0, m = Math.round(30 * dt * kraftS + Math.random() * .8); j < m && dreh.length < JZ_FW_SONNE.max * (sparsam ? .5 : 1); j++) {
+        const a0 = so.wi + (d / JZ_FW_SONNE.duesen) * 6.283, v = Math.min(w, ho) * (.5 + Math.random() * .4), ta = a0 - so.ri * (1.25 + Math.random() * .3); // gegen die Drehrichtung, fast tangential → Spirale
+        dreh.push({ x: so.x + Math.cos(a0) * rad, y: so.y + Math.sin(a0) * rad, vx: Math.cos(ta) * v, vy: Math.sin(ta) * v, t: 0, bis: .7 + Math.random() * .6, f: Math.random() < .45 ? "#ffffff" : so.gold ? "#ffd76a" : "#dfe8ff" }); } }
     c.clearRect(0, 0, w, ho); c.globalCompositeOperation = "lighter";
+    if (gross) { const jt = ((jetzt - grossSeit) / 1000) % JZ_FW_JAHR.takt - JZ_FW_JAHR.von, ja = Math.max(0, Math.min(1, jt, JZ_FW_JAHR.dauer - jt)); // Jahreszahl: 1 s ein-, 1 s ausblenden
+      if (ja > 0) { const text = String(jzFwJahr()), px = Math.round(Math.min(w * .27, ho * .3)), schrift = `300 ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`, mx = w / 2, my = ho * .5;
+        if (jahrFuer !== text + px + "/" + Math.round(w)) { jahrFuer = text + px + "/" + Math.round(w); jahrPunkte = []; // Punkte auf der Linie einmal ausmessen (für die Sternchen)
+          try { const o = document.createElement("canvas"); o.width = Math.round(w); o.height = Math.round(px * 1.3); const oc = o.getContext("2d"); oc.font = schrift; oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineWidth = 2; oc.strokeStyle = "#fff"; oc.strokeText(text, o.width / 2, o.height / 2);
+            const bd = oc.getImageData(0, 0, o.width, o.height).data, alle = []; for (let y = 0; y < o.height; y += 3) for (let x = 0; x < o.width; x += 3) if (bd[(y * o.width + x) * 4 + 3] > 120) alle.push(x, y - o.height / 2);
+            for (let i = 0; i < 110 && alle.length; i++) { const q = Math.floor(Math.random() * (alle.length / 2)) * 2; jahrPunkte.push({ x: alle[q], y: alle[q + 1], ph: Math.random() * 6.3, g: .6 + Math.random() }); } } catch (e) { stillFehler(e); } }
+        c.font = schrift; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+        c.globalAlpha = ja * .55; c.strokeStyle = "#3fa9ff"; c.lineWidth = 6; c.strokeText(text, mx, my); // weicher Schein
+        c.globalAlpha = ja; c.strokeStyle = "#bfe6ff"; c.lineWidth = 2; c.strokeText(text, mx, my);
+        c.strokeStyle = "#ffffff"; c.lineWidth = 1; for (const q of jahrPunkte) { const tw = Math.max(0, Math.sin(jetzt / 260 * q.g + q.ph)); if (tw < .25) continue; const sx = mx - w / 2 + q.x + (w - Math.round(w)) / 2, sy = my + q.y, l = (2 + 6 * tw) * q.g; // funkelnde Sternchen mit Strahlen
+          c.globalAlpha = ja * tw; c.beginPath(); c.moveTo(sx - l, sy); c.lineTo(sx + l, sy); c.moveTo(sx, sy - l); c.lineTo(sx, sy + l); c.moveTo(sx - l * .5, sy - l * .5); c.lineTo(sx + l * .5, sy + l * .5); c.moveTo(sx - l * .5, sy + l * .5); c.lineTo(sx + l * .5, sy - l * .5); c.stroke(); }
+        c.globalAlpha = ja * .95; c.fillStyle = "#ffffff"; c.font = `600 ${Math.max(10, Math.round(px * .13))}px system-ui, -apple-system, "Segoe UI", sans-serif`; c.fillText("F R O H E S   N E U E S   J A H R", mx, my + px * .78); } }
     for (let i = raketen.length - 1; i >= 0; i--) { const r = raketen[i]; r.t += dt; r.vy += 60 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
       c.globalAlpha = .9; c.strokeStyle = "#ffe8a3"; c.lineWidth = 2; c.beginPath(); c.moveTo(r.x, r.y); c.lineTo(r.x - r.vx * .05, r.y - r.vy * .05); c.stroke();
       if (r.t >= r.bis || r.vy > -30) { platzen(r); raketen.splice(i, 1); } }
@@ -12483,9 +12518,13 @@ function jzFeuerwerk(h) {
     for (let i = funken.length - 1; i >= 0; i--) { const p = funken[i]; p.t += dt;
       if (p.t >= p.bis) { if (p.art === "knister") for (let j = 0; j < 3 && funken.length < grenze(); j++) { const wi = Math.random() * 6.3, v = 40 + Math.random() * 50; funken.push({ x: p.x, y: p.y, vx: Math.cos(wi) * v, vy: Math.sin(wi) * v, t: 0, bis: .3 + Math.random() * .25, f: "#ffffff", glitzer: true, art: "", sp: null }); }
         funken.splice(i, 1); continue; }
-      const zaeh = p.art === "goldregen" ? .9 : p.art === "komet" ? 1.1 : 1.5, fall = p.art === "goldregen" ? 105 : 70;
+      const regen = !!JZ_FW_REGEN[p.art], zaeh = regen ? 1.25 : p.art === "komet" ? 1.1 : 1.5, fall = regen ? 150 : 70;
       p.vx *= 1 - zaeh * dt; p.vy = p.vy * (1 - zaeh * dt) + fall * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       const k = 1 - p.t / p.bis, al = (p.glitzer && k < .5 ? (Math.random() < .5 ? .15 : 1) : 1) * Math.min(1, k * 1.6), dick = p.art === "komet" ? 1.5 : 1;
+      if (regen) { p.sp.push(p.x, p.y); if (p.sp.length > 24) p.sp.splice(0, 2); const n = p.sp.length, ende = Math.min(1, k * 2.2); // feiner langer Schweif: ganze Spur matt, vorderes Drittel hell, Spitze glitzert
+        c.strokeStyle = p.f; c.lineWidth = 1.1; c.globalAlpha = .34 * ende; c.beginPath(); c.moveTo(p.sp[0], p.sp[1]); for (let j = 2; j < n; j += 2) c.lineTo(p.sp[j], p.sp[j + 1]); c.stroke();
+        const ab = Math.max(0, n - 10); c.lineWidth = 1.7; c.globalAlpha = .85 * ende; c.beginPath(); c.moveTo(p.sp[ab], p.sp[ab + 1]); for (let j = ab + 2; j < n; j += 2) c.lineTo(p.sp[j], p.sp[j + 1]); c.stroke();
+        c.globalAlpha = ende * (k < .45 && Math.random() < .5 ? .25 : 1); c.fillStyle = "#ffffff"; c.beginPath(); c.arc(p.x, p.y, 1.3, 0, 7); c.fill(); continue; }
       c.globalAlpha = al; c.fillStyle = p.f; c.beginPath(); c.arc(p.x, p.y, (1.8 + 2.2 * k) * dick, 0, 7); c.fill();
       if (p.sp) { p.sp.push(p.x, p.y); if (p.sp.length > (p.art === "knister" ? 10 : 22)) p.sp.splice(0, 2); // Leuchtspur: der Weg der letzten Bilder, nach hinten dünner
         c.strokeStyle = p.f; for (let j = p.sp.length - 4; j >= 0; j -= 2) { const a = (j + 2) / p.sp.length; c.globalAlpha = al * .6 * a; c.lineWidth = (.8 + 2.4 * a) * dick; c.beginPath(); c.moveTo(p.sp[j + 2], p.sp[j + 3]); c.lineTo(p.sp[j], p.sp[j + 1]); c.stroke(); } }
@@ -12494,6 +12533,14 @@ function jzFeuerwerk(h) {
       for (let i = sprueh.length - 1; i >= 0; i--) { const p = sprueh[i]; p.t += dt; if (p.t >= p.bis) { sprueh.splice(i, 1); continue; }
         p.vy += ho * 1.15 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = 1 - p.t / p.bis;
         c.globalAlpha = Math.min(1, k * 1.8) * (Math.random() < .2 ? .4 : 1); c.strokeStyle = p.f; c.lineWidth = 2.2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); c.stroke(); } }
+    for (const so of sonnen) { const kraftS = Math.min(1, so.t / .8, (JZ_FW_SONNE.dauer - so.t) / .8), rad = Math.min(w, ho) * .05; // Ständer, Nabe mit Schein, die Düsen als helle Punkte
+      c.globalCompositeOperation = "source-over"; c.globalAlpha = .55 * kraftS; c.strokeStyle = "#2a2230"; c.lineWidth = 2; c.beginPath(); c.moveTo(so.x, so.y); c.lineTo(so.x, ho); c.stroke(); c.globalCompositeOperation = "lighter";
+      const g = c.createRadialGradient(so.x, so.y, 0, so.x, so.y, rad * 3.2); g.addColorStop(0, "rgba(255,250,235,.95)"); g.addColorStop(.4, so.gold ? "rgba(255,205,110,.5)" : "rgba(200,215,255,.5)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      c.globalAlpha = kraftS * (.8 + Math.random() * .2); c.fillStyle = g; c.beginPath(); c.arc(so.x, so.y, rad * 3.2, 0, 7); c.fill();
+      c.fillStyle = "#ffffff"; for (let d = 0; d < JZ_FW_SONNE.duesen; d++) { const a0 = so.wi + (d / JZ_FW_SONNE.duesen) * 6.283; c.beginPath(); c.arc(so.x + Math.cos(a0) * rad, so.y + Math.sin(a0) * rad, 2, 0, 7); c.fill(); } }
+    for (let i = dreh.length - 1; i >= 0; i--) { const p = dreh[i]; p.t += dt; if (p.t >= p.bis) { dreh.splice(i, 1); continue; }
+      p.vx *= 1 - 1.6 * dt; p.vy = p.vy * (1 - 1.6 * dt) + 45 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = 1 - p.t / p.bis;
+      c.globalAlpha = Math.min(1, k * 1.7) * (Math.random() < .18 ? .35 : 1); c.strokeStyle = p.f; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); c.stroke(); }
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
   };
   jzFwNachholen(); requestAnimationFrame(bild); return true;

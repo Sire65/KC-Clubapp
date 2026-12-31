@@ -1,3 +1,17 @@
+## 4.229.0 – 2026-12-31 – 🎇 Feuerwerk: Gold- und Silberregen, drehende Sonne (KC-CLUB-GOLDREGEN, KC-CLUB-SONNENRAD) · nur App
+
+Wunsch Hansi 31.12.2026 (mit Foto): „Bau das Feuerwerk noch mit Gold- und Silberregen.“
+- Gold- und Silberregen wie eine Palme bzw. Trauerweide: rund 60 feine Sterne je Rakete ziehen lange dünne Schweife, fallen im Bogen herab und
+  glitzern am Ende. Selbst gezeichnet, keine fremden Bilder.
+- Häufigkeit: etwa jede vierte Rakete, beim großen Feuerwerk um 0 Uhr jede dritte. Kometen und Knistersterne bleiben.
+- **Drehende Sonne** (KC-CLUB-SONNENRAD, Hansi mit Foto: „Bau die drehende Sonne auch ein, ins normale“): ein Sonnenrad auf einem Ständer – vier
+  Düsen drehen sich und versprühen weiß-goldene oder silberne Funken als Spirale. Im normalen Feuerwerk alle 14–24 Sekunden für 6 Sekunden an
+  wechselnder Stelle, beim großen Feuerwerk alle 5–9 Sekunden (bis zu zwei gleichzeitig).
+- **Jahreszahl im großen Feuerwerk** (KC-CLUB-FEUERWERK-JAHR, Hansi mit Beispielbild): die neue Jahreszahl als hellblaue Lichtlinie mit funkelnden
+  Sternchen, darunter „FROHES NEUES JAHR“ – selbst gezeichnet (das fremde Bild wird nicht verwendet). Erscheint kurz nach dem Start für 10 Sekunden
+  und dann alle 24 Sekunden wieder.
+- Test: tests/silvester-schoener.test.mjs erweitert.
+
 ## 4.228.0 – 2026-12-31 – 👆 Kassen live: Bedienung am Tablet als Ampel (KC-CLUB-KASSEN-BEDIENUNG) · App + Server 4.121.0
 
 Hansi 31.12.2026: Bedienung am Tablet in der Club-App „nur kurz als Ampel“, Grenzen „Ja, so bauen“. Admin → 🧾 Kassen live: je Kasse eine Zeile
