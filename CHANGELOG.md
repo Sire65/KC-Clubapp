@@ -1,3 +1,12 @@
+## 4.217.0 – 2026-12-31 – ⚡ Kontingent der direkten Leitung vorsichtig gezählt (KC-CLUB-RT-ZAEHLER-VORSICHTIG) · App + Server + Datenbank
+
+Anlass: Frage Hansi „Nimmt man der Leitung nicht Kapazität weg?“ – Supabase zählt Senden und jedes Empfangen einzeln, unser Zähler nur das Senden.
+- **Zähler:** jedes Signal zählt jetzt doppelt. Das ist eine Obergrenze (hört niemand zu, zählt Supabase nur eins) – die Bremsen bei 70/95 % greifen eher zu früh als zu spät.
+- **Eine Stelle:** Trigger an `kc_club_rt_zaehler`; gilt damit auch für KC Manager, Stand und Datenfluss. Grenzen und Funktionen unverändert. Bisherige Monate einmal umgerechnet.
+- **Anzeige/Warnung:** „höchstens … von 2 Mio. Signalen“ mit Hinweis auf Supabase → Usage.
+- **Nicht mitgezählt** bleiben Anwesenheit und die Datenfluss-Meldungen von Spiegelung/Programmfluss (Dezember rund 4.200) – durch die doppelte Zählung derzeit gedeckt.
+- **Reihenfolge beim Einspielen:** zuerst `supabase/migrations/20261231_kc_club_rt_zaehler_vorsichtig.sql`. Tests: tools/db-test/rt-zaehler.sql, tests/direkt.test.mjs.
+
 ## 4.216.0 – 2026-12-31 – 📊 Direkte Leitung: wie viele, wie schnell – auch in den Details der Nachricht (KC-CLUB-DIREKT-MESSUNG) · App + Server + Datenbank
 
 Wunsch Hansi 31.12.2026: „Auswertung, wie viele über die direkte Leitung gehen und wie schnell … mit Vergleich zum alten Weg, und in der Info zu der Nachricht auch anzeigen.“

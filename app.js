@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.216.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.217.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -5129,12 +5129,13 @@ async function fhBildEmpfangen(L, d) {
 const fhBildFolge = (L, d) => (L.rKette = (L.rKette || Promise.resolve()).then(() => fhBildEmpfangen(L, d)).catch(stillNull));
 
 // KC-CLUB-RT-SPARBREMSE (2.230.0): Verbrauch des kostenlosen Monats-Kontingents (nur Admin, Zahl vom Server)
+// 4.217.0 KC-CLUB-RT-ZAEHLER-VORSICHTIG: gezählt werden Senden UND Empfangen – vorsichtig geschätzt, darum „höchstens“ (Regel 11)
 function rtKontingent() {
   const z = INIT?.rtZaehler; if (!z) return null;
   const pct = z.grenze ? (z.anzahl / z.grenze) * 100 : 0;
-  return { ...z, pct, farbe: pct >= 95 ? "rot" : pct >= 70 ? "gelb" : "gruen", text: `${z.anzahl.toLocaleString("de-DE")} von ${(z.grenze / 1e6).toLocaleString("de-DE")} Mio. Signalen (${pct < 1 && pct > 0 ? "unter 1" : Math.round(pct)} %)${pct >= 95 ? " · nur noch Alarm" : pct >= 70 ? " · Sparbremse aktiv" : ""}` };
+  return { ...z, pct, farbe: pct >= 95 ? "rot" : pct >= 70 ? "gelb" : "gruen", text: `höchstens ${z.anzahl.toLocaleString("de-DE")} von ${(z.grenze / 1e6).toLocaleString("de-DE")} Mio. Signalen (${pct < 1 && pct > 0 ? "unter 1" : Math.round(pct)} %)${pct >= 95 ? " · nur noch Alarm" : pct >= 70 ? " · Sparbremse aktiv" : ""}` };
 }
-function rtKontingentZeile() { const k = rtKontingent(); return k ? `<tr><td>Gratis-Kontingent diesen Monat</td><td><i class="led ${k.farbe}"></i> ${esc(k.text)}</td></tr>` : ""; }
+function rtKontingentZeile() { const k = rtKontingent(); return k ? `<tr><td>Gratis-Kontingent diesen Monat</td><td><i class="led ${k.farbe}"></i> ${esc(k.text)}<br><small class="hinweis">vorsichtig geschätzt: Senden und Empfangen zählen einzeln – genau steht es bei Supabase unter Usage</small></td></tr>` : ""; }
 // 4.215.0 KC-CLUB-DIREKT (nur Admin): was direkt in den Chat eingetragen wird – beides ab Werk an, hier abschaltbar
 async function direktSchalterZeigen(ziel, aendern) {
   if (!ziel || !ICH?.admin) { if (ziel) ziel.innerHTML = ""; return; }

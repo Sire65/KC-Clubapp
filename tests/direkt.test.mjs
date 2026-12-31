@@ -114,5 +114,10 @@ assert.ok(ns.indexOf("nebenbei(direktNachricht(") > ns.indexOf('update').valueOf
 assert.ok(/if \(!notfall && !probe\) nebenbei\(direktNachricht\(/.test(ns) && /nieDirekt: !!umfrage \|\| !!kontaktPid/.test(ns) && /if \(express && p\.express_sofort === true\) \{/.test(ns), "Notfall wie bisher; sofortige Antwort nur auf Wunsch der App");
 assert.ok(/case "direkt_schalter": \{[^\n]*\n\s+nurAdmin\(ich\);/.test(server), "Schalter nur Admin");
 assert.ok(/security definer set search_path = ''/.test(mig) && /revoke all on function public\.kc_club_rt_direkt\([^)]*\) from public, anon, authenticated;/.test(mig) && /to service_role;/.test(mig));
+// 4.217.0 KC-CLUB-RT-ZAEHLER-VORSICHTIG: Senden und Empfangen zählen einzeln – eine Stelle für alle Programme
+const zm = lies("supabase/migrations/20261231_kc_club_rt_zaehler_vorsichtig.sql");
+assert.ok(/new\.anzahl := old\.anzahl \+ 2 \* \(new\.anzahl - old\.anzahl\)/.test(zm) && /before update on public\.kc_club_rt_zaehler/.test(zm) && !/before insert/i.test(zm.replace(/--[^\n]*/g, "")), "nur beim Weiterzählen, nicht beim Anlegen");
+assert.ok(zm.indexOf("if not exists (select 1 from pg_catalog.pg_trigger") < zm.indexOf("set anzahl = anzahl * 2") && zm.indexOf("set anzahl = anzahl * 2") < zm.indexOf("create trigger"), "Umrechnung genau einmal");
+assert.ok(/höchstens \$\{z\.anzahl/.test(app) && /vorsichtig geschätzt/.test(app), "Anzeige sagt, dass es eine Obergrenze ist");
 console.log("direkt: alle Prüfungen bestanden");
 process.exit(0); // Wartezeit für das Ergebnis nicht abwarten

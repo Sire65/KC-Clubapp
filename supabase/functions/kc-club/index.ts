@@ -10963,6 +10963,7 @@ async function dienstGrussSenden() {
 // ---------- KC-CLUB-RT-SPARBREMSE (2.230.0, Wunsch Hansi „was, wenn es mehr Aufrufe werden als kostenlos enthalten?“) ----------
 // Supabase Realtime kostenlos: 2 Mio. Signale je Monat. Die Datenbank zählt mit (kc_club_rt_zaehler) und bremst selbst: ab 70 % keine
 // „teuren“ Signale (tippt, Live-Bild, online, Pinnwand, Termine, Abstimmungen), ab 95 % nur noch Alarm (kc_club_rt_klingeln).
+// 4.217.0 KC-CLUB-RT-ZAEHLER-VORSICHTIG: Supabase zählt Senden und Empfangen einzeln – die Datenbank zählt darum jedes Signal doppelt (vorsichtig, Obergrenze).
 // Hier nur die Warnung an den Admin – je Stufe einmal im Monat (Push). Die App fragt bei gebremsten Signalen wie früher selbst nach.
 const RT_GRENZE = 2000000, RT_STUFEN: [number, string][] = [[50, "Hälfte erreicht – alles läuft normal weiter"], [70, "Sparbremse aktiv: „schreibt gerade“, Live-Bild, Online, Pinnwand, Termine und Abstimmungen kommen wieder über das normale Nachfragen"], [95, "nur noch Alarm über die direkte Leitung – alles andere über das normale Nachfragen"]];
 // KC-CLUB-GASTGEBER-STAND (2.238.0, Wunsch Hansi): Wer bei einem Treffen als Gastgeber/in eingetragen ist (z. B. Anne), bekommt
@@ -11567,7 +11568,7 @@ async function rtZaehlerWarnen() {
   const ziel = await adminIds(); if (!ziel.length) return;
   await sendenGewaehlt("club_nachricht", ziel, ["push"], { titel: `⚡ Direkte Leitung: ${Math.round(pct)} % des Gratis-Kontingents`,
     kurz: stufe[1], betreff: "Köcheclub-App: Kontingent der direkten Leitung",
-    text: `Hallo,\n\ndiesen Monat sind ${Number(data.anzahl).toLocaleString("de-DE")} von ${RT_GRENZE.toLocaleString("de-DE")} kostenlosen Signalen der direkten Leitung verbraucht (${Math.round(pct)} %).\n${stufe[1]}.\n\nEs entstehen keine Kosten. Am Monatsanfang beginnt die Zählung neu.`,
+    text: `Hallo,\n\ndiesen Monat sind höchstens ${Number(data.anzahl).toLocaleString("de-DE")} von ${RT_GRENZE.toLocaleString("de-DE")} kostenlosen Signalen der direkten Leitung verbraucht (${Math.round(pct)} %).\n${stufe[1]}.\n\nDie Zahl ist vorsichtig geschätzt (Senden und Empfangen zählen einzeln). Es entstehen keine Kosten. Am Monatsanfang beginnt die Zählung neu.`,
     url: APP_URL }, `club-rt-kontingent:${monat}:${stufe[0]}`).catch((e) => console.error("rt warnen", String(e)));
   for (const [p] of RT_STUFEN) if (pct >= p) gewarnt[String(p)] = jetzt();
   await db.from("kc_club_rt_zaehler").update({ gewarnt }).eq("monat", monat);
