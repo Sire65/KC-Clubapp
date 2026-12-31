@@ -19,7 +19,7 @@ const db = { from: (t) => { assert.equal(t, "kc_club_vorschuss", "nur die eigene
     maybeSingle: async () => { const r = lauf(); return { ...r, data: r.data?.[0] ?? null }; }, then: (ok, nein) => Promise.resolve(lauf()).then(ok, nein) };
   return q; } };
 const LEUTE = [{ person_id: "P1", display_name: "Max Muster" }, { person_id: "P2", display_name: "Anna Probe" }];
-const hilfen = server.slice(server.indexOf("const VORSCHUSS_ID"), server.indexOf("// ---------- KC-CLUB-AUFWAND-BLATT")), admin = /const nurAdmin = .*/.exec(server)[0];
+const hilfen = server.slice(server.indexOf("const VORSCHUSS_ID"), server.indexOf("// ---------- KC-CLUB-AUFWAND-BLATT")), admin = /const nurAdmin = .*/.exec(server)[0] + "\n" + /const vorschussGesperrt = .*/.exec(server)[0];
 const lauf = new Function("Fehler", "db", "json", "aktiveMitglieder", "personen", "protokoll", "berlinTag", "jetzt", "txt",
   `${ohneTypen(hilfen + admin)}\nreturn async (aktion, p, ich) => { switch (aktion) { ${ohneTypen(["vorschuss_laden", "vorschuss_speichern", "vorschuss_stornieren"].map(fall).join("\n"))} } };`)(
   Fehler, db, (x) => x, async () => LEUTE, async () => new Map(LEUTE.map((m) => [m.person_id, m])), async (...a) => { protokolliert.push(a); }, () => "2026-12-29", () => "2026-12-29T12:00:00Z", (v, n) => String(v ?? "").trim().slice(0, n));

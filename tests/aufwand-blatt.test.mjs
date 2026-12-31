@@ -78,7 +78,7 @@ await S.laufen("aufwand_satz_speichern", { jahr: 2026, satz: null }, ADM); asser
 await assert.rejects(S.laufen("aufwand_laden", { jahr: 2026, person: "P9" }, ADM), (e) => e.status === 404);
 T.kc_dp_konto_published = Array.from({ length: 1500 }, (_, i) => k(i, { work_date: new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString().slice(0, 10), minutes: 60, end_h: 11 }));
 assert.equal((await S.laufen("aufwand_laden", { jahr: 2026, person: "P1" }, ADM)).blatt.stunden, 1500, "mehr als 1000 Zeilen werden ganz gelesen");
-for (const t of ["kc_club_aufwand_satz", "kc_dp_konto_published", "kc_dp_hour_reports", "kc_dp_timeclock_actuals", "kc_club_erstattung", "kc_club_vorschuss", "kc_core_people", "kc_besuche_anrede"]) { kaputt = t; await assert.rejects(S.laufen("aufwand_laden", { jahr: 2026, person: "P1" }, ADM), (e) => e.status === 503, t + ": Ladefehler → kein Blatt"); }
+for (const t of ["kc_club_aufwand_satz", "kc_dp_konto_published", "kc_dp_hour_reports", "kc_dp_timeclock_actuals", "kc_club_erstattung", "kc_club_vorschuss", "kc_club_abrechnung", "kc_core_people", "kc_besuche_anrede"]) { kaputt = t; await assert.rejects(S.laufen("aufwand_laden", { jahr: 2026, person: "P1" }, ADM), (e) => e.status === 503, t + ": Ladefehler → kein Blatt"); }
 kaputt = "";
 
 // ---- Blatt ----

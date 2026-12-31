@@ -5656,6 +5656,52 @@ async function aufwandAlle(frage: any) {
   }
   throw new Fehler("Zu viele Daten für die Abrechnung.", 500);
 }
+// Alles für die Abrechnung eines Weihnachtsmarkts lesen und rechnen (nur = eine Person); wirft bei jedem Ladefehler
+async function aufwandLesen(jahr: number, nur: string) {
+  const ev = `KC-WM-${jahr}`;
+  const von = (tabelle: string, felder: string) => aufwandAlle(() => { const q = db.from(tabelle).select(felder); return nur ? q.eq("person_id", nur) : q; });
+  const mitEv = (tabelle: string, felder: string, mehr: any) => aufwandAlle(() => { const q = mehr(db.from(tabelle).select(felder).eq("event_id", ev)); return nur ? q.eq("person_id", nur) : q; });
+  const [satzR, konto, meldungen, stechuhr, antraegeAlle, vors, mg, abrs] = await Promise.all([
+    db.from("kc_club_aufwand_satz").select("satz,erstellt_am").eq("event_id", ev).order("erstellt_am", { ascending: false }).limit(1),
+    mitEv("kc_dp_konto_published", "id,person_id,work_date,start_h,end_h,minutes,art,anlass,hour_report_id", (q: any) => q.eq("org_id", ORG).eq("status", "published")),
+    mitEv("kc_dp_hour_reports", "id,person_id,work_date,start_h,end_h,status,source,special_event_title", (q: any) => q.eq("org_id", ORG)),
+    mitEv("kc_dp_timeclock_actuals", "id,person_id,work_date", (q: any) => q.eq("org_id", ORG).neq("status", "voided")),
+    von("kc_club_erstattung", "id,person_id,positionen,summe,vorschuss,status,sammel,erstellt_am,erledigt_am"),
+    mitEv("kc_club_vorschuss", "id,person_id,betrag,datum,art", (q: any) => q.is("storno_am", null)),
+    aktiveMitglieder(),
+    mitEv("kc_club_abrechnung", "id,person_id,nummer,satz,blatt,auszahlung,erstellt_am,ausgezahlt_am,ausgezahlt_art", (q: any) => q.is("storno_am", null))]);
+  if (satzR.error || !mg.length) throw new Fehler("Die Abrechnung ist gerade nicht abrufbar.", 503);
+  // Antrag gehört ganz in ein Jahr: Sammel-Antrag nach Veranstaltung, sonst Datum der ersten Position
+  const antraege = antraegeAlle.filter((a: any) => a.status !== "abgelehnt" && (a.sammel ? a.sammel === ev : String((a.positionen || []).map((x: any) => String(x.datum || "")).filter(Boolean).sort()[0] || a.erstellt_am).slice(0, 4) === String(jahr)));
+  const satz = satzR.data?.[0]?.satz == null ? null : Number(satzR.data[0].satz), mein = (l: any[], id: string) => l.filter((x: any) => x.person_id === id);
+  const mitDaten = [konto, meldungen, antraege, vors, abrs].flatMap((l: any[]) => l.map((x: any) => String(x.person_id))).filter((id) => !id.startsWith("KC-P-TEST"));
+  const ids = nur ? [nur] : [...new Set([...mg.map((m) => m.person_id), ...mitDaten])], namen = await personen(ids);
+  if (nur && !namen.get(nur)) throw new Fehler("Mitglied nicht gefunden.", 404);
+  const leute = ids.map((id) => {
+    const zeit = aufwandStunden(mein(konto, id), mein(meldungen, id), mein(stechuhr, id)), an = mein(antraege, id), vo = mein(vors, id).sort((a: any, b: any) => String(a.datum).localeCompare(String(b.datum))), f = mein(abrs, id)[0];
+    const person = { id, name: namen.get(id)?.display_name || id };
+    if (!f) return { ...person, ...aufwandRechnen(satz, zeit, an, vo), zeiten: zeit.zeilen, quelle: { antraege: an.map((a: any) => ({ id: a.id, status: a.status, summe: Number(a.summe), vorschuss: Number(a.vorschuss || 0) })), vorschuesse: vo.map((v: any) => ({ id: v.id, betrag: Number(v.betrag) })) } };
+    // KC-CLUB-AUFWAND-ABSCHLUSS: festgeschrieben → es gilt das gespeicherte Blatt; hat sich danach etwas geändert, steht es als Hinweis da
+    const jetztR = aufwandRechnen(Number(f.satz), zeit, an, vo), fest = Number(f.blatt?.gesamt);
+    return { ...person, ...f.blatt, hinweise: jetztR.gesamt !== fest ? [{ text: `Seit dem Festschreiben hat sich etwas geändert: Gesamt wäre jetzt ${euroText(Number(jetztR.gesamt))} statt ${euroText(fest)}. Neue Anträge bitte einzeln erstatten, bei anderen Änderungen stornieren und neu festschreiben` }] : [], sperrt: false,
+      abr: { id: f.id, nummer: f.nummer, satz: Number(f.satz), am: berlinTag(new Date(f.erstellt_am)), ausgezahlt: f.ausgezahlt_am || null, art: f.ausgezahlt_art || null } };
+  }).sort((a: any, b: any) => String(a.name).localeCompare(String(b.name), "de"));
+  return { jahr, satz, satzSeit: satz == null ? null : satzR.data![0].erstellt_am, leute: leute as any[] };
+}
+async function aufwandAnschrift(pid: string, name: string) {
+  const [{ data: pe, error: pf }, { data: an, error: af }] = await Promise.all([db.from("kc_core_people").select("given_name,preferred_name,street,postal_code,city").eq("person_id", pid).maybeSingle(),
+    db.from("kc_besuche_anrede").select("anrede").eq("person_id", pid).maybeSingle()]);
+  if (pf || af) throw new Fehler("Die Abrechnung ist gerade nicht abrufbar.", 503);
+  return { vorname: pe?.preferred_name || pe?.given_name || name, anrede: ["Lieber", "Liebe"].includes(an?.anrede) ? an!.anrede : null,
+    anschrift: [txt(pe?.street, 120), [txt(pe?.postal_code, 10), txt(pe?.city, 80)].filter(Boolean).join(" ")].filter(Boolean) };
+}
+// Doppelt-Sperre (Datenbank-Trigger, Kennung KC010) verständlich melden
+async function abrechnungSperre(antrag: string) {
+  const { data, error } = await db.from("kc_club_abrechnung").select("nummer,ausgezahlt_am").contains("antrag_ids", [antrag]).is("storno_am", null).limit(1);
+  if (error) throw new Fehler("Gerade nicht prüfbar, ob der Antrag schon in einer Abrechnung steht – bitte gleich noch einmal versuchen.", 503);
+  if (data?.[0]) throw new Fehler(`Dieser Antrag steht in der Abrechnung ${data[0].nummer}${data[0].ausgezahlt_am ? " und ist damit ausgezahlt" : " und wird damit ausgezahlt"} – bitte nicht einzeln bearbeiten.`, 409);
+}
+const vorschussGesperrt = (e: any) => { if (e?.code === "KC010") throw new Fehler("Für dieses Mitglied ist die Abrechnung schon festgeschrieben – erst die Abrechnung stornieren.", 409); };
 const nurAdmin = (ich: Ich) => { if (!ich.admin) throw new Fehler("Das darf nur der Admin.", 403); };
 
 // ---------- KC-CLUB-SCHACH-UHR (2.23.38): Zeitüberschreitung ----------
@@ -22783,6 +22829,7 @@ Köcheclub Werne`,
           x.kaution_status = p.kaution; x.kaution_am = jetzt(); x.kaution_von = ich.person_id;
         } else throw new Fehler("Ungültige Angabe.");
         const summe = ersSumme(pos);
+        if (Math.round(summe * 100) !== Math.round(Number(a.summe) * 100)) await abrechnungSperre(a.id); // KC-CLUB-AUFWAND-ABSCHLUSS
         const { error } = await db.from("kc_club_erstattung").update({ positionen: pos, summe }).eq("id", a.id);
         if (error) throw new Fehler("Konnte nicht gespeichert werden.", 500);
         await protokoll(ich.person_id, "erstattung_position", { antrag: a.id, index: i, beleg: p.beleg || null, kaution: p.kaution || null });
@@ -22862,6 +22909,7 @@ Köcheclub Werne`,
         if (!status) throw new Fehler("Unbekannter Status.");
         const antwort = txt(p.antwort, 500), ausgezahlt = status === "erstattet" ? (p.ausgezahlt === "bar" ? "bar" : "ueberweisung") : null;
         if (status === "abgelehnt" && !antwort) throw new Fehler("Bitte kurz den Grund schreiben – das Mitglied bekommt ihn.");
+        await abrechnungSperre(String(p.id || "")); // KC-CLUB-AUFWAND-ABSCHLUSS: Doppelt-Sperre (die Datenbank sperrt zusätzlich)
         const { data: ok } = await db.from("kc_club_erstattung").update({ status, ausgezahlt, antwort: antwort || null, erledigt_von: ich.person_id, erledigt_am: jetzt() })
           .eq("id", String(p.id || "")).eq("status", "eingereicht").select("id,person_id,summe").maybeSingle();
         if (!ok) throw new Fehler("Der Antrag ist schon bearbeitet.", 409);
@@ -25921,6 +25969,7 @@ Köcheclub-App`,
           if (da && !da.storno_am && da.person_id === x.person_id && Number(da.betrag) === x.betrag && da.datum === x.datum && da.art === x.art) return json({ ok: true, schon: true });
           throw new Fehler("Dieser Vorschuss ist schon mit anderen Angaben gespeichert – bitte neu laden.", 409);
         }
+        vorschussGesperrt(error);
         if (error) throw new Fehler("Der Vorschuss konnte nicht gespeichert werden.", 500);
         await protokoll(ich.person_id, "vorschuss_eingetragen", { vorschuss: x.id, person: x.person_id, jahr });
         return json({ ok: true });
@@ -25931,43 +25980,63 @@ Köcheclub-App`,
         if (!VORSCHUSS_ID.test(id)) throw new Fehler("Vorschuss nicht gefunden.", 404);
         if (!grund) throw new Fehler("Bitte kurz den Grund angeben.");
         const { data, error } = await db.from("kc_club_vorschuss").update({ storno_am: jetzt(), storno_von: ich.person_id, storno_grund: grund }).eq("id", id).is("storno_am", null).select("id,person_id").maybeSingle();
+        vorschussGesperrt(error);
         if (error) throw new Fehler("Das Storno konnte nicht gespeichert werden.", 500);
         if (!data) throw new Fehler("Der Vorschuss ist schon storniert oder nicht vorhanden.", 409);
         await protokoll(ich.person_id, "vorschuss_storniert", { vorschuss: id, person: data.person_id });
         return json({ ok: true });
       }
-      // ----- KC-CLUB-AUFWAND-BLATT (Hansi 30.12.2026): Abrechnungsblatt je Person, Satz je Stunde änderbar – vorerst nur Admin, immer Entwurf (Festschreiben folgt) -----
+      // ----- KC-CLUB-AUFWAND-BLATT (Hansi 30.12.2026): Abrechnungsblatt je Person, Satz je Stunde änderbar – vorerst nur Admin -----
       case "aufwand_laden": { // ohne person: Übersicht aller; mit person: ein Blatt mit Anrede und Anschrift
         nurAdmin(ich);
-        const jahr = vorschussJahr(p.jahr), ev = `KC-WM-${jahr}`, nur = p.person ? txt(p.person, 80) : "";
-        const von = (tabelle: string, felder: string) => aufwandAlle(() => { const q = db.from(tabelle).select(felder); return nur ? q.eq("person_id", nur) : q; });
-        const mitEv = (tabelle: string, felder: string, mehr: any) => aufwandAlle(() => { const q = mehr(db.from(tabelle).select(felder).eq("event_id", ev)); return nur ? q.eq("person_id", nur) : q; });
-        const [satzR, konto, meldungen, stechuhr, antraegeAlle, vors, mg] = await Promise.all([
-          db.from("kc_club_aufwand_satz").select("satz,erstellt_am").eq("event_id", ev).order("erstellt_am", { ascending: false }).limit(1),
-          mitEv("kc_dp_konto_published", "id,person_id,work_date,start_h,end_h,minutes,art,anlass,hour_report_id", (q: any) => q.eq("org_id", ORG).eq("status", "published")),
-          mitEv("kc_dp_hour_reports", "id,person_id,work_date,start_h,end_h,status,source,special_event_title", (q: any) => q.eq("org_id", ORG)),
-          mitEv("kc_dp_timeclock_actuals", "id,person_id,work_date", (q: any) => q.eq("org_id", ORG).neq("status", "voided")),
-          von("kc_club_erstattung", "id,person_id,positionen,summe,vorschuss,status,sammel,erstellt_am,erledigt_am"),
-          mitEv("kc_club_vorschuss", "id,person_id,betrag,datum,art", (q: any) => q.is("storno_am", null)),
-          aktiveMitglieder()]);
-        if (satzR.error || !mg.length) throw new Fehler("Die Abrechnung ist gerade nicht abrufbar.", 503);
-        // Antrag gehört ganz in ein Jahr: Sammel-Antrag nach Veranstaltung, sonst Datum der ersten Position
-        const antraege = antraegeAlle.filter((a: any) => a.status !== "abgelehnt" && (a.sammel ? a.sammel === ev : String((a.positionen || []).map((x: any) => String(x.datum || "")).filter(Boolean).sort()[0] || a.erstellt_am).slice(0, 4) === String(jahr)));
-        const satz = satzR.data?.[0]?.satz == null ? null : Number(satzR.data[0].satz), mein = (l: any[], id: string) => l.filter((x: any) => x.person_id === id);
-        const mitDaten = [konto, meldungen, antraege, vors].flatMap((l: any[]) => l.map((x: any) => String(x.person_id))).filter((id) => !id.startsWith("KC-P-TEST"));
-        const ids = nur ? [nur] : [...new Set([...mg.map((m) => m.person_id), ...mitDaten])], namen = await personen(ids);
-        if (nur && !namen.get(nur)) throw new Fehler("Mitglied nicht gefunden.", 404);
-        const leute = ids.map((id) => ({ id, name: namen.get(id)?.display_name || id,
-          ...aufwandRechnen(satz, aufwandStunden(mein(konto, id), mein(meldungen, id), mein(stechuhr, id)), mein(antraege, id), mein(vors, id).sort((a: any, b: any) => String(a.datum).localeCompare(String(b.datum)))) }))
-          .sort((a, b) => String(a.name).localeCompare(String(b.name), "de"));
-        const kopf = { jahr, satz, satzSeit: satz == null ? null : satzR.data![0].erstellt_am };
-        if (!nur) return json({ ...kopf, personen: leute });
-        const [{ data: pe, error: pf }, { data: an, error: af }] = await Promise.all([db.from("kc_core_people").select("given_name,preferred_name,street,postal_code,city").eq("person_id", nur).maybeSingle(),
-          db.from("kc_besuche_anrede").select("anrede").eq("person_id", nur).maybeSingle()]);
-        if (pf || af) throw new Fehler("Die Abrechnung ist gerade nicht abrufbar.", 503);
-        await protokoll(ich.person_id, "aufwand_blatt", { person: nur, jahr });
-        return json({ ...kopf, blatt: { ...leute[0], vorname: pe?.preferred_name || pe?.given_name || leute[0].name, anrede: ["Lieber", "Liebe"].includes(an?.anrede) ? an!.anrede : null,
-          anschrift: [txt(pe?.street, 120), [txt(pe?.postal_code, 10), txt(pe?.city, 80)].filter(Boolean).join(" ")].filter(Boolean) } });
+        const jahr = vorschussJahr(p.jahr), nur = p.person ? txt(p.person, 80) : "", { leute, ...kopf } = await aufwandLesen(jahr, nur);
+        const schlank = ({ quelle: _q, zeiten: _z, anrede: _a, anschrift: _s, vorname: _v, ...x }: any) => x;
+        if (!nur) return json({ ...kopf, personen: leute.map(schlank) });
+        const x = leute[0], blatt = x.abr ? x : { ...schlank(x), ...await aufwandAnschrift(nur, x.name) };
+        await protokoll(ich.person_id, "aufwand_blatt", { person: nur, jahr, nummer: x.abr?.nummer || null });
+        return json({ ...kopf, satz: x.abr ? x.abr.satz : kopf.satz, blatt });
+      }
+      // ----- KC-CLUB-AUFWAND-ABSCHLUSS (Hansi 31.12.2026): festschreiben (Nummer, Zahlen fest), ausgezahlt, Storno. Datenbank-Funktionen: alles oder nichts.
+      // Vorerst nur Admin, keine Nachricht an das Mitglied. -----
+      case "aufwand_festschreiben": {
+        nurAdmin(ich);
+        const jahr = vorschussJahr(p.jahr), id = String(p.id || ""), person = txt(p.person, 80);
+        if (!VORSCHUSS_ID.test(id) || !person) throw new Fehler("Bitte neu laden und noch einmal versuchen.");
+        const { leute, satz } = await aufwandLesen(jahr, person), x = leute[0], neuLaden = "Die Zahlen haben sich gerade geändert – bitte neu laden und noch einmal prüfen.";
+        if (x.abr) { if (x.abr.id === id) return json({ ok: true, nummer: x.abr.nummer, schon: true }); throw new Fehler(`Für dieses Mitglied gibt es schon die Abrechnung ${x.abr.nummer}.`, 409); }
+        if (satz == null) throw new Fehler("Bitte zuerst den Betrag je Stunde festlegen.", 409);
+        if (x.sperrt) throw new Fehler(x.hinweise.find((h: any) => h.sperrt).text, 409);
+        if (!x.stunden && !x.fahrten.length && !x.auslagen.length && !x.vorschuesse.length) throw new Fehler("Für dieses Mitglied gibt es nichts abzurechnen.", 409);
+        if (p.erwartet !== x.auszahlung) throw new Fehler(neuLaden, 409); // festgeschrieben wird nur, was der Admin gesehen hat
+        const { quelle, hinweise: _h, sperrt: _s, id: _i, ...fest } = x, blatt = { ...fest, ...await aufwandAnschrift(person, x.name) };
+        const { data, error } = await db.rpc("kc_club_abrechnung_festschreiben", { p: { id, event_id: `KC-WM-${jahr}`, person_id: person, satz, blatt, auszahlung: x.auszahlung, von: ich.person_id, ...quelle } });
+        if (error || !data) throw new Fehler("Die Abrechnung konnte nicht festgeschrieben werden.", 500);
+        if (!data.ok) throw new Fehler(data.grund === "vorhanden" ? `Für dieses Mitglied gibt es schon die Abrechnung ${data.nummer}.` : neuLaden, 409);
+        await protokoll(ich.person_id, "aufwand_festgeschrieben", { person, jahr, nummer: data.nummer });
+        return json({ ok: true, nummer: data.nummer });
+      }
+      case "aufwand_auszahlen": {
+        nurAdmin(ich);
+        const id = String(p.id || ""), datum = String(p.datum || ""), zeit = /^\d{4}-\d{2}-\d{2}$/.test(datum) ? new Date(datum + "T12:00:00Z") : null;
+        if (!VORSCHUSS_ID.test(id)) throw new Fehler("Abrechnung nicht gefunden.", 404);
+        if (!zeit || Number.isNaN(zeit.getTime()) || zeit.toISOString().slice(0, 10) !== datum || datum > berlinTag(new Date()) || datum < "2026-01-01") throw new Fehler("Bitte ein gültiges Datum wählen (nicht in der Zukunft).");
+        if (p.art !== "bar" && p.art !== "ueberweisung") throw new Fehler("Bitte bar oder Überweisung wählen.");
+        const { data, error } = await db.rpc("kc_club_abrechnung_auszahlen", { p_id: id, p_art: p.art, p_datum: datum, p_von: ich.person_id });
+        if (error || !data) throw new Fehler("Die Auszahlung konnte nicht gespeichert werden.", 500);
+        if (!data.ok) throw new Fehler(data.grund === "ausgezahlt" ? `Die Abrechnung ${data.nummer} ist schon ausgezahlt.` : "Die Abrechnung ist storniert oder nicht vorhanden – bitte neu laden.", 409);
+        if (!data.schon) await protokoll(ich.person_id, "aufwand_ausgezahlt", { nummer: data.nummer, art: p.art, antraege: data.antraege });
+        return json({ ok: true, nummer: data.nummer });
+      }
+      case "aufwand_stornieren": {
+        nurAdmin(ich);
+        const id = String(p.id || ""), grund = txt(p.grund, 200);
+        if (!VORSCHUSS_ID.test(id)) throw new Fehler("Abrechnung nicht gefunden.", 404);
+        if (!grund) throw new Fehler("Bitte kurz den Grund angeben.");
+        const { data, error } = await db.rpc("kc_club_abrechnung_stornieren", { p_id: id, p_grund: grund, p_von: ich.person_id });
+        if (error || !data) throw new Fehler("Das Storno konnte nicht gespeichert werden.", 500);
+        if (!data.ok) throw new Fehler("Die Abrechnung ist schon storniert oder nicht vorhanden.", 409);
+        await protokoll(ich.person_id, "aufwand_storniert", { nummer: data.nummer, war_ausgezahlt: data.war_ausgezahlt });
+        return json({ ok: true, nummer: data.nummer });
       }
       case "aufwand_satz_speichern": { // jede Änderung = neue Zeile, die neueste gilt; satz null = wieder offen
         nurAdmin(ich);

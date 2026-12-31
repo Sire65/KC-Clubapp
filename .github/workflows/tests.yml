@@ -29,6 +29,7 @@ jobs:
       - run: node tests/kassen-live.test.mjs  # 4.8.0 KC-CLUB-KASSEN-LIVE
       - run: node tests/vorschuss.test.mjs  # KC-CLUB-VORSCHUSS
       - run: node tests/aufwand-blatt.test.mjs  # KC-CLUB-AUFWAND-BLATT
+      - run: node tests/aufwand-abschluss.test.mjs  # KC-CLUB-AUFWAND-ABSCHLUSS
       - run: node tests/wm-finanzen.test.mjs  # 4.39.0 KC-CLUB-WM-FINANZEN
       - run: node tests/advent-gadget-nachlos.test.mjs  # 4.31.0 KC-CLUB-ADVENT-GADGET-NACHLOS, KC-CLUB-ADVENT-BELOHNUNG-JEDERTAG
       - run: node tests/anfahrt-echt.test.mjs  # 4.20.0 KC-CLUB-ANFAHRT-ECHT
