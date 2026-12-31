@@ -17,7 +17,7 @@ assert.ok(app.includes("Array.from({ length: 24 }") && app.includes("Array.from(
 const block = app.slice(app.indexOf("// ---------- 2.811.0 KC-CLUB-DISCO"));
 assert.ok(!/c\.shadowBlur/.test(block.slice(0, block.indexOf("function jzbDsSchritt"))), "kein shadowBlur (Strom)");
 // Automatik: Clubabend-Tag und Silvester, alle 2 Minuten im Wechsel; Sim-Jü geht vor
-assert.ok(app.includes("const DISCO_WECHSEL_MIN = 2;") && app.includes('if (jahreszeitArt(d) === "silvester") return true;'));
+assert.ok(app.includes("const DISCO_WECHSEL_MIN = 2, DISCO_SILVESTER_AB = 16;") && app.includes('if (jahreszeitArt(d) === "silvester") return !(HW_TAG.format(d).slice(5) === "12-31" && berlinStunde(d) < DISCO_SILVESTER_AB);')) /* KC-CLUB-SILVESTER-SCHOENER (Hansi 31.12.2026): am 31.12. erst ab 16 Uhr */;
 assert.ok(app.includes('(jzSimJueZeit(d) ? "kirmes" : discoJetzt(d) ? "disco" :'));
 // Bühne: bei Disco-Liedern hinter Twinkey, Solo übersprungen, beim Verlassen aus
 const rs = lies("teile/rueckseite.js");

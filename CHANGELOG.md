@@ -1,3 +1,18 @@
+## 4.220.0 – 2026-12-31 – 🪩🎆 Silvester schöner: Kugel tiefer und heller, Laser, echtes Feuerwerk auch in der Mitte, Disco erst ab 16 Uhr (KC-CLUB-SILVESTER-SCHOENER) · nur App
+
+Wunsch Hansi 31.12.2026: „Die Disco an Silvester und das Feuerwerk sieht nicht gut aus. Die Spiegelkugel und Spot sollen tiefer und besser zu sehen
+sein. Und erst ab 16.00 Uhr aktivieren. Das Feuerwerk muss besser sein und auch in der Mitte, nicht nur am Rand.“ + „evtl. noch einen kurzen Laser-Effekt“.
+- **Spiegelkugel im Kopf:** hing winzig ganz oben unter dem Griff – jetzt tiefer (unter der Begrüßung), fast doppelt so groß, mit Lichthof und hellem
+  Rand. Die Lichtpunkte sind größer und heller.
+- **Spots:** vier bunte Lichtkegel schwenken aus der Kugel über die Tanzfläche – schon beim Tanzen, nicht erst im Nebel.
+- **Laser:** zweimal je Lauf für 5 Sekunden grüne und rote Strahlen aus den oberen Ecken.
+- **Feuerwerk:** statt neun kleiner ✨🎆 hinter den Karten jetzt echte Raketen auf einer eigenen Fläche über dem Kopf – sie steigen auf, platzen mit
+  Lichtblitz zu bunten Sternen, die absinken und verglühen. Jede zweite Rakete startet in der Mitte. Tippen geht hindurch; läuft nur, solange die
+  Startseite zu sehen ist.
+- **Disco zu Silvester erst ab 16 Uhr** (31.12., deutsche Zeit); der 1.1. bleibt ganztags. Clubabende unverändert.
+- Die Bühne „Nur Musik hören → Disco“ behält ihre Kugel-Lage, bekommt aber Lichthof, Spots und Laser mit.
+- Test: tests/silvester-schoener.test.mjs.
+
 ## 4.219.0 – 2026-12-31 – 🏛️ Club-Küche Nr. 1: Titelbild im Heft auf die Häuser zugeschnitten (KC-CLUB-MAGAZIN-TITELFOTO-1)
 
 Hansi 31.12.2026: „Lass mal den unteren Marktplatz weg und mach mal die Häuser … das neue colorierte … Lichtspiegelung weg … oben links die Tannen mit Kugel weg …

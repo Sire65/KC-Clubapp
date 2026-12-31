@@ -215,6 +215,7 @@ jobs:
       - run: node tests/spur-dok-titel.test.mjs
       - run: node tests/kachel-zahl-oben.test.mjs
       - run: node tests/gelesen-meldung.test.mjs
+      - run: node tests/silvester-schoener.test.mjs
       - run: node tests/kontaktkarte.test.mjs
       - run: node tests/anordnung.test.mjs
       - run: node tests/spur-online.test.mjs

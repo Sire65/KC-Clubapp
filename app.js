@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.219.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.220.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -43,7 +43,7 @@ const TEILE_LISTE = {
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-BxEjHxxnYSpZ+UXvDIXjrrJGku7FC7V6f5WYw0TQnHEPzSV/VDSczBcDYouux+DN" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
   etiketten: { einstieg: ["peStart"], sri: "sha384-RsLmUNF6uN5zYnaOMeujQh2WO6lk3e0XLjX6OVSHOMglvhryO1BEBUyJbi5uwkpH" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
   videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-oGN4zs1S6c9Yg3heYaG42piUze33HV72RpqoQk2IEITFLD3IfSVEKT1s+4/ipGc5" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
-  szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-zBV7or89/JS24Q1Z50ng7n+NTz7F2Ee22HwJZ5e+bDGVf9srN5kCdaKYUqEA+j4m" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
+  szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-W6RKVLF5jM0REuZBVRQAIHaZF8JSj/phcfbd0gq7o3ESQtl2pSLW5ZdeLELYl4Wm" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
   sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-lF0EpiKecIYMchNkDPrldCLySLgJa0YM9PJFcCcvGLUu93LNHC/2Xgjs/HLznWWq" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-ODmOH88Su+BwMvUiv34bi2PIb+uznKa6LpWeTN+zur8kJtYo+v84pMDXWBA/mGM4" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-KP+RtjKWjC0btrZaXwq6/iZ3ohbFHuAmptPpiheyhn6mXxZNP6P4Sn2wjtC8beJD" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
@@ -12206,9 +12206,10 @@ const jzbDarf = () => { const sj = jzSimJue(); return (fxAn() || (sj && !SPAR?.a
 // 2.811.0 KC-CLUB-DISCO-AUTO (Wunsch Hansi „auch automatisch bei Clubabend und Silvester, abwechselnd mit der anderen Szene“): am Tag des Clubabends
 // (deutsche Zeit) und zu Silvester (31.12./1.1.) wechselt der Kopf alle 2 Minuten zwischen Disco und der sonst gewählten Szene. Nur, wo das Bild im Kopf
 // an ist (die eigene Einstellung „🍂 Jahreszeiten im Kopf“ und der Sparmodus gelten wie immer); die Sim-Jü-Szene geht vor. Umschalten: Minuten-Prüfung unten.
-const DISCO_WECHSEL_MIN = 2;
+const DISCO_WECHSEL_MIN = 2, DISCO_SILVESTER_AB = 16;
 function discoTag(d = new Date()) {
-  if (jahreszeitArt(d) === "silvester") return true;
+  // KC-CLUB-SILVESTER-SCHOENER (Hansi 31.12.2026 „erst ab 16.00 Uhr aktivieren“): am 31.12. erst ab 16 Uhr deutscher Zeit; der 1.1. bleibt ganztags
+  if (jahreszeitArt(d) === "silvester") return !(HW_TAG.format(d).slice(5) === "12-31" && berlinStunde(d) < DISCO_SILVESTER_AB);
   const t = INIT?.naechstesTreffen; if (!t?.beginn || (t.art && t.art !== "treffen")) return false;
   return HW_TAG.format(new Date(t.beginn)) === HW_TAG.format(d);
 }
@@ -12387,7 +12388,7 @@ function szenenSpaeter() {
 }
 function jahreszeitKopf() {
   const h = document.querySelector("#v-start .hero"); if (!h) return;
-  h.querySelector(".jz-schicht")?.remove(); h.querySelector(".jz-sprech")?.remove(); h.classList.remove("jz-boden"); if (teilDa("szenen")) jzbStop(); jzDekoWeg(h);
+  h.querySelector(".jz-schicht")?.remove(); h.querySelector(".jz-fw")?.remove(); h.querySelector(".jz-sprech")?.remove(); h.classList.remove("jz-boden"); if (teilDa("szenen")) jzbStop(); jzDekoWeg(h);
   if (!jzbDarf()) { if (einst("jahreszeit", true)) jzDeko(h, JZB.vorschau || jahreszeitAktuell()); return; } // 2.617.0: in der Sim-Jü-Zeit für alle // 2.335.0: die Deko ist ein stilles Bild – auch im Sparmodus
   // 2.247.0 KC-CLUB-JAHRESZEIT-BUEHNE: Herbst, Advent/Winter, Frühling und Sommer mit Boden (Laub, Schnee, Gras, Sonnenblume) – Silvester bleibt Feuerwerk
   // 2.263.0 (Fund Hansi „Blätter bleiben immer noch nicht liegen“): sein Handy meldet „Bewegung reduzieren“ (wie schon bei der Jalousie, 2.161.0) –
@@ -12401,6 +12402,51 @@ function jahreszeitKopf() {
   const s = document.createElement("div"); s.className = `jz-schicht jz-${art}`; s.setAttribute("aria-hidden", "true");
   s.innerHTML = Array.from({ length: n }, (_, i) => `<i style="--x:${(i * 97 + 13) % 100};--v:${(i * 37) % 11};--d:${(art === "silvester" ? 2.4 : 7) + ((i * 53) % 9) * 0.7}s;--s:${0.6 + ((i * 29) % 7) / 10}">${teile[i % teile.length]}</i>`).join("");
   h.prepend(s);
+  if (art === "silvester") try { if (jzFeuerwerk(h)) s.remove(); } catch (e) { stillFehler(e); } // läuft das echte Feuerwerk, entfallen die kleinen ✨🎆 am Rand
+}
+// ---------- KC-CLUB-SILVESTER-SCHOENER (Hansi 31.12.2026: „Das Feuerwerk muss besser sein und auch in der Mitte, nicht nur am Rand“) ----------
+// Echtes Feuerwerk auf einer eigenen Fläche ÜBER dem Kopf (Tippen geht hindurch): Raketen steigen von unten auf – auch in der Mitte –, platzen zu bunten
+// Sternen, die absinken und verglühen; manche glitzern nach. Die kleinen ✨🎆 am Rand entfallen dann (sie bleiben nur als Ersatz, falls das Zeichnen nicht geht). Läuft nur, solange der Kopf zu sehen ist
+// (Tab sichtbar, Startseite offen); höchstens ~30 Bilder/Sek. und 320 Funken. Verschwindet mit der Schicht (jahreszeitKopf räumt .jz-fw weg).
+const JZ_FW_FARBEN = ["#ffd43b", "#ff6b6b", "#63e6be", "#74c0fc", "#f783ac", "#ffffff", "#ffa94d", "#b197fc"];
+function jzFeuerwerk(h) {
+  const cv = document.createElement("canvas"); cv.className = "jz-fw"; cv.setAttribute("aria-hidden", "true"); h.appendChild(cv);
+  const c = cv.getContext("2d"); if (!c) { cv.remove(); return false; }
+  let w = 0, ho = 0, letzt = 0, naechste = 0, n = 0; const raketen = [], funken = [], blitze = [];
+  const mass = () => { const r = h.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); w = r.width; ho = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(ho * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  mass();
+  const start = () => { // abwechselnd Mitte und Seiten, damit nie nur der Rand leuchtet
+    const mitte = n++ % 2 === 0, x = w * (mitte ? .3 + Math.random() * .4 : Math.random() < .5 ? .08 + Math.random() * .2 : .72 + Math.random() * .2);
+    raketen.push({ x, y: ho + 4, vx: (Math.random() - .5) * 22, vy: -(ho * (.62 + Math.random() * .28)) / .95, t: 0, bis: .85 + Math.random() * .25, f: JZ_FW_FARBEN[Math.floor(Math.random() * JZ_FW_FARBEN.length)] });
+  };
+  const platzen = (r) => {
+    blitze.push({ x: r.x, y: r.y, t: 0, f: r.f });
+    const anz = 46 + Math.floor(Math.random() * 26), kraft = Math.min(w, ho) * (.42 + Math.random() * .26), f2 = Math.random() < .4 ? JZ_FW_FARBEN[Math.floor(Math.random() * JZ_FW_FARBEN.length)] : r.f, glitzer = Math.random() < .35;
+    for (let i = 0; i < anz && funken.length < 320; i++) { const wi = (i / anz) * Math.PI * 2 + Math.random() * .12, v = kraft * (.55 + Math.random() * .5);
+      funken.push({ x: r.x, y: r.y, vx: Math.cos(wi) * v, vy: Math.sin(wi) * v, t: 0, bis: 1.4 + Math.random() * .8, f: i % 3 === 0 ? f2 : r.f, glitzer }); }
+  };
+  const bild = (jetzt) => {
+    if (!cv.isConnected) return;
+    requestAnimationFrame(bild);
+    if (document.hidden || aktuelleAnsicht !== "start" || jetzt - letzt < 32) return;
+    const dt = Math.min(.06, (jetzt - (letzt || jetzt)) / 1000); letzt = jetzt;
+    if (Math.abs(h.clientWidth - w) > 2 || Math.abs(h.clientHeight - ho) > 2) mass();
+    if (jetzt >= naechste) { start(); if (Math.random() < .35) start(); naechste = jetzt + 550 + Math.random() * 900; }
+    c.clearRect(0, 0, w, ho); c.globalCompositeOperation = "lighter";
+    for (let i = raketen.length - 1; i >= 0; i--) { const r = raketen[i]; r.t += dt; r.vy += 60 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      c.globalAlpha = .9; c.strokeStyle = "#ffe8a3"; c.lineWidth = 2; c.beginPath(); c.moveTo(r.x, r.y); c.lineTo(r.x - r.vx * .05, r.y - r.vy * .05); c.stroke();
+      if (r.t >= r.bis || r.vy > -30) { platzen(r); raketen.splice(i, 1); } }
+    for (let i = blitze.length - 1; i >= 0; i--) { const b = blitze[i]; b.t += dt; if (b.t > .28) { blitze.splice(i, 1); continue; } // kurzer Lichtblitz beim Platzen
+      const br = 14 + b.t * 260, g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, br); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(.35, b.f); g.addColorStop(1, "rgba(255,255,255,0)");
+      c.globalAlpha = .55 * (1 - b.t / .28); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, br, 0, 7); c.fill(); }
+    for (let i = funken.length - 1; i >= 0; i--) { const p = funken[i]; p.t += dt; if (p.t >= p.bis) { funken.splice(i, 1); continue; }
+      p.vx *= 1 - 1.5 * dt; p.vy = p.vy * (1 - 1.5 * dt) + 70 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const k = 1 - p.t / p.bis; c.globalAlpha = (p.glitzer && k < .5 ? (Math.random() < .5 ? .15 : 1) : 1) * Math.min(1, k * 1.6); c.fillStyle = p.f;
+      c.beginPath(); c.arc(p.x, p.y, 1.8 + 2.2 * k, 0, 7); c.fill();
+      c.globalAlpha *= .45; c.strokeStyle = p.f; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .09, p.y - p.vy * .09); c.stroke(); }
+    c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
+  };
+  requestAnimationFrame(bild); return true;
 }
 function jahreszeitUmschalten(an) { einstellung("jahreszeit", an); jahreszeitKopf(); }
 // Automatik: wechselt die Jahreszeit (z. B. um Mitternacht oder genau zum Winteranfang), stellt sich der Kopf von selbst um – und Frost lässt Eiszapfen wachsen

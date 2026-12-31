@@ -4905,6 +4905,7 @@ function jahreszeitVorschau(art, extra) { // extra (2.249.0): nikolaus, regen, t
 // Ein Lauf ≈ 60 s: Schwarzlicht flackert an → DJ legt auf, Kugel dreht, 4 Tänzer → Twinkey-Solo im Spot → alle tanzen → Nebelmaschine, alles versinkt
 // im Nebel → Nebel lichtet sich, leer, Licht aus. Ein Zeichen-Baustein für Kopf (JZB, Spar-Regeln von jzbFps/jzbStehen) und Bühne (dsBuehne*).
 // Sparsam: höchstens 24 Lichtpunkte und 12 Nebelwolken, Leuchten ohne shadowBlur (breiter halbdurchsichtiger Strich darunter).
+const DISCO_LASER = [[8, 13], [29, 34]]; // Laser-Zeiten im Lauf (Sekunden)
 const DISCO_DAUER = 60, DISCO_SOLO = [16, 28], DISCO_NEBEL = [38, 50], DISCO_NEON = ["#ff3df2", "#39f3ff", "#b6ff3b", "#ffe14d", "#ff7a3d"];
 const DISCO_TAENZER = [{ x: .36, f: "#39f3ff", haut: "#f1c7a3", art: 0, haar: "#3b2416", zopf: false }, { x: .47, f: "#ff3df2", haut: "#c98d63", art: 1, haar: "#1d1d1d", zopf: true },
   { x: .6, f: "#b6ff3b", haut: "#f5d2b8", art: 2, haar: "#c98b3a", zopf: true }, { x: .71, f: "#ffe14d", haut: "#8d5a3b", art: 3, haar: "#1d1d1d", zopf: false }];
@@ -4942,7 +4943,7 @@ function discoFigur(c, x, boden, s, f, tz, art, sicht, kochKopf) { // Tänzer (F
     c.fillStyle = d.haar; c.beginPath(); c.arc(hx, sch[1] - 7.5 * s, 5.2 * s, Math.PI, 0); c.fill(); if (d.zopf) { c.beginPath(); c.arc(hx + 5 * s, sch[1] - 4 * s, 2.4 * s, 0, 7); c.fill(); } }
   c.globalAlpha = 1;
 }
-function discoMalen(c, D, w, h, k, T, a = 1) { // ganze Szene; T: laufende Zeit für Drehungen; a: Gesamt-Deckkraft
+function discoMalen(c, D, w, h, k, T, a = 1, o = {}) { // ganze Szene; T: laufende Zeit für Drehungen; a: Gesamt-Deckkraft; o.kugelY/o.kugelR: Kugel tiefer/größer (Kopf)
   const t = D.t, flacker = t < 4 ? (t < 1 ? 0 : (Math.sin(t * 31) > .2 || t > 3.2 ? 1 : .25) * Math.min(1, (t - 1) / 2)) : t > DISCO_DAUER - 4 ? Math.max(0, (DISCO_DAUER - t) / 4) : 1;
   const uv = flacker * a, tanz = t > 4 && t < DISCO_NEBEL[1] + 1, solo = t >= DISCO_SOLO[0] && t < DISCO_SOLO[1];
   const dicht = t < DISCO_NEBEL[0] ? 0 : t < DISCO_NEBEL[1] ? (t - DISCO_NEBEL[0]) / (DISCO_NEBEL[1] - DISCO_NEBEL[0]) : Math.max(0, 1 - (t - DISCO_NEBEL[1]) / 5);
@@ -4954,13 +4955,20 @@ function discoMalen(c, D, w, h, k, T, a = 1) { // ganze Szene; T: laufende Zeit 
   const fl = w * .3, fr = w * .8, n = 10, kw = (fr - fl) / n;
   for (let i = 0; i < n; i++) { c.globalAlpha = (tanz ? .5 : .14) * uv; c.fillStyle = DISCO_NEON[(i + Math.floor(T * 2.2)) % DISCO_NEON.length]; c.fillRect(fl + i * kw, boden + 1 * k, kw - 1, 5 * k); }
   // Lichtpunkte der Kugel (wandern über alles)
-  const kx = w * .5, ky = 14 * k;
-  if (tanz) for (const p of D.flecken) { const wi = p.a + T * .5; c.globalAlpha = .5 * uv; c.fillStyle = p.f; c.beginPath(); c.arc(kx + Math.cos(wi) * p.d * w * .55, ky + 24 * k + Math.sin(wi) * p.d * h * .45, 1.8 * k, 0, 7); c.fill(); }
-  // Diskokugel
-  c.globalAlpha = a; c.strokeStyle = "#8a8aa0"; c.lineWidth = 1; c.beginPath(); c.moveTo(kx, 0); c.lineTo(kx, ky - 8 * k); c.stroke();
-  c.save(); c.translate(kx, ky); c.beginPath(); c.arc(0, 0, 8 * k, 0, 7); c.clip(); const q = 3 * k;
-  for (let i = -3; i < 3; i++) for (let j = -3; j < 3; j++) { const v = (i * 3 + j * 5 + Math.floor(T * 5)) % 4; c.fillStyle = v === 0 ? "#ffffff" : v === 1 ? "#d6dcff" : v === 2 ? "#9aa0c0" : "#6c7290"; c.fillRect(i * q, j * q, q - .5, q - .5); }
+  // KC-CLUB-SILVESTER-SCHOENER (Hansi 31.12.2026 „Spiegelkugel und Spot sollen tiefer und besser zu sehen sein“): Kugel größer mit Lichthof, die
+  // Lichtpunkte größer und heller, und bunte Spots aus der Kugel schon beim Tanzen (nicht erst im Nebel). Der Kopf hängt sie über o.kugelY tiefer.
+  const kx = w * .5, ky = o.kugelY ?? 14 * k, kr = o.kugelR ?? 10 * k;
+  if (tanz) { c.save(); c.globalCompositeOperation = "lighter"; // Spots: vier bunte Lichtkegel schwenken aus der Kugel über die Tanzfläche
+    for (let i = 0; i < 4; i++) { const wi = Math.sin(T * .9 + i * 1.7) * .75, b = .1; c.globalAlpha = .17 * uv; c.fillStyle = DISCO_NEON[(i + Math.floor(T * .5)) % DISCO_NEON.length];
+      c.beginPath(); c.moveTo(kx, ky); c.lineTo(kx + Math.sin(wi - b) * h * 2, ky + Math.cos(wi - b) * h * 2); c.lineTo(kx + Math.sin(wi + b) * h * 2, ky + Math.cos(wi + b) * h * 2); c.closePath(); c.fill(); } c.restore(); }
+  if (tanz) for (const p of D.flecken) { const wi = p.a + T * .5; c.globalAlpha = .8 * uv; c.fillStyle = p.f; c.beginPath(); c.arc(kx + Math.cos(wi) * p.d * w * .55, ky + kr + Math.sin(wi) * p.d * Math.min(h * .45, h - ky - kr), 2.6 * k, 0, 7); c.fill(); }
+  // Diskokugel mit Lichthof
+  c.globalAlpha = a; c.strokeStyle = "#8a8aa0"; c.lineWidth = 1; c.beginPath(); c.moveTo(kx, 0); c.lineTo(kx, ky - kr); c.stroke();
+  { const hof = c.createRadialGradient(kx, ky, kr * .6, kx, ky, kr * 2.4); hof.addColorStop(0, `rgba(215,225,255,${.5 * uv})`); hof.addColorStop(1, "rgba(215,225,255,0)"); c.globalAlpha = a; c.fillStyle = hof; c.beginPath(); c.arc(kx, ky, kr * 2.4, 0, 7); c.fill(); }
+  c.save(); c.translate(kx, ky); c.beginPath(); c.arc(0, 0, kr, 0, 7); c.clip(); const q = kr * .36, nq = 4;
+  for (let i = -nq; i < nq; i++) for (let j = -nq; j < nq; j++) { const v = (((i * 3 + j * 5 + Math.floor(T * 5)) % 4) + 4) % 4; c.fillStyle = v === 0 ? "#ffffff" : v === 1 ? "#d6dcff" : v === 2 ? "#9aa0c0" : "#6c7290"; c.fillRect(i * q, j * q, q - .5, q - .5); }
   c.restore();
+  c.globalAlpha = .9 * uv; c.strokeStyle = "#f4f6ff"; c.lineWidth = 1.2; c.beginPath(); c.arc(kx, ky, kr, 0, 7); c.stroke();
   // DJ-Pult links mit Plattentellern, DJ mit Kopfhörer nickt im Takt
   const px = w * .04, pw = Math.min(70 * k, w * .2), ph = 22 * k, py = boden - ph;
   c.globalAlpha = a; c.fillStyle = "#1b1030"; c.fillRect(px, py, pw, ph); c.globalAlpha = .85 * uv; c.strokeStyle = "#39f3ff"; c.lineWidth = 1.4; c.strokeRect(px, py, pw, ph);
@@ -4984,6 +4992,15 @@ function discoMalen(c, D, w, h, k, T, a = 1) { // ganze Szene; T: laufende Zeit 
   // Lichtstrahlen im Nebel
   if (dicht > .15) { c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) { const wi = Math.sin(T * .7 + i * 2.1) * .55, b = .13;
     c.globalAlpha = .1 * dicht * uv; c.fillStyle = DISCO_NEON[i]; c.beginPath(); c.moveTo(kx, ky); c.lineTo(kx + Math.sin(wi - b) * h * 2, ky + Math.cos(wi - b) * h * 2); c.lineTo(kx + Math.sin(wi + b) * h * 2, ky + Math.cos(wi + b) * h * 2); c.closePath(); c.fill(); } c.restore(); }
+  // KC-CLUB-SILVESTER-SCHOENER (Hansi 31.12.2026 „evtl. noch einen kurzen Laser-Effekt“): zweimal je Lauf für 5 Sekunden – dünne grüne und rote
+  // Strahlen fächern aus den oberen Ecken und schwenken schnell über die Tanzfläche (mit weichem Schein, an den Rändern ein- und ausgeblendet).
+  for (const [von, bis] of DISCO_LASER) { if (t < von || t > bis) continue; const ein = Math.min(1, (t - von) / .4, (bis - t) / .4);
+    c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round";
+    for (const [sx, farbe, ph] of [[w * .06, "#39ff6a", 0], [w * .94, "#ff3b3b", 1.3]]) for (let i = 0; i < 5; i++) {
+      const wi = Math.sin(T * 2.6 + ph + i * .5) * .55 + (i - 2) * .16 + (sx < w / 2 ? .45 : -.45), ex = sx + Math.sin(wi) * h * 2.2, ey = 4 * k + Math.cos(wi) * h * 2.2;
+      c.strokeStyle = farbe; c.globalAlpha = .22 * ein * uv; c.lineWidth = 5 * k; c.beginPath(); c.moveTo(sx, 4 * k); c.lineTo(ex, ey); c.stroke();
+      c.globalAlpha = .95 * ein * uv; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(sx, 4 * k); c.lineTo(ex, ey); c.stroke(); }
+    c.restore(); }
   // Nebel: wenige weiche Wolken, zum Schluss deckt er alles zu
   for (const nb of D.nebel) { if (!nb.an) continue; const ng = c.createRadialGradient(nb.x, nb.y, 0, nb.x, nb.y, nb.r); ng.addColorStop(0, `rgba(225,220,245,${.55 * Math.max(.25, dicht)})`); ng.addColorStop(1, "rgba(225,220,245,0)");
     c.globalAlpha = a; c.fillStyle = ng; c.beginPath(); c.arc(nb.x, nb.y, nb.r, 0, 7); c.fill(); }
@@ -4992,7 +5009,7 @@ function discoMalen(c, D, w, h, k, T, a = 1) { // ganze Szene; T: laufende Zeit 
 }
 // Kopf: Lauf im Rahmen der Themen-Bühne (jzbFest → jzbDsSchritt, jzbFestMalen → jzbDsMalen)
 function jzbDsSchritt(F, dt) { const J = JZB; F.ds = F.ds || discoNeu(); F.a = 1; if (discoSchritt(F.ds, dt, J.w, J.h, J.k)) { J.fest = null; return jzbLaufEnde(); } }
-function jzbDsMalen(c, F) { if (F.ds) discoMalen(c, F.ds, JZB.w, JZB.h, JZB.k, JZB.T); }
+function jzbDsMalen(c, F) { if (F.ds) discoMalen(c, F.ds, JZB.w, JZB.h, JZB.k, JZB.T, 1, { kugelY: JZB.h * .24, kugelR: 18 * JZB.k }); } // KC-CLUB-SILVESTER-SCHOENER: im Kopf tiefer (unter Griff und Begrüßung) und größer
 // ---------- KC-CLUB-SEE (10.11.2026, Wunsch Hansi „neue Szene: links ein Wasserfall, unten ein See, darauf ein paar Segelboote, ein Ruderboot,
 // zwischendurch ein Polizeiboot mit Blaulicht. Dann zieht ein Sturm auf, es regnet, dann Blitze – der Sturm pustet alles weg, dann fängt alles von vorne an“) ----------
 // Ein Lauf ≈ 72 s: ruhiger See mit Wasserfall, 2 Segelboote, Ruderboot, zweimal das Polizeiboot → ab 34 s Wolken und Dunkelheit → ab 40 s Regen →
