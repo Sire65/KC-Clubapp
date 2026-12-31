@@ -1,3 +1,12 @@
+## 4.227.0 – 2026-12-31 – 👆 Kassen live: Bedienung am Tablet als Ampel (KC-CLUB-KASSEN-BEDIENUNG) · App + Server 4.121.0
+
+Hansi 31.12.2026: Bedienung am Tablet in der Club-App „nur kurz als Ampel“, Grenzen „Ja, so bauen“. Admin → 🧾 Kassen live: je Kasse eine Zeile
+„Kasse 1 · Bedienung“ für die letzten 15 Minuten, der schlechteste Wert zählt (Warengruppe wechseln, Bon speichern, Hänger).
+- Grün unter 1 Sekunde, gelb ab 1 Sekunde, rot ab 3 Sekunden oder ab 5 Hängern. Ohne Messung grau, nie grün.
+- Nur lesen aus `kc_kassen_statistik_fenster`, keine Migration. Eine kleine Abfrage beim Öffnen, danach höchstens jede Minute.
+- Nach dem nächsten Markttag die Grenzen prüfen (bisher nur 14 gemessene Bons).
+- Test: tests/kassen-live.test.mjs.
+
 ## 4.226.0 – 2026-12-31 – 🩹 Club-Küche Nr. 1: Titelseite im Druck wieder passend (KC-CLUB-MAGAZIN-TITEL-LOGO)
 
 Hansi 31.12.2026: „Ganze Front passt nicht mehr“ – die Regeln für Kochmütze und Bildzeile standen in magazin/premium.css (nur Bildschirm),

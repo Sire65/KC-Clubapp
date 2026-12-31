@@ -79,7 +79,7 @@ assert.equal(rueck(alt, 1)[1], "warn", "Mini-PC still → Rückstand veraltet, n
 assert.ok(/⚠️ Stand \d\d:\d\d, veraltet/.test(rueck(alt, 1)[2]), "veralteter Rückstand nennt die Uhrzeit");
 
 // 4.10.0 KC-CLUB-KASSEN-AKKU (Anlass 04.12.: Kasse 1 ging um 17:43 aus, vermutlich Akku leer)
-const klAkkuCode = server.slice(server.indexOf("// 4.10.0 KC-CLUB-KASSEN-AKKU"), server.indexOf("// ---------- 2.730.0 KC-CLUB-REZEPT-WEIHNACHT")).replace(/\((a|inhalt|k): any\)/g, "($1)");
+const klAkkuCode = server.slice(server.indexOf("// 4.10.0 KC-CLUB-KASSEN-AKKU"), server.indexOf("// 4.14.0 KC-CLUB-KASSEN-STATISTIK (Festlegung")).replace(/\((a|inhalt|k): any\)/g, "($1)");
 const { klAkku: sAkku, klKassen } = new Function("txt", klAkkuCode + "; return { klAkku, klKassen };")((v, m) => String(v ?? "").slice(0, m));
 assert.deepEqual(sAkku({ stand: 14.4, laedt: false, gemeldetUm: jetzt }), { stand: 14, laedt: false, unbekannt: false, grund: null, zeit: jetzt }, "Server: gültiger Akku");
 assert.equal(sAkku(undefined).unbekannt, true, "Server: älterer Mini-PC ohne Akku → unbekannt"); assert.equal(sAkku(undefined).grund, "mini_pc_meldet_nicht");
@@ -217,6 +217,37 @@ console.log("kassen-live: ok");
   assert.equal(klAmpel({ ...d({ ruhend: ["KASSE-01"] }), ruhend_seit: { "KASSE-01": markUm } }, {}).find((r) => r[0] === "Kasse 1")[4], false, "ohne Zeitpunkt-Vergleich (älterer Server) aber aktiv → kein Knopf");
   assert.ok(/ruhend_seit: klRuhendSeit\(kassen\)/.test(fr), "kassen_live_ruhend gibt den Zeitpunkt zurück");
   assert.ok(/data-klruhend/.test(teil) && /api\("kassen_live_ruhend"/.test(teil), "App: Knopf ruft kassen_live_ruhend");
+}
+
+// KC-CLUB-KASSEN-BEDIENUNG (Festlegung Hansi 31.12.2026): Bedienung am Tablet als Ampel je Kasse
+{
+  const code = server.slice(server.indexOf("const KST_SCHWELLEN"), server.indexOf("async function klBedienungLesen")).replace(/zeilen: any\[\], jetztMs: number/, "zeilen, jetztMs")
+    .replace(/: Record<string, \{ ms: number; haenger: number \}>/, "").replace("(v: unknown)", "(v)");
+  const bed = new Function("txt", code + "; return klBedienung;")((v, n) => String(v ?? "").slice(0, n));
+  const T = Date.parse("2026-12-31T12:00:00Z"), z = (min, x = {}, kasse = "KASSE-01") => ({ kasse, fenster_start: new Date(T - min * 60000).toISOString(), haenger_anzahl: 0, haenger_ms_max: null, speichern_ms_max: null, wechsel_ms_max: null, ...x });
+  const farbe = (...l) => bed(l, T)["KASSE-01"];
+  assert.equal(farbe(z(3, { wechsel_ms_max: 999, speichern_ms_max: 143 })), "ok", "unter 1 s grün");
+  assert.equal(farbe(z(3)), "ok", "gemessen, nichts Langsames → grün");
+  assert.equal(farbe(z(3, { wechsel_ms_max: 1000 })), "warn", "ab 1 s gelb");
+  assert.equal(farbe(z(3, { speichern_ms_max: 2999 })), "warn"); assert.equal(farbe(z(3, { speichern_ms_max: 3000 })), "fehlt", "ab 3 s rot");
+  assert.equal(farbe(z(3, { haenger_anzahl: 1, haenger_ms_max: 1200 })), "warn", "ein kurzer Hänger gelb");
+  assert.equal(farbe(z(3, { haenger_anzahl: 1 })), "warn", "Hänger ohne Dauer nie grün");
+  assert.equal(farbe(z(3, { haenger_anzahl: 2, haenger_ms_max: 1200 }), z(8, { haenger_anzahl: 2, haenger_ms_max: 1200 })), "warn", "4 Hänger gelb");
+  assert.equal(farbe(z(3, { haenger_anzahl: 2, haenger_ms_max: 1200 }), z(8, { haenger_anzahl: 3, haenger_ms_max: 1200 })), "fehlt", "5 Hänger in 15 Min. rot");
+  assert.equal(farbe(z(3), z(14, { wechsel_ms_max: 5000 })), "fehlt", "der schlechteste Wert zählt"); assert.equal(farbe(z(3), z(16, { wechsel_ms_max: 5000 })), "ok", "älter als 15 Min. zählt nicht");
+  assert.deepEqual(bed([z(3, { haenger_anzahl: null }), z(40)], T), {}, "nicht gemessen oder nur alt → keine Farbe");
+  assert.deepEqual(bed([z(3), z(3, { haenger_ms_max: 9000, haenger_anzahl: 1 }, "KASSE-02")], T), { "KASSE-01": "ok", "KASSE-02": "fehlt" }, "je Kasse getrennt");
+  assert.deepEqual(bed(null, T), {});
+  const l = server.slice(server.indexOf("async function klBedienungLesen"), server.indexOf("const KST_MAX_FENSTER"));
+  assert.ok(/return error \? null :/.test(l) && !/\.(insert|update|upsert|delete)\(/.test(l), "nur lesen; nicht lesbar → null, Kassen live läuft weiter");
+  assert.ok(/mitAbschluss \? klBedienungLesen\(stand\.id\) : Promise\.resolve\(undefined\)/.test(fall("kassen_live")), "Folgeabruf höchstens jede Minute");
+  const d = (bedienung) => ({ stand: { zuletzt: jetzt, aktiv: { "KASSE-01": jetzt } }, kassen: [{ kasse: "KASSE-01", gekoppelt: true }], ...(bedienung === undefined ? {} : { bedienung }) });
+  const zeile = (b, alter = 0) => klAmpel(d(b), {}, alter).find(([t]) => t === "Kasse 1 · Bedienung");
+  assert.deepEqual([zeile({ "KASSE-01": "ok" }), zeile({ "KASSE-01": "warn" }), zeile({ "KASSE-01": "fehlt" })].map((x) => x.slice(1, 3)),
+    [["ok", "läuft flott (letzte 15 Min.)"], ["warn", "manchmal langsam (letzte 15 Min.)"], ["fehlt", "hängt, bitte nachsehen (letzte 15 Min.)"]]);
+  for (const b of [{}, null, { "KASSE-01": "constructor" }]) assert.deepEqual(zeile(b).slice(1, 3), ["info", "keine Messung"], "ohne Messung grau, nie grün");
+  assert.equal(zeile(undefined), undefined, "älterer Server: keine Zeile"); assert.equal(zeile({ "KASSE-01": "ok" }, 10 * 60000)[1], "warn", "veraltete Anzeige nie grün");
+  assert.ok(!/\d+ ?ms|\d+×/.test(JSON.stringify(zeile({ "KASSE-01": "fehlt" }))), "nur Ampel, keine Zahlenliste");
 }
 
 // 4.14.0 KC-CLUB-KASSEN-STATISTIK (Weihnachtsmarkt 05.12.2026, Festlegung Hansi: Sicht wie Kassen live, gelb ≥ 1 s, rot ≥ 3 s, Akku ja)
