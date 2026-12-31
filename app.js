@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.214.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.215.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -5135,6 +5135,17 @@ function rtKontingent() {
   return { ...z, pct, farbe: pct >= 95 ? "rot" : pct >= 70 ? "gelb" : "gruen", text: `${z.anzahl.toLocaleString("de-DE")} von ${(z.grenze / 1e6).toLocaleString("de-DE")} Mio. Signalen (${pct < 1 && pct > 0 ? "unter 1" : Math.round(pct)} %)${pct >= 95 ? " · nur noch Alarm" : pct >= 70 ? " · Sparbremse aktiv" : ""}` };
 }
 function rtKontingentZeile() { const k = rtKontingent(); return k ? `<tr><td>Gratis-Kontingent diesen Monat</td><td><i class="led ${k.farbe}"></i> ${esc(k.text)}</td></tr>` : ""; }
+// 4.215.0 KC-CLUB-DIREKT (nur Admin): was direkt in den Chat eingetragen wird – beides ab Werk an, hier abschaltbar
+async function direktSchalterZeigen(ziel, aendern) {
+  if (!ziel || !ICH?.admin) { if (ziel) ziel.innerHTML = ""; return; }
+  let st; try { st = await api("direkt_schalter", aendern || {}, { still: true }); if (aendern) melde("✅ Gespeichert – gilt innerhalb einer Minute"); } catch (e) { if (aendern) { meldeFehler(e); return direktSchalterZeigen(ziel); } st = null; }
+  if (!st || st.lesbar === false) { ziel.innerHTML = '<p class="hinweis">⚠️ Schalter „direkt in den Chat“ gerade nicht lesbar.</p>'; return; }
+  ziel.innerHTML = `<p style="margin:8px 0 4px"><b>📨 Direkt in den Chat eintragen</b></p>
+    <label style="display:block;padding:6px 0"><input type="checkbox" data-d="express"${st.express ? " checked" : ""}> 🏎️ Express-Sendungen</label>
+    <label style="display:block;padding:6px 0"><input type="checkbox" data-d="normal"${st.normal ? " checked" : ""}> 📝 Normale und ❗ wichtige Nachrichten</label>
+    <p class="hinweis" style="margin:2px 0 8px">Die Nachricht kommt verschlüsselt gleich mit, statt erst geholt zu werden. Aus = wie bisher.</p>`;
+  ziel.querySelectorAll("[data-d]").forEach((k) => { k.onchange = () => { ziel.querySelectorAll("input").forEach((y) => { y.disabled = true; }); direktSchalterZeigen(ziel, { [k.dataset.d]: k.checked }); }; });
+}
 function rtBlatt() {
   const [farbe, text] = rtZustand(), zu = () => f.remove();
   const f = dlgOeffnen(`<h3 class="dlg-kopf">⚡ Direkte Leitung (Realtime)</h3>
@@ -5145,7 +5156,9 @@ function rtBlatt() {
       ${rtKontingentZeile()}
     </table>
     <p class="hinweis" style="margin:8px 0">🟢 steht – Neues kommt sofort<br>🟡 wird aufgebaut oder antwortet nicht<br>🔴 unterbrochen – die App fragt solange selbst nach<br>🔵 pausiert (Hintergrund, Notbetrieb)<br>⚪ nicht verfügbar</p>
+    <div data-direkt-schalter><p class="hinweis">Schalter werden geladen …</p></div>
     <div class="dlg-knoepfe"><button class="knopf" data-neu>🔄 Neu verbinden</button><button class="knopf haupt" data-zu>Schließen</button></div>`, zu);
+  direktSchalterZeigen(f.querySelector("[data-direkt-schalter]")); // 4.215.0 KC-CLUB-DIREKT
   f.querySelector("[data-zu]").onclick = zu;
   f.querySelector("[data-neu]").onclick = () => { RT.warte = 1000; rtTrennen(); rtVerbinden(); zu(); setTimeout(rtLedZeigen, 1500); };
 }
@@ -5153,8 +5166,74 @@ function rtTrennen() { daWeg(); RT.zu = true; clearTimeout(RT.neu); clearInterva
   if (ONL.timer && ONL.sicher) onlineTakt(); } // 18.11.2026 KC-CLUB-LEITUNG-SPARSAM: ohne Leitung sofort wieder der alte Takt (Notweg), nicht der 10-Min.-Sicherheitsabgleich (nur dann neu stellen – sonst schöbe jeder Verbindungsversuch den Takt hinaus)
 // nach dem (Wieder-)Verbinden einmal nachsehen, damit in der Lücke nichts verloren geht
 function rtNachholen() { onlinePing(); dtSignalLaden(); if (typeof spNachsehen === "function" && typeof SP !== "undefined" && SP?.offen) spNachsehen(true); /* KC-CLUB-RT-DIENST, KC-CLUB-RT-SPIEL-SPARSAM: Lücke nachholen */ if (chatId && aktuelleAnsicht === "chat" && !chatTakt.laeuft) { chatTakt.laeuft = true; chatLaden(false).finally(() => { chatTakt.laeuft = false; }); } }
+// ---------- 4.215.0 KC-CLUB-DIREKT (Wunsch Hansi „die Nachricht schon direkt in den Chat der anderen Person eintragen“) ----------
+// Art „direkt“: die gespeicherte Nachricht kommt verschlüsselt (AES-GCM, Schlüssel nur für mich: INIT.rtSchluessel) gleich mit. Chat offen → Blase steht sofort da;
+// sonst öffnet sich das Express-Fenster sofort (ohne die Startseite neu zu laden) und die Nachricht steht beim Öffnen schon im Chat.
+// Maßgeblich bleibt der Server: jedes frische Laden des Chats ersetzt die vorläufige Blase. „Gelesen“ zählt weiter nur über das Laden des offenen Chats.
+// Lässt sich etwas nicht entschlüsseln, passiert nichts – das bisherige Signal „chat“ kommt ohnehin.
+const DIR = { liste: [], gesehen: new Set(), roh: "", key: null, wartet: new Map(), ergebnis: new Map() };
+const DIR_ALT_MS = 5 * 60000, DIR_ERGEBNIS_MS = 30000;
+const direktBytes = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+async function direktOeffnen(s) {
+  const roh = INIT?.rtSchluessel, kanal = INIT?.rtKanal; if (!roh || !kanal || s.v !== 1 || !crypto.subtle) return null;
+  if (DIR.roh !== roh) { DIR.key = await crypto.subtle.importKey("raw", direktBytes(roh), "AES-GCM", false, ["decrypt"]); DIR.roh = roh; }
+  const k = await crypto.subtle.decrypt({ name: "AES-GCM", iv: direktBytes(s.iv), additionalData: new TextEncoder().encode(kanal) }, DIR.key, direktBytes(s.c));
+  return JSON.parse(new TextDecoder().decode(k));
+}
+async function direktEmpfangen(s) {
+  let x; try { x = await direktOeffnen(s); } catch { return; } // fremd, beschädigt oder alter Schlüssel → bisheriger Weg
+  if (x?.typ === "versand") return direktErgebnis(x.mid, x.versand);
+  if (x?.typ !== "nachricht" || !x.id || !x.thread || DIR.gesehen.has(x.id)) return;
+  if (!(Math.abs(akJetzt().getTime() - Date.parse(x.zeit)) < DIR_ALT_MS)) return; // alte Sendung noch einmal eingespielt → nicht zeigen
+  DIR.gesehen.add(x.id); if (DIR.gesehen.size > 300) DIR.gesehen.delete(DIR.gesehen.values().next().value);
+  if (TH.thread === x.thread) tippHinweisWeg(); // die Nachricht ist da
+  const offen = chatId === x.thread && aktuelleAnsicht === "chat" && CHAT?.id === x.thread;
+  if (typeof x.text === "string" && !(offen && NA.nachrichten.has(x.id))) DIR.liste.push({ ...x, am: performance.now() });
+  if (DIR.liste.length > 50) DIR.liste.shift();
+  if (offen) {
+    if (document.hidden) return; // im Hintergrund nichts als gelesen melden – das bisherige Signal regelt den Rest
+    const unten = !weitOben(); direktZeigen();
+    if (unten) setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
+    chatSignalLaden(typeof x.text === "string"); // mit Text: gebündelt abgleichen · ohne Text (Anlage …): sofort holen
+  } else if (x.express && INIT) {
+    if (!(INIT.express || []).some((y) => y.id === x.id)) INIT.express = [...(INIT.express || []), { id: x.id, thread: x.thread, von: x.von, zeit: x.zeit, chat: x.chat || "" }];
+    expressPruefen();
+  }
+}
+// vorläufige Blasen (nur, was der Server für diesen Chat noch nicht geliefert hat)
+function direktBlasenHtml(id) {
+  const l = DIR.liste.filter((x) => x.thread === id && !NA.nachrichten.has(x.id) && performance.now() - x.am < DIR_ALT_MS), gruppe = (CHAT?.teilnehmer || []).length > 2;
+  return `<div id="direktBlasen">${l.map((x) => `<div class="blase${x.wichtig ? " wichtig" : ""}" data-direkt="${esc(x.id)}">${x.wichtig ? '<div class="wichtig-marke">❗ WICHTIG</div>' : ""}${x.express ? '<div class="express-marke">🏎️ EXPRESS</div>' : ""}${gruppe ? `<div class="von">${esc(x.von)}</div>` : ""}<div class="txt">${naText(x.text)}</div><div class="fuss">${esc(zeitKurz(x.zeit))}</div></div>`).join("")}</div>`;
+}
+function direktZeigen() {
+  const z = $("chat"); if (!z || !chatId || aktuelleAnsicht !== "chat") return;
+  const alt = $("direktBlasen"), html = direktBlasenHtml(chatId);
+  if (alt) alt.outerHTML = html; else if ($("sqWarte")) $("sqWarte").insertAdjacentHTML("beforebegin", html); else z.insertAdjacentHTML("beforeend", html);
+}
+// frischer Chat vom Server (Anfrage begann bei „ab“): alles, was vorher ankam, ist darin enthalten – oder inzwischen zurückgeholt → vorläufige Blase weg
+function direktAbgleich(id, ab, nachrichten) {
+  const da = new Set(nachrichten.map((m) => m.id)), vorher = DIR.liste.length;
+  DIR.liste = DIR.liste.filter((x) => x.thread !== id || (x.am >= ab && !da.has(x.id)));
+  if (DIR.liste.length !== vorher) direktZeigen();
+}
+// Absender: Der Server hat sofort geantwortet, das Ergebnis je Empfänger (Push/Mail) kommt nach – bleibt es aus, wird das ehrlich gesagt (Regel 11)
+function direktErgebnisErwarten(mid) {
+  if (!mid) return;
+  if (DIR.ergebnis.has(mid)) { const v = DIR.ergebnis.get(mid); DIR.ergebnis.delete(mid); return direktErgebnisMelden(v); }
+  DIR.wartet.set(mid, setTimeout(() => { DIR.wartet.delete(mid); melde("ℹ️ Express ist gespeichert – ob Push und Mail raus sind, ist noch nicht zurückgemeldet. Unter „i“ an der Nachricht siehst du den Stand."); }, DIR_ERGEBNIS_MS));
+}
+function direktErgebnis(mid, versand) {
+  if (!DIR.wartet.has(mid)) { DIR.ergebnis.set(mid, versand); if (DIR.ergebnis.size > 20) DIR.ergebnis.delete(DIR.ergebnis.keys().next().value); return; } // anderes Gerät von mir oder Antwort noch unterwegs
+  clearTimeout(DIR.wartet.get(mid)); DIR.wartet.delete(mid); direktErgebnisMelden(versand);
+}
+function direktErgebnisMelden(v) {
+  if (!v) return melde("⚠️ Express ist im Chat gespeichert, aber Push und Mail haben nicht geklappt.", true);
+  const t = expressWegeText(v);
+  melde(t ? "🏎️ Express" + t : "ℹ️ Express ist im Chat gespeichert – es ging kein Push und keine Mail raus.", v.fehler > 0);
+}
 function rtSignal(s) {
   RT.signale++;
+  if (s.art === "direkt") { direktEmpfangen(s).catch(stillFehler); return; } // 4.215.0 KC-CLUB-DIREKT
   if (s.art === "tippt" || s.art === "spricht" || s.art === "diktiert") tippHinweisSignal(s); // 2.529.0 KC-CLUB-SCHREIBT-HINWEIS
   if (s.art === "spricht" || s.art === "diktiert") return; // im offenen Chat lädt schon das Signal „tippt“
   if (s.art === "chat" && TH.thread === s.thread) tippHinweisWeg(); // die Nachricht ist da
@@ -15520,7 +15599,7 @@ async function neuesGeraetFragen() {
     await api("neues_geraet_antwort", { antwort: wahl }, { warten: true }); INIT.neuesGeraet = null;
     if (wahl === "nein") { let endpoint = ""; try { const r = await navigator.serviceWorker?.getRegistration?.(); endpoint = (await r?.pushManager?.getSubscription())?.endpoint || ""; } catch (e) { stillFehler(e); }
       const r = await api("andere_geraete_abmelden", { endpoint }, { warten: true });
-      if (r?.k) { KEY = r.k; try { localStorage.setItem("kc_club_key", r.k); } catch (e) { stillFehler(e); } if (r.rtKanal && INIT) { INIT.rtKanal = r.rtKanal; try { rtVerbinden(); } catch (e) { stillFehler(e); } } }
+      if (r?.k) { KEY = r.k; try { localStorage.setItem("kc_club_key", r.k); } catch (e) { stillFehler(e); } if (r.rtKanal && INIT) INIT.rtSchluessel = r.rtSchluessel || null; if (r.rtKanal && INIT) { INIT.rtKanal = r.rtKanal; try { rtVerbinden(); } catch (e) { stillFehler(e); } } }
       melde("🔒 Danke! Alle anderen Geräte sind abgemeldet – nur dieses bleibt. Hansi weiß Bescheid."); }
     else melde("✅ Danke – alles in Ordnung.");
   } catch (e) { meldeFehler(e); }
@@ -21350,7 +21429,7 @@ function startFehlerZeigen() {
 const STAND_KEY = "kc_club_stand";
 function standMerken() {
   if (!INIT || INIT._offline) return;
-  try { const t = JSON.stringify({ zeit: Date.now(), person: ICH?.person_id, schluessel: KEY.slice(-8), init: INIT }); if (t.length < 400000) localStorage.setItem(STAND_KEY, t); } catch (e) { stillFehler(e); }
+  try { const t = JSON.stringify({ zeit: Date.now(), person: ICH?.person_id, schluessel: KEY.slice(-8), init: { ...INIT, rtSchluessel: undefined } /* 4.215.0 KC-CLUB-DIREKT: Leitungs-Schlüssel nie auf dem Gerät ablegen */ }); if (t.length < 400000) localStorage.setItem(STAND_KEY, t); } catch (e) { stillFehler(e); }
 }
 function offlineStandLaden(e) {
   if (INIT?._vorab) { // KC-CLUB-SOFORTSTART: der Sofort-Stand bleibt, wird aber ehrlich als „nicht aktuell“ markiert
@@ -25867,10 +25946,11 @@ async function chatLaden(scrollen, merk) {
   if (!chatId) return;
   try {
     // 2.578.0 KC-CLUB-CHAT-SOFORT: merk = gemerkter Stand (nur anzeigen, abgelaufene Selbstlösch-Nachrichten weglassen), sonst frisch vom Server
+    const direktAb = performance.now(); // 4.215.0 KC-CLUB-DIREKT
     const fuer = chatId, u = merk ? { ...merk.u, nachrichten: merk.u.nachrichten.filter((m) => !m.loeschtAm || Date.parse(m.loeschtAm) > Date.now()) } : await api("unterhaltung", { id: fuer });
     if (fuer !== chatId) return; // 1.97.0: inzwischen eine andere Unterhaltung geöffnet → alte Antwort verwerfen
     if (merk && CHAT?.id === fuer) return; // frische Antwort war schneller – nichts Älteres drüberzeichnen
-    if (!merk) chatMerken(fuer, u);
+    if (!merk) { chatMerken(fuer, u); direktAbgleich(fuer, direktAb, u.nachrichten); }
     if (VN.an && VN.chat !== fuer) vnUmschalten(false); // 2.529.0 KC-CLUB-VN-RUECKFRAGE: Schloss gilt nur im Chat, in dem es eingeschaltet wurde
     CHAT = u; if (!merk) CHAT_VOLL_AM = Date.now(); setTimeout(owZeigen, 0); setTimeout(gpZeigen, 0); slAnzeigen(); setTimeout(daPruefen, 0); /* 3.62.0 KC-CLUB-AUGEN */ setTimeout(waLieberVorbereiten, 0); /* KC-CLUB-WA-LIEBER */ // 2.362.0 KC-CLUB-SPAETER-SENDEN: eigene geplante Nachrichten unten // KC-CLUB-SELBSTLOESCHEN // KC-CLUB-OFFLINE: vorgemerkte Nachrichten unten zeigen
     const andere = u.teilnehmer.filter((x) => x.person_id !== ICH.person_id);
@@ -25922,7 +26002,7 @@ async function chatLaden(scrollen, merk) {
       ${m.eigen && m.express?.empfaenger ? expressStatusHtml(m.express) : m.express?.quittungen?.length ? `<div class="express-quittung">📬 Empfang bestätigt: ${m.express.quittungen.map((q) => `${esc(q.name)} ${esc(zeitKurz(q.am))}`).join(", ")}</div>` : m.eigen && m.express ? '<div class="express-quittung warte">📭 Empfang noch nicht bestätigt</div>' : ""}
       <div class="fuss">${m.loeschtAm ? `<span class="sl-marke" title="Löscht sich selbst – für alle">⏳ noch ${slRest(m.loeschtAm)}</span> ` : ""}${m.angeheftet ? '<span title="oben angeheftet">📌</span> ' : ""}${m.gemerkt ? '<span title="gemerkt">⭐</span> ' : ""}${m.bearbeitet ? '<span class="bearb" title="nachträglich geändert">bearbeitet</span>' : ""}${zeitKurz(m.zeit)}${m.eigen ? " " + hakenHtml(m, andere.length) : ""}${m.eigen || ICH.admin ? ` <button aria-label="Nachricht löschen" class="weg" title="Nachricht löschen" onclick="nachrichtLoeschen('${m.id}')">🗑️</button>` : ""}</div></div>`;
     $("chat").innerHTML = (naTageHtml(u, blaseHtml) + notWartendeHtml(chatId) // KC-CLUB-NOTBETRIEB-STUFE2 · 2.429.0 KC-CLUB-TAGE-EINKLAPPEN
-      || '<p class="hinweis">Schreib die erste Nachricht.</p>') + sqBlasenHtml(chatId); // 2.603.0 KC-CLUB-SENDE-SCHLANGE: wartende eigene Nachrichten unten
+      || '<p class="hinweis">Schreib die erste Nachricht.</p>') + direktBlasenHtml(chatId) + sqBlasenHtml(chatId); // 2.603.0 KC-CLUB-SENDE-SCHLANGE: wartende eigene Nachrichten unten
     document.querySelectorAll("img[data-anlage]").forEach(bildLaden);
     naWischenEinrichten();
     naReaktionenZeigen(u.nachrichten);
@@ -27120,7 +27200,7 @@ async function andereGeraeteAbmelden() {
     const r = await api("andere_geraete_abmelden", { endpoint }, { warten: true });
     if (!r?.k) throw new Error("Das hat gerade nicht geklappt – bitte gleich noch einmal versuchen.");
     KEY = r.k; try { localStorage.setItem("kc_club_key", r.k); } catch (e) { stillFehler(e); }
-    if (r.rtKanal && INIT) { INIT.rtKanal = r.rtKanal; try { rtVerbinden(); } catch (e) { stillFehler(e); } } // 2.426.0 KC-CLUB-RT-KANAL-WECHSEL: dieses Gerät sofort auf die neue direkte Leitung
+    if (r.rtKanal && INIT) INIT.rtSchluessel = r.rtSchluessel || null; if (r.rtKanal && INIT) { INIT.rtKanal = r.rtKanal; try { rtVerbinden(); } catch (e) { stillFehler(e); } } // 2.426.0 KC-CLUB-RT-KANAL-WECHSEL: dieses Gerät sofort auf die neue direkte Leitung
     melde("🔒 Alle anderen Geräte sind abgemeldet. Dieses Gerät bleibt angemeldet.");
   } catch (e) { meldeFehler(e); }
 }
@@ -29455,7 +29535,7 @@ async function sqWeiter() {
       try {
         const r = await api("nachricht_senden", { id: x.chat, ...x.daten, cid: x.lid }, { still: true });
         x.status = "fertig"; x.mid = r?.mid || null; x.fertigAm = Date.now(); gesendetIn.add(x.chat);
-        if (x.daten.express) { const st = r?.expressStand; if (st) EXS.stand = st; melde("🏎️ Per Express versandt" + expressWegeText(r?.versand) + ". Unter der Nachricht siehst du, wann sie angekommen ist und gelesen wurde."); }
+        if (x.daten.express) { const st = r?.expressStand; if (st) EXS.stand = st; melde("🏎️ Per Express versandt" + expressWegeText(r?.versand) + ". Unter der Nachricht siehst du, wann sie angekommen ist und gelesen wurde."); if (r?.versand?.hintergrund) direktErgebnisErwarten(r.mid); }
       } catch (e) {
         x.versuche = (x.versuche || 0) + 1;
         const nochmal = e?.status === 409 || e?.leitung || e?.zeit || !navigator.onLine; // 409 = erster Versuch läuft noch / Netz: gleich nochmal
@@ -29705,6 +29785,7 @@ async function senden() {
       ...(NA.antwort && chatId ? { antwort_auf: NA.antwort.id } : {}), ...(chatId ? { erwaehnt: naErwaehnteIds(text) } : {}), // KC-CLUB-ANTWORT / -ERWAEHNUNG
       ...(WICHTIG ? { wichtig: true } : {}), // KC-CLUB-WICHTIG
       ...(VW.nurApp ? { nur_app: true } : {}), // 2.649.0 KC-CLUB-VERSANDWAHL
+      ...(EXPRESS && rtAn() && INIT?.rtSchluessel ? { express_sofort: true } : {}), // 4.215.0 KC-CLUB-DIREKT: Ergebnis kommt über die Leitung nach
       ...(EXPRESS ? { express: true } : {}), // 2.362.0 KC-CLUB-EXPRESS
       ...(EINMAL && anlagen.length === 1 ? { einmal: true } : {}), // KC-CLUB-EINMAL-FOTO
       ...(SL.std !== null && SL.chat === chatId ? { ablauf_std: SL.std } : {}), // KC-CLUB-SELBSTLOESCHEN: ⏳ nur diese Nachricht
@@ -29729,7 +29810,7 @@ async function senden() {
     const r = chatId ? await api("nachricht_senden", { id: chatId, ...daten }) : await api("nachricht_senden", { ...daten, ...neuEntwurf });
     if (vnIst(text)) { vnSchluesselZeigen($("sendenKnopf")); setTimeout(() => papierflieger($("sendenKnopf"), undefined, r?.mid, undefined, true), 650); } // 2.530.0 KC-CLUB-GEHEIMAGENT: 🔑 dreht sich, dann der Agent
     else papierflieger($("sendenKnopf"), undefined, r?.mid); // 2.172.0 KC-CLUB-EFFEKTE-2, 2.177.0 mid
-    if (daten.express) { const st = r?.expressStand; if (st) EXS.stand = st; melde("🏎️ Per Express versandt" + expressWegeText(r?.versand) + ". Unter der Nachricht siehst du, wann sie angekommen ist und gelesen wurde" + (st && !st.unbegrenzt ? ` (heute ${st.genutzt}/${st.max})` : ""), r?.versand?.fehler > 0); } // 2.403.0 KC-CLUB-EXPRESS-WEGE // 2.385.0 KC-CLUB-EXPRESS-ZUSTELLUNG, 2.391.0 Zähler
+    if (daten.express) { const st = r?.expressStand; if (st) EXS.stand = st; melde("🏎️ Per Express versandt" + expressWegeText(r?.versand) + ". Unter der Nachricht siehst du, wann sie angekommen ist und gelesen wurde" + (st && !st.unbegrenzt ? ` (heute ${st.genutzt}/${st.max})` : ""), r?.versand?.fehler > 0); if (r?.versand?.hintergrund) direktErgebnisErwarten(r.mid); } // 2.403.0 KC-CLUB-EXPRESS-WEGE // 2.385.0 KC-CLUB-EXPRESS-ZUSTELLUNG, 2.391.0 Zähler
     HAKEN_SEIT = Date.now(); // 2.367.0 KC-CLUB-HAKEN-SCHNELL: Zustell-Haken eine Minute lang zügig nachsehen
     const empfIds = chatId ? (CHAT?.teilnehmer || []).map((t) => t.person_id) : [...(neuEntwurf?.empfaenger?.personen || [])];
     lvZurueck(); // KC-CLUB-LINK-VORSCHAU

@@ -18,6 +18,7 @@ jobs:
       - run: node tests/app-vertrag.test.mjs
       - run: node tests/cloudflare-paket.test.mjs
       - run: node tests/gestaltung-datei.test.mjs  # KC-CLUB-GESTALTUNG-DATEI (KC-CLUB-TEILE Stufe 7)
+      - run: node tests/direkt.test.mjs  # 4.215.0 KC-CLUB-DIREKT
       - run: node tests/sonder-laden-spalten.test.mjs
       - run: node tests/admin-qr.test.mjs
       - run: node tests/ausweis-pseudonym.test.mjs

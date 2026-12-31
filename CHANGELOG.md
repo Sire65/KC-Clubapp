@@ -1,3 +1,20 @@
+## 4.215.0 – 2026-12-31 – 🏎️ Express, normale und wichtige Nachrichten stehen sofort im Chat (KC-CLUB-DIREKT) · App + Server + Datenbank
+
+Wunsch Hansi 31.12.2026: „Wie können wir Express weiter beschleunigen? Gäbe es eine direkte Leitung, dass die Nachricht schon direkt in den Chat der anderen
+Person eingetragen wird?“ – „Ja bauen und auch für normale Nachrichten vorbereiten.“
+- **Vorher:** Über die direkte Leitung kam nur „es gibt Neues“; die App wartete 0,5 s (Chat offen) bzw. 1,5 s und lud dann den Chat bzw. die ganze Startseite.
+- **Jetzt:** Wer in der App ist, bekommt die gespeicherte Express-Sendung gleich mit – Chat offen: sie steht sofort da; sonst geht das Express-Fenster sofort auf.
+- **Verschlüsselt:** AES-GCM mit eigenem Schlüssel je Person; er wechselt bei jeder Zugangsänderung (abgemeldete Geräte lesen nichts mit), liegt nie auf dem
+  Gerät und nie im Notfall-Paket. Der Versand legt nichts in der Datenbank ab. Gesperrte und beendete Zugänge bekommen nichts.
+- **Die Datenbank bleibt maßgeblich:** erst speichern, dann schicken; danach gleicht die App ab. Klappt es nicht, gilt der bisherige Weg. „Gelesen“ zählt wie bisher.
+- **Ohne Text** (nur das Fenster, Inhalt wird geholt): Anlagen, Einmal-Foto, ⏳ Selbstlöschen, 🔒 verschlüsselt. Notfall, Abstimmung, Kontaktkarte: unverändert.
+- **Absender wartet nicht mehr** auf Push und Mail; das Ergebnis je Empfänger kommt nach. Bleibt es 30 s aus, sagt die App das ehrlich.
+- **Normale und ❗ wichtige Nachrichten:** derselbe Weg, **ab Werk an** (Hansi 31.12.2026: „jetzt einspielen auch für normale und wichtige“). Abschalten ohne Update: Admin → LED ⚡ Direkte Leitung → „Direkt in den Chat eintragen“.
+- **Kosten:** kein neuer Dienst. Je Empfänger in der App ein Signal mehr im Monats-Kontingent; Sparbremse bei 95 % (Express) bzw. 70 % (normal).
+- **Reihenfolge beim Einspielen:** zuerst `supabase/migrations/20261231_kc_club_rt_direkt.sql`, dann Server und App. Fehlt die Funktion, läuft alles wie bisher.
+- Rückweg: beide Schalter aus.
+- Tests: tests/direkt.test.mjs, tests/direkt.browser.mjs, tools/db-test/rt-direkt.sql.
+
 ## 4.214.0 – 2026-12-30 – ✨ Drei neue Kluge Helfer im Chat: 📎 Anhang vergessen · 📞 Nummern/🗺️ Adressen antippen · 🎂 Geburtstag (KC-CLUB-KLUGE-HELFER-2) · nur App
 
 Wunsch Hansi 30.12.2026: „Alle bauen, aber checken, ob es sinnvoll ist, ob es das nicht schon gibt, und einfach zu bedienen.“ Sieben Vorschläge geprüft:

@@ -1693,6 +1693,63 @@ async function expressSenden(personIds: string[], vars: Record<string, unknown>,
   return { gesendet, fehler: wege.length - gesendet, wege: wege.map(({ ok, ...x }) => x) };
 }
 
+// ---------- 4.215.0 KC-CLUB-DIREKT (31.12.2026, Wunsch Hansi „eine direkte Leitung, dass die Nachricht schon direkt in den Chat der anderen Person eingetragen
+// wird“ – für Express, normale und wichtige Nachrichten) ----------
+// Bisher ging über die direkte Leitung nur das Signal „es gibt Neues“, den Inhalt holte die App danach. Jetzt bekommen alle Empfänger, die gerade in der App
+// sind, die GESPEICHERTE Nachricht sofort mit – AES-GCM-verschlüsselt mit einem eigenen Schlüssel je Person (der Kanal selbst ist technisch öffentlich).
+// Schlüssel = HMAC(Dienstschlüssel, Person + Kanal): Er wechselt mit dem Kanal bei jeder Zugangsänderung (rtNeu) – abgemeldete Geräte lesen nichts mit.
+// Versand über die REST-Schnittstelle von Realtime (Stapel): wird dort nicht in der Datenbank abgelegt – anders als realtime.send().
+// Die Datenbank bleibt maßgeblich: Das bisherige Signal kommt weiter, die App gleicht danach ab. Klappt hier etwas nicht, gilt einfach der bisherige Weg.
+// Ohne Text (nur „Express ist da“) bei Anlagen, Einmal-Foto, Selbstlöschen und 🔒 verschlüsselt. Schalter: kc_club_konfig „direkt“ { express, normal }.
+const DIREKT_SCHLUESSEL = "direkt", DIREKT_VORGABE = { express: true, normal: true }; // Hansi 31.12.2026 „jetzt einspielen auch für normale und wichtige“
+const DIREKT_GRENZE = { express: 1900000, normal: 1400000 }; // Sparbremse wie kc_club_rt_klingeln: 95 % bzw. 70 % des Monats-Kontingents
+let DIREKT_STAND: { t: number; stand: { express: boolean; normal: boolean } } | null = null;
+async function direktStand(): Promise<{ express: boolean; normal: boolean; lesbar: boolean }> {
+  if (DIREKT_STAND && Date.now() - DIREKT_STAND.t < 60000) return { ...DIREKT_STAND.stand, lesbar: true };
+  const { data, error } = await db.from("kc_club_konfig").select("wert").eq("schluessel", DIREKT_SCHLUESSEL).maybeSingle();
+  if (error) return { ...(DIREKT_STAND?.stand ?? { express: false, normal: false }), lesbar: false }; // unbekannt → nichts direkt schicken (Regel 11)
+  const w: any = data?.wert ?? {};
+  DIREKT_STAND = { t: Date.now(), stand: { express: typeof w.express === "boolean" ? w.express : DIREKT_VORGABE.express, normal: typeof w.normal === "boolean" ? w.normal : DIREKT_VORGABE.normal } };
+  return { ...DIREKT_STAND.stand, lesbar: true };
+}
+async function direktSchluessel(personId: string, kanal: string): Promise<Uint8Array> {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode("kc-direkt|" + SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${personId}|${kanal}`)));
+}
+const direktB64 = (b: Uint8Array) => { let x = ""; for (const z of b) x += String.fromCharCode(z); return btoa(x); };
+// Schlüssel für die App (nur mit „init“ bzw. nach dem Abmelden anderer Geräte) – nie ins Notfall-Paket (nurLesen) und nicht für Gäste am Tisch
+async function direktFuerApp(ich: { person_id: string; nurLesen?: boolean; zugang?: string }, kanal: unknown): Promise<string | null> {
+  if (typeof kanal !== "string" || !kanal || ich.nurLesen || ich.zugang === "tischgast") return null;
+  return direktB64(await direktSchluessel(ich.person_id, kanal));
+}
+async function direktPacken(personId: string, kanal: string, inhalt: unknown) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await crypto.subtle.importKey("raw", await direktSchluessel(personId, kanal), "AES-GCM", false, ["encrypt"]);
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(kanal) }, k, new TextEncoder().encode(JSON.stringify(inhalt))));
+  return { topic: kanal, event: "neu", payload: { art: "direkt", v: 1, iv: direktB64(iv), c: direktB64(c) }, private: false };
+}
+// ziel: entweder ein Chat (alle Teilnehmer außer mir, die in der App sind) oder einzelne Personen. Wirft nie.
+async function direktSenden(ziel: { thread: string; ohne: string } | { personen: string[] }, inhalt: Record<string, unknown>, grenze: number): Promise<number> {
+  try {
+    const { data, error } = await db.rpc("kc_club_rt_direkt", { p_personen: "personen" in ziel ? ziel.personen : null, p_thread: "thread" in ziel ? ziel.thread : null,
+      p_ohne: "ohne" in ziel ? ziel.ohne : null, p_sek: IN_APP_SEK, p_grenze: grenze });
+    const kanaele = Object.entries((data as any)?.kanaele ?? {}) as [string, string][];
+    if (error || !kanaele.length) return 0;
+    const mit = { ...inhalt, ...("thread" in ziel ? { chat: String((data as any).chat || "") } : {}) };
+    const messages = await Promise.all(kanaele.map(([pid, kanal]) => direktPacken(pid, kanal, mit)));
+    const r = await fetch(`${SUPA}/realtime/v1/api/broadcast`, { method: "POST", signal: AbortSignal.timeout(4000),
+      headers: { "Content-Type": "application/json", apikey: SERVICE, Authorization: `Bearer ${SERVICE}` }, body: JSON.stringify({ messages }) });
+    if (!r.ok) { console.error("direkt", r.status); return 0; } // nie den Inhalt protokollieren
+    return messages.length;
+  } catch (e) { console.error("direkt", String((e as any)?.name || "Fehler")); return 0; }
+}
+async function direktNachricht(ich: Ich, m: { id: string; created_at: string }, threadId: string, x: { text: string; express: boolean; wichtig: boolean; ohneText: boolean }) {
+  const st = await direktStand().catch(() => null); if (!st) return 0;
+  if (x.express ? !st.express : !st.normal || x.ohneText) return 0; // normale Nachricht mit Anlage o. Ä. → bisheriger Weg
+  return await direktSenden({ thread: threadId, ohne: ich.person_id }, { typ: "nachricht", id: m.id, thread: threadId, zeit: m.created_at, vonId: ich.person_id, von: ich.name,
+    express: x.express, wichtig: x.wichtig, ...(x.ohneText ? {} : { text: x.text }) }, x.express ? DIREKT_GRENZE.express : DIREKT_GRENZE.normal);
+}
+
 // Vorhandenes Zweiergespräch (genau zwei Teilnehmer, ohne Betreff) zwischen a und b – sonst null
 async function zweierGespraech(a: string, b: string): Promise<string | null> {
   const { data: a1 } = await db.from("kc_communication_thread_participants").select("thread_id").eq("person_id", a);
@@ -13764,7 +13821,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const dienstwunschFehlt = await pDwFehlt; // KC-CLUB-DW-LAUFBAND
         const neuesGeraet = await siGeraetPruefen(ich, req).catch(() => null); // 2.726.0 KC-CLUB-NEUES-GERAET
         const notaus = await pNotaus;
-        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, termineBald: await pBald, /* 4.120.0 KC-CLUB-TERMINE-BALD */ weihnachtspost: await pWg, fotostatus: await pFst, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage, ableger: await pAbleger, /* 4.77.0 KC-CLUB-GEBBLUME-ABLEGER */ /* 4.24.0 KC-CLUB-GBV-KARTE, 4.25.0 KC-CLUB-GBV-NUR-KIND */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
+        return json({ meinGeburtstag, alarm, express, dienstwunschFehlt, schwerZeiten: SCHWER_ZEITEN, termineBald: await pBald, /* 4.120.0 KC-CLUB-TERMINE-BALD */ weihnachtspost: await pWg, fotostatus: await pFst, serverJetzt: Date.now(), /* KC-CLUB-ADVENT-SERVERUHR: Uhr des Servers für den Adventskalender */ gericht: await pGericht, /* KC-CLUB-GEMEINSCHAFTSGERICHT */ /* 2.806.0 KC-CLUB-DB-VIEL-ZU-TUN */ startnachrichtDarf: await pSnDarf, meldungen: meldungAppStand(await pMeld), /* 4.17.0 KC-CLUB-MELDUNGEN */ kassenLiveDarf: await pKlDarf, /* 4.8.0 KC-CLUB-KASSEN-LIVE */ dienstTafelDarf: await pDtfDarf, /* 4.27.0 KC-CLUB-DIENST-TAFEL */ kz, hilfeTipps: await pTipps, /* 2.835.0 KC-CLUB-HILFE-TIPPS */ studio, sosFuerAlle: await pSos, clubThema: await pThema, /* 2.323.0 KC-CLUB-THEMEN */ spieleDran: spieleDran ?? 0, neuesGeraet, meinGeraet: siGeraetKlasse(req.headers.get("user-agent")), /* 2.726.0 KC-CLUB-NEUES-GERAET */ ich, status: meinStatus, server: SERVER_VERSION, srvMs: Date.now() - t0Anfrage, anmMs: anmeldungMs, srvT: zt, /* 2.155.0/2.157.0: Server-Zeit (gesamt + je Teil) für die Startmessung */ adminName: await pAdmin, ungelesenUnsicher: zaehlUnsicher, ungelesen, ungelesenLaut, ungelesenGruppen, nachrichtMahnung, rtKanal: await pRtKanal, rtSchluessel: await pRtKanal.then((k) => direktFuerApp(ich, k)).catch(() => null), /* 4.215.0 KC-CLUB-DIREKT */ rtClub: ich.zugang === "tischgast" ? null : await rtClubKanal().catch(() => null), /* KC-CLUB-ANWESENHEIT */ rtZaehler: await pRtZaehler, offeneAbstimmungen, vorschlaegeOffen: await pVorAnz.catch(() => null), laufbandTermine: await pLauf, rezeptThema: await pRzThema, themenNaechste: await pThemenN, sitzungVorgaben: SV, /* 2.751.0 KC-CLUB-SITZUNG-VORGABEN */ naechsterDienst, benachrichtigung, hatMail: !!pm?.email, geburtstageHeute, gedenken: await pGedenken, geburtstagFreigabe: !!gf?.erlaubt, runderGeburtstagFreigabe: !!rgf?.erlaubt, hatGeburtstag, kontaktFreigabe, terminfindungOffen, terminanfragenOffen: await pAnfragen, eingangskorb: await pEingang, ablagekorb: await pAblk, clubjahr: await pCj, wartung, communicator, notfall: nf ?? null, einstellungen, rose, /* KC-CLUB-ROSE */ gkOffen: await pGk, gkMeineKarte, meinGeburtstagTage, ableger: await pAbleger, /* 4.77.0 KC-CLUB-GEBBLUME-ABLEGER */ /* 4.24.0 KC-CLUB-GBV-KARTE, 4.25.0 KC-CLUB-GBV-NUR-KIND */ mitfahrtenOffen: await pMfLb, /* KC-CLUB-MITFAHRT-LAUFBAND */ /* 2.977.0 KC-CLUB-GK-NACHFRAGE */ vertretung: await pVertretung, /* KC-CLUB-VERTRETUNG */ freigaben: { ...await freigaben(), ...(!ich.admin && await pDs ? { dienst_stempel: "alle" } : {}) } /* 3.29.0 KC-CLUB-DS-WER: für dich freigeschaltet */, kalenderAbo: kab ?? null, meineAufgaben, protokolleUngelesen, protokollNeu, protokollPruefen, /* 2.818.0 KC-CLUB-PROTOKOLL-PRUEFUNG */ naechstesTreffen: naechstes[0] ?? null, ...(aufgabenDran ? { aufgabenDran } : {}), /* KC-CLUB-AUFGABEN-STAND */ mitgliederAnzahl: mitglieder.length, vapidPublicKey: pk || null, pinnwandFristen: pwFristen, anrufAntworten: anrufAntw, ab: await pAb, dienstStempel: await pDs, runderTisch: await pTisch, /* 2.762.0 KC-CLUB-RUNDER-TISCH */
           ...(notaus.aktiv ? { notaus } : {}), // KC-NOTAUS
           einstieg: { tage: new Set((starts.data ?? []).map((x: any) => new Date(x.zeit).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }))).size,
             ersterStart: starts.data?.[0]?.zeit ?? null, feedbackAbgegeben: (fbAnzahl ?? 0) > 0, fristen: eiFristen,
@@ -19596,6 +19653,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // Selbstlöschende Nachrichten: Text nie in Push/Mail (eine Mail bliebe sonst im Postfach stehen)
         // 2.517.0 KC-CLUB-VERSCHLUESSELT: verschlüsselte Nachricht (nur das Handy kennt den Schlüssel) → Push/Mail ohne Zeichensalat
         const slHinweis = /^🔒KCV1:/.test(text) ? "🔒 Verschlüsselte Nachricht – in der Club-App mit dem Schlüssel öffnen" : slNachricht ? `⏳ Nachricht löscht sich nach ${slText(slNachricht)} – nur in der App lesen` : "";
+        // 4.215.0 KC-CLUB-DIREKT: gespeichert → sofort (nebenher) verschlüsselt in die offenen Apps der Empfänger; Notfall, Abstimmung und Kontaktkarte wie bisher
+        if (!notfall && !probe && !umfrage && !kontaktPid) nebenbei(direktNachricht(ich, m, threadId, { text, express, wichtig, ohneText: !!anlagen.length || !!einmal || !!slHinweis }));
         const wMarke = notfall ? "🚨 NOTFALL – " : wichtig ? "❗ Wichtig – " : "";
         await Promise.all([
           cid ? db.from("kc_club_sende_kennung").update({ message_id: m.id, thread_id: threadId }).eq("cid", cid) : Promise.resolve(null), // 2.603.0: jetzt gilt sie als gespeichert
@@ -19647,7 +19706,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           for (let i = ziel.length - 1; i >= 0; i--) if (erwaehnt.includes(ziel[i])) ziel.splice(i, 1);
         }
         // KC-CLUB-STUMM (1.9.0): wer diese Unterhaltung stummgeschaltet hat, bekommt keinen Push/keine Mail (@Erwähnung kommt trotzdem)
-        const stumm = await stummFuer(ziel.filter((x: string) => x !== ich.person_id), threadId);
+        const stumm = await stummFuer(notfall || express ? [] : ziel.filter((x: string) => x !== ich.person_id), threadId); // 4.215.0: Express/Notfall fragt gar nicht erst (leere Liste = keine Abfrage)
         if (notfall || express) stumm.clear(); // KC-CLUB-NOTFALL-MELDUNG: Notfall erreicht auch stummgeschaltete Chats · 2.362.0: Express ebenso
         for (let i = ziel.length - 1; i >= 0; i--) if (stumm.has(ziel[i])) ziel.splice(i, 1);
         // KC-CLUB-PUSH-NUR-OFFLINE (2.138.0): wer gerade in der App ist, bekommt bei normalen Nachrichten keinen Push/keine Mail – Notfall und ❗ wichtig weiter immer
@@ -19679,6 +19738,13 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // Vorher wartete die App auf Push + Mail an alle (bei 18 Empfängern 15–30 s, ab 20 s „Fehler“, obwohl alles ankam).
         const hinten = !notfall && !express && !probe;
         if (hinten) { nebenbei(nachVersand().catch((e) => console.error("nachricht versand", String(e)))); return json({ ok: true, id: threadId, versand: { hintergrund: true }, mid: m.id }); }
+        // 4.215.0 KC-CLUB-DIREKT: steht beim Absender die direkte Leitung (express_sofort), antwortet der Server gleich nach dem Speichern – die nächsten Nachrichten
+        // warten nicht mehr auf Push und Mail. Das echte Ergebnis je Empfänger kommt über die Leitung nach. Ältere Apps warten wie bisher.
+        if (express && p.express_sofort === true) {
+          nebenbei(nachVersand().catch((e) => { console.error("express versand", String(e)); return null; })
+            .then((v) => direktSenden({ personen: [ich.person_id] }, { typ: "versand", mid: m.id, versand: v }, DIREKT_GRENZE.express)));
+          return json({ ok: true, id: threadId, versand: { hintergrund: true }, mid: m.id, expressStand: await expressStand(ich) });
+        }
         const versand = await nachVersand();
         return json({ ok: true, id: threadId, versand, mid: m.id, ...(express ? { expressStand: await expressStand(ich) } : {}) }); // mid: KC-CLUB-EMPFANGS-EFFEKT (2.177.0) – gleicher „Abwechselnd“-Effekt bei Absender und Empfänger
       }
@@ -21847,6 +21913,18 @@ Köcheclub-App`,
         MD_STAND = null; for (const k of Object.keys(MD_GEZAEHLT)) delete MD_GEZAEHLT[k]; MD_GEZAEHLT_SEIT = jetzt();
         await protokoll(ich.person_id, "meldungen_gespeichert", { an: wert.an, zeilen: Object.keys(wert.wahl).length });
         return json({ ok: true, ...meldungStand(wert) });
+      }
+      case "direkt_schalter": { // 4.215.0 KC-CLUB-DIREKT: ohne Angaben nur lesen; Admin schaltet Express bzw. normale Nachrichten
+        nurAdmin(ich);
+        const alt = await direktStand();
+        if (typeof p.express !== "boolean" && typeof p.normal !== "boolean") return json(alt);
+        if (!alt.lesbar) throw new Fehler("Der Schalter ist gerade nicht lesbar – bitte gleich nochmal versuchen.", 503);
+        const wert = { express: typeof p.express === "boolean" ? p.express : alt.express, normal: typeof p.normal === "boolean" ? p.normal : alt.normal };
+        const { error } = await db.from("kc_club_konfig").upsert({ schluessel: DIREKT_SCHLUESSEL, wert, geaendert_von: ich.person_id, geaendert_am: jetzt() }, { onConflict: "schluessel" });
+        if (error) throw new Fehler("Konnte nicht gespeichert werden – es gilt der bisherige Stand.", 500);
+        DIREKT_STAND = null;
+        await protokoll(ich.person_id, "direkt_schalter", wert);
+        return json({ ...wert, lesbar: true });
       }
       case "startnachricht_senden": {
         await snNurWennDarf(ich);
@@ -26660,7 +26738,7 @@ Köcheclub-App`,
         const { data: pw } = await q.select("id");
         await protokoll(ich.person_id, "andere_geraete_abgemeldet", { benachrichtigungen_aus: pw?.length ?? 0 });
         const { data: rk } = await db.rpc("kc_club_rt_kanal", { p_person: ich.person_id }).then((r: any) => r, () => ({ data: null }));
-        return json({ ok: true, k: token, benachrichtigungenAus: pw?.length ?? 0, rtKanal: typeof rk === "string" ? rk : null });
+        return json({ ok: true, k: token, benachrichtigungenAus: pw?.length ?? 0, rtKanal: typeof rk === "string" ? rk : null, rtSchluessel: await direktFuerApp(ich, rk).catch(() => null) }); // 4.215.0 KC-CLUB-DIREKT
       }
       case "push_abmelden": {
         await db.from("kc_member_push_subscriptions").update({ active: false, updated_at: jetzt() }).eq("person_id", ich.person_id).eq("endpoint", String(p.endpoint || ""));
