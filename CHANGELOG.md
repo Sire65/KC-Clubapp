@@ -1,3 +1,13 @@
+## 4.225.0 – 2026-12-31 – ⚡ Disco: kurzes Stroboskop vor dem Nebel, mit eigenem Schalter (KC-CLUB-DISCO-STROBO) · nur App
+
+Wunsch Hansi 31.12.2026: „Stroboskop-Effekt in die Disco – aber nur kurz, nicht zu oft und nicht zusammen mit Laser. Mach Konzept.“ → „Ja so
+einspielen, vor Nebel, Schalter an, ja trotzdem laufen.“
+- Einmal je Disco-Durchgang, 2 Sekunden (Sekunde 35–37): nach dem zweiten Laser (endet bei 34), vor dem Nebel (ab 38).
+- Bewusst sanft: höchstens 3 Blitze je Sekunde (anerkannte Grenze für Bildschirme), kein Vollweiß (halbe Deckkraft), nur im Kopf bzw. auf der
+  Bühne – nie über den ganzen Bildschirm.
+- Schalter ⚙️ → ✨ Effekte → „⚡ Stroboskop in der Disco“ (je Gerät, ab Werk an). Läuft wie die ganze Disco-Szene auch bei „Bewegung reduzieren“.
+- Test: tests/silvester-schoener.test.mjs erweitert (Zeiten, nie mit Laser, vor Nebel, Blitzzahl, Schalter).
+
 ## 4.224.0 – 2026-12-31 – 🧑‍🍳 Club-Küche Nr. 1: Kochmütze im Titel, Himmel ohne Sterne, Rückseite gerade (KC-CLUB-MAGAZIN-TITEL-LOGO)
 
 Hansi 31.12.2026: Kochmütze aus dem Club-Logo mit „since 1991“ links neben CLUB-KÜCHE, so hoch wie die Überschrift. Titelbild (Druck) ohne Sterne und Halbmond.

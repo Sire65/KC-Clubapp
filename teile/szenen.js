@@ -4906,6 +4906,16 @@ function jahreszeitVorschau(art, extra) { // extra (2.249.0): nikolaus, regen, t
 // im Nebel → Nebel lichtet sich, leer, Licht aus. Ein Zeichen-Baustein für Kopf (JZB, Spar-Regeln von jzbFps/jzbStehen) und Bühne (dsBuehne*).
 // Sparsam: höchstens 24 Lichtpunkte und 12 Nebelwolken, Leuchten ohne shadowBlur (breiter halbdurchsichtiger Strich darunter).
 const DISCO_LASER = [[8, 13], [29, 34]]; // Laser-Zeiten im Lauf (Sekunden)
+// KC-CLUB-DISCO-STROBO (Hansi 31.12.2026: „Stroboskop-Effekt in die Disco – aber nur kurz, nicht zu oft und nicht zusammen mit Laser“ → Konzept →
+// „vor Nebel, Schalter an, ja trotzdem laufen“): einmal je Lauf, 2 Sekunden, nach dem zweiten Laser und vor dem Nebel. Bewusst sanft: höchstens
+// 3 Blitze je Sekunde (anerkannte Grenze für Bildschirme), kein hartes Vollweiß, nur im Kopf bzw. auf der Bühne – nie über den ganzen Bildschirm.
+// Abschaltbar: ⚙️ → ✨ Effekte → „⚡ Stroboskop in der Disco“ (je Gerät, ab Werk an; läuft wie die ganze Szene auch bei „Bewegung reduzieren“).
+const DISCO_STROBO = [35, 37], DISCO_STROBO_HZ = 3, DISCO_STROBO_AN = .3, DISCO_STROBO_HELL = .5;
+const discoStroboAn = () => { try { return typeof einst !== "function" || einst("discoStrobo", true); } catch { return true; } };
+function discoStrobo(t) { // 0 = kein Stroboskop · > 0 = Blitz (Deckkraft Weiß) · < 0 = Dunkelphase zwischen den Blitzen (Deckkraft Schwarz)
+  if (t < DISCO_STROBO[0] || t >= DISCO_STROBO[1]) return 0;
+  return ((t - DISCO_STROBO[0]) * DISCO_STROBO_HZ) % 1 < DISCO_STROBO_AN ? DISCO_STROBO_HELL : -.4;
+}
 const DISCO_DAUER = 60, DISCO_SOLO = [16, 28], DISCO_NEBEL = [38, 50], DISCO_NEON = ["#ff3df2", "#39f3ff", "#b6ff3b", "#ffe14d", "#ff7a3d"];
 const DISCO_TAENZER = [{ x: .36, f: "#39f3ff", haut: "#f1c7a3", art: 0, haar: "#3b2416", zopf: false }, { x: .47, f: "#ff3df2", haut: "#c98d63", art: 1, haar: "#1d1d1d", zopf: true },
   { x: .6, f: "#b6ff3b", haut: "#f5d2b8", art: 2, haar: "#c98b3a", zopf: true }, { x: .71, f: "#ffe14d", haut: "#8d5a3b", art: 3, haar: "#1d1d1d", zopf: false }];
@@ -5001,6 +5011,7 @@ function discoMalen(c, D, w, h, k, T, a = 1, o = {}) { // ganze Szene; T: laufen
       c.strokeStyle = farbe; c.globalAlpha = .22 * ein * uv; c.lineWidth = 5 * k; c.beginPath(); c.moveTo(sx, 4 * k); c.lineTo(ex, ey); c.stroke();
       c.globalAlpha = .95 * ein * uv; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(sx, 4 * k); c.lineTo(ex, ey); c.stroke(); }
     c.restore(); }
+  { const sb = discoStroboAn() ? discoStrobo(t) : 0; if (sb) { c.globalAlpha = Math.abs(sb) * a; c.fillStyle = sb > 0 ? "#f4f6ff" : "#05020c"; c.fillRect(0, 0, w, h); } } // KC-CLUB-DISCO-STROBO
   // Nebel: wenige weiche Wolken, zum Schluss deckt er alles zu
   for (const nb of D.nebel) { if (!nb.an) continue; const ng = c.createRadialGradient(nb.x, nb.y, 0, nb.x, nb.y, nb.r); ng.addColorStop(0, `rgba(225,220,245,${.55 * Math.max(.25, dicht)})`); ng.addColorStop(1, "rgba(225,220,245,0)");
     c.globalAlpha = a; c.fillStyle = ng; c.beginPath(); c.arc(nb.x, nb.y, nb.r, 0, 7); c.fill(); }

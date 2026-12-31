@@ -26,4 +26,18 @@ assert.ok(/const mitte = n\+\+ % 2 === 0, x = w \* \(mitte \? \.3 \+ Math\.rando
 assert.ok(/if \(!cv\.isConnected\) return;/.test(f) && /if \(document\.hidden \|\| aktuelleAnsicht !== "start" \|\| jetzt - letzt < 32\) return;/.test(f), "läuft nur, solange der Kopf zu sehen ist; höchstens ~30 Bilder/Sek.");
 assert.ok(/funken\.length < 320/.test(f), "Obergrenze für Funken");
 assert.ok(/h\.querySelector\("\.jz-fw"\)\?\.remove\(\);/.test(app) && /if \(art === "silvester"\) try \{ if \(jzFeuerwerk\(h\)\) s\.remove\(\); \}/.test(app), "wird mit der Schicht weggeräumt; Emoji nur noch als Ersatz");
+// KC-CLUB-DISCO-STROBO (Hansi 31.12.2026: „nur kurz, nicht zu oft, nicht zusammen mit Laser“ → „vor Nebel, Schalter an, trotzdem laufen“)
+{
+  const von = sz.indexOf("const DISCO_STROBO = "), bis = sz.indexOf("}", sz.indexOf("function discoStrobo(t)")) + 1;
+  const S = new Function(sz.slice(von, bis).replace(/const discoStroboAn[^\n]*\n/, "") + " return { discoStrobo, DISCO_STROBO, DISCO_STROBO_HZ, DISCO_STROBO_HELL };")();
+  const nebel = new Function("return " + sz.match(/DISCO_NEBEL = (\[[^\]]+\])/)[1])();
+  assert.deepEqual(S.DISCO_STROBO, [35, 37], "einmal je Lauf, 2 Sekunden");
+  assert.ok(laser.every(([a, b]) => b <= S.DISCO_STROBO[0] || a >= S.DISCO_STROBO[1]), "nie zusammen mit dem Laser");
+  assert.ok(S.DISCO_STROBO[1] <= nebel[0], "vor dem Nebel");
+  assert.ok(S.DISCO_STROBO_HZ <= 3 && S.DISCO_STROBO_HELL <= .5, "höchstens 3 Blitze je Sekunde, kein Vollweiß");
+  let blitze = 0, vorher = 0; for (let t = 0; t < 60; t += .01) { const x = S.discoStrobo(t); if (x > 0 && vorher <= 0) blitze++; vorher = x; if (t < 35 || t >= 37.001) assert.equal(x, 0, `außerhalb aus (${t.toFixed(2)})`); }
+  assert.equal(blitze, 6, "6 Blitze in 2 Sekunden");
+  assert.ok(/const sb = discoStroboAn\(\) \? discoStrobo\(t\) : 0;/.test(sz) && /einst\("discoStrobo", true\)/.test(sz), "Schalter, ab Werk an");
+  const html = lies("index.html"); assert.ok(/id="setDiscoStrobo"[^>]*onchange="einstellung\('discoStrobo', this\.checked\)"/.test(html) && /\$\("setDiscoStrobo"\)\.checked = einst\("discoStrobo", true\)/.test(app), "Schalter in den Einstellungen");
+}
 console.log("silvester-schoener: ok");
