@@ -1,3 +1,11 @@
+## 4.219.0 – 2026-12-31 – 🏛️ Club-Küche Nr. 1: Titelbild im Heft auf die Häuser zugeschnitten (KC-CLUB-MAGAZIN-TITELFOTO-1)
+
+Hansi 31.12.2026: „Lass mal den unteren Marktplatz weg und mach mal die Häuser … das neue colorierte … Lichtspiegelung weg … oben links die Tannen mit Kugel weg …
+unter dem Bild ergänzen: St. Christophorus Kirche“
+- **Titelbild im Heft** (leicht colorierte Zeichnung): auf Kirche, Rathaus und Häuser zugeschnitten, ohne gelbe Lichtspiegelung auf dem Platz, ohne Tannenzweig mit Kugeln oben links.
+  In der App bleibt das farbige Foto.
+- **Bildzeile:** „Altes Rathaus und St.-Christophorus-Kirche – KI-generiert“.
+
 ## 4.218.0 – 2026-12-31 – 🥬 Club-Küche Nr. 1: Rückseite überarbeitet, Titelbild bereinigt (KC-CLUB-MAGAZIN-RUECKSEITE · KC-CLUB-MAGAZIN-TITELFOTO-1)
 
 Hansi 31.12.2026: „Der Rahmen der Rückseite muss mit der Front übereinstimmen in Farbe und Maßen. Das Grün … etwas heller machen, verbraucht zu viel Tinte …“
