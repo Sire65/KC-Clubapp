@@ -47,6 +47,7 @@ const MAG_AUSGABEN = {
     // „wie schon bei der Oma“, ohne Mettendchen. Bild 1120 × 1590 = A5-Seite des Hefts in Druckauflösung.
     rueckseite: { bild: "magazin/rueckseite/nr01-gruenkohl.webp", alt: "Anzeige: Club-Grünkohl – „Da weiß man, was man hat!“ 1 Tonne frisch gekocht. Leckere Zutaten wie schon bei der Oma. Jedes Jahr auf dem Weihnachtsmarkt Werne. Seit 1995." },
     // KC-CLUB-MAGAZIN-TITELFOTO-1 (31.12.2026, Hansi: „oben rechts im Rathausbild ein störendes Objekt, das muss weg“): Zweig oben rechts in beiden Fassungen entfernt
+    // 31.12.2026 (Hansi: „Lass mal den unteren Marktplatz weg und mach mal die Häuser … das neue colorierte“): Druckfassung auf Kirche, Rathaus und Häuser zugeschnitten
     titelbild: "magazin/titel/nr01-rathaus-werne.webp", titelbildDruck: "magazin/titel/nr01-rathaus-werne-zeichnung.webp",
     titelbildText: "Altes Rathaus und St. Christophorus – KI-generiert",
     // KC-CLUB-MAGAZIN-TERMINE (Wunsch Hansi 11.11.2026 „Bei Termine im Januar: voraussichtliches Clubessen (Termin und Ort wird noch abgestimmt),
