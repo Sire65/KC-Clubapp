@@ -6711,3 +6711,12 @@
 .mj-balken { height: 8px; border-radius: 4px; background: var(--linie); margin: 6px 0; overflow: hidden; } .mj-balken i { display: block; height: 100%; background: var(--rot); }
 .mj-neben { text-align: center; margin: 8px 0; }
 .mj-karte .cd-logo { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #741521; } .mj-karte .cd-logo img { width: 80%; }
+/* KC-CLUB-MAGAZIN-TITEL-LOGO 31.12.2026 (4.226.0: hier statt in premium.css, weil der Heftdruck nur Regeln außerhalb von @media übernimmt): Kochmütze + „since 1991“ neben der Überschrift */
+.mag-titel:not(.wm-titel) .mag-marke { display: flex; align-items: center; justify-content: center; white-space: nowrap; transform: translateX(-.2em); }
+.mag-titel:not(.wm-titel) .mag-marke-logo { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; height: 1.1em; margin-right: .14em; }
+.mag-titel:not(.wm-titel) .mag-titelfoto .mag-marke-logo img, .mag-titel:not(.wm-titel) .mag-marke-logo img { width: auto; max-width: none; height: .92em; margin-top: -.12em; }
+.mag-titel:not(.wm-titel) .mag-marke-logo i { font: italic 700 .19em Georgia, "Times New Roman", serif; color: #9a7a2e; letter-spacing: 0; margin-top: .04em; }
+/* Bildzeile unter dem Titelbild, nie über den Schlagzeilen */
+.mag-titel:not(.wm-titel) .mag-titelfoto-echt { display: flex; flex-direction: column; }
+.mag-titel:not(.wm-titel) .mag-titelfoto-echt img { flex: 1 1 0; min-height: 0; height: auto; }
+.mag-titel:not(.wm-titel) .mag-titelfoto-echt figcaption { flex: none; margin-top: 2px; }

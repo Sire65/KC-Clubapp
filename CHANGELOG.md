@@ -1,3 +1,8 @@
+## 4.226.0 – 2026-12-31 – 🩹 Club-Küche Nr. 1: Titelseite im Druck wieder passend (KC-CLUB-MAGAZIN-TITEL-LOGO)
+
+Hansi 31.12.2026: „Ganze Front passt nicht mehr“ – die Regeln für Kochmütze und Bildzeile standen in magazin/premium.css (nur Bildschirm),
+der Druck übernimmt nur Regeln außerhalb von @media. Jetzt in gestaltung.css: Mütze klein neben CLUB-KÜCHE, Bildzeile unter dem Bild.
+
 ## 4.225.0 – 2026-12-31 – ⚡ Disco: kurzes Stroboskop vor dem Nebel, mit eigenem Schalter (KC-CLUB-DISCO-STROBO) · nur App
 
 Wunsch Hansi 31.12.2026: „Stroboskop-Effekt in die Disco – aber nur kurz, nicht zu oft und nicht zusammen mit Laser. Mach Konzept.“ → „Ja so
