@@ -1,3 +1,19 @@
+## 4.235.0 – 2027-01-01 – 🏠 Zuhause-Begrüßung: „Willkommen zu Hause – du hast 3 neue Nachrichten“ (KC-CLUB-HEIMKEHR) · nur App
+
+Wunsch Hansi 1.1.2027: „Geofencing. Wenn ich nach Hause komme … eine Art Ansage“ – „Ja so bauen und einspielen, gesprochen, für alle, 1 bis 8“.
+- Baut auf dem vorhandenen Baustein „📍 Hinweise am Ort“ / „🏠 Hier ist mein Zuhause“ auf (KC-CLUB-ORT, KC-CLUB-ANGEKOMMEN) – kein zweiter
+  Standort-Baustein. Kommt man zu Hause an und die App ist offen, erscheint statt der kurzen Meldung ein Fenster „🏠 Willkommen zu Hause“:
+  neue Nachrichten · Offenes bei Terminen, Abstimmungen, Aufgaben · Dienst heute/morgen · neue Pinnwand-Zettel · Geburtstage · Garten
+  (Durst, Samentütchen). Jede Zeile führt beim Antippen dorthin. Die Begrüßung wird gesprochen; sperrt der Browser die Stimme, hilft „🔊 Vorlesen“.
+- Einstellbar je Gerät (⚙️ → 🔒 Privatsphäre, unter „📍 Hinweise am Ort“): an/aus (ab Werk aus), sprechen, Umkreis 100/150/200/500 m, was angesagt
+  wird (6 Häkchen), „Status auf verfügbar stellen“ (nur von „abwesend“), „🤫 Ruhe unterwegs“ (eindeutig nicht zu Hause → keine gesprochenen
+  Ansagen; Anklopfen klingelt weiter), „▶️ Jetzt ausprobieren“. Höchstens alle 2 Stunden; wer gerade etwas eingibt, wird nicht unterbrochen.
+- Weg 2: „🔗 Link für die Handy-Automatik“ (…/#zu=zuhause) – eine Automatik des Handys („wenn ich ankomme“) kann die Begrüßung von selbst starten,
+  weil eine Web-App im Hintergrund keinen Standort bekommt.
+- Datenschutz: Das Zuhause bleibt nur auf dem Gerät, kein neuer Server-Befehl, Zahlen aus dem, was die App ohnehin geladen hat.
+- Sichtbar ist es für alle, für die „📍 Hinweise am Ort“ freigegeben ist (Admin → Freigaben; Stand heute: nur Admin).
+- Test: tests/heimkehr.test.mjs (neu) + Browser-Prüfung.
+
 ## 4.234.0 – 2027-01-01 – 🔑 Falsche-Link-Wächter zählt Test-Einträge nicht mehr mit (KC-CLUB-WAECHTER-OHNE-TEST) · nur Datenbank
 
 Fund Hansi 1.1.2027: Mitteilung „🟡 Wächter: 1 meldet sich – Falsche-Link-Wächter: 6 falsche Links in 24 Std.“

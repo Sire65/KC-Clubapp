@@ -2588,6 +2588,11 @@
   .uhg-leiste { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
   .uhg-leiste > button { border: 1px solid var(--linie); background: var(--karte2); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
   .uhg-leiste > button.an { background: var(--rot); border-color: var(--rot); color: #fff; }
+  /* KC-CLUB-HEIMKEHR: Zeilen der Zuhause-Begrüßung und die Auswahl in den Einstellungen */
+  .heim-liste { display: flex; flex-direction: column; gap: 6px; }
+  .heim-zeile { display: grid; grid-template-columns: 1.8em 1fr auto; align-items: center; gap: 8px; text-align: left; border: 1px solid var(--linie); background: var(--karte2); color: var(--text); border-radius: 12px; padding: 10px 12px; font: inherit; cursor: pointer; }
+  .heim-teile { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0 0 8px; }
+  .heim-teil { display: flex; align-items: center; gap: 8px; }
   /* KC-CLUB-CHAT-FILTER: der Filter-Knopf neben „Name“ und der Hinweis mit ✕ */
   .uhg-leiste > button.uhf-knopf { border-style: dashed; }
   .uhg-leiste > button.uhf-knopf.an { border-style: solid; background: var(--gold, #c9a227); border-color: var(--gold, #c9a227); color: #1b1b1b; }

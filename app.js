@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.234.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.235.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -4378,6 +4378,7 @@ function onlineAnsageText(n) {
 }
 function onlineAnsageSprechen(namen) {
   if (document.hidden || inRuheJetzt(INIT?.einstellungen?.ruhezeit) || eingabeRuhe()) return; // 2.789.0 KC-CLUB-EINGABE-RUHE
+  if (typeof heimUnterwegs === "function" && heimUnterwegs()) return; // KC-CLUB-HEIMKEHR: Ruhe unterwegs
   const jetzt = Date.now(), n = [...new Set(namen.filter(Boolean))].filter((x) => jetzt - (OA.gesagt.get(oaKern(x)) || 0) >= ANSAGE_PAUSE_MS && !schonPerPush(x));
   if (!n.length) return;
   n.forEach((x) => OA.gesagt.set(oaKern(x), jetzt));
@@ -4653,7 +4654,8 @@ function ansageDeuten(titel, text, url) {
 }
 function ansageAusPush(d) { const x = ansageDeuten(d?.titel, d?.text, d?.url); if (x) ansageMelden(x); }
 function ansageMelden(x) {
-  if (!x || !ansAn(x.art.split("-")[0]) || inRuheJetzt(INIT?.einstellungen?.ruhezeit) || (eingabeRuhe() && x.art !== "anklopfen")) return; // 2.789.0 KC-CLUB-EINGABE-RUHE (Anklopfen = Anruf, bleibt)
+  if (!x || !ansAn(x.art.split("-")[0]) || inRuheJetzt(INIT?.einstellungen?.ruhezeit) || (eingabeRuhe() && x.art !== "anklopfen")) return;
+  if (typeof heimUnterwegs === "function" && heimUnterwegs() && x.art !== "anklopfen") return; // KC-CLUB-HEIMKEHR: Ruhe unterwegs – Anklopfen klingelt weiter // 2.789.0 KC-CLUB-EINGABE-RUHE (Anklopfen = Anruf, bleibt)
   const jetzt = Date.now(); if (jetzt - (ANS.gesagt.get(x.text) || 0) < 30000) return; // derselbe Satz nicht doppelt (z. B. zwei Wege)
   ANS.gesagt.set(x.text, jetzt);
   ANS.q.push(x); clearTimeout(ANS.t);
@@ -4715,6 +4717,7 @@ function vorlesenNeue(liste) {
   const neu = (liste || []).filter((m) => !VL.ids.has(m.id) && !m.eigen && m.text && m.text !== "📎");
   ids.forEach((i) => VL.ids.add(i));
   if (!vorlesenAn() || document.hidden || !neu.length) return;
+  if (typeof heimUnterwegs === "function" && heimUnterwegs()) return; // KC-CLUB-HEIMKEHR: Ruhe unterwegs
   neu.slice(-3).forEach((m) => sprechen(`${String(m.von || "").split(" ")[0]}${m.wichtig ? ", wichtig" : ""}: ${vorlesbar(m.text)}`));
 }
 function naVorlesen(id) {
@@ -25195,7 +25198,7 @@ async function ortPruefen(gleich) {
 // Ankunft (erst wieder, wenn man eindeutig weg war oder 6 Std. nicht mehr dort gesehen wurde). „Zuhause“ legt jeder selbst fest; der Punkt liegt NUR auf
 // diesem Gerät (localStorage, nicht in den Einstellungen des Servers) und geht nie an den Server. Der Vergleich läuft wie immer auf dem Gerät.
 const ORT_HEIM = "kc_club_ort_zuhause", ORT_DA = "kc_club_ort_da", ORT_DA_MS = 6 * 3600000;
-function ortZuhause() { try { const p = JSON.parse(localStorage.getItem(ORT_HEIM) || "null"); return p && typeof p.lat === "number" && typeof p.lon === "number" ? { name: "Zuhause", art: "zuhause", lat: p.lat, lon: p.lon, radius: 150 } : null; } catch { return null; } }
+function ortZuhause() { try { const p = JSON.parse(localStorage.getItem(ORT_HEIM) || "null"); return p && typeof p.lat === "number" && typeof p.lon === "number" ? { name: "Zuhause", art: "zuhause", lat: p.lat, lon: p.lon, radius: HEIM_RADIEN.includes(p.radius) ? p.radius : 150 } : null; } catch { return null; } }
 async function ortZuhauseSetzen() {
   if (ortZuhause()) { if (!(await frage("Dein Zuhause auf diesem Gerät vergessen?"))) return; try { localStorage.removeItem(ORT_HEIM); } catch (e) { stillFehler(e); } ortZeichnen(); return melde("🏠 Zuhause vergessen"); }
   try {
@@ -25224,7 +25227,9 @@ function ortAngekommen() {
   ortDaSchreiben(da);
   if (!neu.length) return;
   const o = neu.sort((a, b) => ortMeterC(pos, a) - ortMeterC(pos, b))[0], zeit = ortKommenZeit(o);
-  if (zeit) ortMeldeKnopf(ortAngekommenText(o), `🟢 Kommen ${dsUhr(zeit)} Uhr buchen`, ortKommenJetzt); else melde(ortAngekommenText(o));
+  if (zeit) ortMeldeKnopf(ortAngekommenText(o), `🟢 Kommen ${dsUhr(zeit)} Uhr buchen`, ortKommenJetzt);
+  else if (o.art === "zuhause" && heimAn()) heimBegruessung("ort").then((gezeigt) => { if (!gezeigt) melde(ortAngekommenText(o)); }).catch(stillFehler); // KC-CLUB-HEIMKEHR
+  else melde(ortAngekommenText(o));
 }
 // 4.185.0 KC-CLUB-ANGEKOMMEN-KOMMEN (Wunsch Hansi 27.12.2026 „Knopf ‚Kommen jetzt buchen‘ in die Ankunfts-Meldung einbauen“): am Stand/beim Kochen mit
 // geplantem Dienst trägt die Meldung einen Knopf. Gebucht wird erst beim Antippen – über dieselbe Buchung wie im Dienst-Blatt (dsBuchen, Server prüft den Ort).
@@ -25250,7 +25255,7 @@ async function ortKommenJetzt() {
   await dsBuchen();
 }
 function ortZeichnen() {
-  $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); $("setOrtRadar")?.classList.toggle("versteckt", !ortAktiv()); if ($("setOrtHeim")) $("setOrtHeim").textContent = ortZuhause() ? "🏠 Zuhause vergessen" : "🏠 Hier ist mein Zuhause"; dsKarteZeichnen();
+  $("setOrtZeile")?.classList.toggle("versteckt", !frei("ort_hinweis") || zugang() === "gast"); $("setOrtRadar")?.classList.toggle("versteckt", !ortAktiv()); if ($("setOrtHeim")) $("setOrtHeim").textContent = ortZuhause() ? "🏠 Zuhause vergessen" : "🏠 Hier ist mein Zuhause"; heimEinstZeigen(); dsKarteZeichnen();
   const el = $("ortKarte"); if (!el) return;
   const pos = ortFrisch(), t = pos && ortTreffenDran() ? (ORTL.lage?.treffen || []).find((x) => ortNahC(pos, x.punkt)) : null;
   el.innerHTML = !t ? ortKarteHtml() : `<button type="button" class="ds-karte ds-aus" onclick="ortIchBinDa('${esc(t.id)}',this)"><span class="ds-sym">🍽️</span><span class="ds-text"><b>📍 Du bist beim Clubtreffen – „Ich bin da“${nurTest("ort_hinweis") ? ' <span class="ds-test">🔒 Test</span>' : ""}</b>
@@ -25303,6 +25308,88 @@ async function ortSchalter(an) { // ⚙️ → 🔒 Privatsphäre; beim Einschal
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) ortPruefen(true); });
 setInterval(() => { if (!ruht()) ortPruefen(false); }, 60000);
+// ---------- KC-CLUB-HEIMKEHR (Wunsch Hansi 1.1.2027: „Geofencing. Wenn ich nach Hause komme … eine Art Ansage: Du hast 3 neue Nachrichten oder 2 neue
+// Termine“ – „Ja so bauen und einspielen, gesprochen, für alle, 1 bis 8“) ---------- Baut auf KC-CLUB-ORT / KC-CLUB-ANGEKOMMEN auf (gleiches „Zuhause“,
+// gleicher Vergleich auf dem Gerät – kein zweiter Standort-Baustein). Kommt man zu Hause an, zeigt die offene App statt der kurzen Meldung eine
+// Begrüßung: neue Nachrichten, Offenes bei Terminen/Abstimmungen, Dienst heute/morgen, neue Pinnwand-Zettel, Geburtstage, Garten – und spricht sie.
+// Je Gerät einstellbar (⚙️ → 🔒 Privatsphäre, unter „📍 Hinweise am Ort“), ab Werk aus. Höchstens alle 2 Stunden. Zusätzlich auf Wunsch:
+// Status „abwesend“ → „verfügbar“ (nur dieser eine Wechsel; Urlaub/krank/beschäftigt bleiben) und „Ruhe unterwegs“ (eindeutig nicht zu Hause →
+// keine gesprochenen Ansagen). Weg 2: der Link …/#zu=zuhause löst dieselbe Begrüßung aus – für eine Automatik des Handys („wenn ich ankomme“),
+// weil eine Web-App im Hintergrund keinen Standort bekommt. Zahlen kommen aus INIT und dem, was die App schon geladen hat – kein neuer Server-Befehl.
+// Rein (Test): heimZeilenC, heimSatzC.
+const HEIM_PAUSE_MS = 2 * 3600000, HEIM_ZULETZT = "kc_club_heim_zuletzt", HEIM_RADIEN = [100, 150, 200, 500];
+const HEIM_TEILE = { nachrichten: "💬 Nachrichten", termine: "📅 Termine, Abstimmungen, Aufgaben", dienst: "🗓️ Dienst heute / morgen", pinnwand: "📌 Pinnwand", geburtstag: "🎂 Geburtstage", garten: "🌱 Garten" };
+const heimAn = () => einst("heim_an", false), heimTeilAn = (k) => einst("heim_t_" + k, true);
+function heimZeilenC(d, an = () => true) { // d: { ungelesen, offenes: [Text], dienst: { wann: "heute"|"morgen", start }, pinnwand, geburtstage: [Name], durst, tuetchen }
+  const z = [], mz = (n, ein, mehr) => `${n} ${n === 1 ? ein : mehr}`, n = Number(d.ungelesen) || 0, p = Number(d.pinnwand) || 0, g = (d.geburtstage || []).filter(Boolean);
+  if (an("nachrichten") && n) z.push({ k: "nachrichten", sym: "💬", text: mz(n, "neue Nachricht", "neue Nachrichten") });
+  if (an("termine")) for (const t of d.offenes || []) z.push({ k: "termine", sym: "📅", text: t });
+  if (an("dienst") && d.dienst?.wann) z.push({ k: "dienst", sym: "🗓️", text: `${d.dienst.wann === "heute" ? "Heute" : "Morgen"} hast du Dienst${d.dienst.start ? ` ab ${d.dienst.start} Uhr` : ""}` });
+  if (an("pinnwand") && p) z.push({ k: "pinnwand", sym: "📌", text: mz(p, "neuer Zettel an der Pinnwand", "neue Zettel an der Pinnwand") });
+  if (an("geburtstag") && g.length) z.push({ k: "geburtstag", sym: "🎂", text: `Heute ${g.length === 1 ? "hat" : "haben"} ${g.length > 2 ? g.slice(0, -1).join(", ") + " und " + g[g.length - 1] : g.join(" und ")} Geburtstag` });
+  if (an("garten") && Number(d.durst) > 0) z.push({ k: "garten", sym: "💧", text: d.durst === 1 ? "Eine Pflanze in deinem Garten hat Durst" : `${d.durst} Pflanzen in deinem Garten haben Durst` });
+  if (an("garten") && Number(d.tuetchen) > 0) z.push({ k: "garten", sym: "🌱", text: "Ein Samentütchen wartet auf dich" });
+  return z;
+}
+function heimSatzC(vorname, zeilen, status) { // der gesprochene Text
+  const t = zeilen.map((x) => x.text.replace(/\s*\([^)]*\)/g, ""));
+  return `Willkommen zu Hause${vorname ? ", " + vorname : ""}. ${t.length ? t.join(". ") + "." : "Im Köcheclub gibt es gerade nichts Neues für dich."}${status ? " Dein Status steht wieder auf verfügbar." : ""}`;
+}
+function heimDaten() {
+  const nd = INIT?.naechsterDienst, morgen = berlinIso(new Date(Date.now() + 86400000)), wann = nd?.datum === heuteIso() ? "heute" : nd?.datum === morgen ? "morgen" : "";
+  let durst = 0, tuetchen = 0;
+  try { if (typeof GT !== "undefined" && GT.g && typeof gtLage === "function") { durst = (GT.g.pflanzen || []).filter((p) => gtLage(p, GT.g.automatik).durst).length; } tuetchen = Number(gartenSpeicher()?.g?.offen) || 0; } catch (e) { stillFehler(e); } // Durst nur, wenn der Garten-Teil schon geladen ist
+  return { ungelesen: INIT?.ungelesen || 0, offenes: offenesZaehlen().filter((x) => !/ungelesene Nachricht/.test(x.text)).map((x) => x.text), dienst: wann ? { wann, start: nd.start } : null,
+    pinnwand: PW?.neu || 0, geburtstage: (INIT?.geburtstageHeute || []).filter((x) => x.person_id !== ICH?.person_id).map((x) => String(x.name || "").split(" ")[0]), durst, tuetchen };
+}
+const HEIM_ZIEL = { nachrichten: () => zeige("nachrichten"), termine: () => zeige("termine"), dienst: () => dpNurIch(), pinnwand: () => zeige("pinnwand"), geburtstag: () => zeige("mitglieder"), garten: () => gartenStart() };
+// quelle: "ort" (angekommen), "link" (#zu=zuhause), "probe" (Knopf in den Einstellungen). true = Begrüßung gezeigt.
+async function heimBegruessung(quelle) {
+  if (!INIT || zugang() === "gast") return false;
+  if (!heimAn()) { if (quelle === "link") melde("🏠 Die Zuhause-Begrüßung ist aus – einschalten: ⚙️ Einstellungen → 🔒 Privatsphäre → „📍 Hinweise am Ort“."); return false; }
+  let zuletzt = 0; try { zuletzt = Number(localStorage.getItem(HEIM_ZULETZT)) || 0; } catch (e) { stillFehler(e); }
+  if (quelle !== "probe" && Date.now() - zuletzt < HEIM_PAUSE_MS) return false;
+  if (quelle !== "probe" && document.querySelector(FENSTER_OFFEN)) return false; // wer gerade etwas eingibt, wird nicht unterbrochen (dann die kurze Meldung)
+  if (quelle !== "probe") try { localStorage.setItem(HEIM_ZULETZT, String(Date.now())); } catch (e) { stillFehler(e); }
+  let status = false;
+  if (quelle !== "probe" && einst("heim_status", false) && INIT.status?.status === "abwesend") try { await api("status_setzen", { status: "verfuegbar", bis: "", hinweis: "" }, { still: true }); INIT.status = { ...INIT.status, status: "verfuegbar", bis: null, hinweis: null }; MITGLIEDER = null; meinStatusZeigen(); status = true; } catch (e) { stillFehler(e); }
+  const zeilen = heimZeilenC(heimDaten(), heimTeilAn), satz = heimSatzC(ICH?.vorname, zeilen, status);
+  const f = blattAuf("heimBlatt", `<h3 style="margin:0 0 8px">🏠 Willkommen zu Hause${ICH?.vorname ? ", " + esc(ICH.vorname) : ""}!</h3>
+    ${zeilen.length ? `<div class="heim-liste">${zeilen.map((z, i) => `<button type="button" class="heim-zeile" data-heim="${i}"><span aria-hidden="true">${z.sym}</span><span>${esc(z.text)}</span><span aria-hidden="true">›</span></button>`).join("")}</div>` : '<p style="margin:0 0 6px">Im Köcheclub gibt es gerade nichts Neues für dich. 👍</p>'}
+    ${status ? '<p class="hinweis" style="margin:8px 0 0">🟢 Dein Status steht wieder auf „verfügbar“.</p>' : ""}
+    <div class="knoepfe" style="margin-top:12px"><button type="button" class="knopf" data-heim="sag">🔊 Vorlesen</button><button type="button" class="knopf haupt" data-heim="zu">Schließen</button></div>
+    <p class="hinweis" style="margin:10px 0 0">Einstellen: ⚙️ Einstellungen → 🔒 Privatsphäre → „🏠 Zuhause-Begrüßung“.</p>`);
+  f.querySelectorAll("[data-heim]").forEach((b) => (b.onclick = () => { const w = b.dataset.heim;
+    if (w === "sag") { try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } return sprechen(satz); }
+    try { speechSynthesis.cancel(); } catch (e) { stillFehler(e); } fensterZu(f); if (w !== "zu") HEIM_ZIEL[zeilen[Number(w)].k]?.(); }));
+  if (einst("heim_sprechen", true) && !inRuheJetzt(INIT?.einstellungen?.ruhezeit)) sprechen(satz); // sperrt der Browser die Stimme ohne Antippen, bleibt der Knopf „🔊 Vorlesen“
+  return true;
+}
+// „Ruhe unterwegs“: eindeutig nicht zu Hause (frischer, genauer Standort) → keine gesprochenen Ansagen. Ohne Standort gilt: nicht unterwegs.
+function heimUnterwegs() { const h = ortZuhause(), pos = h && einst("heim_ruhe", false) ? ortFrisch() : null; return !!pos && ortWegC(pos, h); }
+async function heimSchalter(an) {
+  if (an && !ortZuhause()) { await ortZuhauseSetzen(); if (!ortZuhause()) { if ($("setHeim")) $("setHeim").checked = false; return; } }
+  einstellung("heim_an", an); ortZeichnen(); melde(an ? "🏠 Zuhause-Begrüßung ist an" : "🏠 Zuhause-Begrüßung ist aus");
+}
+function heimRadius(v) {
+  const r = HEIM_RADIEN.includes(Number(v)) ? Number(v) : 150;
+  try { const p = JSON.parse(localStorage.getItem(ORT_HEIM) || "null"); if (!p) return; localStorage.setItem(ORT_HEIM, JSON.stringify({ ...p, radius: r })); } catch (e) { stillFehler(e); }
+  melde(`🏠 Umkreis um dein Zuhause: ${r} m`);
+}
+async function heimLinkKopieren() {
+  const l = SPRUNG_URL + "zuhause";
+  try { await navigator.clipboard.writeText(l); melde("🔗 Link kopiert. In der Automatik deines Handys („wenn ich zu Hause ankomme“) als Adresse zum Öffnen eintragen."); } catch (e) { stillFehler(e); melde(l); }
+}
+function heimEinstZeigen() {
+  const b = $("setHeimBlock"); if (!b) return;
+  b.classList.toggle("versteckt", !ortAktiv()); if ($("setHeim")) $("setHeim").checked = heimAn();
+  $("setHeimMehr")?.classList.toggle("versteckt", !heimAn());
+  if ($("setHeimSprechen")) $("setHeimSprechen").checked = einst("heim_sprechen", true);
+  if ($("setHeimStatus")) $("setHeimStatus").checked = einst("heim_status", false);
+  if ($("setHeimRuhe")) $("setHeimRuhe").checked = einst("heim_ruhe", false);
+  if ($("setHeimRadius")) $("setHeimRadius").value = String(ortZuhause()?.radius || 150);
+  if ($("setHeimTeile")) $("setHeimTeile").innerHTML = Object.entries(HEIM_TEILE).map(([k, t]) => `<label class="heim-teil"><input type="checkbox" ${heimTeilAn(k) ? "checked" : ""} onchange="einstellung('heim_t_${k}', this.checked)"> ${t}</label>`).join("");
+}
 // ohne Netz: Buchung merken und nachschicken (mit der gewählten Zeit)
 const DS_WARTE = "kc_club_ds_warte";
 function dsWarte() { try { return JSON.parse(localStorage.getItem(DS_WARTE) || "[]"); } catch { return []; } }
@@ -26595,6 +26682,7 @@ const SPRUENGE = {
   wunschbogen: { sym: "🖨️", t: "Leeren Wunschbogen holen", fn: () => wbStart() },
   termine: { sym: "📅", t: "Zu den Terminen", fn: () => zeige("termine") },
   pinnwand: { sym: "📌", t: "Zur Pinnwand", fn: () => zeige("pinnwand") },
+  zuhause: { sym: "🏠", t: "Zuhause-Begrüßung", fn: () => heimBegruessung("link") }, // KC-CLUB-HEIMKEHR: Link für die Automatik des Handys
   nachrichten: { sym: "💬", t: "Zu meinen Nachrichten", fn: () => zeige("nachrichten") }, // 2.718.0 KC-CLUB-SPRUNG-NACHRICHTEN (Fund Hansi: Startnachricht „schau deine ungelesenen Nachrichten an“)
   mitglieder: { sym: "👥", t: "Zu den Mitgliedern", fn: () => zeige("mitglieder") },
   tafel: { sym: "📋", t: "Anwesenheitstafel", fn: () => { zeige("mitglieder"); mgAnsichtSetzen("tafel"); } },
@@ -42583,7 +42671,7 @@ const FENSTER_NAMEN = {
   teilenBlatt: "📥 Mit Köcheclub geteilt", themaFrage: "✅ Zusage: Thema/Mitbringen", zusageLinkBlatt: "✉️ Zusage-Link mailen",mtBlatt: "💡 Ein Tipp für dich", twBlatt: "🧑‍🍳 Frag Twinkey", twOffenBlatt: "📥 Fragen an Twinkey",
   uaAdminBlatt: "🙋 Unterstützungs-Anfragen", ustBlatt: "🤝 Wie viel Unterstützung möchtest du?", verbindungBlatt: "📡 Verbindung", verlassenBlatt: "👋 Hinweis beim Verlassen", verpasstBlatt: "👋 Verpasstes Anklopfen",
   versandBlatt: "📤 Wie verschicken?", vfAuswahlBlatt: "👥 Auswahl: an wen", vfVorlageBlatt: "📄 Vorlage übernehmen", vorschlagBearb: "✏️ Vorschlag bearbeiten", vorschlagInfo: "💡 Vorschlag ansehen",
-  vwMenueBlatt: "📤 Wie verschicken – nur diese Nachricht", vwSicherBlatt: "⚠️ Versand: Rückfrage", waEinfBlatt: "📋 Aus WhatsApp einfügen", wasNeuBlatt: "🆕 Was ist neu", wbBerichtBlatt: "📊 Wochenbericht",
+  vwMenueBlatt: "📤 Wie verschicken – nur diese Nachricht", vwSicherBlatt: "⚠️ Versand: Rückfrage", waEinfBlatt: "📋 Aus WhatsApp einfügen", wasNeuBlatt: "🆕 Was ist neu", heimBlatt: "🏠 Willkommen zu Hause", wbBerichtBlatt: "📊 Wochenbericht",
   wbBlatt: "🖨️ Dein leerer Wunschbogen", wetterBlatt: "🌦️ Wetter", wkKlingel: "⏰ Wecker klingelt", zeBlatt: "👥 An wen?",
 };
 // KC-CLUB-SPUR-DIENST (13.11.2026): Dienst-Vorgänge – vom Server selbst in die Wege geschrieben (neu oder geändert, Fassung/Tag, nie Inhalte)

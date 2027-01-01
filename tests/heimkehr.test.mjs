@@ -1,0 +1,33 @@
+// KC-CLUB-HEIMKEHR (Wunsch Hansi 1.1.2027): Zuhause-Begrüßung – baut auf KC-CLUB-ORT/KC-CLUB-ANGEKOMMEN auf.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8"), html = readFileSync(new URL("../index.html", import.meta.url), "utf8"), css = readFileSync(new URL("../gestaltung.css", import.meta.url), "utf8");
+const von = app.indexOf("function heimZeilenC("), bis = app.indexOf("function heimDaten()");
+assert.ok(von > 0 && bis > von, "Kern gefunden");
+const H = new Function(app.slice(von, bis) + " return { heimZeilenC, heimSatzC };")();
+const d = { ungelesen: 3, offenes: ["1 Termin noch nicht bestätigt (Clubabend)", "2 offene Abstimmungen"], dienst: { wann: "morgen", start: "10:00" }, pinnwand: 1, geburtstage: ["Klaus"], durst: 2, tuetchen: 1 };
+const z = H.heimZeilenC(d);
+assert.deepEqual(z.map((x) => x.k), ["nachrichten", "termine", "termine", "dienst", "pinnwand", "geburtstag", "garten", "garten"]);
+assert.equal(z[0].text, "3 neue Nachrichten"); assert.equal(z[3].text, "Morgen hast du Dienst ab 10:00 Uhr"); assert.equal(z[4].text, "1 neuer Zettel an der Pinnwand");
+assert.equal(z[5].text, "Heute hat Klaus Geburtstag"); assert.equal(z[6].text, "2 Pflanzen in deinem Garten haben Durst");
+assert.equal(H.heimZeilenC({ ungelesen: 1 })[0].text, "1 neue Nachricht");
+assert.equal(H.heimZeilenC({ geburtstage: ["Klaus", "Anne", "Karla"] })[0].text, "Heute haben Klaus, Anne und Karla Geburtstag");
+assert.equal(H.heimZeilenC({ dienst: { wann: "heute", start: "" } })[0].text, "Heute hast du Dienst");
+assert.deepEqual(H.heimZeilenC({}), [], "nichts Neues → keine Zeilen (nie erfundene Zahlen)");
+assert.deepEqual(H.heimZeilenC(d, (k) => k === "dienst").map((x) => x.k), ["dienst"], "abgewählte Teile werden nicht angesagt");
+assert.equal(H.heimSatzC("Hansi", z.slice(0, 2), false), "Willkommen zu Hause, Hansi. 3 neue Nachrichten. 1 Termin noch nicht bestätigt.", "gesprochen ohne Klammer-Zusätze");
+assert.equal(H.heimSatzC("", [], true), "Willkommen zu Hause. Im Köcheclub gibt es gerade nichts Neues für dich. Dein Status steht wieder auf verfügbar.");
+// Einbau: gleicher Ort-Baustein, ab Werk aus, Pause, Ruhe, Link
+assert.ok(/const heimAn = \(\) => einst\("heim_an", false\)/.test(app), "ab Werk aus");
+assert.ok(/else if \(o\.art === "zuhause" && heimAn\(\)\) heimBegruessung\("ort"\)\.then\(\(gezeigt\) => \{ if \(!gezeigt\) melde\(ortAngekommenText\(o\)\); \}\)/.test(app), "Ankunft zu Hause → Begrüßung, sonst die bisherige Meldung");
+assert.ok(/const HEIM_PAUSE_MS = 2 \* 3600000/.test(app) && /if \(quelle !== "probe" && Date\.now\(\) - zuletzt < HEIM_PAUSE_MS\) return false;/.test(app), "höchstens alle 2 Stunden");
+assert.ok(/if \(quelle !== "probe" && document\.querySelector\(FENSTER_OFFEN\)\) return false;/.test(app), "unterbricht keine Eingabe");
+assert.ok(/einst\("heim_status", false\) && INIT\.status\?\.status === "abwesend"/.test(app), "Status nur auf Wunsch und nur von abwesend");
+assert.ok(/function heimUnterwegs\(\) \{ const h = ortZuhause\(\), pos = h && einst\("heim_ruhe", false\) \? ortFrisch\(\) : null; return !!pos && ortWegC\(pos, h\); \}/.test(app), "Ruhe unterwegs nur bei eindeutigem Standort");
+assert.ok(/heimUnterwegs\(\) && x\.art !== "anklopfen"\) return;/.test(app), "Anklopfen klingelt weiter");
+assert.ok(/zuhause: \{ sym: "🏠", t: "Zuhause-Begrüßung", fn: \(\) => heimBegruessung\("link"\) \}/.test(app), "Link #zu=zuhause für die Handy-Automatik");
+assert.ok(/radius: HEIM_RADIEN\.includes\(p\.radius\) \? p\.radius : 150/.test(app), "Umkreis wählbar, sonst wie bisher 150 m");
+assert.ok(!/api\("[a-z_]*heim/.test(app) && !/localStorage\.getItem\(ORT_HEIM\)[^;]*api\(/.test(app), "Zuhause geht nicht an den Server");
+for (const id of ["setHeimBlock", "setHeim", "setHeimMehr", "setHeimSprechen", "setHeimRadius", "setHeimTeile", "setHeimStatus", "setHeimRuhe"]) assert.ok(html.includes(`id="${id}"`), "Einstellung " + id);
+assert.ok(/\.heim-zeile \{/.test(css));
+console.log("heimkehr: ok");

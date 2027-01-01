@@ -201,7 +201,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <!-- KC-CLUB-GESTALTUNG-DATEI (KC-CLUB-TEILE Stufe 7): die Gestaltung liegt in gestaltung.css. Adresse und integrity trägt tools/teile-pruefsumme.mjs ein –
      unverändert bleibt sie beim Update im Speicher, und eine unpassende Fassung wird nie benutzt (Regel 16). Lädt sie nicht: gestaltungNeu oben. -->
-<link rel="stylesheet" id="gestaltung" href="gestaltung.css?h=3l7mmiwediJ01jCp" integrity="sha384-3l7mmiwediJ01jCpVxgokPdQtd1N8H78ZV1kL75aWuYZ64LCFatrOzqxDukEHPjs">
+<link rel="stylesheet" id="gestaltung" href="gestaltung.css?h=d3SZ97YyPoY2j0Rm" integrity="sha384-d3SZ97YyPoY2j0RmC5VwrgPrnHCZ8YM1XK2G+TPOgHfN+fAirtSTa8gdi+rbk2nA">
 <!-- Club-Küche: redaktionelles Premium-Design, nur für Magazin (nicht Weihnachtsmarkt-Prospekt) -->
 <link rel="stylesheet" href="magazin/premium.css">
 </head>
@@ -759,6 +759,18 @@
       <div class="schalter"><div><b>🎉 Runde Geburtstage: Clubleitung darf mein Alter sehen</b><div class="hinweis" id="rundGebHinweis">Nur Clubsprecher, Kassenwart und Admin – und nur bei runden Geburtstagen (z. B. 50., 60., 70., 75.), damit der Club gratulieren oder ein Geschenk besorgen kann. Andere Mitglieder sehen weiterhin kein Jahr.</div></div><input type="checkbox" id="setRundGeburtstag" onchange="runderGeburtstagFreigabe(this.checked)"></div>
       <div class="schalter versteckt" id="setOrtZeile"><div><b>📍 Hinweise am Ort</b><div class="hinweis">Bist du am Markt-Stand, beim Clubtreffen, beim Einkaufen oder beim Kochen, bietet die App beim Öffnen gleich das Passende an und meldet „Du bist angekommen“. Geht nur, solange die App offen ist. Dein Standort bleibt auf dem Gerät; nur wenn du etwas antippst, wird er einmal geprüft und nicht gespeichert. Gilt für dieses Gerät.</div></div><input type="checkbox" id="setOrt" onchange="ortSchalter(this.checked)"></div> <!-- KC-CLUB-ORT -->
       <div class="knoepfe versteckt" id="setOrtRadar"><button type="button" class="knopf klein" onclick="rdStart('orte')">📡 Orte-Radar: Was ist in der Nähe?</button><button type="button" class="knopf klein" id="setOrtHeim" onclick="ortZuhauseSetzen()">🏠 Hier ist mein Zuhause</button></div> <!-- KC-CLUB-RADAR, KC-CLUB-ANGEKOMMEN -->
+      <div class="versteckt" id="setHeimBlock"> <!-- KC-CLUB-HEIMKEHR -->
+        <div class="schalter"><div><b>🏠 Zuhause-Begrüßung</b><div class="hinweis">Kommst du nach Hause und öffnest die App, begrüßt sie dich und sagt, was neu ist – zum Beispiel „Du hast 3 neue Nachrichten“. Geht nur, solange die App offen ist. Dein Zuhause bleibt nur auf diesem Gerät. Höchstens alle 2 Stunden.</div></div><input type="checkbox" id="setHeim" onchange="heimSchalter(this.checked)"></div>
+        <div class="versteckt" id="setHeimMehr">
+          <div class="schalter"><div><b>🔊 Begrüßung sprechen</b><div class="hinweis">Die App liest die Begrüßung vor. Bleibt sie stumm, tippe im Fenster auf „🔊 Vorlesen“.</div></div><input type="checkbox" id="setHeimSprechen" onchange="einstellung('heim_sprechen', this.checked)"></div>
+          <div class="schalter"><div><b>📏 Umkreis um dein Zuhause</b><div class="hinweis">So nah musst du sein, damit „zu Hause“ gilt.</div></div><select id="setHeimRadius" onchange="heimRadius(this.value)" aria-label="Umkreis um dein Zuhause"><option value="100">100 m</option><option value="150">150 m</option><option value="200">200 m</option><option value="500">500 m</option></select></div>
+          <p class="hinweis" style="margin:8px 0 4px"><b>Das wird angesagt:</b></p><div class="heim-teile" id="setHeimTeile"></div>
+          <div class="schalter"><div><b>🟢 Status auf „verfügbar“ stellen</b><div class="hinweis">Steht dein Status auf „abwesend“, stellt ihn die Begrüßung zurück auf „verfügbar“. Urlaub, krank und beschäftigt bleiben.</div></div><input type="checkbox" id="setHeimStatus" onchange="einstellung('heim_status', this.checked)"></div>
+          <div class="schalter"><div><b>🤫 Ruhe unterwegs</b><div class="hinweis">Bist du eindeutig nicht zu Hause, spricht die App keine Ansagen. Anrufe (Anklopfen) klingeln weiter.</div></div><input type="checkbox" id="setHeimRuhe" onchange="einstellung('heim_ruhe', this.checked)"></div>
+          <div class="knoepfe"><button type="button" class="knopf klein" onclick="heimBegruessung('probe')">▶️ Jetzt ausprobieren</button><button type="button" class="knopf klein" onclick="heimLinkKopieren()">🔗 Link für die Handy-Automatik</button></div>
+          <p class="hinweis">Mit dem Link kann dein Handy die Begrüßung von selbst starten: in der Automatik des Handys („wenn ich zu Hause ankomme“) diese Adresse öffnen lassen.</p>
+        </div>
+      </div>
       <p class="hinweis" style="margin:2px 0 8px">Kommst du an einem Ort an, meldet die offene App das kurz („Du bist zu Hause angekommen“). Dein Zuhause bleibt nur auf diesem Gerät.</p>
       <!-- KC-CLUB-ZULETZT-DA (1.20.0) -->
       <div class="schalter"><div><b>🕒 Anderen zeigen, wann ich zuletzt da war</b><div class="hinweis">Wie bei WhatsApp „zuletzt online“: heute mit Uhrzeit, sonst nur grob („gestern“, „vor 3 Tagen“). Ausgeschaltet siehst du es auch bei anderen nicht.</div></div><input type="checkbox" id="setZuletzt" onchange="zuletztZeigen(this.checked)"></div>
@@ -1324,7 +1336,7 @@
 <!-- KC-CLUB-DRUCK: Druckseite direkt unter <body> (im Druck wird alles andere ausgeblendet) -->
 <div id="druck"></div>
 
-<script src="app.js?v=4.234.0" data-v="4.234.0"></script>
+<script src="app.js?v=4.235.0" data-v="4.235.0"></script>
 <script src="kc-traffic-guard-ui.js?v=4"></script>
 </body>
 </html>
