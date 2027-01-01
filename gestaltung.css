@@ -6771,3 +6771,10 @@
 .fs-haken { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 .fs-haken input { width: 24px; height: 24px; }
 .fs-wahl { display: block; width: 100%; text-align: left; margin: 4px 0; overflow-wrap: anywhere; }
+/* KC-CLUB-DOKUMENT-SUCHE: Suchfeld im Büro, Trefferzeilen im Suchblatt */
+.bu-suchfeld { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin: 10px 0; padding: 11px 14px; text-align: left; border: 1px solid var(--linie); border-radius: 12px; background: var(--karte); color: var(--grau); font: inherit; font-size: 1rem; cursor: pointer; }
+.ar-such-zeile { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--linie); }
+.ar-such-zeile mark { background: #ffe58a; color: #2b1a1c; border-radius: 3px; padding: 0 1px; }
+#arSuchTreffer { min-height: 50vh; } /* Feld bleibt beim Tippen an seinem Platz */
+.ar-filter:has(#arSuche:not(:placeholder-shown)) .ar-zeile { display: none; } /* beim Suchen zählen alle Jahre – Treffer direkt unter dem Feld */
+.bu-wahl-gruppe { margin: 14px 0 6px; } /* KC-CLUB-DRUCKSTUDIO */

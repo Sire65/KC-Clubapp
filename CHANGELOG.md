@@ -1,3 +1,14 @@
+## 4.243.0 – 2027-01-01 – 🔍 Dokument-Suche beim Tippen, falsch Einsortiertes erkennen (KC-CLUB-DOKUMENT-SUCHE, KC-CLUB-RICHTIG-EINSORTIERT) · nur App
+
+Wunsch Hansi 1.1.2027: „Check nochmals die gesamten Inhalte, ob sie richtig und logisch einsortiert sind. Und es muss eine Live-Suche geben, um schnell ein Dokument zu finden“.
+- **Suche** im Archiv, in jedem Ordner und neu im Büro („🔍 Dokument suchen …“): ein Kern, Treffer ab 2 Buchstaben, Dokumente zuerst, bester Titel und neueste oben.
+  Neu durchsucht: Beschreibung, Datum, Monat, „abgelegt von“. Tippfehler werden verziehen. Ein gewähltes Jahr oder Register versteckt nichts mehr.
+- **🧹 Aufräumen → „Liegt vielleicht falsch“:** prüft Vorhandenes mit den Ablage-Regeln, mit „➡️ Dorthin“ und „✔ Passt so“. Nichts wird von selbst verschoben.
+- **🖨️ Druckstudio** (KC-CLUB-DRUCKSTUDIO, Freigabe Hansi „Ja, Druckstudio so bauen“): alles zum Drucken und Gestalten an einer Stelle, vier Gruppen. Ersetzt
+  „Schreiben & Drucken“; der Drucker auf dem Schreibtisch öffnet dasselbe Blatt. Jeder bisherige Weg und jedes Recht ist geblieben.
+- Ablage-Regeln ergänzt: Reisebestätigung, Zählformular, Plakat, Notfallnummern, Ausweise, Anleitungen zur Club-App.
+- Tests: tests/dokument-suche.test.mjs (neu), tests/inhaltsverzeichnis.browser.mjs erweitert.
+
 ## 4.242.0 – 2027-01-01 – 🕘 Neue Fassung statt Dublette, gleiche Dateien erkennen, Aufräumen (KC-CLUB-FASSUNGEN, KC-CLUB-ORDNER-EINFACH Etappe 4) · App, Server, Datenbank
 
 - **Neue Fassung:** gibt es im Ordner schon ein Dokument mit gleichem Namen, fragt die App „Ersetzt das die alte Fassung?“. Im Ordner steht nur die

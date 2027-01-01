@@ -13,7 +13,7 @@ assert.ok(bu.includes('onclick="buAnsichtWechseln()" aria-label="Bildschirm – 
 assert.ok(bu.includes('const auf = (INIT?.meineAufgaben || []).length;') && bu.includes("📅 ${esc(naechst.titel || \"Sitzung\")}"), "Bildschirm ohne neue Abfrage");
 assert.ok(bu.includes('function buLampe() { const n = !istNacht(); modusWaehlen(n ? "nacht" : "tag");'), "Lampe schaltet Tag/Nacht von Hand");
 assert.ok(bu.includes('if (w === "ton") anrufen(pid, false); else if (w === "video") anrufen(pid, true); else if (w === "wa") extern("whatsapp", handy);'), "Handy: App-Anruf, Video, WhatsApp");
-assert.ok(!/\["👥", "Nachricht an Mitglieder"/.test(bu) && bu.includes('[L, "🪧", "Schild drucken", "Hinweis · Preisliste · Öffnungszeiten", "schStart()"]'), "Füller nur Handgeschriebenes, Schild beim Drucker");
+assert.ok(!/\["👥", "Nachricht an Mitglieder"/.test(bu) && bu.includes('id: "schilder", sym: "🪧", t: "Schilder-Druckerei", u: "Hinweis · Preisliste · Öffnungszeiten", fn: "schStart()", recht: "L" }'), "Füller nur Handgeschriebenes, Schild beim Drucker");
 assert.ok(html.includes('grid-template-areas: "lampe monitor monitor kalender" "korb monitor monitor drucker" "handy kaffee fueller telefon" "tastatur tastatur tastatur rechner";'));
 // Rechner: eigener Teil, kein eval, Sprache, Sprachbefehl von überall
 assert.ok(app.includes('rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-') && lies("sw.js").includes('rechner: "'));

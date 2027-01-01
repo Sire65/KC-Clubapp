@@ -7514,7 +7514,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.690.0 KC-CLUB-HAENDLERAUSWEIS: Händler-Ausweis im Büro-Drucker (Prüfcode vom Server, QR, 10 je A4, Ausgabeliste)
 {
-  assert.match(programm, /\[L, "🪪", "Händler-Ausweis", "Weihnachtsmarkt · Rabatt · QR-Code", "haStart\(\)"\]/, "im Büro-Drucker, nur Clubleitung");
+  assert.match(programm, /id: "haendler", sym: "🪪", t: "Händler-Ausweis", u: "Weihnachtsmarkt · Rabatt · QR-Code", fn: "haStart\(\)", recht: "L" \}/, "im Druckstudio, nur Clubleitung");
   assert.match(programm, /api\("haendlerausweis_codes", \{ jahr: HA\.jahr, von: HA\.von, bis: HA\.bis \}\)/, "Prüfcodes vom Server");
   assert.match(server, /case "haendlerausweis_codes": \{[^\n]*\n\s*nurLeitung\(ich\);/, "Server: nur Clubleitung");
   assert.match(server, /"kc-haendlerausweis\|" \+ SERVICE/, "Code aus dem Server-Geheimnis abgeleitet, nicht gespeichert");
@@ -7526,7 +7526,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.691.0 KC-CLUB-DRUCKER-LISTE: Drucker und Händler-Ausweis auch in der Büro-Listenansicht
 {
-  assert.match(programm, /buBereich\("drucken", "🖨️ Drucken & Vorlagen", `<div class="mini-kacheln">\$\{k\("drucker", "🖨️", "Alle Druckvorlagen",[^\n]*"buDrucker\(\)"\)\}\$\{L \? k\("haendler", "🪪", "Händler-Ausweis",[^\n]*"haStart\(\)"\)/, "Drucken & Vorlagen in der Liste");
+  assert.match(programm, /buBereich\("drucken", "🖨️ Drucken & Vorlagen", `<div class="mini-kacheln">\$\{k\("drucker", "🖨️", "Druckstudio",[^\n]*"buDrucker\(\)"\)\}\$\{L \? k\("haendler", "🪪", "Händler-Ausweis",[^\n]*"haStart\(\)"\)/, "Drucken & Vorlagen in der Liste");
 }
 // 2.692.0 KC-CLUB-VORSCHLAG-VON: „Vorschlag von Hansi“ deutlich auf Kachel und Blatt
 {
@@ -9528,7 +9528,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
   const p = programmText(), h = seiteText(), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
   const m = fs.readFileSync(new URL("../supabase/migrations/20261009_kc_club_v2150_schilder.sql", import.meta.url), "utf8");
   const mod = p.slice(p.indexOf("// ---------- KC-CLUB-SCHILDER (2.150.0"), p.indexOf("const DRUCKARTEN = {"));
-  assert.ok(/\{ id: "schilder", sym: "🪧", t: "Schilder-Druckerei", u: "[^"]+", fn: "schStart\(\)", recht: "L" \}/.test(p) && /\[L, "🪧", "Schild drucken",/.test(p), "im Büro-Regal und unter Schreiben – nur Clubleitung");
+  assert.ok(/id: "schilder", sym: "🪧", t: "Schilder-Druckerei", u: "[^"]+", fn: "schStart\(\)", recht: "L" \}/.test(p), "im Druckstudio – nur Clubleitung");
   assert.ok(/function schDarf\(\) \{ return !!\(ICH\?\.vorstand \|\| ICH\?\.admin\); \}/.test(mod) && /if \(!schDarf\(\)\) return melde/.test(mod), "App: nur Clubleitung");
   for (const a of ["schild_liste", "schild_speichern", "schild_loeschen"]) assert.ok(new RegExp(`case "${a}": \\{\\s*nurLeitung\\(ich\\);`).test(sv), `Server ${a}: nur Clubleitung`);
   assert.ok(/function schildDaten\(d: any\)/.test(sv) && /txt\(d\.text, 700\)/.test(sv) && /slice\(0, 20\)/.test(sv), "Server prüft Schilddaten (Länge, Felder)");

@@ -22,7 +22,7 @@ assert.ok(wf.indexOf("node tools/anleitungen-pdf.mjs") > 0 && wf.indexOf("node t
 assert.ok(/name: Anleitungen neu erzeugen\n\s+continue-on-error: true/.test(wf), "Fehler hält das Veröffentlichen nicht auf");
 assert.ok(gen.includes('<div class="stand">Version ${esc(version)}<br>Stand ${stand}</div>'), "Version im Kopf");
 // Ordner nur Clubleitung, Wege, Name bei einer Person
-assert.ok(bu.includes('{ id: "blaetter", sym: "📚", t: "Anleitungen", u: "ansehen · an Mitglieder weitergeben", fn: "anlStart()", recht: "L" }'));
+assert.ok(bu.includes('id: "blaetter", sym: "📚", t: "Anleitungen", u: "ansehen · an Mitglieder weitergeben", fn: "anlStart()", recht: "L" }'));
 assert.ok(bu.includes('const ANL_WEGE = [["mail", "✉️", "E-Mail mit Anhang"], ["eingang", "📥", "In den Eingangskorb"], ["push", "🔔", "Benachrichtigung mit Link"], ["wa", "🟢", "WhatsApp"], ["druck", "🖨️", "Drucken"]];'));
 assert.ok(bu.includes('x.art === "blatt" || !["push", "wa"].includes(w)'), "Link-Wege nur für eingebaute Blätter");
 assert.ok(bu.includes("return vn ? t.replace(/^Hallo\\s*,/, `Hallo ${vn},`) : t;"), "Vorname bei einer Person");

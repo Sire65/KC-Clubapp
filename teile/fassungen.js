@@ -41,7 +41,10 @@ function afsZeichnen() {
   const drin = new Set(v.reihen.flatMap((r) => r.frueher.map((x) => x.id)));
   const gleiche = (AFS.gleiche || []).map((g) => g.map((id) => nach.get(id)).filter((x) => x && !drin.has(x.id)).sort(arNeuere)).filter((g) => g.length > 1);
   const block = (t, h, inhalt) => `<h4 class="fs-titel">${t}</h4><p class="hinweis" style="margin:0 0 6px">${h}</p>${inhalt}`;
+  const falsch = arFalschVorschlaege(AR.daten, o);
   const html = [
+    falsch.length ? block("📂 Liegt vielleicht falsch", "Nach dem Titel gehört das eher woanders hin. Sieh hinein, wenn du unsicher bist.", falsch.map((f) => `<div class="fs-gruppe">${afsZeile(f.x)}<p class="hinweis" style="margin:2px 0 6px">➡️ <b>${f.o.id === o.id ? "" : esc(arName(f.o)) + " › "}${esc(f.r)}</b> (${esc(f.grund)})</p>
+      <div class="knoepfe" style="margin:0 0 4px"><button type="button" class="knopf klein haupt" onclick='einmal(this, () => afsUmsortieren(${hlJs(f.x.id)}, ${hlJs(f.o.id)}, ${hlJs(f.r)}))'>➡️ Dorthin</button><button type="button" class="knopf klein" onclick='afsPasst(${hlJs(f.x.id)})'>✔ Passt so</button></div></div>`).join("")) : "",
     v.reihen.length ? block("🕘 Frühere Fassungen", `Hier genügen ${max} Fassungen (die aktuelle und ${max - 1} davor). Sieh hinein und hake an, was weg kann.`, v.reihen.map((r) => `<div class="fs-gruppe">${afsZeile(r.x, { marke: "aktuell" })}${r.frueher.map((y, i) => afsZeile(y, { haken: true, marke: i >= max - 1 ? "kann weg" : "" })).join("")}</div>`).join("")) : "",
     v.paare.length ? block("🔗 Gehört das zusammen?", `Gleicher Name im selben Ordner. Sind es Fassungen derselben Sache, steht danach nur noch die neueste im Ordner, die anderen darunter.${o.eigen ? " Zwei gleiche Titel können auch zwei echte Anträge sein – dann lass sie so." : ""}`,
       v.paare.map((g, i) => `<div class="fs-gruppe">${g.map((x, n) => afsZeile(x, { marke: n ? "" : "neueste" })).join("")}<button type="button" class="knopf klein" onclick="einmal(this, () => afsZusammen(${i}))">🔗 Als Fassungen zusammenfassen</button></div>`).join("")) : "",
@@ -52,6 +55,11 @@ function afsZeichnen() {
 const afsGewaehlt = () => [...new Set([...document.querySelectorAll("#afsInhalt input:checked")].map((x) => x.value))];
 function afsZahl() { const n = afsGewaehlt().length, k = $("afsWeg"); if (k) { k.disabled = !n; k.textContent = n ? `🗑️ ${n} in den Papierkorb` : "🗑️ In den Papierkorb"; } }
 async function afsNeuLaden() { const oid = AFS?.oid; await arLaden(); if ($("arAufraeumBlatt")) { AFS = { oid, gleiche: AFS?.gleiche || [] }; afsZeichnen(); } }
+async function afsUmsortieren(id, ordner_id, register) {
+  try { const r = await api("archiv_aendern", { id, ordner_id, register }); melde(`➡️ Liegt jetzt in „${register}“${arFassungHinweis(r)}`); } catch (e) { meldeFehler(e); }
+  await afsNeuLaden();
+}
+function afsPasst(id) { lsSetzen(AR_PASST_KEY, JSON.stringify([...arPasstSo().filter((x) => x !== id), id].slice(-300))); afsZeichnen(); if (AR.ordner && aktuelleAnsicht === "archiv") arZeigen(); }
 async function afsPapierkorb() {
   const ids = afsGewaehlt(); if (!ids.length) return;
   if (!(await frage(`${ids.length === 1 ? "Dieses Dokument" : `Diese ${ids.length} Dokumente`} in den Papierkorb legen?\n\nDort bleiben sie ${AR.daten.papierkorbTage} Tage und lassen sich zurückholen.`, { ja: "🗑️ In den Papierkorb", nein: "Abbrechen" }))) return;

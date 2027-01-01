@@ -99,6 +99,7 @@ jobs:
       - run: node tests/ordner-zusammen.test.mjs  # KC-CLUB-ORDNER-EINFACH Etappe 2
       - run: node tests/ordner-buero.test.mjs  # 4.241.0 KC-CLUB-ORDNER-EINFACH Etappe 3
       - run: node tests/ordner-fassungen.test.mjs  # 4.242.0 KC-CLUB-ORDNER-EINFACH Etappe 4
+      - run: node tests/dokument-suche.test.mjs  # 4.243.0 KC-CLUB-DOKUMENT-SUCHE + KC-CLUB-RICHTIG-EINSORTIERT
       - run: node tests/register-einheitlich.test.mjs
       - run: node tests/protokoll-schreiber-offen.test.mjs
       - run: node tests/passiv.test.mjs
