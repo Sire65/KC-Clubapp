@@ -34,14 +34,15 @@ const ARCHIV = { darf: true, vorstand: true, ich: ICH_ID, arten: [], papierkorbT
 ARCHIV.ordner.forEach((o) => { o.anzahl = ARCHIV.dokumente.filter((d) => d.ordner_id === o.id).length; });
 // KC-CLUB-ORDNER-EINFACH Etappe 2: dieselbe Registry wie im Server, ein Ordner je Thema, Jahr am Dokument
 const FESTE = Function("return " + fs.readFileSync(path.join(WURZEL, "supabase/functions/kc-club/index.ts"), "utf8").match(/const FESTE_ORDNER[^=]*= (\{[\s\S]*?\n\});/)[1])();
-const CLUB = { ...ARCHIV, feste: FESTE, arten: { sonstiges: { sym: "🗂️", t: "Sonstiges", register: ["Sonstiges"] }, chronik: { sym: "📖", t: "Chronik", register: ["Sonstiges"] } },
+const CLUB = { ...ARCHIV, feste: FESTE, arten: { versammlung: { sym: "🏛️", t: "Versammlungen", register: ["Protokolle", "Sonstiges"] }, sonstiges: { sym: "🗂️", t: "Sonstiges", register: ["Sonstiges"] }, chronik: { sym: "📖", t: "Chronik", register: ["Sonstiges"] } },
+  auto: [{ art: "treffen", id: "t1", titel: "Sommerfest im Garten", datum: "2026-07-11", text: "Grillen ab 17 Uhr" }, { art: "treffen", id: "t2", titel: "Sommerfest 2025", datum: "2025-07-12", text: "Beispiel" }], alben: [{ id: "a1", name: "Grillabend", jahr: 2026, anzahl: 12, sichtbar: "alle" }],
   ordner: [ARCHIV.ordner[0], ...Object.entries(FESTE).filter(([k]) => k !== "protokolle").map(([k, f]) => ordner("f-" + k, f.titel, k === "chronik" ? 1991 : 2026, f.register, { kennung: k, dauerhaft: true, sym: f.sym, farbe: f.farbe, art: f.art, nur_vorstand: f.vorstand, einreichen: k === "chronik" }))],
   dokumente: [...ARCHIV.dokumente.slice(0, 4), dok(21, "f-weihnachtsmarkt", "Preise & Werbung", "Preisliste", "2026-11-25"), dok(22, "f-weihnachtsmarkt", "Planung & Dienste", "Dienstplan", "2026-11-25", { jahr: 2026 }),
     dok(23, "f-weihnachtsmarkt", "Verträge & Genehmigungen", "Platzvertrag nächster Markt", "2026-12-20", { jahr: 2027 }), dok(24, "f-chronik", "Zeitungsartikel", "Köcheclub in der Zeitung", "2026-11-09"), dok(25, "f-anleitungen", "Geräte", "Spülmaschine", "2026-10-01"),
     dok(26, "f-personal", "Ausleihe", "Ausleihe Probe", "2026-09-01")] };
 CLUB.ordner = CLUB.ordner.map((o) => ({ ...o, anzahl: CLUB.dokumente.filter((d) => d.ordner_id === o.id).length }));
 let liste = ARCHIV, gesendet = null;
-const INIT = { ok: true, ich: { person_id: ICH_ID, vorname: "Test", name: "Test Archiv", admin: true, vorstand: true, aemter: ["Admin"], rollen: [] },
+const INIT = { ok: true, ich: { person_id: ICH_ID, vorname: "Test", name: "Test Archiv", buero: "schreiben", admin: true, vorstand: true, aemter: ["Admin"], rollen: [] },
   einstellungen: { begruessung: { gesehen: true }, unterstuetzung: "normal", einweisung: { an: false, gesehen: {} }, spiel_einladung: { an: false }, ansicht: { art: "erweitert", gewaehlt: true }, filme: { ansichtfilm: { wie: "ende", z: "2026-11-02T08:00:00.000Z" }, kopffilm: { wie: "ende", z: "2026-11-04T08:00:00.000Z" } } },
   mitglieder: [], treffen: [], chats: [], pinnwand: [], termine: [], zaehler: {}, kacheln: null };
 const OHNE_ECHTSERVER = "--host-resolver-rules=MAP *.supabase.co 0.0.0.0, MAP *.supabase.com 0.0.0.0, MAP *.workers.dev 0.0.0.0, MAP speed.cloudflare.com 0.0.0.0, MAP api.github.com 0.0.0.0";
@@ -62,6 +63,7 @@ try {
       let p = {}; try { p = JSON.parse(r.request().postData() || "{}"); } catch {}
       if (p.action === "init") return json(INIT);
       if (p.action === "archiv_liste") return json(liste);
+      if (p.action === "buero_start") return json({ sitzungen: [], eingang: { ausleihen: 0, vorschlaege: 0, hilfe: 0, archiv: 0, aufgaben: 0, entwuerfe: 0 } });
       if (p.action === "archiv_aendern") gesendet = p;
       if (/_url$|archiv_datei/.test(p.action || "")) { const d = liste.dokumente.find((x) => JSON.stringify(p).includes(x.datei) || JSON.stringify(p).includes(x.id)); return json({ url: `${BASIS}/${d?.mime === "text/plain" ? "probe.txt" : "dokumente/Koecheclub-App_Kurzanleitung.pdf"}`, name: d?.name, mime: d?.mime }); }
       return json({ ok: true });
@@ -108,7 +110,23 @@ try {
     liste = CLUB; await seite.evaluate(() => { AR.ordner = null; AR.daten = null; arStart(); }); await seite.waitForFunction(() => document.querySelectorAll("#arListe .ordner").length >= 8); await seite.waitForTimeout(400);
     const namen = await seite.evaluate(() => [...document.querySelectorAll("#arListe .ordner .name")].map((x) => x.textContent));
     for (const f of Object.entries(FESTE)) if (f[0] !== "protokolle") assert.ok(namen.includes(f[1].titel), "im Regal: " + f[1].titel);
-    await quer("Club-Regal"); await seite.evaluate(() => [...document.querySelectorAll("#arListe h3")].find((x) => /Clubarchiv/.test(x.textContent)).scrollIntoView()); await foto("6-club-regal");
+    const bloecke = await seite.evaluate(() => [...document.querySelectorAll("#arListe .abschnitt h3")].map((h) => [h.textContent, [...h.parentElement.nextElementSibling.querySelectorAll(".name")].map((x) => x.textContent)]));
+    assert.deepEqual(bloecke.map((b) => b[0]), ["👤 Mein Ordner", "🗄️ Für alle", "🔒 Nur Clubleitung"], "drei Blöcke"); assert.deepEqual(bloecke[1][1], ["Chronik & Presse", "Clubleben", "Grillabend"]); assert.equal(bloecke[2][1].length, 6);
+    await quer("Club-Regal"); await seite.evaluate(() => [...document.querySelectorAll("#arListe h3")].find((x) => /Für alle/.test(x.textContent)).scrollIntoView()); await foto("6-club-regal");
+    // Jahr im Regal: nur Ordner mit Einträgen aus dem Jahr, das Jahr gilt im geöffneten Ordner weiter; Clubleben ist ein Ordner mit Jahresfilter
+    await seite.selectOption("#arInhalt .ar-filter select", "2025"); assert.deepEqual(await seite.evaluate(() => [...document.querySelectorAll("#arListe .ordner .name")].map((x) => x.textContent)), ["Probe", "Clubleben"]);
+    await seite.click('#arListe .ordner:has-text("Clubleben")'); await seite.waitForTimeout(300); t = await inhalt(); assert.ok(/Sommerfest 2025/.test(t) && !/Sommerfest im Garten/.test(t), "Clubleben 2025"); await quer("Clubleben"); await foto("6b-clubleben");
+    await seite.evaluate(() => [...$("arInhalt").querySelectorAll("button")].find((b) => b.textContent === "Alle Jahre").click()); assert.match(await inhalt(), /Sommerfest im Garten/);
+    await seite.evaluate(() => { AR.ordner = null; AR.jahr = ""; arFilterMerken(); arZeigen(); arOrdnerNeu(); }); assert.match(await seite.textContent("#arFenster"), /Passt es hier hinein\?[\s\S]*Feste & Fahrten/); await quer("Neuer Ordner"); await foto("6c-neuer-ordner");
+    await seite.click('#arFenster button:has-text("Nein, neuer Ordner")'); await seite.waitForSelector("#arTitel"); await seite.evaluate(() => arBlattZu());
+    // ----- Büro: Aktenschrank mit denselben Ordnern, Werkzeuge darunter -----
+    await seite.evaluate(() => buStart()); await seite.waitForSelector(".bu-werkzeug"); await seite.waitForTimeout(800);
+    assert.equal(await seite.locator(".bu-ordner").count(), 8, "7 Ordner + Inhaltsverzeichnis"); assert.equal(await seite.locator(".bu-werkzeug").count(), 7); await quer("Büro");
+    await seite.evaluate(() => document.querySelector(".bu-raum").scrollIntoView()); await foto("6d-buero");
+    await seite.click('.bu-werkzeug:has-text("Schreiben & Drucken")'); await seite.waitForSelector("#buWerkzeugBlatt"); assert.equal(await seite.locator("#buWerkzeugBlatt .mini-kachel").count(), 6); await quer("Werkzeug"); await foto("6e-werkzeug");
+    await seite.click('#buWerkzeugBlatt button:has-text("Abbrechen")'); await seite.waitForTimeout(300); await seite.click('.bu-werkzeug:has-text("Sitzung")'); await seite.click('#buWerkzeugBlatt .mini-kachel:has-text("Nachbereitung")'); await seite.waitForSelector(".bu-aufgeschlagen");
+    assert.match(await seite.textContent(".bu-aufgeschlagen"), /Aufgaben verteilen/); await seite.evaluate(() => buZurueckOhne()); await seite.waitForSelector(".bu-ordner");
+    await seite.click('.bu-ordner[aria-label="Feste & Fahrten"]'); await seite.waitForFunction(() => /Feste & Fahrten/.test($("arInhalt")?.innerText || "") && !!AR.ordner);
     await seite.evaluate(() => arStartFest("weihnachtsmarkt")); await seite.waitForSelector(".ar-register");
     t = await inhalt(); assert.ok(/2027/.test(t) && /2026/.test(t), "Jahres-Auswahl"); assert.match(t, /Finanzen/); assert.match(t, /3 leere Register zeigen/); assert.doesNotMatch(t, /Checklisten/); await quer("Weihnachtsmarkt"); await foto("7-weihnachtsmarkt");
     const jahrKlick = (j) => seite.evaluate((x) => [...$("arInhalt").querySelectorAll("button")].find((b) => b.textContent.trim() === "📅 " + x).click(), j);

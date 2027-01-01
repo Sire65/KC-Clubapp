@@ -493,34 +493,66 @@ function buStartListeHtml() {
     </div>`) : ""}
     ${buBereich("mitglieder", "👥 Mitglieder", `<div class="mini-kacheln">${L ? k("kontakt", "👥", "Mitglieder kontaktieren", "Gruppe wählen · schreiben · anrufen", "buKontakt()") : ""}${k("feste", "🎂", "Geburtstage & Jubiläen", festBald ? `${festBald} in den nächsten 7 Tagen` : "gratulieren · Liste drucken", "buFeste()", festHeute.length ? '<span class="marke gelb">heute!</span>' : "")}${L ? k("fl", "🤍", "Freud & Leid", FL.d ? (FL.d.faelle.filter((f) => f.status === "offen").length ? `${FL.d.faelle.filter((f) => f.status === "offen").length} offen` : "Geburt, Hochzeit, Trauerfall …") : "Geburt, Hochzeit, Trauerfall …", "buFreudLeid()") : ""}${L ? k("liste", "📇", "Mitgliederliste drucken", "Übersicht · Telefon · Adressen · Unterschriften", "buListe()") : ""}</div>`)}
     ${!S ? "" : buBereich("schreiben", "✉️ Schreiben", `<div class="mini-kacheln">${k("brief", "✉️", "Briefbogen", "Brief mit Logo – Spende, Dank, Einladung …", "buBrief()")}</div>`)}
-    ${buBereich("drucken", "🖨️ Drucken & Vorlagen", `<div class="mini-kacheln">${k("drucker", "🖨️", "Alle Druckvorlagen", "Sitzung · Listen · Termine · Briefbogen …", "buDrucker()")}${L ? k("haendler", "🪪", "Händler-Ausweis", "Weihnachtsmarkt · Rabatt · QR-Code", "haStart()") : ""}${L ? k("preisetiketten", "🏷️", "Preisetiketten", "Foto · Preis · Allergene · QR", "peStart()") : ""}</div>`)} <!-- 2.691.0 KC-CLUB-DRUCKER-LISTE: auch in der Listen-Ansicht (Fund Hansi „wo sind die Ausweise“) -->
+    ${buBereich("drucken", "🖨️ Drucken & Vorlagen", `<div class="mini-kacheln">${k("drucker", "🖨️", "Alle Druckvorlagen", "Sitzung · Listen · Termine · Briefbogen …", "buDrucker()")}${L ? k("haendler", "🪪", "Händler-Ausweis", "Weihnachtsmarkt · Rabatt · QR-Code", "haStart()") : ""}${L ? k("preisetiketten", "🏷️", "Preisetiketten", "Foto · Preis · Allergene · QR", "peStart()") : ""}${ICH?.admin ? k("sprueche", "📜", "Sprüche", "nur für mich", "sprStart()") + k("dpdruck", "🗓️", "Dienstplan zum Drucken", "Wünsche + Lücken", "dpdStart()") : ""}</div>`)} <!-- 2.691.0 KC-CLUB-DRUCKER-LISTE: auch in der Listen-Ansicht (Fund Hansi „wo sind die Ausweise“) -->
     ${!L ? "" : buBereich("eingang", `📥 Eingang ${summe ? `<span class="marke gelb">${summe}</span>` : ""}`, `<button class="knopf haupt" style="width:100%;margin:0 0 8px" onclick="buEingang()">📥 Eingang öffnen – alles auf einen Blick erledigen</button>
     <div class="mini-kacheln">${eingang.map(([sym, t2, z, fn]) => `<button class="mini-kachel${z ? " mk-offen" : ""}" onclick="${fn}"><span class="mk-sym">${sym}</span><span class="mk-titel">${esc(t2)}</span><span class="mk-gross">${z || "–"}</span></button>`).join("")}</div>`)}`;
 }
 // ---------- KC-CLUB-BUERO-RAUM (1.65.0): Regal + Schreibtisch ----------
-// Registry der Ordner im Regal: wer sieht ihn (S = schreiben, L = Clubleitung, A = Admin), was passiert beim Antippen.
-// bereich = Teil der Listenansicht, der als „aufgeschlagener Ordner“ gezeigt wird (keine doppelte Oberfläche).
+// KC-CLUB-ORDNER-EINFACH Etappe 3 (Entscheidung Hansi 01.01.2027): im Aktenschrank stehen nur noch Akten – dieselben Club-Ordner wie im Archiv (gleiche
+// Namen, Farben, Zeichen) und das Inhaltsverzeichnis. Alles, womit man etwas tut, liegt getrennt darunter als Werkzeug (BU_WERKZEUGE).
+// recht: S = schreiben, L = Clubleitung, A = Admin. „Protokolle“ stehen beim Werkzeug Sitzung.
 const BU_REGAL = [
-  { id: "sitzung", sym: "🗂️", t: "Sitzung", farbe: "#6f7f6a", bereich: "sitzung" },
-  { id: "nachher", sym: "📸", t: "Nachbereitung", farbe: "#8a7560", bereich: "nachher", recht: "S" },
-  { id: "protokolle", sym: "📄", t: "Protokolle", farbe: "#5d6f82", fn: "zeige('protokolle')" },
-  { id: "feste", sym: "🎂", t: "Geburtstage", farbe: "#a1866f", fn: "buFeste()", recht: "oL" }, // 2.129.0: für die Clubleitung in „Freud & Leid“ (Wunsch Hansi), eigener Ordner nur noch für Büro ohne Clubleitung
-  { id: "fl", sym: "🤍", t: "Freud & Leid", farbe: "#7d6b7f", fn: "buFreudLeid()", recht: "L" },
-  { id: "liste", sym: "📇", t: "Mitglieder", farbe: "#6a7a74", fn: "buListe()", recht: "L" },
-  { id: "adressen", sym: "📒", t: "Adressbuch", farbe: "#6d7468", fn: "adbStart()", recht: "L" }, // KC-CLUB-BUERO-ADRESSEN (2.125.0): Original in KC Verwaltung
-  { id: "termine", sym: "📅", t: "Termine", farbe: "#8b6f5a", fn: "buTermine()", recht: "S" },
-  { id: "briefe", sym: "✉️", t: "Briefe", farbe: "#6e6a5c", fn: "buBrief()", recht: "S" },
-  { id: "schilder", sym: "🪧", t: "Schilder-Druckerei", farbe: "#7a5c3e", fn: "schStart()", recht: "L" },
-  { id: "anleitungen", sym: "📚", t: "Anleitungen", farbe: "#4f6d7a", fn: "anlStart()", recht: "L" }, // 2.822.0 KC-CLUB-ANLEITUNGEN (Wunschliste #68) // KC-CLUB-SCHILDER (2.150.0): Hinweise, Preislisten, Öffnungszeiten … // KC-CLUB-SCHILDER (2.150.0): Hinweise, Preislisten, Öffnungszeiten …
-  { id: "erstattung", sym: "💶", t: "Erstattung", farbe: "#7a7f5e", fn: "zeige('erstattung')", recht: "L" },
-  { id: "weihnachtsmarkt", sym: "🎄", t: "Weihnachtsmarkt", farbe: "#2e5d3a", fn: "arStartFest('weihnachtsmarkt')", recht: "L" }, // 2.147.0 (Wunsch Hansi): Ordner mit Jahren und Unterregistern
-  { id: "besprechungen", sym: "🤝", t: "Sitzungen", farbe: "#6b6f86", fn: "arStartFest('besprechungen')", recht: "L" }, // KC-CLUB-ARCHIV-KOPIEREN (2.59.0): Entwürfe/Unterlagen, bevor es ein Protokoll ist
-  { id: "chronik", sym: "📖", t: "Chronik & Presse", farbe: "#8a6d4e", fn: "arStartFest('chronik')" },
-  { id: "zeitungsartikel", sym: "📰", t: "Zeitungsartikel", farbe: "#6b5d4f", fn: "arStartFest('chronik', 'Zeitungsartikel')" }, // KC-CLUB-ZEITUNGSARTIKEL (Wunsch Hansi 09.11.2026): Presseberichte über den Club
-  { id: "archiv", sym: "🗄️", t: "Archiv", farbe: "#5f5a57", fn: "arStart()" },
-  { id: "inhalt", sym: "🗂️", t: "Inhaltsverzeichnis", farbe: "#5d6b5a", fn: "ivAnsicht()" }, // 2.144.0: erst auf dem Bildschirm (antippbar), Drucken darin // KC-CLUB-INHALTSVERZEICHNIS (2.79.0): alle Ordner als PDF/Ausdruck
-  { id: "verwaltung", sym: "🔐", t: "Freigaben", farbe: "#55606b", fn: "buRechte()", recht: "A" },
+  ...Object.entries(AR_FEST_RUECKEN).filter(([k]) => k !== "protokolle").map(([k, [sym, farbe, leitung]]) => ({ id: k, sym, t: AR_FEST_TITEL[k], farbe: AR_FARBEN[farbe - 1], fn: `arStartFest('${k}')`, recht: leitung ? "L" : undefined })),
+  { id: "inhalt", sym: "🗂️", t: "Inhaltsverzeichnis", farbe: "#5d6b5a", fn: "ivAnsicht()" }, // 2.144.0: erst auf dem Bildschirm (antippbar), Drucken darin // KC-CLUB-INHALTSVERZEICHNIS (2.79.0)
 ];
+// Registry der Werkzeuge: teile = was darin steckt. Darf man nur eins davon, öffnet es sich direkt, sonst fragt ein kleines Fenster.
+// bereich = Teil der Listenansicht, der als „aufgeschlagener Ordner“ gezeigt wird (keine doppelte Oberfläche).
+const BU_WERKZEUGE = [
+  { id: "sitzung", sym: "🗂️", t: "Sitzung", teile: [
+    { id: "sitzung", sym: "🗂️", t: "Sitzung", u: "Tagesordnung · Einladung · Vorlage", farbe: "#6f7f6a", bereich: "sitzung" },
+    { id: "nachher", sym: "📸", t: "Nachbereitung", u: "Mitschrift · Aufgaben · veröffentlichen", farbe: "#8a7560", bereich: "nachher", recht: "S" },
+    { id: "protokolle", sym: "📄", t: "Protokolle", u: "lesen · schreiben", fn: "zeige('protokolle')" }] },
+  { id: "kontakte", sym: "📇", t: "Kontakte", teile: [
+    { id: "liste", sym: "📇", t: "Mitglieder", u: "Liste · Telefon · Adressen", fn: "buListe()", recht: "L" },
+    { id: "adressen", sym: "📒", t: "Adressbuch", u: "Lieferanten, Presse, Behörden …", fn: "adbStart()", recht: "L" }] }, // KC-CLUB-BUERO-ADRESSEN (2.125.0): Original in KC Verwaltung
+  { id: "termine", sym: "📅", t: "Termine", teile: [{ id: "termine", sym: "📅", t: "Termine", fn: "buTermine()", recht: "S" }] },
+  { id: "freudleid", sym: "🤍", t: "Freud & Leid", teile: [
+    { id: "fl", sym: "🤍", t: "Freud & Leid", u: "Geburt, Hochzeit, Trauerfall …", fn: "buFreudLeid()", recht: "L" },
+    { id: "feste", sym: "🎂", t: "Geburtstage", u: "und Jubiläen · gratulieren", fn: "buFeste()" }] },
+  { id: "schreiben", sym: "✉️", t: "Schreiben & Drucken", teile: [
+    { id: "briefe", sym: "✉️", t: "Briefe", u: "mit Briefkopf", fn: "buBrief()", recht: "S" },
+    { id: "schilder", sym: "🪧", t: "Schilder-Druckerei", u: "Hinweis · Preisliste · Öffnungszeiten", fn: "schStart()", recht: "L" }, // KC-CLUB-SCHILDER (2.150.0)
+    { id: "druckordner", sym: "🖨️", t: "Druckordner", u: "alles für den Weihnachtsmarkt", fn: "doStart()", recht: "L" },
+    { id: "blaetter", sym: "📚", t: "Anleitungen", u: "ansehen · an Mitglieder weitergeben", fn: "anlStart()", recht: "L" }, // 2.822.0 KC-CLUB-ANLEITUNGEN (Wunschliste #68)
+    { id: "sprueche", sym: "📜", t: "Sprüche", u: "nur für mich", fn: "sprStart()", recht: "A" }, // bis Etappe 3 im Archiv unter „Mein Ordner“
+    { id: "dpdruck", sym: "🗓️", t: "Dienstplan zum Drucken", u: "Wünsche + Lücken", fn: "dpdStart()", recht: "A" }] },
+  { id: "erstattung", sym: "💶", t: "Erstattung", teile: [{ id: "erstattung", sym: "💶", t: "Erstattung", fn: "zeige('erstattung')", recht: "L" }] },
+  { id: "freigaben", sym: "🔐", t: "Freigaben", teile: [{ id: "verwaltung", sym: "🔐", t: "Freigaben", fn: "buRechte()", recht: "A" }] },
+];
+const buTeile = () => BU_WERKZEUGE.flatMap((w) => w.teile);
+const buTeilFn = (x) => x.bereich ? `buOrdner('${x.id}')` : x.fn;
+// Zahl am Werkzeug und an seinen Teilen: was dort gerade wartet
+function buZahlen() {
+  const fest = BU_F ? BU_F.geburtstage.concat(BU_F.jubilaeen).filter((f) => f.tage >= 0 && f.tage <= 7).length : 0;
+  return { fl: FL.d ? FL.d.faelle.filter((f) => f.status === "offen").length : 0, feste: fest, nachher: buSchreiben() && buNachherTipp() ? 1 : 0, liste: AE.offen || 0 }; // 2.22.10: Änderungsmeldungen bei „Mitglieder“
+}
+function buWerkzeugeHtml() {
+  const zahl = buZahlen();
+  return `<div class="bu-werkzeuge" role="group" aria-label="Werkzeuge">${BU_WERKZEUGE.map((w) => ({ w, da: w.teile.filter(buRecht) })).filter((x) => x.da.length).map(({ w, da }) => {
+    const n = da.reduce((s, x) => s + (zahl[x.id] || 0), 0);
+    return `<button type="button" class="bu-werkzeug" onclick="buWerkzeug('${w.id}')"><span class="bu-wsym" aria-hidden="true">${w.sym}</span><span>${esc(w.t)}</span>${n ? `<span class="bu-ozahl" title="${n} neu">${n}</span>` : ""}</button>`; }).join("")}</div>`;
+}
+function buWerkzeug(id) {
+  const w = BU_WERKZEUGE.find((x) => x.id === id), da = w?.teile.filter(buRecht) || []; if (!da.length) return;
+  const los = (x) => new Function(buTeilFn(x))();
+  if (da.length === 1) return los(da[0]);
+  const zahl = buZahlen();
+  const f = blattAuf("buWerkzeugBlatt", `<h3 style="margin-top:0">${w.sym} ${esc(w.t)}</h3>
+    <div class="bu-wahl">${da.map((x, i) => `<button type="button" class="mini-kachel" data-i="${i}"><span class="mk-sym">${x.sym}</span><span class="mk-titel">${esc(x.t)}</span><span class="mk-unter">${esc(x.u || "")}</span>${zahl[x.id] ? `<span class="marke gelb">${zahl[x.id]} neu</span>` : ""}</button>`).join("")}</div>
+    <div class="knoepfe"><button type="button" class="knopf" data-zu="1">Abbrechen</button></div>`);
+  f.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { f.remove(); los(da[Number(b.dataset.i)]); }));
+  f.querySelector("[data-zu]").onclick = () => f.remove();
+}
 // ---------- KC-CLUB-BUERO-ADRESSEN (2.125.0, Wunsch Hansi): Adressbuch im Büro ----------
 // Original = Adressverwaltung in KC Verwaltung. Hier nur LESEN (externe Adressen: Lieferant, Sponsor, Presse, Behörde …) und
 // Änderungen als MELDUNG schicken – KC Verwaltung übernimmt sie dort. Mitglieder stehen im Ordner „📇 Mitglieder“ (mit Freigaben).
@@ -626,7 +658,7 @@ async function adbZurueck(id) {
   if (!(await frage("Diese Meldung zurückziehen?"))) return;
   try { await api("buero_adresse_zurueckziehen", { id }, { warten: true }); melde("↩️ Zurückgezogen"); adbLaden(); } catch (e) { meldeFehler(e); }
 }
-const buRecht = (x) => !x.recht || (x.recht === "S" && buSchreiben()) || (x.recht === "L" && !!ICH?.vorstand) || (x.recht === "A" && !!ICH?.admin) || (x.recht === "oL" && !ICH?.vorstand);
+const buRecht = (x) => !x.recht || (x.recht === "S" && buSchreiben()) || (x.recht === "L" && !!ICH?.vorstand) || (x.recht === "A" && !!ICH?.admin);
 // ---------- 2.769.0 KC-CLUB-AKTENSCHRANK-JALOUSIE (Wunsch Hansi 30.10.2026 „Jalousie-Funktion ins Ordnerregal, von rechts nach links; rechts mittig ein
 // Pfeilschalter, der öffnet den Schrank, dann ändert sich der Pfeil und ist ganz links. Geschlossen komplett ein Einklapp-Bereich: nur eine Zeile
 // ‚Aktenschrank‘ mit Anzahl Ordner, ganz rechts der Einklapp-Pfeil; öffnet man ihn, geht der Aktenschrank von alleine auf. Vorne auf die Tür das Logo und
@@ -707,14 +739,12 @@ function buRaumHtml() {
   const r = BU.start; if (!r) return '<div class="karte hinweis">Wird geladen …</div>';
   if (!Array.isArray(r.sitzungen) || !r.eingang) return '<div class="karte hinweis">⚠️ Das Büro ist gerade nicht abrufbar – bitte gleich noch einmal öffnen.</div>'; // 2.24.15: unvollständige Antwort nie als leer/OK zeigen
   const S = buSchreiben(), L = !!ICH?.vorstand, t = r.sitzungen[0], n = S ? buNaechster(t) : null, e = r.eingang;
-  const summe = Object.values(e).reduce((a, b) => a + b, 0), nt = S ? buNachherTipp() : null;
+  const summe = Object.values(e).reduce((a, b) => a + b, 0);
   const dr = S ? buDran(t) : null, dran = dr?.text, dranFn = dr?.fn; // 2.749.0 KC-CLUB-SITZUNG-SCHRITTE
   const fest = BU_F ? BU_F.geburtstage.concat(BU_F.jubilaeen).filter((f) => f.tage >= 0 && f.tage <= 7) : [], festHeute = fest.filter((f) => f.tage === 0);
-  const flOffen = FL.d ? FL.d.faelle.filter((f) => f.status === "offen").length : 0;
-  const zahl = { fl: flOffen + (L ? fest.length : 0), feste: fest.length, nachher: nt ? 1 : 0, liste: AE.offen }; // 2.22.10: Änderungsmeldungen im Ordner „Mitglieder“
   const ordner = BU_REGAL.filter(buRecht);
   // 2.930.0 KC-CLUB-ORDNER-SCHILD: data-schild = Text des waagerechten Namensschilds (Maus darüber, Tab, lange drücken)
-  const ruecken = (o) => `<button class="bu-ordner" style="--of:${o.farbe}" onclick="${o.bereich ? `buOrdner('${o.id}')` : o.fn}" aria-label="${esc(o.t)}" data-schild="${esc(`${o.sym} ${o.t}${zahl[o.id] ? ` · ${zahl[o.id]} neu` : ""}`)}"><span class="bu-osym">${o.sym}</span><span class="bu-otext">${esc(o.t)}</span>${zahl[o.id] ? `<span class="bu-ozahl">${zahl[o.id]}</span>` : ""}<span class="bu-oloch"></span></button>`;
+  const ruecken = (o) => `<button class="bu-ordner" style="--of:${o.farbe}" onclick="${o.fn}" aria-label="${esc(o.t)}" data-schild="${esc(`${o.sym} ${o.t}`)}"><span class="bu-osym">${o.sym}</span><span class="bu-otext${o.t.length > 16 ? " lang" : ""}">${esc(o.t)}</span><span class="bu-oloch"></span></button>`;
   const naechst = (r.sitzungen || []).find((x) => new Date(x.beginn) >= Date.now() - 6 * 3600000) || t;
   const kal = naechst ? new Date(naechst.beginn) : null;
   const ding = (cls, inhalt, label, fn, extra = "") => `<button class="bu-ding ${cls}" onclick="${fn}">${inhalt}<span class="bu-dlabel">${label}</span>${extra}</button>`;
@@ -723,6 +753,7 @@ function buRaumHtml() {
       ${!S ? '<div class="bu-tipp">👁️ Du hast im Büro <b>Leserechte</b>: ansehen und drucken.</div>' : ""}${naechst && !buVertretungAngebot(naechst) ? buVertretungHtml(naechst) : ""}</div>
     <div class="bu-raum">
       ${buSchrankHtml(`<div class="bu-wand"><div class="bu-regal">${ordner.map(ruecken).join("")}</div><div class="bu-brett"></div></div>`, ordner.length)}
+      ${buWerkzeugeHtml()}
       <div class="bu-tisch bu-tisch-neu">
         <div class="bu-pinnwand" aria-label="Pinnwand">
           <div class="bu-zettelreihe">
@@ -954,7 +985,7 @@ function buUhrStellen() { if (BU_UHR) return; BU_UHR = setInterval(() => { const
 // Ordner aus dem Regal „aufschlagen“: zeigt genau den Bereich der Listenansicht (eine Oberfläche, nicht zwei)
 function buOrdner(id) { BU.sicht = "ordner"; BU.ordner = id; buZeigen(); window.scrollTo(0, 0); }
 function buOrdnerHtml() {
-  const o = BU_REGAL.find((x) => x.id === BU.ordner); if (!o) return buRaumHtml();
+  const o = buTeile().find((x) => x.bereich && x.id === BU.ordner); if (!o) return buRaumHtml();
   const tmp = document.createElement("div"); tmp.innerHTML = buStartListeHtml();
   const teil = tmp.querySelector(`[data-klappe="buero_${o.bereich}"]`);
   const inhalt = teil ? [...teil.children].filter((c) => c.tagName !== "SUMMARY").map((c) => c.outerHTML).join("") : '<p class="hinweis">Hier ist gerade nichts.</p>';
@@ -1028,10 +1059,12 @@ async function buNachrichtPerson(pid) {
 }
 // ---------- KC-CLUB-BUERO-SPRACHE (1.66.0, Wunsch Hansi): Sprachsteuerung im Büro – „Öffne Ordner Protokolle“, „Anrufen Erika“ ----------
 // Spracherkennung des Handys (Web Speech API, kostenlos; bei Chrome erkennt Google die Sprache – nur solange das Mikrofon an ist).
-// Befehle kommen aus Registries (Regal BU_REGAL + Schreibtisch BU_SPRACHE); Rechte gelten wie beim Antippen. Nichts wird ohne Antippen
+// Befehle kommen aus Registries (Werkzeuge BU_WERKZEUGE, Regal BU_REGAL + Schreibtisch BU_SPRACHE); Rechte gelten wie beim Antippen. Nichts wird ohne Antippen
 // verschickt – Sprache öffnet nur (Ordner, Telefon mit Person, Nachricht an Person).
 const BSPR = { geht: !!(window.SpeechRecognition || window.webkitSpeechRecognition), erk: null };
 const BU_SPRACHE = [
+  { w: ["archiv"], fn: "arStart()", t: "Archiv" },
+  { w: ["zeitung", "zeitungsartikel", "presse", "artikel"], fn: "arStartFest('chronik', 'Zeitungsartikel')", t: "Zeitungsartikel" },
   { w: ["eingang", "post", "ablage", "korb"], fn: "buEingang()", t: "Eingang", recht: "L" },
   { w: ["schreiben", "fuller", "fueller", "stift"], fn: "buFueller()", t: "Schreiben" },
   { w: ["drucken", "drucker", "ausdrucken"], fn: "buDrucker()", t: "Drucken" },
@@ -1040,18 +1073,19 @@ const BU_SPRACHE = [
   { w: ["zuruck", "zurueck", "regal", "buro", "buero", "schreibtisch"], fn: "BU.sicht !== 'start' ? buZurueck() : null", t: "Büro" },
 ];
 const BU_REGAL_WORTE = { sitzung: ["sitzung", "sitzungen", "vorbereiten", "einladung"], nachher: ["nachbereitung", "nachher", "mitschrift"], protokolle: ["protokoll", "protokolle"],
-  feste: ["geburtstag", "geburtstage", "jubilaum", "jubilaen", "feste"], fl: ["freud", "leid", "trauer", "hochzeit"], liste: ["mitglieder", "mitgliederliste", "adressen"],
+  feste: ["geburtstag", "geburtstage", "jubilaum", "jubilaen", "feste"], fl: ["freud", "leid", "trauer", "hochzeit"], liste: ["mitglieder", "mitgliederliste", "adressen"], adressen: ["adressbuch"],
   termine: ["termin", "termine", "kalender"], briefe: ["brief", "briefe", "briefbogen"], erstattung: ["erstattung", "kasse", "kosten", "parkausweis", "parkausweise", "parken", "fahrten", "sammelfreigabe"], chronik: ["chronik", "geschichte"],
-  archiv: ["archiv"], zeitungsartikel: ["zeitung", "zeitungsartikel", "presse", "artikel"], verwaltung: ["freigabe", "freigaben", "rechte"] };
+  weihnachtsmarkt: ["weihnachtsmarkt"], fahrten: ["ausflug", "ausfluge", "kreuzfahrt"], vertraege: ["vertrag", "vertrage", "vertraege", "finanzen", "versicherung", "versicherungen", "satzung"],
+  blaetter: ["anleitung", "anleitungen"], schilder: ["schild", "schilder"], druckordner: ["druckordner"], sprueche: ["spruch", "spruche", "sprueche"], inhalt: ["inhaltsverzeichnis", "verzeichnis"], verwaltung: ["freigabe", "freigaben", "rechte"] };
 const sprWorte = (t) => suNorm(t).replace(/[^a-z0-9ß ]/g, " ").split(/\s+/).filter(Boolean);
-// Text → Befehl { fn, t } oder null (rein, testbar). Reihenfolge: Anrufen/Nachricht mit Name → Regal-Ordner → Schreibtisch.
+// Text → Befehl { fn, t } oder null (rein, testbar). Reihenfolge: Anrufen/Nachricht mit Name → Werkzeuge → Regal-Ordner → Schreibtisch.
 function buSprachDeuten(text, mitglieder = [], darf = () => true) {
   const w = sprWorte(text); if (!w.length) return null;
   const hat = (...x) => x.some((y) => w.includes(y));
   const person = () => { const rest = w.filter((x) => x.length > 2); return mitglieder.find((m) => sprWorte(m.name).some((n) => rest.includes(n))) || null; };
   if (hat("anrufen", "anruf", "telefon", "telefonieren", "ruf", "rufe")) { const p = person(); return darf({ recht: "L" }) ? { fn: p ? `buTelPerson('${p.person_id}')` : "buTelefon()", t: p ? `Anrufen: ${p.name}` : "Telefon" } : { verboten: "Telefon" }; }
   if (hat("nachricht", "email", "mail", "whatsapp", "schreib", "schicke", "schick")) { const p = person(); if (p || !hat("schreib")) return darf({ recht: "L" }) ? { fn: p ? `buNachrichtPerson('${p.person_id}')` : "buNachricht()", t: p ? `Nachricht an ${p.name}` : "Nachricht" } : { verboten: "Nachricht" }; }
-  for (const o of BU_REGAL) if ((BU_REGAL_WORTE[o.id] || []).some((x) => w.includes(x))) return darf(o) ? { fn: o.bereich ? `buOrdner('${o.id}')` : o.fn, t: `Ordner ${o.t}` } : { verboten: o.t };
+  for (const o of [...BU_WERKZEUGE.flatMap((x) => x.teile), ...BU_REGAL]) if ((BU_REGAL_WORTE[o.id] || []).some((x) => w.includes(x))) return darf(o) ? { fn: o.bereich ? `buOrdner('${o.id}')` : o.fn, t: o.t } : { verboten: o.t };
   for (const b of BU_SPRACHE) if (b.w.some((x) => w.includes(x))) return darf(b) ? { fn: b.fn, t: b.t } : { verboten: b.t };
   return null;
 }

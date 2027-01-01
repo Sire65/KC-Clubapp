@@ -2739,7 +2739,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   assert.ok(/geloescht\(ich, "foto_album"/.test(server), "Album löschen nur mit Sicherung (Papierkorb)");
   assert.ok(/id="fotoAlben"/.test(html) && /id="faLeiste"/.test(html) && /faWaehlen\(\$\{!FAW\.an\}\)/.test(html) && /FAW\.an \? `faWahl\('\$\{f\.id\}', this\)` : `fotoAnsehen\(\$\{i\}\)`/.test(html), "Auswahl im Fotoalbum fehlt");
   assert.ok(/name="faASicht" value="privat"/.test(html) && /name="faASicht" value="alle"/.test(html) && /placeholder="z\. B\. Weihnachtsmarkt 2026"/.test(html), "Album-Formular fehlt");
-  assert.ok(/function arAlbumRuecken\(a\)/.test(html) && /albumOeffnen\('\$\{a\.id\}', 'archiv'\)/.test(html) && /arAlben\(true\)\.map\(arAlbumRuecken\)/.test(html) && /chip\("alben", "📸 Fotoalben"\)/.test(html), "Alben im Archiv-Regal fehlen");
+  assert.ok(/function arAlbumRuecken\(a\)/.test(html) && /albumOeffnen\('\$\{a\.id\}', 'archiv'\)/.test(html) && /arAlben\(true\)\.map\(arAlbumRuecken\)/.test(html) && /alben\.map\(arAlbumRuecken\)/.test(html) /* KC-CLUB-ORDNER-EINFACH Etappe 3: Block „Für alle“ */, "Alben im Archiv-Regal fehlen");
   assert.ok(/if \(her === "archiv"\) return zeige\("archiv"\);/.test(html), "Zurück ins Archiv fehlt");
 }
 
@@ -2796,7 +2796,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
 {
   assert.ok(/const BU_REGAL = \[/.test(html) && /function buRaumHtml\(\)/.test(html) && /function buStartHtml\(\) \{ return buRaumAn\(\) \? buRaumHtml\(\) : buStartListeHtml\(\); \}/.test(html), "Raum + Liste");
   const reg = html.slice(html.indexOf("const BU_REGAL = ["), html.indexOf("const buRecht = "));
-  for (const id of ["sitzung", "protokolle", "feste", "fl", "liste", "chronik", "archiv"]) assert.ok(reg.includes(`id: "${id}"`), "Ordner fehlt: " + id);
+  for (const id of ["sitzung", "protokolle", "feste", "fl", "liste", "inhalt"]) assert.ok(reg.includes(`id: "${id}"`), "Ordner fehlt: " + id);
   assert.ok(/id: "fl"[^}]*recht: "L"/.test(reg) && /id: "liste"[^}]*recht: "L"/.test(reg) && /id: "verwaltung"[^}]*recht: "A"/.test(reg), "Rechte im Regal");
   assert.ok(/tmp\.querySelector\(`\[data-klappe="buero_\$\{o\.bereich\}"\]`\)/.test(html), "Ordner zeigt den vorhandenen Bereich (keine zweite Oberfläche)");
   assert.ok(/href="tel:\$\{esc\(nurZiffern\(nr\)\)\}"/.test(html) && /async function buTelefon\(\)/.test(html) && /api\("mitglied_details", \{ person_id: pid \}/.test(html), "Telefon wählt wirklich (nur freigegebene Nummer)");
@@ -2809,9 +2809,9 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   assert.ok(/async function buPersonWahl\(/.test(html) && /function buTelefon\(\) \{ return buPersonWahl\(/.test(html), "gemeinsame Personenwahl");
   assert.ok(/href="mailto:\$\{esc\(k\.mail\)\}"/.test(html) && /extern\("whatsapp", k\.handy\)/.test(html) && /direkt\(pid\)/.test(html) && /buKontakt\(\)/.test(html), "App / Mail / WhatsApp / mehrere");
   const code = html.slice(html.indexOf("const BU_SPRACHE = ["), html.indexOf("async function buSprechen("));
-  const BU_REGAL = [{ id: "protokolle", t: "Protokolle", fn: "zeige('protokolle')" }, { id: "sitzung", t: "Sitzung", bereich: "sitzung" }, { id: "fl", t: "Freud & Leid", fn: "buFreudLeid()", recht: "L" }, { id: "chronik", t: "Chronik", fn: "arStartArt('chronik')" }];
+  const BU_WERKZEUGE = [{ teile: [{ id: "protokolle", t: "Protokolle", fn: "zeige('protokolle')" }, { id: "sitzung", t: "Sitzung", bereich: "sitzung" }] }, { teile: [{ id: "fl", t: "Freud & Leid", fn: "buFreudLeid()", recht: "L" }] }], BU_REGAL = [{ id: "chronik", t: "Chronik", fn: "arStartArt('chronik')" }];
   const suNorm = (t) => String(t ?? "").toLowerCase().replace(/[äöü]/g, (c) => ({ ä: "a", ö: "o", ü: "u" })[c]);
-  const { deuten } = new Function("BU_REGAL", "suNorm", `${code}; return { deuten: buSprachDeuten };`)(BU_REGAL, suNorm);
+  const { deuten } = new Function("BU_REGAL", "BU_WERKZEUGE", "suNorm", `${code}; return { deuten: buSprachDeuten };`)(BU_REGAL, BU_WERKZEUGE, suNorm);
   const leute = [{ person_id: "P2", name: "Erika Beispiel" }, { person_id: "P3", name: "Klaus Zander" }];
   assert.equal(deuten("Öffne Ordner Protokolle", leute)?.fn, "zeige('protokolle')");
   assert.equal(deuten("Sitzung", leute)?.fn, "buOrdner('sitzung')");
@@ -3656,7 +3656,7 @@ assert.ok(/const UH_HERVOR = \["Innovation"\];/.test(html) && /function uhAmeise
 {
   assert.ok(/personal: \{ art: "sonstiges", titel: "Mitglieder", sym: "👥", farbe: 3, vorstand: true, register: \["Meldungen", /.test(server), "Club-Ordner Mitglieder");
   assert.ok(!/id: "aenderungen", sym: "📬", t: "Änderungen", farbe/.test(html), "kein eigener Regal-Ordner mehr");
-  assert.ok(/const zahl = \{ fl: flOffen(?: \+ \(L \? fest\.length : 0\))?, feste: fest\.length, nachher: nt \? 1 : 0, liste: AE\.offen \};/.test(html) && /ordner: \["📇", "Mitglieder", "buListe\(\)"\]/.test(html), "Zahl am Ordner Mitglieder, Eingangskorb führt dorthin");
+  assert.ok(/nachher: buSchreiben\(\) && buNachherTipp\(\) \? 1 : 0, liste: AE\.offen \|\| 0 \};/.test(html) /* KC-CLUB-ORDNER-EINFACH Etappe 3: buZahlen */ && /ordner: \["📇", "Mitglieder", "buListe\(\)"\]/.test(html), "Zahl am Werkzeug Kontakte → Mitglieder, Eingangskorb führt dorthin");
 }
 // 336. 2.22.11: Hilfe-Aufrufe – wer hat ihn gesehen (KC-CLUB-HILFE-GESEHEN)
 {
@@ -5423,7 +5423,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.equal(vf("Protokoll-Entwurf Besprechung Klaus", ord)?.r, "Unterlagen");
   assert.equal(vf("Protokoll Sitzung", ord)?.o.id, "b");
   assert.equal(vf("Entwurf", ord, { ordner: "b", register: "Unterlagen" }), null, "nie dorthin vorschlagen, wo es schon liegt");
-  assert.ok(programm.includes('{ id: "besprechungen", sym: "🤝", t: "Sitzungen"') && programm.includes("function arStartTitel("), "Büro-Ordner Besprechungen fehlt");
+  assert.ok(/const AR_FEST_RUECKEN = \{[^\n]*besprechungen: \["🤝", 7, true\]/.test(programm) /* KC-CLUB-ORDNER-EINFACH Etappe 3 */ && programm.includes("function arStartTitel("), "Büro-Ordner Besprechungen fehlt");
   assert.ok(lies("supabase/migrations/20261007_kc_club_ordner_besprechungen.sql").includes("where not exists"), "Ordner-Anlage nicht wiederholbar");
 }
 // KC-CLUB-KLICK-ZEIGEN (2.60.0): 👆 über dem „?“ – alles Antippbare rot umrandet, Antippen geht weiter, Aus nach 2 Min.
@@ -8131,7 +8131,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.ok(/async function archivAuto\(ich: Ich\)/.test(server) && /if \(!ich\.protokolle\) return;/.test(server.slice(server.indexOf("async function archivAuto"))), "Automatischer Teil: Protokolle nur mit Recht");
   assert.ok(/\{ id: "archiv", sym: "🗄️", t: "Archiv"/.test(html) && /id="v-archiv"/.test(html) && /"standort", "archiv"(, "[a-z]+")*\]\.forEach/.test(html), "App: Kachel/Ansicht fehlt");
   assert.ok(/function arRuecken\(/.test(html) && /class="ar-register"/.test(html) && /class="schild"><span class="jahr">/.test(html), "App: Ordnerrücken mit Jahreszahl / Register fehlt");
-  assert.ok(/id="arSuche"/.test(html) && /AR\.jahr=this\.value/.test(html) && /chip\("vorstand", "🔒 Nur Clubleitung"\)/.test(html), "App: Suche/Filter fehlt");
+  assert.ok(/id="arSuche"/.test(html) && /AR\.jahr=this\.value/.test(html) && /block\("🗄️ Für alle"/.test(html) && /block\("🔒 Nur Clubleitung"/.test(html) /* KC-CLUB-ORDNER-EINFACH Etappe 3: Blöcke statt Art-Knöpfe */, "App: Suche/Filter fehlt");
 }
 
 // 128. 1.3.0: Gruppen löschen (KC-CLUB-GRUPPE-LOESCHEN)
@@ -9248,7 +9248,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.ok(/!adrIstMitglied\(a\)/.test(ba) && /throw new Fehler\("Die Adressen aus KC Verwaltung sind gerade nicht abrufbar\.", 503\)/.test(ba), "Mitglieder nicht über die Kopie (Freigaben), UNKNOWN ≠ leer");
   assert.ok(!/kc_core_people"\)\.(insert|update|upsert)/.test(ba) && !/AKTIONEN_QUELLE\.tabelle\)\.(insert|update|upsert)/.test(ba), "schreibt weder Personen noch Verwaltungs-Abschnitte");
   assert.ok(/const ADR_FELDER: \[string, number\]\[\] = \[/.test(server) && /for \(const \[k, n\] of ADR_FELDER\) \{ const v = txt\(a\?\.\[k\], n\);/.test(server), "nur bekannte Felder, gekürzt");
-  assert.ok(/\{ id: "adressen", sym: "📒", t: "Adressbuch", farbe: "#6d7468", fn: "adbStart\(\)", recht: "L" \}/.test(programm), "Ordner im Büro-Regal (Registry)");
+  assert.ok(/\{ id: "adressen", sym: "📒", t: "Adressbuch", u: "[^"]+", fn: "adbStart\(\)", recht: "L" \}/.test(programm), "Ordner im Büro-Regal (Registry)");
   const ad = programm.slice(programm.indexOf("// ---------- KC-CLUB-BUERO-ADRESSEN"), programm.indexOf("const buRecht = (x) =>"));
   assert.ok(/api\("buero_adresse_melden", \{ art: id \? "aendern" : "neu"/.test(ad) && /api\("buero_adresse_melden", \{ art: "entfernen", adresse_id: id \}/.test(ad) && /if \(!\(await frage\(/.test(ad), "melden statt ändern, Entfernen mit Rückfrage");
   assert.ok(!/\$\{a\.(company|firstName|lastName|street|city|notes)\}/.test(ad), "alle Adressfelder escaped");
@@ -9284,11 +9284,11 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
 
 // 4xx. 2.129.0: Geburtstage in Freud & Leid (KC-CLUB-FL-GEBURTSTAGE, Wunsch Hansi)
 {
-  assert.ok(/\{ id: "feste", sym: "🎂", t: "Geburtstage", farbe: "#a1866f", fn: "buFeste\(\)", recht: "oL" \}/.test(programm) && /\(x\.recht === "oL" && !ICH\?\.vorstand\)/.test(programm), "eigener Ordner nur noch ohne Clubleitung");
+  assert.ok(/\{ id: "feste", sym: "🎂", t: "Geburtstage", u: "[^"]+", fn: "buFeste\(\)" \}/.test(programm), "beim Werkzeug Freud & Leid, auch ohne Clubleitung (Etappe 3)");
   const fl = programm.slice(programm.indexOf("function buFlHtml()"), programm.indexOf("function flFesteHtml()") + 1500);
   assert.ok(/\$\{flFesteHtml\(\)\}/.test(fl) && /onclick="buFeste\(true\)">🗓️ Alle anzeigen · drucken<\/button>/.test(fl) && /f\.tage >= 0 && f\.tage <= 30/.test(fl), "Klappbereich in Freud & Leid");
   assert.ok(/Promise\.all\(\[flLaden\(\), BU_F \? null : buFesteListe\(60\)\]\)/.test(programm) && /BU\.festeVonFl \? '<button class="knopf" onclick="buFreudLeid\(\)">🤍 Zurück zu Freud & Leid<\/button>'/.test(programm), "lädt mit, Rückweg");
-  assert.ok(/const zahl = \{ fl: flOffen \+ \(L \? fest\.length : 0\),/.test(programm), "Zahl am Ordner");
+  assert.ok(/const n = da\.reduce\(\(s, x\) => s \+ \(zahl\[x\.id\] \|\| 0\), 0\);/.test(programm), "Zahl am Werkzeug = Summe seiner Teile (KC-CLUB-ORDNER-EINFACH Etappe 3)");
 }
 
 // 4xx. 2.130.0: Corporate Design (KC-CLUB-CD, Wunsch Hansi) – alles Gedruckte sieht gleich aus
@@ -9484,7 +9484,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
   assert.ok(F.arImRegister({ register: "2026 › Checklisten" }, "2026") && F.arImRegister({ register: "2026 › Checklisten" }, "2026 › Checklisten") && !F.arImRegister({ register: "2027 › Checklisten" }, "2026") && !F.arImRegister({ register: "20261" }, "2026"), "Jahr zeigt alle seine Unterregister");
   assert.ok(/function arRegisterTabs\(reg, eintraege\)/.test(p) && /ar-unterregister/.test(p) && /async function arJahrDazu\(oid\)/.test(p), "zwei Reiterreihen, neues Jahr mit denselben Unterregistern");
   assert.ok(/slice\(0, liste\.some\(\(r\) => r\.includes\(" › "\)\) \? 80 : 12\)/.test(sv), "Server erlaubt mehr Register nur für mehrjährige Ordner");
-  assert.ok(/\{ id: "weihnachtsmarkt", sym: "🎄", t: "Weihnachtsmarkt", farbe: "#2e5d3a", fn: "arStartFest\('weihnachtsmarkt'\)", recht: "L" \}/.test(p), "im Büro-Regal");
+  assert.ok(/const AR_FEST_RUECKEN = \{ weihnachtsmarkt: \["🎄", 2, true\]/.test(p) /* KC-CLUB-ORDNER-EINFACH Etappe 3 */, "im Büro-Regal");
   const m = fs.readFileSync(new URL("../supabase/migrations/20261009_kc_club_archiv_weihnachtsmarkt.sql", import.meta.url), "utf8");
   assert.ok(/where not exists/.test(m) && !/\b(delete|drop|truncate|update)\b/i.test(m.replace(/^--.*$/gm, "")), "Migration nur anlegen, wiederholbar, nichts löschen");
 }
@@ -9528,7 +9528,7 @@ assert.ok(!/\.map\(adrSauber\)/.test(server) && /\.map\(\(a: any\) => adrSauber\
   const p = programmText(), h = seiteText(), sv = fs.readFileSync(new URL("../supabase/functions/kc-club/index.ts", import.meta.url), "utf8");
   const m = fs.readFileSync(new URL("../supabase/migrations/20261009_kc_club_v2150_schilder.sql", import.meta.url), "utf8");
   const mod = p.slice(p.indexOf("// ---------- KC-CLUB-SCHILDER (2.150.0"), p.indexOf("const DRUCKARTEN = {"));
-  assert.ok(/\{ id: "schilder", sym: "🪧", t: "Schilder-Druckerei", farbe: "#[0-9a-f]{6}", fn: "schStart\(\)", recht: "L" \}/.test(p) && /\[L, "🪧", "Schild drucken",/.test(p), "im Büro-Regal und unter Schreiben – nur Clubleitung");
+  assert.ok(/\{ id: "schilder", sym: "🪧", t: "Schilder-Druckerei", u: "[^"]+", fn: "schStart\(\)", recht: "L" \}/.test(p) && /\[L, "🪧", "Schild drucken",/.test(p), "im Büro-Regal und unter Schreiben – nur Clubleitung");
   assert.ok(/function schDarf\(\) \{ return !!\(ICH\?\.vorstand \|\| ICH\?\.admin\); \}/.test(mod) && /if \(!schDarf\(\)\) return melde/.test(mod), "App: nur Clubleitung");
   for (const a of ["schild_liste", "schild_speichern", "schild_loeschen"]) assert.ok(new RegExp(`case "${a}": \\{\\s*nurLeitung\\(ich\\);`).test(sv), `Server ${a}: nur Clubleitung`);
   assert.ok(/function schildDaten\(d: any\)/.test(sv) && /txt\(d\.text, 700\)/.test(sv) && /slice\(0, 20\)/.test(sv), "Server prüft Schilddaten (Länge, Felder)");
@@ -13189,7 +13189,7 @@ assert.ok(/einstiegHin\("effekte", "(feeKnopf|setFee)"\)/.test(html) && /id="fee
   assert.ok(f.gebRundGueltig(101, 80) && !f.gebRundGueltig(101, 79), "runde Grüße nur bei rundem Geburtstag");
   const fall = server.slice(server.indexOf('case "spruch_archiv": {'), server.indexOf('case "buero_feste": {'));
   assert.ok(/^\s*nurAdmin\(ich\);/m.test(fall) && /eq\("person_id", ich\.person_id\)\.eq\("schluessel", "spruch_archiv"\)/.test(fall), "nur Admin, nur eigene Zeile");
-  assert.ok(/<div class="regal">\$\{sprRuecken\(\)\}/.test(programm) && /const sprRuecken = \(\) => ICH\?\.admin \?/.test(programm), "📜 Sprüche im Regal „Mein Ordner“, nur Admin");
+  assert.ok(/fn: "sprStart\(\)", recht: "A"/.test(programm), "📜 Sprüche im Büro unter Schreiben & Drucken, nur Admin (KC-CLUB-ORDNER-EINFACH Etappe 3)");
   assert.ok(/if \(AR\.spruch\) return sprZeigen\(\);/.test(programm), "Archiv zeigt das Spruch-Archiv");
   const marke = new Function("return " + programm.match(/const sprOhneMarke = (\(t\) => [^\n;]+);/)[1])();
   assert.equal(marke("8️⃣0️⃣ 🎉 Hallo"), "🎉 Hallo", "Markierung 80 beim Senden weg");
@@ -13462,7 +13462,7 @@ function idx0() { return seiteText(); }
 {
   const fall = server.slice(server.indexOf('case "dp_druck": {'), server.indexOf('case "spruch_archiv": {'));
   assert.ok(/^\s*nurAdmin\(ich\);/m.test(fall) && /eq\("person_id", ich\.person_id\)\.eq\("schluessel", "dp_druck"\)/.test(fall) && !/upsert|insert|update\(/.test(fall), "Server liest nur, nur Admin, nur eigene Zeile");
-  assert.ok(/\$\{sprRuecken\(\)\}\$\{dpdRuecken\(\)\}/.test(programm) && /const dpdRuecken = \(\) => ICH\?\.admin \?/.test(programm), "Ordner im Regal „Mein Ordner“, nur Admin");
+  assert.ok(/fn: "dpdStart\(\)", recht: "A"/.test(programm), "Dienstplan-Druck im Büro unter Schreiben & Drucken, nur Admin (KC-CLUB-ORDNER-EINFACH Etappe 3)");
   assert.ok(/dpDruck: \{ titel: "🗓️ Dienstplan drucken", optionen: \(\) => dpdOptionen\(\), bauen: \(\) => dpdBauen\(\) \}/.test(programm), "Druckart mit Auswahl");
   assert.ok(/ohneRahmen: true, randlos: true, quer: true/.test(programm.slice(programm.indexOf("async function dpdBauen"))), "A4 quer, randlos");
   const block = programm.slice(programm.indexOf("const DPD_WD"), programm.indexOf("function dpdTabelle"));

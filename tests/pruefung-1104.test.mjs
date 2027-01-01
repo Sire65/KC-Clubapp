@@ -36,7 +36,7 @@ assert.ok(/nvBlatt: "💡 Vorschlag der Bühne"/.test(app) && /mtBlatt: "💡 Ei
 const L = (h) => { const c = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const kontrast = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const spr = [...app.matchAll(/--of:#([0-9a-fA-F]{6})"[^>]*>(?:<span class="sym">📜<\/span>)/g)].map((m) => m[1]);
-assert.equal(spr.length, 2, "Spruch-Archiv: Ordner und Kopf gefunden");
+assert.equal(spr.length, 1, "Spruch-Archiv: Kopf gefunden (Etappe 3: kein Rücken mehr im Archiv)");
 for (const f of spr) assert.ok(kontrast("f9f3eb", f) >= 4.5, `Spruch-Archiv #${f}: Kontrast ${kontrast("f9f3eb", f).toFixed(2)} < 4,5`);
 
 
