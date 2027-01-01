@@ -34,6 +34,8 @@ assert.ok(/garten: \{ t: "🌱 Mein Garten", [^}]*standard: "admin" \}/.test(srv
 assert.ok(/\{ id: "garten", sym: "🌱", t: "Mein Garten",[^\n]*nur: \(\) => frei\("garten"\) \}/.test(app), "Kachel nur mit Freigabe");
 assert.ok(/\.from\("kc_club_garten"\)\.select\("person_id,pflanzen,automatik"\)\.eq\("club", true\)/.test(srv), "Club-Garten nur freigegebene");
 assert.ok(/if \(!GT\.g\.clubGefragt\)/.test(gt), "nach dem Säen fragen (Antwort Hansi 5)");
+// KC-CLUB-GARTEN-CLUBFRAGE-NACHHOLEN (Fund Hansi 1.1.2027): wer nach dem Säen nicht geantwortet hat, wird beim nächsten Öffnen des Gartens gefragt
+assert.ok(/await gtClubNachfragen\(\);/.test(gt) && /if \(!g \|\| g\.clubGefragt \|\| !\(g\.pflanzen \|\| \[\]\)\.length \|\| !\$\("gtBlatt"\)\) return;/.test(gt) && /api\("garten_club", \{ an: !!ja \}\)/.test(gt), "Club-Garten-Frage wird nachgeholt, Freigabe nur mit Ja des Mitglieds");
 // 7) Teil-Liste und Service Worker kennen „garten“
 assert.ok(/garten: \{ einstieg: \["gartenStart", "gartenTag", "gartenReif", "gartenGeschenk"(?:, "gartenNeujahr", "gartenNeujahrWahl")?(, "gtAblegerFrage", "gtAblegerVerschenken", "gtAblegerGeschenk")?\], sri: "sha384-/.test(app) && /garten: "[\w-]{16}"/.test(fs.readFileSync("sw.js", "utf8")));
 console.log("garten: ok");

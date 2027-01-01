@@ -279,7 +279,16 @@ async function gartenStart(tuetchen = false) {
   gtStil(); gtAusSpeicher();
   if (GT.g) gtZeigen(); else blattAuf("gtBlatt", `<h3 style="margin:0">🌱 Mein Garten</h3><p class="hinweis">⏳ Der Garten wird geholt …</p>`);
   try { await gtLaden(true); gtZeigen(); } catch (e) { if (!GT.g) blattAuf("gtBlatt", `<h3 style="margin:0">🌱 Mein Garten</h3><p class="hinweis">⚠️ Gerade nicht erreichbar: ${esc(e?.message || String(e))}</p><div class="knoepfe"><button class="knopf haupt" onclick="fensterZu($('gtBlatt'))">Schließen</button></div>`); return; }
-  if (tuetchen && GT.g.offen > 0) gtTuetchen();
+  if (tuetchen && GT.g.offen > 0) return gtTuetchen();
+  await gtClubNachfragen();
+}
+// KC-CLUB-GARTEN-CLUBFRAGE-NACHHOLEN (Fund Hansi 1.1.2027: „Im Club-Garten gibt es keinen Garten von Karla“ – sie hatte ihr Neujahrstütchen gesät, die App
+// aber geschlossen, bevor die Frage „für den Club-Garten freigeben?“ kam; die Frage kam danach nie wieder): Wer Pflanzen hat und noch nie gefragt wurde,
+// wird beim nächsten Öffnen des Gartens gefragt. Die Antwort bleibt die Entscheidung des Mitglieds (nichts wird ungefragt freigegeben).
+async function gtClubNachfragen() {
+  const g = GT.g; if (!g || g.clubGefragt || !(g.pflanzen || []).length || !$("gtBlatt")) return;
+  const ja = await frage("🏡 Gibst du deine Pflanzen für den Club-Garten frei?\n\nDann sehen alle Mitglieder im Club-Garten deine Pflanzen mit deinem Vornamen. Du kannst das jederzeit wieder ausschalten.", { ja: "🏡 Ja, freigeben", nein: "Nein, nur für mich" });
+  try { gtMerken(await api("garten_club", { an: !!ja })); GT.club = null; gtZeigen(); if (ja) melde("🏡 Deine Pflanzen stehen jetzt im Club-Garten."); } catch (e) { meldeFehler(e); }
 }
 function gtZeigen() {
   const g = GT.g; if (!g) return;

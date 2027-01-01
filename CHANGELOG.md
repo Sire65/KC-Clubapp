@@ -1,3 +1,12 @@
+## 4.231.0 – 2027-01-01 – 🏡 Club-Garten: die Frage „freigeben?“ wird nachgeholt (KC-CLUB-GARTEN-CLUBFRAGE-NACHHOLEN) · nur App
+
+Fund Hansi 1.1.2027: „Im Club-Garten gibt es keinen Garten von Karla.“
+- **Ursache:** Karla hat ihr Neujahrstütchen gesät (Glücksklee), die App aber geschlossen, bevor nach dem Säe-Film die Frage „Gibst du deine Pflanzen
+  für den Club-Garten frei?“ kam. Die Frage kam nur direkt nach dem Säen – danach nie wieder. Ohne Antwort bleibt die Pflanze privat.
+- **Behoben:** Wer Pflanzen hat und noch nie gefragt wurde, wird beim nächsten Öffnen von „Mein Garten“ gefragt. Freigegeben wird weiterhin nur mit
+  dem Ja des Mitglieds – nichts wird ungefragt in den Club-Garten gestellt.
+- Test: tests/garten.test.mjs erweitert.
+
 ## 4.230.0 – 2027-01-01 – 🎆 Großes Feuerwerk wird nachgeholt, wenn es um 0 Uhr verdeckt war (KC-CLUB-FEUERWERK-GESEHEN) · nur App
 
 Meldung Hansi 1.1.2027: „Ich hab das große Feuerwerk nicht gesehen.“
