@@ -5865,6 +5865,7 @@
   .ordner .jahr { font-size: 1.35rem; font-weight: 900; line-height: 1; }
   .ordner .jahr.wort { font-size: .8rem; letter-spacing: -.02em; white-space: nowrap; } /* 2.827.0: Wort statt Jahreszahl („Dienstplan“, „Sprüche“) passt aufs Schild */
   .ordner .name { font-size: .72rem; font-weight: 700; line-height: 1.15; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+  .ordner .name.gross { font-size: .8rem; font-weight: 900; } .ordner .alle { font-size: .62rem; opacity: .7; } /* KC-CLUB-ORDNER-EINFACH: ein Ordner für alle Jahre – der Name zählt */
   .ordner .anz { font-size: .74rem; opacity: .92; }
   /* KC-CLUB-ARCHIV-MUETZE (1.17.1, Wunsch Hansi): originale Köcheclub-Kochmütze als Aufdruck auf jedem Ordnerrücken */
   .ordner .muetze { margin-top: auto; width: 50px; height: 50px; object-fit: contain; opacity: .95; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); pointer-events: none; }

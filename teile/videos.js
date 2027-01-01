@@ -351,7 +351,7 @@ const RG_ARCHIV = [
   { v: "archiv", vor: () => rgArchivWarten(), sel: [() => rgArAbschnitt("Mein Ordner"), "#arListe .ar-pers"], mussSel: true, t: "👤 Mein Ordner",
     x: () => (AR.daten?.ordner || []).some((o) => o.eigen) ? "Oben im Regal steht dein eigener Ordner. Den siehst nur du – sonst niemand. Er gilt für alle Jahre. Im Ordner wählst du oben das Jahr."
       : "Oben im Regal ist Platz für deinen eigenen Ordner. Er entsteht von selbst. Den siehst nur du, sonst niemand." },
-  { v: "archiv", vor: () => rgArchivWarten(), sel: [() => rgArAbschnitt("Clubchronik")], mussSel: true, t: "📖 Die Clubchronik", x: "Die Clubchronik ist ein Ordner für alle Jahre – die Geschichte unseres Clubs." },
+  { v: "archiv", vor: () => rgArchivWarten(), sel: [() => [...document.querySelectorAll("#arListe .ordner")].find((x) => /hronik/.test(x.textContent))], mussSel: true, t: "📖 Chronik & Presse", x: "Die Geschichte unseres Clubs und Zeitungsartikel über uns – wie jeder Club-Ordner gilt er für alle Jahre." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: ['#arListe button.ordner[onclick^="arOrdnerOeffnen(\'auto:"]'], mussSel: true, t: "🤖 Clubleben",
     x: "Clubleben füllt sich von selbst: Was vorbei ist – Termine, Protokolle, Abstimmungen, Aktionen und mehr – landet hier, nach Jahren geordnet." },
   { v: "archiv", arOrdner: rgArClubleben, tippVor: () => rgArClubleben() && document.querySelector(`#arListe button.ordner[onclick="arOrdnerOeffnen('${rgArClubleben()}')"]`), vor: () => rgArchivWarten(), sel: ["#arInhalt .ar-register"], puls: ["#arInhalt .ar-register button", "#arInhalt .ar-blaettern"], mussSel: true, t: "📂 Ein Ordner",

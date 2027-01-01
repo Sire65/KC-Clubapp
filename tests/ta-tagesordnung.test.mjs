@@ -4,7 +4,7 @@ import { programmText } from "./programm.mjs";
 const app = programmText();
 assert.match(app, /\$\{!ab && !a\.spiel && \(a\.vonMir \|\| a\.meine === "ja" \|\| a\.meine === "vielleicht"\) \? taToSchalterHtml\(a\) : ""\}/, "Häkchen nur für Anfragende und Zusagende, nicht bei Absage oder Partie");
 assert.match(app, /📋 <b>Als Tagesordnung übernehmen<\/b>/);
-assert.match(app, /besprechung: \{ ablegen: \{ register: \["Besprechungen", "Protokolle", "Sonstiges"\][^}]*\}, bauen: \(o, id\) => taBesprechungDruck\(id\) \}/, "Druckart mit Ablegen");
+assert.match(app, /besprechung: \{ ablegen: \{ register: \["Unterlagen", "Protokolle", "Sonstiges"\][^}]*\}, bauen: \(o, id\) => taBesprechungDruck\(id\) \}/, "Druckart mit Ablegen");
 assert.match(app, /const TA_TO_KEY = "kc_club_ta_tagesordnung";/, "nur auf dem Gerät gemerkt");
 // Punkte aus der Notiz: Zeilen und „;“, Aufzählungszeichen und Nummern weg
 const m = /function taToAusNotiz\(notiz\) \{([\s\S]*?)\n\}/.exec(app); assert.ok(m, "taToAusNotiz da");

@@ -32,6 +32,15 @@ const ARCHIV = { darf: true, vorstand: true, ich: ICH_ID, arten: [], papierkorbT
     dok(6, "o-markt", "Pläne", "Standplan", "2026-11-10"), dok(7, "o-prot", "Protokolle", "Protokoll Jahresversammlung", "2026-02-14"), dok(8, "o-fahrt", "Programm", "Programm Clubfahrt", "2025-09-05")],
   auto: [{ art: "termin", id: "t1", titel: "Sommerfest im Garten", datum: "2026-07-11", text: "Grillen ab 17 Uhr" }], alben: [{ id: "a1", name: "Grillabend", jahr: 2026, anzahl: 12, privat: false }] };
 ARCHIV.ordner.forEach((o) => { o.anzahl = ARCHIV.dokumente.filter((d) => d.ordner_id === o.id).length; });
+// KC-CLUB-ORDNER-EINFACH Etappe 2: dieselbe Registry wie im Server, ein Ordner je Thema, Jahr am Dokument
+const FESTE = Function("return " + fs.readFileSync(path.join(WURZEL, "supabase/functions/kc-club/index.ts"), "utf8").match(/const FESTE_ORDNER[^=]*= (\{[\s\S]*?\n\});/)[1])();
+const CLUB = { ...ARCHIV, feste: FESTE, arten: { sonstiges: { sym: "🗂️", t: "Sonstiges", register: ["Sonstiges"] }, chronik: { sym: "📖", t: "Chronik", register: ["Sonstiges"] } },
+  ordner: [ARCHIV.ordner[0], ...Object.entries(FESTE).filter(([k]) => k !== "protokolle").map(([k, f]) => ordner("f-" + k, f.titel, k === "chronik" ? 1991 : 2026, f.register, { kennung: k, dauerhaft: true, sym: f.sym, farbe: f.farbe, art: f.art, nur_vorstand: f.vorstand, einreichen: k === "chronik" }))],
+  dokumente: [...ARCHIV.dokumente.slice(0, 4), dok(21, "f-weihnachtsmarkt", "Preise & Werbung", "Preisliste", "2026-11-25"), dok(22, "f-weihnachtsmarkt", "Planung & Dienste", "Dienstplan", "2026-11-25", { jahr: 2026 }),
+    dok(23, "f-weihnachtsmarkt", "Verträge & Genehmigungen", "Platzvertrag nächster Markt", "2026-12-20", { jahr: 2027 }), dok(24, "f-chronik", "Zeitungsartikel", "Köcheclub in der Zeitung", "2026-11-09"), dok(25, "f-anleitungen", "Geräte", "Spülmaschine", "2026-10-01"),
+    dok(26, "f-personal", "Ausleihe", "Ausleihe Probe", "2026-09-01")] };
+CLUB.ordner = CLUB.ordner.map((o) => ({ ...o, anzahl: CLUB.dokumente.filter((d) => d.ordner_id === o.id).length }));
+let liste = ARCHIV, gesendet = null;
 const INIT = { ok: true, ich: { person_id: ICH_ID, vorname: "Test", name: "Test Archiv", admin: true, vorstand: true, aemter: ["Admin"], rollen: [] },
   einstellungen: { begruessung: { gesehen: true }, unterstuetzung: "normal", einweisung: { an: false, gesehen: {} }, spiel_einladung: { an: false }, ansicht: { art: "erweitert", gewaehlt: true }, filme: { ansichtfilm: { wie: "ende", z: "2026-11-02T08:00:00.000Z" }, kopffilm: { wie: "ende", z: "2026-11-04T08:00:00.000Z" } } },
   mitglieder: [], treffen: [], chats: [], pinnwand: [], termine: [], zaehler: {}, kacheln: null };
@@ -43,7 +52,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: g.w, height: g.h }, hasTouch: g.touch, isMobile: g.touch, deviceScaleFactor: BILDER ? 2 : 1, serviceWorkers: "block", locale: "de-DE", timezoneId: "Europe/Berlin" });
     await ctx.addInitScript(() => { try { const j = new Date().getFullYear(), tag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date()), t = Number(tag.slice(8)); // Fenster der Feiertage schon gesehen
       localStorage.setItem("kc_club_jw_neujahr", String(j)); localStorage.setItem("kc_club_advent_fenster", `${j}-12-${Math.min(t, 24)}`); localStorage.setItem("kc_club_weihnachtsbaum", t <= 26 ? `${j}-12-${t}` : String(j)); localStorage.setItem("kc_club_weihnachtskarte", `${j}-12-${t}`); } catch {} });
-    const seite = await ctx.newPage(); geholt = [];
+    const seite = await ctx.newPage(); geholt = []; liste = ARCHIV;
     seite.on("pageerror", (e) => fehler.push(`[${g.name}] ${String(e.message || e).slice(0, 200)}`));
     await seite.routeWebSocket("**/*", () => {});
     await seite.route("**/*", (r) => {
@@ -52,8 +61,9 @@ try {
       if (!/\/functions\/v1\//.test(u.pathname)) return r.abort(); // nichts nach draußen
       let p = {}; try { p = JSON.parse(r.request().postData() || "{}"); } catch {}
       if (p.action === "init") return json(INIT);
-      if (p.action === "archiv_liste") return json(ARCHIV);
-      if (/_url$|archiv_datei/.test(p.action || "")) { const d = ARCHIV.dokumente.find((x) => JSON.stringify(p).includes(x.datei) || JSON.stringify(p).includes(x.id)); return json({ url: `${BASIS}/${d?.mime === "text/plain" ? "probe.txt" : "dokumente/Koecheclub-App_Kurzanleitung.pdf"}`, name: d?.name, mime: d?.mime }); }
+      if (p.action === "archiv_liste") return json(liste);
+      if (p.action === "archiv_aendern") gesendet = p;
+      if (/_url$|archiv_datei/.test(p.action || "")) { const d = liste.dokumente.find((x) => JSON.stringify(p).includes(x.datei) || JSON.stringify(p).includes(x.id)); return json({ url: `${BASIS}/${d?.mime === "text/plain" ? "probe.txt" : "dokumente/Koecheclub-App_Kurzanleitung.pdf"}`, name: d?.name, mime: d?.mime }); }
       return json({ ok: true });
     });
     await seite.goto(`${BASIS}/index.html?k=0123456789abcdef0123456789abcdef`);
@@ -94,6 +104,22 @@ try {
     let t = await inhalt(); assert.ok(/Dienstplan Probe/.test(t) && /Dienstplan Vorjahr/.test(t), "beide Jahre im selben Ordner"); await quer("Mein Ordner"); await foto("5-mein-ordner");
     await seite.evaluate(() => { const b = [...$("arInhalt").querySelectorAll("button")].find((x) => x.textContent.trim() === "📅 2025"); b.click(); }); await seite.waitForTimeout(300);
     t = await inhalt(); assert.ok(!/Dienstplan Probe/.test(t) && /Dienstplan Vorjahr/.test(t), "Jahr 2025 gewählt");
+    // ----- Club-Ordner: je Thema einer, Jahr am Dokument, leere Register weggeklappt -----
+    liste = CLUB; await seite.evaluate(() => { AR.ordner = null; AR.daten = null; arStart(); }); await seite.waitForFunction(() => document.querySelectorAll("#arListe .ordner").length >= 8); await seite.waitForTimeout(400);
+    const namen = await seite.evaluate(() => [...document.querySelectorAll("#arListe .ordner .name")].map((x) => x.textContent));
+    for (const f of Object.entries(FESTE)) if (f[0] !== "protokolle") assert.ok(namen.includes(f[1].titel), "im Regal: " + f[1].titel);
+    await quer("Club-Regal"); await seite.evaluate(() => [...document.querySelectorAll("#arListe h3")].find((x) => /Clubarchiv/.test(x.textContent)).scrollIntoView()); await foto("6-club-regal");
+    await seite.evaluate(() => arStartFest("weihnachtsmarkt")); await seite.waitForSelector(".ar-register");
+    t = await inhalt(); assert.ok(/2027/.test(t) && /2026/.test(t), "Jahres-Auswahl"); assert.match(t, /Finanzen/); assert.match(t, /3 leere Register zeigen/); assert.doesNotMatch(t, /Checklisten/); await quer("Weihnachtsmarkt"); await foto("7-weihnachtsmarkt");
+    const jahrKlick = (j) => seite.evaluate((x) => [...$("arInhalt").querySelectorAll("button")].find((b) => b.textContent.trim() === "📅 " + x).click(), j);
+    await jahrKlick(2027); t = await inhalt(); assert.ok(/Platzvertrag/.test(t) && !/Preisliste/.test(t), "Vertrag vom Dezember zählt zum Markt 2027");
+    await jahrKlick(2026); t = await inhalt(); assert.ok(!/Platzvertrag/.test(t) && /Preisliste/.test(t));
+    await seite.click('#arInhalt button:has-text("leere Register zeigen")'); assert.match(await inhalt(), /Checklisten/);
+    // Jahr am Dokument ändern
+    await jahrKlick(2027); await seite.evaluate((id) => arDokForm(id), CLUB.dokumente.find((d) => d.jahr === 2027).id);
+    assert.equal(await seite.inputValue("#arDokJahrWahl"), "2027"); await quer("Dokument ändern"); await foto("8-dokument");
+    await seite.selectOption("#arDokJahrWahl", ""); await seite.click('#arFenster button:has-text("Speichern")'); await seite.waitForTimeout(500); assert.equal(gesendet?.jahr, null, "leer = aus dem Datum");
+    await seite.evaluate(() => arStartFest("chronik", "Zeitungsartikel")); await seite.waitForTimeout(700); t = await inhalt(); assert.match(t, /Köcheclub in der Zeitung/); assert.equal(await seite.evaluate(() => AR.register), "Zeitungsartikel"); await foto("9-chronik");
     await ctx.close();
   }
   assert.deepEqual(fehler, [], "keine Programmfehler");

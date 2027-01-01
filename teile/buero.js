@@ -514,9 +514,9 @@ const BU_REGAL = [
   { id: "anleitungen", sym: "📚", t: "Anleitungen", farbe: "#4f6d7a", fn: "anlStart()", recht: "L" }, // 2.822.0 KC-CLUB-ANLEITUNGEN (Wunschliste #68) // KC-CLUB-SCHILDER (2.150.0): Hinweise, Preislisten, Öffnungszeiten … // KC-CLUB-SCHILDER (2.150.0): Hinweise, Preislisten, Öffnungszeiten …
   { id: "erstattung", sym: "💶", t: "Erstattung", farbe: "#7a7f5e", fn: "zeige('erstattung')", recht: "L" },
   { id: "weihnachtsmarkt", sym: "🎄", t: "Weihnachtsmarkt", farbe: "#2e5d3a", fn: "arStartFest('weihnachtsmarkt')", recht: "L" }, // 2.147.0 (Wunsch Hansi): Ordner mit Jahren und Unterregistern
-  { id: "besprechungen", sym: "🤝", t: "Besprechungen", farbe: "#6b6f86", fn: "arStartFest('besprechungen')", recht: "L" }, // KC-CLUB-ARCHIV-KOPIEREN (2.59.0): Entwürfe/Unterlagen, bevor es ein Protokoll ist
-  { id: "chronik", sym: "📖", t: "Chronik", farbe: "#8a6d4e", fn: "arStartArt('chronik')" },
-  { id: "zeitungsartikel", sym: "📰", t: "Zeitungsartikel", farbe: "#6b5d4f", fn: "arStartFest('zeitungsartikel')" }, // KC-CLUB-ZEITUNGSARTIKEL (Wunsch Hansi 09.11.2026): Presseberichte über den Club
+  { id: "besprechungen", sym: "🤝", t: "Sitzungen", farbe: "#6b6f86", fn: "arStartFest('besprechungen')", recht: "L" }, // KC-CLUB-ARCHIV-KOPIEREN (2.59.0): Entwürfe/Unterlagen, bevor es ein Protokoll ist
+  { id: "chronik", sym: "📖", t: "Chronik & Presse", farbe: "#8a6d4e", fn: "arStartFest('chronik')" },
+  { id: "zeitungsartikel", sym: "📰", t: "Zeitungsartikel", farbe: "#6b5d4f", fn: "arStartFest('chronik', 'Zeitungsartikel')" }, // KC-CLUB-ZEITUNGSARTIKEL (Wunsch Hansi 09.11.2026): Presseberichte über den Club
   { id: "archiv", sym: "🗄️", t: "Archiv", farbe: "#5f5a57", fn: "arStart()" },
   { id: "inhalt", sym: "🗂️", t: "Inhaltsverzeichnis", farbe: "#5d6b5a", fn: "ivAnsicht()" }, // 2.144.0: erst auf dem Bildschirm (antippbar), Drucken darin // KC-CLUB-INHALTSVERZEICHNIS (2.79.0): alle Ordner als PDF/Ausdruck
   { id: "verwaltung", sym: "🔐", t: "Freigaben", farbe: "#55606b", fn: "buRechte()", recht: "A" },
@@ -1503,7 +1503,7 @@ function buEingangPosten() {
   if (ar?.darf) for (const d of (ar.dokumente || []).filter((x) => x.status === "pruefung")) {
     const o = (ar.ordner || []).find((y) => y.id === d.ordner_id); if (!o || o.besitzer) continue;
     P.push({ wer: d.von, datum: d.datum, sym: "🗄️", gruppe: `Archiv: zur Prüfung · ${o.titel || "Ordner"}`, titel: d.titel, unter: `eingereicht von ${d.von || "?"}`, auf: `arAnlage('${d.id}', true)`,
-      ordner: o.art === "chronik" ? ["📖", "Chronik", "arStartArt('chronik')"] : ["🗄️", "Archiv", "arStart()"],
+      ordner: o.art === "chronik" ? ["📖", "Chronik & Presse", "arStartFest('chronik')"] : ["🗄️", "Archiv", "arStart()"],
       schnell: [["✔ In den Ordner legen (annehmen)", `buEinArchiv('${d.id}', true)`, true], ["✖ Ablehnen", `buEinArchiv('${d.id}', false)`]] });
   }
   // KC-CLUB-AENDERUNG (2.22.8, Wunsch Hansi): Änderungsmeldungen der Mitglieder (nur die an mich gerichteten; Admin alle)
@@ -1604,7 +1604,7 @@ function ekfLeeren() { Object.assign(EKF, { jahr: "", monat: "", art: "", wer: "
 // ---------- KC-CLUB-DIENST-UEBERSICHT (2.23.39, Wunsch Hansi): alle Dienstzeiten quer – vorne Name, oben die Tage, Zeitbalken, Stunden ----------
 // Jedes Tagesfeld zeigt 8–24 Uhr: hellgrün = Kann, dunkelgrün = Wunsch, gelb = Wenn nötig, rot gestreift = Sperre. „Gesamt“ = Stunden Kann
 // (Kann ∪ Wunsch ∪ Wenn nötig, ohne Doppelzählung). Unten: Stunden und Personen je Tag. Drucken: A4 quer über den zentralen Druck-Kern.
-// 🗄️ Ablegen: jede Aufstellung in den Ordner des Mitglieds (Register „Dienste“) und ins Büro „Dienstpläne <Jahr>“ (Wünsche) + Gesamtplan als Bild.
+// 🗄️ Ablegen: jede Aufstellung in den Ordner des Mitglieds (Register „Dienste“) und in den Club-Ordner „Weihnachtsmarkt“ (Planung & Dienste) + Gesamtplan als Bild.
 const DV = { daten: null, sort: "name" };
 const DV_TYP = { available: "kann", preferred: "wunsch", if_needed: "noetig", unavailable: "sperre" };
 const dvTage = (P) => { const alle = P.flatMap((x) => x.eintraege.map((e) => e.d)).sort(); if (!alle.length) return [];
@@ -1709,7 +1709,7 @@ async function dvDrucken() {
   druckJetzt();
 }
 async function dvAblegen() {
-  if (!(await frage("Alle Dienstzeiten ablegen?\n\n• jede Aufstellung in den Ordner des Mitglieds (Register „Dienste“)\n• ins Büro „Dienstpläne“ (Register „Wünsche“)\n• dazu diese Übersicht als Gesamtplan (Bild)\n\nSchon Abgelegtes wird nicht doppelt abgelegt.", { ja: "🗄️ Ablegen", nein: "Abbrechen" }))) return;
+  if (!(await frage("Alle Dienstzeiten ablegen?\n\n• jede Aufstellung in den Ordner des Mitglieds (Register „Dienste“)\n• in den Club-Ordner „Weihnachtsmarkt“ (Register „Planung & Dienste“)\n• dazu diese Übersicht als Gesamtplan (Bild)\n\nSchon Abgelegtes wird nicht doppelt abgelegt.", { ja: "🗄️ Ablegen", nein: "Abbrechen" }))) return;
   let r; try { r = await api("dienst_ablegen", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
   let bild = false;
   try { // Gesamtplan als Bild (html2canvas liegt lokal in lib/)
@@ -1717,7 +1717,7 @@ async function dvAblegen() {
     const el = document.querySelector("#dvInhalt .dv-gantt");
     const c = await window.html2canvas(el, { scale: 2, backgroundColor: "#ffffff", logging: false, width: el.scrollWidth, height: el.scrollHeight, windowWidth: el.scrollWidth + 40, onclone: bfKlonGlaetten });
     const daten = c.toDataURL("image/png").split(",")[1], heute = isoBerlin(new Date());
-    await api("archiv_hochladen", { ordner_id: r.ordner_id, register: r.register, titel: `Gesamtplan Dienstzeiten ${DV.daten.veranstaltung} (Stand ${zeitKurz(new Date().toISOString())})`, datum: heute,
+    await api("archiv_hochladen", { ordner_id: r.ordner_id, register: r.register, jahr: r.jahr, titel: `Gesamtplan Dienstzeiten ${DV.daten.veranstaltung} (Stand ${zeitKurz(new Date().toISOString())})`, datum: heute,
       stichworte: `Dienstplan, Gesamtplan, ${DV.daten.veranstaltung}`, name: `Dienstzeiten-Gesamtplan-${heute}.png`, mime: "image/png", daten }, { warten: true });
     bild = true;
   } catch (e) { console.warn("Gesamtplan-Bild", e); }
@@ -1887,13 +1887,14 @@ const EK_WAHL_KEY = (art) => "kc_club_ek_ablage_" + art;
 async function ekAblage(art, id, frage) {
   let d; try { d = await api("eingang_ablage_ziele", { art, id }); } catch (e) { return meldeFehler(e); }
   let w = null; try { w = JSON.parse(localStorage.getItem(EK_WAHL_KEY(art)) || "null"); } catch (e) { stillFehler(e); }
-  const an = (o) => w ? (w.ordner || []).includes(o.id) : o.vorschlag, reg = (o) => (w?.reg?.[o.id] && o.register.includes(w.reg[o.id]) ? w.reg[o.id] : o.registerVor);
+  const merk = w && (w.ordner || []).some((i) => d.ordner.some((o) => o.id === i)) || w?.ordner?.length === 0; // gemerkte Ordner gibt es noch (sonst wieder der Vorschlag)
+  const an = (o) => merk ? w.ordner.includes(o.id) : o.vorschlag, reg = (o) => (w?.reg?.[o.id] && o.register.includes(w.reg[o.id]) ? w.reg[o.id] : o.registerVor);
   const f = blattAuf("ekAblageBlatt", `${einwHtml("b-ek-ablage")}<h3 style="margin-top:0">🗄️ ${esc(frage || "Wo ablegen?")}</h3>
     <p style="margin:0 0 6px"><b>${esc(d.titel)}</b></p>${d.schonAbgelegt ? `<p class="hinweis">Schon ${d.schonAbgelegt}× abgelegt (zuletzt ${esc(zeitKurz(d.zuletzt))}) – nochmal ablegen legt eine neue Fassung dazu.</p>` : ""}
     <p class="hinweis" style="margin:4px 0">Häkchen setzen – mehrere Ordner gehen.</p>
     ${d.mitglied ? `<label class="schalter"><span>👤 Im Ordner von <b>${esc(d.mitglied.name)}</b> (zum Nachvollziehen)</span><input type="checkbox" id="ekM"${w ? (w.mitglied ? " checked" : "") : " checked"}></label>` : ""}
     ${d.ordner.length ? d.ordner.map((o) => `<div class="ek-ordner" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--linie)">
-      <label style="flex:1;min-width:160px;display:flex;gap:8px;align-items:center"><input type="checkbox" data-o="${esc(o.id)}"${an(o) ? " checked" : ""}> ${esc(o.sym)} ${esc(o.titel)} ${esc(String(o.jahr))}</label>
+      <label style="flex:1;min-width:160px;display:flex;gap:8px;align-items:center"><input type="checkbox" data-o="${esc(o.id)}"${an(o) ? " checked" : ""}> ${esc(o.sym)} ${esc(o.titel)}${o.dauerhaft ? "" : " " + esc(String(o.jahr))}</label>
       <select data-r="${esc(o.id)}" aria-label="Register">${o.register.map((r) => `<option${r === reg(o) ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></div>`).join("")
       : '<p class="hinweis">Noch keine Club-Ordner – Clubsprecher oder Admin legen sie im 🗄️ Archiv an.</p>'}
     <label class="schalter"><span>👤 In meinen eigenen Ordner</span><input type="checkbox" id="ekMein"${w?.mein ? " checked" : ""}></label>
@@ -2515,7 +2516,7 @@ function buFallHtml() {
         : `<button class="mini-kachel" onclick="kartenBaukasten(null,'${flKartenAnlass(f.art)}',${esc(JSON.stringify(f.art === "tod_mitglied" ? "Familie " + (f.name || "").split(" ").slice(-1)[0] : (f.name || "").split(" ")[0]))})"><span class="mk-sym">💌</span><span class="mk-titel">Karte drucken</span><span class="mk-unter">Motiv und Spruch wählen</span></button>`}
       ${f.person_id && !leid ? `<button class="mini-kachel" onclick="direkt('${f.person_id}')"><span class="mk-sym">💬</span><span class="mk-titel">Nachricht an ${esc((f.name || "").split(" ")[0])}</span></button>` : ""}
       <button class="mini-kachel" onclick="flAngaben('${f.id}')"><span class="mk-sym">✏️</span><span class="mk-titel">Angaben ändern</span><span class="mk-unter">Termin · Ort · Betrag</span></button>
-      <button class="mini-kachel" onclick="flAbschliessen('${f.id}')"><span class="mk-sym">✅</span><span class="mk-titel">Fall abschließen</span><span class="mk-unter">wird im Archiv abgelegt</span></button></div>` : '<p class="hinweis">Abgeschlossen – liegt im Archiv (Ordner „Admin“, Register „Freud & Leid“).</p>'}
+      <button class="mini-kachel" onclick="flAbschliessen('${f.id}')"><span class="mk-sym">✅</span><span class="mk-titel">Fall abschließen</span><span class="mk-unter">wird im Archiv abgelegt</span></button></div>` : '<p class="hinweis">Abgeschlossen – liegt im Archiv (Ordner „Mitglieder“, Register „Freud & Leid“).</p>'}
     <div class="knoepfe"><button class="knopf" onclick="buFreudLeid()">🤍 Alle Fälle</button><button class="knopf" onclick="buZurueck()">🗂️ Büro</button></div>`;
 }
 async function flAendern(id, daten, meldung) {
@@ -2580,7 +2581,7 @@ function flKarte(id) {
 async function flAbschliessen(id) {
   const f = FL.d.faelle.find((x) => x.id === id);
   const offen = f ? f.schritte.length - f.erledigt : 0;
-  if (!(await frage(`Fall abschließen?${offen ? `\n\nNoch ${offen} Schritt(e) offen.` : ""}\n\nEr wird im Archiv abgelegt (Ordner „Admin“, Register „Freud & Leid“).`))) return;
+  if (!(await frage(`Fall abschließen?${offen ? `\n\nNoch ${offen} Schritt(e) offen.` : ""}\n\nEr wird im Archiv abgelegt (Ordner „Mitglieder“, Register „Freud & Leid“).`))) return;
   try { const r = await api("fl_abschliessen", { id }); melde(r.abgelegt ? "✅ Abgeschlossen und im Archiv abgelegt" : "✅ Abgeschlossen (Archiv-Ablage hat nicht geklappt)"); await flLaden(); buFreudLeid(); }
   catch (e) { meldeFehler(e); }
 }
@@ -2592,20 +2593,21 @@ async function flAbschliessen(id) {
 // (archiv_eingang_verteilen), Benachrichtigung mit Link (anleitung_senden, nur eingebaute Blätter – die haben einen festen Link), WhatsApp-Text mit Link, Drucken.
 const ANL = { blaetter: null, eigene: null, fehler: null, wahl: null };
 const anlOhneSym = (t) => String(t || "").replace(/^\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*\s+/u, ""); // „📲 Installieren …“ → „Installieren …“ (nur ein Symbol vorn)
-const ANL_REG = [["Push & E-Mail", "🔔"], ["Installieren", "📲"], ["Link & Anmelden", "🔑"], ["Sonstiges", "📝"]];
+const ANL_REG = [["Push & E-Mail", "🔔"], ["Installieren", "📲"], ["Link & Anmelden", "🔑"], ["Geräte", "🔧"], ["Sonstiges", "📝"]];
+const ANL_ALT = { "App & Anmelden": "Link & Anmelden", Maschinen: "Geräte" }; // Register im Club-Ordner → Gruppe im Blatt (KC-CLUB-ORDNER-EINFACH)
 const anlUrl = (datei) => APP_URL_CLUB + "dokumente/anleitungen/" + datei;
 async function anlStart() {
   blattAuf("anleitungBlatt", `<h3 style="margin:0">📚 Anleitungen</h3><p class="hinweis" style="margin:2px 0 8px">Ansehen, drucken oder an Mitglieder weitergeben. Nur für die Clubleitung.</p><div id="anlInhalt"><p class="hinweis">Wird geladen …</p></div>`);
   const [l, e] = await Promise.allSettled([fetch(`dokumente/anleitungen/liste.json?v=${APP_VERSION}`, { signal: zeitSignal(15000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error("Liste fehlt")))), api("archiv_liste", {}, { still: true })]);
   ANL.blaetter = l.status === "fulfilled" ? (l.value.blaetter || []) : [];
   if (e.status === "fulfilled") { const r = e.value, ord = new Set((r.ordner || []).filter((o) => !o.geloescht_am && arIstFest(o, "anleitungen")) /* KC-CLUB-ORDNER-KENNUNG */.map((o) => o.id));
-    ANL.eigene = (r.dokumente || []).filter((d) => ord.has(d.ordner_id) && d.status === "ok" && d.datei); ANL.fehler = null; }
+    ANL.eigene = (r.dokumente || []).filter((d) => ord.has(d.ordner_id) && !SCH_REGISTER.anleitungen.includes(d.register) /* Schilder: in der Schilder-Druckerei */ && d.status === "ok" && d.datei); ANL.fehler = null; }
   else { ANL.eigene = []; ANL.fehler = "Eigene Anleitungen sind gerade nicht abrufbar."; }
   anlZeichnen();
 }
 function anlEintraege() {
   return [...(ANL.blaetter || []).map((b) => ({ art: "blatt", id: b.id, titel: b.titel, register: b.register, datei: b.datei })),
-    ...(ANL.eigene || []).map((d) => ({ art: "eigen", id: d.id, titel: d.titel || d.name, register: ANL_REG.some(([r]) => r === d.register) ? d.register : "Sonstiges", doc: d }))];
+    ...(ANL.eigene || []).map((d) => ({ art: "eigen", id: d.id, titel: d.titel || d.name, register: ANL_ALT[d.register] || (ANL_REG.some(([r]) => r === d.register) ? d.register : "Sonstiges"), doc: d }))];
 }
 const anlFinden = (art, id) => anlEintraege().find((x) => x.art === art && x.id === id);
 function anlZeichnen() {
@@ -2616,7 +2618,7 @@ function anlZeichnen() {
         <span class="anl-knoepfe"><button class="knopf klein" onclick="anlAnsehen('${x.art}','${esc(x.id)}')" aria-label="Ansehen: ${esc(x.titel)}">👁️</button><button class="knopf klein haupt" onclick="anlWeitergeben('${x.art}','${esc(x.id)}')">📤 Weitergeben</button></span></div>`).join("")
         : '<p class="hinweis" style="margin:6px 0">Noch nichts in diesem Register.</p>'}</details>`; }).join("")
     + (ANL.fehler ? `<p class="hinweis">⚠️ ${esc(ANL.fehler)}</p>` : "")
-    + '<p class="hinweis" style="margin:8px 0 0">➕ <b>Eigene Anleitung dazulegen:</b> Büro → 📥 Einlesen (oder Eingangskorb) → Ablage 🏢 Büro → <b>Anleitungen</b> → Register wählen.</p>'
+    + '<p class="hinweis" style="margin:8px 0 0">➕ <b>Eigene Anleitung dazulegen:</b> Büro → 📥 Einlesen (oder Eingangskorb) → Ablage 🏢 Büro → <b>Anleitungen &amp; Vorlagen</b> → Register wählen.</p>'
     + '<div class="knoepfe"><button class="knopf" onclick="$(\'anleitungBlatt\').remove()">Schließen</button></div>';
 }
 async function anlDatei(x) { // die Anleitung als Datei (für E-Mail-Anhang, Eingangskorb)
