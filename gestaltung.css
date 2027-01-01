@@ -2588,8 +2588,13 @@
   .uhg-leiste { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
   .uhg-leiste > button { border: 1px solid var(--linie); background: var(--karte2); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
   .uhg-leiste > button.an { background: var(--rot); border-color: var(--rot); color: #fff; }
+  /* KC-CLUB-CHAT-FILTER: der Filter-Knopf neben „Name“ und der Hinweis mit ✕ */
+  .uhg-leiste > button.uhf-knopf { border-style: dashed; }
+  .uhg-leiste > button.uhf-knopf.an { border-style: solid; background: var(--gold, #c9a227); border-color: var(--gold, #c9a227); color: #1b1b1b; }
+  .uhf-hinweis { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; padding: 6px 10px; border: 1px dashed var(--linie); border-radius: 12px; }
+  .uhf-hinweis > button { border: 1px solid var(--linie); background: var(--karte2); color: var(--text); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
   .uhg-alle { margin-left: auto; display: inline-flex; gap: 4px; }
-  .uhg-alle button { border: 1px solid var(--linie); background: var(--karte); color: var(--grau); border-radius: 8px; width: 34px; height: 30px; font: inherit; font-weight: 800; cursor: pointer; }
+  .uhg-alle button { border: 1px solid var(--linie); background: var(--karte); color: var(--grau); border-radius: 8px; min-width: 34px; height: 30px; padding: 0 10px; white-space: nowrap; font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
   .uhg { margin: 0 0 8px; }
   /* 2.752.0 KC-CLUB-NACHRICHTEN-REIHE: ▲▼ rechts im Balken (eigene Knöpfe, nicht im Klapp-Knopf) */
   .uhg.mit-pfeilen { position: relative; } .uhg.mit-pfeilen > .uhg-kopf { padding-right: 84px; }

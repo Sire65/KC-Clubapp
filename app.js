@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.232.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.233.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -25735,10 +25735,12 @@ async function unterhLaden() {
     const archKopf = favKopf ? favKopf : UH.archivAnsicht ? `<div class="uh-archiv-kopf"><button class="knopf klein" onclick="uhArchivAnsicht(false)">← Zurück zu den Chats</button><b>📦 Archivierte Chats (${arch.length})</b></div>`
       : arch.length ? `<button class="uh-archiv-zeile" onclick="uhArchivAnsicht(true)"><span>📦 Archiviert</span><span class="hinweis">${arch.length} Chat${arch.length === 1 ? "" : "s"}</span>${archNeu ? `<span class="punkt">${archNeu}</span>` : ""}</button>` : "";
     // KC-CLUB-CHAT-KARTEI (2.191.0, Wunsch Hansi): Chats als Rollkartei – die vordere Karte ist schon „offen“ (letzte Nachrichten)
+    const vorFilter = zeigen; UH.filterZahl = uhFilterZahlen(vorFilter); if (UH.filter) zeigen = zeigen.filter((u) => uhFilterPasst(u, UH.filter)); // KC-CLUB-CHAT-FILTER
+    const filterKopf = uhFilterKopf(zeigen.length, vorFilter.length);
     uhKarteiKnopf(); $("unterhListe").classList.toggle("karte", !(rkAn("chats") && !UH.archivAnsicht && zeigen.length));
     const neuKopf = UH.archivAnsicht ? "" : neuEntwurfKopf(); // 2.708.0 KC-CLUB-NEU-ENTWURF
-    if (rkAn("chats") && !UH.archivAnsicht && zeigen.length) { $("unterhListe").innerHTML = neuKopf + archKopf + uhKarteiHtml(zeigen); uhKarteiAn(); uhAmeisen(); return; }
-    $("unterhListe").innerHTML = neuKopf + archKopf + (zeigen.length ? `<p class="hinweis uhtipp">Antippen = öffnen · <b>⋯</b> = ⭐ Favorit, ${UH.archivAnsicht ? "📤 wieder aktivieren" : "📦 archivieren"}, 🗑️ löschen · lange drücken = markieren (gleiche Nachricht an mehrere)</p>` : "") + (zeigen.length && uhGliedAn() ? uhGliedHtml(zeigen) : zeigen.map(uhZeile).join(""))
+    if (rkAn("chats") && !UH.archivAnsicht && zeigen.length) { $("unterhListe").innerHTML = neuKopf + archKopf + filterKopf + uhKarteiHtml(zeigen); uhKarteiAn(); uhAmeisen(); return; }
+    $("unterhListe").innerHTML = neuKopf + archKopf + (zeigen.length ? `<p class="hinweis uhtipp">Antippen = öffnen · <b>⋯</b> = ⭐ Favorit, ${UH.archivAnsicht ? "📤 wieder aktivieren" : "📦 archivieren"}, 🗑️ löschen · lange drücken = markieren (gleiche Nachricht an mehrere)</p>` : "") + (vorFilter.length && uhGliedAn() ? uhGliedHtml(zeigen, filterKopf) : filterKopf + zeigen.map(uhZeile).join(""))
       || (favKopf ? '<p class="hinweis">Noch keine Favoriten. Rechts am Chat auf <b>⋯</b> tippen und „⭐ Als Favorit“ wählen.</p>' : arch.length ? '<p class="hinweis">Alle Chats sind archiviert – oben auf „📦 Archiviert“ tippen.</p>' : '<p class="hinweis">Noch keine Nachrichten. Tippe oben auf „＋ Neu“.</p>');
     UH.mark.forEach((id) => { if (!zeigen.some((u) => u.id === id)) UH.mark.delete(id); }); uhMarkZeichnen(); uhLangDruck(); // KC-CLUB-MEHRFACH-NACHRICHT
     uhAmeisen();
@@ -25750,6 +25752,30 @@ async function unterhLaden() {
 // Einzelchats), 🔤 Name A–Z – oder aus (wie bisher). Chats mit Ungelesenem stehen IMMER oben im Abschnitt „🔴 Ungelesen“ (auch stummgeschaltete
 // mit ❗ wichtig); ein zugeklappter Abschnitt zeigt trotzdem einen Punkt, falls darin noch etwas Ungelesenes steckt. Kein zusätzlicher Server-Aufruf.
 const UH_GLIED_ARTEN = { zeit: "🕒 Zeit", art: "👥 Art", name: "🔤 Name" };
+// ---------- KC-CLUB-CHAT-FILTER (Wunsch Hansi 1.1.2027: „Noch filtern nach gelesene und ungelesene Nachrichten“ – „Ja, B so bauen. Alle 4, zurück
+// springen“) ---------- Ein Knopf rechts neben „🔤 Name“ schaltet mit jedem Tipp weiter: Alle → ✔✔ Gelesen → 📭 Nicht gelesen → 🔴 Neu für mich → Alle.
+// Gelesen / Nicht gelesen = Stand der EIGENEN letzten Nachricht (u.meinStand – dieselbe Angabe wie die Haken in der Zeile; eine Gruppe gilt erst als
+// gelesen, wenn alle gelesen haben). Neu für mich = Chats mit Ungelesenem (auch stummgeschaltete). Der Filter wird nicht gespeichert (UH.filter):
+// nach einem Neustart steht er wieder auf „Alle“, damit niemand Chats vermisst. Kein Server-Aufruf. Rein (Test): uhFilterPasst, uhFilterZahlen.
+const UH_FILTER = { gelesen: "✔✔ Gelesen", nicht: "📭 Nicht gelesen", neu: "🔴 Neu für mich" }, UH_FILTER_FOLGE = ["", "gelesen", "nicht", "neu"];
+function uhFilterPasst(u, f) {
+  const s = u?.meinStand, empf = Number(s?.empf) || 0, gel = Number(s?.gelesen) || 0;
+  return f === "gelesen" ? empf > 0 && gel >= empf : f === "nicht" ? empf > 0 && gel < empf : f === "neu" ? (Number(u?.ungelesen) || 0) > 0 : true;
+}
+const uhFilterZahlen = (liste) => Object.fromEntries(Object.keys(UH_FILTER).map((f) => [f, liste.filter((u) => uhFilterPasst(u, f)).length]));
+function uhFilterWeiter() { UH.filter = UH_FILTER_FOLGE[(UH_FILTER_FOLGE.indexOf(UH.filter || "") + 1) % UH_FILTER_FOLGE.length]; unterhLaden(); }
+function uhFilterAus() { UH.filter = ""; unterhLaden(); }
+function uhFilterKnopf() {
+  const f = UH.filter || "", i = UH_FILTER_FOLGE.indexOf(f), danach = UH_FILTER_FOLGE[(i + 1) % UH_FILTER_FOLGE.length];
+  const t = `Filter: ${f ? UH_FILTER[f] : "Alle Chats"} – antippen für „${danach ? UH_FILTER[danach] : "Alle"}“`;
+  return `<button type="button" class="uhf-knopf${f ? " an" : ""}" aria-pressed="${!!f}" title="${esc(t)}" aria-label="${esc(t)}" onclick="uhFilterWeiter()">${f ? `${UH_FILTER[f]} <b>${UH.filterZahl?.[f] ?? 0}</b>` : "🔽 Alle"}</button>`;
+}
+// Ohne Gliederung (Kartei, Archiv, Favoriten, Gliederung aus) steht der Knopf in einer eigenen kleinen Leiste; mit Filter darunter der Hinweis mit ✕.
+function uhFilterKopf(n, von) {
+  const f = UH.filter || "", leiste = uhGliedAn() && !rkAn("chats") ? "" : von ? `<div class="uhg-leiste uhf-leiste">${uhFilterKnopf()}</div>` : "";
+  if (!f) return leiste;
+  return leiste + `<p class="hinweis uhf-hinweis"><span>Filter <b>${UH_FILTER[f]}</b>: ${n} von ${von} ${von === 1 ? "Chat" : "Chats"}</span><button type="button" onclick="uhFilterAus()" aria-label="Filter ausschalten – alle Chats zeigen">✕ Alle zeigen</button></p>` + (n ? "" : `<p class="hinweis">${f === "neu" ? "Nichts Neues für dich – alles gelesen. 👍" : f === "nicht" ? "Alle deine letzten Nachrichten wurden gelesen. 👍" : "Noch keine deiner letzten Nachrichten wurde gelesen."}</p>`);
+}
 const uhGlied = () => { try { const v = localStorage.getItem("kc_club_uhGlied"); return v === null ? "zeit" : v; } catch { return "zeit"; } };
 const uhGliedAn = () => !!UH_GLIED_ARTEN[uhGlied()] && !UH.archivAnsicht && !UH.favAnsicht;
 function uhGliedOffen() { try { return JSON.parse(localStorage.getItem("kc_club_uhGliedOffen") || "{}") || {}; } catch { return {}; } }
@@ -25759,6 +25785,9 @@ function uhGliedUm(k, offenNorm) {
   try { localStorage.setItem("kc_club_uhGliedOffen", JSON.stringify(o)); } catch (e) { stillFehler(e); }
   unterhLaden().then(() => document.getElementById("uhg-" + k)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
 }
+// KC-CLUB-CHAT-KLAPPKNOPF (Wunsch Hansi 1.1.2027: „nur ein Button, ein Toggle, mit Pfeil“ – „Ja, so bauen, ganz rechts“): statt ⤢ und ⤡ ein Knopf.
+// Ist mindestens ein Abschnitt offen → „▲ Zu“ (klappt alle zu), sonst „▼ Auf“ (klappt alle auf). Er richtet sich nach dem, was gerade zu sehen ist.
+const uhgAlleKnopf = (einerOffen) => `<span class="uhg-alle"><button type="button" aria-pressed="${!einerOffen}" onclick="uhGliedAlle(${!einerOffen})" title="${einerOffen ? "Alle Abschnitte zuklappen" : "Alle Abschnitte aufklappen"}" aria-label="${einerOffen ? "Alle Abschnitte zuklappen" : "Alle Abschnitte aufklappen"}">${einerOffen ? "▲ Zu" : "▼ Auf"}</button></span>`;
 function uhGliedAlle(auf) { // „Alle auf-/zuklappen“: merkt jeden sichtbaren Abschnitt
   const o = {}; document.querySelectorAll("#unterhListe .uhg-kopf[data-k]").forEach((b) => (o[b.dataset.k] = auf));
   try { localStorage.setItem("kc_club_uhGliedOffen", JSON.stringify(o)); } catch (e) { stillFehler(e); } unterhLaden();
@@ -25802,7 +25831,7 @@ function uhgNameAbschnitt(u) {
   const b = (unterhName(u).trim()[0] || "#").toLocaleUpperCase("de-DE").replace(/[ÄÖÜ]/, (x) => ({ Ä: "A", Ö: "O", Ü: "U" })[x]);
   const buch = /[A-Z]/.test(b) ? b : "#"; return { k: "b" + buch, t: buch, rang: buch === "#" ? 99 : buch.charCodeAt(0), offen: true };
 }
-function uhGliedHtml(zeigen) {
+function uhGliedHtml(zeigen, filterKopf = "") {
   const art = uhGlied(), merk = uhGliedOffen(), oben = (u) => uhUngelesen(u) || !!u.wichtigNeu;
   const ab = art === "art" ? uhgArtAbschnitt : art === "name" ? uhgNameAbschnitt : uhgZeitAbschnitt;
   const neu = zeigen.filter(oben), gruppen = new Map();
@@ -25812,7 +25841,7 @@ function uhGliedHtml(zeigen) {
   const wer = (l) => { const n = [...new Set(l.map((u) => (u.gruppe?.name || u.betreff || u.teilnehmer[0] || "").split(" ")[0]).filter(Boolean))]; return n.slice(0, 3).join(", ") + (n.length > 3 ? " …" : ""); };
   if (art === "name") { // A–Z: eine Liste mit schlanken Buchstaben-Trennern (Kästen je Buchstabe wären unruhig)
     const alle = liste.flatMap((g) => g.liste); let b = "";
-    return wahl() + neuTeil() + `<div class="uhg-inhalt uhg-az">${alle.map((u) => { const x = uhgNameAbschnitt(u).t, kopf = x !== b ? `<div class="uhg-buchstabe">${esc(x)}</div>` : ""; b = x; return kopf + uhZeile(u); }).join("")}</div>`;
+    return wahl() + filterKopf + neuTeil() + `<div class="uhg-inhalt uhg-az">${alle.map((u) => { const x = uhgNameAbschnitt(u).t, kopf = x !== b ? `<div class="uhg-buchstabe">${esc(x)}</div>` : ""; b = x; return kopf + uhZeile(u); }).join("")}</div>`;
   }
   const abschnitt = (g, i) => {
     const auf = g.k in merk ? merk[g.k] : g.offen, rest = g.liste.reduce((n, u) => n + (u.ungelesen || 0), 0); // rest: nur stummgeschaltete (der Rest steht oben)
@@ -25822,11 +25851,11 @@ function uhGliedHtml(zeigen) {
       ${auf || g.rechts ? "" : `<span class="uhg-wer">${esc(wer(g.liste))}</span>`}${rest ? `<span class="punkt stumm" title="ungelesen in stummgeschalteten Chats">${rest}</span>` : ""}${g.rechts ? `<span class="uhg-rechts">${esc(g.rechts)}</span>` : ""}</button>
       ${auf ? `<div class="uhg-inhalt">${g.liste.map(uhZeile).join("")}</div>` : ""}</section>`;
   };
-  function wahl() { return `<div class="uhg-leiste" role="group" aria-label="Übersicht ordnen nach">${Object.entries(UH_GLIED_ARTEN).map(([k, t]) => `<button type="button" class="${k === art ? "an" : ""}" aria-pressed="${k === art}" onclick="uhGliedSetzen('${k}')">${t}</button>`).join("")}
-    ${art === "name" ? "" : `<span class="uhg-alle"><button type="button" onclick="uhGliedAlle(true)" title="Alle Abschnitte aufklappen">⤢</button><button type="button" onclick="uhGliedAlle(false)" title="Alle Abschnitte zuklappen">⤡</button></span>`}</div>`; }
+  function wahl() { return `<div class="uhg-leiste" role="group" aria-label="Übersicht ordnen nach">${Object.entries(UH_GLIED_ARTEN).map(([k, t]) => `<button type="button" class="${k === art ? "an" : ""}" aria-pressed="${k === art}" onclick="uhGliedSetzen('${k}')">${t}</button>`).join("")}${uhFilterKnopf()}
+    ${art === "name" || !liste.length ? "" : uhgAlleKnopf(liste.some((g) => (g.k in merk ? merk[g.k] : g.offen)))}</div>`; }
   function neuTeil() { return neu.length ? `<section class="uhg auf uhg-neu"><div class="uhg-kopf fest"><span class="uhg-titel">🔴 Ungelesen</span><span class="uhg-zahl">${neu.length}</span><span class="uhg-rechts">${neu.reduce((n, u) => n + (u.ungelesen || 0), 0)} neu</span></div>
     <div class="uhg-inhalt">${neu.map(uhZeile).join("")}</div></section>` : ""; }
-  return wahl() + neuTeil() + liste.map(abschnitt).join("");
+  return wahl() + filterKopf + neuTeil() + liste.map(abschnitt).join("");
 }
 function uhZeile(u) {
   return `<div class="unterh${u.id === UH.wahl ? " gewaehlt" : ""}${UH.mark.has(u.id) ? " markiert" : ""}${u.wichtigNeu ? " wichtig-neu" : ""}${uhUngelesen(u) ? " uh-neu" : ""}" data-id="${u.id}" onclick="unterhTipp('${u.id}')">
@@ -25964,7 +25993,7 @@ function uhAmeisen() {
 // 2.481.0: Antippen öffnet, die Auswahl kommt über „⋯“ (uhMenue).
 // „Entfernen“ blendet nur für mich aus (Server: unterhaltung_ausblenden) – schreibt jemand wieder, erscheint sie erneut.
 // Für alle löschen bleibt Admin-Sache (unterhaltung_loeschen mit Sicherung).
-const UH = { liste: [], wahl: null, letzterTipp: { id: null, t: 0 }, mark: new Set(), langGerade: false };
+const UH = { liste: [], wahl: null, letzterTipp: { id: null, t: 0 }, mark: new Set(), langGerade: false, filter: "", filterZahl: null };
 // 2.977.0 KC-CLUB-UNTERHALTUNGEN-TEILEN (Egress-Sparprogramm 18.11.2026, Freigabe Hansi): die Chat-Übersicht (~66 KB je Abruf) holten viele Stellen
 // unabhängig voneinander. Jetzt EIN gemeinsamer Abruf: Nebenstellen (Kachel, Gruppenlisten, Weiterleiten, Tipp-Hinweis, Büro …) nehmen 60 s lang den
 // letzten Stand mit; die Chat-Übersicht selbst und das Vorlesen ungelesener Nachrichten holen immer frisch (und frischen dabei den gemeinsamen Stand auf).

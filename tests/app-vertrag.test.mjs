@@ -7705,7 +7705,7 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
 }
 // 2.720.0 KC-CLUB-NACHRICHTEN-GLIEDERUNG: Übersicht in Abschnitten, Ungelesenes immer oben, im Zahnrad einstellbar
 {
-  assert.match(programm, /zeigen\.length && uhGliedAn\(\) \? uhGliedHtml\(zeigen\) : zeigen\.map\(uhZeile\)\.join\(""\)/, "Liste gegliedert oder wie bisher");
+  assert.match(programm, /vorFilter\.length && uhGliedAn\(\) \? uhGliedHtml\(zeigen, filterKopf\) : filterKopf \+ zeigen\.map\(uhZeile\)\.join\(""\)/, "Liste gegliedert oder wie bisher");
   assert.match(programm, /const neu = zeigen\.filter\(oben\)/, "Ungelesen-Abschnitt");
   assert.match(programm, /for \(const u of zeigen\) \{ if \(oben\(u\)\) continue;/, "Ungelesenes nicht doppelt und nie in zugeklappten Abschnitten");
   assert.match(programm, /punkt stumm" title="ungelesen in stummgeschalteten Chats"/, "grauer Punkt für stumme Chats im zugeklappten Abschnitt");

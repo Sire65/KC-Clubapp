@@ -1,3 +1,17 @@
+## 4.233.0 – 2027-01-01 – 🔽 Chat-Übersicht: Filter Gelesen / Nicht gelesen / Neu für mich (KC-CLUB-CHAT-FILTER) + ein Klapp-Knopf (KC-CLUB-CHAT-KLAPPKNOPF) · nur App
+
+Wunsch Hansi 1.1.2027: „Noch filtern nach gelesene und ungelesene Nachrichten“ – Konzept B: ein Knopf, alle 4 Stufen, springt zurück.
+- Rechts neben „🕒 Zeit · 👥 Art · 🔤 Name“ steht der Knopf **🔽 Alle**. Jedes Antippen schaltet weiter:
+  Alle → ✔✔ Gelesen → 📭 Nicht gelesen → 🔴 Neu für mich → Alle. Hinter dem Filter steht die Anzahl der Chats.
+- Gelesen / Nicht gelesen richtet sich nach der eigenen letzten Nachricht (dieselbe Angabe wie die Haken in der Zeile). „Angekommen“ und
+  „gesendet“ zählen als nicht gelesen; eine Gruppe gilt erst als gelesen, wenn alle gelesen haben.
+- Ist ein Filter an, steht darunter „Filter …: 3 von 21 Chats“ mit „✕ Alle zeigen“. Der Filter wirkt zusammen mit Zeit/Art/Name, auch im Archiv,
+  bei den Favoriten und in der Kartei (dort in einer eigenen kleinen Leiste).
+- Der Filter wird nicht gespeichert: nach einem Neustart der App steht er wieder auf „Alle“. Kein zusätzlicher Server-Aufruf.
+- **Ein Klapp-Knopf statt zwei (KC-CLUB-CHAT-KLAPPKNOPF, Wunsch Hansi „nur ein Button, ein Toggle, mit Pfeil – ganz rechts“):** statt der zwei
+  schrägen Pfeile steht ganz rechts ein Knopf. Ist etwas offen, heißt er „▲ Zu“ und klappt alle Abschnitte zu; ist alles zu, heißt er „▼ Auf“.
+- Test: tests/chat-filter.test.mjs (neu) + Browser-Prüfung.
+
 ## 4.232.0 – 2027-01-01 – ❄️ Neujahr: nach dem gesehenen Feuerwerk zurück auf Winter, Jahreszahl blendet sich ein (KC-CLUB-NEUJAHR-WINTER) · nur App
 
 Wunsch Hansi 1.1.2027: „Schalte das Feuerwerk aus, wenn die Mitglieder es gesehen haben. Blende heute immer mal wieder die 2027 ein. Ansonsten
