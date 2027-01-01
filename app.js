@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.240.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.241.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -42,15 +42,15 @@ const TEILE_LISTE = {
   druckordner: { einstieg: ["doStart"], sri: "sha384-RgByN4L75hJR5WXnfklNYLQpOpXeZ/XStlUayuIAl5mne8Ra7jYqiA6Q92mvZijJ" }, // KC-CLUB-DRUCKORDNER: Büro → Drucker → 🗂️ Druckordner (Kundenpreisliste, Interne Preisliste, Allergene, Etiketten, Kassen-Karten, Ordner Weihnachtsmarkt)
   kundenpreisliste: { einstieg: ["kplStart"], sri: "sha384-BxEjHxxnYSpZ+UXvDIXjrrJGku7FC7V6f5WYw0TQnHEPzSV/VDSczBcDYouux+DN" }, // KC-CLUB-KUNDENPREISLISTE (3.32.0): Büro → Drucker → 📋 Kundenpreisliste (Entwurf 20, Preise/Allergene automatisch, nur Clubleitung)
   etiketten: { einstieg: ["peStart"], sri: "sha384-RsLmUNF6uN5zYnaOMeujQh2WO6lk3e0XLjX6OVSHOMglvhryO1BEBUyJbi5uwkpH" }, // KC-CLUB-PREISETIKETTEN (12.11.2026): Büro → Drucker → 🏷️ Preisetiketten (nur Clubleitung)
-  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-HtdsYkPRGr1c6zOGCoN68bE9BYPaUs3WX7Nf4EazYgwpXxZx7Jy5ZYtrl9+NLRYx" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
+  videos: { einstieg: ["erklaerVideos", "rgListeAbspielen", "rundgangStart", "stimmenWahl", "installAnleitung"], sri: "sha384-OpVdMgK5Lt4T6xCKKEupwML4OFGgtNvikS+iv6RN5753H2cVs6jwNwwCtrZ9Gxn4" }, // Stufe 1: Erklär-Videos (Abspieler, Drehbücher, Stimmen)
   szenen: { einstieg: ["jahreszeitVorschau"], sri: "sha384-cw5HAxKQrtkM3NOooLbX2FFiDe5VYL6lSKQbkiixlNVVeHgcOlfja1xxwvfSjW2/" }, // Stufe 3b: Kopf-Szenen (Jahreszeiten, Sim-Jü, Themen) – kurz nach dem Start über szenenSpaeter
   sprache: { einstieg: ["spracheEnglisch", "spracheDeutsch"], sri: "sha384-YpaI3/TAMMTfpCwX1q8eaxWHuXEVkUj+AiEb+glfxTqiFF9drWIvlybx1Px2AEe7" }, // KC-CLUB-SPRACHE: Bedienung auf Englisch – nur geladen, wenn jemand 🇬🇧 wählt
   rueckseite: { einstieg: ["bwClubSong"], sri: "sha384-ODmOH88Su+BwMvUiv34bi2PIb+uznKa6LpWeTN+zur8kJtYo+v84pMDXWBA/mGM4" }, // Stufe 3: Rückseite (Rätsel, Spiegel, Diashow, Tafel, Flipchart, Bühne) – sonst über esTab
   spiele: { einstieg: ["spStart", "spZeigen", "spLaden", "spNachsehen", "spOeffnen", "spTab", "spZurueck", "spArtWahl", "spArtSchalten", "spBereitSetzen", "spEinlSchalter", "spEinlAntwort", "spLiveAntwort", "spMitgliedKnopf"], sri: "sha384-KP+RtjKWjC0btrZaXwq6/iZ3ohbFHuAmptPpiheyhn6mXxZNP6P4Sn2wjtC8beJD" }, // Stufe 2: Spiele (Schach, Doppelkopf, Bauernskat, MÄDN, Fang den Koch, Küchenterror)
   tischlive: { einstieg: ["tlStart", "tlStopp", "tlZeichnen", "tlPlatz", "tlRegeln"], sri: "sha384-xP4LXyeyTp1iHZNWH93P74wgJzhX7GEm1y/XT6pUWPCmGC/b7krunCwxbopoxfs4" }, // 2.766.0 KC-CLUB-RUNDER-TISCH-LIVE: Ton, Kamera, Bildschirm, Unterlagen zeigen am Tisch
-  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-U9HYeTxQHSv8iTc4yb4S1ldYlWMIXA9sYp5htnhwS7ovzJImxVLe/5riz7HpdoUx" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
+  buero: { einstieg: ["ersBuchOeffnen", "eblDruck", "buStart", "buEingang", "buEingangLaden", "buLaden", "buZeigen", "buZurueck", "buNachherNeu", "buSitzungOeffnen", "buFeste", "buFreudLeid", "buNeuOeffnen", "buNeuWeg", "begruessungSenden", "tiHeuteAus", "dvStart", "ersCsvOeffnen", "ggUebersicht", "ggWahl", "leitungStartSetzen", "sbBrief", "druckSitzung", "druckBrief", "druckFeste", "druckMitgliederliste", "druckDienstUebersicht", "adbStart", "buAufgabePruefen", "buInformierenFragen"], sri: "sha384-yf8+7C49u1Fl9iixyYYleP3QCVklEqsflbll01T4BTzuj3B9c1uU23J8f2RMr1q/" }, // Stufe 4: Büro-Werkzeuge der Clubleitung – beim ersten Öffnen des Büros; Ausdrucke (DRUCKARTEN) warten über die druck…-Platzhalter
   hilfe: { einstieg: ["twFrageStart", "twOffenStart", "sucheAuf", "suSucheKnopf"], sri: "sha384-P1avRKVoiJwvV7lqjOQiAR2C76igujUy3meFs1NLdDS6oDrZRJwVqOnk/5GeRXin" }, // Stufe 5: Hilfe-Werkzeuge (Frag Twinkey, Mitglied fragen, Schnellsuche) – beim ersten Antippen
-  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-BRmGrUlk62ApNKju5xlI420Eb7IKGQY2VmPJtn2yQujr6alZYNWFDrQ2usF2C6Tw" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
+  hilfetexte: { einstieg: ["hilfetexteLaden"], sri: "sha384-8qHHYSbP5iURN08Swx9pv7jjzKkaOxpwzT6ek5E/pVjwD6gqU3bUQzwGgRkF4g0/" }, // Stufe 6: Texte des Hilfe-Zentrums (const HILFE) – kurz nach dem Start über hilfetexteSpaeter
   rechner: { einstieg: ["rechnerOeffnen"], sri: "sha384-H7GyX7+n/snYo2KCsg0NEVh+/3f5+VKc3Q0v929ZakcH9CY2q/Sm4DDRP8wb06KV" }, // 2.811.0 KC-CLUB-RECHNER: Tischrechner im Büro, „rechne …“ per Sprache
   tippspiel: { einstieg: ["tpStart", "tpTag", "tpMitmachen", "tpTippen", "tpZeigen"], sri: "sha384-AWauuUI0DX+fqtezaIdnPXF1MuAsAK8R0NJM03ZSBvzNR1mM3QLnPdVmnNFEIJxX" }, // 2.971.0 KC-CLUB-TIPPSPIEL (Wunschliste #96): Bundesliga-Tippspiel
   glueck: { einstieg: ["kaeferKommt", "kleeKommt"], sri: "sha384-Nkx+nkIR70lWEWqYHNeAOErLqa8ynlfpWbWpSlZW2hqd8ZI7A2bR/eZotFJkYFVf" }, // KC-CLUB-MARIENKAEFER / KC-CLUB-GLUECKSKLEE (06.11.2026): 🐞 jeder 50., 🍀 jeder 25. Start
@@ -2150,7 +2150,7 @@ const EINWEISUNG = [
   { id: "mitglieder", sym: "👥", t: "Mitglieder", x: "Alle aktiven Clubmitglieder. Ein <b>grüner Punkt</b> heißt: gerade in der App. Mit der Sprechblase <b>💬</b> schreibst du direkt, mit der Hand <b>👋</b> klopfst du bei jemandem an, der gerade online ist. Mit den Knöpfen 🔲 / ☰ / 📋 oben wechselst du zwischen Kacheln, Liste und Anwesenheitstafel (nur Name und Lämpchen)." },
   { id: "fotos", sym: "📷", t: "Fotoalbum", x: "Fotos vom Clubleben. Mit <b>„＋ Neu“</b> lädst du eigene Bilder hoch. Mit <b>„☑️ Auswählen“</b> hakst du Bilder an und legst sie in ein eigenes Album – z. B. „Weihnachtsmarkt“. Mit <b>„▶️ Diashow“</b> oben läuft ein Album als Diashow, auf Wunsch mit dem Club-Song." },
   { id: "helfen", sym: "🤝", t: "Helfen & Leihen", x: "Oben drei Bereiche: <b>🙋 Wer kann helfen?</b> – Helfer suchen oder Hilfe anbieten. <b>📦 Ausleihen</b> – Club-Sachen wie den Pavillon reservieren. <b>🛍️ Börse</b> – privat etwas anbieten oder suchen. Mit <b>„＋ Neu“</b> legst du etwas an." },
-  { id: "archiv", sym: "🗄️", t: "Archiv", x: "Das Regal des Clubs: je Thema ein Ordner für alle Jahre, dazu Termine, Protokolle und Fotos – vieles wird automatisch abgelegt. Dort steht auch <b>Chronik &amp; Presse</b> zum Blättern. Und du hast einen <b>eigenen Ordner</b>, den nur du siehst." },
+  { id: "archiv", sym: "🗄️", t: "Archiv", x: "Das Regal des Clubs: oben dein <b>eigener Ordner</b>, den nur du siehst. Darunter <b>Für alle</b>: Chronik &amp; Presse zum Blättern, Fotoalben und das Clubleben, das sich von selbst füllt. Jeder Ordner gilt für alle Jahre, das Jahr wählst du oben." },
   { id: "dokumente", sym: "📚", t: "Meine Dokumente", x: "Anleitungen und wichtige Unterlagen zum Lesen – z. B. die <b>Bedienungsanleitung</b> der App. Antippen öffnet das Dokument – dort kannst du es auch drucken oder teilen. Mit dem Pfeil <b>‹</b> oben links geht es wieder hierher." },
   { id: "einstellungen", sym: "⚙️", t: "Einstellungen", x: "Hier stellst du die App für dich ein – Töne, Benachrichtigungen, Farben, Privatsphäre. Bereiche öffnest du durch Antippen der Überschrift – oder alle auf einmal mit <b>„▾ Alle auf“</b> oben rechts (danach heißt der Knopf <b>„▴ Alle zu“</b>). Mit dem Schloss 🔒 hältst du einen Bereich offen oder zu. Tipp: Mit der <b>Lupe 🔍 unten rechts</b> findest du jede Einstellung – z. B. „Ton“ eingeben." },
   { id: "gruppe", sym: "👥", t: "Neue Gruppe", x: "Oben siehst du <b>deine Gruppen</b> – antippen, und du schreibst gleich hinein. Darunter legst du eine weitere an: <b>✏️ Name &amp; Symbol</b> wählen, bei <b>👤 Wer ist dabei?</b> die Mitglieder anhaken, dann <b>„👥 Gruppe anlegen“</b>. Jeder Bereich klappt mit dem Pfeil ▾ auf und zu, mit dem Schloss 🔒 bleibt er so." },
@@ -2220,7 +2220,7 @@ const EINWEISUNG = [
   { id: "b-admin", blatt: true, adminBereich: true, sym: "🛠️", t: "Admin-Register", x: "Dein Leitstand: Das Lämpchen jeder Kachel zeigt, ob alles läuft – 🟢 gut, 🟡 aufpassen, 🔴 Problem, ⚪ unbekannt. Antippen öffnet Einzelheiten und die passenden Werkzeuge. Im Ernstfall zuerst <b>🧯 Notfall</b> öffnen.", nur: () => !!ICH?.admin },
   { id: "b-notfall", blatt: true, sym: "🚨", t: "SOS-Nachricht an alle", x: "Nur für echte Notfälle: Dein Text geht sofort an <b>alle</b> Mitglieder – als Push und E-Mail, auch in der Ruhezeit – und wird bei ihnen laut vorgelesen. Danach kannst du ihn noch per WhatsApp oder SMS schicken. Zum Ausprobieren: <b>🧪 Probe nur an mich</b>. 112 und 110 rufen direkt an." },
   { id: "hilfezentrum", sym: "❓", t: "Hilfe & Tipps", x: "Hier findest du alle Tipps und Erklärungen der App an einem Ort. Ganz vorne steht das <b>📖 Inhalt</b> mit allen Themen und wie viele Hilfen darin liegen – antippen springt hin. Oben kannst du nach einem Wort suchen, z. B. „Farbe“. Mit <b>👉 Zeig mir wo</b> führt dich die App direkt an die richtige Stelle." }, // KC-CLUB-HILFEZENTRUM (2.23.0)
-  { id: "buero", sym: "🗂️", t: "Büro der Clubleitung", x: "Nur für die Clubleitung: Aktenschrank mit Ordnern, Schreibtisch für die laufende Arbeit, Freud & Leid (Glückwünsche, Genesungswünsche) und Briefe. Normale Mitglieder sehen das Büro nur, wenn es zur Ansicht geöffnet ist – dann nur zum Ansehen und Drucken.", nur: () => !!ICH?.buero },
+  { id: "buero", sym: "🗂️", t: "Büro der Clubleitung", x: "Nur für die Clubleitung: Aktenschrank mit den Club-Ordnern, darunter die Werkzeuge (Sitzung, Kontakte, Termine, Freud & Leid, Schreiben & Drucken …) und der Schreibtisch für die laufende Arbeit. Normale Mitglieder sehen das Büro nur, wenn es zur Ansicht geöffnet ist – dann nur zum Ansehen und Drucken.", nur: () => !!ICH?.buero },
 ];
 const einwStand = () => ({ an: true, gesehen: {}, ...(INIT?.einstellungen?.einweisung || {}) });
 // 2.6.1 (Prüfung, Regel 11): Speichern abwarten – schlägt es fehl, alter Stand zurück und Meldung (nicht still „gespeichert“)
@@ -3783,7 +3783,7 @@ const SH_ABLAEUFE = {
     { id: "los", ziel: "#fbSenden", t: "Tippe auf „📨 Absenden“", wenn: () => FB?.schritt === 3, fertig: () => false, ende: true, lob: "Danke für dein Feedback! 🙏" },
   ],
   buero: [
-    { id: "start", ruhe: true, ziel: "#buInhalt .bu-knopfreihe", t: "Das Büro: oben 📥 Einlesen (Foto/Datei), 📋 Übersicht und die Ansicht wechseln. Darunter die Ordner – antippen öffnet sie", wenn: () => BU.sicht === "start", fertig: () => false },
+    { id: "start", ruhe: true, ziel: "#buInhalt .bu-knopfreihe", t: "Das Büro: oben 📥 Einlesen (Foto/Datei), 📋 Übersicht und die Ansicht wechseln. Darunter der Aktenschrank und die Werkzeuge – antippen öffnet sie", wenn: () => BU.sicht === "start", fertig: () => false },
     { id: "eingang", ruhe: true, ziel: "#buInhalt .ek-kopf", t: "📥 Der Eingang: jede Zeile antippen → ansehen und bearbeiten. Mit den Knöpfen darunter gleich erledigen oder 🗄️ ablegen", wenn: () => BU.sicht === "eingang", fertig: () => false },
     // 2.105.0: alle weiteren Büro-Bereiche (Ordner aus dem Regal)
     { id: "bereich", ruhe: true, ziel: "#buInhalt", t: () => BU_SH_TEXT[BU.sicht] || "Von oben nach unten durchgehen – mit ‹ oben links geht es zurück ins Büro", wenn: () => !["start", "eingang"].includes(BU.sicht), fertig: () => false },
@@ -40431,19 +40431,17 @@ function updateSelbst() {
 // Gezählt wird nur, wie oft ein Bereich geöffnet wird – auf dem Gerät gesammelt, alle 2 Minuten gebündelt geschickt.
 // Der Server speichert nur Tag + Bereich + Anzahl, nie wer.
 // ---------- 2.617.0 KC-CLUB-SPRUCH-ARCHIV (Wunsch Hansi „Spruch-Archiv nur für mich – Ordner in meinem Archiv mit Registern für die Anlässe“) ----------
-// Nur Admin: steht im Regal „👤 Mein Ordner“. Vorlagen + eigene Sprüche vom Server (Aktion „spruch_archiv“). Kopieren, als Nachricht senden
+// Nur Admin: Büro → ✉️ Schreiben & Drucken (bis Etappe 3 von KC-CLUB-ORDNER-EINFACH im Regal „👤 Mein Ordner“). Vorlagen + eigene Sprüche vom Server (Aktion „spruch_archiv“). Kopieren, als Nachricht senden
 // ([Name] → Vorname), eigene Sprüche anlegen/ändern/löschen, Vorlagen ausblenden.
 const SPA = { daten: null, reg: "", suche: "" };
 const sprOhneMarke = (t) => String(t).replace(/^(?:\d️?⃣)+\s*/u, ""); // „8️⃣0️⃣“ vorn ist nur die Markierung im Archiv
-const sprRuecken = () => ICH?.admin ? `<button class="ordner" style="--of:#985a00" onclick="sprStart()" title="Mein Spruch-Archiv"><span class="sym">📜</span>
-    <span class="schild"><span class="jahr wort">Sprüche</span><span class="name">nur für mich</span></span><span class="anz">${SPA.daten ? SPA.daten.register.reduce((n, r) => n + r.sprueche.length, 0) + " Sprüche" : "Anlässe"}</span><img class="muetze" src="kc-kochmuetze-weiss.webp" alt=""><span class="loch"></span></button>` : "";
 async function sprStart(reg) {
   AR.spruch = true; if (reg !== undefined) SPA.reg = reg;
   if (aktuelleAnsicht !== "archiv") { AR.ordner = null; AR.korb = false; zeige("archiv"); }
   if (!SPA.daten) { $("arInhalt").innerHTML = '<p class="hinweis">Wird geladen …</p>'; try { SPA.daten = await api("spruch_archiv", { a: "liste" }); } catch (e) { AR.spruch = false; return meldeFehler(e); } }
   sprZeigen();
 }
-function sprZu() { AR.spruch = false; arZeigen(); }
+function sprZu() { zurueck("start"); } // dorthin, woher man kam (Büro)
 function sprZeigen() {
   const d = SPA.daten; if (!d || !$("arInhalt")) return;
   $("arKopf").textContent = "📜 Mein Spruch-Archiv";
@@ -40451,7 +40449,7 @@ function sprZeigen() {
   const alle = d.register.reduce((n, r) => n + r.sprueche.length, 0);
   const tab = (id, t, n, i) => `<button class="${SPA.reg === id ? "an" : ""}" style="--rf:${i ? AR_FARBEN[(i - 1) % AR_FARBEN.length] : "var(--grau)"}" onclick="SPA.reg='${id}';sprZeigen()">${esc(t)} <small>${n}</small></button>`;
   $("arInhalt").innerHTML = `<div class="ar-kopf" style="--of:#985a00"><span class="sym">📜</span><div><b>Sprüche</b><div class="klein">Dein Spruch-Archiv · nur du siehst es</div></div><img class="muetze" src="kc-kochmuetze-weiss.webp" alt=""></div>
-    <div class="knoepfe" style="margin:8px 0"><button class="knopf klein" onclick="sprZu()">⬅️ Zum Regal</button><button class="knopf klein haupt" onclick="sprForm()">＋ Eigener Spruch</button><button class="knopf klein" onclick="ggUebersicht()">🎂 Meine Geburtstagsgrüße</button></div>
+    <div class="knoepfe" style="margin:8px 0"><button class="knopf klein" onclick="sprZu()">⬅️ Zurück</button><button class="knopf klein haupt" onclick="sprForm()">＋ Eigener Spruch</button><button class="knopf klein" onclick="ggUebersicht()">🎂 Meine Geburtstagsgrüße</button></div>
     <input id="spSuche" class="ar-ordnersuche" type="search" autocomplete="off" placeholder="🔍 Sprüche durchsuchen … (z. B. 80, Hochzeit, Wein)" value="${esc(SPA.suche)}" oninput="SPA.suche=this.value;sprListe()">
     <div class="ar-register">${[["", "Alle", alle], ...d.register.map((r) => [r.id, `${r.sym} ${r.t}`, r.sprueche.length])].map(([id, t, n], i) => tab(id, t, n, i)).join("")}</div>
     <div class="ar-blatt" id="sprListe"></div>
@@ -40518,7 +40516,7 @@ async function sprLoeschen(id) {
 }
 async function sprAktion(a, extra = {}) { try { SPA.daten = await api("spruch_archiv", { a, ...extra }); } catch (e) { return meldeFehler(e); } sprZeigen(); }
 // ---------- 2.642.0 KC-CLUB-DP-DRUCK (Wunsch Hansi „Übersicht in der Club App, jederzeit ausdrucken – und neu machen, wenn neue Zeiten kommen“) ----------
-// Nur Admin: Ordner „🗓️ Dienstplan-Druck“ im Regal „👤 Mein Ordner“. Die Daten (Wünsche, Entwurf, Bereitschaft, Bedarf je halbe Stunde) legt
+// Nur Admin: Büro → ✉️ Schreiben & Drucken → „🗓️ Dienstplan zum Drucken“. Die Daten (Wünsche, Entwurf, Bereitschaft, Bedarf je halbe Stunde) legt
 // das Planungswerkzeug (KICC tools/dienstplan-entwurf/druck.py) beim Admin in kc_club_person_einstellung „dp_druck“ ab; Aktion „dp_druck“ liest sie.
 // Gedruckt wird über die Druckvorschau (A4 quer, randlos): „1 Blatt breit“ (Blätter untereinander anlegen) oder „2 Blätter breit“
 // (größer; 8–16 und 15:30–23 Uhr, die halbe Stunde 15:30–16 ist die Klebekante).
@@ -40531,8 +40529,6 @@ const dpdStd = (v) => String(+v.toFixed(1)).replace(".", ",");
 // 2.679.0 KC-CLUB-DP-MARKTNAME: Markttag am Di/Fr = „Wochenmarkt“, sonst „WM“ (Weihnachtsmarkt), sonntags dazu „Nikolaus“ – Aufbau/Nachbereitung bleiben
 // 2.786.0 KC-CLUB-DP-MARKTNAME (Wunsch Hansi 30.10.: „Aufbau, WM für Weihnachtsmarkttag, Wochenmarkt (Dienstag und Freitag) und Nikolaus am 06.12.“) – Nikolaus nur am 06.12., nicht jeden Sonntag
 const dpdArtName = (art, x) => art !== "Markttag" ? art : x.getMonth() === 11 && x.getDate() === 6 ? "Nikolaus" : [2, 5].includes(x.getDay()) ? "Wochenmarkt" : "WM";
-const dpdRuecken = () => ICH?.admin ? `<button class="ordner" style="--of:#1f5a3e" onclick="dpdStart()" title="Dienstplan zum Ausdrucken"><span class="sym">🗓️</span>
-    <span class="schild"><span class="jahr wort">Dienstplan</span><span class="name">zum Drucken</span></span><span class="anz">Wünsche + Lücken</span><img class="muetze" src="kc-kochmuetze-weiss.webp" alt=""><span class="loch"></span></button>` : "";
 // 2.665.0 KC-CLUB-DP-NEU-RECHNEN: vor dem Öffnen den Stand holen (Stand, neue Wunschpläne seit dem Rechnen) – „🔄 Jetzt neu rechnen“ rechnet auf dem Club-Server
 async function dpdStart() {
   if (!ICH?.admin) return;
@@ -41026,9 +41022,9 @@ const arJahrSpanne = (o) => { const j = [...new Set((o.register || []).map((r) =
 const arImRegister = (x, reg) => !reg || x.register === reg || String(x.register || "").startsWith(reg + AR_TRENN);
 const AR_FARBEN = ["#8b1e2d", "#1f5f99", "#2e7d4f", "#b36b00", "#5b3f8c", "#3f4a54", "#0f7c80", "#a33b6b"];
 const AR_AUTO = { treffen: ["📅", "Termine"], protokoll: ["📄", "Protokolle"], abstimmung: ["🗳️", "Abstimmungen"], aktion: ["🧳", "Aktionen"], pinnwand: ["📌", "Pinnwand"], anhang: ["📎", "Anhänge"], dienst: ["🗓️", "Dienste"] };
-let AR = { ziel: null, daten: null, ordner: null, register: "", suche: "", jahr: "", art: "", korb: false, datei: null };
-try { const f = JSON.parse(localStorage.getItem("kc_club_archiv_filter") || "null"); if (f) { AR.jahr = f.jahr || ""; AR.art = f.art || ""; } } catch (e) { stillFehler(e); }
-const arFilterMerken = () => { try { localStorage.setItem("kc_club_archiv_filter", JSON.stringify({ jahr: AR.jahr, art: AR.art })); } catch (e) { stillFehler(e); } };
+let AR = { ziel: null, daten: null, ordner: null, register: "", suche: "", jahr: "", korb: false, datei: null };
+try { const f = JSON.parse(localStorage.getItem("kc_club_archiv_filter") || "null"); if (f) AR.jahr = f.jahr || ""; } catch (e) { stillFehler(e); }
+const arFilterMerken = () => { try { localStorage.setItem("kc_club_archiv_filter", JSON.stringify({ jahr: AR.jahr })); } catch (e) { stillFehler(e); } };
 function arStart() { AR.ordner = null; AR.korb = false; AR.suche = ""; AR.spruch = false; zeige("archiv"); }
 // 1.65.0: direkt einen Ordner einer Art öffnen (z. B. die Chronik aus dem Büro-Regal); fehlt er, bleibt das Regal offen
 // ---------- KC-CLUB-EINGANG-DURCHGEHEN (2.741.0, Wunsch Hansi „die Mitglieder erhalten einen Hinweis: Neu in deinem Eingangskorb – und sofort
@@ -41110,6 +41106,10 @@ function arStartTitel(titel) { AR.zielTitel = titel; arStart(); } // Club-Ordner
 // älterer Server noch keine Kennung schickt (Schlüssel fehlt) – dann wie bisher nach der ursprünglichen Beschriftung.
 const AR_FEST_TITEL = { weihnachtsmarkt: "Weihnachtsmarkt", fahrten: "Feste & Fahrten", besprechungen: "Sitzungen", vertraege: "Verträge & Finanzen",
   personal: "Mitglieder", anleitungen: "Anleitungen & Vorlagen", chronik: "Chronik & Presse", protokolle: "Protokolle" }; // KC-CLUB-ORDNER-EINFACH Etappe 2
+// KC-CLUB-ORDNER-EINFACH Etappe 3: Zeichen, Farbe (AR_FARBEN) und „nur Clubleitung“ der festen Ordner – der Büro-Aktenschrank zeigt damit dieselben Rücken
+// wie das Archiv, ohne das Archiv zu laden. tests/ordner-buero.test.mjs hält die Liste gleich mit FESTE_ORDNER im Server.
+const AR_FEST_RUECKEN = { weihnachtsmarkt: ["🎄", 2, true], fahrten: ["🚌", 5, true], besprechungen: ["🤝", 7, true], vertraege: ["📜", 6, true],
+  personal: ["👥", 3, true], anleitungen: ["📚", 8, true], chronik: ["📖", 4, false], protokolle: ["🏛️", 2, false] };
 const arIstFest = (o, kennung) => !!o && !o.besitzer && ("kennung" in o ? o.kennung === kennung : o.titel === AR_FEST_TITEL[kennung]);
 function arStartFest(kennung, register) { AR.zielFest = kennung; AR.zielRegister = register || ""; arStart(); } // fester Club-Ordner (neuester Jahrgang), egal wie er gerade beschriftet ist
 async function arLaden() {
@@ -41126,20 +41126,14 @@ async function arLaden() {
 const arJahr = (datum) => String(datum || "").slice(0, 4);
 const arDokJahr = (x) => x?.jahr ? String(x.jahr) : arJahr(x?.datum || x?.am); // KC-CLUB-ORDNER-EINFACH: Jahr eines Dokuments – eigenes Feld (Club-Ordner), sonst sein Datum, sonst der Tag der Ablage
 const arDokuVon = (o) => AR.daten.dokumente.filter((x) => x.ordner_id === o.id);
-const arAutoOrdner = (jahr) => ({ id: "auto:" + jahr, auto: true, jahr: Number(jahr), titel: "Clubleben", farbe: 0, register: Object.keys(AR_AUTO).map((k) => AR_AUTO[k][1]) });
-function arAlleOrdner() {
-  const d = AR.daten, jahre = [...new Set(d.auto.map((x) => arJahr(x.datum)))];
-  return [...jahre.map(arAutoOrdner), ...d.ordner];
-}
+// KC-CLUB-ORDNER-EINFACH Etappe 3: Clubleben ist EIN Ordner für alle Jahre (oben im Ordner der Jahresfilter), nicht mehr einer je Jahr
+const AR_CLUBLEBEN = "auto:alle";
+const arAutoOrdner = () => ({ id: AR_CLUBLEBEN, auto: true, dauerhaft: true, titel: "Clubleben", farbe: 0, register: Object.keys(AR_AUTO).map((k) => AR_AUTO[k][1]) });
+const arAlleOrdner = () => [...(AR.daten.auto.length ? [arAutoOrdner()] : []), ...AR.daten.ordner];
 const arFarbe = (o) => o.auto ? "#6b5b53" : AR_FARBEN[(o.farbe || 1) - 1] || AR_FARBEN[0];
 const arSym = (o) => o.auto ? "🤖" : o.besitzer ? (o.eigen ? "👤" : "🤝") : o.sym || AR.daten.arten[o.art]?.sym || "🗂️";
-function arPasst(o) {
-  if (AR.art === "alben") return false; // KC-CLUB-FOTO-ALBEN: nur Fotoalben zeigen
-  if (AR.jahr && !o.besitzer && (o.dauerhaft ? !arDokuVon(o).some((x) => arDokJahr(x) === AR.jahr) : String(o.jahr) !== AR.jahr)) return false; // feste Club-Ordner: das Jahr steht am Dokument · KC-CLUB-ORDNER-EINFACH: persönliche Ordner gelten für alle Jahre
-  if (AR.art === "auto") return !!o.auto;
-  if (AR.art === "vorstand") return !!o.nur_vorstand;
-  if (AR.art) return o.art === AR.art;
-  return true;
+function arPasst(o) { // Jahresfilter: in Ordnern für alle Jahre steht das Jahr am Eintrag; persönliche Ordner sind immer zu sehen
+  return !AR.jahr || !!o.besitzer || (o.dauerhaft ? arEintraege(o).some((x) => arDokJahr(x) === AR.jahr) : String(o.jahr) === AR.jahr);
 }
 function arZeigen() {
   const d = AR.daten; if (!d) return;
@@ -41147,13 +41141,11 @@ function arZeigen() {
   $("arKopf").textContent = AR.korb ? "🗑️ Archiv – Papierkorb" : "🗄️ Archiv";
   if (AR.korb) return arKorbZeigen();
   if (AR.ordner) return arOrdnerZeigen();
-  const alle = arAlleOrdner(), jahre = [...new Set([...alle.filter((o) => !o.dauerhaft && !o.besitzer).map((o) => o.jahr), ...d.dokumente.map((x) => Number(arDokJahr(x))).filter(Boolean), ...(d.alben || []).map((a) => a.jahr)])].sort((a, b) => b - a);
-  const chip = (wert, text) => `<button class="chip ${AR.art === wert ? "an" : ""}" onclick="AR.art='${wert}';arFilterMerken();arZeigen()">${text}</button>`;
+  const alle = arAlleOrdner(), jahre = [...new Set([...alle.filter((o) => !o.dauerhaft && !o.besitzer).map((o) => o.jahr), ...[...d.dokumente, ...d.auto].map((x) => Number(arDokJahr(x))).filter(Boolean), ...(d.alben || []).map((a) => a.jahr)])].sort((a, b) => b - a);
   const kopf = `<div class="karte ar-filter">
       <input id="arSuche" type="search" placeholder="🔍 Suchen: Titel, Stichwort, Inhalt …" value="${esc(AR.suche)}" oninput="AR.suche=this.value;arListeZeigen()" onkeydown="if(event.key==='Escape'){this.value='';AR.suche='';arListeZeigen()}" autocomplete="off" enterkeyhint="search">
       <div class="ar-zeile"><label class="feld">Jahr<select onchange="AR.jahr=this.value;arFilterMerken();arZeigen()"><option value="">Alle Jahre</option>${jahre.map((j) => `<option ${String(j) === AR.jahr ? "selected" : ""}>${j}</option>`).join("")}</select></label>
-        <div class="knoepfe">${d.darf ? `<button class="knopf klein haupt" onclick="arOrdnerForm()">＋ Ordner</button>` : ""}<button class="knopf klein" onclick="ivAnsicht()">🗂️ Inhaltsverzeichnis</button><button class="knopf klein" onclick="AR.korb=true;arZeigen()">🗑️ Papierkorb</button></div></div>
-      <div class="chips ar-chips">${chip("", "Alle")}${chip("auto", "🤖 Clubleben")}${(d.alben || []).some((a) => a.sichtbar === "alle") ? chip("alben", "📸 Fotoalben") : ""}${Object.entries(d.arten).map(([k, a]) => chip(k, a.sym + " " + esc(a.t))).join("")}${d.vorstand ? chip("vorstand", "🔒 Nur Clubleitung") : ""}</div>
+        <div class="knoepfe">${d.darf ? `<button class="knopf klein haupt" onclick="arOrdnerNeu()">＋ Ordner</button>` : ""}<button class="knopf klein" onclick="ivAnsicht()">🗂️ Inhaltsverzeichnis</button><button class="knopf klein" onclick="AR.korb=true;arZeigen()">🗑️ Papierkorb</button></div></div>
     </div><div id="arListe"></div>`;
   $("arInhalt").innerHTML = kopf;
   arListeZeigen();
@@ -41161,28 +41153,28 @@ function arZeigen() {
 function arListeZeigen() {
   const d = AR.daten, q = AR.suche;
   if (arSuchLang(q)) return arSuchErgebnis(q);
-  // KC-CLUB-ARCHIV-PERSOENLICH (1.5.0): eigene Ordner (Rücken: Jahr + Name) und „Mit mir geteilt“ immer oben
+  // KC-CLUB-ORDNER-EINFACH Etappe 3: drei Blöcke nach „wer sieht es“ – 👤 Mein Ordner · 🗄️ Für alle · 🔒 Nur Clubleitung. Keine Jahresreihen mehr.
   const eigene = d.ordner.filter((o) => o.eigen).sort((a, b) => b.jahr - a.jahr), geteilt = d.ordner.filter((o) => o.besitzer && !o.eigen);
   const sp = d.speicher || { belegt: 0, grenze: 1 };
+  const block = (titel, inhalt, unten = "") => `<div class="abschnitt"><h3>${titel}</h3></div>${inhalt ? `<div class="regal">${inhalt}</div>` : ""}${unten}`;
   const pers = `<div class="abschnitt ar-pers"><h3>👤 Mein Ordner</h3></div>
-      <div class="regal">${sprRuecken()}${dpdRuecken()}${eigene.map(arRuecken).join("")}${arAlben(true).map(arAlbumRuecken).join("")}</div>
+      <div class="regal">${eigene.map(arRuecken).join("")}${arAlben(true).map(arAlbumRuecken).join("")}</div>
       <p class="hinweis" style="margin:2px 6px 10px">🔒 Nur du siehst deinen Ordner – auch der Admin nicht. Er gilt für alle Jahre. Mit 🔓 kannst du anderen etwas auf Zeit freigeben. Belegt: ${arGroesse(sp.belegt) || "0 KB"} von ${arGroesse(sp.grenze)}.</p>`
-    + (geteilt.length ? `<div class="abschnitt"><h3>🤝 Mit mir geteilt</h3></div><div class="regal">${geteilt.map(arRuecken).join("")}</div>` : "");
-  // KC-CLUB-ORDNER-EINFACH Etappe 2: je Thema ein Club-Ordner für alle Jahre (Reihenfolge wie im Server, FESTE_ORDNER), darunter nach Jahren nur noch
-  // Clubleben, Fotoalben und selbst angelegte Ordner. Die Chronik gehört seitdem zu den festen Ordnern.
-  const rang = (o) => { const i = Object.keys(d.feste || {}).indexOf(o.kennung); return i < 0 ? 99 : i; };
-  const club = arAlleOrdner().filter((o) => !o.besitzer && arPasst(o)), fest = club.filter((o) => o.dauerhaft).sort((a, b) => rang(a) - rang(b)), ordner = club.filter((o) => !o.dauerhaft);
-  const festTeil = (fest.length ? `<div class="regal">${fest.map(arRuecken).join("")}</div>` : "")
-    + (d.darf && !AR.art && !AR.jahr && !d.ordner.some((o) => !o.besitzer && o.art === "chronik") ? `<div class="karte hinweis" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">📖 <span style="flex:1;min-width:180px">Noch keine <b>Clubchronik</b>. Ein Ordner für alle Jahre – alle dürfen Beiträge einreichen.</span><button class="knopf klein haupt" onclick="arChronikAnlegen()">📖 Chronik anlegen</button></div>` : "");
-  const alben = arAlben(false).filter((a) => (!AR.jahr || String(a.jahr) === AR.jahr) && (!AR.art || AR.art === "alben")); // KC-CLUB-FOTO-ALBEN
-  const jahre = [...new Set([...ordner.map((o) => o.jahr), ...alben.map((a) => a.jahr)])].sort((a, b) => b - a);
-  const verein = !ordner.length && !alben.length
-    ? (fest.length ? "" : `<div class="karte hinweis">${AR.jahr || AR.art ? "Für diese Auswahl gibt es keinen Clubordner. <button class=\"knopf klein\" onclick=\"AR.jahr='';AR.art='';arFilterMerken();arZeigen()\">✕ Filter zurücksetzen</button>" : "Im Clubarchiv ist noch nichts." + (d.darf ? " Tippe oben auf „＋ Ordner“." : "")}</div>`)
-    : jahre.map((j) => `<div class="abschnitt"><h3>${j}</h3></div><div class="regal">${ordner.filter((o) => o.jahr === j).sort((a, b) => (b.auto ? 1 : 0) - (a.auto ? 1 : 0) || a.titel.localeCompare(b.titel)).map(arRuecken).join("")}${alben.filter((a) => a.jahr === j).map(arAlbumRuecken).join("")}</div>`).join("")
-      + `<p class="hinweis" style="margin-top:14px">🤖 <b>Clubleben</b> füllt sich von selbst mit dem, was vorbei ist.${d.darf ? "" : " Unterlagen legen Clubsprecher und Admin ab."}</p>`;
+    + (geteilt.length ? block("🤝 Mit mir geteilt", geteilt.map(arRuecken).join("")) : "");
+  // Reihenfolge: feste Ordner wie im Server (FESTE_ORDNER), dann Clubleben, dann selbst angelegte (neueste zuerst)
+  const rang = (o) => { const i = Object.keys(d.feste || AR_FEST_TITEL).indexOf(o.kennung); return o.auto ? 98 : i < 0 ? 99 : i; };
+  const club = arAlleOrdner().filter((o) => !o.besitzer && arPasst(o)).sort((a, b) => rang(a) - rang(b) || (b.jahr || 0) - (a.jahr || 0) || a.titel.localeCompare(b.titel, "de"));
+  const alle = club.filter((o) => !o.nur_vorstand), leitung = club.filter((o) => o.nur_vorstand);
+  const alben = arAlben(false).filter((a) => !AR.jahr || String(a.jahr) === AR.jahr).sort((a, b) => b.jahr - a.jahr); // KC-CLUB-FOTO-ALBEN
+  const leer = (text) => `<div class="karte hinweis">${AR.jahr ? `Aus ${esc(AR.jahr)} gibt es hier nichts. <button class="knopf klein" onclick="AR.jahr='';arFilterMerken();arZeigen()">✕ Alle Jahre</button>` : text}</div>`;
+  const chronikFehlt = d.darf && !AR.jahr && !d.ordner.some((o) => !o.besitzer && o.art === "chronik") ? `<div class="karte hinweis" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">📖 <span style="flex:1;min-width:180px">Noch keine <b>Clubchronik</b>. Ein Ordner für alle Jahre – alle dürfen Beiträge einreichen.</span><button class="knopf klein haupt" onclick="arChronikAnlegen()">📖 Chronik anlegen</button></div>` : "";
+  const verein = block("🗄️ Für alle", alle.map(arRuecken).join("") + alben.map(arAlbumRuecken).join(""),
+      (alle.length || alben.length ? "" : leer("Hier ist noch nichts.")) + chronikFehlt
+      + `<p class="hinweis" style="margin:2px 6px 10px">${alle.some((o) => o.auto) ? "🤖 <b>Clubleben</b> füllt sich von selbst mit dem, was vorbei ist." : ""}${d.darf ? "" : " Unterlagen legen Clubsprecher und Admin ab."}</p>`)
+    + (d.vorstand || leitung.length ? block("🔒 Nur Clubleitung", leitung.map(arRuecken).join(""), leitung.length ? "" : leer("Hier ist noch nichts." + (d.darf ? " Tippe oben auf „＋ Ordner“." : ""))) : "");
   const adminSicht = d.persoenlich?.length ? `<details class="karte" style="margin-top:12px"><summary><b>👤 Persönliche Ordner der Mitglieder (${d.persoenlich.length}) – nur Übersicht, kein Inhalt</b></summary>
       ${d.persoenlich.map((x) => `<div class="ar-dok"><span class="sym">👤</span><div><b>${esc(x.name)}</b><div class="hinweis">${x.anzahl} ${x.anzahl === 1 ? "Dokument" : "Dokumente"} · ${arGroesse(x.groesse) || "0 KB"}</div></div><span></span></div>`).join("")}</details>` : "";
-  $("arListe").innerHTML = pers + `<div class="abschnitt"><h3>🗄️ Clubarchiv</h3></div>` + festTeil + verein + adminSicht;
+  $("arListe").innerHTML = pers + verein + adminSicht;
 }
 // ---------- KC-CLUB-INHALTSVERZEICHNIS (2.79.0, Wunsch Hansi): Inhaltsverzeichnis aller Ordner zum Ausdrucken / als PDF ----------
 // Je Person genau das, was sie im Archiv sieht (Server: archiv_liste). Gegliedert: Bereich (persönlich / öffentlich) → Ordner → Register →
@@ -41197,15 +41189,14 @@ const IV_BEREICHE = [ // Reihenfolge = Reihenfolge im Ausdruck; sicht: wofür de
 ];
 // reine Funktion (getestet): daten = archiv_liste, opt = { umfang: alle|privat|oeffentlich, ordner: id|null, auto: bool }
 function ivGliedern(daten, opt = {}) {
-  const auto = [...new Set((daten.auto || []).map((x) => String(x.datum || "").slice(0, 4)).filter(Boolean))]
-    .map((j) => ({ id: "auto:" + j, auto: true, jahr: Number(j), titel: "Clubleben", register: Object.values(typeof AR_AUTO === "undefined" ? {} : AR_AUTO).map((a) => a[1]) }));
+  const auto = (daten.auto || []).length ? [{ id: "auto:alle", auto: true, dauerhaft: true, titel: "Clubleben", register: Object.values(typeof AR_AUTO === "undefined" ? {} : AR_AUTO).map((a) => a[1]) }] : []; // wie arAutoOrdner
   const autoReg = (x) => (typeof AR_AUTO === "undefined" ? {} : AR_AUTO)[x.art]?.[1] || "Sonstiges";
   const alle = [...(daten.ordner || []), ...auto].filter((o) => (opt.ordner ? o.id === opt.ordner : opt.auto || !o.auto));
-  const eintraegeVon = (o) => o.auto ? (daten.auto || []).filter((x) => String(x.datum || "").slice(0, 4) === String(o.jahr)).map((x) => ({ titel: x.titel, datum: x.datum, register: autoReg(x), id: x.id, art: x.art, auto: true, text: x.text, voll: x.voll, mime: x.mime, groesse: x.groesse }))
+  const eintraegeVon = (o) => o.auto ? (daten.auto || []).map((x) => ({ titel: x.titel, datum: x.datum, register: autoReg(x), id: x.id, art: x.art, auto: true, text: x.text, voll: x.voll, mime: x.mime, groesse: x.groesse }))
     : (daten.dokumente || []).filter((d) => d.ordner_id === o.id && d.status !== "abgelehnt");
   const datumSort = (a, b) => String(a.datum || "9999").localeCompare(String(b.datum || "9999")) || String(a.titel || "").localeCompare(String(b.titel || ""), "de");
   return IV_BEREICHE.filter((b) => !opt.umfang || opt.umfang === "alle" || opt.umfang === b.sicht).map((b) => ({ ...b,
-    ordner: alle.filter(b.gilt).sort((x, y) => (y.art === "chronik") - (x.art === "chronik") || y.jahr - x.jahr || String(x.titel).localeCompare(String(y.titel), "de")).map((o) => {
+    ordner: alle.filter(b.gilt).sort((x, y) => (y.art === "chronik") - (x.art === "chronik") || (y.jahr || 0) - (x.jahr || 0) || String(x.titel).localeCompare(String(y.titel), "de")).map((o) => {
       const ein = eintraegeVon(o), bekannt = (o.register || []).filter((r) => !((o.besitzer && !o.eigen) || o.auto) || ein.some((e) => e.register === r)); // geteilt/Clubleben: nur Register mit Inhalt
       const extra = [...new Set(ein.map((e) => e.register || "").filter((r) => r && !bekannt.includes(r)))];
       const register = [...bekannt, ...extra].map((r) => ({ name: r, eintraege: ein.filter((e) => e.register === r).sort(datumSort) }));
@@ -41386,9 +41377,9 @@ async function blOrdner(id) {
 // Karten-Seite (Symbol, Titel, Datum, Text); Register = Termine, Protokolle, Abstimmungen … in zeitlicher Reihenfolge.
 function blVereinsleben(id) {
   const o = arAlleOrdner().find((x) => x.id === id); if (!o) return;
-  const liste = arEintraege(o).sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || "")));
+  const liste = arEintraege(o).filter((x) => arImJahr(x)).sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || ""))); // nur das gewählte Jahr
   if (!liste.length) return melde("Hier gibt es noch nichts zum Blättern.");
-  blOeffnen(`Clubleben ${o.jahr}`, liste.map((x) => ({ art: "html", register: x.register, titel: x.titel, datum: x.datum,
+  blOeffnen(AR.ordnerJahr ? `Clubleben ${AR.ordnerJahr}` : "Clubleben", liste.map((x) => ({ art: "html", register: x.register, titel: x.titel, datum: x.datum,
     html: `<div class="bl-karte"><div class="bl-ksym">${AR_AUTO[x.art]?.[0] || "📄"}</div><h2>${esc(x.titel)}</h2>${x.text ? `<p>${esc(x.text)}</p>` : ""}${x.voll && x.voll !== x.titel ? `<p class="bl-voll">${esc(x.voll)}</p>` : ""}</div>` })), o.register);
 }
 function blAlbum() {
@@ -41548,10 +41539,10 @@ async function arChronikAnlegen() {
   try { const r = await api("archiv_ordner_speichern", { art: "chronik", jahr, titel: AR_FEST_TITEL.chronik, farbe: 4, register: AR.daten?.feste?.chronik?.register, einreichen: true, kennung: "chronik" }); melde("📖 Clubchronik angelegt"); await arLaden(); arOrdnerOeffnen(r.id); }
   catch (e) { meldeFehler(e); }
 }
-function arAnzahl(o) { return o.auto ? AR.daten.auto.filter((x) => arJahr(x.datum) === String(o.jahr)).length : o.anzahl; }
+function arAnzahl(o) { return o.auto ? AR.daten.auto.length : o.anzahl; }
 function arRuecken(o) {
   const n = arAnzahl(o), geteilt = o.besitzer && !o.eigen;
-  return `<button class="ordner" style="--of:${arFarbe(o)}" onclick="arOrdnerOeffnen('${o.id}')" title="${esc(arName(o))}">
+  return `<button class="ordner" style="--of:${arFarbe(o)}" onclick="arOrdnerOeffnen('${o.id}', AR.jahr)" title="${esc(arName(o))}">
     ${o.nur_vorstand ? '<span class="schloss">🔒</span>' : ""}${o.eigen && o.pruefung ? `<span class="schloss" title="wartet auf deine Prüfung">⏳${o.pruefung}</span>` : ""}${o.eigen && o.freigaben?.length ? '<span class="ar-frei" title="freigegeben">🔓</span>' : ""}<span class="sym">${arSym(o)}</span>
     <span class="schild">${o.besitzer || o.dauerhaft ? `<span class="name gross">${esc(o.titel)}</span><span class="alle">Alle Jahre</span>` : `<span class="jahr">${arMehrjahr(o) ? esc(arJahrSpanne(o)) : o.jahr}</span><span class="name">${esc(o.titel)}</span>`}</span>
     <span class="anz">${geteilt ? "bis " + arBisKurz(o) : `${n} ${n === 1 ? "Eintrag" : "Einträge"}`}</span><img class="muetze" src="kc-kochmuetze-weiss.webp" alt=""><span class="loch"></span></button>`;
@@ -41564,9 +41555,9 @@ function arFreiRegister(o, nurHochladen) {
   const fr = (o.geteilt || []).filter((f) => !nurHochladen || (f.hochladen && !f.dokument));
   return fr.some((f) => !f.register && !f.dokument) ? o.register : [...new Set(fr.map((f) => f.register).filter(Boolean))];
 }
-function arOrdnerOeffnen(id) {
+function arOrdnerOeffnen(id, jahr = "") { // jahr: aus dem Regal gilt das dort gewählte Jahr weiter
   if (AR.daten?.ordner?.find((o) => o.id === id)?.art === "chronik") nzZaehlen("chronik"); // KC-CLUB-NUTZUNG-BEREICHE
-  AR.ordner = id; AR.register = ""; AR.ordnerJahr = ""; AR.leere = false; AR.suche = ""; AR.ordnerSuche = ""; AR.spruch = false;
+  AR.ordner = id; AR.register = ""; AR.ordnerJahr = jahr; AR.leere = false; AR.suche = ""; AR.ordnerSuche = ""; AR.spruch = false;
   history.pushState({ v: "archiv", id, tiefe: (history.state?.tiefe || 1) + 1 }, "", location.pathname + "#archiv"); // 4.104.0 KC-CLUB-ZURUECK-AUSSTIEG: mit Tiefe wie jede Ansicht
   arZeigen(); window.scrollTo(0, 0);
 }
@@ -41577,7 +41568,7 @@ function arZurueck() {
 }
 function arOrdnerAktuell() { return arAlleOrdner().find((o) => o.id === AR.ordner); }
 function arEintraege(o) {
-  if (o.auto) return AR.daten.auto.filter((x) => arJahr(x.datum) === String(o.jahr)).map((x) => ({ ...x, register: AR_AUTO[x.art][1] }));
+  if (o.auto) return AR.daten.auto.map((x) => ({ ...x, register: AR_AUTO[x.art][1] }));
   return AR.daten.dokumente.filter((x) => x.ordner_id === o.id);
 }
 const arImJahr = (x) => !AR.ordnerJahr || x.status === "pruefung" || arDokJahr(x) === AR.ordnerJahr; // Wartendes ist immer zu sehen
@@ -41746,9 +41737,9 @@ function arSuchErgebnis(q) {
   const ordner = new Map(d.ordner.map((o) => [o.id, o]));
   const oTreffer = d.ordner.filter((o) => arPasst(o) && arPasstAlle(q, arName(o), d.arten[o.art]?.t, o.register));
   const doks = d.dokumente.filter((x) => { const o = ordner.get(x.ordner_id); return o && arPasst(o) && (!AR.jahr || !(o.besitzer || o.dauerhaft) || arDokJahr(x) === AR.jahr) && arPasstAlle(q, x.titel, x.name, x.register, x.stichworte || [], o.titel, o.dauerhaft || o.besitzer ? arDokJahr(x) : String(o.jahr)); });
-  const auto = AR.art && AR.art !== "auto" && AR.art !== "" ? [] : d.auto.filter((x) => (!AR.jahr || arJahr(x.datum) === AR.jahr) && arPasstAlle(q, x.titel, x.text, x.voll, AR_AUTO[x.art]?.[1]));
+  const auto = d.auto.filter((x) => (!AR.jahr || arJahr(x.datum) === AR.jahr) && arPasstAlle(q, x.titel, x.text, x.voll, AR_AUTO[x.art]?.[1]));
   const n = oTreffer.length + doks.length + auto.length;
-  $("arListe").innerHTML = `<p class="hinweis ar-zahl">${n ? `<b>${n}</b> Treffer für „${esc(q.trim())}“` : `Nichts gefunden für „${esc(q.trim())}“.${AR.jahr || AR.art ? " Es sind Filter gesetzt – <button class=\"knopf klein\" onclick=\"AR.jahr='';AR.art='';arFilterMerken();arZeigen()\">✕ Filter zurücksetzen</button>" : ""}`}</p>`
+  $("arListe").innerHTML = `<p class="hinweis ar-zahl">${n ? `<b>${n}</b> Treffer für „${esc(q.trim())}“` : `Nichts gefunden für „${esc(q.trim())}“.${AR.jahr ? " Es ist ein Jahr gewählt – <button class=\"knopf klein\" onclick=\"AR.jahr='';arFilterMerken();arZeigen()\">✕ Alle Jahre</button>" : ""}`}</p>`
     + (oTreffer.length ? `<div class="su-titel"><b>🗄️ Ordner</b><small>${oTreffer.length}</small></div><div class="ar-blatt">${oTreffer.map((o) => `<div class="ar-dok klickbar" onclick="arOrdnerOeffnen('${o.id}')"><span class="sym ar-mini" style="--of:${arFarbe(o)}">${arSym(o)}</span><div><b>${suMarkiert(arName(o), m)}</b><div class="hinweis">${esc(d.arten[o.art]?.t || "")} · ${o.anzahl} ${o.anzahl === 1 ? "Eintrag" : "Einträge"}${o.nur_vorstand ? " · 🔒" : ""}</div></div><span class="pfeil">›</span></div>`).join("")}</div>` : "")
     + (doks.length ? `<div class="su-titel" style="margin-top:12px"><b>📄 Dokumente</b><small>${doks.length}</small></div><div class="ar-blatt">${doks.map((x) => arZeile(x, false, true, m)).join("")}</div>` : "")
     + (auto.length ? `<div class="su-titel" style="margin-top:12px"><b>🤖 Clubleben</b><small>${auto.length}</small></div><div class="ar-blatt">${auto.map((x) => arZeile(x, true, true, m)).join("")}</div>` : "");
@@ -41785,6 +41776,14 @@ async function arRegUmbenennen(i) {
 function arRegEntfernen(i) { const r = arReg[i]; arRegUm = arRegUm.filter((x) => x.neu !== r); arReg.splice(i, 1); arRegZeigen(); }
 // Dokumente in Registern, die wirklich wegfallen (umbenannte zählen nicht)
 const arRegWegZahl = (id) => AR.daten.dokumente.filter((x) => x.ordner_id === id && !arReg.includes(x.register) && !arRegUm.some((u) => u.alt === x.register)).length;
+// KC-CLUB-ORDNER-EINFACH Etappe 3: vor einem neuen Club-Ordner erst die vorhandenen zeigen – damit es bei wenigen bleibt
+function arOrdnerNeu() {
+  const da = AR.daten.ordner.filter((o) => !o.besitzer && o.dauerhaft);
+  if (!da.length) return arOrdnerForm();
+  arBlatt(`<h3>🗄️ Passt es hier hinein?</h3><p class="hinweis" style="margin-top:0">Jeder dieser Ordner gilt für alle Jahre und hat Platz für eigene Register.</p>
+    <div class="ar-blatt">${da.map((o) => `<button type="button" class="ar-dok ar-wahl" onclick="arBlattZu();arOrdnerOeffnen('${o.id}')"><span class="sym ar-mini" style="--of:${arFarbe(o)}">${arSym(o)}</span><span><b>${esc(o.titel)}</b><small class="hinweis">${o.register.map(esc).join(" · ")}</small></span><span class="pfeil" aria-hidden="true">›</span></button>`).join("")}</div>
+    <div class="knoepfe"><button class="knopf" onclick="arOrdnerForm()">＋ Nein, neuer Ordner</button><button class="knopf" onclick="arBlattZu()">Abbrechen</button></div>`);
+}
 function arOrdnerForm(id) {
   const d = AR.daten, o = id ? d.ordner.find((x) => x.id === id) : null, jahrJetzt = new Date().getFullYear();
   if (o?.besitzer) return arEigenForm(o);
@@ -42818,7 +42817,7 @@ const FENSTER_NAMEN = {
   atDruckSchrittBlatt: "🖨️ Drucken Schritt für Schritt", atFreiBlatt: "📤 Freigeben – in den Eingangskorb", prInfoBlatt: "📣 Protokoll: Info an Mitglieder", stromBlatt: "🔋 Stromverbrauch", rechnerBlatt: "🧮 Tischrechner", magMenueBlatt: "📰 Club-Küche", magArchivBlatt: "📚 Alle Ausgaben der Club-Küche", magHeftBlatt: "📖 Club-Küche als Heft drucken", magTeilenBlatt: "📤 Club-Küche teilen", magEinBlatt: "✉️ Beitrag für die Club-Küche", magMeineBlatt: "📬 Meine Beiträge", magPostBlatt: "📥 Redaktions-Postfach", installStandBlatt: "📲 Wer nutzt die App wie?", tippBlatt: "💡 Tipp", tippMeineBlatt: "💡 Meine Tipps", tippSendBlatt: "💡 Lösung schicken", tippListeBlatt: "💡 Gesendete Tipps", tippAnlBlatt: "📚 Anleitung dazulegen", anleitungBlatt: "📚 Anleitungen", anleitungWgBlatt: "📤 Anleitung weitergeben", atListe: "💼 Aktentasche: Inhalt", atMenue: "💼 Aktentasche: Unterlage", avBlatt: "🧑‍🍳 Mein Bild",
   avGrossBlatt: "🧑‍🍳 Mein Bild groß", avKombiBlatt: "ⓘ Wie viele Figuren möglich sind", avbBlatt: "🧩 Figur zusammenstellen", avfBlatt: "📷 Dein Foto", begruessungBlatt: "👋 Begrüßung",
   bestandInfo: "📦 Bestand ansehen", bfBlatt: "📸 Dein Bildschirmfoto", boInfo: "🔁 Börse: ansehen", bsBlatt: "📝 Bericht", buAufgabeBlatt: "🗓️ Sitzungs-Aufgabe (Frage beim Start)",
-  buDruckerBlatt: "🖨️ Was möchtest du drucken?", buEinBlatt: "📥 Büro: Eingangskorb-Posten", buEinladung: "📨 Büro: Einladung/Erinnerung/Änderung senden", buFest: "🎂 Büro: Geburtstag/Jubiläum", buFuellerBlatt: "✒️ Was möchtest du schreiben?",
+  buDruckerBlatt: "🖨️ Was möchtest du drucken?", buEinBlatt: "📥 Büro: Eingangskorb-Posten", buEinladung: "📨 Büro: Einladung/Erinnerung/Änderung senden", buFest: "🎂 Büro: Geburtstag/Jubiläum", buFuellerBlatt: "✒️ Was möchtest du schreiben?", buWerkzeugBlatt: "🧰 Büro: Werkzeug",
   buGruss: "🏢 Büro: Tagesinfo", buSprachBlatt: "🏢 Büro: Sprechen", buTelBlatt: "🏢 Büro: Person wählen", buTermin: "🍽️ Büro: Termin ansehen", buWahl: "🏢 Büro: Sitzung wählen",
   buWeiter: "🏢 Büro: Wie weiter?", bwEinBlatt: "👋 Bühne: Einladung", caBlatt: "🍽️ Clubabend Live", cfBlatt: "🎨 Chat-Farben", chatBlatt: "💬 Unterhaltung (Fenster)",
   chatMitgliederBlatt: "👥 Teilnehmer der Unterhaltung", cjBlatt: "📅 Clubjahr", cuFenster: "📊 Kurze Abstimmung", dgBlatt: "👨‍🍳 Dienst-Gruß", diagBlatt: "🩺 Server-Diagnose",

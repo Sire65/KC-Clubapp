@@ -87,7 +87,15 @@ höchstens ein lebender Ordner je Kennung), die Beschriftung darf sich ändern.
 - Der Ausdruck nutzt dieselbe Gliederung (`ivGliedern`).
 - Test im Browser: `tests/inhaltsverzeichnis.browser.mjs`.
 
+## Büro und Archiv (KC-CLUB-ORDNER-EINFACH, Etappe 3, 4.241.0)
+
+- **Aktenschrank** (`BU_REGAL`): die festen Ordner aus `AR_FEST_RUECKEN` (Zeichen, Farbe, Sicht; gleich mit `FESTE_ORDNER`) und das Inhaltsverzeichnis.
+- **Werkzeuge** (`BU_WERKZEUGE`): je Werkzeug `teile` mit eigenem `recht`. Darf man nur ein Teil, öffnet es sich direkt. Neues Werkzeug = Eintrag dort.
+- **Archiv:** Blöcke Mein Ordner · Für alle · Nur Clubleitung (nach `nur_vorstand`). Clubleben ist ein Ordner (`AR_CLUBLEBEN`), das Jahr steht am Eintrag.
+- **Neuer Club-Ordner:** `arOrdnerNeu` zeigt zuerst die vorhandenen festen Ordner.
+- Test: `tests/ordner-buero.test.mjs`, im Browser `tests/inhaltsverzeichnis.browser.mjs`.
+
 ## Noch offen
 
-1. Büro-Aktenschrank und Archiv-Ansicht mit denselben 7 Ordnern (Etappe 3), Fassungen (Etappe 4).
+1. Fassungen und Hinweis auf gleiche Dateien (Etappe 4).
 2. Fast alle festen Ordner haben die Art „sonstiges“ – die Kennung ersetzt diese Unterscheidung; eine eigene Art ist nicht nötig.

@@ -1,3 +1,14 @@
+## 4.241.0 – 2027-01-01 – 🗄️ Büro und Archiv aufgeräumt: Ordner und Werkzeuge getrennt (KC-CLUB-ORDNER-EINFACH, Etappe 3) · nur App
+
+- **Aktenschrank:** dieselben 7 Club-Ordner wie im Archiv (gleiche Namen, Farben, Zeichen) und das Inhaltsverzeichnis. Vorher 18 gemischte Rücken.
+- **Werkzeuge** darunter: Sitzung · Kontakte · Termine · Freud & Leid · Schreiben & Drucken · Erstattung · Freigaben. Jeder bisherige Weg ist noch da, die
+  Rechte sind gleich geblieben. „Sprüche“ und „Dienstplan zum Drucken“ (nur Admin) stehen jetzt dort statt im Archiv.
+- **Archiv:** drei Blöcke Mein Ordner · Für alle · Nur Clubleitung statt Jahresreihen; die Art-Knöpfe entfallen. Clubleben ist ein Ordner mit Jahresfilter,
+  das im Regal gewählte Jahr gilt im geöffneten Ordner weiter.
+- **Neuer Club-Ordner:** die App zeigt zuerst die vorhandenen („Passt es hier hinein?“).
+- Sprachbefehle, Hilfe, Erklär-Videos angepasst. Keine Änderung an Server und Datenbank.
+- Tests: tests/ordner-buero.test.mjs (neu), tests/inhaltsverzeichnis.browser.mjs erweitert.
+
 ## 4.240.0 – 2027-01-01 – 🗄️ Sieben Club-Ordner statt elf, Jahr am Dokument (KC-CLUB-ORDNER-EINFACH, Etappe 2) · App, Server, Datenbank
 
 Freigabe Hansi 1.1.2027 („Ja, Etappe 2 einspielen“).

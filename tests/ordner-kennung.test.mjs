@@ -45,8 +45,7 @@ assert.deepEqual(paare([{ alt: "A", neu: "B" }], ["A", "B"], ["A", "B"]), [], "a
 assert.match(app, /const arIstFest = \(o, kennung\) => !!o && !o\.besitzer && \("kennung" in o \? o\.kennung === kennung : o\.titel === AR_FEST_TITEL\[kennung\]\);/);
 assert.match(app, /\.find\(\(x\) => arIstFest\(x, "protokolle"\)\)/, "ein Ordner für alle Jahre");
 assert.match(app, /nur_vorstand: false, kennung: "protokolle" \}/);
-assert.match(app, /fn: "arStartFest\('weihnachtsmarkt'\)"/);
-assert.match(app, /fn: "arStartFest\('besprechungen'\)"/);
+assert.match(app, /fn: `arStartFest\('\$\{k\}'\)`/, "Aktenschrank öffnet feste Ordner über die Kennung (Etappe 3)");
 assert.doesNotMatch(app, /x\.titel === "Protokolle"/);
 assert.match(app, /\.filter\(\(o\) => !o\.geloescht_am && arIstFest\(o, "anleitungen"\)\)/, "Anleitungen (2.822.0) über die Kennung");
 assert.doesNotMatch(app, /o\.titel === "Anleitungen"/);

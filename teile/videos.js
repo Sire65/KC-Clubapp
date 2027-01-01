@@ -183,7 +183,8 @@ const RG_VORSCHLAG = [
 const RG_LEITUNG = [
   { v: "buero", nur: () => !!ICH?.buero, vor: () => { if (!buRaumAn()) { lsSetzen(BU_ANSICHT, "raum"); RG.zurueck.push(() => { lsSetzen(BU_ANSICHT, "liste"); if (aktuelleAnsicht === "buero") buZeigen(); }); buZeigen(); } },
     sel: ["#v-buero .bu-gruss", "#buInhalt"], t: "🗂️ Das Büro", x: "Dieses Video ist nur für die Clubleitung. Im Büro erledigst du die Club-Arbeit. Oben: die Tages-Übersicht, der Wechsel zwischen Raum und Liste – und die Sprachsteuerung. Sag zum Beispiel: Öffne Ordner Protokolle." },
-  { v: "buero", nur: () => !!ICH?.buero, sel: ["#v-buero .bu-regal", "#buInhalt"], t: "🗄️ Der Aktenschrank", x: "Im Aktenschrank stehen die Ordner – von Sitzung, Protokollen und Freud und Leid über Mitglieder, Adressbuch und Briefe bis zu Chronik und Archiv. Ist er zu, tippst du auf die Zeile Aktenschrank – dann fährt die Jalousie auf. Antippen schlägt einen Ordner auf." },
+  { v: "buero", nur: () => !!ICH?.buero, sel: ["#v-buero .bu-regal", "#buInhalt"], t: "🗄️ Der Aktenschrank", x: "Im Aktenschrank stehen die Ordner des Clubs – dieselben wie im Archiv – und das Inhaltsverzeichnis. Ist er zu, tippst du auf die Zeile Aktenschrank – dann fährt die Jalousie auf. Antippen schlägt einen Ordner auf." },
+  { v: "buero", nur: () => !!ICH?.buero, sel: ["#v-buero .bu-werkzeuge", "#buInhalt"], t: "🧰 Die Werkzeuge", x: "Darunter liegen die Werkzeuge: Sitzung, Kontakte, Termine, Freud und Leid, Schreiben und Drucken und mehr. Du siehst nur, was für dich freigeschaltet ist." },
   { v: "buero", nur: () => !!ICH?.buero, sel: ["#v-buero .bu-zettelreihe", "#buInhalt"], t: "📝 Nächster Schritt", x: "Auf dem Schreibtisch sagt dir der Zettel Nächster Schritt, was als Nächstes dran ist – zum Beispiel Sitzung vorbereiten, Einladung senden oder Mitglieder erinnern. Daneben siehst du, was im Eingang wartet." },
   { v: "buero", nur: () => !!ICH?.buero, sel: ["#v-buero .bu-o-korb", "#buInhalt"], t: "📥 Eingangskorb", x: "Im Eingangskorb liegt alles, was auf euch wartet: Erstattungen, gemeldete Dienstzeiten, Vorschläge und Änderungen der Mitglieder. Es bleibt dort, bis es erledigt ist." },
   { v: "buero", nur: () => !!ICH?.buero, sel: ["#v-buero .bu-o-fueller", "#buInhalt"], t: "✒️ Schreiben", x: "Mit dem Füller schreibst du, was man auch mit der Hand schreibt: einen Brief mit Briefkopf, die Einladung zur Sitzung, ein Protokoll, eine Grußkarte oder einen Glückwunsch und einen Zettel an die Pinnwand. Nachrichten und Mails schreibst du mit der Tastatur." },
@@ -335,26 +336,25 @@ const RG_SPIELE = [
 ];
 // Archiv: Regal ohne Filter zeigen; einen Clubleben-Ordner öffnen (ohne Verlaufseintrag); Filter, Ordner und Register am Ende zurück
 function rgArchivAuf(ordner) {
-  if (!RG.arAlt) { RG.arAlt = { ordner: AR.ordner, register: AR.register, korb: AR.korb, suche: AR.suche, jahr: AR.jahr, art: AR.art };
+  if (!RG.arAlt) { RG.arAlt = { ordner: AR.ordner, register: AR.register, korb: AR.korb, suche: AR.suche, jahr: AR.jahr };
     RG.zurueck.push(() => { const a = RG.arAlt; RG.arAlt = null; if (!a) return; Object.assign(AR, a); if (aktuelleAnsicht === "archiv") arZeigen(); }); }
-  Object.assign(AR, { ordner: ordner || null, register: "", korb: false, suche: "", jahr: "", art: "" });
+  Object.assign(AR, { ordner: ordner || null, register: "", korb: false, suche: "", jahr: "" });
   if (Array.isArray(AR.daten?.ordner)) try { arZeigen(); } catch (e) { console.warn("rundgang archiv", e); } // wie arLaden: unvollständige Antwort nicht abstürzen lassen
 }
 const rgArchivWarten = (n = 0) => { if (!RG.an || aktuelleAnsicht !== "archiv") return; if (!Array.isArray(AR.daten?.ordner)) { if (n < 16) setTimeout(() => rgArchivWarten(n + 1), 250); return; }
   rgArchivAuf(RG.st[RG.i]?.arOrdner?.()); setTimeout(() => { if (!RG.an) return; RG.ziel = rgZiel(RG.st[RG.i]) || RG.ziel; rgHin(); rgLage(); rgPulsStart(RG.st[RG.i]); }, 120); };
 const rgArAbschnitt = (wort) => { const h = [...document.querySelectorAll("#arListe .abschnitt h3")].find((x) => x.textContent.includes(wort)); return h?.closest(".abschnitt")?.nextElementSibling; };
-const rgArClubleben = () => { const j = [...new Set((AR.daten?.auto || []).map((x) => arJahr(x.datum)))].sort().pop(); return j ? "auto:" + j : null; };
+const rgArClubleben = () => AR.daten?.auto?.length ? AR_CLUBLEBEN : null;
 const RG_ARCHIV = [
-  { v: "archiv", vor: () => rgArchivWarten(), live: async (L) => { await L.warte(3500); await L.tipp(`#arInhalt .ar-chips .chip[onclick^="AR.art='auto'"]`); AR.art = "auto"; arZeigen(); await L.warte(2000);
-      await L.tipp(`#arInhalt .ar-chips .chip[onclick^="AR.art=''"]`); AR.art = ""; arZeigen(); }, sel: ["#arInhalt .ar-filter"], puls: ["#arSuche", "#arInhalt .ar-filter select", '#arInhalt .ar-chips .chip[onclick^="AR.art=\'auto\'"]'], t: "🗄️ Das Archiv",
-    x: "Das Archiv ist das Regal unseres Clubs. Oben suchst du nach einem Wort, wählst ein Jahr – oder tippst auf eine Art, zum Beispiel Clubleben." },
+  { v: "archiv", vor: () => rgArchivWarten(), sel: ["#arInhalt .ar-filter"], puls: ["#arSuche", "#arInhalt .ar-filter select"], t: "🗄️ Das Archiv",
+    x: "Das Archiv ist das Regal unseres Clubs. Oben suchst du nach einem Wort oder wählst ein Jahr. Darunter stehen die Ordner: erst deiner, dann die für alle." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: [() => rgArAbschnitt("Mein Ordner"), "#arListe .ar-pers"], mussSel: true, t: "👤 Mein Ordner",
     x: () => (AR.daten?.ordner || []).some((o) => o.eigen) ? "Oben im Regal steht dein eigener Ordner. Den siehst nur du – sonst niemand. Er gilt für alle Jahre. Im Ordner wählst du oben das Jahr."
       : "Oben im Regal ist Platz für deinen eigenen Ordner. Er entsteht von selbst. Den siehst nur du, sonst niemand." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: [() => [...document.querySelectorAll("#arListe .ordner")].find((x) => /hronik/.test(x.textContent))], mussSel: true, t: "📖 Chronik & Presse", x: "Die Geschichte unseres Clubs und Zeitungsartikel über uns – wie jeder Club-Ordner gilt er für alle Jahre." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: ['#arListe button.ordner[onclick^="arOrdnerOeffnen(\'auto:"]'], mussSel: true, t: "🤖 Clubleben",
-    x: "Clubleben füllt sich von selbst: Was vorbei ist – Termine, Protokolle, Abstimmungen, Aktionen und mehr – landet hier, nach Jahren geordnet." },
-  { v: "archiv", arOrdner: rgArClubleben, tippVor: () => rgArClubleben() && document.querySelector(`#arListe button.ordner[onclick="arOrdnerOeffnen('${rgArClubleben()}')"]`), vor: () => rgArchivWarten(), sel: ["#arInhalt .ar-register"], puls: ["#arInhalt .ar-register button", "#arInhalt .ar-blaettern"], mussSel: true, t: "📂 Ein Ordner",
+    x: "Clubleben füllt sich von selbst: Was vorbei ist – Termine, Protokolle, Abstimmungen, Aktionen und mehr – landet hier. Das Jahr wählst du oben im Ordner." },
+  { v: "archiv", arOrdner: rgArClubleben, tippVor: () => rgArClubleben() && document.querySelector(`#arListe button.ordner[onclick^="arOrdnerOeffnen('${rgArClubleben()}'"]`), vor: () => rgArchivWarten(), sel: ["#arInhalt .ar-register"], puls: ["#arInhalt .ar-register button", "#arInhalt .ar-blaettern"], mussSel: true, t: "📂 Ein Ordner",
     x: "Tippst du einen Ordner an, öffnet er sich – mit Registern wie ein echter Ordner. Mit Blättern liest du ihn Seite für Seite wie ein Buch." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: [rgOn("ivAnsicht(")], puls: [rgOn("ivAnsicht(")], t: "🗂️ Inhaltsverzeichnis", x: "Mit Inhaltsverzeichnis findest du alles: suchen, nach Jahr filtern und gleich eine Vorschau ansehen. Ausdrucken geht auch." },
   { v: "archiv", vor: () => rgArchivWarten(), t: "✅ Fertig", x: "So findest du alles wieder – von heute bis zu den ersten Tagen des Clubs." },
@@ -2534,7 +2534,7 @@ const RG_BUEHNE = [
 // Ordner, Sprache, Schilder“). Vertieft das Video „Für die Clubleitung“ (RG_LEITUNG). Es wird NICHTS gesendet, abgelegt oder gespeichert:
 // Gezeigt werden nur Fenster (Lesen vom Server ist erlaubt); die Video-Schicht fängt jedes Antippen ab. Die eingelesene Datei ist ein Beispiel
 // im Speicher (nie hochgeladen). Am Ende: alle Fenster zu, EINL/EMAIL/Schilder-Stand leer, Büro-Ansicht (Raum/Liste) und -Sicht wie vorher.
-const RG_BU_FENSTER = ["buEinBlatt", "ekDwBlatt", "ekAblageBlatt", "ekHinweisBlatt", "einlBlatt", "schBlatt", "buFuellerBlatt"];
+const RG_BU_FENSTER = ["buEinBlatt", "ekDwBlatt", "ekAblageBlatt", "ekHinweisBlatt", "einlBlatt", "schBlatt", "buFuellerBlatt", "buWerkzeugBlatt"];
 function rgBueroSicht(id) { // Fenster während des Videos zeigen (sonst warten Fenster bis nach dem Video) – auch wenn es erst nach dem Lesen aufgeht
   let n = 0; const los = () => { $(id)?.classList.add("rg-zeigen"); if (RG.an && n++ < 40) setTimeout(los, 100); }; los(); // 4 s lang – manche Fenster werden nach dem Laden neu gezeichnet
 }
