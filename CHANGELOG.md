@@ -1,3 +1,14 @@
+## 4.232.0 – 2027-01-01 – ❄️ Neujahr: nach dem gesehenen Feuerwerk zurück auf Winter, Jahreszahl blendet sich ein (KC-CLUB-NEUJAHR-WINTER) · nur App
+
+Wunsch Hansi 1.1.2027: „Schalte das Feuerwerk aus, wenn die Mitglieder es gesehen haben. Blende heute immer mal wieder die 2027 ein. Ansonsten
+wieder normal auf Winterbetrieb umschalten.“
+- Am 1.1. bleibt der Kopf nur so lange Silvester (mit Feuerwerk), bis das große Feuerwerk auf dem Gerät wirklich gesehen wurde (60 Sekunden
+  Nachholen). Danach schaltet er von selbst auf den Winterkopf – wie am 2.1.
+- Über dem Winterkopf erscheint am 1.1. alle 90 Sekunden für 9 Sekunden die funkelnde Jahreszahl mit „FROHES NEUES JAHR“ (ohne Raketen).
+- Keine Disco mehr am 1.1. (an Silvester weiter ab 16 Uhr; Clubabende unverändert).
+- Unverändert: Neujahrskarte, Glücksschwein, Samentütchen, Silvesterwand. Wer selbst eine feste Szene gewählt hat, behält sie.
+- Test: tests/silvester-schoener.test.mjs und tests/disco.test.mjs angepasst.
+
 ## 4.231.0 – 2027-01-01 – 🏡 Club-Garten: die Frage „freigeben?“ wird nachgeholt (KC-CLUB-GARTEN-CLUBFRAGE-NACHHOLEN) · nur App
 
 Fund Hansi 1.1.2027: „Im Club-Garten gibt es keinen Garten von Karla.“

@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.231.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.232.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -12212,12 +12212,20 @@ const jzbDarf = () => { const sj = jzSimJue(); return (fxAn() || (sj && !SPAR?.a
 const DISCO_WECHSEL_MIN = 2, DISCO_SILVESTER_AB = 16;
 function discoTag(d = new Date()) {
   // KC-CLUB-SILVESTER-SCHOENER (Hansi 31.12.2026 „erst ab 16.00 Uhr aktivieren“): am 31.12. erst ab 16 Uhr deutscher Zeit; der 1.1. bleibt ganztags
-  if (jahreszeitArt(d) === "silvester") return !(HW_TAG.format(d).slice(5) === "12-31" && berlinStunde(d) < DISCO_SILVESTER_AB);
+  if (jahreszeitArt(d) === "silvester") return HW_TAG.format(d).slice(5) === "12-31" && berlinStunde(d) >= DISCO_SILVESTER_AB; // KC-CLUB-NEUJAHR-WINTER: am 1.1. keine Disco mehr
   const t = INIT?.naechstesTreffen; if (!t?.beginn || (t.art && t.art !== "treffen")) return false;
   return HW_TAG.format(new Date(t.beginn)) === HW_TAG.format(d);
 }
 const discoJetzt = (d = new Date()) => jzWahl() !== "disco" && discoTag(d) && !jzFwGrossRest(d) /* KC-CLUB-FEUERWERK-MITTERNACHT: beim großen Feuerwerk keine Disco */ && Math.floor(d.getTime() / (DISCO_WECHSEL_MIN * 60000)) % 2 === 0;
-const jahreszeitAktuell = (d = new Date()) => (jzSimJueZeit(d) ? "kirmes" : discoJetzt(d) ? "disco" : jzWahl() === "auto" ? jahreszeitArt(d) : jzWahl());
+const jahreszeitAktuell = (d = new Date()) => (jzSimJueZeit(d) ? "kirmes" : discoJetzt(d) ? "disco" : jzWahl() === "auto" ? jzAutoArt(d) : jzWahl());
+// KC-CLUB-NEUJAHR-WINTER (Hansi 1.1.2027: „Schalte das Feuerwerk aus, wenn die Mitglieder es gesehen haben. Blende heute immer mal wieder die 2027 ein.
+// Ansonsten wieder normal auf Winterbetrieb umschalten“): Am 1.1. bleibt der Kopf nur so lange Silvester (mit Feuerwerk), bis das große Feuerwerk auf
+// diesem Gerät wirklich gesehen wurde (kc_club_fw_gesehen) – danach Winter wie am 2.1., keine Disco. Über dem Winterkopf erscheint am 1.1. alle
+// 90 Sekunden für 9 Sekunden die funkelnde Jahreszahl (jzFwNurJahr – gleiche Fläche wie das Feuerwerk, aber ohne Raketen).
+const jzFwSchonGesehen = (d = new Date()) => { try { return localStorage.getItem("kc_club_fw_gesehen") === HW_TAG.format(d).slice(0, 4); } catch { return false; } };
+const jzNeujahrstag = (d = new Date()) => HW_TAG.format(d).slice(5) === "01-01";
+function jzAutoArt(d = new Date()) { const a = jahreszeitArt(d); return a === "silvester" && jzNeujahrstag(d) && jzFwSchonGesehen(d) ? jahreszeitArt(new Date(d.getTime() + 86400000)) : a; }
+const jzFwNurJahr = () => jzNeujahrstag() && (JZB.vorschau || jahreszeitAktuell()) !== "silvester";
 function jzWahlSetzen(w) { if (!themaEigenSetzen("jz", w)) try { localStorage.setItem("kc_club_jzWahl", w); } catch (e) { stillFehler(e); } JZB.vorschau = null; jzWahlZeigen(); jahreszeitKopf(); melde(w === "auto" ? "🔄 Automatik: die Jahreszeit stellt sich von selbst um" : `${JZ_WAHL.find(([k]) => k === w)[1]} fest eingestellt`); }
 function jzWahlZeigen() {
   const z = $("jzWahl"); if (!z) return;
@@ -12392,6 +12400,7 @@ function szenenSpaeter() {
 function jahreszeitKopf() {
   const h = document.querySelector("#v-start .hero"); if (!h) return;
   h.querySelector(".jz-schicht")?.remove(); h.querySelector(".jz-fw")?.remove(); h.querySelector(".jz-sprech")?.remove(); h.classList.remove("jz-boden"); if (teilDa("szenen")) jzbStop(); jzDekoWeg(h);
+  if (jzFwNurJahr() && einst("jahreszeit", true)) try { jzFeuerwerk(h); } catch (e) { stillFehler(e); } // KC-CLUB-NEUJAHR-WINTER: am 1.1. die Jahreszahl über dem Winterkopf
   if (!jzbDarf()) { if (einst("jahreszeit", true)) jzDeko(h, JZB.vorschau || jahreszeitAktuell()); return; } // 2.617.0: in der Sim-Jü-Zeit für alle // 2.335.0: die Deko ist ein stilles Bild – auch im Sparmodus
   // 2.247.0 KC-CLUB-JAHRESZEIT-BUEHNE: Herbst, Advent/Winter, Frühling und Sommer mit Boden (Laub, Schnee, Gras, Sonnenblume) – Silvester bleibt Feuerwerk
   // 2.263.0 (Fund Hansi „Blätter bleiben immer noch nicht liegen“): sein Handy meldet „Bewegung reduzieren“ (wie schon bei der Jalousie, 2.161.0) –
@@ -12450,14 +12459,14 @@ const JZ_FW_ARTEN = ["goldregen", "silberregen", "goldregen", "silberregen", "ko
 // KC-CLUB-FEUERWERK-JAHR (Hansi 31.12.2026, mit Beispielbild: „Bau das Bild ins große Feuerwerk ein“): das fremde Bild wird nicht verwendet –
 // stattdessen selbst gezeichnet: die neue Jahreszahl als hellblaue Lichtlinie, auf der Sternchen funkeln, darunter „FROHES NEUES JAHR“. Nur beim großen
 // Feuerwerk: erscheint kurz nach dem Start für 10 Sekunden und dann alle 24 Sekunden wieder; die Raketen platzen davor.
-const JZ_FW_JAHR = { takt: 24, von: 1.5, dauer: 10 };
+const JZ_FW_JAHR = { takt: 24, von: 1.5, dauer: 10, pause: 90, kurz: 9 }; // pause/kurz: am 1.1. über dem Winterkopf alle 90 s für 9 s
 const jzFwJahr = (d = new Date()) => { const t = HW_TAG.format(d); return Number(t.slice(0, 4)) + (t.slice(5) === "12-31" ? 1 : 0); }; // in der Vorschau an Silvester schon das neue Jahr
 const JZ_FW_SONNE = { dauer: 6, duesen: 4, dreh: 8.5, max: 220 };
 const JZ_FW_REGEN = { goldregen: ["#ffd76a", "#ffb84a", "#fff1c1"], silberregen: ["#eef2ff", "#c3cff0", "#ffffff"] };
 function jzFeuerwerk(h) {
   const cv = document.createElement("canvas"); cv.className = "jz-fw"; cv.setAttribute("aria-hidden", "true"); h.appendChild(cv);
   const c = cv.getContext("2d"); if (!c) { cv.remove(); return false; }
-  let w = 0, ho = 0, letzt = 0, naechste = 0, n = 0, gross = false, grossGeprueft = 0, schnitt = 33, sparsam = false; const raketen = [], funken = [], blitze = [], sprueh = [], sonnen = [], dreh = []; let sonneAb = 0, freiSek = 0, gesehen = false, grossSeit = 0, jahrPunkte = null, jahrFuer = "";
+  let w = 0, ho = 0, letzt = 0, naechste = 0, n = 0, gross = false, grossGeprueft = 0, schnitt = 33, sparsam = false; const raketen = [], funken = [], blitze = [], sprueh = [], sonnen = [], dreh = []; const nurJahr = jzFwNurJahr(); let t0 = 0, sonneAb = 0, freiSek = 0, gesehen = false, grossSeit = 0, jahrPunkte = null, jahrFuer = "";
   const mass = () => { const r = h.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); w = r.width; ho = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(ho * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); };
   mass();
   const farbe = () => JZ_FW_FARBEN[Math.floor(Math.random() * JZ_FW_FARBEN.length)], grenze = () => (gross ? 700 : 320) * (sparsam ? .5 : 1);
@@ -12487,15 +12496,17 @@ function jzFeuerwerk(h) {
     const roh = jetzt - (letzt || jetzt), dt = Math.min(.06, roh / 1000); letzt = jetzt;
     if (roh > 0 && roh < 400) { schnitt = schnitt * .95 + roh * .05; if (schnitt > 48) sparsam = true; else if (schnitt < 38) sparsam = false; } // Bremse für ältere Handys
     if (Math.abs(h.clientWidth - w) > 2 || Math.abs(h.clientHeight - ho) > 2) mass();
-    if (jetzt - grossGeprueft > 500) { grossGeprueft = jetzt; const war = gross; gross = jzFwGrossRest() > 0;
+    if (!t0) t0 = jetzt;
+    if (!nurJahr && jetzt - grossGeprueft > 500) { grossGeprueft = jetzt; const war = gross; gross = jzFwGrossRest() > 0;
+      if (war && !gross && jzNeujahrstag() && jzFwSchonGesehen()) setTimeout(() => { try { jahreszeitKopf(); } catch (e) { stillFehler(e); } }, 80); // gesehen → zurück auf Winter
       const hr = h.getBoundingClientRect(), oben = document.elementFromPoint(hr.left + hr.width / 2, hr.top + hr.height / 2), frei = !!oben && h.contains(oben); // liegt etwas über dem Kopf (Karte, Fenster)?
       if (!gross && frei && jzFwNachholen()) gross = true; // KC-CLUB-FEUERWERK-GESEHEN
       if (gross && frei && (freiSek += .5) >= JZ_FW_GROSS.gesehenSek && !gesehen) { gesehen = true; jzFwGesehen(); }
       if (gross && !war) { grossSeit = jetzt; for (let i = 0; i < 5; i++) start(w * (.14 + i * .18)); } } // Auftakt: Salve aus fünf
-    if (jetzt >= naechste) { start(); if (Math.random() < .35) start(); if (gross && Math.random() < .25) start(); naechste = jetzt + (gross ? 260 + Math.random() * 240 : 550 + Math.random() * 900); }
+    if (!nurJahr && jetzt >= naechste) { start(); if (Math.random() < .35) start(); if (gross && Math.random() < .25) start(); naechste = jetzt + (gross ? 260 + Math.random() * 240 : 550 + Math.random() * 900); }
     if (gross) spruehen(dt);
     if (!sonneAb) sonneAb = jetzt + 2500; // die erste Sonne kurz nach dem Start
-    if (jetzt >= sonneAb && sonnen.length < (gross ? 2 : 1)) { sonneAb = jetzt + (gross ? 5000 + Math.random() * 4000 : 14000 + Math.random() * 10000);
+    if (!nurJahr && jetzt >= sonneAb && sonnen.length < (gross ? 2 : 1)) { sonneAb = jetzt + (gross ? 5000 + Math.random() * 4000 : 14000 + Math.random() * 10000);
       sonnen.push({ x: w * (.2 + Math.random() * .6), y: ho * (.42 + Math.random() * .26), t: 0, wi: Math.random() * 6.3, ri: Math.random() < .5 ? 1 : -1, gold: Math.random() < .5 }); }
     for (let i = sonnen.length - 1; i >= 0; i--) { const so = sonnen[i]; so.t += dt; if (so.t >= JZ_FW_SONNE.dauer) { sonnen.splice(i, 1); continue; }
       const kraftS = Math.min(1, so.t / .8, (JZ_FW_SONNE.dauer - so.t) / .8), rad = Math.min(w, ho) * .05; so.wi += so.ri * JZ_FW_SONNE.dreh * dt * (.5 + .5 * kraftS);
@@ -12503,7 +12514,7 @@ function jzFeuerwerk(h) {
         const a0 = so.wi + (d / JZ_FW_SONNE.duesen) * 6.283, v = Math.min(w, ho) * (.5 + Math.random() * .4), ta = a0 - so.ri * (1.25 + Math.random() * .3); // gegen die Drehrichtung, fast tangential → Spirale
         dreh.push({ x: so.x + Math.cos(a0) * rad, y: so.y + Math.sin(a0) * rad, vx: Math.cos(ta) * v, vy: Math.sin(ta) * v, t: 0, bis: .7 + Math.random() * .6, f: Math.random() < .45 ? "#ffffff" : so.gold ? "#ffd76a" : "#dfe8ff" }); } }
     c.clearRect(0, 0, w, ho); c.globalCompositeOperation = "lighter";
-    if (gross) { const jt = ((jetzt - grossSeit) / 1000) % JZ_FW_JAHR.takt - JZ_FW_JAHR.von, ja = Math.max(0, Math.min(1, jt, JZ_FW_JAHR.dauer - jt)); // Jahreszahl: 1 s ein-, 1 s ausblenden
+    if (gross || nurJahr) { const jt = (gross ? ((jetzt - grossSeit) / 1000) % JZ_FW_JAHR.takt : ((jetzt - t0) / 1000) % JZ_FW_JAHR.pause) - JZ_FW_JAHR.von, ja = Math.max(0, Math.min(1, jt, (gross ? JZ_FW_JAHR.dauer : JZ_FW_JAHR.kurz) - jt)); // Jahreszahl: 1 s ein-, 1 s ausblenden
       if (ja > 0) { const text = String(jzFwJahr()), px = Math.round(Math.min(w * .27, ho * .3)), schrift = `300 ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`, mx = w / 2, my = ho * .5;
         if (jahrFuer !== text + px + "/" + Math.round(w)) { jahrFuer = text + px + "/" + Math.round(w); jahrPunkte = []; // Punkte auf der Linie einmal ausmessen (für die Sternchen)
           try { const o = document.createElement("canvas"); o.width = Math.round(w); o.height = Math.round(px * 1.3); const oc = o.getContext("2d"); oc.font = schrift; oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineWidth = 2; oc.strokeStyle = "#fff"; oc.strokeText(text, o.width / 2, o.height / 2);

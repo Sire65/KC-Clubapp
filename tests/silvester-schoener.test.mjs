@@ -9,7 +9,7 @@ const app = programmText(), sz = lies("teile/szenen.js"), css = lies("gestaltung
 
 // Disco zu Silvester: am 31.12. erst ab 16 Uhr deutscher Zeit, der 1.1. ganztags
 assert.ok(/DISCO_SILVESTER_AB = 16/.test(app), "ab 16 Uhr");
-assert.ok(/if \(jahreszeitArt\(d\) === "silvester"\) return !\(HW_TAG\.format\(d\)\.slice\(5\) === "12-31" && berlinStunde\(d\) < DISCO_SILVESTER_AB\);/.test(app), "31.12. vor 16 Uhr keine Disco");
+assert.ok(/if \(jahreszeitArt\(d\) === "silvester"\) return HW_TAG\.format\(d\)\.slice\(5\) === "12-31" && berlinStunde\(d\) >= DISCO_SILVESTER_AB;/.test(app), "Disco nur am 31.12. ab 16 Uhr (KC-CLUB-NEUJAHR-WINTER: am 1.1. nicht mehr)");
 // Kugel im Kopf tiefer und größer, mit Lichthof und Spots schon beim Tanzen; Bühne („Nur Musik hören“) bleibt bei der alten Lage
 assert.ok(/function discoMalen\(c, D, w, h, k, T, a = 1, o = \{\}\)/.test(sz) && /ky = o\.kugelY \?\? 14 \* k, kr = o\.kugelR \?\? 10 \* k/.test(sz), "Lage und Größe einstellbar, Standard wie bisher oben");
 assert.ok(/discoMalen\(c, F\.ds, JZB\.w, JZB\.h, JZB\.k, JZB\.T, 1, \{ kugelY: JZB\.h \* \.24, kugelR: 18 \* JZB\.k \}\)/.test(sz), "im Kopf tiefer und größer");
@@ -70,8 +70,24 @@ assert.ok(/h\.querySelector\("\.jz-fw"\)\?\.remove\(\);/.test(app) && /if \(art 
   assert.ok(/if \(schnitt > 48\) sparsam = true;/.test(f), "Bremse für ältere Handys");
   { const J = new Function("HW_TAG", app.match(/const jzFwJahr = [^\n]*?\};/)[0] + " return jzFwJahr;")(new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }));
     assert.equal(J(new Date("2026-12-31T20:00:00Z")), 2027, "Vorschau an Silvester zeigt schon das neue Jahr"); assert.equal(J(new Date("2026-12-31T23:00:30Z")), 2027, "um 0 Uhr"); assert.equal(J(new Date("2027-01-01T10:00:00Z")), 2027);
-    assert.ok(/if \(gross\) \{ const jt = /.test(f) && /c\.strokeText\(text, mx, my\)/.test(f) && /F R O H E S   N E U E S   J A H R/.test(f) && !/drawImage|new Image/.test(f), "KC-CLUB-FEUERWERK-JAHR: Jahreszahl selbst gezeichnet, nur im großen Feuerwerk, kein fremdes Bild"); }
+    assert.ok(/if \(gross \|\| nurJahr\) \{ const jt = /.test(f) && /c\.strokeText\(text, mx, my\)/.test(f) && /F R O H E S   N E U E S   J A H R/.test(f) && !/drawImage|new Image/.test(f), "KC-CLUB-FEUERWERK-JAHR: Jahreszahl selbst gezeichnet, nur im großen Feuerwerk, kein fremdes Bild"); }
   assert.ok(/const JZ_FW_SONNE = \{ dauer: 6, duesen: 4, dreh: 8\.5, max: 220 \};/.test(app) && /sonnen\.length < \(gross \? 2 : 1\)/.test(f) && /gross \? 5000 \+ Math\.random\(\) \* 4000 : 14000 \+ Math\.random\(\) \* 10000/.test(f) && /dreh\.length < JZ_FW_SONNE\.max \* \(sparsam \? \.5 : 1\)/.test(f), "KC-CLUB-SONNENRAD: drehende Sonne auch im normalen Feuerwerk, mit Obergrenze");
   assert.ok(!/new Audio|AudioContext|\.play\(/.test(f), "kein Ton");
+}
+// KC-CLUB-NEUJAHR-WINTER (Hansi 1.1.2027: „Schalte das Feuerwerk aus, wenn die Mitglieder es gesehen haben. Blende heute immer mal wieder die 2027 ein.
+// Ansonsten wieder normal auf Winterbetrieb“)
+{
+  const von = app.indexOf("const jzFwSchonGesehen = "), bis = app.indexOf("const jzFwNurJahr = ");
+  const merk = new Map(), art = (d) => { const s = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d).slice(5); return s === "12-31" || s === "01-01" ? "silvester" : "winter"; };
+  const W = new Function("HW_TAG", "localStorage", "jahreszeitArt", app.slice(von, bis) + " return { jzAutoArt, jzFwSchonGesehen };")(new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }), { getItem: (k) => merk.get(k) ?? null }, art);
+  const neujahr = new Date("2027-01-01T09:00:00Z");
+  assert.equal(W.jzAutoArt(neujahr), "silvester", "am 1.1. noch nicht gesehen → Silvesterkopf mit Feuerwerk");
+  merk.set("kc_club_fw_gesehen", "2027");
+  assert.equal(W.jzAutoArt(neujahr), "winter", "gesehen → Winter");
+  assert.equal(W.jzAutoArt(new Date("2026-12-31T15:00:00Z")), "silvester", "an Silvester bleibt es Silvester"); assert.equal(W.jzAutoArt(new Date("2027-01-02T09:00:00Z")), "winter");
+  assert.ok(/jzWahl\(\) === "auto" \? jzAutoArt\(d\) : jzWahl\(\)/.test(app) && /const jzFwNurJahr = \(\) => jzNeujahrstag\(\) && \(JZB\.vorschau \|\| jahreszeitAktuell\(\)\) !== "silvester";/.test(app), "Automatik nutzt die Regel; Jahreszahl nur am 1.1. über dem Winterkopf");
+  assert.ok(/if \(!nurJahr && jetzt >= naechste\)/.test(f) && /if \(!nurJahr && jetzt >= sonneAb/.test(f) && /if \(!nurJahr && jetzt - grossGeprueft > 500\)/.test(f), "über dem Winterkopf keine Raketen, keine Sonne, kein Nachholen");
+  assert.ok(/if \(war && !gross && jzNeujahrstag\(\) && jzFwSchonGesehen\(\)\) setTimeout/.test(f), "nach dem gesehenen Feuerwerk schaltet der Kopf auf Winter");
+  assert.ok(/pause: 90, kurz: 9/.test(app), "Jahreszahl alle 90 Sekunden für 9 Sekunden");
 }
 console.log("silvester-schoener: ok");
