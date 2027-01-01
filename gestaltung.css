@@ -6777,3 +6777,4 @@
 .ar-such-zeile mark { background: #ffe58a; color: #2b1a1c; border-radius: 3px; padding: 0 1px; }
 #arSuchTreffer { min-height: 50vh; } /* Feld bleibt beim Tippen an seinem Platz */
 .ar-filter:has(#arSuche:not(:placeholder-shown)) .ar-zeile { display: none; } /* beim Suchen zählen alle Jahre – Treffer direkt unter dem Feld */
+.bu-wahl-gruppe { margin: 14px 0 6px; } /* KC-CLUB-DRUCKSTUDIO */

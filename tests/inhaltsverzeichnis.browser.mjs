@@ -132,8 +132,7 @@ try {
     await seite.evaluate(() => buStart()); await seite.waitForSelector(".bu-werkzeug"); await seite.waitForTimeout(800);
     assert.equal(await seite.locator(".bu-ordner").count(), 8, "7 Ordner + Inhaltsverzeichnis"); assert.equal(await seite.locator(".bu-werkzeug").count(), 7); await quer("Büro");
     await seite.evaluate(() => document.querySelector(".bu-raum").scrollIntoView()); await foto("6d-buero");
-    await seite.click('.bu-werkzeug:has-text("Schreiben & Drucken")'); await seite.waitForSelector("#buWerkzeugBlatt"); assert.equal(await seite.locator("#buWerkzeugBlatt .mini-kachel").count(), 6); await quer("Werkzeug"); await foto("6e-werkzeug");
-    await seite.click('#buWerkzeugBlatt button:has-text("Abbrechen")'); await seite.waitForTimeout(300); await seite.click('.bu-werkzeug:has-text("Sitzung")'); await seite.click('#buWerkzeugBlatt .mini-kachel:has-text("Nachbereitung")'); await seite.waitForSelector(".bu-aufgeschlagen");
+    await seite.click('.bu-werkzeug:has-text("Sitzung")'); await seite.click('#buWerkzeugBlatt .mini-kachel:has-text("Nachbereitung")'); await seite.waitForSelector(".bu-aufgeschlagen");
     assert.match(await seite.textContent(".bu-aufgeschlagen"), /Aufgaben verteilen/); await seite.evaluate(() => buZurueckOhne()); await seite.waitForSelector(".bu-ordner");
     await seite.click('.bu-ordner[aria-label="Feste & Fahrten"]'); await seite.waitForFunction(() => /Feste & Fahrten/.test($("arInhalt")?.innerText || "") && !!AR.ordner);
     await seite.evaluate(() => arStartFest("weihnachtsmarkt")); await seite.waitForSelector(".ar-register");
@@ -190,6 +189,8 @@ try {
     await seite.click('#afsInhalt button:has-text("Dorthin")'); await seite.waitForTimeout(500); assert.deepEqual([gesendet.id, gesendet.register], [dF(8).id, "Planung & Dienste"]);
     await seite.click('#afsInhalt button:has-text("Passt so")'); await seite.waitForTimeout(300); assert.doesNotMatch(await seite.innerText("#afsInhalt"), /Liegt vielleicht falsch/); await seite.evaluate(() => $("arAufraeumBlatt")?.remove());
     await seite.evaluate(() => zeige("buero")); await seite.waitForSelector(".bu-suchfeld"); await quer("Büro"); await foto("17-buero"); await seite.click(".bu-suchfeld"); await seite.waitForSelector("#arSuchTreffer .ar-such-zeile"); assert.equal(await seite.evaluate(() => document.activeElement?.id), "arSuchFeld", "gleich lostippen"); await seite.evaluate(() => fensterZu($("arSuchFenster"))); await seite.waitForTimeout(400);
+    await seite.click('.bu-werkzeug:has-text("Druckstudio")'); await seite.waitForSelector("#buDruckerBlatt .bu-wahl-gruppe"); assert.equal(await seite.locator("#buDruckerBlatt .bu-wahl-gruppe").count(), 4); assert.equal(await seite.locator("#buDruckerBlatt .mini-kachel").count(), 15); await quer("Druckstudio"); await foto("18-druckstudio");
+    await seite.click('#buDruckerBlatt [data-zu]'); await seite.evaluate(() => buDrucker()); assert.equal(await seite.locator("#buDruckerBlatt .mini-kachel").count(), 15, "Drucker zeigt dasselbe"); await seite.click('#buDruckerBlatt [data-zu]');
     // Inhaltsverzeichnis: frühere nur beim Suchen
     await seite.evaluate(() => ivAnsicht()); await seite.waitForSelector("#ivSuche"); assert.match(await stand(), /^11 Einträge/); await seite.fill("#ivSuche", "preisliste"); assert.match(await stand(), /^4 Treffer/); assert.match(await text(), /früher/); await seite.evaluate(() => $("ivBlatt").remove());
     await ctx.close();

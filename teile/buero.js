@@ -493,7 +493,7 @@ function buStartListeHtml() {
     </div>`) : ""}
     ${buBereich("mitglieder", "👥 Mitglieder", `<div class="mini-kacheln">${L ? k("kontakt", "👥", "Mitglieder kontaktieren", "Gruppe wählen · schreiben · anrufen", "buKontakt()") : ""}${k("feste", "🎂", "Geburtstage & Jubiläen", festBald ? `${festBald} in den nächsten 7 Tagen` : "gratulieren · Liste drucken", "buFeste()", festHeute.length ? '<span class="marke gelb">heute!</span>' : "")}${L ? k("fl", "🤍", "Freud & Leid", FL.d ? (FL.d.faelle.filter((f) => f.status === "offen").length ? `${FL.d.faelle.filter((f) => f.status === "offen").length} offen` : "Geburt, Hochzeit, Trauerfall …") : "Geburt, Hochzeit, Trauerfall …", "buFreudLeid()") : ""}${L ? k("liste", "📇", "Mitgliederliste drucken", "Übersicht · Telefon · Adressen · Unterschriften", "buListe()") : ""}</div>`)}
     ${!S ? "" : buBereich("schreiben", "✉️ Schreiben", `<div class="mini-kacheln">${k("brief", "✉️", "Briefbogen", "Brief mit Logo – Spende, Dank, Einladung …", "buBrief()")}</div>`)}
-    ${buBereich("drucken", "🖨️ Drucken & Vorlagen", `<div class="mini-kacheln">${k("drucker", "🖨️", "Alle Druckvorlagen", "Sitzung · Listen · Termine · Briefbogen …", "buDrucker()")}${L ? k("haendler", "🪪", "Händler-Ausweis", "Weihnachtsmarkt · Rabatt · QR-Code", "haStart()") : ""}${L ? k("preisetiketten", "🏷️", "Preisetiketten", "Foto · Preis · Allergene · QR", "peStart()") : ""}${ICH?.admin ? k("sprueche", "📜", "Sprüche", "nur für mich", "sprStart()") + k("dpdruck", "🗓️", "Dienstplan zum Drucken", "Wünsche + Lücken", "dpdStart()") : ""}</div>`)} <!-- 2.691.0 KC-CLUB-DRUCKER-LISTE: auch in der Listen-Ansicht (Fund Hansi „wo sind die Ausweise“) -->
+    ${buBereich("drucken", "🖨️ Drucken & Vorlagen", `<div class="mini-kacheln">${k("drucker", "🖨️", "Druckstudio", "alles zum Drucken und Gestalten", "buDrucker()")}${L ? k("haendler", "🪪", "Händler-Ausweis", "Weihnachtsmarkt · Rabatt · QR-Code", "haStart()") : ""}${L ? k("preisetiketten", "🏷️", "Preisetiketten", "Foto · Preis · Allergene · QR", "peStart()") : ""}${ICH?.admin ? k("sprueche", "📜", "Sprüche", "nur für mich", "sprStart()") + k("dpdruck", "🗓️", "Dienstplan zum Drucken", "Wünsche + Lücken", "dpdStart()") : ""}</div>`)} <!-- 2.691.0 KC-CLUB-DRUCKER-LISTE: auch in der Listen-Ansicht (Fund Hansi „wo sind die Ausweise“) -->
     ${!L ? "" : buBereich("eingang", `📥 Eingang ${summe ? `<span class="marke gelb">${summe}</span>` : ""}`, `<button class="knopf haupt" style="width:100%;margin:0 0 8px" onclick="buEingang()">📥 Eingang öffnen – alles auf einen Blick erledigen</button>
     <div class="mini-kacheln">${eingang.map(([sym, t2, z, fn]) => `<button class="mini-kachel${z ? " mk-offen" : ""}" onclick="${fn}"><span class="mk-sym">${sym}</span><span class="mk-titel">${esc(t2)}</span><span class="mk-gross">${z || "–"}</span></button>`).join("")}</div>`)}`;
 }
@@ -519,13 +519,24 @@ const BU_WERKZEUGE = [
   { id: "freudleid", sym: "🤍", t: "Freud & Leid", teile: [
     { id: "fl", sym: "🤍", t: "Freud & Leid", u: "Geburt, Hochzeit, Trauerfall …", fn: "buFreudLeid()", recht: "L" },
     { id: "feste", sym: "🎂", t: "Geburtstage", u: "und Jubiläen · gratulieren", fn: "buFeste()" }] },
-  { id: "schreiben", sym: "✉️", t: "Schreiben & Drucken", teile: [
-    { id: "briefe", sym: "✉️", t: "Briefe", u: "mit Briefkopf", fn: "buBrief()", recht: "S" },
-    { id: "schilder", sym: "🪧", t: "Schilder-Druckerei", u: "Hinweis · Preisliste · Öffnungszeiten", fn: "schStart()", recht: "L" }, // KC-CLUB-SCHILDER (2.150.0)
-    { id: "druckordner", sym: "🖨️", t: "Druckordner", u: "alles für den Weihnachtsmarkt", fn: "doStart()", recht: "L" },
-    { id: "blaetter", sym: "📚", t: "Anleitungen", u: "ansehen · an Mitglieder weitergeben", fn: "anlStart()", recht: "L" }, // 2.822.0 KC-CLUB-ANLEITUNGEN (Wunschliste #68)
-    { id: "sprueche", sym: "📜", t: "Sprüche", u: "nur für mich", fn: "sprStart()", recht: "A" }, // bis Etappe 3 im Archiv unter „Mein Ordner“
-    { id: "dpdruck", sym: "🗓️", t: "Dienstplan zum Drucken", u: "Wünsche + Lücken", fn: "dpdStart()", recht: "A" }] },
+  // KC-CLUB-DRUCKSTUDIO (Wunsch Hansi 01.01.2027): alles zum Drucken und Gestalten an EINER Stelle – Werkzeug und Drucker auf dem Schreibtisch öffnen dasselbe
+  // Blatt (buDrucker). g = Gruppe; neue Druckvorlage = eine Zeile hier.
+  { id: "druckstudio", sym: "🖨️", t: "Druckstudio", fn: "buDrucker()", teile: [
+    { g: "🎄 Weihnachtsmarkt", id: "druckordner", sym: "🗂️", t: "Druckordner", u: "alles für den Markt auf einmal", fn: "doStart()", recht: "L" }, // KC-CLUB-DRUCKORDNER
+    { g: "🎄 Weihnachtsmarkt", id: "kundenpreisliste", sym: "📋", t: "Kundenpreisliste", u: "Preise & Allergene automatisch · A4 quer", fn: "kplStart()", recht: "L" }, // KC-CLUB-KUNDENPREISLISTE
+    { g: "🎄 Weihnachtsmarkt", id: "preisetiketten", sym: "🏷️", t: "Preisetiketten", u: "8–5 cm · Foto · Preis · Allergene · QR", fn: "peStart()", recht: "L" }, // KC-CLUB-PREISETIKETTEN (12.11.2026)
+    { g: "🎄 Weihnachtsmarkt", id: "haendler", sym: "🪪", t: "Händler-Ausweis", u: "Weihnachtsmarkt · Rabatt · QR-Code", fn: "haStart()", recht: "L" }, // 2.690.0 KC-CLUB-HAENDLERAUSWEIS
+    { g: "🎄 Weihnachtsmarkt", id: "dpdruck", sym: "🗓️", t: "Dienstplan zum Drucken", u: "Wünsche + Lücken", fn: "dpdStart()", recht: "A" },
+    { g: "🪧 Schilder & Gestaltung", id: "schilder", sym: "🪧", t: "Schilder-Druckerei", u: "Hinweis · Preisliste · Öffnungszeiten", fn: "schStart()", recht: "L" }, // KC-CLUB-SCHILDER (2.150.0)
+    { g: "🪧 Schilder & Gestaltung", id: "sprueche", sym: "📜", t: "Sprüche", u: "nur für mich", fn: "sprStart()", recht: "A" }, // bis Etappe 3 im Archiv unter „Mein Ordner“
+    { g: "✉️ Briefe & Karten", id: "briefe", sym: "✉️", t: "Briefe", u: "mit Briefkopf und Logo", fn: "buBrief()", recht: "S" },
+    { g: "✉️ Briefe & Karten", id: "glueckwunsch", sym: "💐", t: "Glückwünsche", u: "Geburtstag, Jubiläum, Gruß", fn: "buFeste()" },
+    { g: "✉️ Briefe & Karten", id: "einrichtung", sym: "📲", t: "Einrichtungskarte", u: "QR-Code + Schritte für ein Mitglied", fn: "buPersonWahl('🖨️ Einrichtungskarte für wen?', '📲', einrichtungskarte)", recht: "A" },
+    { g: "📇 Listen & Vorlagen", id: "mitgliederdruck", sym: "📇", t: "Mitgliederliste", u: "Telefon · Adressen · Unterschriften", fn: "buListe()", recht: "L" },
+    { g: "📇 Listen & Vorlagen", id: "termindruck", sym: "📅", t: "Termine", u: "Kalender oder To-do-Liste", fn: "druckStarten('termine')" },
+    { g: "📇 Listen & Vorlagen", id: "festedruck", sym: "🎂", t: "Geburtstage & Jubiläen", u: "Liste", fn: "druckStarten('feste')" },
+    { g: "📇 Listen & Vorlagen", id: "sitzungsvorlage", sym: "📝", t: "Sitzungs-Vorlage", u: "mit Schreiblinien", fn: "buDruckWahl()" },
+    { g: "📇 Listen & Vorlagen", id: "blaetter", sym: "📚", t: "Anleitungen", u: "ansehen · an Mitglieder weitergeben", fn: "anlStart()", recht: "L" }] }, // 2.822.0 KC-CLUB-ANLEITUNGEN (Wunschliste #68)
   { id: "erstattung", sym: "💶", t: "Erstattung", teile: [{ id: "erstattung", sym: "💶", t: "Erstattung", fn: "zeige('erstattung')", recht: "L" }] },
   { id: "freigaben", sym: "🔐", t: "Freigaben", teile: [{ id: "verwaltung", sym: "🔐", t: "Freigaben", fn: "buRechte()", recht: "A" }] },
 ];
@@ -545,6 +556,7 @@ function buWerkzeugeHtml() {
 function buWerkzeug(id) {
   const w = BU_WERKZEUGE.find((x) => x.id === id), da = w?.teile.filter(buRecht) || []; if (!da.length) return;
   const los = (x) => new Function(buTeilFn(x))();
+  if (w.fn) return los(w); // eigenes Blatt (Druckstudio)
   if (da.length === 1) return los(da[0]);
   const zahl = buZahlen();
   const f = blattAuf("buWerkzeugBlatt", `<h3 style="margin-top:0">${w.sym} ${esc(w.t)}</h3>
@@ -1004,21 +1016,13 @@ function buFueller() {
   f.querySelectorAll("[data-fn]").forEach((b) => (b.onclick = () => { f.remove(); new Function(b.dataset.fn)(); }));
   f.querySelector("[data-zu]").onclick = () => f.remove();
 }
-// 🖨️ Drucker: alles, was das Büro drucken kann
+// 🖨️ Druckstudio (KC-CLUB-DRUCKSTUDIO): alles, was das Büro drucken und gestalten kann, in Gruppen – Inhalt aus BU_WERKZEUGE
 function buDrucker() {
-  const L = !!ICH?.vorstand, S = buSchreiben();
-  const w = [[true, "📝", "Sitzungs-Vorlage", "mit Schreiblinien", "buDruckWahl()"], [L, "📇", "Mitgliederliste", "Telefon · Adressen · Unterschriften", "buListe()"],
-    [true, "📅", "Termine", "Kalender oder To-do-Liste", "druckStarten('termine')"], [true, "🎂", "Geburtstage & Jubiläen", "Liste", "druckStarten('feste')"], [S, "✉️", "Briefbogen", "Brief mit Logo", "buBrief()"],
-    [!!ICH?.admin, "📲", "Einrichtungskarte", "QR-Code + Schritte für ein Mitglied", "buPersonWahl('🖨️ Einrichtungskarte für wen?', '📲', einrichtungskarte)"],
-    [L, "🪪", "Händler-Ausweis", "Weihnachtsmarkt · Rabatt · QR-Code", "haStart()"],
-    [L, "🏷️", "Preisetiketten", "8–5 cm · Foto · Preis · Allergene · QR", "peStart()"], // KC-CLUB-PREISETIKETTEN (12.11.2026)
-    [L, "🗂️", "Druckordner", "Alles für den Weihnachtsmarkt auf einmal drucken", "doStart()"], // KC-CLUB-DRUCKORDNER
-    [L, "📋", "Kundenpreisliste", "Weihnachtsmarkt 2026 · Preise & Allergene automatisch · A4 quer", "kplStart()"], // KC-CLUB-KUNDENPREISLISTE
-    [L, "🪧", "Schild drucken", "Hinweis · Preisliste · Öffnungszeiten", "schStart()"]].filter((x) => x[0]); // 2.811.0: Schild vom Füller zum Drucker // 2.690.0 KC-CLUB-HAENDLERAUSWEIS
-  const f = blattAuf("buDruckerBlatt", `${einwHtml("b-bu-drucker")}<h3 style="margin-top:0">🖨️ Was möchtest du drucken?</h3>
-    <div class="bu-wahl">${w.map(([, sym, t2, u, fn]) => `<button class="mini-kachel" data-fn="${esc(fn)}"><span class="mk-sym">${sym}</span><span class="mk-titel">${esc(t2)}</span><span class="mk-unter">${esc(u)}</span></button>`).join("")}</div>
-    <div class="knoepfe"><button class="knopf" data-zu="1">Abbrechen</button></div>`);
-  f.querySelectorAll("[data-fn]").forEach((b) => (b.onclick = () => { f.remove(); new Function(b.dataset.fn)(); }));
+  const da = BU_WERKZEUGE.find((w) => w.id === "druckstudio").teile.filter(buRecht), gruppen = [...new Set(da.map((x) => x.g))];
+  const f = blattAuf("buDruckerBlatt", `${einwHtml("b-bu-drucker")}<h3 style="margin-top:0">🖨️ Druckstudio</h3>
+    ${gruppen.map((g) => `<h4 class="bu-wahl-gruppe">${esc(g)}</h4><div class="bu-wahl">${da.filter((x) => x.g === g).map((x) => `<button type="button" class="mini-kachel" data-id="${x.id}"><span class="mk-sym">${x.sym}</span><span class="mk-titel">${esc(x.t)}</span><span class="mk-unter">${esc(x.u)}</span></button>`).join("")}</div>`).join("")}
+    <div class="knoepfe bs-fuss"><button type="button" class="knopf" data-zu="1">Schließen</button></div>`);
+  f.querySelectorAll("[data-id]").forEach((b) => (b.onclick = () => { f.remove(); new Function(da.find((x) => x.id === b.dataset.id).fn)(); }));
   f.querySelector("[data-zu]").onclick = () => f.remove();
 }
 // ☎️ Telefon: Person aussuchen → freigegebene Nummer → das Handy wählt wirklich (tel:). Ohne Nummer: Nachricht anbieten.
@@ -1069,7 +1073,7 @@ const BU_SPRACHE = [
   { w: ["zeitung", "zeitungsartikel", "presse", "artikel"], fn: "arStartFest('chronik', 'Zeitungsartikel')", t: "Zeitungsartikel" },
   { w: ["eingang", "post", "ablage", "korb"], fn: "buEingang()", t: "Eingang", recht: "L" },
   { w: ["schreiben", "fuller", "fueller", "stift"], fn: "buFueller()", t: "Schreiben" },
-  { w: ["drucken", "drucker", "ausdrucken"], fn: "buDrucker()", t: "Drucken" },
+  { w: ["drucken", "drucker", "ausdrucken", "druckstudio", "grafik", "gestalten"], fn: "buDrucker()", t: "Druckstudio" },
   { w: ["ubersicht", "uebersicht", "tagesubersicht"], fn: "tagesinfoZeigen(true)", t: "Übersicht", recht: "L" },
   { w: ["liste", "listenansicht"], fn: "buAnsichtWechseln()", t: "Listenansicht" },
   { w: ["zuruck", "zurueck", "regal", "buro", "buero", "schreibtisch"], fn: "BU.sicht !== 'start' ? buZurueck() : null", t: "Büro" },

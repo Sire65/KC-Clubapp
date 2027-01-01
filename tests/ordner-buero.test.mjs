@@ -10,14 +10,16 @@ const code = bu.slice(bu.indexOf("const BU_REGAL = ["), bu.indexOf("const buTeil
 const lauf = (ich, schreiben) => new Function("AR_FEST_RUECKEN", "AR_FEST_TITEL", "AR_FARBEN", "ICH", "buSchreiben", `${code}\n${recht}\nreturn { regal: BU_REGAL.filter(buRecht), werk: BU_WERKZEUGE.map((w) => ({ t: w.t, teile: w.teile.filter(buRecht).map((x) => x.fn || x.bereich) })).filter((w) => w.teile.length) };`)(ruecken, titel, farben, ich, () => schreiben);
 const admin = lauf({ admin: true, vorstand: true }, true), leitung = lauf({ vorstand: true }, true), leser = lauf({}, false);
 assert.deepEqual(admin.regal.map((o) => o.t), [...Object.entries(feste).filter(([k]) => k !== "protokolle").map(([, f]) => f.titel), "Inhaltsverzeichnis"], "7 Ordner und das Inhaltsverzeichnis");
-assert.deepEqual(admin.werk.map((w) => w.t), ["Sitzung", "Kontakte", "Termine", "Freud & Leid", "Schreiben & Drucken", "Erstattung", "Freigaben"], "7 Werkzeuge");
+assert.deepEqual(admin.werk.map((w) => w.t), ["Sitzung", "Kontakte", "Termine", "Freud & Leid", "Druckstudio", "Erstattung", "Freigaben"], "7 Werkzeuge");
 // jeder Weg, den der alte Aktenschrank und das Archiv-Regal hatten, ist noch da
 const wege = admin.werk.flatMap((w) => w.teile);
-for (const w of ["sitzung", "nachher", "zeige('protokolle')", "buFeste()", "buFreudLeid()", "buListe()", "adbStart()", "buTermine()", "buBrief()", "schStart()", "anlStart()", "zeige('erstattung')", "buRechte()", "doStart()", "sprStart()", "dpdStart()"]) assert.ok(wege.includes(w), "Weg fehlt: " + w);
+for (const w of ["sitzung", "nachher", "zeige('protokolle')", "buFeste()", "buFreudLeid()", "buListe()", "adbStart()", "buTermine()", "buBrief()", "schStart()", "anlStart()", "zeige('erstattung')", "buRechte()", "doStart()", "sprStart()", "dpdStart()", "kplStart()", "peStart()", "haStart()", "buDruckWahl()", "druckStarten('termine')", "druckStarten('feste')", "buPersonWahl('🖨️ Einrichtungskarte für wen?', '📲', einrichtungskarte)"]) assert.ok(wege.includes(w), "Weg fehlt: " + w);
 // Rechte: Leitung ohne Admin-Teile; Büro nur zum Ansehen ohne interne Ordner
-const lw = leitung.werk.flatMap((w) => w.teile); for (const w of ["sprStart()", "dpdStart()", "buRechte()"]) assert.ok(!lw.includes(w), "nur Admin: " + w);
+const lw = leitung.werk.flatMap((w) => w.teile); for (const w of ["sprStart()", "dpdStart()", "buRechte()", "buPersonWahl('🖨️ Einrichtungskarte für wen?', '📲', einrichtungskarte)"]) assert.ok(!lw.includes(w), "nur Admin: " + w);
 assert.deepEqual(leser.regal.map((o) => o.t), ["Chronik & Presse", "Inhaltsverzeichnis"]);
-assert.deepEqual(leser.werk, [{ t: "Sitzung", teile: ["sitzung", "zeige('protokolle')"] }, { t: "Freud & Leid", teile: ["buFeste()"] }]);
+assert.deepEqual(leser.werk, [{ t: "Sitzung", teile: ["sitzung", "zeige('protokolle')"] }, { t: "Freud & Leid", teile: ["buFeste()"] }, { t: "Druckstudio", teile: ["buFeste()", "druckStarten('termine')", "druckStarten('feste')", "buDruckWahl()"] }]);
+// KC-CLUB-DRUCKSTUDIO: Werkzeug und Drucker zeigen dieselbe Liste
+assert.match(bu, /if \(w\.fn\) return los\(w\);/); assert.match(bu, /function buDrucker\(\) \{\n  const da = BU_WERKZEUGE\.find\(\(w\) => w\.id === "druckstudio"\)\.teile\.filter\(buRecht\)/);
 assert.ok(/"sprStart\(\)"\) \+ k\("dpdruck"/.test(bu), "Sprüche und Dienstplan auch in der Listenansicht");
 // Archiv: drei Blöcke, ein Clubleben, keine Art-Knöpfe mehr
 assert.ok(app.includes('block("🗄️ Für alle"') && app.includes('block("🔒 Nur Clubleitung"') && !/AR\.art\b/.test(app + lies("teile/videos.js")));

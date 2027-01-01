@@ -118,6 +118,11 @@ höchstens ein lebender Ordner je Kennung), die Beschriftung darf sich ändern.
   nie zwischen „nur Clubleitung“ und „für alle“. „Passt so“ merkt sich das Gerät.
 - Test: `tests/dokument-suche.test.mjs`, im Browser `tests/inhaltsverzeichnis.browser.mjs`.
 
+## Druckstudio (KC-CLUB-DRUCKSTUDIO, 4.243.0)
+
+- Ein Werkzeug im Büro (`BU_WERKZEUGE`, id `druckstudio`), Gruppen über `g`: Weihnachtsmarkt · Schilder & Gestaltung · Briefe & Karten · Listen & Vorlagen.
+- Drucker auf dem Schreibtisch, Sprachbefehl und Werkzeug öffnen dasselbe Blatt (`buDrucker`). Neue Druckvorlage = eine Zeile in der Registry.
+
 ## Noch offen
 
 1. Durchsicht der älteren Fassungen durch Hansi (über „🧹 Aufräumen“).
