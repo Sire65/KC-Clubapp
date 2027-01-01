@@ -751,6 +751,7 @@ function buRaumHtml() {
   return `<div class="karte bu-gruss">${buKopfKnoepfe(true, naechst)}
       ${festHeute.length ? `<div class="bu-tipp" style="margin:6px 0 0">🎉 Heute: ${festHeute.map((f) => f.jahre ? `${esc(f.vorname)} – ${f.jahre} Jahre im Club` : `${esc(f.vorname)} hat Geburtstag`).join(" · ")}</div>` : ""}
       ${!S ? '<div class="bu-tipp">👁️ Du hast im Büro <b>Leserechte</b>: ansehen und drucken.</div>' : ""}${naechst && !buVertretungAngebot(naechst) ? buVertretungHtml(naechst) : ""}</div>
+    <button type="button" class="bu-suchfeld" onclick="arSuchBlatt()"><span aria-hidden="true">🔍</span> Dokument suchen …</button>
     <div class="bu-raum">
       ${buSchrankHtml(`<div class="bu-wand"><div class="bu-regal">${ordner.map(ruecken).join("")}</div><div class="bu-brett"></div></div>`, ordner.length)}
       ${buWerkzeugeHtml()}
@@ -1064,6 +1065,7 @@ async function buNachrichtPerson(pid) {
 const BSPR = { geht: !!(window.SpeechRecognition || window.webkitSpeechRecognition), erk: null };
 const BU_SPRACHE = [
   { w: ["archiv"], fn: "arStart()", t: "Archiv" },
+  { w: ["suchen", "suche", "finden", "dokument"], fn: "arSuchBlatt()", t: "Dokument suchen" },
   { w: ["zeitung", "zeitungsartikel", "presse", "artikel"], fn: "arStartFest('chronik', 'Zeitungsartikel')", t: "Zeitungsartikel" },
   { w: ["eingang", "post", "ablage", "korb"], fn: "buEingang()", t: "Eingang", recht: "L" },
   { w: ["schreiben", "fuller", "fueller", "stift"], fn: "buFueller()", t: "Schreiben" },

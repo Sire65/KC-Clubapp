@@ -108,6 +108,16 @@ höchstens ein lebender Ordner je Kennung), die Beschriftung darf sich ändern.
 - Blätter mit „(Stand …)“ aus der App (Gesamtplan, Notfallpass, Reise-Checkliste) werden ohne Frage zur neuen Fassung.
 - Test: `tests/ordner-fassungen.test.mjs`, `tools/db-test/ordner-fassungen-lokal.sql`, im Browser `tests/inhaltsverzeichnis.browser.mjs`.
 
+## Dokument-Suche und „richtig einsortiert?“ (KC-CLUB-DOKUMENT-SUCHE, KC-CLUB-RICHTIG-EINSORTIERT, 4.243.0)
+
+- **Ein Suchkern** `arSuchen` für Archiv, Ordner und das Blatt „🔍 Dokument suchen“ (Büro, Knopf „Im ganzen Archiv suchen“). Ab 2 Buchstaben, sofort beim Tippen.
+- Durchsucht Titel, Dateiname, Stichworte, Beschreibung, Register, Ordner, „abgelegt von“, Datum und Monat über **alle** Jahre und Register. Nicht den Text der Dateien.
+- Reihenfolge: Titel beginnt damit → im Titel → woanders, neueste zuerst, frühere Fassungen zuletzt. Ohne genauen Treffer zählt ähnlich Geschriebenes.
+- Quelle ist nur `archiv_liste`, also das, was man selbst sehen darf. Kein neuer Serverweg.
+- **Liegt vielleicht falsch** (in „🧹 Aufräumen“): `arFalschVorschlaege` prüft Vorhandenes mit den Ablage-Regeln `AR_VORSCHLAG`. Verschoben wird nur auf Antippen,
+  nie zwischen „nur Clubleitung“ und „für alle“. „Passt so“ merkt sich das Gerät.
+- Test: `tests/dokument-suche.test.mjs`, im Browser `tests/inhaltsverzeichnis.browser.mjs`.
+
 ## Noch offen
 
 1. Durchsicht der älteren Fassungen durch Hansi (über „🧹 Aufräumen“).
