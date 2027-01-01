@@ -1,3 +1,14 @@
+## 4.238.0 – 2027-01-01 – 🗂️ Ein privater Ordner für alle Jahre (KC-CLUB-ORDNER-EINFACH, Etappe 1) + neues Inhaltsverzeichnis mit Vorschau (KC-CLUB-INHALTSVERZEICHNIS-NEU) · App, Server, Datenbank
+
+Freigabe Hansi 1.1.2027 (Konzept mit vier Antworten; „Lass den Ordner mit dem Inhaltsverzeichnis, aber mach ihn neu, damit man alles findet, evtl. mit Vorschau“; „Ja einspielen“).
+- **Mein Ordner:** je Mitglied ein Ordner für alle Jahre statt jedes Jahr ein neuer, oben die Jahres-Auswahl. Sechs Register: Urkunden & Schulungen ·
+  Rechnungen · Dienste · Meldungen · Fotos · Sonstiges. Dienstplan, Wunschplan und Stundenkonto landen alle in „Dienste“. Selbst angelegte Register bleiben.
+- **Inhaltsverzeichnis:** eine Suche über alles, was man sehen darf (auch Clubleben und Fotoalben), Filter Jahr und Art, Ansichten Ordner · Neueste · A–Z,
+  Vorschau unter dem angetippten Eintrag (lädt nur diese eine Datei).
+- Reihenfolge: erst Server und App, danach Migration 20270102_kc_club_ordner_einfach_privat.sql (verschiebt nur, löscht nichts, Sicherung in
+  kc_club_archiv_umzug, Nachprüfung; Rückweg in supabase/rueckweg/).
+- Tests: tests/ordner-einfach.test.mjs, tests/inhaltsverzeichnis.browser.mjs (neu), tools/db-test/ordner-einfach-lokal.sql.
+
 ## 4.237.0 – 2027-01-01 – 🏅 Jubiläen nur noch mit bestätigtem Eintritt (KC-CLUB-EINTRITT-BESTAETIGT) · App und Server
 
 Fund Hansi 1.1.2027: „Die Jubiläen stimmen nicht, da die Eintritte nicht feststehen und teilweise Platzhalter sind.“
