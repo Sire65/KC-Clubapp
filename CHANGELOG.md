@@ -1,3 +1,13 @@
+## 4.234.0 – 2027-01-01 – 🔑 Falsche-Link-Wächter zählt Test-Einträge nicht mehr mit (KC-CLUB-WAECHTER-OHNE-TEST) · nur Datenbank
+
+Fund Hansi 1.1.2027: Mitteilung „🟡 Wächter: 1 meldet sich – Falsche-Link-Wächter: 6 falsche Links in 24 Std.“
+- **Ursache:** Alle sechs Einträge waren die automatische Prüfung der App im Test-Browser (grund = 'test'), die der Server selbst schon als Test
+  erkennt und ablehnt. Die Wächter-Zählung (kc_club_waechter_lage → sicherheit.fremd) zählte diese Zeilen trotzdem mit.
+- **Behoben (an der Quelle):** die Zählung schließt grund = 'test' aus – wie der Sofort-Alarm im Server es schon immer tut. Die Test-Einträge
+  bleiben unter Admin → 🔒 Sicherheit → Fremdzugriffe sichtbar. Echte falsche Links und Programme melden sich unverändert.
+- Geprüft in der Datenbank: vorher n24 = 6, nachher n24 = 0; die 5 echten Einträge der letzten 7 Tage zählen weiter.
+- Migration: supabase/migrations/20270101_kc_club_waechter_ohne_test.sql (angewendet am 1.1.2027).
+
 ## 4.233.0 – 2027-01-01 – 🔽 Chat-Übersicht: Filter Gelesen / Nicht gelesen / Neu für mich (KC-CLUB-CHAT-FILTER) + ein Klapp-Knopf (KC-CLUB-CHAT-KLAPPKNOPF) · nur App
 
 Wunsch Hansi 1.1.2027: „Noch filtern nach gelesene und ungelesene Nachrichten“ – Konzept B: ein Knopf, alle 4 Stufen, springt zurück.
