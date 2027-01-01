@@ -95,6 +95,7 @@ jobs:
       - run: node tests/schilder-ablage.test.mjs
       # KC-CLUB-ORDNER-KENNUNG + KC-CLUB-REGISTER-UMBENENNEN
       - run: node tests/ordner-kennung.test.mjs
+      - run: node tests/ordner-einfach.test.mjs  # KC-CLUB-ORDNER-EINFACH + KC-CLUB-INHALTSVERZEICHNIS-NEU
       - run: node tests/register-einheitlich.test.mjs
       - run: node tests/protokoll-schreiber-offen.test.mjs
       - run: node tests/passiv.test.mjs
@@ -480,6 +481,7 @@ jobs:
       - run: node tests/radar.test.mjs  # 4.182.0 KC-CLUB-RADAR: Radar (Verteilung, Einordnung, Peilung, kein Standort bei „Wer ist da“)
       - run: node tests/ort.browser.mjs  # 4.180.0 KC-CLUB-ORT im echten Browser mit gestelltem Standort
       - run: node tests/rundgang.browser.mjs
+      - run: node tests/inhaltsverzeichnis.browser.mjs  # KC-CLUB-INHALTSVERZEICHNIS-NEU: Suche, Filter, Vorschau, Mein Ordner
       - run: node tests/hilfetexte.browser.mjs  # KC-CLUB-TEILE Stufe 6: Hilfetexte laden nach dem Start, Hilfe/Tipp/Laufschrift warten bzw. ergänzen sich, Netzfehler
       - run: node tests/gestaltung-datei.browser.mjs  # KC-CLUB-TEILE Stufe 7: gestaltung.css – Start, Netzaussetzer, falsche Fassung, ohne Netz
       - run: node tests/bildschirmfoto-farben.browser.mjs

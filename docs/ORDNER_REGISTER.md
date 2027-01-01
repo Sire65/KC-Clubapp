@@ -6,7 +6,7 @@ Stand 03.11.2026 · Konzeptprüfung auf Wunsch Hansi („prüfen“ → „umbau
 
 | Baustein | Wo | Was |
 |---|---|---|
-| Ordner | `kc_club_archiv_ordner` | Vereinsordner (`besitzer` leer) oder persönlicher Ordner je Mitglied und Jahr |
+| Ordner | `kc_club_archiv_ordner` | Vereinsordner (`besitzer` leer) oder persönlicher Ordner (einer je Mitglied, für alle Jahre) |
 | Register | Spalte `register text[]` am Ordner | Reiter im Ordner; „Jahr › Unterregister“ für mehrjährige Ordner (Weihnachtsmarkt) |
 | Dokument | `kc_club_archiv_dokumente` | liegt in einem Ordner und einem Register (Name) |
 | Freigabe | `kc_club_archiv_freigaben` | persönlicher Ordner, optional nur ein Register oder ein Dokument |
@@ -55,12 +55,31 @@ nur über die Kennung, die Beschriftung darf sich ändern.
 ## Veranstaltung abschließen (KC-CLUB-WUNSCHPLAN-ABLAGE, 4.89.0)
 
 - Büro → 📥 Eingang → „🗄️ Abschließen & ablegen …“ (`dienst_abschliessen`, nur Clubleitung): jede Dienstwunsch-Aufstellung der Veranstaltung kommt in den
-  persönlichen Ordner des Mitglieds, Register „Wunschplan <Jahr>“ (`WUNSCHPLAN_REGISTER`), sofort sichtbar – keine Kopie fürs Büro, keine Nachricht.
+  persönlichen Ordner des Mitglieds, Register „Dienste“ (`WUNSCHPLAN_REGISTER`), sofort sichtbar – keine Kopie fürs Büro, keine Nachricht.
 - Abschluss je Dienstwunsch und Fassung in `kc_club_eingang_stand.ablagen` (`abschluss: true`, `rev`) – damit für die ganze Clubleitung aus dem Eingang.
   `kc_dp_wish_inbox` bleibt unverändert; eine spätere Änderung des Mitglieds liegt wieder im Eingang.
 - Rückweg: `{ zurueck: true }` nimmt nur den Abschluss zurück, abgelegte Dateien bleiben.
 - **Als PDF (KC-CLUB-WUNSCHPLAN-PDF, 4.90.0):** der Server legt zuerst eine Textdatei ab; die App zeichnet danach je Mitglied das A4-PDF im Club-Design
   (Druckart `wunschplan`) und `dienst_wunschplan_pdf` tauscht im selben Dokument die Datei. Nachholen: Büro → 📥 Eingang → „📄 Als PDF anlegen“.
+
+## Persönlicher Ordner: einer für alle Jahre (KC-CLUB-ORDNER-EINFACH, Etappe 1, Entscheidung Hansi 01.01.2027)
+
+- Je Mitglied **ein** lebender Ordner; die Spalte `jahr` bleibt nur als Anlagejahr stehen. Der Server sucht nie mehr nach dem Jahr (`persOrdnerFinden`).
+- Sechs Register: **Urkunden & Schulungen · Rechnungen · Dienste · Meldungen · Fotos · Sonstiges** (`PERSOENLICH_REGISTER`). Alte Namen gehen von selbst
+  darin auf (`PERSOENLICH_ALT`, „Wunschplan <Jahr>“); selbst angelegte Register bleiben unverändert. „Ausleihe“ entsteht weiter erst, wenn es gebraucht wird.
+- Mehrere Jahre im Ordner: Jahres-Chips über den Dokumenten; was auf Prüfung wartet, ist immer zu sehen.
+- **Einspielen: zuerst der Club-Server und die App, danach die Migration** `20270102_kc_club_ordner_einfach_privat.sql`. Der neue Server kommt mit
+  altem und neuem Stand zurecht, der alte nicht mit dem neuen. Die Migration verschiebt nur, löscht nichts, sichert den Stand in
+  `kc_club_archiv_umzug`, prüft Anzahl und Prüfsumme nach und bricht sonst ab. Rückweg: `supabase/rueckweg/` (gleicher Dateiname).
+- Prüfen: `tests/ordner-einfach.test.mjs`; die Migration in einer leeren lokalen Datenbank mit `tools/db-test/ordner-einfach-lokal.sql`.
+
+## Inhaltsverzeichnis (KC-CLUB-INHALTSVERZEICHNIS-NEU, Wunsch Hansi 01.01.2027)
+
+- Eine Suche über alles, was man im Archiv sehen darf: Ordner, Register, Titel, Stichworte, Beschreibung, Dateiname, „abgelegt von“, Datum; beim Suchen
+  auch Clubleben und Fotoalben. Filter Jahr und Art, Ansichten „Ordner“ / Neueste / A–Z.
+- Eintrag antippen: Vorschau darunter. Geladen wird nur diese eine Datei (`dokVorschau`, derselbe Kern wie im Eingangskorb). Kein neuer Serverweg.
+- Der Ausdruck nutzt dieselbe Gliederung (`ivGliedern`).
+- Test im Browser: `tests/inhaltsverzeichnis.browser.mjs`.
 
 ## Noch offen
 

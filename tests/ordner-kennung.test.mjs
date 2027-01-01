@@ -31,7 +31,7 @@ assert.doesNotMatch(srv, /o\.titel === MITGLIEDER_ORDNER\.titel|o\.titel === DIE
 assert.match(srv, /if \(spalteFehlt\(r\.error\)\) KENNUNG_SPALTE = false;/, "läuft auch vor der Migration");
 
 // Register umbenennen: Dokumente + Freigaben ziehen mit, in beiden Ordner-Arten
-assert.equal((srv.match(/await registerUmbenennen\(o\.id, registerUmbenennenPaare\(p\.umbenennen, o\.register \|\| \[\], /g) || []).length, 2);
+assert.equal((srv.match(/await registerUmbenennen\(o\.id, registerUmbenennenPaare\((?:p\.umbenennen|\[\.\.\.\(Array\.isArray\(p\.umbenennen\)[\s\S]{0,260}?\]), o\.register \|\| \[\], /g) || []).length, 2); // persönlicher Ordner: dazu die alten Namen (KC-CLUB-ORDNER-EINFACH)
 assert.match(srv, /from\("kc_club_archiv_dokumente"\)\.update\(\{ register: neu, geaendert_am: jetzt\(\) \}\)\.eq\("ordner_id", ordnerId\)\.eq\("register", alt\)/);
 assert.match(srv, /from\("kc_club_archiv_freigaben"\)\.update\(\{ register: neu \}\)\.eq\("ordner_id", ordnerId\)\.eq\("register", alt\)/);
 assert.match(srv, /registerErsetzt: !!p\.register && String\(p\.register\) !== register/);

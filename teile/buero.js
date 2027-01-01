@@ -1604,7 +1604,7 @@ function ekfLeeren() { Object.assign(EKF, { jahr: "", monat: "", art: "", wer: "
 // ---------- KC-CLUB-DIENST-UEBERSICHT (2.23.39, Wunsch Hansi): alle Dienstzeiten quer – vorne Name, oben die Tage, Zeitbalken, Stunden ----------
 // Jedes Tagesfeld zeigt 8–24 Uhr: hellgrün = Kann, dunkelgrün = Wunsch, gelb = Wenn nötig, rot gestreift = Sperre. „Gesamt“ = Stunden Kann
 // (Kann ∪ Wunsch ∪ Wenn nötig, ohne Doppelzählung). Unten: Stunden und Personen je Tag. Drucken: A4 quer über den zentralen Druck-Kern.
-// 🗄️ Ablegen: jede Aufstellung in den Ordner des Mitglieds (Register „Dienstpläne“) und ins Büro „Dienstpläne <Jahr>“ (Wünsche) + Gesamtplan als Bild.
+// 🗄️ Ablegen: jede Aufstellung in den Ordner des Mitglieds (Register „Dienste“) und ins Büro „Dienstpläne <Jahr>“ (Wünsche) + Gesamtplan als Bild.
 const DV = { daten: null, sort: "name" };
 const DV_TYP = { available: "kann", preferred: "wunsch", if_needed: "noetig", unavailable: "sperre" };
 const dvTage = (P) => { const alle = P.flatMap((x) => x.eintraege.map((e) => e.d)).sort(); if (!alle.length) return [];
@@ -1709,7 +1709,7 @@ async function dvDrucken() {
   druckJetzt();
 }
 async function dvAblegen() {
-  if (!(await frage("Alle Dienstzeiten ablegen?\n\n• jede Aufstellung in den Ordner des Mitglieds (Register „Dienstpläne“)\n• ins Büro „Dienstpläne“ (Register „Wünsche“)\n• dazu diese Übersicht als Gesamtplan (Bild)\n\nSchon Abgelegtes wird nicht doppelt abgelegt.", { ja: "🗄️ Ablegen", nein: "Abbrechen" }))) return;
+  if (!(await frage("Alle Dienstzeiten ablegen?\n\n• jede Aufstellung in den Ordner des Mitglieds (Register „Dienste“)\n• ins Büro „Dienstpläne“ (Register „Wünsche“)\n• dazu diese Übersicht als Gesamtplan (Bild)\n\nSchon Abgelegtes wird nicht doppelt abgelegt.", { ja: "🗄️ Ablegen", nein: "Abbrechen" }))) return;
   let r; try { r = await api("dienst_ablegen", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
   let bild = false;
   try { // Gesamtplan als Bild (html2canvas liegt lokal in lib/)
@@ -1794,7 +1794,7 @@ async function dwWunschplanPdf(still) {
 async function dwAbschliessen() {
   const k = BU_EIN.korb, n = Number(k?.dwOffenAlle) || 0;
   if (!n) return melde("Es liegen keine Dienstwünsche mehr im Eingang.");
-  if (!(await frage(`${k.dwVeranstaltung || "Veranstaltung"} abschließen?\n\n• ${n} ${n === 1 ? "Dienstwunsch kommt" : "Dienstwünsche kommen"} in den Ordner des jeweiligen Mitglieds (Register „${k.dwRegister || "Wunschplan"}“)\n• danach ${n === 1 ? "liegt er" : "liegen sie"} bei der ganzen Clubleitung nicht mehr im Eingang\n\nNichts wird gelöscht. Schon Abgelegtes wird nicht doppelt abgelegt.`, { ja: "🗄️ Abschließen & ablegen", nein: "Abbrechen" }))) return;
+  if (!(await frage(`${k.dwVeranstaltung || "Veranstaltung"} abschließen?\n\n• ${n} ${n === 1 ? "Dienstwunsch kommt" : "Dienstwünsche kommen"} in den Ordner des jeweiligen Mitglieds (Register „${k.dwRegister || "Dienste"}“)\n• danach ${n === 1 ? "liegt er" : "liegen sie"} bei der ganzen Clubleitung nicht mehr im Eingang\n\nNichts wird gelöscht. Schon Abgelegtes wird nicht doppelt abgelegt.`, { ja: "🗄️ Abschließen & ablegen", nein: "Abbrechen" }))) return;
   let r; try { r = await api("dienst_abschliessen", {}, { warten: true }); } catch (e) { return meldeFehler(e); }
   await ekNach();
   if (r.abgeschlossen) await dwWunschplanPdf(true); // KC-CLUB-WUNSCHPLAN-PDF (4.90.0): gleich als PDF mit Logo

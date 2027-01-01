@@ -1937,7 +1937,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   assert.ok(/or\("ist_vorstand\.eq\.true,ist_admin\.eq\.true"\)/.test(server) && /!id\.startsWith\("KC-P-TEST"\)/.test(server.slice(server.indexOf("async function leitungIds"), server.indexOf("async function leihBelegung"))), "Clubleitung ohne Testpersonen");
   assert.ok(/await leihAblegen\(ich, a, "Antrag"\)/.test(an), "Antrag wird abgelegt");
   const ab = server.slice(server.indexOf("async function leihAblegen"), server.indexOf("async function leihenListe"));
-  assert.ok(/adminOrdner\(jahr, "Ausleihe"\), "Ausleihe"/.test(ab) && /persoenlicherOrdner\(a\.person_id, wer, jahr, "Ausleihe"\)/.test(ab), "Ablage: Admin <Jahr> + persönlicher Ordner, Register Ausleihe");
+  assert.ok(/adminOrdner\(jahr, "Ausleihe"\), "Ausleihe"/.test(ab) && /persoenlicherOrdner\(a\.person_id, wer, "Ausleihe"\)/.test(ab), "Ablage: Admin <Jahr> + persönlicher Ordner, Register Ausleihe");
   // 2.22.10: adminOrdner() → vereinsOrdner(ADMIN_ORDNER, …) – gleiche Regel für alle Vereinsordner
   assert.ok(/register: \[\.\.\.new Set\(\[register, \.\.\.def\.register\]\)\]/.test(server) && /const adminOrdner = \(jahr: number, register: string\) => vereinsOrdner\(ADMIN_ORDNER, jahr, register\);/.test(server), "neuer Admin-Ordner hat das gewünschte Register");
   const en = server.slice(server.indexOf('case "leihen_entscheiden"'), server.indexOf('case "leihen_status"'));
@@ -2873,7 +2873,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   const f = server.slice(server.indexOf("async function eingabenArchivieren("), server.indexOf("// KC-CLUB-POSTAUSGANG (1.69.1): beim Wartungslauf"));
   assert.ok(/const selbst = von === besitzer\.person_id;/.test(f) && /status: selbst \? "ok" : "pruefung"/.test(f), "fremd → zur Prüfung");
   assert.ok(/a\.person_id !== besitzer\.person_id\) continue;/.test(f), "nur eigener Antrag");
-  assert.ok(/const ABLAGE_REGISTER: Record<string, string> = \{ erstattung: "Rechnungen", dienstwunsch: "Dienstplan" \};/.test(server), "Register-Zuordnung");
+  assert.ok(/const ABLAGE_REGISTER: Record<string, string> = \{ erstattung: "Rechnungen", dienstwunsch: "Dienste" \};/.test(server), "Register-Zuordnung");
   assert.ok(/case "eingaben_ablegen"/.test(server) && /eingabenArchivieren\(ich, \[teil\], ich\.person_id\)/.test(server), "eigene Ablage nur in den eigenen Ordner");
   assert.ok(/check \(art in \('erstattung_bestaetigung', 'archiv_ablage'\)\)/.test(lies("supabase/migrations/20261003_kc_club_v1692_postausgang_archiv.sql")), "Postausgang-Art");
 }
@@ -3635,7 +3635,7 @@ assert.ok(/const UH_HERVOR = \["Innovation"\];/.test(html) && /function uhAmeise
 // 333. 2.22.8: Änderungsmeldungen im Büro-Posteingang + Archiv (Register „Meldungen“)
 {
   assert.ok(/async function bueroEingang\(ich\?: Ich\)/.test(server) && /return \{ count: \(data \?\? \[\]\)\.filter\(\(x: any\) => aeWartetAufMich\(ich, x\)\)\.length \};/.test(server) && /return \{ ausleihen, vorschlaege, hilfe, archiv, aufgaben, entwuerfe, aenderungen, erstattungen: ek\.erst, dienstzeiten: ek\.dw \};/.test(server), "Posteingang zählt Änderungsmeldungen");
-  assert.ok(/const AE_REGISTER = "Meldungen";/.test(server) && /await vereinsOrdner\(MITGLIEDER_ORDNER, jahr, AE_REGISTER\)/.test(server) && /await persoenlicherOrdner\(x\.person_id, wer, jahr, AE_REGISTER\)/.test(server), "Ablage Admin-Ordner + persönlicher Ordner, Register Meldungen");
+  assert.ok(/const AE_REGISTER = "Meldungen";/.test(server) && /await vereinsOrdner\(MITGLIEDER_ORDNER, jahr, AE_REGISTER\)/.test(server) && /await persoenlicherOrdner\(x\.person_id, wer, AE_REGISTER\)/.test(server), "Ablage Admin-Ordner + persönlicher Ordner, Register Meldungen");
   const abl = server.slice(server.indexOf("async function aeDoku"), server.indexOf("const aeKurz ="));
   assert.ok(/const neu = x\.art === "bank" \? aeKurz\(\{ \.\.\.x, status: "erledigt" \}\)/.test(abl) && /const alt = |alt = x\.art === "bank" \? \{\}/.test(abl), "Bank im Archiv gekürzt");
   assert.ok(/await aeAblegen\(ich, voll, "Meldung"\)/.test(server) && /await aeAblegen\(ich, \{ \.\.\.x, status: "erledigt"/.test(server), "Ablage beim Melden und Erledigen");
@@ -3990,8 +3990,8 @@ for (const [name, txt] of [["index.html", html], ["kc-club", server]]) {
   assert.ok((html.match(/P\.push\(\{ wer: /g) || []).length >= 10, "Einträge tragen Name + Datum");
   assert.ok(/case "dienst_uebersicht": \{[\s\S]{0,400}const leitung = !!\(ich\.vorstand \|\| ich\.admin\);/.test(server) && /case "dienst_ablegen": \{\s*nurLeitung\(ich\);/.test(server), "Ablegen nur Clubleitung; Übersicht seit 2.501.0 für Mitglieder gefiltert (KC-CLUB-DV-MITGLIEDER)");
   const ab = server.slice(server.indexOf('case "dienst_ablegen": {'), server.indexOf('case "eingang_dienstwunsch": {'));
-  assert.ok(/vereinsOrdner\(DIENSTPLAN_ORDNER, jahr, DIENST_REG\.wunsch\)/.test(ab) && /persoenlicherOrdner\(r\.person_id, doku\.wer, jahr, DIENST_REG\.persoenlich\)/.test(ab) && /if \(schon\.has\(/.test(ab) && /startsWith\("KC-P-TEST"\)/.test(ab), "Ordner des Mitglieds + Büro, nichts doppelt, ohne Testpersonen");
-  assert.ok(/persoenlich: "Dienstpläne"/.test(server) && /titel: "Dienstpläne", farbe: 5, register: \["Wünsche", "Gesamtplan", "Sonstiges"\]/.test(server), "Register Dienstpläne / Büro-Ordner Dienstpläne");
+  assert.ok(/vereinsOrdner\(DIENSTPLAN_ORDNER, jahr, DIENST_REG\.wunsch\)/.test(ab) && /persoenlicherOrdner\(r\.person_id, doku\.wer, DIENST_REG\.persoenlich\)/.test(ab) && /if \(schon\.has\(/.test(ab) && /startsWith\("KC-P-TEST"\)/.test(ab), "Ordner des Mitglieds + Büro, nichts doppelt, ohne Testpersonen");
+  assert.ok(/persoenlich: "Dienste"/.test(server) && /titel: "Dienstpläne", farbe: 5, register: \["Wünsche", "Gesamtplan", "Sonstiges"\]/.test(server), "Register Dienste (KC-CLUB-ORDNER-EINFACH) / Büro-Ordner Dienstpläne");
   assert.ok(/dienstuebersicht: \{ bauen: \(\) => druckDienstUebersicht\(\) \}/.test(html) && /quer: true, html: dvLegende\(\) \+ dvGanttHtml\(\)/.test(html) && /api\("archiv_hochladen", \{ ordner_id: r\.ordner_id, register: r\.register/.test(html), "Druck A4 quer über den Druck-Kern + Gesamtplan ins Büro");
   assert.ok(/#druck \.dv-gantt, \.dv-gantt \{/.test(html), "Druck-CSS auch fürs Teilen am iPhone");
 }
@@ -8604,7 +8604,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
 {
   const a = programm.indexOf("const AR_VORSCHLAG = ["), b = programm.indexOf("let AR_ZIEL = null;");
   const arVorschlag = new Function("lsLesen", "AR_ZIEL_KEY", programm.slice(a, b) + "\nreturn arVorschlag;")(() => null, "x");
-  const eigen = { id: "p", titel: "Hansi", jahr: 2026, besitzer: "A", register: ["Urkunden", "Schulungen", "Rechnungen", "Fotos", "Sonstiges"] };
+  const eigen = { id: "p", titel: "Hansi", jahr: 2026, besitzer: "A", register: ["Urkunden & Schulungen", "Rechnungen", "Dienste", "Meldungen", "Fotos", "Sonstiges"] }; // KC-CLUB-ORDNER-EINFACH
   const vertr = { id: "v", titel: "Verträge", jahr: 2026, register: ["Vereinsverträge", "Versicherungen", "Miete & Räume", "Lieferanten", "Sonstiges"] };
   const besp = { id: "b", titel: "Besprechungen", jahr: 2026, register: ["Entwürfe", "Protokolle", "Unterlagen", "Sonstiges"] };
   const l = [eigen, vertr, besp], wo = (t) => { const v = arVorschlag(t, l); return v && [v.o.id, v.r]; };
@@ -8613,7 +8613,7 @@ console.log(`OK – Köcheclub-App ${appV}: ${aufrufe.size} API-Aktionen geprüf
   assert.deepEqual(wo("Police Haftpflicht.pdf"), ["v", "Versicherungen"]);
   assert.deepEqual(wo("Angebot Getränke Großhandel Liste.pdf"), ["v", "Lieferanten"]);
   assert.deepEqual(wo("Protokoll Sitzung 08.10.pdf"), ["b", "Protokolle"]);
-  assert.deepEqual(wo("Meisterbrief.jpg"), ["p", "Urkunden"]);
+  assert.deepEqual(wo("Meisterbrief.jpg"), ["p", "Urkunden & Schulungen"]);
   assert.deepEqual(wo("IMG_2034.jpg"), ["p", "Fotos"], "Handyfoto → Fotos");
   assert.deepEqual(wo("Unterlagen für Montag.pdf"), ["b", "Unterlagen"], "freie Zuordnung über Registernamen");
   assert.deepEqual(wo("xyz.pdf"), ["p", "Sonstiges"], "immer ein Vorschlag – zur Not Sonstiges");

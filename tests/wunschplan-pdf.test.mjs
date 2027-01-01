@@ -56,6 +56,6 @@ assert.match(a, /if \(error\) \{ await dateienEntfernen\(\[datei\.id\]\);/, "bei
 assert.match(a, /if \(!alt\) return json\(\{ ok: true, schon: true \}\);/, "wiederholbar");
 const o = server.slice(server.indexOf('case "dienst_wunschplan_offen": {'), server.indexOf('case "dienst_wunschplan_pdf": {'));
 assert.match(o, /^case "dienst_wunschplan_offen": \{\s*nurLeitung\(ich\);/);
-assert.match(server, /\.eq\("register", register\)\.eq\("mime", "text\/plain"\)\.ilike\("titel", "Dienstzeiten %"\)\.is\("geloescht_am", null\)/);
+assert.match(server, /\.eq\("mime", "text\/plain"\)\.ilike\("titel", "Dienstzeiten %"\)\.is\("geloescht_am", null\)/);
 assert.match(server, /dwOhnePdf: \(dw \?\? \[\]\)\.some\(\(x: any\) => ekDwAbgeschlossen\(stD\.get\(x\.id\)\)\) \?/, "Zusatzabfrage nur, wenn etwas abgeschlossen ist");
 console.log("wunschplan-pdf: ok");

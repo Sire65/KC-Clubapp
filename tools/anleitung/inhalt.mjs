@@ -314,7 +314,7 @@ export const TEILE = [
         [null, "📊 Meine Nachrichten-Statistik", "Im Chat oben ⋮: wie viele Mails, Push und Nachrichten du bekommen und geschrieben hast – nur Anzahl und Zeit, keine Inhalte.", "neu"],
         [null, "Push mit Absender", "Die Benachrichtigung sagt jetzt, wer dir geschrieben hat – z. B. „Klaus hat dir eine Nachricht geschickt“.", "neu"]] },
       { nr: "+", titel: "🗄️ Archiv & Ordner", zeilen: [
-        [null, "🗂️ Inhaltsverzeichnis", "Im Archiv (und im Büro) der Knopf <b>„🗂️ Inhaltsverzeichnis“</b>: eine Übersicht als PDF, was in deinen Ordnern liegt – zum Ausdrucken und vorn in den Ordner legen. Wahlweise privat und öffentlich getrennt.", "neu"],
+        [null, "🗂️ Inhaltsverzeichnis", "Im Archiv (und im Büro) der Knopf <b>„🗂️ Inhaltsverzeichnis“</b>: eine Suche über alles, mit Filter für Jahr und Art. Eintrag antippen zeigt die 👁️ Vorschau. Auch zum Ausdrucken.", "neu"],
         [null, "💡 Ablage-Vorschlag", "Legst du ein Dokument, Foto oder einen Vertrag ab, schlägt die App vor, wohin es gehört – z. B. „Ordner Verträge, Register …“. Du bestätigst oder wählst selbst.", "neu"],
         [null, "📋 Kopieren / ➡️ Verschieben", "Ein Dokument antippen: „Kopieren nach …“ oder „Verschieben nach …“ – mit Vorschlag.", "neu"]] },
       { nr: "+", titel: "✏️ Meine Daten", zeilen: [

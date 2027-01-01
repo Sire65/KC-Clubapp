@@ -348,15 +348,15 @@ const RG_ARCHIV = [
   { v: "archiv", vor: () => rgArchivWarten(), live: async (L) => { await L.warte(3500); await L.tipp(`#arInhalt .ar-chips .chip[onclick^="AR.art='auto'"]`); AR.art = "auto"; arZeigen(); await L.warte(2000);
       await L.tipp(`#arInhalt .ar-chips .chip[onclick^="AR.art=''"]`); AR.art = ""; arZeigen(); }, sel: ["#arInhalt .ar-filter"], puls: ["#arSuche", "#arInhalt .ar-filter select", '#arInhalt .ar-chips .chip[onclick^="AR.art=\'auto\'"]'], t: "🗄️ Das Archiv",
     x: "Das Archiv ist das Regal unseres Clubs. Oben suchst du nach einem Wort, wählst ein Jahr – oder tippst auf eine Art, zum Beispiel Clubleben." },
-  { v: "archiv", vor: () => rgArchivWarten(), sel: [() => rgArAbschnitt("Mein Ordner"), "#arListe .ar-pers"], puls: [rgOn("arNeuesJahr(")], mussSel: true, t: "👤 Mein Ordner",
-    x: () => (AR.daten?.ordner || []).some((o) => o.eigen) ? "Oben im Regal steht dein eigener Ordner. Den siehst nur du – sonst niemand. Mit Plus weiteres Jahr legst du einen neuen Jahrgang an."
-      : "Oben im Regal ist Platz für deinen eigenen Ordner – mit Plus weiteres Jahr legst du ihn an. Den siehst nur du, sonst niemand." },
+  { v: "archiv", vor: () => rgArchivWarten(), sel: [() => rgArAbschnitt("Mein Ordner"), "#arListe .ar-pers"], mussSel: true, t: "👤 Mein Ordner",
+    x: () => (AR.daten?.ordner || []).some((o) => o.eigen) ? "Oben im Regal steht dein eigener Ordner. Den siehst nur du – sonst niemand. Er gilt für alle Jahre. Im Ordner wählst du oben das Jahr."
+      : "Oben im Regal ist Platz für deinen eigenen Ordner. Er entsteht von selbst. Den siehst nur du, sonst niemand." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: [() => rgArAbschnitt("Clubchronik")], mussSel: true, t: "📖 Die Clubchronik", x: "Die Clubchronik ist ein Ordner für alle Jahre – die Geschichte unseres Clubs." },
   { v: "archiv", vor: () => rgArchivWarten(), sel: ['#arListe button.ordner[onclick^="arOrdnerOeffnen(\'auto:"]'], mussSel: true, t: "🤖 Clubleben",
     x: "Clubleben füllt sich von selbst: Was vorbei ist – Termine, Protokolle, Abstimmungen, Aktionen und mehr – landet hier, nach Jahren geordnet." },
   { v: "archiv", arOrdner: rgArClubleben, tippVor: () => rgArClubleben() && document.querySelector(`#arListe button.ordner[onclick="arOrdnerOeffnen('${rgArClubleben()}')"]`), vor: () => rgArchivWarten(), sel: ["#arInhalt .ar-register"], puls: ["#arInhalt .ar-register button", "#arInhalt .ar-blaettern"], mussSel: true, t: "📂 Ein Ordner",
     x: "Tippst du einen Ordner an, öffnet er sich – mit Registern wie ein echter Ordner. Mit Blättern liest du ihn Seite für Seite wie ein Buch." },
-  { v: "archiv", vor: () => rgArchivWarten(), sel: [rgOn("ivAnsicht(")], puls: [rgOn("ivAnsicht(")], t: "🗂️ Inhaltsverzeichnis", x: "Mit Inhaltsverzeichnis siehst du alles auf einen Blick – und kannst es auch ausdrucken." },
+  { v: "archiv", vor: () => rgArchivWarten(), sel: [rgOn("ivAnsicht(")], puls: [rgOn("ivAnsicht(")], t: "🗂️ Inhaltsverzeichnis", x: "Mit Inhaltsverzeichnis findest du alles: suchen, nach Jahr filtern und gleich eine Vorschau ansehen. Ausdrucken geht auch." },
   { v: "archiv", vor: () => rgArchivWarten(), t: "✅ Fertig", x: "So findest du alles wieder – von heute bis zu den ersten Tagen des Clubs." },
 ];
 // KC-CLUB-ERKLAERVIDEOS-OBERFLAECHE (2.258.0, Wunsch Hansi „Video, wie ich die Oberfläche anpassen kann: die beiden Pfeile oben, Pfeile rechts/links,

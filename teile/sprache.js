@@ -190,7 +190,7 @@ const SP_EN = {
   "Meine Geburtstagsgrüße": "My birthday greetings", "wieder zeigen": "show again", "Abwandeln": "Vary", "Jetzt neu rechnen": "Recalculate now",
   "Nur das Blatt „Wo noch Helfer fehlen": "Only the sheet “Where helpers are still missing",
   "Vorschläge zu den Lücken (nur für dich": "Suggestions for the gaps (only for you", "Per E-Mail": "By e-mail", "Papierkorb": "Recycle bin",
-  "weiteres Jahr": "another year", "Chronik anlegen": "Create chronicle", "Alle Ordner": "All folders", "Dokument hineinlegen": "Put document in",
+  "Chronik anlegen": "Create chronicle", "Alle Ordner": "All folders", "Dokument hineinlegen": "Put document in",
   "Beitrag einreichen": "Submit article", "in allen suchen": "search in all", "Papier fotografieren": "Photograph paper", "Kopieren nach": "Copy to",
   "Verschieben nach": "Move to", "Drucken / PDF (auch zum Versenden": "Print / PDF (also for sending", "Dorthin": "There", "Hier ablegen": "File here",
   "Papierkorb leeren": "Empty recycle bin", "Nur hier im Archiv entfernen": "Remove only here in the archive",

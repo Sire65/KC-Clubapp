@@ -255,7 +255,7 @@ async function kaStart(knopf, ansicht = "erweitert") {
   SKA.bis = bis === "9999-12-31" ? daten[daten.length - 1] || heuteIso() : bis;
   SKA.veranstaltung = SKS.anlass.startsWith("v:") ? SKS.anlass.slice(2) : "";
   DRUCKARTEN.kontoauszug = { titel: "🧾 Kontoauszug", optionen: () => kaOptionen(), bauen: () => kaBauen(),
-    ablegen: { register: ["Stundenkonto", "Sonstiges"], stichworte: "Kontoauszug, Stundenkonto", fuerAktion: "kontoauszug_ablegen",
+    ablegen: { register: ["Dienste", "Sonstiges"], stichworte: "Kontoauszug, Stundenkonto", fuerAktion: "kontoauszug_ablegen",
       fuer: () => (SKA.d?.person && SKA.d.person.id !== ICH?.person_id ? SKA.d.person : null), zeitraum: () => kaZeitraumText() } };
   druckStarten("kontoauszug");
 }
