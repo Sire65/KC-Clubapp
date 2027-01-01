@@ -1,3 +1,16 @@
+## 4.236.0 – 2027-01-01 – 🐣 Osterkarten, Osterpost und Osterwand (KC-CLUB-OSTERKARTEN) · App und Server
+
+Wunsch Hansi 1.1.2027 (sechs Bilder geschickt): „Osterkarten einbauen in Club App unter Karten mit Osterwand wie bei Weihnachten und Neujahr“.
+- **💌 Grußkarten → 2. Anlass → 🐣 Ostern** ist freigeschaltet: sechs Karten, fünf Überschriften, 18 Sprüche in Einzahl und Mehrzahl, eigenes Foto
+  (ohne Rahmen), sofort, später oder nach außen. Offen jedes Jahr von 14 Tagen vor Ostersonntag bis Ostermontag (2027: 14.03. bis 29.03.); davor steht
+  der Anlass grau mit Datum.
+- **🐣 Osterwand:** Karten an alle Mitglieder hängen dort, solange Ostern offen ist. Danach wird sie abgehängt, gelöscht wird nichts. Kachel, Laufschrift,
+  „📬 Meine Osterpost“ und die Mitteilung „🐣 Ostergruß von …“ richten sich nach dem Anlass.
+- **Server:** zweite Grußzeit; Oster- und Weihnachtskarten desselben Jahres werden über die Kartenkennung getrennt (keine neue Spalte, keine Migration).
+  Oster-Fotokarten bleiben bis zwei Wochen nach Ostermontag – das nächtliche Aufräumen ab 15.01. hätte sie sonst sofort gelöscht.
+- Hilfe: Thema „Osterkarte verschicken und Osterwand“, Frage und Suchwörter.
+- Test: tests/osterkarten.test.mjs (neu), tests/weihnachtsgruss.test.mjs angepasst + Browser-Prüfung.
+
 ## 4.235.0 – 2027-01-01 – 🏠 Zuhause-Begrüßung: „Willkommen zu Hause – du hast 3 neue Nachrichten“ (KC-CLUB-HEIMKEHR) · nur App
 
 Wunsch Hansi 1.1.2027: „Geofencing. Wenn ich nach Hause komme … eine Art Ansage“ – „Ja so bauen und einspielen, gesprochen, für alle, 1 bis 8“.

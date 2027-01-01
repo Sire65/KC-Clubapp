@@ -52,7 +52,7 @@ assert.ok(/ich\.zugang !== "mitglied" && ich\.zugang !== "aushilfe"\) return fal
 const senden = srv.slice(srv.indexOf("// wg_senden"), srv.indexOf('case "gk_gemeinsam_start"'));
 assert.ok(/if \(wgFoto\(vorlage\)\) \{/.test(senden) && /startsWith\(`club\/\$\{ich\.person_id\}\/`\)/.test(senden) && /startsWith\("image\/"\)/.test(senden), "nur eigenes Bild");
 assert.ok(/\.\.\.\(bild && p\.wand !== true \? \{ ohne_wand: true \} : \{\}\)/.test(senden) && /objAnlagenSetzen\(ich, "weihnachtsgruss", sendung, \[bild\]\)/.test(senden), "Bild hängt an der Sendung; ohne Haken nicht an die Wand");
-assert.ok(/\.eq\("saison", saison\)\.eq\("ohne_wand", false\)\.eq\("an_alle", true\)/.test(srv), "Weihnachtswand ohne Karten ohne Haken");
+assert.ok(/, zeit\)\s*\.eq\("ohne_wand", false\)\.eq\("an_alle", true\)/.test(srv), "Weihnachtswand ohne Karten ohne Haken");
 assert.ok(/bild: bilder\.get\(g\.sendung\) \|\| null/.test(srv) && /bild: bilder\.get\(k\.sendung\) \|\| null/.test(srv), "Post und Wand liefern die Bild-Kennung");
 assert.ok(/async function wgFotosAufraeumen\(\) \{[\s\S]{0,200}md < "01-15" \|\| md >= "12-01"\) return 0;/.test(srv) && /berlinStunde\(new Date\(\)\) === 4\) await wgFotosAufraeumen\(\)/.test(srv), "Kartenbilder werden ab 15.01. gelöscht");
 assert.ok(/eq\("art", "weihnachtsgruss"\)\.eq\("objekt_id", sendung\); await dateienEntfernen/.test(srv), "geplante Karte löschen nimmt das Bild mit");

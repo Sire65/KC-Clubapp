@@ -821,14 +821,33 @@ function wgSaison(d = new Date()): number | null { // Jahr des Dezembers, wenn h
   if (m === 1 && t <= 6) return j - 1;
   return null;
 }
+// 4.236.0 KC-CLUB-OSTERKARTEN (Hansi 1.1.2027: „Osterkarten einbauen … mit Osterwand wie bei Weihnachten und Neujahr“): zweite Grußzeit von 14 Tagen vor Ostersonntag
+// bis Ostermontag (wie WG_ANLAESSE in der App). saison = Jahr des Osterfests. Weil Weihnachten desselben Jahres dieselbe Zahl hat, trennt wgNurZeit die beiden
+// Grußzeiten über die Kartenkennung (keine neue Spalte).
+const WG_OSTERN = new Set(["osterhase", "osternest", "osterblumen", "ostereier", "osterblau", "osterrosa", "fotoostern"]);
+function wgOsterAbstand(d = new Date()) { // Tage seit Ostersonntag desselben Jahres (Gaußsche Osterformel wie osterSonntag in der App), deutsche Zeit
+  const [jahr, mm, tt] = berlinTag(d).split("-").map(Number);
+  const a = jahr % 19, b = Math.floor(jahr / 100), c = jahr % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  return Math.round((Date.UTC(jahr, mm - 1, tt) - Date.UTC(jahr, Math.floor(n / 31) - 1, (n % 31) + 1)) / 86400000);
+}
+function wgZeit(d = new Date()) { // laufende Grußzeit – sonst null
+  const winter = wgSaison(d); if (winter != null) return { ostern: false, saison: winter };
+  const t = wgOsterAbstand(d); return t >= -14 && t <= 1 ? { ostern: true, saison: Number(berlinTag(d).slice(0, 4)) } : null;
+}
+function wgZeitZuletzt(d = new Date()) { // laufende oder zuletzt beendete Grußzeit (für die Liste außerhalb der Zeiten)
+  const jahr = Number(berlinTag(d).slice(0, 4));
+  return wgZeit(d) ?? (wgOsterAbstand(d) > 1 ? { ostern: true, saison: jahr } : { ostern: false, saison: jahr - 1 });
+}
+const wgNurZeit = (q: any, z: { ostern: boolean; saison: number }) => { const l = [...WG_OSTERN]; return z.ostern ? q.eq("saison", z.saison).in("vorlage", l) : q.eq("saison", z.saison).not("vorlage", "in", `(${l.join(",")})`); };
 // 4.174.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): Neujahrskarten gehen bis 06.01.; vom 02. bis 06.01. gibt es nur noch Neujahrskarten. Die Kennungen
 // sind dieselben wie in der App (WG_VORLAGEN mit kat „neujahr“, tests/weihnachtsgruss.test.mjs vergleicht beide). Mitteilung „🥂 Neujahrsgruß von …“
 const WG_NEUJAHR = new Set(["silvester", "goldsekt", "wintersekt", "hufeisen", "marmorsekt", "fotoneujahr"]);
 // 4.176.0 KC-CLUB-GRUSSKARTEN: die App schickt den Anlass mit. Eine Karte mit eigenem Foto zu Neujahr wird als „fotoneujahr“ gespeichert (keine neue Spalte), die App bekommt weiter „foto“
-const wgFoto = (vorlage: unknown) => vorlage === "foto" || vorlage === "fotoneujahr";
+const wgFoto = (vorlage: unknown) => vorlage === "foto" || vorlage === "fotoneujahr" || vorlage === "fotoostern";
 const wgKarte = (vorlage: string) => (wgFoto(vorlage) ? "foto" : vorlage);
 const wgNurNeujahr = (d = new Date()) => { const md = berlinTag(d).slice(5); return md >= "01-02" && md <= "01-06"; };
-const wgPushTitel = (vorlage: string, vn: string) => WG_NEUJAHR.has(vorlage) ? `🥂 Neujahrsgruß von ${vn}` : `🎄 Weihnachtspost von ${vn}`;
+const wgPushTitel = (vorlage: string, vn: string) => WG_OSTERN.has(vorlage) ? `🐣 Ostergruß von ${vn}` : WG_NEUJAHR.has(vorlage) ? `🥂 Neujahrsgruß von ${vn}` : `🎄 Weihnachtspost von ${vn}`;
 // KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi 22.12.2026: „zeitgesteuert versenden – heute vorbereiten, morgen versenden“): geplante Karten sieht der
 // Empfänger erst ab sichtbar_ab; die Mitteilung schickt der Minuten-Zeitplan (wgGeplantLauf)
 const wgSichtbar = () => `sichtbar_ab.is.null,sichtbar_ab.lte.${new Date().toISOString()}`;
@@ -890,6 +909,7 @@ async function wgBilder(zeilen: any[]): Promise<Map<string, string>> {
 async function wgFotosAufraeumen() {
   const t = berlinTag(new Date()), md = t.slice(5);
   if (md < "01-15" || md >= "12-01") return 0;
+  { const o = wgOsterAbstand(); if (o >= -14 && o <= 15) return 0; } // 4.236.0 KC-CLUB-OSTERKARTEN: Oster-Fotokarten bleiben bis zwei Wochen nach Ostermontag
   const { data } = await db.from("kc_club_objekt_anlagen").select("objekt_id,attachment_id").eq("art", "weihnachtsgruss").limit(200);
   if (!data?.length) return 0;
   await db.from("kc_club_objekt_anlagen").delete().eq("art", "weihnachtsgruss").in("attachment_id", data.map((x: any) => x.attachment_id));
@@ -897,10 +917,10 @@ async function wgFotosAufraeumen() {
   return data.length;
 }
 async function wgFuerInit(ich: Ich) { // Start der App: die eigenen Grüße der Saison (für Laufschrift und „Du hast Weihnachtspost“)
-  const saison = wgSaison(); if (saison == null) return null;
-  const { data } = await db.from("kc_club_weihnachtsgruss").select("id,von,erstellt,gesehen_am,an_alle,ohne_wand,vorlage").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(60);
+  const zeit = wgZeit(); if (!zeit) return null;
+  const { data } = await wgNurZeit(db.from("kc_club_weihnachtsgruss").select("id,von,erstellt,gesehen_am,an_alle,ohne_wand,vorlage").eq("an", ich.person_id), zeit).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(60);
   const leute = await personen((data ?? []).map((g: any) => g.von));
-  return { saison, erhalten: (data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", erstellt: g.erstellt, neu: !g.gesehen_am, ...(WG_NEUJAHR.has(g.vorlage) ? { neujahr: true } : {}), wand: g.an_alle === true && g.ohne_wand !== true /* KC-CLUB-WEIHNACHTSKARTE-MEHR: hängt an der Weihnachtswand */ })) };
+  return { saison: zeit.saison, erhalten: (data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", erstellt: g.erstellt, neu: !g.gesehen_am, ...(WG_NEUJAHR.has(g.vorlage) ? { neujahr: true } : {}), ...(WG_OSTERN.has(g.vorlage) ? { ostern: true } : {}), wand: g.an_alle === true && g.ohne_wand !== true /* KC-CLUB-WEIHNACHTSKARTE-MEHR: hängt an der Weihnachtswand */ })) };
 }
 const GK_ANLAESSE: Record<string, { karte: string; sym: string }> = { genesung: { karte: "Genesungskarte", sym: "💐" }, geburtstag: { karte: "Geburtstagskarte", sym: "🎂" },
   glueckwunsch: { karte: "Glückwunschkarte", sym: "🥂" }, danke: { karte: "Dankeskarte", sym: "🙏" }, hochzeit: { karte: "Hochzeitskarte", sym: "💍" },
@@ -16015,10 +16035,10 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // (KC-CLUB-SAMMELVERSAND-OHNE-AUSHILFEN) – sie werden einzeln gewählt. Gäste bleiben draußen.
         if (ich.zugang !== "mitglied" && ich.zugang !== "aushilfe") throw new Fehler("Weihnachtsgrüße gibt es für Mitglieder und Aushilfen.", 403);
         if (a === "wg_liste") {
-          const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
+          const zeit = wgZeitZuletzt(), saison = zeit.saison;
           const [er, ge] = await Promise.all([
-            db.from("kc_club_weihnachtsgruss").select("id,sendung,von,absender,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,gesehen_am,danke_am").eq("an", ich.person_id).eq("saison", saison).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(200),
-            db.from("kc_club_weihnachtsgruss").select("sendung,an,absender,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,danke_am").eq("von", ich.person_id).eq("saison", saison).order("erstellt", { ascending: false }).limit(2000)]);
+            wgNurZeit(db.from("kc_club_weihnachtsgruss").select("id,sendung,von,absender,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,gesehen_am,danke_am").eq("an", ich.person_id), zeit).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(200),
+            wgNurZeit(db.from("kc_club_weihnachtsgruss").select("sendung,an,absender,an_alle,vorlage,titel,text,erstellt,sichtbar_ab,danke_am").eq("von", ich.person_id), zeit).order("erstellt", { ascending: false }).limit(2000)]);
           const leute = await personen([...(er.data ?? []).map((g: any) => g.von), ...(ge.data ?? []).map((g: any) => g.an)]);
           const bilder = await wgBilder(er.data ?? []); // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
           // KC-CLUB-WEIHNACHTSGRUSS-ANSEHEN (Hansi 29.12.2026: „Ich habe eine Silvesterkarte vorbereitet … Ich kann sie aber nicht aufrufen und nochmals
@@ -16026,11 +16046,11 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const bilderEigen = await wgBilder(ge.data ?? []);
           const gesendet = new Map<string, any>();
           for (const g of ge.data ?? []) {
-            const x = gesendet.get(g.sendung) || { sendung: g.sendung, ...(WG_NEUJAHR.has(g.vorlage) ? { neujahr: true } : {}), vorlage: wgKarte(g.vorlage), absender: g.absender || "", bild: bilderEigen.get(g.sendung) || null, titel: g.titel, text: g.text, erstellt: g.erstellt, wann: g.sichtbar_ab && new Date(g.sichtbar_ab).getTime() > Date.now() ? g.sichtbar_ab : null, alle: g.an_alle, an: [] as string[], danke: [] as string[] };
+            const x = gesendet.get(g.sendung) || { sendung: g.sendung, ...(WG_NEUJAHR.has(g.vorlage) ? { neujahr: true } : {}), ...(WG_OSTERN.has(g.vorlage) ? { ostern: true } : {}), vorlage: wgKarte(g.vorlage), absender: g.absender || "", bild: bilderEigen.get(g.sendung) || null, titel: g.titel, text: g.text, erstellt: g.erstellt, wann: g.sichtbar_ab && new Date(g.sichtbar_ab).getTime() > Date.now() ? g.sichtbar_ab : null, alle: g.an_alle, an: [] as string[], danke: [] as string[] };
             x.an.push(vorname(leute.get(g.an)) || "?"); if (g.danke_am) x.danke.push(vorname(leute.get(g.an)) || "?"); gesendet.set(g.sendung, x);
           }
-          return json({ ok: true, offen: wgSaison() != null, saison,
-            erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, absender: g.absender || "", alle: g.an_alle, vorlage: wgKarte(g.vorlage), bild: bilder.get(g.sendung) || null, titel: g.titel, text: g.text, erstellt: g.sichtbar_ab || g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
+          return json({ ok: true, offen: wgZeit() != null, saison,
+            erhalten: (er.data ?? []).map((g: any) => ({ id: g.id, von: vorname(leute.get(g.von)) || "Ein Mitglied", von_id: g.von, absender: g.absender || "", alle: g.an_alle, ...(WG_OSTERN.has(g.vorlage) ? { ostern: true } : {}), vorlage: wgKarte(g.vorlage), bild: bilder.get(g.sendung) || null, titel: g.titel, text: g.text, erstellt: g.sichtbar_ab || g.erstellt, neu: !g.gesehen_am, danke: !!g.danke_am })),
             gesendet: [...gesendet.values()].filter((x) => !x.wann).map((x) => ({ ...x, anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })),
             geplant: [...gesendet.values()].filter((x) => x.wann).sort((a, b) => String(a.wann).localeCompare(String(b.wann))).map((x) => ({ ...x, danke: [], anzahl: x.an.length, an: x.alle ? [] : x.an.slice(0, 30) })) });
         }
@@ -16038,14 +16058,14 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         // sind, hängen für Mitglieder und Aushilfen an einer gemeinsamen Wand. Karten an Einzelne/Gruppen nie; geplante erst ab ihrem Zeitpunkt.
         // Sparsam: erst nur Kennungen (ohne Texte), dann je Karte EINE Zeile mit dem Inhalt. Danke: nur die Zahl, keine Namen.
         if (a === "wg_wand") {
-          const saison = wgSaison() ?? (Number(berlinTag(new Date()).slice(0, 4)) - (Number(berlinTag(new Date()).slice(5, 7)) < 12 ? 1 : 0));
-          const { data: zeilen, error } = await db.from("kc_club_weihnachtsgruss").select("id,sendung,von,an,erstellt,sichtbar_ab,gesehen_am,danke_am")
-            .eq("saison", saison).eq("ohne_wand", false).eq("an_alle", true).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(5000);
-          if (error) throw new Fehler("Die Weihnachtswand lädt gerade nicht – bitte gleich nochmal.", 500);
+          const zeit = wgZeitZuletzt(), saison = zeit.saison;
+          const { data: zeilen, error } = await wgNurZeit(db.from("kc_club_weihnachtsgruss").select("id,sendung,von,an,erstellt,sichtbar_ab,gesehen_am,danke_am"), zeit)
+            .eq("ohne_wand", false).eq("an_alle", true).or(wgSichtbar()).order("erstellt", { ascending: false }).limit(5000);
+          if (error) throw new Fehler("Die Kartenwand lädt gerade nicht – bitte gleich nochmal.", 500);
           // KC-CLUB-SILVESTERWAND (Hansi 29.12.2026: „Baue auch die Silvesterwand ein mit den Silvesterkarten. Die Weihnachtskarten kommen am 06.01.27 weg.
           // Aber nur ausblenden, nicht löschen“): jede Karte sagt, ob sie eine Neujahrskarte ist (die App hängt sie an die Silvesterwand). Nach dem 06.01.
           // sind beide Wände abgehängt (vorbei: true, keine Karten) – in der Datenbank bleibt alles stehen, gelöscht wird nichts.
-          if (wgSaison() == null) return json({ ok: true, offen: false, vorbei: true, saison, karten: [] });
+          if (wgZeit() == null) return json({ ok: true, offen: false, vorbei: true, saison, karten: [] });
           const karten = new Map<string, any>();
           for (const z of zeilen ?? []) {
             const k = karten.get(z.sendung) || { sendung: z.sendung, erste: z.id, von: z.von, zeit: z.sichtbar_ab || z.erstellt, danke: 0, meine: null as string | null, bedankt: false, neu: false };
@@ -16057,8 +16077,8 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           const { data: inhalte } = liste.length ? await db.from("kc_club_weihnachtsgruss").select("id,vorlage,titel,text,absender").in("id", liste.map((k) => k.erste)) : { data: [] as any[] };
           const inhalt = new Map((inhalte ?? []).map((x: any) => [x.id, x])), leute = await personen(liste.map((k) => k.von));
           const bilder = await wgBilder(liste.map((k) => ({ sendung: k.sendung, vorlage: (inhalt.get(k.erste) as any)?.vorlage }))); // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO
-          return json({ ok: true, offen: wgSaison() != null, saison, karten: liste.filter((k) => inhalt.has(k.erste)).map((k) => { const x: any = inhalt.get(k.erste);
-            return { sendung: k.sendung, von: vorname(leute.get(k.von)) || "Ein Mitglied", absender: x.absender || "", vorlage: wgKarte(x.vorlage), ...(WG_NEUJAHR.has(x.vorlage) ? { neujahr: true } : {}), bild: bilder.get(k.sendung) || null, titel: x.titel, text: x.text, zeit: k.zeit,
+          return json({ ok: true, offen: wgZeit() != null, saison, karten: liste.filter((k) => inhalt.has(k.erste)).map((k) => { const x: any = inhalt.get(k.erste);
+            return { sendung: k.sendung, von: vorname(leute.get(k.von)) || "Ein Mitglied", absender: x.absender || "", vorlage: wgKarte(x.vorlage), ...(WG_NEUJAHR.has(x.vorlage) ? { neujahr: true } : {}), ...(WG_OSTERN.has(x.vorlage) ? { ostern: true } : {}), bild: bilder.get(k.sendung) || null, titel: x.titel, text: x.text, zeit: k.zeit,
               danke: k.danke, id: k.meine, bedankt: k.bedankt, neu: k.neu, eigen: k.von === ich.person_id }; }) });
         }
         if (a === "wg_gesehen") {
@@ -16083,17 +16103,19 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           if (g.danke_am) return json({ ok: true, schon: true });
           await db.from("kc_club_weihnachtsgruss").update({ danke_am: new Date().toISOString(), gesehen_am: new Date().toISOString() }).eq("id", g.id).is("danke_am", null);
           const vn = vorname((await personen([ich.person_id])).get(ich.person_id)) || ich.name;
-          await sendenGewaehlt("club_nachricht", [g.von], ["push"], { titel: `🙏 ${vn} sagt Danke`, kurz: WG_NEUJAHR.has(g.vorlage) ? "für deinen Neujahrsgruß 🥂" : "für deinen Weihnachtsgruß 🎄", url: `${APP_URL}#wg` }, `club-wg-danke:${g.id}`).catch(() => null);
+          await sendenGewaehlt("club_nachricht", [g.von], ["push"], { titel: `🙏 ${vn} sagt Danke`, kurz: WG_OSTERN.has(g.vorlage) ? "für deinen Ostergruß 🐣" : WG_NEUJAHR.has(g.vorlage) ? "für deinen Neujahrsgruß 🥂" : "für deinen Weihnachtsgruß 🎄", url: `${APP_URL}#wg` }, `club-wg-danke:${g.id}`).catch(() => null);
           return json({ ok: true });
         }
         // wg_senden
-        const saison = wgSaison();
-        if (saison == null) throw new Fehler("Weihnachts- und Neujahrsgrüße kann man vom 15.12. bis 06.01. senden.", 409);
+        const zeit = wgZeit();
+        if (!zeit) throw new Fehler("Gerade ist keine Grußzeit: Weihnachts- und Neujahrsgrüße kann man vom 15.12. bis 06.01. senden, Ostergrüße ab 14 Tage vor Ostern bis Ostermontag.", 409);
+        const saison = zeit.saison;
         const gewaehlt = /^[a-z0-9]{2,20}$/.test(String(p.vorlage || "")) ? String(p.vorlage) : "";
-        const vorlage = gewaehlt === "foto" && p.anlass === "neujahr" ? "fotoneujahr" : gewaehlt;
+        const vorlage = gewaehlt === "foto" && p.anlass === "neujahr" ? "fotoneujahr" : gewaehlt === "foto" && p.anlass === "ostern" ? "fotoostern" : gewaehlt;
         const titel = txt(p.titel, 80), text = txt(p.text, 400);
         const absender = txt(p.absender, 40) || null; // KC-CLUB-WEIHNACHTSGRUSS-ABSENDER: freie Unterschrift auf der Karte („Hansi und Birgit“); gesendet hat weiter „von“
         if (!vorlage) throw new Fehler("Bitte eine Karte wählen.");
+        if (WG_OSTERN.has(vorlage) !== zeit.ostern) throw new Fehler(zeit.ostern ? "Jetzt gehen nur Osterkarten – bitte unter „2. Anlass“ auf „🐣 Ostern“ tippen." : "Osterkarten gehen erst ab 14 Tage vor Ostern.", 409);
         if (!titel || !text) throw new Fehler("Bitte Überschrift und Gruß wählen oder schreiben.");
         // 4.148.0 KC-CLUB-WEIHNACHTSGRUSS-FOTO: Karte mit eigenem Foto – das fertige Kartenbild wurde vorher hochgeladen (nur eigenes Bild, JPEG)
         let bild: string | null = null;
@@ -16108,7 +16130,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           wann = new Date(String(p.wann));
           if (Number.isNaN(wann.getTime())) throw new Fehler("Bitte Tag und Uhrzeit prüfen.");
           if (wann.getTime() < Date.now() + 2 * 60000) throw new Fehler("Der Zeitpunkt liegt nicht in der Zukunft – bitte später wählen oder „Sofort“ nehmen.");
-          if (wgSaison(wann) !== saison) throw new Fehler("Grüße kann man bis zum 06.01. einplanen.");
+          const zw = wgZeit(wann); if (zw?.saison !== saison || zw.ostern !== zeit.ostern) throw new Fehler(zeit.ostern ? "Ostergrüße kann man bis Ostermontag einplanen." : "Grüße kann man bis zum 06.01. einplanen.");
           wann.setUTCSeconds(0, 0);
         }
         if (wgNurNeujahr(wann ?? new Date()) && !WG_NEUJAHR.has(vorlage)) throw new Fehler("Weihnachtskarten gehen nur bis zum 01.01. – bitte unter „2. Anlass“ auf „🥂 Neujahr“ tippen.", 409);
