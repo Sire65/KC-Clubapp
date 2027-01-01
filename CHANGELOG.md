@@ -1,3 +1,15 @@
+## 4.240.0 – 2027-01-01 – 🗄️ Sieben Club-Ordner statt elf, Jahr am Dokument (KC-CLUB-ORDNER-EINFACH, Etappe 2) · App, Server, Datenbank
+
+Freigabe Hansi 1.1.2027 („Ja, Etappe 2 einspielen“).
+- **Je Thema ein Club-Ordner für alle Jahre:** Weihnachtsmarkt · Feste & Fahrten · Sitzungen · Verträge & Finanzen · Mitglieder · Anleitungen & Vorlagen ·
+  Chronik & Presse; „Protokolle“ entsteht beim Jahresabschluss. Zusammengelegt wird nur, was dieselben Leute sehen. „Rezepte“ ist aufgelöst.
+- **Jahr:** oben im Ordner wählbar, beim Ablegen und Ändern ein Jahr-Feld (neue Spalte `jahr`; leer = aus dem Datum). Leere Register sind weggeklappt.
+- „Finanzen“ und „Aufwandsentschädigungen“ im Weihnachtsmarkt richten sich nach dem gewählten Jahr, sonst nach dem letzten Markt.
+- Eine Registry im Server (`FESTE_ORDNER`) für App, Server und Migration; Vorschläge beim Ablegen zeigen in die neuen Ordner.
+- Reihenfolge: 20270103_kc_club_archiv_jahr.sql → Server und App → 20270104_kc_club_ordner_zusammen.sql (verschiebt nur, Sicherung in
+  kc_club_archiv_umzug, Nachprüfung; Rückweg in supabase/rueckweg/).
+- Tests: tests/ordner-zusammen.test.mjs (neu), tests/inhaltsverzeichnis.browser.mjs erweitert, tools/db-test/ordner-zusammen-lokal.sql.
+
 ## 4.239.0 – 2027-01-01 – 🗓️ Mein Status zeitgesteuert: Wochenplan, Zeiträume, Ausnahme-Tage (KC-CLUB-STATUS-PLAN) · App + Server
 
 Wunsch Hansi 1.1.2027: „Mein Status zeitgesteuert. Z. B. ab 17 Uhr verfügbar, von 8 bis 17 Uhr beschäftigt … tageweise, z. B. Montag als Samstag
