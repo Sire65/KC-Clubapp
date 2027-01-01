@@ -1,3 +1,19 @@
+## 4.239.0 – 2027-01-01 – 🗓️ Mein Status zeitgesteuert: Wochenplan, Zeiträume, Ausnahme-Tage (KC-CLUB-STATUS-PLAN) · App + Server
+
+Wunsch Hansi 1.1.2027: „Mein Status zeitgesteuert. Z. B. ab 17 Uhr verfügbar, von 8 bis 17 Uhr beschäftigt … tageweise, z. B. Montag als Samstag
+oder Wochenende, oder von–bis Urlaub oder krank oder Abwesenheit“ – „Ja, so bauen und einspielen, andere sollen jeweils den Status sehen“.
+- **Neu im Fenster „Mein Status“:** Knopf „🗓️ Zeitplan (von selbst umstellen) …“. Dort: 🔁 Jede Woche (Tage + von–bis oder ganzer Tag, Status,
+  Hinweis; Schnellknöpfe Mo–Fr / Wochenende / Jeden Tag) · 📆 Zeiträume (von–bis Datum: Urlaub, krank, nicht erreichbar, beschäftigt) ·
+  ✳️ Ausnahme-Tage („Montag, 04.01. wie ein Samstag“) · Feiertage (NRW) wie Sonntag · Grundstatus · Schalter „Zeitplan benutzen“.
+- **Reihenfolge:** von Hand umgestellt (gilt bis zur nächsten Änderung im Plan; Urlaub/krank/nicht erreichbar mit „Bis“-Datum bis zu diesem Tag)
+  → Zeitraum → Ausnahme-Tag / Feiertag → Wochenplan → Grundstatus. „Nicht stören“ wirkt wie bisher zusätzlich.
+- **Server (eine Stelle):** statusMap rechnet den Plan beim Nachschauen ein (neue reine Regeln in supabase/functions/kc-club/statusplan.js) –
+  kein Zeitschalter, nichts wird dabei gespeichert. Dadurch sehen alle den gültigen Status (Mitgliederliste, Chat, Autoantwort „nach Status“),
+  auch wenn die eigene App zu ist; bei Wochenzeilen mit „bis 17:00“. Ruhezeit und Plan kommen in einer Abfrage.
+- Der Plan ist eine eigene Einstellung („status_plan“, jede/r nur den eigenen, geprüft beim Speichern). Ab Werk hat niemand einen Plan – für
+  niemanden ändert sich etwas von selbst. Die eigene App holt den Status zum nächsten Wechsel neu.
+- Tests: tests/status-plan.test.mjs (neu) + Browser-Prüfung des Fensters.
+
 ## 4.238.0 – 2027-01-01 – 🗂️ Ein privater Ordner für alle Jahre (KC-CLUB-ORDNER-EINFACH, Etappe 1) + neues Inhaltsverzeichnis mit Vorschau (KC-CLUB-INHALTSVERZEICHNIS-NEU) · App, Server, Datenbank
 
 Freigabe Hansi 1.1.2027 (Konzept mit vier Antworten; „Lass den Ordner mit dem Inhaltsverzeichnis, aber mach ihn neu, damit man alles findet, evtl. mit Vorschau“; „Ja einspielen“).

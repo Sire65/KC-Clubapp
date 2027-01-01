@@ -222,6 +222,7 @@ jobs:
       - run: node tests/silvester-schoener.test.mjs
       - run: node tests/chat-filter.test.mjs
       - run: node tests/heimkehr.test.mjs
+      - run: node tests/status-plan.test.mjs
       - run: node tests/kontaktkarte.test.mjs
       - run: node tests/anordnung.test.mjs
       - run: node tests/spur-online.test.mjs

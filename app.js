@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.238.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.239.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -10138,7 +10138,91 @@ function meinStatusZeigen() {
   if ($("meinStatusKnopf")) { $("meinStatusKnopf").innerHTML = `<small class="st-titel">Mein Status</small>${esc(statusKurz(s))} ▾`; $("meinStatusKnopf").className = "knopf klein stmarke st-" + art; }
 }
 const statusText = (s) => { const x = STATUS[s?.status] || STATUS.verfuegbar; return `${x[0]} ${x[1]}${s?.bis ? " bis " + fDatumKurz(s.bis) : s?.uhr ? " bis " + s.uhr : ""}${s?.hinweis ? " · " + s.hinweis : ""}`; };
-setInterval(() => { if (INIT) meinStatusZeigen(); }, 60000); // Ruhezeit beginnt/endet ohne Neuladen
+setInterval(() => { if (INIT) { meinStatusZeigen(); spWechselPruefen(); } }, 60000); // Ruhezeit beginnt/endet ohne Neuladen; KC-CLUB-STATUS-PLAN: Wechsel laut Zeitplan
+// ---------- KC-CLUB-STATUS-PLAN (Wunsch Hansi 1.1.2027: „Mein Status zeitgesteuert“ – „Ja, so bauen, andere sollen jeweils den Status sehen“) ----------
+// Fenster „🗓️ Zeitplan“ (aus „Mein Status“): Wochenplan (Tage + von–bis oder ganzer Tag), Zeiträume (von–bis Datum), Ausnahme-Tage („Montag wie
+// Samstag“), Feiertage wie Sonntag, Grundstatus. Gespeichert als eigene Einstellung „status_plan“; gerechnet wird auf dem Server (statusplan.js),
+// damit alle den gültigen Status sehen – auch bei geschlossener App. Die App zeigt nur an und lädt zum nächsten Wechsel den eigenen Status neu.
+const SP_TAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], SP_TAGE_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+let SPF = null; // { plan, form }
+function spTageText(tage) { // [1,2,3,4,5] → „Mo–Fr“, [6,7] → „Sa, So“, alle → „jeden Tag“
+  const t = [...tage].sort((a, b) => a - b); if (t.length === 7) return "jeden Tag";
+  const teile = []; for (let i = 0; i < t.length; i++) { let j = i; while (j + 1 < t.length && t[j + 1] === t[j] + 1) j++; teile.push(j - i >= 2 ? `${SP_TAGE[t[i] - 1]}–${SP_TAGE[t[j] - 1]}` : t.slice(i, j + 1).map((x) => SP_TAGE[x - 1]).join(", ")); i = j; }
+  return teile.join(", ");
+}
+const spStatusText = (s) => `${STATUS[s]?.[0] || ""} ${STATUS[s]?.[1] || s}`;
+const spGrundText = (s) => (s?.plan === "woche" ? "Wochenplan" : s?.plan === "zeit" ? "Zeitraum" : s?.plan === "grund" ? "Zeitplan: Grundstatus" : "von Hand gesetzt");
+const spWandJetzt = () => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(new Date()).replace(",", "");
+function spWechselPruefen() { // jede Minute: ist der nächste Wechsel des Plans erreicht, den eigenen Status einmal neu holen
+  const w = INIT?.status?.wechsel; if (!w || spWandJetzt() < w || document.hidden) return;
+  INIT.status.wechsel = null; neuLaden().catch(stillFehler);
+}
+function spFenster() {
+  const p = INIT?.einstellungen?.status_plan;
+  SPF = { plan: { an: p ? !!p.an : true, grund: p?.grund || "verfuegbar", feiertag: !!p?.feiertag, woche: (p?.woche || []).map((x) => ({ ...x })), zeit: (p?.zeit || []).map((x) => ({ ...x })), ausn: (p?.ausn || []).map((x) => ({ ...x })) }, form: null };
+  $("statusBlatt")?.classList.add("versteckt"); spZeichnen();
+}
+function spZeichnen() {
+  const p = SPF.plan, f = SPF.form, s = INIT?.status, wahl = (id, liste, akt) => `<select id="${id}">${liste.map((k) => `<option value="${k}"${k === akt ? " selected" : ""}>${esc(spStatusText(k))}</option>`).join("")}</select>`;
+  const weg = (art, i) => `<button type="button" class="sp-weg" aria-label="Eintrag löschen" onclick="spWeg('${art}', ${i})">🗑️</button>`;
+  const woche = p.woche.map((x, i) => `<div class="sp-zeile"><span><b>${esc(spTageText(x.tage))}</b> · ${x.ganz ? "ganzer Tag" : `${x.von}–${x.bis} Uhr`}<br>${esc(spStatusText(x.status))}${x.hinweis ? " · " + esc(x.hinweis) : ""}</span>${weg("woche", i)}</div>`).join("");
+  const zeit = p.zeit.map((x, i) => `<div class="sp-zeile"><span><b>${fDatumKurz(x.von)}–${fDatumKurz(x.bis)}</b><br>${esc(spStatusText(x.status))}${x.hinweis ? " · " + esc(x.hinweis) : ""}</span>${weg("zeit", i)}</div>`).join("");
+  const ausn = p.ausn.map((x, i) => `<div class="sp-zeile"><span><b>${SP_TAGE[(new Date(x.datum + "T12:00:00Z").getUTCDay() || 7) - 1]}, ${fDatumKurz(x.datum)}</b> wie ein ${SP_TAGE_LANG[x.wie - 1]}</span>${weg("ausn", i)}</div>`).join("");
+  const form = !f ? "" : f.art === "woche" ? `<div class="sp-form"><b>Neue Zeile: jede Woche</b>
+      <div class="sp-tage">${SP_TAGE.map((t, i) => `<button type="button" class="${f.tage.includes(i + 1) ? "an" : ""}" aria-pressed="${f.tage.includes(i + 1)}" onclick="spTag(${i + 1})">${t}</button>`).join("")}</div>
+      <div class="knoepfe"><button type="button" class="knopf klein" onclick="spTage([1,2,3,4,5])">Mo–Fr</button><button type="button" class="knopf klein" onclick="spTage([6,7])">Wochenende</button><button type="button" class="knopf klein" onclick="spTage([1,2,3,4,5,6,7])">Jeden Tag</button></div>
+      <label class="sp-ganz"><input type="checkbox" id="zplGanz" ${f.ganz ? "checked" : ""} onchange="spFormLesen();SPF.form.ganz=this.checked;spZeichnen()"> ganzer Tag</label>
+      ${f.ganz ? "" : `<div class="sp-paar"><label class="feld">Von<input type="time" id="zplVon" value="${esc(f.von)}"></label><label class="feld">Bis<input type="time" id="zplBis" value="${esc(f.bis)}"></label></div>`}
+      <label class="feld">Status${wahl("zplStatus", STATUS_WAEHLBAR, f.status)}</label><label class="feld">Hinweis (freiwillig, z. B. „bei der Arbeit“)<input id="zplHinweis" maxlength="120" value="${esc(f.hinweis || "")}"></label>
+      <div class="knoepfe"><button type="button" class="knopf haupt" onclick="spFormJa()">✔ Übernehmen</button><button type="button" class="knopf" onclick="SPF.form=null;spZeichnen()">Abbrechen</button></div></div>`
+    : f.art === "zeit" ? `<div class="sp-form"><b>Neuer Zeitraum</b>
+      <div class="sp-paar"><label class="feld">Von<input type="date" id="zplVon" value="${esc(f.von)}"></label><label class="feld">Bis<input type="date" id="zplBis" value="${esc(f.bis)}"></label></div>
+      <label class="feld">Status${wahl("zplStatus", ["urlaub", "krank", "abwesend", "beschaeftigt"], f.status)}</label><label class="feld">Hinweis (freiwillig, z. B. „Skiurlaub“)<input id="zplHinweis" maxlength="120" value="${esc(f.hinweis || "")}"></label>
+      <div class="knoepfe"><button type="button" class="knopf haupt" onclick="spFormJa()">✔ Übernehmen</button><button type="button" class="knopf" onclick="SPF.form=null;spZeichnen()">Abbrechen</button></div></div>`
+    : `<div class="sp-form"><b>Neuer Ausnahme-Tag</b><p class="hinweis" style="margin:2px 0 6px">An diesem Tag gilt der Plan eines anderen Wochentags – z. B. ein freier Montag „wie ein Samstag“.</p>
+      <div class="sp-paar"><label class="feld">Datum<input type="date" id="zplVon" value="${esc(f.datum)}"></label><label class="feld">gilt wie ein<select id="zplWie">${SP_TAGE_LANG.map((t, i) => `<option value="${i + 1}"${f.wie === i + 1 ? " selected" : ""}>${t}</option>`).join("")}</select></label></div>
+      <div class="knoepfe"><button type="button" class="knopf haupt" onclick="spFormJa()">✔ Übernehmen</button><button type="button" class="knopf" onclick="SPF.form=null;spZeichnen()">Abbrechen</button></div></div>`;
+  const neu = (art, t) => (f ? "" : `<button type="button" class="knopf klein" onclick="spNeu('${art}')">＋ ${t}</button>`);
+  blattAuf("zplBlatt", `<h3 style="margin:0 0 6px">🗓️ Zeitplan für meinen Status</h3>
+    <p class="hinweis" style="margin:0 0 8px">Jetzt: <b>${esc(statusText(s))}</b> (${spGrundText(s)})</p>
+    <div class="schalter"><div><b>Zeitplan benutzen</b><div class="hinweis">Dein Status stellt sich nach diesem Plan von selbst um – auch wenn die App zu ist. Die anderen sehen jeweils den Status, der gerade gilt.</div></div><input type="checkbox" ${p.an ? "checked" : ""} onchange="SPF.plan.an=this.checked"></div>
+    <h4 class="sp-kopf">🔁 Jede Woche</h4>${woche || '<p class="hinweis">Noch keine Zeile. Beispiel: Mo–Fr 08:00–17:00 Uhr beschäftigt.</p>'}${f?.art === "woche" ? form : neu("woche", "Zeile")}
+    <h4 class="sp-kopf">📆 Zeiträume</h4>${zeit || '<p class="hinweis">Noch kein Zeitraum. Beispiel: 10.02.–24.02. im Urlaub.</p>'}${f?.art === "zeit" ? form : neu("zeit", "Zeitraum")}
+    <h4 class="sp-kopf">✳️ Ausnahme-Tage</h4>${ausn || '<p class="hinweis">Keine Ausnahme. Beispiel: Montag, 04.01. wie ein Samstag.</p>'}${f?.art === "ausn" ? form : neu("ausn", "Ausnahme-Tag")}
+    <div class="schalter" style="margin-top:10px"><div><b>Feiertage wie Sonntag</b><div class="hinweis">An gesetzlichen Feiertagen (NRW) gilt der Plan vom Sonntag.</div></div><input type="checkbox" ${p.feiertag ? "checked" : ""} onchange="SPF.plan.feiertag=this.checked"></div>
+    <label class="feld">Sonst gilt (Grundstatus)<select onchange="SPF.plan.grund=this.value">${["verfuegbar", "beschaeftigt"].map((k) => `<option value="${k}"${k === p.grund ? " selected" : ""}>${esc(spStatusText(k))}</option>`).join("")}</select></label>
+    <p class="hinweis">Stellst du deinen Status von Hand um, gilt das bis zur nächsten Änderung im Plan. Urlaub, krank oder nicht erreichbar mit „Bis“-Datum gelten bis zu diesem Tag.</p>
+    <div class="knoepfe"><button type="button" class="knopf haupt" onclick="einmal(this, spSpeichern)">💾 Speichern</button><button type="button" class="knopf" onclick="fensterZu($('zplBlatt'))">Abbrechen</button></div>`);
+}
+function spNeu(art) {
+  const h = heuteIso();
+  SPF.form = art === "woche" ? { art, tage: [1, 2, 3, 4, 5], ganz: false, von: "08:00", bis: "17:00", status: "beschaeftigt", hinweis: "" } : art === "zeit" ? { art, von: h, bis: h, status: "urlaub", hinweis: "" } : { art, datum: h, wie: 6 };
+  spZeichnen();
+}
+function spFormLesen() { // was gerade in den Feldern steht, bleibt beim Neuzeichnen erhalten
+  const f = SPF?.form; if (!f) return;
+  if (f.art === "ausn") { f.datum = $("zplVon")?.value || f.datum; f.wie = Number($("zplWie")?.value) || f.wie; return; }
+  if ($("zplVon")) f.von = $("zplVon").value; if ($("zplBis")) f.bis = $("zplBis").value; if ($("zplStatus")) f.status = $("zplStatus").value; if ($("zplHinweis")) f.hinweis = $("zplHinweis").value;
+}
+function spTag(t) { spFormLesen(); const f = SPF.form; f.tage = f.tage.includes(t) ? f.tage.filter((x) => x !== t) : [...f.tage, t]; spZeichnen(); }
+function spTage(l) { spFormLesen(); SPF.form.tage = l; spZeichnen(); }
+function spFormJa() {
+  spFormLesen(); const f = SPF.form, p = SPF.plan;
+  if (f.art === "woche") { if (!f.tage.length) return melde("Bitte mindestens einen Wochentag wählen.", true); if (!f.ganz && !(f.von && f.bis && f.von < f.bis)) return melde("Bitte eine gültige Zeit wählen – „von“ muss vor „bis“ liegen.", true);
+    p.woche.push({ tage: [...f.tage].sort((a, b) => a - b), ganz: f.ganz, von: f.ganz ? null : f.von, bis: f.ganz ? null : f.bis, status: f.status, hinweis: f.hinweis.trim() || null }); }
+  else if (f.art === "zeit") { if (!f.von || !f.bis || f.von > f.bis) return melde("Bitte ein gültiges Datum wählen – „von“ darf nicht nach „bis“ liegen.", true); if (f.bis < heuteIso()) return melde("Dieser Zeitraum ist schon vorbei.", true);
+    p.zeit.push({ von: f.von, bis: f.bis, status: f.status, hinweis: f.hinweis.trim() || null }); }
+  else { if (!f.datum || f.datum < heuteIso()) return melde("Bitte ein Datum ab heute wählen.", true); if (p.ausn.some((x) => x.datum === f.datum)) return melde("Für diesen Tag gibt es schon eine Ausnahme.", true);
+    p.ausn.push({ datum: f.datum, wie: f.wie }); }
+  SPF.form = null; spZeichnen();
+}
+function spWeg(art, i) { spFormLesen(); SPF.plan[art].splice(i, 1); spZeichnen(); }
+async function spSpeichern() {
+  if (SPF.form) return melde("Bitte die offene Zeile erst übernehmen oder abbrechen.", true);
+  try { await einstSpeichern("status_plan", SPF.plan); fensterZu($("zplBlatt")); MITGLIEDER = null; await neuLaden(); if (aktuelleAnsicht === "mitglieder") mitgliederLaden();
+    melde(SPF.plan.an ? `🗓️ Zeitplan gespeichert – jetzt: ${statusText(INIT?.status)}` : "🗓️ Zeitplan gespeichert – er ist ausgeschaltet"); }
+  catch (e) { meldeFehler(e); }
+}
 function statusBlatt() {
   const s = INIT?.status || {};
   $("statusBlatt").querySelector(".liste").innerHTML = Object.entries(STATUS).filter(([k]) => STATUS_WAEHLBAR.includes(k)).map(([k, [sym, t]]) =>
@@ -42706,6 +42790,7 @@ const FENSTER_NAMEN = {
   klBlatt: "🧾 Kassen live", // 4.8.0 KC-CLUB-KASSEN-LIVE
   dtfBlatt: "🧑‍🍳 Wer ist am Stand?", dtfWerBlatt: "🔑 Wer darf die Tafel sehen?", // 4.27.0 KC-CLUB-DIENST-TAFEL
   aaBlatt: "🤖 Autoantwort einstellen", // KC-CLUB-AUTOANTWORT
+  zplBlatt: "🗓️ Zeitplan für meinen Status", // KC-CLUB-STATUS-PLAN
   wlBlatt: "↪️ Weiterleitung einstellen", // KC-CLUB-WEITERLEITUNG
   sendeBerichtBlatt: "📊 Sendebericht", // KC-CLUB-SENDEBERICHT (19.11.2026)
   // 2.794.0 KC-CLUB-FENSTER-NAMEN-NACHTRAG (Fund Hansi 31.10.: in den Wegen stand „Fenster: „niFenster““) – Fenster, die nicht über blattAuf entstehen

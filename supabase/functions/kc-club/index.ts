@@ -33,6 +33,7 @@ import { SI, siGeraetKlasse, siGeraetMerken, siLinksVerdacht } from "./sicherhei
 // @ts-ignore: reine JS-Datei ohne Typen
 import { DS, DS_GRUENDE, dsStand, dsDienstJetzt, dsKarteZeigen, dsPruefen, dsGrundNoetig, dsKorrekturErlaubt, dsVorOrt, dsPaare, dsPause, dsMinuten } from "./dienst-stempel.js"; // KC-CLUB-DIENST-STEMPEL (2.590.0)
 // @ts-ignore: reine JS-Datei ohne Typen
+import { spPruefen, spWirksam, spWand, spNaechste } from "./statusplan.js"; // KC-CLUB-STATUS-PLAN
 import { ORT, ortPosOk, ortNah, ortSchluessel, ortPunkteSetzen, ortAnwesendMischen, ORT_ARTEN, ORT_TABELLE_MAX, ortZeile, ortZeilen, ortWirksam, ortFuerTreffen } from "./ort.js"; // KC-CLUB-ORT (4.180.0)
 import { zgBewerten, zgAuffaellig, ZG, ZG_REIHE } from "./zugang-pruefen.js"; // KC-CLUB-ZUGANG-AUFRAEUMEN (2.607.0)
 import { DT, dtAnbietenPruefen, dtUebernehmenPruefen, dtWechsel, dtRollen, dtText, dtTeilPruefen, dtTeilen, dtTeilZeiten } from "./dienst-tausch.js"; // KC-CLUB-DIENST-TAUSCH (2.606.0)
@@ -3096,6 +3097,7 @@ function ersEntwurfPruefen(w: any) {
   if (JSON.stringify(aus).length > 40000) throw new Fehler("Der Entwurf ist zu groß.", 400);
   return aus;
 }
+function statusPlanPruefen(w: any) { try { return spPruefen(w, berlinTag(new Date()), spWand()); } catch (e) { throw new Fehler(String((e as Error)?.message || "Der Zeitplan ist unvollständig."), 400); } } // KC-CLUB-STATUS-PLAN
 const EINSTELLUNGEN: Record<string, (w: any) => unknown> = {
   // 3.61.0 KC-CLUB-ERSTATTUNG-ENTWURF (Hansi 28.11.: „so, dass man das jederzeit wieder aufrufen kann und was ändern oder löschen“): angefangener
   // Erstattungsantrag – nur Daten der Eingabe (Belege als schon hochgeladene Anlage-IDs), höchstens 20 Positionen und 40 000 Zeichen; geprüft wird erst beim Senden
@@ -3222,6 +3224,8 @@ const EINSTELLUNGEN: Record<string, (w: any) => unknown> = {
     const zeit = (x: unknown, std: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x)) ? String(x) : std;
     return { an: w?.an === true, von: zeit(w?.von, "22:00"), bis: zeit(w?.bis, "07:00"), erwaehnung: w?.erwaehnung !== false };
   },
+  // KC-CLUB-STATUS-PLAN (1.1.2027): zeitgesteuerter Status – Prüfung und Form in statusplan.js; jede/r nur den eigenen Plan
+  status_plan: (w) => statusPlanPruefen(w),
   // 3.30.0 KC-CLUB-SAMMELMAIL (Wunsch Hansi 25.11.2026): Chat-Benachrichtigungen per E-Mail gesammelt – 9/12/15/18/21 Uhr oder einmal täglich 18 Uhr
   sammelmail: (w) => ({ an: w?.an === true, takt: w?.takt === "tag" ? "tag" : "3std" }),
   // KC-CLUB-PINNWAND-ERINNERUNG (0.64.0): „hängen lassen“ je eigenem Zettel – wann frühestens wieder erinnern (höchstens 20)
@@ -5749,13 +5753,22 @@ async function statusMap(ids?: string[], mitRuhe = false) {
   const heute = berlinTag(new Date());
   // abgelaufener Status („bis“ vorbei) gilt wieder als verfügbar
   const m = new Map<string, any>((data ?? []).map((x: any) => [x.person_id, x.bis && x.bis < heute ? { status: "verfuegbar", hinweis: null, bis: null } : { status: x.status, hinweis: x.hinweis, bis: x.bis }]));
+  // KC-CLUB-STATUS-PLAN (1.1.2027): zeitgesteuerter Status – Wochenplan, Zeiträume, Ausnahme-Tage (statusplan.js). Gerechnet wird beim Nachschauen;
+  // gespeichert wird dabei nichts. Ruhezeit und Plan kommen in EINER Abfrage. Ein unlesbarer Plan ändert nichts (dann gilt die Zeile von Hand).
+  let eq = db.from("kc_club_person_einstellung").select("person_id,schluessel,wert").in("schluessel", mitRuhe ? ["ruhezeit", "status_plan"] : ["status_plan"]);
+  if (ids) eq = eq.in("person_id", ids);
+  const { data: ez } = await eq, jetztWand = spWand(), hand = new Map<string, any>((data ?? []).map((x: any) => [x.person_id, x]));
+  for (const x of (ez ?? []).filter((e: any) => e.schluessel === "status_plan")) try {
+    const h = hand.get((x as any).person_id);
+    const w = spWirksam((x as any).wert, h ? { status: h.status, hinweis: h.hinweis, bis: h.bis, wand: spWand(new Date(h.geaendert_am)) } : null, jetztWand);
+    if (w) m.set((x as any).person_id, w);
+    // nur für die eigene Anzeige (eine Person gefragt): wann der Plan das nächste Mal etwas ändert – dann holt die App den Status neu
+    if (ids?.length === 1 && (x as any).wert?.an) { const n = spNaechste((x as any).wert, jetztWand); if (n) m.set((x as any).person_id, { ...(m.get((x as any).person_id) ?? { status: "verfuegbar", hinweis: null, bis: null }), wechsel: n }); }
+  } catch (e) { console.error("status_plan", String(e)); }
   // KC-CLUB-STATUS-RUHE (1.50.0): wer gerade in seiner „Nicht stören“-Zeit ist und sonst „verfügbar“ wäre, zeigt „🌙 nicht stören bis …“
   // (nur Anzeige – gespeichert wird nichts; Urlaub/krank/… haben Vorrang)
   if (mitRuhe) {
-    let rq = db.from("kc_club_person_einstellung").select("person_id,wert").eq("schluessel", "ruhezeit");
-    if (ids) rq = rq.in("person_id", ids);
-    const { data: rz } = await rq;
-    for (const x of rz ?? []) {
+    for (const x of (ez ?? []).filter((e: any) => e.schluessel === "ruhezeit")) {
       const alt = m.get((x as any).person_id);
       if (inRuhezeit((x as any).wert) && (!alt || alt.status === "verfuegbar")) m.set((x as any).person_id, { status: "ruhe", hinweis: null, bis: null, uhr: (x as any).wert.bis });
     }
