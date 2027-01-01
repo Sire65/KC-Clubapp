@@ -1,6 +1,6 @@
 // KC Club-App – Service Worker: Seite zuerst aus dem Netz (offline aus dem Speicher), Push-Benachrichtigungen, Update.
 // VERSION muss bei jeder neuen Version mit version.json, APP_VERSION in app.js und app.js?v= in index.html übereinstimmen.
-const VERSION = "4.239.0";
+const VERSION = "4.240.0";
 const CACHE = "kc-club-" + VERSION;
 // KC-CLUB-STILL-FEHLER (25.12.2026): früher leere Fehlerabfänge rufen stillFehler. Echte Programmfehler (TypeError, ReferenceError, RangeError – nicht
 // „Netz weg“) gehen an die offene App, die sie als Hinweis „still“ ins Fehlerprotokoll schreibt (höchstens 3 je Lauf des Service Workers). Ist keine App
@@ -24,9 +24,9 @@ const DATEIEN = ["./", "index.html", "app.js?v=" + VERSION, "manifest.webmanifes
 // Speicher der alten Version übernommen statt neu geladen (≈ 550 KB weniger je Update). Die Adresse bezeichnet genau einen Inhalt: nie Mischstand
 // (Regel 16), der Browser prüft zusätzlich den vollen Fingerabdruck (sri). Werte pflegt tools/teile-pruefsumme.mjs (der Vertragstest prüft sie).
 // Sie gehören zum Programm dieser Version: beim Einrichten mit in den Speicher (alles oder nichts), danach aus dem Speicher wie app.js.
-const TEILE = { anbieter: "VRKQJRpJ0sFMbWvG", aufbaucheck: "NSDW7YTpye6djZPd", aufraeumen: "C2sg579yIhSNh79N", aufwand: "C-cljCrIWNeU1B4t", buero: "3mZqJemuy6-j5uYL", diensttafel: "3V86VwomJz9M7APG", druckordner: "RgByN4L75hJR5WXn", einweg: "O6WHakd4VpVhy8Jy", etiketten: "RsLmUNF6uN5zYnaO", fahrten: "VdeavOplnCL_fQ2e", garten: "WzQu1LdApHCowaUN", glueck: "Nkx-nkIR70lWEWqY", hilfe: "qnQ2iZOngSbMUdhI", hilfetexte: "50gYhAg7bYwHHu2S", hilfetipp: "cOxaOEtxAQP_CZRK", hoernchen: "8g4o24UwN8n77Slf", istzeit: "eXr7D0BMY96JkI9j", kassenlive: "iiKvb4CF46Wun_aq", kundenpreisliste: "BxEjHxxnYSpZ-UXv", magazin: "6rrRuMTz0s6FNCMZ", meinjahr: "cfCYb2r6iHDU1HRM", nutzperson: "Z-v9oW3_Vp_DObAp", nutzung: "V8qj7CYfmmydkhpp", probe: "11uzQ0U_9pY4FZjT", radar: "yBfqbt_hK1Qkfl2N", rechner: "H7GyX7-n_snYo2KC", rueckseite: "ODmOH88Su-BwMvUi", spiele: "KP-RtjKWjC0btrZa", sprache: "YpaI3_TAMMTfpCwX", strom: "GLBj_9x8uXkr36d3", stundenkonto: "zyrfAMFk3VZagLhu", szenen: "cw5HAxKQrtkM3NOo", tippspiel: "AWauuUI0DX-fqtez", tischlive: "xP4LXyeyTp1iHZNW", videos: "MwLCZevT0AiHbRx5", wmfinanzen: "E1VkVm2OaO5cpUMs" };
+const TEILE = { anbieter: "VRKQJRpJ0sFMbWvG", aufbaucheck: "NSDW7YTpye6djZPd", aufraeumen: "C2sg579yIhSNh79N", aufwand: "dxV577e0VqaDU60U", buero: "U9HYeTxQHSv8iTc4", diensttafel: "3V86VwomJz9M7APG", druckordner: "RgByN4L75hJR5WXn", einweg: "O6WHakd4VpVhy8Jy", etiketten: "RsLmUNF6uN5zYnaO", fahrten: "VdeavOplnCL_fQ2e", garten: "WzQu1LdApHCowaUN", glueck: "Nkx-nkIR70lWEWqY", hilfe: "P1avRKVoiJwvV7lq", hilfetexte: "BRmGrUlk62ApNKju", hilfetipp: "cOxaOEtxAQP_CZRK", hoernchen: "8g4o24UwN8n77Slf", istzeit: "eXr7D0BMY96JkI9j", kassenlive: "iiKvb4CF46Wun_aq", kundenpreisliste: "BxEjHxxnYSpZ-UXv", magazin: "6rrRuMTz0s6FNCMZ", meinjahr: "cfCYb2r6iHDU1HRM", nutzperson: "Z-v9oW3_Vp_DObAp", nutzung: "V8qj7CYfmmydkhpp", probe: "11uzQ0U_9pY4FZjT", radar: "yBfqbt_hK1Qkfl2N", rechner: "H7GyX7-n_snYo2KC", rueckseite: "ODmOH88Su-BwMvUi", spiele: "KP-RtjKWjC0btrZa", sprache: "YpaI3_TAMMTfpCwX", strom: "GLBj_9x8uXkr36d3", stundenkonto: "zyrfAMFk3VZagLhu", szenen: "cw5HAxKQrtkM3NOo", tippspiel: "AWauuUI0DX-fqtez", tischlive: "xP4LXyeyTp1iHZNW", videos: "HtdsYkPRGr1c6zOG", wmfinanzen: "zZ7WsvZJYa1LJacg" };
 // KC-CLUB-GESTALTUNG-DATEI (Stufe 7): gestaltung.css wie ein Programmteil – Adresse mit Kurz-Fingerabdruck, unverändert aus dem alten Speicher übernehmen
-const GESTALTUNG = "gestaltung.css?h=jh4xbR0-h2rAXnk1";
+const GESTALTUNG = "gestaltung.css?h=u9lfbb3RJ5jDYPfn";
 DATEIEN.push(GESTALTUNG);
 DATEIEN.push(...Object.entries(TEILE).map(([t, h]) => `teile/${t}.js?h=${h}`));
 const istProgramm = (url) => url.pathname.endsWith("/app.js") && url.searchParams.get("v") === VERSION;

@@ -1,5 +1,5 @@
 // ---------- KC-CLUB-VORSCHUSS (Wunsch Hansi 29.12.2026: „Der Vorschuss muss zwischendurch eingegeben werden können. Pro Person unterschiedlich“ – „erstmal
-// nur für Admin“). Büro → 🎄 Weihnachtsmarkt → „<Jahr> › Aufwandsentschädigungen“. Mitglieder sehen und bekommen noch nichts.
+// nur für Admin“). Büro → 🎄 Weihnachtsmarkt → „Aufwandsentschädigungen“. Mitglieder sehen und bekommen noch nichts.
 // ---------- KC-CLUB-AUFWAND-BLATT (Hansi 30.12.2026: „bereite das Abrechnungsblatt vor … Eingabefeld für den Betrag, damit das änderbar ist“) ----------
 // Gerechnet wird nur auf dem Server (aufwandStunden/aufwandRechnen). Bis zum Festschreiben steht „Entwurf“ auf dem Blatt.
 // ---------- KC-CLUB-AUFWAND-ABSCHLUSS (Hansi 31.12.2026: „bau Festschreiben, Ausgezahlt und Doppelt-Sperre“) – die Sperre sitzt in der Datenbank ----------

@@ -7,7 +7,7 @@ Stand 03.11.2026 · Konzeptprüfung auf Wunsch Hansi („prüfen“ → „umbau
 | Baustein | Wo | Was |
 |---|---|---|
 | Ordner | `kc_club_archiv_ordner` | Vereinsordner (`besitzer` leer) oder persönlicher Ordner (einer je Mitglied, für alle Jahre) |
-| Register | Spalte `register text[]` am Ordner | Reiter im Ordner; „Jahr › Unterregister“ für mehrjährige Ordner (Weihnachtsmarkt) |
+| Register | Spalte `register text[]` am Ordner | Reiter im Ordner; „Jahr › Unterregister“ geht weiter in selbst angelegten Ordnern |
 | Dokument | `kc_club_archiv_dokumente` | liegt in einem Ordner und einem Register (Name) |
 | Freigabe | `kc_club_archiv_freigaben` | persönlicher Ordner, optional nur ein Register oder ein Dokument |
 | Eingangskorb | Dokument mit `status = 'pruefung'` im persönlichen Ordner | Mitglied legt ab oder löscht |
@@ -15,26 +15,32 @@ Stand 03.11.2026 · Konzeptprüfung auf Wunsch Hansi („prüfen“ → „umbau
 
 ## Feste Ordner (Registry `FESTE_ORDNER` im Club-Server)
 
-Feste Ordner haben eine **Kennung** (Spalte `kennung`, je Kennung und Jahr höchstens ein lebender Ordner). App und Server finden sie
-nur über die Kennung, die Beschriftung darf sich ändern.
+Seit Etappe 2 (KC-CLUB-ORDNER-EINFACH, Entscheidung Hansi 01.01.2027) gibt es je Thema **einen** Club-Ordner für alle Jahre. Der Ordner sagt, worum es
+geht, das Register, was für ein Papier es ist, das Jahr steht am Dokument. App und Server finden die Ordner nur über die **Kennung** (Spalte `kennung`,
+höchstens ein lebender Ordner je Kennung), die Beschriftung darf sich ändern.
 
-| Kennung | ursprüngliche Beschriftung | Art |
-|---|---|---|
-| `admin` | Admin | je Jahr |
-| `personal` | Personal | je Jahr |
-| `dienstplaene` | Dienstpläne | je Jahr |
-| `protokolle` | Protokolle | je Jahr |
-| `weihnachtsmarkt` | Weihnachtsmarkt | Dauerordner (Jahre als Register) |
-| `besprechungen` | Besprechungen | Dauerordner |
-| `vertraege` | Verträge | Dauerordner |
-| `schilder` | Schilder | Dauerordner |
-| `anleitungen` | Anleitungen | Dauerordner |
+| Kennung | Ordner | Wer sieht ihn | Früher |
+|---|---|---|---|
+| `weihnachtsmarkt` | 🎄 Weihnachtsmarkt | Clubleitung | Weihnachtsmarkt, Dienstpläne, alle Preislisten |
+| `fahrten` | 🚌 Feste & Fahrten | Clubleitung | Veranstaltungen & Fahrten |
+| `besprechungen` | 🤝 Sitzungen | Clubleitung | Besprechungen |
+| `vertraege` | 📜 Verträge & Finanzen | Clubleitung | Verträge |
+| `personal` | 👥 Mitglieder | Clubleitung | Personal, Admin |
+| `anleitungen` | 📚 Anleitungen & Vorlagen | Clubleitung | Anleitungen, Schilder |
+| `chronik` | 📖 Chronik & Presse | alle, einreichen mit Prüfung | Clubchronik, Zeitungsartikel |
+| `protokolle` | 🏛️ Protokolle | alle | Protokolle (entsteht beim Jahresabschluss) |
 
-- `archiv_liste` liefert je Ordner `kennung` und `dauerhaft`. Dauerordner tragen keine Jahreszahl im Namen und fallen nie aus Jahres-Filtern.
-- Neue Kennungen nur über die Registry (kein Freitext). `archiv_ordner_speichern` nimmt `kennung` nur beim Anlegen und nur aus der Registry.
-- **Neuer fester Ordner:** Eintrag in `FESTE_ORDNER` (Server) und `AR_FEST_TITEL` (App, nur Rückfall) + Migration, die den Ordner mit `kennung` anlegt.
-  `tests/ordner-kennung.test.mjs` prüft, dass Migration, Server und App dieselben Kennungen kennen.
-- Rückfall: Schickt der Server keine Kennung (Spalte fehlt noch), suchen App und Server wie früher nach Beschriftung + Art.
+- **Jahr:** Spalte `jahr` am Dokument; leer = Jahr aus dem Datum, sonst Tag der Ablage (`arDokJahr`). Gesetzt, wenn beides auseinanderliegt, z. B. ein
+  Vertrag vom Dezember für den Markt im nächsten Jahr. Im Ordner wählt man oben das Jahr.
+- **Leere Register** stehen hinter „＋ leere Register zeigen“.
+- „Finanzen“ und „Aufwandsentschädigungen“ im Weihnachtsmarkt werden nur angezeigt; ihr Jahr ist das gewählte, sonst der letzte Markt (`arLetzterMarkt`).
+- `archiv_liste` liefert die Registry als `feste` und je Ordner `kennung`, `dauerhaft`, `sym`. Aufgelöste Kennungen zeigen auf ihren neuen Ordner (`FRUEHERE_ORDNER`).
+- **Zusammengelegt werden nur Ordner, die dieselben Leute sehen.** Die Migration bricht sonst ab.
+- **Neuer fester Ordner oder neues Register:** Eintrag in `FESTE_ORDNER` und `AR_FEST_TITEL` (App, Rückfall) + Migration. `tests/ordner-zusammen.test.mjs`
+  prüft, dass Server, App und Migration gleich sind und jeder Schreiber sein Register findet.
+- **Einspielen:** `20270103_kc_club_archiv_jahr.sql` (neue Spalte) → Club-Server und App → `20270104_kc_club_ordner_zusammen.sql` (Umzug, sichert in
+  `kc_club_archiv_umzug`, prüft Anzahl, Prüfsumme und Sichtbarkeit, löscht nichts). Rückweg: `supabase/rueckweg/`.
+  Probe lokal: `tools/db-test/ordner-zusammen-lokal.sql`.
 
 ## Register
 
@@ -83,5 +89,5 @@ nur über die Kennung, die Beschriftung darf sich ändern.
 
 ## Noch offen
 
-1. Register-Vorgaben stehen zweimal (Server `ARCHIV_ARTEN`, App `ARCHIV_ABLAGE_ARTEN` + Vorschlagsregeln `AR_VORSCHLAG`) – zusammenlegen in einer späteren Etappe.
+1. Büro-Aktenschrank und Archiv-Ansicht mit denselben 7 Ordnern (Etappe 3), Fassungen (Etappe 4).
 2. Fast alle festen Ordner haben die Art „sonstiges“ – die Kennung ersetzt diese Unterscheidung; eine eigene Art ist nicht nötig.

@@ -62,10 +62,10 @@ assert.equal((html.match(/inputmode="decimal"/g) || []).length, 2, "genau zwei B
 Object.assign(T.AEV, { daten: null, fehler: "weg" }); T.aevZeichnen(); assert.ok(/Beträge unbekannt/.test(html) && !/0,00 €/.test(html), "nicht geladen ist nicht 0");
 
 // ---- Register: nur Admin, nur im Ordner Weihnachtsmarkt, ab 2026, nicht gespeichert ----
-const reg = new Function("ICH", "AR_TRENN", "arIstFest", app.slice(app.indexOf("const AEV_REGISTER"), app.indexOf("function arDateiSym(")) + "; return { aevRegister, aevJahrVon };");
-const mach = (admin) => reg({ admin }, " › ", (o, k) => o.k === k), o = { k: "weihnachtsmarkt" }, R = ["2025 › Sonstiges", "2026 › Checklisten", "2026 › Sonstiges"];
-assert.deepEqual(mach(true).aevRegister(o, R), [...R, "2026 › Aufwandsentschädigungen"]); assert.deepEqual(mach(false).aevRegister(o, R), R); assert.deepEqual(mach(true).aevRegister({ k: "x" }, R), R);
-assert.equal(mach(true).aevJahrVon(o, "2026 › Aufwandsentschädigungen"), 2026); assert.equal(mach(true).aevJahrVon(o, "2026 › Finanzen"), 0); assert.equal(mach(false).aevJahrVon(o, "2026 › Aufwandsentschädigungen"), 0);
+const reg = new Function("ICH", "AR", "arIstFest", "INIT", app.slice(app.indexOf("const WMF_REGISTER"), app.indexOf("function arDateiSym(")) + "; return { aevRegister, aevJahrVon };");
+const mach = (admin, jahr = "2026") => reg({ admin }, { ordnerJahr: jahr }, (o, k) => o.k === k, {}), o = { k: "weihnachtsmarkt" }, R = ["Checklisten", "Sonstiges"]; // KC-CLUB-ORDNER-EINFACH: Jahr aus dem Jahresfilter
+assert.deepEqual(mach(true).aevRegister(o, R), [...R, "Aufwandsentschädigungen"]); assert.deepEqual(mach(true, "2025").aevRegister(o, R), R); assert.deepEqual(mach(false).aevRegister(o, R), R); assert.deepEqual(mach(true).aevRegister({ k: "x" }, R), R);
+assert.equal(mach(true).aevJahrVon(o, "Aufwandsentschädigungen"), 2026); assert.equal(mach(true).aevJahrVon(o, "Finanzen"), 0); assert.equal(mach(false).aevJahrVon(o, "Aufwandsentschädigungen"), 0);
 assert.ok(/wmfRegister\(o, aevRegister\(o, /.test(app) && /aevStart\(aevJahr\)/.test(app) && /\n  aufwand: \{ einstieg: \["aevStart"\], sri: "sha384-/.test(app) && /aufwand: "/.test(sw));
 
 // ---- Datenbank: RLS, nur Club-Server, gesichert ----

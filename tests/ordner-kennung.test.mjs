@@ -13,22 +13,18 @@ assert.match(mig, /create unique index if not exists kc_club_archiv_ordner_kennu
 assert.doesNotMatch(mig, /\bdelete\b|drop table|create table/i, "nichts löschen, keine neue Tabelle");
 assert.ok(fs.existsSync(new URL("../tools/db-test/105_ordner_kennung_test.sql", import.meta.url)), "Probelauf-Test vorhanden");
 
-// Registry im Server – jede Kennung der Migration steht in FESTE_ORDNER (und umgekehrt)
+// Registry im Server – App-Rückfall und Migration kennen dieselben (Einzelheiten: ordner-zusammen.test.mjs)
 const reg = srv.match(/const FESTE_ORDNER[^=]*= \{([\s\S]*?)\n\};/)[1];
 const regK = [...reg.matchAll(/^\s+([a-z_]+): \{/gm)].map((m) => m[1]).sort();
-const migK = [...(mig + lies("supabase/migrations/20261109_kc_club_zeitungsartikel_kennung.sql")).matchAll(/\('([a-z_]+)', '[^']+'\)/g)].map((m) => m[1]).sort(); // 2.901.0: + Zeitungsartikel
-assert.deepEqual(migK, regK, "Migration und Registry kennen dieselben festen Ordner");
 const appK = Object.keys(Function(`return ${app.match(/const AR_FEST_TITEL = (\{[\s\S]*?\});/)[1]}`)()).sort();
 assert.deepEqual(appK, regK, "App-Rückfall kennt dieselben festen Ordner");
 
-// Server: Kennung ausliefern, Rückfall ohne Spalte, Dauerordner nie aus der Jahres-Wahl, Kennung nur aus der Registry
+// Server: Kennung ausliefern, Dauerordner nie aus der Jahres-Wahl, Kennung nur aus der Registry
 assert.match(srv, /kennung: ordnerKennung\(o\), dauerhaft: ordnerDauerhaft\(o\)/);
-assert.match(srv, /"kennung" in o \? \(o\.kennung && FESTE_ORDNER\[o\.kennung\] \? o\.kennung : null\)/, "nach der Migration zählt nur die gespeicherte Kennung");
 assert.match(srv, /o\.jahr >= jahr - 1 \|\| ordnerDauerhaft\(o\)/);
 assert.match(srv, /const kennungNeu = !p\.id && p\.kennung && FESTE_ORDNER\[String\(p\.kennung\)\] \? String\(p\.kennung\) : null;/);
 assert.match(srv, /ordnerKennung\(o\) === "personal"/);
-assert.doesNotMatch(srv, /o\.titel === MITGLIEDER_ORDNER\.titel|o\.titel === DIENSTPLAN_ORDNER\.titel/, "keine Suche mehr nach Beschriftung");
-assert.match(srv, /if \(spalteFehlt\(r\.error\)\) KENNUNG_SPALTE = false;/, "läuft auch vor der Migration");
+assert.doesNotMatch(srv, /o\.titel === (MITGLIEDER|DIENSTPLAN)_ORDNER\.titel/, "keine Suche mehr nach Beschriftung");
 
 // Register umbenennen: Dokumente + Freigaben ziehen mit, in beiden Ordner-Arten
 assert.equal((srv.match(/await registerUmbenennen\(o\.id, registerUmbenennenPaare\((?:p\.umbenennen|\[\.\.\.\(Array\.isArray\(p\.umbenennen\)[\s\S]{0,260}?\]), o\.register \|\| \[\], /g) || []).length, 2); // persönlicher Ordner: dazu die alten Namen (KC-CLUB-ORDNER-EINFACH)
@@ -47,8 +43,7 @@ assert.deepEqual(paare([{ alt: "A", neu: "B" }], ["A", "B"], ["A", "B"]), [], "a
 
 // App: feste Ordner über die Kennung, Umbenennen im Formular, Rückmeldung beim Ablegen
 assert.match(app, /const arIstFest = \(o, kennung\) => !!o && !o\.besitzer && \("kennung" in o \? o\.kennung === kennung : o\.titel === AR_FEST_TITEL\[kennung\]\);/);
-assert.match(app, /const SCH_ORDNER = "schilder";/);
-assert.match(app, /arIstFest\(x, "protokolle"\) && Number\(x\.jahr\) === Number\(jahr\)/);
+assert.match(app, /\.find\(\(x\) => arIstFest\(x, "protokolle"\)\)/, "ein Ordner für alle Jahre");
 assert.match(app, /nur_vorstand: false, kennung: "protokolle" \}/);
 assert.match(app, /fn: "arStartFest\('weihnachtsmarkt'\)"/);
 assert.match(app, /fn: "arStartFest\('besprechungen'\)"/);

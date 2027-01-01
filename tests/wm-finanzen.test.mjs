@@ -101,22 +101,28 @@ assert.deepEqual(leer.tage, []); assert.equal(leer.gesamt.umsatz, null, "keine Z
 // App: Teil eingetragen, Register nur mit Freigabe, nur angezeigt (nicht gespeichert), Abruf alle 2 Min. nur sichtbar
 assert.ok(/\n  wmfinanzen: \{ einstieg: \["wmFinStart"\], sri: "sha384-/.test(app) && /wmfinanzen: "/.test(sw), "Teil in TEILE_LISTE und sw.js");
 assert.ok(/const wmfDarf = \(\) => !!\(ICH\?\.admin \|\| INIT\?\.kassenLiveDarf\);/.test(app), "nur Admin + Kassen-live-Freigabe");
-assert.ok(/const reg = wmfRegister\(o, /.test(app) && /arIstFest\(o, "weihnachtsmarkt"\)/.test(app), "virtuelles Register im festen Ordner");
+assert.ok(/const regAlle = wmfRegister\(o, /.test(app) && /arIstFest\(o, "weihnachtsmarkt"\)/.test(app), "virtuelles Register im festen Ordner");
 assert.ok(/if \(wmfJahr\) \{ \$\("arOrdnerListe"\)\.insertAdjacentHTML\("afterbegin", .<div id="wmFin"><\/div>.\); wmFinStart\(wmfJahr\); \}/.test(app), "Register startet den Bericht");
 assert.ok(!/archiv_ordner_speichern/.test(app.slice(app.indexOf("// ---------- 4.39.0 KC-CLUB-WM-FINANZEN"), app.indexOf("function wmfJahrVon"))), "Register wird nicht gespeichert");
 assert.ok(/api\("wm_finanzen"/.test(teil) && /WMF_TAKT_MS = 120000/.test(teil) && /ruht\(\)/.test(teil), "Abruf alle 2 Min., nur sichtbar");
 assert.ok(/vorläufig/.test(teil) && /unbekannt/.test(teil) && /älter als 30 Min/.test(teil), "Vorläufig/unbekannt/veraltet sichtbar (Regel 11)");
 
-// wmfRegister / wmfJahrVon (aus app.js)
-const appTeil = app.slice(app.indexOf("const WMF_REGISTER"), app.indexOf("\n}\n", app.indexOf("function wmfJahrVon")) + 3);
-const mach = (darf) => new Function("ICH", "INIT", "AR_TRENN", "arIstFest", appTeil + "; return { wmfRegister, wmfJahrVon };")({ admin: darf }, {}, " › ", (o, k) => o.kennung === k);
-const o = { kennung: "weihnachtsmarkt" }, reg = ["2025 › Sonstiges", "2026 › Checklisten", "2026 › Sonstiges"];
-assert.deepEqual(mach(true).wmfRegister(o, reg), ["2025 › Sonstiges", "2026 › Checklisten", "2026 › Sonstiges", "2026 › Finanzen"], "ab 2026, hinter dem Jahr");
+// wmfRegister / wmfJahrVon (aus app.js) – KC-CLUB-ORDNER-EINFACH Etappe 2: ein Ordner für alle Jahre, das Jahr kommt aus dem Jahresfilter
+const appTeil = app.slice(app.indexOf("const WMF_REGISTER"), app.indexOf("function arDateiSym("));
+const mach = (darf, jahr = "") => new Function("ICH", "INIT", "AR", "arIstFest", appTeil + "; return { wmfRegister, wmfJahrVon, arLetzterMarkt, arMarktJahre };")({ admin: darf }, {}, { ordnerJahr: jahr }, (o, k) => o.kennung === k);
+const o = { kennung: "weihnachtsmarkt" }, reg = ["Checklisten", "Sonstiges"];
+assert.deepEqual(mach(true, "2026").wmfRegister(o, reg), [...reg, "Finanzen"]);
+assert.deepEqual(mach(true).wmfRegister(o, reg), [...reg, "Finanzen"], "ohne Jahresfilter: letzter Markt");
+assert.deepEqual(mach(true, "2025").wmfRegister(o, reg), reg, "erst ab 2026");
 assert.deepEqual(mach(false).wmfRegister(o, reg), reg, "ohne Freigabe kein Register");
 assert.deepEqual(mach(true).wmfRegister({ kennung: "vertraege" }, reg), reg, "nur im Ordner Weihnachtsmarkt");
-assert.equal(mach(true).wmfJahrVon(o, "2026 › Finanzen"), 2026);
-assert.equal(mach(true).wmfJahrVon(o, "2026 › Checklisten"), 0);
-assert.equal(mach(false).wmfJahrVon(o, "2026 › Finanzen"), 0);
+assert.equal(mach(true, "2027").wmfJahrVon(o, "Finanzen"), 2027);
+assert.equal(mach(true).wmfJahrVon(o, "Finanzen"), mach(true).arLetzterMarkt());
+assert.equal(mach(true).wmfJahrVon(o, "Checklisten"), 0);
+assert.equal(mach(false).wmfJahrVon(o, "Finanzen"), 0);
+const markt = (t) => mach(true).arLetzterMarkt(new Date(t));
+assert.deepEqual(["2026-12-20", "2027-01-01", "2027-09-30", "2027-10-02"].map(markt), [2026, 2026, 2026, 2027], "im Sommer zählt noch der letzte Markt");
+assert.ok(mach(true).arMarktJahre(o).includes("2026")); assert.deepEqual(mach(false).arMarktJahre(o), []);
 
 // 4.40.0 KC-CLUB-WM-FINANZEN-DRUCK: Einzeltage wählbar, Ausdruck über das zentrale Druck-System im Club-CD
 {

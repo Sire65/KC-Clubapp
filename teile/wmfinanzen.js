@@ -1,6 +1,6 @@
 // ---------- 4.39.0 KC-CLUB-WM-FINANZEN (Wunsch Hansi 10.12.2026 „Baue in das Büro in den Ordner Weihnachtsmarkt 2026 ein Register Finanzen den
 // Finanzbericht ein, der sich automatisch an die neuesten Zahlen anpasst, wenn Zahlen sich ändern“; „umbauen“ nach dem PDF „Kassenbericht Weihnachtsmarkt
-// 2026“ vom 08.12. mit Diagrammen). Büro → 🎄 Weihnachtsmarkt → „<Jahr> › Finanzen“. Quelle: Server „wm_finanzen“ (nur lesen; Freigabe wie Kassen live).
+// 2026“ vom 08.12. mit Diagrammen). Büro → 🎄 Weihnachtsmarkt → „Finanzen“. Quelle: Server „wm_finanzen“ (nur lesen; Freigabe wie Kassen live).
 // Abruf beim Öffnen und alle 2 Min., solange das Register offen ist und die App nicht ruht. Vorläufige Zahlen, Schätzungen und fehlende Quellen sind
 // sichtbar markiert – unbekannt ist nie 0 (Regel 11).
 // 4.40.0 KC-CLUB-WM-FINANZEN-DRUCK (Wunsch Hansi 10.12.2026 „zum Ausdruck, PDF, speichern, versenden, teilen wie in den anderen Berichten und nach

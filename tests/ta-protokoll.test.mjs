@@ -13,7 +13,7 @@ assert.match(c, /sendenGewaehlt\("club_treffen", ziel, \["push", "email"\]/, "Pu
 assert.match(c, /protokoll\(ich\.person_id, "terminanfrage_protokoll", \{ anfrage: a\.id, tops: tops\.length, status: prot\.status, gesendet: senden, an, versand, pdf: !!pdf, kopie: senden && p\.kopie === true \}\)/, "Protokoll ohne Inhalte");
 assert.match(server, /protokoll: a\.protokoll && \(a\.erstellt_von === ich\.person_id \|\| a\.protokoll\.status === "gesendet"\) \? a\.protokoll : null/, "Angefragte sehen es erst, wenn verschickt");
 assert.match(app, /onclick="\$\{a\.vonMir \? "taProtokoll" : "taProtokollLesen"\}\('\$\{a\.id\}'\)"/, "Knopf an der Anfrage");
-assert.match(app, /taprotokoll: \{ ablegen: \{ register: \["Besprechungen", "Protokolle", "Sonstiges"\]/, "Druck mit Ablegen");
+assert.match(app, /taprotokoll: \{ ablegen: \{ register: \["Protokolle", "Sonstiges"\]/, "Druck mit Ablegen");
 assert.match(app, /api\("todo_anlegen", \{ text: `\$\{a\.anlass\}: \$\{x\.t\}/, "To-dos aus Wer?/Bis wann?");
 assert.match(app, /\|\| a\.id === TA\.markiert/, "aus dem Kalender angetippte Anfrage sichtbar");
 // Foto-Text auf die Punkte verteilen
