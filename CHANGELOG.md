@@ -1,3 +1,14 @@
+## 4.242.0 – 2027-01-01 – 🕘 Neue Fassung statt Dublette, gleiche Dateien erkennen, Aufräumen (KC-CLUB-FASSUNGEN, KC-CLUB-ORDNER-EINFACH Etappe 4) · App, Server, Datenbank
+
+- **Neue Fassung:** gibt es im Ordner schon ein Dokument mit gleichem Namen, fragt die App „Ersetzt das die alte Fassung?“. Im Ordner steht nur die
+  aktuelle, darunter „Frühere Fassungen (n)“. Auch über ⋮ → „Neue Fassung ablegen“, „Ist eine frühere Fassung von …“, „Als eigenes Dokument führen“.
+- **Gleiche Datei:** „Diese Datei liegt schon im Archiv“ mit Ort und „➡️ Dorthin“. Geprüft wird nur, was man selbst sehen darf.
+- **🧹 Aufräumen** im Ordner (wer ihn pflegt): ältere als 3 Fassungen bei Plänen, Preislisten und Anleitungen, gleiche Namen, gleiche Dateien.
+  Nichts ist vorab angehakt, nichts wird von selbst gelöscht. Verträge, Protokolle und Rechnungen behalten alle Fassungen.
+- Gesamtplan, Notfallpass und Reise-Checkliste „(Stand …)“ werden von selbst zur neuen Fassung.
+- Reihenfolge: 20270105_kc_club_archiv_fassungen.sql (nur neue Spalte und Auslöser) → Server und App. Rückweg in supabase/rueckweg/.
+- Tests: tests/ordner-fassungen.test.mjs (neu), tests/inhaltsverzeichnis.browser.mjs erweitert, tools/db-test/ordner-fassungen-lokal.sql.
+
 ## 4.241.0 – 2027-01-01 – 🗄️ Büro und Archiv aufgeräumt: Ordner und Werkzeuge getrennt (KC-CLUB-ORDNER-EINFACH, Etappe 3) · nur App
 
 - **Aktenschrank:** dieselben 7 Club-Ordner wie im Archiv (gleiche Namen, Farben, Zeichen) und das Inhaltsverzeichnis. Vorher 18 gemischte Rücken.

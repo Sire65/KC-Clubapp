@@ -95,7 +95,20 @@ höchstens ein lebender Ordner je Kennung), die Beschriftung darf sich ändern.
 - **Neuer Club-Ordner:** `arOrdnerNeu` zeigt zuerst die vorhandenen festen Ordner.
 - Test: `tests/ordner-buero.test.mjs`, im Browser `tests/inhaltsverzeichnis.browser.mjs`.
 
+## Fassungen und gleiche Dateien (KC-CLUB-FASSUNGEN, Etappe 4, 4.242.0)
+
+- **Datenbank:** `ersetzt_durch` an der älteren Fassung zeigt auf die neuere (Kette). Im Papierkorb Liegendes wird übersprungen; wird etwas endgültig
+  gelöscht, hängt ein Auslöser die Verweise weiter. Regeln in `supabase/functions/kc-club/fassungen.js`.
+- **Anzeige:** im Ordner nur die aktuelle, darunter „Frühere Fassungen (n)“. Suche und Inhaltsverzeichnis-Suche finden auch frühere, mit Marke.
+- **Höchstens 3** nur in `FASSUNG_REGEL.register` (Weihnachtsmarkt: Planung & Dienste, Checklisten, Preise & Werbung · Anleitungen: alle · Mein Ordner: Dienste).
+  Überall sonst bleiben alle. Ältere werden unter „🧹 Aufräumen“ nur vorgeschlagen, nichts ist vorab angehakt, Ziel ist der Papierkorb.
+- **Gleicher Name:** Groß/klein, Dateiendung und „(Stand …)“ zählen nicht; in den kürzbaren Registern auch Datum und Fassungsnummer nicht. Eine Jahreszahl zählt immer.
+- **Gleiche Datei:** Prüfsumme, Serveraktion `archiv_gleiche`. Genannt wird nur, was man selbst sehen darf – nie Chats, nie fremde Ordner.
+- **Verschieben:** die aktuelle nimmt ihre früheren mit, aber nicht von „nur Clubleitung“ in einen Ordner für alle.
+- Blätter mit „(Stand …)“ aus der App (Gesamtplan, Notfallpass, Reise-Checkliste) werden ohne Frage zur neuen Fassung.
+- Test: `tests/ordner-fassungen.test.mjs`, `tools/db-test/ordner-fassungen-lokal.sql`, im Browser `tests/inhaltsverzeichnis.browser.mjs`.
+
 ## Noch offen
 
-1. Fassungen und Hinweis auf gleiche Dateien (Etappe 4).
+1. Durchsicht der älteren Fassungen durch Hansi (über „🧹 Aufräumen“).
 2. Fast alle festen Ordner haben die Art „sonstiges“ – die Kennung ersetzt diese Unterscheidung; eine eigene Art ist nicht nötig.

@@ -6756,3 +6756,18 @@
 .mag-titel:not(.wm-titel) .mag-titelfoto-echt { display: flex; flex-direction: column; }
 .mag-titel:not(.wm-titel) .mag-titelfoto-echt img { flex: 1 1 0; min-height: 0; height: auto; }
 .mag-titel:not(.wm-titel) .mag-titelfoto-echt figcaption { flex: none; margin-top: 2px; }
+/* KC-CLUB-FASSUNGEN: frühere Fassungen im Ordner, 🧹 Aufräumen */
+.ar-frueher { margin-top: 6px; }
+.ar-dok:has(> div > .ar-frueher[open]) { align-items: start; }
+.ar-frueher summary { cursor: pointer; padding: 10px 0; min-height: 44px; box-sizing: border-box; color: var(--grau); font-size: .92rem; }
+.ar-frueher .fs-alt { display: flex; align-items: center; gap: 8px; padding: 2px 0; border: 0; background: none; box-shadow: none; }
+.fs-auf { flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.fs-auf small, .fs-text small, .fs-wahl small { display: block; color: var(--grau); }
+.fs-zahl { display: inline-block; min-width: 1.5em; padding: 0 .35em; border-radius: 1em; background: #b36b00; color: #fff; text-align: center; }
+.fs-titel { margin: 14px 0 2px; }
+.fs-gruppe { border: 1px solid var(--linie, #d8cfc4); border-radius: 12px; padding: 6px 10px; margin: 0 0 8px; }
+.fs-zeile { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.fs-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.fs-haken { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.fs-haken input { width: 24px; height: 24px; }
+.fs-wahl { display: block; width: 100%; text-align: left; margin: 4px 0; overflow-wrap: anywhere; }
