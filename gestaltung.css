@@ -2596,6 +2596,16 @@
   .uhg-leiste { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
   .uhg-leiste > button { border: 1px solid var(--linie); background: var(--karte2); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
   .uhg-leiste > button.an { background: var(--rot); border-color: var(--rot); color: #fff; }
+  /* KC-CLUB-STATUS-PLAN: Fenster „Zeitplan für meinen Status“ */
+  .sp-kopf { margin: 14px 0 6px; font-size: 1rem; }
+  .sp-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--linie); background: var(--karte2); border-radius: 12px; padding: 8px 10px; margin: 0 0 6px; }
+  .sp-weg { border: 0; background: none; font-size: 1.15rem; cursor: pointer; padding: 6px; }
+  .sp-form { border: 1px dashed var(--linie); border-radius: 12px; padding: 10px; margin: 0 0 8px; display: grid; gap: 8px; }
+  .sp-tage { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .sp-tage > button { border: 1px solid var(--linie); background: var(--karte2); color: var(--text); border-radius: 10px; padding: 8px 0; font: inherit; font-weight: 700; cursor: pointer; }
+  .sp-tage > button.an { background: var(--rot); border-color: var(--rot); color: #fff; }
+  .sp-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sp-ganz { display: flex; align-items: center; gap: 8px; }
   /* KC-CLUB-HEIMKEHR: Zeilen der Zuhause-Begrüßung und die Auswahl in den Einstellungen */
   .heim-liste { display: flex; flex-direction: column; gap: 6px; }
   .heim-zeile { display: grid; grid-template-columns: 1.8em 1fr auto; align-items: center; gap: 8px; text-align: left; border: 1px solid var(--linie); background: var(--karte2); color: var(--text); border-radius: 12px; padding: 10px 12px; font: inherit; cursor: pointer; }
