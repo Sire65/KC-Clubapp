@@ -47,7 +47,7 @@ assert.ok(/h\.querySelector\("\.jz-fw"\)\?\.remove\(\);/.test(app) && /if \(art 
 // Leuchtspuren“ → „Ja so bauen. Das große Feuerwerk 10 Minuten“)
 {
   const von = app.indexOf("const JZ_FW_GROSS = "), bis = app.indexOf("function jzFwGrossVorschau");
-  const merk = new Map(), G = new Function("TZ", "HW_TAG", "localStorage", app.slice(von, bis) + " return { jzFwGrossRest, jzFwNachholen, JZ_FW_GROSS };")(
+  const merk = new Map(), G = new Function("TZ", "HW_TAG", "localStorage", app.slice(von, bis) + " return { jzFwGrossRest, jzFwNachholen, jzFwGesehen, JZ_FW_GROSS };")(
     "Europe/Berlin", new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }), { getItem: (k) => merk.get(k) ?? null, setItem: (k, v) => merk.set(k, v) });
   const R = (iso) => Math.round(G.jzFwGrossRest(new Date(iso)));
   assert.equal(G.JZ_FW_GROSS.min, 10, "10 Minuten");
@@ -57,8 +57,11 @@ assert.ok(/h\.querySelector\("\.jz-fw"\)\?\.remove\(\);/.test(app) && /if \(art 
   assert.equal(R("2027-01-01T23:00:00Z"), 0, "am 2.1. um 0 Uhr nicht noch einmal");
   assert.equal(G.jzFwNachholen(new Date("2026-12-31T20:00:00Z")), false, "an Silvester selbst kein Nachholen");
   assert.equal(G.jzFwNachholen(new Date("2027-01-01T09:00:00Z")), true, "am 1.1. beim ersten Öffnen");
-  assert.equal(R("2027-01-01T09:00:10Z"), 20, "30 Sekunden");
-  assert.equal(G.jzFwNachholen(new Date("2027-01-01T09:05:00Z")), false, "nur einmal");
+  assert.equal(R("2027-01-01T09:00:10Z"), 50, "60 Sekunden");
+  assert.equal(G.jzFwNachholen(new Date("2027-01-01T09:05:00Z")), true, "KC-CLUB-FEUERWERK-GESEHEN: solange es nicht wirklich zu sehen war, wird es wieder nachgeholt");
+  G.jzFwGesehen(new Date("2027-01-01T09:05:20Z")); G.JZ_FW_GROSS.bis = 0;
+  assert.equal(G.jzFwNachholen(new Date("2027-01-01T09:30:00Z")), false, "wirklich gesehen → nicht noch einmal");
+  assert.ok(/frei = !!oben && h\.contains\(oben\)/.test(app) && /if \(gross && frei && \(freiSek \+= \.5\) >= JZ_FW_GROSS\.gesehenSek && !gesehen\)/.test(app) && !/kc_club_fw_gross"/.test(app), "gilt erst nach 10 Sekunden freier Sicht als gesehen (nicht, wenn eine Karte darüber liegt)");
   assert.ok(/discoTag\(d\) && !jzFwGrossRest\(d\)/.test(app), "beim großen Feuerwerk keine Disco");
   assert.ok(/if \(gross && !war\) \{[^\n]*for \(let i = 0; i < 5; i\+\+\) start\(w \* \(\.14 \+ i \* \.18\)\);/.test(f), "Auftakt: Salve aus fünf");
   assert.ok(/if \(gross\) spruehen\(dt\);/.test(f) && /for \(const \[sx, neig\] of \[\[w \* \.07, \.16\], \[w \* \.93, -\.16\]\]\)/.test(f), "Funkensonnen unten links und rechts, nur beim großen Feuerwerk");

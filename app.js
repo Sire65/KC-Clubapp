@@ -1,5 +1,5 @@
 // Köcheclub-App – Programm (KC-CLUB-SCHNELLSTART-DATEI, 2.24.8): wird von index.html geladen, nie allein benutzen.
-const APP_VERSION = "4.229.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
+const APP_VERSION = "4.230.0"; // gleich halten mit sw.js, version.json und app.js?v= in index.html (siehe CHANGELOG.md)
 // KC-CLUB-FREIGABESTUFE (AGENTS Regel 9: DEV → RC → FINAL): gleich halten mit "stufe" in version.json. RC = Testwoche vor der
 // fertigen Version; nur der Admin sieht die Stufe neben der Versionsnummer (Mitglieder sollen nicht verunsichert werden).
 const APP_STUFE = "RC";
@@ -12415,12 +12415,12 @@ const JZ_FW_FARBEN = ["#ffd43b", "#ff6b6b", "#63e6be", "#74c0fc", "#f783ac", "#f
 // ---------- KC-CLUB-FEUERWERK-MITTERNACHT (Hansi 31.12.2026: „um 0 Uhr mehr Feuerwerk, unten rechts und links stehende Funkensonnen. Bei einigen
 // Raketen mehr Leuchtspuren. Mach Konzept“ → „Ja so bauen und einspielen. Das große Feuerwerk 10 Minuten“) ----------
 // • Großes Feuerwerk: am 1.1. von 0:00 bis 0:10 Uhr deutscher Zeit – etwa 3 Raketen je Sekunde, größere Sterne, zum Auftakt eine Salve aus fünf.
-//   Wer um 0 Uhr nicht in der App war, sieht es am 1.1. beim ersten Öffnen einmal für 30 Sekunden (je Gerät und Jahr gemerkt). In der Zeit keine Disco.
+//   Wer um 0 Uhr nicht in der App war, sieht es am 1.1. nachträglich für 60 Sekunden (siehe KC-CLUB-FEUERWERK-GESEHEN). In der Zeit keine Disco.
 // • Funkensonnen: zwei stehende Fontänen unten links und rechts, nur während des großen Feuerwerks.
 // • Leuchtspuren (immer): etwa jede dritte Rakete ist Goldregen (lange goldene Schweife, sinkt wie eine Trauerweide), Komet (wenige dicke Sterne mit
 //   langem Schweif) oder Knisterstern (zerplatzt am Ende noch einmal in kleine Funken).
 // • Bremse: dauert ein Bild im Schnitt zu lange (älteres Handy), wird nur noch die halbe Menge Funken gezeichnet. Kein Ton.
-const JZ_FW_GROSS = { min: 10, nachSek: 30, bis: 0 }; // bis: Ende des nachgeholten bzw. in der Vorschau gestarteten großen Feuerwerks (ms)
+const JZ_FW_GROSS = { min: 10, nachSek: 60, gesehenSek: 10, bis: 0 }; // bis: Ende des nachgeholten bzw. in der Vorschau gestarteten großen Feuerwerks (ms)
 const JZ_FW_UHR = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 function jzFwGrossRest(d = new Date()) { // Sekunden, die das große Feuerwerk noch läuft (0 = läuft nicht)
   const ms = d.getTime(); if (JZ_FW_GROSS.bis > ms) return (JZ_FW_GROSS.bis - ms) / 1000;
@@ -12428,14 +12428,18 @@ function jzFwGrossRest(d = new Date()) { // Sekunden, die das große Feuerwerk n
   const [hh, mm, ss] = JZ_FW_UHR.format(d).split(":").map(Number), seit = hh * 3600 + mm * 60 + ss;
   return seit < JZ_FW_GROSS.min * 60 ? JZ_FW_GROSS.min * 60 - seit : 0;
 }
-function jzFwNachholen(d = new Date()) { // am 1.1. beim ersten Öffnen einmal 30 Sekunden – wer es um 0 Uhr gesehen hat, bekommt es nicht noch einmal
-  const jahr = HW_TAG.format(d).slice(0, 4), gemerkt = (() => { try { return localStorage.getItem("kc_club_fw_gross"); } catch { return null; } })();
+// KC-CLUB-FEUERWERK-GESEHEN (Hansi 1.1.2027: „Ich hab das große Feuerwerk nicht gesehen“): um 0 Uhr lag die Neujahrskarte über der Startseite, das
+// Feuerwerk lief dahinter – und galt trotzdem als gesehen, also wurde es nicht nachgeholt. Jetzt zählt es erst als gesehen, wenn es 10 Sekunden lang
+// wirklich frei zu sehen war (Startseite offen, nichts darüber). Solange das am 1.1. nicht der Fall war, startet es nach – 60 Sekunden, sobald der
+// Kopf frei ist. Neuer Merker (kc_club_fw_gesehen), damit auch Geräte mit dem alten, falschen Merker es am 1.1. noch bekommen.
+function jzFwNachholen(d = new Date()) { // am 1.1.: noch nicht wirklich gesehen → jetzt 60 Sekunden starten
+  const jahr = HW_TAG.format(d).slice(0, 4), gemerkt = (() => { try { return localStorage.getItem("kc_club_fw_gesehen"); } catch { return null; } })();
   if (HW_TAG.format(d).slice(5) !== "01-01" || gemerkt === jahr) return false;
-  try { localStorage.setItem("kc_club_fw_gross", jahr); } catch (e) { stillFehler(e); }
   if (!jzFwGrossRest(d)) JZ_FW_GROSS.bis = d.getTime() + JZ_FW_GROSS.nachSek * 1000;
   return true;
 }
-function jzFwGrossVorschau(sek = 30) { JZ_FW_GROSS.bis = Date.now() + sek * 1000; try { zeige("start"); jahreszeitKopf(); } catch (e) { stillFehler(e); } } // zum Ansehen: ⚙️ → Silvester- und Neujahrsgruß → ▶ Vorschau
+function jzFwGesehen(d = new Date()) { try { localStorage.setItem("kc_club_fw_gesehen", HW_TAG.format(d).slice(0, 4)); } catch (e) { stillFehler(e); } }
+function jzFwGrossVorschau(sek = 60) { JZ_FW_GROSS.bis = Date.now() + sek * 1000; try { zeige("start"); jahreszeitKopf(); } catch (e) { stillFehler(e); } } // zum Ansehen: ⚙️ → Silvester- und Neujahrsgruß → ▶ Vorschau
 const JZ_FW_ARTEN = ["goldregen", "silberregen", "goldregen", "silberregen", "komet", "knister"];
 // KC-CLUB-GOLDREGEN (Hansi 31.12.2026, mit Foto: „Bau das Feuerwerk noch mit Gold- und Silberregen“): Gold- und Silberregen wie eine Palme bzw.
 // Trauerweide – viele feine Sterne, die lange dünne Schweife ziehen, im Bogen herabfallen und am Ende glitzern. Etwa jede vierte Rakete; beim
@@ -12453,7 +12457,7 @@ const JZ_FW_REGEN = { goldregen: ["#ffd76a", "#ffb84a", "#fff1c1"], silberregen:
 function jzFeuerwerk(h) {
   const cv = document.createElement("canvas"); cv.className = "jz-fw"; cv.setAttribute("aria-hidden", "true"); h.appendChild(cv);
   const c = cv.getContext("2d"); if (!c) { cv.remove(); return false; }
-  let w = 0, ho = 0, letzt = 0, naechste = 0, n = 0, gross = false, grossGeprueft = 0, schnitt = 33, sparsam = false; const raketen = [], funken = [], blitze = [], sprueh = [], sonnen = [], dreh = []; let sonneAb = 0, grossSeit = 0, jahrPunkte = null, jahrFuer = "";
+  let w = 0, ho = 0, letzt = 0, naechste = 0, n = 0, gross = false, grossGeprueft = 0, schnitt = 33, sparsam = false; const raketen = [], funken = [], blitze = [], sprueh = [], sonnen = [], dreh = []; let sonneAb = 0, freiSek = 0, gesehen = false, grossSeit = 0, jahrPunkte = null, jahrFuer = "";
   const mass = () => { const r = h.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); w = r.width; ho = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(ho * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); };
   mass();
   const farbe = () => JZ_FW_FARBEN[Math.floor(Math.random() * JZ_FW_FARBEN.length)], grenze = () => (gross ? 700 : 320) * (sparsam ? .5 : 1);
@@ -12484,7 +12488,10 @@ function jzFeuerwerk(h) {
     if (roh > 0 && roh < 400) { schnitt = schnitt * .95 + roh * .05; if (schnitt > 48) sparsam = true; else if (schnitt < 38) sparsam = false; } // Bremse für ältere Handys
     if (Math.abs(h.clientWidth - w) > 2 || Math.abs(h.clientHeight - ho) > 2) mass();
     if (jetzt - grossGeprueft > 500) { grossGeprueft = jetzt; const war = gross; gross = jzFwGrossRest() > 0;
-      if (gross && !war) { grossSeit = jetzt; try { localStorage.setItem("kc_club_fw_gross", HW_TAG.format(new Date()).slice(0, 4)); } catch (e) { stillFehler(e); } for (let i = 0; i < 5; i++) start(w * (.14 + i * .18)); } } // Auftakt: Salve aus fünf
+      const hr = h.getBoundingClientRect(), oben = document.elementFromPoint(hr.left + hr.width / 2, hr.top + hr.height / 2), frei = !!oben && h.contains(oben); // liegt etwas über dem Kopf (Karte, Fenster)?
+      if (!gross && frei && jzFwNachholen()) gross = true; // KC-CLUB-FEUERWERK-GESEHEN
+      if (gross && frei && (freiSek += .5) >= JZ_FW_GROSS.gesehenSek && !gesehen) { gesehen = true; jzFwGesehen(); }
+      if (gross && !war) { grossSeit = jetzt; for (let i = 0; i < 5; i++) start(w * (.14 + i * .18)); } } // Auftakt: Salve aus fünf
     if (jetzt >= naechste) { start(); if (Math.random() < .35) start(); if (gross && Math.random() < .25) start(); naechste = jetzt + (gross ? 260 + Math.random() * 240 : 550 + Math.random() * 900); }
     if (gross) spruehen(dt);
     if (!sonneAb) sonneAb = jetzt + 2500; // die erste Sonne kurz nach dem Start
@@ -12543,7 +12550,7 @@ function jzFeuerwerk(h) {
       c.globalAlpha = Math.min(1, k * 1.7) * (Math.random() < .18 ? .35 : 1); c.strokeStyle = p.f; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); c.stroke(); }
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
   };
-  jzFwNachholen(); requestAnimationFrame(bild); return true;
+  requestAnimationFrame(bild); return true;
 }
 function jahreszeitUmschalten(an) { einstellung("jahreszeit", an); jahreszeitKopf(); }
 // Automatik: wechselt die Jahreszeit (z. B. um Mitternacht oder genau zum Winteranfang), stellt sich der Kopf von selbst um – und Frost lässt Eiszapfen wachsen
@@ -21410,7 +21417,7 @@ async function mjPruefen() {
 }
 function jwVorschau() {
   let f; const zu = () => f?.remove();
-  const wahl = [["silvester", "🥂 Silvester (31.12.)"], ["countdown", "⏳ Silvester kurz vor Mitternacht"], ["schwein", "🐷 Glücksschwein + Neujahr (1.1.)"], ["neujahr", "🎆 Neujahr (1.1.)"], ["nachtraeglich", "🎆 Nachträglich (2.–6.1.)"], ["feuerwerk", "🎇 Großes Feuerwerk um 0 Uhr (30 Sek., nur am 31.12. und 1.1.)"]];
+  const wahl = [["silvester", "🥂 Silvester (31.12.)"], ["countdown", "⏳ Silvester kurz vor Mitternacht"], ["schwein", "🐷 Glücksschwein + Neujahr (1.1.)"], ["neujahr", "🎆 Neujahr (1.1.)"], ["nachtraeglich", "🎆 Nachträglich (2.–6.1.)"], ["feuerwerk", "🎇 Großes Feuerwerk um 0 Uhr (60 Sek., nur am 31.12. und 1.1.)"]];
   f = dlgOeffnen(`<h3 class="dlg-kopf">🎆 Vorschau Silvester und Neujahr</h3><p class="hinweis" style="margin:0 0 12px">So sehen es die Mitglieder. „Kurz vor Mitternacht“ zeigt den Countdown und den Wechsel um 0 Uhr. Die Vorschau zählt nicht – der Gruß kommt am Tag trotzdem.</p>
     <div class="knoepfe" style="flex-direction:column">${wahl.map(([k, t]) => `<button class="knopf" data-jwv="${k}">${t}</button>`).join("")}<button class="knopf" data-w="zu">Schließen</button></div>`, zu);
   f.querySelectorAll("[data-jwv]").forEach((b) => { b.onclick = () => { zu(); if (b.dataset.jwv === "feuerwerk") return jzFwGrossVorschau(); if (b.dataset.jwv === "schwein") return gsZeigen(() => jwZeigen("neujahr", "neujahr"), true); jwZeigen(b.dataset.jwv, b.dataset.jwv); }; });

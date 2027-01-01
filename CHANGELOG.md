@@ -1,3 +1,14 @@
+## 4.230.0 – 2027-01-01 – 🎆 Großes Feuerwerk wird nachgeholt, wenn es um 0 Uhr verdeckt war (KC-CLUB-FEUERWERK-GESEHEN) · nur App
+
+Meldung Hansi 1.1.2027: „Ich hab das große Feuerwerk nicht gesehen.“
+- **Ursache:** um 0 Uhr liegt die Neujahrskarte über der Startseite; das große Feuerwerk lief dahinter im Kopf – und wurde trotzdem als „gesehen“
+  gemerkt, also nicht nachgeholt.
+- **Behoben:** es gilt erst als gesehen, wenn es 10 Sekunden lang wirklich frei zu sehen war (Startseite offen, nichts darüber). Solange das am
+  1.1. nicht der Fall war, startet es nach, sobald der Kopf frei ist – jetzt 60 statt 30 Sekunden. Neuer Merker, damit auch Geräte mit dem alten,
+  falschen Merker es heute noch bekommen.
+- Vorschau (⚙️ → Silvester- und Neujahrsgruß → ▶ Vorschau) ebenfalls 60 Sekunden.
+- Test: tests/silvester-schoener.test.mjs angepasst.
+
 ## 4.229.0 – 2026-12-31 – 🎇 Feuerwerk: Gold- und Silberregen, drehende Sonne (KC-CLUB-GOLDREGEN, KC-CLUB-SONNENRAD) · nur App
 
 Wunsch Hansi 31.12.2026 (mit Foto): „Bau das Feuerwerk noch mit Gold- und Silberregen.“
