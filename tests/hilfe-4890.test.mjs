@@ -43,12 +43,12 @@ for (const k of ["📷 Eigener Status (Foto/Text) …", "➕ Neuen Status erstel
 
 // --- Twinkey und Lupe führen zu vorhandener Hilfe, mit gleicher Freigabe ---
 const fragen = FAQ.slice(FAQ.indexOf("KC-CLUB-HILFE-4890")).split("\n").filter((z) => z.startsWith("  { id:"));
-assert.equal(fragen.length, 21, "21 neue Fragen");
+assert.equal(fragen.length, 22, "22 neue Fragen (4.236.0: + Osterwand)");
 for (const z of fragen) { const ziel = z.match(/hzZuEintrag\("h:([a-z_0-9]+)"\)/)[1]; assert.ok(zeile(ziel), "Ziel " + ziel); assert.equal(nur(z), nur(zeile(ziel)), "Twinkey-Freigabe " + ziel); }
 let gate = ""; const lupe = [];
 for (const z of LUPE.split("\n")) { const g = z.match(/^    \.\.\.\((.+?) \? \[/); if (g) gate = g[1]; else if (!z.startsWith("      ")) gate = "";
   for (const m of z.matchAll(/hzZuEintrag\("h:([a-z_0-9]+)"\)/g)) { lupe.push(m[1]); assert.ok(zeile(m[1]), "Lupe-Ziel " + m[1]); assert.equal(gate.replace(/^ICH/, "!!ICH"), nur(zeile(m[1])), "Lupe-Freigabe " + m[1]); } }
-assert.equal(lupe.length, 28, "28 neue Lupe-Zeilen");
+assert.equal(lupe.length, 29, "29 neue Lupe-Zeilen (4.236.0: + Osterkarte)");
 for (const id of Object.keys(neu)) assert.ok(lupe.includes(id), "Lupe findet " + id);
 
 // --- Videos ---

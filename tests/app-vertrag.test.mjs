@@ -2081,7 +2081,7 @@ for (const k of ["club_geburtstag", "club_geburtstag_push", "club_geburtstag_bei
   // 1.30.0: zusätzlich freiwillige Freigabe „runde Geburtstage“ (Test 179) – ohne sie weiterhin nur mit Geburtstags-Freigabe
   assert.ok(/if \(!frei\.has\(m\.person_id\) && !rund\) \{ ohneFreigabe\+\+; continue; \}/.test(f), "Geburtstag nur mit Freigabe"); // 4.53.0: eigener Geburtstag nie im Büro (tests/buero-feste-ohne-selbst.test.mjs)
   assert.ok(/geburtstage\.push\(\{ person_id: m\.person_id, name: m\.display_name, vorname: vorname\(m\), datum: d, tage: t, \.\.\.\(rund \? \{ rund: true, alter \} : \{\}\) \}\)/.test(f), "Alter nur bei Freigabe für runde Geburtstage");
-  assert.ok(/m\?\.joinedAt/.test(f) && /namensSchluessel\(m\.firstName, m\.lastName\)/.test(f), "Jubiläum aus KC Manager, gleiche Zuordnung");
+  assert.ok(/eintritte\.get\(pp\.person_id\)/.test(f) && /namensSchluessel\(m\.firstName, m\.lastName\)/.test(f), "Jubiläum nur mit bestätigtem Eintritt (4.237.0), gleiche Zuordnung");
   assert.ok(/feste: \{ bauen: \(\) => druckFeste\(\) \}/.test(html) && /function buFestNachricht/.test(html) && !/api\("nachricht_senden"/.test(html.slice(html.indexOf("async function buFestNachricht"), html.indexOf("function buFestBrief"))), "Gratulieren nur vorbereitet");
 }
 

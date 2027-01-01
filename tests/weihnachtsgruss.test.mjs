@@ -38,7 +38,7 @@ assert.ok(/for \(const g of \(INIT\?\.weihnachtspost\?\.erhalten \|\| \[\]\)\.sl
 assert.ok(/\{ id: "weihnachtsgruss", sym: "💌", t: "Grußkarten"/.test(app) && /aktion: "wgStart\(\)", nur: \(\) => wgOffen\(\)/.test(app), "Kachel nur im Zeitraum");
 assert.ok(/else if \(h === "#wg"\) wgPostZeigen\(\);/.test(app) && /setTimeout\(wgPostPruefen, 9500\)/.test(app), "Push-Link und Anzeige beim Start");
 assert.ok(/#wbSchicht, #wgPost, #wgBlatt"\)/.test(app), "wartet auf Weihnachtsbaum und Karte");
-assert.ok(/Du hast \$\{post\}\$\{namen\.length > 2 \? " von" : ""\}/.test(app) && /`\$\{namen\.length\} Mitgliedern`/.test(app) && /const post = neu\.every\(\(g\) => g\.neujahr\) \? "Neujahrspost" : "Weihnachtspost";/.test(app) && /📬 Jetzt ansehen/.test(app) && /data-w="spaeter">Später/.test(app), "fragt erst: Du hast Weihnachtspost von … – Jetzt ansehen?");
+assert.ok(/Du hast \$\{post\}\$\{namen\.length > 2 \? " von" : ""\}/.test(app) && /`\$\{namen\.length\} Mitgliedern`/.test(app) && /const an = neu\.map\(wgKarteAnlass\), \{ post, sym \} = an\.every/.test(app) && /📬 Jetzt ansehen/.test(app) && /data-w="spaeter">Später/.test(app), "fragt erst: Du hast Weihnachtspost von … – Jetzt ansehen?");
 assert.ok(/\.wgk \{/.test(ix) && /\.wgk-titel \{/.test(ix), "Aussehen vorhanden");
 assert.ok(/add\(\{ id: "wg:senden", stufe: "gold", sym: wgAnlassErster\(\)\.sym, t: `\$\{wgAnlassErster\(\)\.gruesse\} verschicken!`, u: "Hier klicken[^"]*", auf: "wgStart\(\)" \}\)/.test(app) && /\/\^\(advent\|gk\|geb\|wg\):\//.test(app), "Laufschrift: Weihnachtsgrüße verschicken! – führt direkt hin");
 console.log("weihnachtsgruss: ok");
@@ -87,7 +87,7 @@ console.log("weihnachtsgruss 4.127 ok");
   const srvG = lies("supabase/functions/kc-club/index.ts"), migG = lies("supabase/migrations/20261222_kc_club_weihnachtsgruss_geplant.sql");
   assert.ok(/add column if not exists sichtbar_ab timestamptz/.test(migG) && /add column if not exists push_offen boolean not null default false/.test(migG) && /kc_club_weihnachtsgruss where push_offen and sichtbar_ab <= now\(\)/.test(migG), "DB: Spalten und Zeitplan-Bedingung");
   assert.ok(/const wgSichtbar = \(\) => `sichtbar_ab\.is\.null,sichtbar_ab\.lte\.\$\{new Date\(\)\.toISOString\(\)\}`;/.test(srvG) && (srvG.match(/\.or\(wgSichtbar\(\)\)/g) || []).length >= 4, "Empfänger sehen geplante Karten erst ab dem Zeitpunkt (Start, Liste, gesehen, Danke)");
-  assert.ok(/if \(wann\.getTime\(\) < Date\.now\(\) \+ 2 \* 60000\) throw new Fehler/.test(srvG) && /if \(wgSaison\(wann\) !== saison\) throw new Fehler/.test(srvG), "Zeitpunkt: Zukunft und im Zeitraum");
+  assert.ok(/if \(wann\.getTime\(\) < Date\.now\(\) \+ 2 \* 60000\) throw new Fehler/.test(srvG) && /const zw = wgZeit\(wann\); if \(zw\?\.saison !== saison \|\| zw\.ostern !== zeit\.ostern\) throw new Fehler/.test(srvG), "Zeitpunkt: Zukunft und im Zeitraum");
   assert.ok(/\.\.\.\(wann \? \{ sichtbar_ab: wann\.toISOString\(\), push_offen: true \} : \{\}\)/.test(srvG) && /if \(wann\) \{ await protokoll\(ich\.person_id, "wg_geplant"/.test(srvG), "geplant: gespeichert, keine Mitteilung jetzt");
   assert.ok(/async function wgGeplantLauf\(\)[\s\S]{0,900}update\(\{ push_offen: false \}\)[\s\S]{0,500}sendenGewaehlt\("club_nachricht", x\.an, \["push"\]/.test(srvG) && /const wg = await wgGeplantLauf\(\)/.test(srvG), "Zeitplan: erst abhaken, dann Mitteilung");
   assert.ok(/berlinTag\(new Date\(x\.sichtbar_ab\)\) === zielTag/.test(srvG), "ein Gruß an alle je Tag zählt für den Sendetag");
@@ -190,13 +190,13 @@ const welt = (tag, WG = null, uhr = tag + "T10:00:00Z") => new Function("akBerli
   const st = (id, tag) => { const w = welt(tag), s = w.wgAnlassStand(w.WG_ANLAESSE.find((a) => a.id === id)); return [s.von, s.tag, s.bis].join(" "); };
   assert.equal(st("ostern", "2027-02-01"), "2027-03-14 2027-03-28 2027-03-29"); assert.equal(st("pfingsten", "2027-02-01"), "2027-05-02 2027-05-16 2027-05-17"); assert.equal(st("ostern", "2027-04-01"), "2028-04-02 2028-04-16 2028-04-17");
   assert.equal(st("weihnachten", "2027-01-01"), "2026-12-15 2026-12-26 2027-01-01"); assert.equal(st("neujahr", "2027-01-06"), "2026-12-15 2027-01-01 2027-01-06");
-  assert.ok(!welt("2027-03-20").wgOffen(), "Ostern hat noch keine Karten: bleibt grau, keine Kachel");
+  assert.ok(welt("2027-03-20").wgOffen() && !welt("2027-05-10").wgOffen(), "Ostern offen (4.236.0); Pfingsten hat noch keine Karten: bleibt grau, keine Kachel");
   const w = welt("2026-12-28"); assert.ok(w.wgPasst({}, "weihnachten") && !w.wgPasst({}, "neujahr") && w.wgPasst({ anlass: ["weihnachten", "neujahr"] }, "neujahr"), "Karten und Rahmen nur zum passenden Anlass");
   assert.ok(/: "disabled"\}>\$\{a\.sym\} \$\{a\.name\}/.test(app) && /` – ab \$\{wgTagKurz\(a\.von\)\}`/.test(app), "noch nicht offene Anlässe: grau mit Datum");
   console.log("weihnachtsgruss: Anlässe ok"); }
 
 // 4.174.0 KC-CLUB-NEUJAHRSGRUSS (Hansi 26.12.2026: „Ja, Umbau“): bis 06.01., ab 02.01. nur Neujahrskarten, Mitteilung „🥂 Neujahrsgruß von …“
-{ const teilS = server.slice(server.indexOf("function wgSaison("), server.indexOf("// KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi")).replace("): number | null {", ") {").replace("(vorlage: string, vn: string)", "(vorlage, vn)").replace("(vorlage: unknown)", "(vorlage)").replace("(vorlage: string)", "(vorlage)");
+{ const teilS = server.slice(server.indexOf("function wgSaison("), server.indexOf("// KC-CLUB-WEIHNACHTSGRUSS-GEPLANT (Hansi")).replace("): number | null {", ") {").replace("(q: any, z: { ostern: boolean; saison: number })", "(q, z)").replace("(vorlage: string, vn: string)", "(vorlage, vn)").replace("(vorlage: unknown)", "(vorlage)").replace("(vorlage: string)", "(vorlage)");
   const srv = new Function("berlinTag", `${teilS}; return { wgSaison, wgNurNeujahr, WG_NEUJAHR, wgPushTitel, wgFoto, wgKarte };`)((d) => d);
   for (const [tag, saison, nur] of [["2026-12-14", null, false], ["2026-12-15", 2026, false], ["2026-12-31", 2026, false], ["2027-01-01", 2026, false], ["2027-01-02", 2026, true], ["2027-01-06", 2026, true], ["2027-01-07", null, false], ["2027-02-03", null, false]]) {
     assert.equal(srv.wgSaison(tag), saison, "Server " + tag); assert.equal(srv.wgNurNeujahr(tag), nur, "nur Neujahr " + tag);
@@ -228,9 +228,9 @@ const welt = (tag, WG = null, uhr = tag + "T10:00:00Z") => new Function("akBerli
   const wand = (anlass, id) => new Function("wgAnlassErster", q + "return wgWand(arguments[1]).name;")(() => (anlass ? { id: anlass } : null), id);
   assert.equal(wand("weihnachten"), "Weihnachtswand"); assert.equal(wand("neujahr"), "Silvesterwand", "ab 27.12. öffnet die Silvesterwand"); assert.equal(wand(null), "Weihnachtswand");
   assert.equal(wand("neujahr", "weihnachten"), "Weihnachtswand", "die andere Wand lässt sich gezielt öffnen");
-  assert.ok(/karten = alleKarten\.filter\(\(k\) => !!k\.neujahr === \(w\.id === "neujahr"\)\)/.test(appS) && /onclick="wgWandZeigen\('\$\{andere\.id\}'\)">\$\{andere\.sym\} Zur \$\{andere\.name\}/.test(appS), "jede Wand zeigt nur ihre Karten; Knopf zur anderen Wand");
+  assert.ok(/karten = alleKarten\.filter\(\(k\) => wgKarteAnlass\(k\)\.id === w\.id\)/.test(appS) && /onclick="wgWandZeigen\('\$\{andere\.id\}'\)">\$\{andere\.sym\} Zur \$\{andere\.name\}/.test(appS), "jede Wand zeigt nur ihre Karten; Knopf zur anderen Wand");
   assert.ok(/if \(d\.vorbei\) return blattAuf\("wgWand"/.test(appS) && /nicht gelöscht/.test(appS), "nach dem 06.01.: abgehängt, nichts gelöscht");
   const wS = srvS.slice(srvS.indexOf('if (a === "wg_wand") {'), srvS.indexOf('if (a === "wg_gesehen") {'));
-  assert.ok(/if \(wgSaison\(\) == null\) return json\(\{ ok: true, offen: false, vorbei: true, saison, karten: \[\] \}\);/.test(wS) && /\.\.\.\(WG_NEUJAHR\.has\(x\.vorlage\) \? \{ neujahr: true \} : \{\}\)/.test(wS) && !/\.delete\(\)/.test(wS), "Server: Neujahrskarten markiert; nach der Saison keine Karten, aber kein Löschen");
-  assert.ok(/silvesterwand: "/.test(appS) && /spur\(w\.id === "neujahr" \? "silvesterwand" : "weihnachtswand"\)/.test(appS), "Verlauf mit lesbarem Namen"); }
+  assert.ok(/if \(wgZeit\(\) == null\) return json\(\{ ok: true, offen: false, vorbei: true, saison, karten: \[\] \}\);/.test(wS) && /\.\.\.\(WG_NEUJAHR\.has\(x\.vorlage\) \? \{ neujahr: true \} : \{\}\)/.test(wS) && !/\.delete\(\)/.test(wS), "Server: Neujahrskarten markiert; nach der Saison keine Karten, aber kein Löschen");
+  assert.ok(/silvesterwand: "/.test(appS) && /spur\(w\.spur\)/.test(appS), "Verlauf mit lesbarem Namen"); }
 console.log("weihnachtsgruss: Neujahrsgruß bis 06.01. ok"); }

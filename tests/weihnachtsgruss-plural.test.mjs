@@ -4,7 +4,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { programmText } from "./programm.mjs";
 const app = programmText(), css = fs.readFileSync(new URL("../gestaltung.css", import.meta.url), "utf8");
-const teil = app.slice(app.indexOf("const WG_SPRUECHE = {"), app.indexOf("let WG = null;"));
+const teil = app.slice(app.indexOf("const WG_TITEL = ["), app.indexOf("let WG = null;"));
 const welt = (WG) => { const feld = { value: WG.eigen }; let gezeichnet = 0;
   const w = new Function("WG", "$", "wgZeichnen", "wgText", `${teil}\nreturn { WG_SPRUECHE, WG_SPRUECHE_WIR, WG_SPRUECHE_NEUJAHR, WG_SPRUECHE_NEUJAHR_WIR, wgSpruchListe, wgPluralWechsel };`)(WG, () => feld, () => { gezeichnet++; }, () => (WG.eigen || "").trim() || WG.text);
   return Object.assign(w, { feld, gezeichnet: () => gezeichnet }); };
