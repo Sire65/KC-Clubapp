@@ -149,6 +149,7 @@ jobs:
       - run: node tests/video-dauer.test.mjs
       - run: node tests/buero-fein.test.mjs
       - run: node tests/buero-feste-ohne-selbst.test.mjs
+      - run: node tests/eintritt-bestaetigt.test.mjs
       - run: node tests/gk-fehlt-noch.test.mjs
       - run: node tests/gk-erinnern.test.mjs
       - run: node tests/gk-aushilfe.test.mjs

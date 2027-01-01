@@ -10491,6 +10491,16 @@ async function managerMitglieder(): Promise<{ data: any; error?: any }> {
   } catch { /* Rückfall unten */ }
   return await db.from(AKTIONEN_QUELLE.tabelle).select("payload").eq("org_id", ORG).eq("section_key", AKTIONEN_QUELLE.mitglieder).maybeSingle();
 }
+// 4.237.0 KC-CLUB-EINTRITT-BESTAETIGT (Hansi 1.1.2027: „Die Jubiläen stimmen nicht, da die Eintritte nicht feststehen und teilweise Platzhalter sind“):
+// Im KC Manager stehen auch Platzhalter (z. B. 01.01.2015). Als Eintritt gilt nur, was in kc_club_konfig „eintritt_bestaetigt“ steht:
+// { person_id: "JJJJ-MM-TT" } – oder nur "JJJJ", wenn der Tag noch offen ist (dann Jahr in der Mitgliederliste, aber kein Jubiläum). Alle anderen sind offen.
+function eintritteNorm(wert: any): Map<string, string> {
+  return new Map(Object.entries(wert && typeof wert === "object" && !Array.isArray(wert) ? wert : {}).filter(([, d]) => /^\d{4}(-\d{2}-\d{2})?$/.test(String(d))).map(([id, d]) => [id, String(d)]));
+}
+async function eintritteBestaetigt(): Promise<Map<string, string>> {
+  const { data } = await db.from("kc_club_konfig").select("wert").eq("schluessel", "eintritt_bestaetigt").maybeSingle();
+  return eintritteNorm(data?.wert);
+}
 async function aktionenLesen(ich: Ich) {
   const [{ liste, stand }, { data: mg }, leute] = await Promise.all([
     aktionenRoh(),
@@ -15763,10 +15773,11 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
       case "buero_feste": {
         nurBueroLesen(ich);
         const heute = berlinTag(new Date()), tage = Math.min(366, Math.max(7, Math.floor(Number(p.tage) || 60)));
-        const [leute, { data: fr }, { data: mg }] = await Promise.all([
+        const [leute, { data: fr }, { data: mg }, eintritte] = await Promise.all([
           aktiveMitglieder(),
           db.from("kc_club_freigaben").select("person_id,bereich").in("bereich", ["geburtstag", "runder_geburtstag"]).eq("erlaubt", true),
           managerMitglieder(),
+          eintritteBestaetigt(), // 4.237.0
         ]);
         const frei = new Set((fr ?? []).filter((x: any) => x.bereich === "geburtstag").map((x: any) => x.person_id));
         // KC-CLUB-RUNDER-GEBURTSTAG: Alter nur, wenn das Mitglied es freigegeben hat – und nur bei runden Geburtstagen
@@ -15799,9 +15810,9 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         const kern = new Map((leute as any[]).map((p) => [namensSchluessel(p.given_name || p.display_name.split(" ")[0], p.family_name || p.display_name.split(" ").slice(-1)[0]), p]));
         const jubilaeen: any[] = [];
         for (const m of Array.isArray(mg?.payload?.data) ? mg.payload.data : []) {
-          const ein = String(m?.joinedAt || "").slice(0, 10);
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(ein) || m?.exitDate) continue;
+          if (m?.exitDate) continue;
           const pp: any = kern.get(namensSchluessel(m.firstName, m.lastName)); if (!pp || pp.person_id === ich.person_id) continue; // 4.53.0: eigenes Jubiläum auch nicht
+          const ein = eintritte.get(pp.person_id) || ""; if (ein.length !== 10) continue; // 4.237.0 KC-CLUB-EINTRITT-BESTAETIGT: nie aus m.joinedAt (Platzhalter)
           const d = naechster(ein.slice(5, 10)); if (!d) continue;
           const t = tageBis(d), jahre = Number(d.slice(0, 4)) - Number(ein.slice(0, 4));
           if (t > tage || jahre < 1) continue;
@@ -15863,13 +15874,14 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
         nurVorstand(ich);
         const leute = await aktiveMitglieder();
         const ids = leute.map((m) => m.person_id);
-        const [{ data: pe }, { data: fr }, { data: rollen }, { data: mg }, { data: kfz }] = await Promise.all([
+        const [{ data: pe }, { data: fr }, { data: rollen }, { data: mg }, { data: kfz }, eintritte] = await Promise.all([
           db.from("kc_core_people").select("person_id,phone,email,street,postal_code,city,birth_date,given_name,family_name,display_name").in("person_id", ids),
           db.from("kc_club_freigaben").select("person_id,bereich,erlaubt").in("person_id", ids).eq("erlaubt", true),
           db.from("kc_club_rollen").select("person_id,aemter").in("person_id", ids),
           managerMitglieder(),
           // KC-CLUB-ML-KFZ (3.74.0, Wunsch Hansi 30.11.2026): Kennzeichen aus dem Fahrtprofil (Parkausweis) – die Liste sieht nur die Clubleitung
           db.from("kc_club_fahrtprofil").select("person_id,kennzeichen").in("person_id", ids).not("kennzeichen", "is", null),
+          eintritteBestaetigt(), // 4.237.0
         ]);
         const mgListe = Array.isArray(mg?.payload?.data) ? mg.payload.data : [];
         const ausManager = (p: any) => mgListe.find((x: any) => namensSchluessel(x.firstName, x.lastName) === namensSchluessel(p.given_name || p.display_name.split(" ")[0], p.family_name || p.display_name.split(" ").slice(-1)[0]));
@@ -15885,7 +15897,7 @@ async function aktionAusfuehren(a: string, p: any, ich: Ich, req: Request, t0Anf
           for (const f of KONTAKT_FELDER) { if (!werte[f]) continue; if (darf(f)) kontakt[f] = werte[f]; else verborgen++; }
           return { person_id: m.person_id, name: m.display_name, nachname: txt(p.family_name, 80) || m.display_name.split(" ").slice(-1)[0], vorname: txt(p.given_name, 80) || null,
             kennzeichen: txt((kfz ?? []).find((x: any) => x.person_id === m.person_id)?.kennzeichen, 20) || null, aemter: (rollen ?? []).find((r: any) => r.person_id === m.person_id)?.aemter ?? [],
-            eintritt: /^\d{4}-\d{2}-\d{2}/.test(String(km?.joinedAt || "")) ? String(km.joinedAt).slice(0, 10) : null,
+            eintritt: eintritte.get(m.person_id) ?? null, // 4.237.0 KC-CLUB-EINTRITT-BESTAETIGT: nur bestätigt, sonst „offen“
             geburtstag: p.birth_date && (frei("geburtstag") || m.person_id === ich.person_id) ? String(p.birth_date).slice(5, 10) : null, kontakt,
             anfahrt: anfahrtMitEcht(anfahrt(p.postal_code, p.city), echtKm.get(m.person_id), p.city) }; // 4.20.0 KC-CLUB-ANFAHRT-ECHT: echte km, wenn eingetragen · 2.721.0 KC-CLUB-ANFAHRT: nur Ort und km (Liste sieht nur die Clubleitung)
         });
