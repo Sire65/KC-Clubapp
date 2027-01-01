@@ -8,14 +8,14 @@ const lies = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8")
 const app = programmText(), server = lies("supabase/functions/kc-club/index.ts");
 
 // Server: Registername aus der Veranstaltung, kein Freitext
-assert.match(server, /const WUNSCHPLAN_REGISTER = \(jahr: number\) => `Wunschplan \$\{jahr\}`;/);
+assert.match(server, /const WUNSCHPLAN_REGISTER = "Dienste";/, "KC-CLUB-ORDNER-EINFACH: ein Register für alles rund um den Dienst");
 
 // Server: Aktion nur für die Clubleitung, nur in den Ordner des Mitglieds
 const a = server.slice(server.indexOf('case "dienst_abschliessen": {'), server.indexOf('case "eingang_dienstwunsch": {'));
 assert.ok(a.length > 500, "Aktion dienst_abschliessen gibt es");
 assert.match(a, /^case "dienst_abschliessen": \{\s*nurLeitung\(ich\);/, "nur Clubleitung");
-assert.match(a, /const jahr = dwJahr\(\), register = WUNSCHPLAN_REGISTER\(jahr\);/);
-assert.match(a, /await persoenlicherOrdner\(r\.person_id, doku\.wer, jahr, register\)/, "Ordner des Mitglieds, Register Wunschplan");
+assert.match(a, /const jahr = dwJahr\(\), register = WUNSCHPLAN_REGISTER;/);
+assert.match(a, /await persoenlicherOrdner\(r\.person_id, doku\.wer, register\)/, "Ordner des Mitglieds, Register Dienste");
 assert.ok(!/vereinsOrdner\(|DIENSTPLAN_ORDNER/.test(a), "keine Kopie fürs Büro");
 assert.ok(!/sendenGewaehlt\(|push/i.test(a), "keine Nachricht ans Mitglied");
 assert.ok(!/\.delete\(|kc_dp_wish_inbox"\)\.(update|upsert|insert)/.test(a), "nichts wird gelöscht, kc_dp_wish_inbox bleibt unverändert");

@@ -182,7 +182,7 @@ for (const bilder of [true, false]) for (const n of [5, 10, 13, 31]) for (const 
 assert.match(teil, /onclick="kaStart\(this, 'einfach'\)">🧾 Kontoauszug einfach<\/button>/, "Knopf einfach in Mein Stundenkonto");
 assert.match(teil, /onclick="kaStart\(this, 'erweitert'\)">🔍 Kontoauszug erweitert<\/button>/, "Knopf erweitert in Mein Stundenkonto");
 assert.match(teil, /onclick="skDrucken\(\)">📄 Liste als PDF \/ Drucken<\/button>/, "bisheriger Ausdruck bleibt");
-assert.match(teil, /DRUCKARTEN\.kontoauszug = \{[\s\S]*ablegen: \{ register: \["Stundenkonto", "Sonstiges"\][\s\S]*fuerAktion: "kontoauszug_ablegen"/, "Druckart mit Ablage");
+assert.match(teil, /DRUCKARTEN\.kontoauszug = \{[\s\S]*ablegen: \{ register: \["Dienste", "Sonstiges"\][\s\S]*fuerAktion: "kontoauszug_ablegen"/, "Druckart mit Ablage");
 assert.match(teil, /druckStarten\("kontoauszug"\)/);
 assert.ok(!/https?:\/\//.test(teil), "kein fremder Dienst");
 assert.match(app, /const druckAblegenFuer = \(\) =>/); assert.match(app, /await api\(cfg\.fuerAktion, \{ person: fuer\.id/, "Ablage für ein anderes Mitglied über dessen Eingangskorb");

@@ -2844,10 +2844,9 @@ function erstattungBestaetigung(vorname: string, a: any, hinweis = "") {
 // KC-CLUB-EINGABEN-ARCHIV (1.69.2, Wunsch Hansi): Aufstellungen als Textdatei in den persönlichen Archiv-Ordner des Mitglieds.
 // Selbst abgelegt (von = Besitzer) → sofort sichtbar; von jemand anderem (Clubleitung) → „zur Prüfung“, der Besitzer entscheidet.
 // Register aus ABLAGE_REGISTER; fehlt es im Ordner, wird es vor „Sonstiges“ ergänzt (nichts geht verloren).
-const ABLAGE_REGISTER: Record<string, string> = { erstattung: "Rechnungen", dienstwunsch: "Dienstplan" };
+const ABLAGE_REGISTER: Record<string, string> = { erstattung: "Rechnungen", dienstwunsch: "Dienste" };
 async function eingabenArchivieren(besitzer: Ich, teile: string[], von: string) {
-  const jahr = Number(berlinTag(new Date()).slice(0, 4));
-  const oid = await archivEigenerOrdner(besitzer, jahr); if (!oid) throw new Error("Ordner konnte nicht angelegt werden");
+  const oid = await archivEigenerOrdner(besitzer); if (!oid) throw new Error("Ordner konnte nicht angelegt werden");
   const { data: o } = await db.from("kc_club_archiv_ordner").select("id,register,geloescht_am").eq("id", oid).single();
   if (o?.geloescht_am) throw new Error("Ordner liegt im Papierkorb");
   const docs: any[] = [];
@@ -2881,9 +2880,9 @@ async function eingabenArchivieren(besitzer: Ich, teile: string[], von: string) 
   if (!selbst) {
     const vn = (await personen([von])).get(von)?.display_name || "Die Clubleitung", url = `${APP_URL}#archiv`;
     await senden("club_nachricht", [besitzer.person_id], {
-      titel: "📥 Neu in deinem Archiv-Ordner – bitte prüfen", kurz: `${vn} hat ${docs.length === 1 ? "1 Dokument" : `${docs.length} Dokumente`} (${docs.map((d) => d.art === "erstattung" ? "Erstattungsantrag" : "Dienstwünsche").join(", ")}) in deinen Ordner ${jahr} gelegt – annehmen oder ablehnen`,
+      titel: "📥 Neu in deinem Archiv-Ordner – bitte prüfen", kurz: `${vn} hat ${docs.length === 1 ? "1 Dokument" : `${docs.length} Dokumente`} (${docs.map((d) => d.art === "erstattung" ? "Erstattungsantrag" : "Dienstwünsche").join(", ")}) in deinen Ordner gelegt – annehmen oder ablehnen`,
       betreff: "Köcheclub Werne – neue Dokumente in deinem Archiv-Ordner",
-      text: `Hallo ${besitzer.vorname},\n\n${vn} hat dir folgende Aufstellungen in deinen persönlichen Archiv-Ordner ${jahr} gelegt:\n\n${docs.map((d) => "📄 " + d.titel).join("\n")}\n\nSie sind erst sichtbar, wenn du sie annimmst (Archiv → Mein Ordner ${jahr}). Ablehnen löscht sie.\n\n${url}\n\nViele Grüße\nKöcheclub-App`,
+      text: `Hallo ${besitzer.vorname},\n\n${vn} hat dir folgende Aufstellungen in deinen persönlichen Archiv-Ordner gelegt:\n\n${docs.map((d) => "📄 " + d.titel).join("\n")}\n\nSie sind erst sichtbar, wenn du sie annimmst (Archiv → Mein Ordner). Ablehnen löscht sie.\n\n${url}\n\nViele Grüße\nKöcheclub-App`,
       url,
     }, `club-eingaben-archiv:${besitzer.person_id}:${Date.now()}`).catch(() => null);
   }
@@ -3433,7 +3432,7 @@ async function aeAblegen(ich: Ich, x: any, art: "Meldung" | "Erledigt" | "Freige
   const erg = { verein: false, persoenlich: false };
   try { await archivTextAblegen(ich, await vereinsOrdner(MITGLIEDER_ORDNER, jahr, AE_REGISTER), AE_REGISTER, `${wer}: ${titel}`, dateiname, text, stichworte); erg.verein = true; }
   catch (e) { console.error("aenderung ablegen verein", String(e)); }
-  try { const o = await persoenlicherOrdner(x.person_id, wer, jahr, AE_REGISTER); if (o) { await archivTextAblegen(ich, o, AE_REGISTER, titel, dateiname, text, stichworte); erg.persoenlich = true; } }
+  try { const o = await persoenlicherOrdner(x.person_id, wer, AE_REGISTER); if (o) { await archivTextAblegen(ich, o, AE_REGISTER, titel, dateiname, text, stichworte); erg.persoenlich = true; } }
   catch (e) { console.error("aenderung ablegen persoenlich", String(e)); }
   return erg;
 }
@@ -3509,7 +3508,7 @@ const aeKurz = (x: any) => x.art === "bank" && x.status === "erledigt" ? { ...x.
 // und der eigene persönliche Ordner. Registry: neue Arten = Eintrag in EK_ARTEN + ekDoku.
 const EK_ARTEN: Record<string, { sym: string; t: string; register: string[]; persReg: string; ordnerArt?: string }> = { // persReg: Register im persönlichen Ordner
   erstattung: { sym: "💶", t: "Erstattung", register: ["Belege", "Rechnungen", "Sonstiges"], persReg: "Rechnungen", ordnerArt: "finanzen" },
-  dienstwunsch: { sym: "📅", t: "Dienstzeiten", register: ["Wünsche", "Dienste", "Sonstiges"], persReg: "Dienstpläne" }, // 2.23.39: Register „Dienstpläne“ (Wunsch Hansi)
+  dienstwunsch: { sym: "📅", t: "Dienstzeiten", register: ["Wünsche", "Dienste", "Sonstiges"], persReg: "Dienste" }, // KC-CLUB-ORDNER-EINFACH: vorher „Dienstpläne“ (2.23.39)
   vorschlag: { sym: "💡", t: "Vorschlag", register: ["Vorschläge", "Sonstiges"], persReg: "Sonstiges" },
   aenderung: { sym: "✏️", t: "Änderungsmeldung", register: ["Meldungen", "Sonstiges"], persReg: "Meldungen" },
 };
@@ -6512,7 +6511,17 @@ const archivDatum = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) 
 const archivStichworte = (v: unknown) => [...new Set((Array.isArray(v) ? v : String(v || "").split(/[,;]/)).map((x) => txt(x, 30)).filter(Boolean))].slice(0, 10);
 // ----- KC-CLUB-ARCHIV-PERSOENLICH (1.5.0): eigene Ordner je Mitglied und Jahr, Zugriff nur Besitzer + gültige Freigaben -----
 // Auch Admin und Clubsprecher kommen NICHT hinein (Entscheidung Hansi). Fremdversuch → Protokoll + Meldung an Besitzer und Admins.
-const PERSOENLICH_REGISTER = ["Urkunden", "Schulungen", "Rechnungen", "Fotos", "Sonstiges"];
+// KC-CLUB-ORDNER-EINFACH Etappe 1 (01.01.2027, Wunsch Hansi): EIN Ordner „Mein Ordner“ für alle Jahre, 6 feste Register. Alte Registernamen
+// (PERSOENLICH_ALT, „Wunschplan <Jahr>“) gehen in das neue Register auf – gleiche Liste wie in der
+// Migration 20270102_kc_club_ordner_einfach_privat.sql. Selbst angelegte Register bleiben unverändert.
+const PERSOENLICH_REGISTER = ["Urkunden & Schulungen", "Rechnungen", "Dienste", "Meldungen", "Fotos", "Sonstiges"];
+const PERSOENLICH_ALT: Record<string, string> = { Urkunden: "Urkunden & Schulungen", Schulungen: "Urkunden & Schulungen", Schulung: "Urkunden & Schulungen",
+  Dienstplan: "Dienste", Dienstpläne: "Dienste", Stundenkonto: "Dienste" };
+const persRegister = (r: string) => PERSOENLICH_ALT[r] ?? (/^Wunschplan \d{4}$/.test(r) ? "Dienste" : r);
+// gewünschtes Register im persönlichen Ordner: genau so → neuer Name → „Sonstiges“ → erstes
+const persRegWahl = (regs: string[], wunsch: unknown): string | null => [String(wunsch ?? ""), persRegister(String(wunsch ?? "")), "Sonstiges"].find((r) => regs.includes(r)) ?? regs[0] ?? null;
+// neues Register einfügen – „Sonstiges“ bleibt das letzte (KC-CLUB-REGISTER-EINHEITLICH)
+const registerVorSonstiges = (regs: string[], neu: string) => { const i = regs.indexOf("Sonstiges"); return i < 0 ? [...regs, neu] : [...regs.slice(0, i), neu, ...regs.slice(i)]; };
 const PERSOENLICH_GRENZE = 50 * 1024 * 1024; // je Mitglied (kostenloser Speicher ist begrenzt)
 const FREIGABE_MAX_TAGE = 365;
 type ArchivRecht = "lesen" | "pflegen" | "hochladen";
@@ -6543,20 +6552,22 @@ const MITGLIEDER_ORDNER = { art: "sonstiges", titel: "Personal", farbe: 3, regis
 const adminOrdner = (jahr: number, register: string) => vereinsOrdner(ADMIN_ORDNER, jahr, register);
 // KC-CLUB-DIENST-ABLAGE (2.23.39, Wunsch Hansi): Büro-Ordner „Dienstpläne <Jahr>“ (nur Clubleitung) – Wünsche je Mitglied + Gesamtplan
 const DIENSTPLAN_ORDNER = { art: "sonstiges", titel: "Dienstpläne", farbe: 5, register: ["Wünsche", "Gesamtplan", "Sonstiges"] };
-const DIENST_REG = { wunsch: "Wünsche", gesamt: "Gesamtplan", persoenlich: "Dienstpläne" };
+const DIENST_REG = { wunsch: "Wünsche", gesamt: "Gesamtplan", persoenlich: "Dienste" };
 const dwJahr = () => Number(DW.veranstaltung.match(/\d{4}/)?.[0]) || Number(berlinTag(new Date()).slice(0, 4));
-const WUNSCHPLAN_REGISTER = (jahr: number) => `Wunschplan ${jahr}`; // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0): Register im Ordner des Mitglieds – aus der Veranstaltung, kein Freitext
+const WUNSCHPLAN_REGISTER = "Dienste"; // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0), KC-CLUB-ORDNER-EINFACH: vorher „Wunschplan <Jahr>“ – das Jahr ist jetzt nur noch Filter
+// Gehört dieses Dokument zu diesem Abschluss? Im gemeinsamen Register „Dienste“ liegen auch ältere Fassungen – darum zählt der gemerkte Titel.
+// Abschlüsse von vor dem Umbau haben keinen Titel: dort gilt das alte Register.
+const wunschplanDok = (a: any, d: any) => d.ordner_id === a.ordner_id && (a.titel ? d.titel === a.titel : d.register === a.register);
 // KC-CLUB-WUNSCHPLAN-PDF (4.90.0, Wunsch Hansi 19.12.2026 „Wunschplan als ordentliches PDF mit Logo, Überschrift, CD“): das PDF zeichnet die App
 // (zentraler Druckrahmen, KC-CLUB-CD) – der Server kann kein PDF bauen. Hier: welche abgeschlossenen Wunschpläne liegen noch als Textdatei im Ordner?
 async function wunschplanOhnePdf(dw: any[], st: Map<string, any>) {
-  const register = WUNSCHPLAN_REGISTER(dwJahr());
+  const abschluss = (x: any) => (st.get(x.id)?.ablagen ?? []).filter((a: any) => a?.abschluss === true).slice(-1)[0];
   const zu = dw.filter((x: any) => !String(x.person_id).startsWith("KC-P-TEST") && ekDwAbgeschlossen(st.get(x.id)));
-  const oids = [...new Set(zu.flatMap((x: any) => (st.get(x.id)?.ablagen ?? []).filter((a: any) => a?.abschluss === true && a.register === register).map((a: any) => String(a.ordner_id))))];
+  const oids = [...new Set(zu.map((x: any) => String(abschluss(x).ordner_id)))];
   if (!oids.length) return [] as any[];
-  const { data, error } = await db.from("kc_club_archiv_dokumente").select("ordner_id").in("ordner_id", oids).eq("register", register).eq("mime", "text/plain").ilike("titel", "Dienstzeiten %").is("geloescht_am", null).limit(500);
+  const { data, error } = await db.from("kc_club_archiv_dokumente").select("ordner_id,register,titel").in("ordner_id", oids).eq("mime", "text/plain").ilike("titel", "Dienstzeiten %").is("geloescht_am", null).limit(500);
   if (error) return [] as any[];
-  const text = new Set((data ?? []).map((d: any) => d.ordner_id));
-  return zu.filter((x: any) => (st.get(x.id)?.ablagen ?? []).some((a: any) => a?.abschluss === true && a.register === register && text.has(a.ordner_id)));
+  return zu.filter((x: any) => (data ?? []).some((d: any) => wunschplanDok(abschluss(x), d)));
 }
 // ---------- KC-CLUB-ORDNER-KENNUNG (03.11.2026, Konzeptprüfung Ordner & Register, Wunsch Hansi „umbauen“) ----------
 // Registry der festen Club-Ordner: App und Server finden sie über die Kennung, nicht mehr über die Beschriftung – Umbenennen im Büro
@@ -8605,16 +8616,16 @@ async function archivFremdversuch(ich: Ich, o: any, was: string) {
   const b = (await personen([o.besitzer])).get(o.besitzer), bName = b?.display_name || "ein Mitglied", zeit = wann(jetzt());
   const url = `${APP_URL}#archiv`;
   await senden("club_nachricht", [o.besitzer], {
-    titel: "🔐 Zugriffsversuch auf deinen Ordner", kurz: `${ich.name} wollte ${was} in deinem Ordner ${o.jahr} öffnen – abgewiesen.`,
+    titel: "🔐 Zugriffsversuch auf deinen Ordner", kurz: `${ich.name} wollte ${was} in deinem Ordner öffnen – abgewiesen.`,
     betreff: "Köcheclub Werne – Zugriffsversuch auf deinen persönlichen Ordner",
-    text: `Hallo ${vorname(b)},\n\n${ich.name} hat am ${zeit} versucht, ${was} in deinem persönlichen Archiv-Ordner ${o.jahr} zu öffnen.\nDer Zugriff wurde abgewiesen – es wurde nichts angezeigt.\n\nWenn das so gewollt war, kannst du im Archiv eine Freigabe auf Zeit erteilen.\n${url}\n\nViele Grüße\nKöcheclub-App`,
+    text: `Hallo ${vorname(b)},\n\n${ich.name} hat am ${zeit} versucht, ${was} in deinem persönlichen Archiv-Ordner zu öffnen.\nDer Zugriff wurde abgewiesen – es wurde nichts angezeigt.\n\nWenn das so gewollt war, kannst du im Archiv eine Freigabe auf Zeit erteilen.\n${url}\n\nViele Grüße\nKöcheclub-App`,
     url,
   }, `club-archiv-fremd:${o.id}:${ich.person_id}:${Date.now()}`).catch(() => null);
   const admins = (await adminIds()).filter((x) => x !== o.besitzer && x !== ich.person_id);
   if (admins.length) await senden("club_nachricht", admins, {
-    titel: "🔐 Zugriffsversuch im Archiv", kurz: `${ich.name} → persönlicher Ordner ${o.jahr} von ${bName} – abgewiesen.`,
+    titel: "🔐 Zugriffsversuch im Archiv", kurz: `${ich.name} → persönlicher Ordner von ${bName} – abgewiesen.`,
     betreff: "Köcheclub-App: Zugriffsversuch auf einen persönlichen Ordner",
-    text: `Hallo,\n\n${ich.name} hat am ${zeit} versucht, ${was} im persönlichen Archiv-Ordner ${o.jahr} von ${bName} zu öffnen.\nDer Zugriff wurde abgewiesen. ${bName} wurde ebenfalls benachrichtigt.\n\nViele Grüße\nKöcheclub-App`,
+    text: `Hallo,\n\n${ich.name} hat am ${zeit} versucht, ${was} im persönlichen Archiv-Ordner von ${bName} zu öffnen.\nDer Zugriff wurde abgewiesen. ${bName} wurde ebenfalls benachrichtigt.\n\nViele Grüße\nKöcheclub-App`,
     url: APP_URL,
   }, `club-archiv-fremd-admin:${o.id}:${ich.person_id}:${Date.now()}`).catch(() => null);
 }
@@ -8655,15 +8666,23 @@ async function archivDokHolen(ich: Ich, id: unknown, recht: ArchivRecht = "lesen
   if (!o.besitzer && !darfDokSehen(ich, o, d, [])) throw new Fehler("Dokument nicht gefunden.", 404); // KC-CLUB-CHRONIK: fremde Einreichung
   return { d, o };
 }
-async function archivEigenerOrdner(ich: Ich, jahr: number) { return await archivOrdnerVon(ich.person_id, ich.name, jahr, ich.person_id); }
+async function archivEigenerOrdner(ich: Ich) { return await archivOrdnerVon(ich.person_id, ich.name, ich.person_id); }
+// KC-CLUB-ORDNER-EINFACH: der eine Ordner einer Person, egal aus welchem Jahr. Solange die Migration noch nicht lief, kann es zwei geben –
+// dann gilt (wie in der Migration) der älteste lebende; nur im Papierkorb → dieser (der Aufrufer prüft geloescht_am, es entsteht kein zweiter).
+async function persOrdnerFinden(pid: string) {
+  const { data, error } = await db.from("kc_club_archiv_ordner").select("id,register,jahr,geloescht_am").eq("besitzer", pid).order("jahr").order("erstellt_am");
+  if (error) throw new Error(error.message); // nie aus Versehen einen zweiten Ordner anlegen
+  return (data ?? []).find((o: any) => !o.geloescht_am) ?? (data ?? [])[0] ?? null;
+}
 // 2.432.0 KC-CLUB-EINGANGSKORB: persönlicher Ordner einer Person (auch für den Eingangskorb, den Admin/Clubleitung befüllt) – fehlt er, wird er angelegt
-async function archivOrdnerVon(pid: string, name: string, jahr: number, von: string) {
-  const { data: da } = await db.from("kc_club_archiv_ordner").select("id").eq("besitzer", pid).eq("jahr", jahr).maybeSingle();
+async function archivOrdnerVon(pid: string, name: string, von: string, automatisch?: string) {
+  const da = await persOrdnerFinden(pid);
   if (da) return da.id as string;
+  const jahr = Number(berlinTag(new Date()).slice(0, 4)); // nur das Anlagejahr – zählt nirgends als Filter
   const { data: neu } = await db.from("kc_club_archiv_ordner").insert({ art: "persoenlich", besitzer: pid, jahr, titel: name, farbe: 6,
     register: PERSOENLICH_REGISTER, erstellt_von: von }).select("id").maybeSingle();
-  if (neu) await protokoll(von, "archiv_eigener_ordner_angelegt", { ordner: neu.id, jahr, ...(von !== pid ? { fuer: pid } : {}) });
-  return neu?.id as string | undefined;
+  if (neu) await protokoll(von, "archiv_eigener_ordner_angelegt", { ordner: neu.id, jahr, ...(von !== pid ? { fuer: pid } : {}), ...(automatisch ? { automatisch } : {}) });
+  return neu?.id as string | undefined ?? (await persOrdnerFinden(pid))?.id as string | undefined; // gleichzeitig angelegt → den nehmen
 }
 // 2.432.0 KC-CLUB-EINGANGSKORB als gemeinsamer Kern (4.12.0 KICC-F-115: auch für den Kontoauszug, den Clubleitung/Planer für ein Mitglied ablegen).
 // Dokument im persönlichen Ordner des Mitglieds mit Status „zur Prüfung“ – das Mitglied übernimmt es in sein Archiv oder lehnt ab. Rechte prüft der Aufrufer.
@@ -8677,13 +8696,13 @@ async function archivEingangLegen(ich: Ich, pid: string, p: any, art: { protokol
   if ((await archivBelegtVon(pid)) >= PERSOENLICH_GRENZE) throw new Fehler(`Der Ordner von ${vorname(pe)} ist voll (50 MB).`, 507);
   const sp = await speicherStand();
   if (sp.belegt >= SPEICHER_GRENZE * ARCHIV_STOPP) throw new Fehler("Der kostenlose Speicher ist voll – bitte zuerst Altes löschen.", 507);
-  const oid = await archivOrdnerVon(pid, pe.display_name || vorname(pe), new Date().getFullYear(), ich.person_id);
+  const oid = await archivOrdnerVon(pid, pe.display_name || vorname(pe), ich.person_id);
   if (!oid) throw new Fehler("Ordner konnte nicht angelegt werden.", 500);
   const { data: o } = await db.from("kc_club_archiv_ordner").select("id,register,geloescht_am").eq("id", oid).single();
-  if (o?.geloescht_am) throw new Fehler(`${vorname(pe)} hat den Ordner ${new Date().getFullYear()} in den Papierkorb gelegt – bitte als Nachricht mit Anhang schicken.`, 409);
+  if (o?.geloescht_am) throw new Fehler(`${vorname(pe)} hat den eigenen Ordner in den Papierkorb gelegt – bitte als Nachricht mit Anhang schicken.`, 409);
   const datei = await dateiAblegen(ich, p.name, p.mime, p.daten, ARCHIV_DATEITYPEN);
   try {
-    const regs: string[] = o?.register ?? PERSOENLICH_REGISTER, register = regs.includes(String(p.register)) ? String(p.register) : regs.includes("Sonstiges") ? "Sonstiges" : regs[0] ?? null;
+    const regs: string[] = o?.register ?? PERSOENLICH_REGISTER, register = persRegWahl(regs, p.register);
     const titel = txt(p.titel, 120) || datei.name, notiz = txt(p.notiz, 500);
     const { data: d, error } = await db.from("kc_club_archiv_dokumente").insert({
       ordner_id: oid, register, titel, datum: archivDatum(p.datum), stichworte: archivStichworte(p.stichworte), beschreibung: notiz,
@@ -9206,18 +9225,12 @@ async function archivTextAblegen(ich: Ich, ordner: string, register: string, tit
     stichworte: archivStichworte(stichworte), attachment_id: datei.id, datei_name: datei.name, mime: "text/plain", groesse: datei.groesse, hochgeladen_von: ich.person_id, status: "ok" });
   if (error) { await dateienEntfernen([datei.id]); throw new Error(error.message); }
 }
-// persönlicher Ordner des Jahres (anlegen, wenn es ihn noch nicht gibt) + Register sicherstellen; im Papierkorb → null
-async function persoenlicherOrdner(pid: string, name: string, jahr: number, register: string) {
-  const { data: da } = await db.from("kc_club_archiv_ordner").select("id,register,geloescht_am").eq("besitzer", pid).eq("jahr", jahr).maybeSingle();
-  if (da?.geloescht_am) return null;
-  if (da) {
-    if (!(da.register || []).includes(register)) await db.from("kc_club_archiv_ordner").update({ register: [...(da.register || []), register], geaendert_am: jetzt() }).eq("id", da.id);
-    return da.id as string;
-  }
-  const { data: neu } = await db.from("kc_club_archiv_ordner").insert({ art: "persoenlich", besitzer: pid, jahr, titel: name, farbe: 6,
-    register: [...PERSOENLICH_REGISTER, register], erstellt_von: pid }).select("id").maybeSingle();
-  if (neu) await protokoll(pid, "archiv_eigener_ordner_angelegt", { ordner: neu.id, jahr, automatisch: "ausleihe" });
-  return neu?.id as string | undefined ?? null;
+// persönlicher Ordner (anlegen, wenn es ihn noch nicht gibt) + Register sicherstellen; im Papierkorb → null
+async function persoenlicherOrdner(pid: string, name: string, register: string) {
+  const id = await archivOrdnerVon(pid, name, pid, "ablage"), da = id ? await persOrdnerFinden(pid) : null;
+  if (!da || da.geloescht_am) return null;
+  if (!(da.register || []).includes(register)) await db.from("kc_club_archiv_ordner").update({ register: registerVorSonstiges(da.register || [], register), geaendert_am: jetzt() }).eq("id", da.id);
+  return da.id as string;
 }
 // Antrag/Bescheid → Vereinsordner „Admin <Jahr>“ (Register Ausleihe) + persönlicher Ordner des Mitglieds (Register Ausleihe)
 async function leihAblegen(ich: Ich, a: any, art: "Antrag" | "Bescheid") {
@@ -9233,7 +9246,7 @@ async function leihAblegen(ich: Ich, a: any, art: "Antrag" | "Bescheid") {
   try { await archivTextAblegen(ich, await adminOrdner(jahr, "Ausleihe"), "Ausleihe", `${wer}: ${titel}`, dateiname, text, stichworte); erg.verein = true; }
   catch (e) { console.error("ausleihe ablegen verein", String(e)); }
   try {
-    const o = await persoenlicherOrdner(a.person_id, wer, jahr, "Ausleihe");
+    const o = await persoenlicherOrdner(a.person_id, wer, "Ausleihe");
     if (o) { await archivTextAblegen(ich, o, "Ausleihe", titel, dateiname, text, stichworte); erg.persoenlich = true; }
   } catch (e) { console.error("ausleihe ablegen persoenlich", String(e)); }
   return erg;
@@ -10955,7 +10968,7 @@ async function schulungAufruf(a: string, daten: Record<string, unknown>) {
 const BESUCH_FELDER = ["person_ids", "mitglied", "anwesende", "ort", "datum", "zeit_von", "zeit_bis", "km_einfach", "f1_praesentation", "f2_bild_spruch", "f2_spruch",
   "f3_kasse", "f4_dienstplan", "f5_verwaltung", "f6_router", "f7_thema", "f7_antwort", "notizen", "vereinbarungen", "bemerkungen", "status", "besuchsart",
   "zusammenfassung_senden", "schulung_thema", "installiert_auf", "programme"];
-const BESUCH_BUCKET = "kc-besuche-fotos", BESUCH_REGISTER = "Schulung";
+const BESUCH_BUCKET = "kc-besuche-fotos", BESUCH_REGISTER = "Urkunden & Schulungen";
 const BESUCH_TEXTE: Record<string, [string, Record<string, string>]> = {
   f1_praesentation: ["Weihnachtsmarkt-Präsentation", { rathaus: "Rathaus-Version", rot: "Rote Version", offen: "noch offen" }],
   f2_bild_spruch: ["Mit Bild und Spruch in der Präsentation", { ja: "ja", nein: "nein", klaeren: "wird noch geklärt" }],
@@ -11790,7 +11803,7 @@ async function besuchVersand(ich: Ich, b: any) {
   const jahr = Number(String(b.datum).slice(0, 4)) || new Date().getFullYear();
   for (const l of leute) {
     try {
-      const o = await persoenlicherOrdner(l.person_id, l.vorname, jahr, BESUCH_REGISTER); if (!o) continue;
+      const o = await persoenlicherOrdner(l.person_id, l.vorname, BESUCH_REGISTER); if (!o) continue;
       const titel = `Schulung am ${besuchDatum(b.datum)} (${b.besuch_id})`;
       const { data: da } = await db.from("kc_club_archiv_dokumente").select("id").eq("ordner_id", o).eq("titel", titel).is("geloescht_am", null).maybeSingle();
       if (!da) await archivTextAblegen(ich, o, BESUCH_REGISTER, titel, `Schulung-${b.datum}-${b.besuch_id}.txt`, m.text, "Schulung, Besuch, Zusammenfassung");
@@ -22723,7 +22736,7 @@ Köcheclub Werne`,
           }),
           // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0): wie viele Dienstwünsche sind noch nicht abgeschlossen (für alle gleich, egal wer schon „zur Kenntnis“ gedrückt hat)
           dwOffenAlle: (dw ?? []).filter((x: any) => !String(x.person_id).startsWith("KC-P-TEST") && !ekDwAbgeschlossen(stD.get(x.id), x.revision)).length,
-          dwVeranstaltung: DW.name, dwRegister: WUNSCHPLAN_REGISTER(dwJahr()),
+          dwVeranstaltung: DW.name, dwRegister: WUNSCHPLAN_REGISTER,
           // KC-CLUB-WUNSCHPLAN-PDF (4.90.0): abgeschlossene Wunschpläne, die noch als Textdatei im Ordner liegen (die App macht daraus das PDF)
           dwOhnePdf: (dw ?? []).some((x: any) => ekDwAbgeschlossen(stD.get(x.id))) ? (await wunschplanOhnePdf(dw ?? [], stD)).length : 0,
         });
@@ -22791,7 +22804,7 @@ Köcheclub Werne`,
         for (const r of (rows ?? []).filter((x: any) => !String(x.person_id).startsWith("KC-P-TEST"))) {
           const doku = await ekDoku("dienstwunsch", r.id); if (!doku) continue;
           const ziele: [string | null, string, string][] = [[buero, DIENST_REG.wunsch, `${doku.wer}: ${doku.titel}`]];
-          try { ziele.push([await persoenlicherOrdner(r.person_id, doku.wer, jahr, DIENST_REG.persoenlich), DIENST_REG.persoenlich, doku.titel]); } catch { fehler++; }
+          try { ziele.push([await persoenlicherOrdner(r.person_id, doku.wer, DIENST_REG.persoenlich), DIENST_REG.persoenlich, doku.titel]); } catch { fehler++; }
           const abgelegt: any[] = [];
           for (const [o, reg, titel] of ziele) {
             if (!o) { fehler++; continue; } // persönlicher Ordner im Papierkorb → nicht anfassen
@@ -22806,13 +22819,13 @@ Köcheclub Werne`,
         return json({ ok: fehler === 0, neu, vorhanden, fehler, ordner_id: buero, register: DIENST_REG.gesamt, jahr });
       }
       // KC-CLUB-WUNSCHPLAN-ABLAGE (4.89.0, Wunsch Hansi 18.12.2026): Veranstaltung vorbei → jede Dienstwunsch-Aufstellung in den Ordner des
-      // Mitglieds (Register „Wunschplan <Jahr>“, sofort sichtbar, keine Kopie fürs Büro, keine Nachricht) und raus aus dem Büro-Eingangskorb –
+      // Mitglieds (Register „Dienste“, sofort sichtbar, keine Kopie fürs Büro, keine Nachricht) und raus aus dem Büro-Eingangskorb –
       // für die ganze Clubleitung. Nichts wird gelöscht (kc_dp_wish_inbox bleibt, Vertrag mit DP2 unverändert). Wiederholbar: gleiche Fassung im
       // selben Register wird nicht doppelt abgelegt; was nicht abgelegt werden konnte, bleibt im Eingang. Rückweg: { zurueck: true } nimmt nur
       // den Abschluss zurück (die Dateien bleiben in den Ordnern).
       case "dienst_abschliessen": {
         nurLeitung(ich);
-        const jahr = dwJahr(), register = WUNSCHPLAN_REGISTER(jahr);
+        const jahr = dwJahr(), register = WUNSCHPLAN_REGISTER;
         const { data: rows, error } = await db.from("kc_dp_wish_inbox").select("id,person_id,revision").eq("org_id", ORG).eq("event_id", DW.veranstaltung).eq("source", "club_app").limit(300);
         if (error) throw new Fehler("Die Dienstwünsche konnten gerade nicht geladen werden.", 503);
         const echte = (rows ?? []).filter((x: any) => !String(x.person_id).startsWith("KC-P-TEST"));
@@ -22833,7 +22846,7 @@ Köcheclub Werne`,
           if (ekDwAbgeschlossen(st.get(r.id), r.revision)) continue; // diese Fassung ist schon abgeschlossen
           try {
             const doku = await ekDoku("dienstwunsch", r.id); if (!doku) { fehler++; continue; }
-            const o = await persoenlicherOrdner(r.person_id, doku.wer, jahr, register);
+            const o = await persoenlicherOrdner(r.person_id, doku.wer, register);
             if (!o) { fehler++; continue; } // persönlicher Ordner im Papierkorb → nicht anfassen, bleibt im Eingang
             const titel = doku.titel.slice(0, 120);
             const { data: da, error: e2 } = await db.from("kc_club_archiv_dokumente").select("id").eq("ordner_id", o).eq("register", register).eq("titel", titel).is("geloescht_am", null).limit(1);
@@ -22841,7 +22854,7 @@ Köcheclub Werne`,
             if (da?.length) vorhanden++;
             else { await archivTextAblegen(ich, o, register, titel, doku.dateiname, doku.text, doku.stichworte); neu++; }
             await ekStandSetzen("dienstwunsch", r.id, (alt) => ({ gemeldet_rev: alt.gemeldet_rev ?? null, gemeldet_am: alt.gemeldet_am ?? null, kenntnis: alt.kenntnis ?? [],
-              ablagen: [...(alt.ablagen ?? []).slice(-39), { ordner_id: o, register, von: ich.person_id, am: jetzt(), abschluss: true, rev: Number(r.revision) }] }));
+              ablagen: [...(alt.ablagen ?? []).slice(-39), { ordner_id: o, register, titel, von: ich.person_id, am: jetzt(), abschluss: true, rev: Number(r.revision) }] }));
             abgeschlossen++;
           } catch (e) { console.error("dienst abschliessen", String(e)); fehler++; }
         }
@@ -22858,19 +22871,19 @@ Köcheclub Werne`,
         if (error) throw new Fehler("Die Dienstwünsche konnten gerade nicht geladen werden.", 503);
         const st = await ekStaende("dienstwunsch", (rows ?? []).map((x: any) => x.id));
         const offen = await wunschplanOhnePdf(rows ?? [], st), leute = await personen(offen.map((x: any) => x.person_id));
-        return json({ veranstaltung: DW.name, register: WUNSCHPLAN_REGISTER(dwJahr()), offen: offen.map((x: any) => ({ id: x.id, name: leute.get(x.person_id)?.display_name || x.person_id })) });
+        return json({ veranstaltung: DW.name, register: WUNSCHPLAN_REGISTER, offen: offen.map((x: any) => ({ id: x.id, name: leute.get(x.person_id)?.display_name || x.person_id })) });
       }
       case "dienst_wunschplan_pdf": {
         nurLeitung(ich);
         const id = String(p.id || ""); if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Fehler("Unbekannter Vorgang.", 400);
         const m = await dwZeile(id); if (!m) throw new Fehler("Nicht gefunden.", 404);
-        const register = WUNSCHPLAN_REGISTER(dwJahr()), st = (await ekStaende("dienstwunsch", [id])).get(id);
-        const abl = (st?.ablagen ?? []).filter((a: any) => a?.abschluss === true && a.register === register).slice(-1)[0];
+        const st = (await ekStaende("dienstwunsch", [id])).get(id);
+        const abl = (st?.ablagen ?? []).filter((a: any) => a?.abschluss === true).slice(-1)[0];
         if (!abl) throw new Fehler("Dieser Dienstwunsch ist noch nicht abgeschlossen.", 409);
         const { data: o } = await db.from("kc_club_archiv_ordner").select("id,besitzer,geloescht_am").eq("id", abl.ordner_id).maybeSingle();
         if (!o || o.geloescht_am || o.besitzer !== m.person_id) throw new Fehler("Der Ordner des Mitglieds ist nicht (mehr) da.", 409);
-        const { data: doks } = await db.from("kc_club_archiv_dokumente").select("id,attachment_id,datei_name,mime").eq("ordner_id", o.id).eq("register", register).ilike("titel", "Dienstzeiten %").is("geloescht_am", null).order("hochgeladen_am", { ascending: false }).limit(5);
-        const alt = (doks ?? []).find((d: any) => d.mime === "text/plain");
+        const { data: doks } = await db.from("kc_club_archiv_dokumente").select("id,ordner_id,register,titel,attachment_id,datei_name,mime").eq("ordner_id", o.id).ilike("titel", "Dienstzeiten %").is("geloescht_am", null).order("hochgeladen_am", { ascending: false }).limit(50);
+        const alt = (doks ?? []).find((d: any) => d.mime === "text/plain" && wunschplanDok(abl, d));
         if (!alt) return json({ ok: true, schon: true }); // schon PDF (oder vom Mitglied gelöscht) – nichts anfassen
         const wer = (await personen([m.person_id])).get(m.person_id);
         const name = `Wunschplan-${dwJahr()}-${vorname(wer ?? null) || "Mitglied"}.pdf`.replace(/[^\w.\-äöüÄÖÜß]/g, "_");
@@ -23070,7 +23083,7 @@ Köcheclub Werne`,
         }
         // persönlicher Ordner des Mitglieds (zum Nachvollziehen) und mein eigener – Register nach Art
         const persoenlich = async (pid: string, name: string, was: string, titel: string) => {
-          try { const o = await persoenlicherOrdner(pid, name, jahr, persReg); if (!o) { erg.push({ ordner: was, ok: false }); return; }
+          try { const o = await persoenlicherOrdner(pid, name, persReg); if (!o) { erg.push({ ordner: was, ok: false }); return; }
             await archivTextAblegen(ich, o, persReg, titel, doku.dateiname, doku.text, doku.stichworte); erg.push({ ordner: was, ok: true }); abgelegt.push({ ordner_id: o, register: persReg }); }
           catch (e) { console.error("eingang ablegen persoenlich", String(e)); erg.push({ ordner: was, ok: false }); }
         };
@@ -25198,8 +25211,8 @@ Köcheclub Werne`,
       }
 
       case "archiv_liste": {
-        // KC-CLUB-ARCHIV-PERSOENLICH (1.5.0): eigener Ordner des laufenden Jahres entsteht beim ersten Öffnen von selbst
-        await archivEigenerOrdner(ich, Number(berlinTag(new Date()).slice(0, 4))).catch((e) => console.error("eigener Ordner", String(e)));
+        // KC-CLUB-ARCHIV-PERSOENLICH (1.5.0): der eigene Ordner entsteht beim ersten Öffnen von selbst
+        await archivEigenerOrdner(ich).catch((e) => console.error("eigener Ordner", String(e)));
         const [{ data: or }, autoAlle, fr, alben, { data: ausW }] = await Promise.all([
           db.from("kc_club_archiv_ordner").select("*").is("geloescht_am", null).order("jahr", { ascending: false }).order("titel"),
           archivAuto(ich),
@@ -25261,24 +25274,22 @@ Köcheclub Werne`,
       }
 
       case "archiv_mein_ordner": {
-        // weiteres Jahr für den eigenen Ordner (z. B. Unterlagen aus dem Vorjahr)
-        const jahr = Math.round(Number(p.jahr));
-        if (!(jahr >= 1950 && jahr <= new Date().getFullYear() + 1)) throw new Fehler("Bitte ein gültiges Jahr wählen.");
-        const id = await archivEigenerOrdner(ich, jahr);
-        if (!id) throw new Fehler("Ordner konnte nicht angelegt werden.", 500);
-        const { data: o } = await db.from("kc_club_archiv_ordner").select("geloescht_am").eq("id", id).single();
-        if (o?.geloescht_am) throw new Fehler(`Dein Ordner ${jahr} liegt im Papierkorb – dort mit ♻️ zurückholen.`, 409);
-        return json({ ok: true, id });
+        // KC-CLUB-ORDNER-EINFACH: es gibt nur noch einen eigenen Ordner; ein mitgeschicktes Jahr (ältere App) wird nicht mehr gebraucht
+        const o = await archivEigenerOrdner(ich).then((id) => id ? persOrdnerFinden(ich.person_id) : null);
+        if (!o) throw new Fehler("Ordner konnte nicht angelegt werden.", 500);
+        if (o.geloescht_am) throw new Fehler("Dein Ordner liegt im Papierkorb – dort mit ♻️ zurückholen.", 409);
+        return json({ ok: true, id: o.id });
       }
 
       case "archiv_ordner_speichern": {
         if (p.id) {
           const o = await archivOrdnerHolen(ich, p.id, false, "pflegen");
           if (o.besitzer) {
-            // eigener Ordner: Jahr und Beschriftung (Name) bleiben fest – Register und Farbe frei
-            const register = archivRegister(p.register, "sonstiges"), farbe = Math.min(8, Math.max(1, Math.round(Number(p.farbe)) || 6));
+            // eigener Ordner: Beschriftung (Name) bleibt fest – Register und Farbe frei
+            const register = [...new Set(archivRegister(p.register, "sonstiges").map(persRegister))], farbe = Math.min(8, Math.max(1, Math.round(Number(p.farbe)) || 6));
             await db.from("kc_club_archiv_ordner").update({ register: register.length ? register : PERSOENLICH_REGISTER, farbe, geaendert_am: jetzt() }).eq("id", o.id);
-            const umbenannt = await registerUmbenennen(o.id, registerUmbenennenPaare(p.umbenennen, o.register || [], register)); // KC-CLUB-REGISTER-UMBENENNEN
+            const umbenannt = await registerUmbenennen(o.id, registerUmbenennenPaare([...(Array.isArray(p.umbenennen) ? p.umbenennen : []),
+              ...(o.register || []).filter((r: string) => persRegister(r) !== r).map((r: string) => ({ alt: r, neu: persRegister(r) }))], o.register || [], register)); // KC-CLUB-REGISTER-UMBENENNEN · alte Namen ziehen mit (KC-CLUB-ORDNER-EINFACH)
             const { data: weg } = await db.from("kc_club_archiv_dokumente").select("id,register").eq("ordner_id", o.id);
             const fehlt = (weg ?? []).filter((d: any) => !register.includes(d.register)).map((d: any) => d.id);
             if (fehlt.length) await db.from("kc_club_archiv_dokumente").update({ register: register[0] }).in("id", fehlt);
@@ -25341,7 +25352,7 @@ Köcheclub Werne`,
           // Einreichung: nur in das freigegebene Register (bei Register-Freigabe), Status „zur Prüfung“
           const erlaubteReg = einreichung ? o._freigaben.filter((f: any) => f.hochladen && !f.dokument_id).map((f: any) => f.register) : [];
           const gewuenscht = registerEinheitlich(String(p.register ?? "")); // KC-CLUB-REGISTER-EINHEITLICH: alter Name → einheitlicher
-          let register = o.register.includes(String(p.register)) ? String(p.register) : o.register.includes(gewuenscht) ? gewuenscht : o.register[0] ?? null;
+          let register = o.register.includes(String(p.register)) ? String(p.register) : o.register.includes(gewuenscht) ? gewuenscht : o.besitzer ? persRegWahl(o.register, p.register) : o.register[0] ?? null;
           if (einreichung && !vereinEinreichung && !erlaubteReg.includes(null) && !erlaubteReg.includes(register)) register = erlaubteReg[0];
           const { data: d, error } = await db.from("kc_club_archiv_dokumente").insert({
             ordner_id: o.id, register, titel: txt(p.titel, 120) || datei.name, datum: archivDatum(p.datum), stichworte: archivStichworte(p.stichworte), beschreibung: txt(p.beschreibung, 1000),
@@ -25369,14 +25380,14 @@ Köcheclub-App`,
           } else if (einreichung) {
             const b = (await personen([o.besitzer])).get(o.besitzer), titel = txt(p.titel, 120) || datei.name, url = `${APP_URL}#archiv`;
             await senden("club_nachricht", [o.besitzer], {
-              titel: "📥 Neues Dokument zur Prüfung", kurz: `${ich.name}: „${titel}“ in deinem Ordner ${o.jahr} – annehmen oder ablehnen`,
+              titel: "📥 Neues Dokument zur Prüfung", kurz: `${ich.name}: „${titel}“ in deinem Ordner – annehmen oder ablehnen`,
               betreff: "Köcheclub Werne – ein Dokument wartet auf deine Prüfung",
-              text: `Hallo ${vorname(b)},\n\n${ich.name} hat „${titel}“ in deinen persönlichen Ordner ${o.jahr}${register ? ` (Register ${register})` : ""} gelegt.\nEs ist erst sichtbar, wenn du es annimmst. Du kannst es auch ablehnen – dann wird es gelöscht.\n\n${url}\n\nViele Grüße\nKöcheclub-App`,
+              text: `Hallo ${vorname(b)},\n\n${ich.name} hat „${titel}“ in deinen persönlichen Ordner${register ? ` (Register ${register})` : ""} gelegt.\nEs ist erst sichtbar, wenn du es annimmst. Du kannst es auch ablehnen – dann wird es gelöscht.\n\n${url}\n\nViele Grüße\nKöcheclub-App`,
               url,
             }, `club-archiv-pruefung:${d.id}`).catch(() => null);
           }
           // KC-CLUB-REGISTER-UMBENENNEN: gab es das gewählte Register nicht (mehr), sagt die Antwort, wo es jetzt liegt
-          return json({ ok: true, id: d.id, pruefung: einreichung, register, registerErsetzt: !!p.register && String(p.register) !== register && gewuenscht !== register });
+          return json({ ok: true, id: d.id, pruefung: einreichung, register, registerErsetzt: !!p.register && String(p.register) !== register && gewuenscht !== register && !(o.besitzer && persRegister(gewuenscht) === register) });
         } catch (e) { await dateienEntfernen([datei.id]); throw e; }
       }
 
@@ -25424,11 +25435,11 @@ Köcheclub-App`,
           for (const x of ok) {
             try {
               if ((await archivBelegtVon(x.person_id)) >= PERSOENLICH_GRENZE) continue;
-              const oid = await archivOrdnerVon(x.person_id, x.display_name || vorname(x), new Date().getFullYear(), ich.person_id);
+              const oid = await archivOrdnerVon(x.person_id, x.display_name || vorname(x), ich.person_id);
               const { data: o } = oid ? await db.from("kc_club_archiv_ordner").select("id,register,geloescht_am").eq("id", oid).single() : { data: null as any };
               if (!o || o.geloescht_am) continue;
               const datei = frei ?? await dateiAblegen(sys, p.name, mime, p.daten, ARCHIV_DATEITYPEN); frei = null;
-              const regs: string[] = o.register ?? PERSOENLICH_REGISTER, register = regs.includes(reg) ? reg : regs.includes("Sonstiges") ? "Sonstiges" : regs[0] ?? null;
+              const regs: string[] = o.register ?? PERSOENLICH_REGISTER, register = persRegWahl(regs, reg);
               const { error } = await db.from("kc_club_archiv_dokumente").insert({ ordner_id: oid, register, titel, datum: archivDatum(null), stichworte: archivStichworte(null), beschreibung: notiz,
                 attachment_id: datei.id, datei_name: datei.name, mime, groesse: datei.groesse, hochgeladen_von: ich.person_id, status: "pruefung" });
               if (error) { await dateienEntfernen([datei.id]); continue; }
@@ -25560,9 +25571,9 @@ Köcheclub-App`,
         // Benachrichtigen: Personen + Mitglieder der Gruppen (ohne mich)
         const { data: tp } = gruppen.length ? await db.from("kc_communication_thread_participants").select("person_id").in("thread_id", gruppen) : { data: [] as any[] };
         const ziel = [...new Set([...leute, ...(tp ?? []).map((x: any) => x.person_id)])].filter((x) => x !== ich.person_id && aktiv.has(x));
-        let wasText = `meinen Ordner ${o.jahr}`;
-        if (register) wasText = `das Register „${register}“ in meinem Ordner ${o.jahr}`;
-        if (dokument) { const { data: d } = await db.from("kc_club_archiv_dokumente").select("titel").eq("id", dokument).single(); wasText = `das Dokument „${txt(d?.titel, 80)}“ aus meinem Ordner ${o.jahr}`; }
+        let wasText = "meinen Ordner";
+        if (register) wasText = `das Register „${register}“ in meinem Ordner`;
+        if (dokument) { const { data: d } = await db.from("kc_club_archiv_dokumente").select("titel").eq("id", dokument).single(); wasText = `das Dokument „${txt(d?.titel, 80)}“ aus meinem Ordner`; }
         const bisText = wann(bis.toISOString()), url = `${APP_URL}#archiv`;
         const versand = ziel.length ? await senden("club_nachricht", ziel, {
           titel: `🔓 ${ich.vorname} hat dir etwas freigegeben`, kurz: `${wasText} – bis ${bisText}${hochladen ? " · du darfst auch etwas hineinlegen" : ""}`,
@@ -25665,6 +25676,7 @@ Köcheclub-App`,
           const { error: wErr } = await db.from("kc_club_archiv_ordner").update({ geloescht_am: null, geloescht_von: null }).eq("id", o.id);
           // KC-CLUB-ORDNER-KENNUNG: gibt es inzwischen einen neuen festen Ordner mit derselben Kennung, kommt dieser als normaler Ordner zurück
           if (wErr && o.kennung) await db.from("kc_club_archiv_ordner").update({ geloescht_am: null, geloescht_von: null, kennung: null }).eq("id", o.id);
+          else if (wErr && o.besitzer) throw new Fehler("Du hast schon deinen Ordner – der Inhalt des alten liegt dort.", 409); // KC-CLUB-ORDNER-EINFACH
           else if (wErr) throw new Fehler("Ordner konnte nicht wiederhergestellt werden.", 500);
           await protokoll(ich.person_id, "archiv_ordner_wiederhergestellt", { ordner: o.id });
         } else {

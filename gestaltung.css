@@ -1414,8 +1414,16 @@
   .iv-reg { display: flex; align-items: center; gap: 8px; margin: 2px 0 0 14px; border-top: 1px solid var(--linie); padding-top: 2px; }
   .iv-r { font-weight: 700; flex: 1; color: var(--textRot); }
   .iv-zahl { flex: none; min-width: 26px; text-align: center; font-size: .8rem; font-weight: 700; background: var(--karte2); border-radius: 999px; padding: 1px 7px; color: var(--grau); }
-  .iv-d { display: grid; grid-template-columns: 84px 1fr auto; gap: 8px; align-items: baseline; width: calc(100% - 28px); margin-left: 28px; font-size: .92rem; }
-  .iv-datum { color: var(--grau); font-variant-numeric: tabular-nums; font-size: .82rem; } .iv-titel { min-width: 0; overflow-wrap: break-word; }
+  /* KC-CLUB-INHALTSVERZEICHNIS-NEU: Zeile mit Symbol, Titel, Datum/Ort und 👁️ – darunter klappt die Vorschau auf */
+  .iv-d { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 44px; font-size: .94rem; }
+  .iv-sym { flex: none; width: 1.6em; text-align: center; } .iv-auge { flex: none; color: var(--grau); }
+  .iv-titel { flex: 1; min-width: 0; overflow-wrap: anywhere; } .iv-titel b { font-weight: 600; } .iv-titel small { display: block; color: var(--grau); font-size: .8rem; }
+  .iv-ordner .iv-eintrag { margin-left: 14px; } .iv-eintrag.an { border: 1px solid var(--linie); border-radius: 12px; background: var(--karte); }
+  .iv-vor { padding: 0 8px 8px; } .iv-vor .eg-vorschau { max-height: 46vh; color: #222; } .iv-vor .hinweis { margin: 6px 0; }
+  .iv-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .9rem; color: #222; }
+#ivInhalt .hl-chips{gap:6px;margin:10px 0 8px}#ivInhalt .chip{padding-left:11px;padding-right:11px}#ivInhalt .iv-stand .knopf{margin-left:6px;color:var(--text);padding:6px 12px;min-height:44px}
+  .iv-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; } .iv-filter .feld { margin: 0; }
+  .iv-stand { margin: 8px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .iv-leer { margin: 4px 0 6px 14px; }
   .iv-fuss { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; margin-top: 12px; } .iv-fuss .knopf { width: 100%; margin: 0; text-align: center; }
   /* KC-CLUB-CHAT-FARBEN (2.145.0): eigene Farben der Sprechblasen + Hintergrund (blass, nachts abgedunkelt) */
   :root.cf-eigen .blase.eigen { background: var(--cfEigen); color: var(--cfEigenText); }
