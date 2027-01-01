@@ -1751,7 +1751,7 @@ async function dvAblegen() {
     const el = document.querySelector("#dvInhalt .dv-gantt");
     const c = await window.html2canvas(el, { scale: 2, backgroundColor: "#ffffff", logging: false, width: el.scrollWidth, height: el.scrollHeight, windowWidth: el.scrollWidth + 40, onclone: bfKlonGlaetten });
     const daten = c.toDataURL("image/png").split(",")[1], heute = isoBerlin(new Date());
-    await api("archiv_hochladen", { ordner_id: r.ordner_id, register: r.register, jahr: r.jahr, titel: `Gesamtplan Dienstzeiten ${DV.daten.veranstaltung} (Stand ${zeitKurz(new Date().toISOString())})`, datum: heute,
+    await api("archiv_hochladen", { ordner_id: r.ordner_id, register: r.register, jahr: r.jahr, ...(await arStandFassung(null, r.ordner_id, r.register, `Gesamtplan Dienstzeiten ${DV.daten.veranstaltung} (Stand x)`)), titel: `Gesamtplan Dienstzeiten ${DV.daten.veranstaltung} (Stand ${zeitKurz(new Date().toISOString())})`, datum: heute,
       stichworte: `Dienstplan, Gesamtplan, ${DV.daten.veranstaltung}`, name: `Dienstzeiten-Gesamtplan-${heute}.png`, mime: "image/png", daten }, { warten: true });
     bild = true;
   } catch (e) { console.warn("Gesamtplan-Bild", e); }
@@ -2635,7 +2635,7 @@ async function anlStart() {
   const [l, e] = await Promise.allSettled([fetch(`dokumente/anleitungen/liste.json?v=${APP_VERSION}`, { signal: zeitSignal(15000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error("Liste fehlt")))), api("archiv_liste", {}, { still: true })]);
   ANL.blaetter = l.status === "fulfilled" ? (l.value.blaetter || []) : [];
   if (e.status === "fulfilled") { const r = e.value, ord = new Set((r.ordner || []).filter((o) => !o.geloescht_am && arIstFest(o, "anleitungen")) /* KC-CLUB-ORDNER-KENNUNG */.map((o) => o.id));
-    ANL.eigene = (r.dokumente || []).filter((d) => ord.has(d.ordner_id) && !SCH_REGISTER.anleitungen.includes(d.register) /* Schilder: in der Schilder-Druckerei */ && d.status === "ok" && d.datei); ANL.fehler = null; }
+    ANL.eigene = (r.dokumente || []).filter((d) => ord.has(d.ordner_id) && !SCH_REGISTER.anleitungen.includes(d.register) /* Schilder: in der Schilder-Druckerei */ && d.status === "ok" && !d.aktuell && d.datei); ANL.fehler = null; }
   else { ANL.eigene = []; ANL.fehler = "Eigene Anleitungen sind gerade nicht abrufbar."; }
   anlZeichnen();
 }

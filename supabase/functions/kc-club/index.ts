@@ -33,6 +33,7 @@ import { SI, siGeraetKlasse, siGeraetMerken, siLinksVerdacht } from "./sicherhei
 // @ts-ignore: reine JS-Datei ohne Typen
 import { DS, DS_GRUENDE, dsStand, dsDienstJetzt, dsKarteZeigen, dsPruefen, dsGrundNoetig, dsKorrekturErlaubt, dsVorOrt, dsPaare, dsPause, dsMinuten } from "./dienst-stempel.js"; // KC-CLUB-DIENST-STEMPEL (2.590.0)
 // @ts-ignore: reine JS-Datei ohne Typen
+import { FASSUNG_REGEL, fassungAktuell, fassungFruehere, fassungVerbinden } from "./fassungen.js"; // KC-CLUB-FASSUNGEN
 import { spPruefen, spWirksam, spWand, spNaechste } from "./statusplan.js"; // KC-CLUB-STATUS-PLAN
 import { ORT, ortPosOk, ortNah, ortSchluessel, ortPunkteSetzen, ortAnwesendMischen, ORT_ARTEN, ORT_TABELLE_MAX, ortZeile, ortZeilen, ortWirksam, ortFuerTreffen } from "./ort.js"; // KC-CLUB-ORT (4.180.0)
 import { zgBewerten, zgAuffaellig, ZG, ZG_REIHE } from "./zugang-pruefen.js"; // KC-CLUB-ZUGANG-AUFRAEUMEN (2.607.0)
@@ -8665,6 +8666,17 @@ async function archivDokHolen(ich: Ich, id: unknown, recht: ArchivRecht = "lesen
   if (o.besitzer && !darfDokSehen(ich, o, d, o._freigaben)) return await archivKeinZugriff(ich, o, "ein Dokument");
   if (!o.besitzer && !darfDokSehen(ich, o, d, [])) throw new Fehler("Dokument nicht gefunden.", 404); // KC-CLUB-CHRONIK: fremde Einreichung
   return { d, o };
+}
+// KC-CLUB-FASSUNGEN: alle Dokumente eines Ordners mit ihren Verweisen (auch Papierkorb – die Kette läuft darüber hinweg)
+async function fassungZeilen(ordnerId: string): Promise<any[]> {
+  const { data, error } = await db.from("kc_club_archiv_dokumente").select("id,ordner_id,status,geloescht_am,ersetzt_durch").eq("ordner_id", ordnerId);
+  if (error) throw new Fehler("Die Fassungen sind gerade nicht erreichbar – bitte gleich noch einmal.", 500);
+  return data ?? [];
+}
+// Dokument aus seiner Kette nehmen: ältere Fassungen verweisen dann auf seine Nachfolgerin
+async function fassungLoesen(d: any) {
+  schreibOk(await db.from("kc_club_archiv_dokumente").update({ ersetzt_durch: d.ersetzt_durch ?? null }).eq("ersetzt_durch", d.id), "Fassung lösen");
+  if (d.ersetzt_durch) schreibOk(await db.from("kc_club_archiv_dokumente").update({ ersetzt_durch: null }).eq("id", d.id), "Fassung lösen");
 }
 async function archivEigenerOrdner(ich: Ich) { return await archivOrdnerVon(ich.person_id, ich.name, ich.person_id); }
 // KC-CLUB-ORDNER-EINFACH: der eine Ordner einer Person, egal aus welchem Jahr. Solange die Migration noch nicht lief, kann es zwei geben –
@@ -25227,6 +25239,15 @@ Köcheclub Werne`,
         const oids = ordner.map((o: any) => o.id), om = new Map(ordner.map((o: any) => [o.id, o]));
         const { data: dkRoh } = oids.length ? await db.from("kc_club_archiv_dokumente").select("*").is("geloescht_am", null).in("ordner_id", oids).order("datum", { ascending: false, nullsFirst: false }) : { data: [] as any[] };
         const dk = (dkRoh ?? []).filter((d: any) => darfDokSehen(ich, om.get(d.ordner_id), d, fr));
+        // KC-CLUB-FASSUNGEN: aktuelle Fassung je Dokument – nur wenn man sie selbst sehen darf, sonst steht das ältere wie bisher im Ordner.
+        // Gelöschte Zwischenstufen werden nur geholt, wenn ein Verweis ins Leere zeigt (Normalfall: keine zusätzliche Abfrage).
+        const fNach = new Map<string, any>((dkRoh ?? []).map((d: any) => [d.id, d])), sichtbar = new Set(dk.map((d: any) => d.id));
+        if ((dkRoh ?? []).some((d: any) => d.ersetzt_durch && !fNach.has(d.ersetzt_durch))) {
+          const { data: korb } = await db.from("kc_club_archiv_dokumente").select("id,ordner_id,status,geloescht_am,ersetzt_durch").in("ordner_id", oids).not("geloescht_am", "is", null);
+          for (const x of korb ?? []) fNach.set(x.id, x);
+        }
+        const aktuellVon = new Map<string, string>();
+        for (const d of dk) { const a = d.status === "ok" ? fassungAktuell(d, fNach) : null; if (a && sichtbar.has(a)) aktuellVon.set(d.id, a); }
         // Freigaben meiner eigenen Ordner (zum Verwalten) + Namen für Anzeige
         const eigeneIds = ordner.filter((o: any) => o.besitzer === ich.person_id).map((o: any) => o.id);
         const { data: meineFr } = eigeneIds.length ? await db.from("kc_club_archiv_freigaben").select("*").in("ordner_id", eigeneIds).is("beendet_am", null).gt("bis", jetzt()).order("bis") : { data: [] as any[] };
@@ -25251,7 +25272,7 @@ Köcheclub Werne`,
             .sort((a: any, b: any) => a.name.localeCompare(b.name) || b.jahr - a.jahr);
         }
         return json({
-          darf: darfArchivPflegen(ich), vorstand: ich.vorstand, ich: ich.person_id, arten: ARCHIV_ARTEN, feste: FESTE_ORDNER, papierkorbTage: PAPIERKORB_TAGE,
+          darf: darfArchivPflegen(ich), vorstand: ich.vorstand, ich: ich.person_id, arten: ARCHIV_ARTEN, feste: FESTE_ORDNER, papierkorbTage: PAPIERKORB_TAGE, fassungen: FASSUNG_REGEL,
           speicher: { belegt: await archivBelegtVon(ich.person_id), grenze: PERSOENLICH_GRENZE }, register: PERSOENLICH_REGISTER, freigabeMaxTage: FREIGABE_MAX_TAGE,
           personen: aktiv.filter((m) => m.person_id !== ich.person_id).map((m) => ({ id: m.person_id, name: m.display_name })),
           gruppen: meineGr.map((g: any) => ({ id: g.thread_id, name: `${g.symbol || "👥"} ${g.name}` })),
@@ -25260,11 +25281,11 @@ Köcheclub Werne`,
             return { id: o.id, art: o.art, jahr: o.jahr, titel: o.besitzer ? (leute.get(o.besitzer)?.display_name || o.titel) : o.titel, farbe: o.farbe, register: o.register, nur_vorstand: o.nur_vorstand, einreichen: !!o.einreichen,
               kennung: ordnerKennung(o), dauerhaft: ordnerDauerhaft(o), sym: o.besitzer ? null : ordnerSym(o), // KC-CLUB-ORDNER-KENNUNG: feste Ordner über die Kennung finden, nicht über die Beschriftung
               einleitung: o.besitzer ? null : o.einleitung ?? null, // KC-CLUB-ORDNER-EINLEITUNG (1.86.0)
-              besitzer: o.besitzer || null, eigen, anzahl: inhalt.filter((d: any) => d.status === "ok").length, pruefung: inhalt.filter((d: any) => d.status === "pruefung").length,
+              besitzer: o.besitzer || null, eigen, anzahl: inhalt.filter((d: any) => d.status === "ok" && !aktuellVon.has(d.id)).length, pruefung: inhalt.filter((d: any) => d.status === "pruefung").length,
               freigaben: eigen ? (meineFr ?? []).filter((f: any) => f.ordner_id === o.id).map(fAnzeige) : undefined,
               geteilt: !eigen && o.besitzer ? fr.filter((f: any) => f.ordner_id === o.id).map(fAnzeige) : undefined };
           }),
-          dokumente: dk.map((d: any) => ({ id: d.id, ordner_id: d.ordner_id, register: d.register, titel: d.titel, datum: d.datum, jahr: d.jahr ?? null, stichworte: d.stichworte, status: d.status, beschreibung: d.beschreibung || "",
+          dokumente: dk.map((d: any) => ({ id: d.id, ordner_id: d.ordner_id, register: d.register, titel: d.titel, datum: d.datum, jahr: d.jahr ?? null, aktuell: aktuellVon.get(d.id) ?? null, stichworte: d.stichworte, status: d.status, beschreibung: d.beschreibung || "",
             name: d.datei_name, mime: d.mime, groesse: d.groesse, datei: d.attachment_id, von: leute.get(d.hochgeladen_von)?.display_name || d.hochgeladen_von, vonIch: d.hochgeladen_von === ich.person_id, am: d.hochgeladen_am })),
           auto, persoenlich, alben, autoWeg,
         });
@@ -25357,7 +25378,18 @@ Köcheclub Werne`,
             status: einreichung ? "pruefung" : "ok", ...(!o.besitzer && dokJahr(p.jahr) ? { jahr: dokJahr(p.jahr) } : {}),
           }).select("id").single();
           if (error || !d) throw new Fehler("Dokument konnte nicht gespeichert werden.", 500);
-          await protokoll(ich.person_id, einreichung ? "archiv_eingereicht" : "archiv_hochgeladen", { dokument: d.id, ordner: o.id, register, groesse: datei.groesse });
+          // KC-CLUB-FASSUNGEN: „Neue Fassung“ – die bisherige bleibt liegen und verweist auf die neue. Klappt das nicht, ist das Dokument trotzdem abgelegt (die App sagt es).
+          let fassung: boolean | undefined;
+          if (p.ersetzt && !einreichung) {
+            try {
+              const zeilen = await fassungZeilen(o.id), alt = zeilen.find((x: any) => x.id === String(p.ersetzt)), neu = zeilen.find((x: any) => x.id === d.id);
+              const bisher = alt ? zeilen.find((x: any) => x.id === fassungAktuell(alt, new Map(zeilen.map((y: any) => [y.id, y])))) ?? alt : null; // inzwischen schon ersetzt → die jetzt aktuelle
+              const v: any = bisher && neu ? fassungVerbinden(bisher, neu, zeilen) : { fehler: "weg" };
+              if (v.ziel) schreibOk(await db.from("kc_club_archiv_dokumente").update({ ersetzt_durch: v.ziel }).eq("id", bisher.id), "Neue Fassung");
+              fassung = !!v.ziel;
+            } catch (e) { console.error("fassung", String(e)); fassung = false; }
+          }
+          await protokoll(ich.person_id, einreichung ? "archiv_eingereicht" : "archiv_hochgeladen", { dokument: d.id, ordner: o.id, register, groesse: datei.groesse, ...(fassung ? { ersetzt: String(p.ersetzt) } : {}) });
           if (vereinEinreichung) {
             const titel = txt(p.titel, 120) || datei.name, url = `${APP_URL}#archiv`, an = (await archivPflegerIds()).filter((x) => x !== ich.person_id);
             if (an.length) await senden("club_nachricht", an, {
@@ -25384,7 +25416,7 @@ Köcheclub-App`,
             }, `club-archiv-pruefung:${d.id}`).catch(() => null);
           }
           // KC-CLUB-REGISTER-UMBENENNEN: gab es das gewählte Register nicht (mehr), sagt die Antwort, wo es jetzt liegt
-          return json({ ok: true, id: d.id, pruefung: einreichung, register, registerErsetzt: !!p.register && String(p.register) !== register && gewuenscht !== register && !(o.besitzer && persRegister(gewuenscht) === register) });
+          return json({ ok: true, id: d.id, pruefung: einreichung, fassung, register, registerErsetzt: !!p.register && String(p.register) !== register && gewuenscht !== register && !(o.besitzer && persRegister(gewuenscht) === register) });
         } catch (e) { await dateienEntfernen([datei.id]); throw e; }
       }
 
@@ -25483,9 +25515,11 @@ Köcheclub-App`,
       // KC-CLUB-BLAETTERN (1.64.0): alle sichtbaren Dokumente eines Ordners mit Link (1 Stunde) – für „📖 Blättern“ in einem Rutsch
       case "archiv_blaettern": {
         const o: any = await archivOrdnerHolen(ich, p.ordner_id, false, "lesen");
-        const { data: dk } = await db.from("kc_club_archiv_dokumente").select("id,register,titel,datum,beschreibung,mime,datei_name,attachment_id,status,hochgeladen_von")
+        const { data: dk } = await db.from("kc_club_archiv_dokumente").select("id,ordner_id,register,titel,datum,beschreibung,mime,datei_name,attachment_id,status,hochgeladen_von,geloescht_am,ersetzt_durch")
           .eq("ordner_id", o.id).is("geloescht_am", null).eq("status", "ok").order("datum", { ascending: true, nullsFirst: false }).limit(400);
-        const sicht = (dk ?? []).filter((d: any) => darfDokSehen(ich, o, d, o._freigaben));
+        const sehen = (dk ?? []).filter((d: any) => darfDokSehen(ich, o, d, o._freigaben)), da = new Set(sehen.map((d: any) => d.id));
+        const kette = sehen.some((d: any) => d.ersetzt_durch) ? new Map((await fassungZeilen(o.id)).map((x: any) => [x.id, x])) : new Map(); // KC-CLUB-FASSUNGEN: geblättert wird nur die aktuelle Fassung
+        const sicht = sehen.filter((d: any) => { const a = fassungAktuell(d, kette); return !a || !da.has(a); });
         const ids = sicht.map((d: any) => d.attachment_id), att: any[] = [];
         for (let i = 0; i < ids.length; i += 100) { const { data } = await db.from("kc_communication_attachments").select("id,bucket,object_path").in("id", ids.slice(i, i + 100)); att.push(...(data ?? [])); }
         const url = new Map<string, string>();
@@ -25606,9 +25640,60 @@ Köcheclub-App`,
         if (p.beschreibung !== undefined) upd.beschreibung = txt(p.beschreibung, 1000); // KC-CLUB-CHRONIK
         const reg = p.register !== undefined ? String(p.register) : d.register;
         upd.register = ziel.register.includes(reg) ? reg : ziel.register[0] ?? null;
+        // KC-CLUB-FASSUNGEN: in einen anderen Ordner geht die aktuelle Fassung mit ihren früheren; eine frühere allein löst sich. Wird der Ordner dabei für
+        // mehr Leute sichtbar, bleiben die früheren Fassungen, wo sie sind – sonst würden alte interne Stände unbemerkt öffentlich.
+        let mit = 0, bleiben = 0;
+        if (ziel.id !== quelle.id) {
+          const zeilen = await fassungZeilen(quelle.id), ich1 = zeilen.find((x: any) => x.id === d.id) ?? d, frueher = fassungFruehere(ich1, zeilen);
+          const offener = !!quelle.nur_vorstand && !ziel.nur_vorstand, aktuell = !fassungAktuell(ich1, new Map(zeilen.map((x: any) => [x.id, x])));
+          if (aktuell && !offener) {
+            if (ich1.ersetzt_durch) upd.ersetzt_durch = null; // zeigte nur noch auf Gelöschtes
+            if (frueher.length) schreibOk(await db.from("kc_club_archiv_dokumente").update({ ordner_id: ziel.id, register: upd.register, geaendert_am: jetzt() }).in("id", frueher.map((x: any) => x.id)), "Frühere Fassungen mitnehmen");
+            mit = frueher.filter((x: any) => !x.geloescht_am).length;
+          } else { await fassungLoesen(ich1); bleiben = aktuell ? frueher.filter((x: any) => !x.geloescht_am).length : 0; }
+        }
         await db.from("kc_club_archiv_dokumente").update(upd).eq("id", d.id);
-        await protokoll(ich.person_id, "archiv_geaendert", { dokument: d.id, vorher: { ordner: d.ordner_id, register: d.register, titel: d.titel, datum: d.datum, stichworte: d.stichworte, beschreibung: d.beschreibung } });
+        await protokoll(ich.person_id, "archiv_geaendert", { dokument: d.id, vorher: { ordner: d.ordner_id, register: d.register, titel: d.titel, datum: d.datum, stichworte: d.stichworte, beschreibung: d.beschreibung }, ...(mit ? { fassungen: mit } : {}) });
+        return json({ ok: true, fassungenMit: mit, fassungenBleiben: bleiben });
+      }
+
+      // KC-CLUB-FASSUNGEN: vorhandenes Dokument als frühere Fassung eines anderen führen (von = Id des neueren) oder wieder eigenständig machen (von leer).
+      // Verschiebt und löscht nichts. Gleiche Rechte wie Ändern.
+      case "archiv_fassung": {
+        const { d, o } = await archivDokHolen(ich, p.id, "pflegen");
+        if (!p.von) { if (d.ersetzt_durch) await fassungLoesen(d); }
+        else {
+          const zeilen = await fassungZeilen(o.id), alt = zeilen.find((x: any) => x.id === d.id), neu = zeilen.find((x: any) => x.id === String(p.von));
+          const v: any = fassungVerbinden(alt, neu, zeilen);
+          if (v.fehler) throw new Fehler(v.fehler, 409);
+          schreibOk(await db.from("kc_club_archiv_dokumente").update({ ersetzt_durch: v.ziel }).eq("id", d.id), "Fassung zuordnen");
+        }
+        await protokoll(ich.person_id, p.von ? "archiv_fassung_zugeordnet" : "archiv_fassung_geloest", { dokument: d.id, ordner: o.id, ...(p.von ? { von: String(p.von) } : {}) });
         return json({ ok: true });
+      }
+
+      // KC-CLUB-FASSUNGEN: gleiche Dateien an der Prüfsumme erkennen – sha256 (vor dem Ablegen) oder ordner_id (Aufräumen). Geprüft und genannt wird nur,
+      // was man selbst sehen darf: Club-Ordner nach Sichtbarkeit, eigener Ordner, gültige Freigaben – nie Chats und nie fremde Ordner.
+      case "archiv_gleiche": {
+        const sha = /^[0-9a-f]{64}$/.test(String(p.sha256 || "")) ? String(p.sha256) : null;
+        let doks: any[] = [], shaVon = new Map<string, string>();
+        if (sha) {
+          const { data: att } = await db.from("kc_communication_attachments").select("id").eq("sha256", sha).limit(300);
+          const ids = (att ?? []).map((a: any) => a.id);
+          for (let i = 0; i < ids.length; i += 100) doks.push(...((await db.from("kc_club_archiv_dokumente").select("*").in("attachment_id", ids.slice(i, i + 100)).is("geloescht_am", null)).data ?? []));
+          shaVon = new Map(ids.map((id: string) => [id, sha]));
+        } else {
+          const o = await archivOrdnerHolen(ich, p.ordner_id, false, "pflegen");
+          doks = (await db.from("kc_club_archiv_dokumente").select("*").eq("ordner_id", o.id).eq("status", "ok").is("geloescht_am", null)).data ?? [];
+          const ids = doks.map((d: any) => d.attachment_id).filter(Boolean);
+          for (let i = 0; i < ids.length; i += 100) for (const a of (await db.from("kc_communication_attachments").select("id,sha256").in("id", ids.slice(i, i + 100))).data ?? []) if (a.sha256) shaVon.set(a.id, a.sha256);
+        }
+        const oids = [...new Set(doks.map((d: any) => d.ordner_id))];
+        const { data: or } = oids.length ? await db.from("kc_club_archiv_ordner").select("*").in("id", oids).is("geloescht_am", null) : { data: [] as any[] };
+        const om = new Map((or ?? []).map((o: any) => [o.id, o])), fr = oids.length ? await archivFreigabenFuer(ich.person_id, oids) : [];
+        const gruppen = new Map<string, string[]>();
+        for (const d of doks) { const o = om.get(d.ordner_id), s = shaVon.get(d.attachment_id); if (o && s && darfDokSehen(ich, o, d, fr)) gruppen.set(s, [...(gruppen.get(s) ?? []), d.id]); }
+        return json(sha ? { ids: gruppen.get(sha) ?? [] } : { gruppen: [...gruppen.values()].filter((g) => g.length > 1) });
       }
 
       // KC-CLUB-ARCHIV-KOPIEREN (2.59.0, Wunsch Hansi): Dokument in einen anderen Ordner/ein anderes Register kopieren.

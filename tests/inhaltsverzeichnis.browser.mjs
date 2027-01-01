@@ -7,6 +7,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { FASSUNG_REGEL } from "../supabase/functions/kc-club/fassungen.js";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), BILDER = process.argv[2] || "", ICH_ID = "KC-P-TEST-ARCHIV";
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".png": "image/png",
@@ -41,6 +42,11 @@ const CLUB = { ...ARCHIV, feste: FESTE, arten: { versammlung: { sym: "🏛️", 
     dok(23, "f-weihnachtsmarkt", "Verträge & Genehmigungen", "Platzvertrag nächster Markt", "2026-12-20", { jahr: 2027 }), dok(24, "f-chronik", "Zeitungsartikel", "Köcheclub in der Zeitung", "2026-11-09"), dok(25, "f-anleitungen", "Geräte", "Spülmaschine", "2026-10-01"),
     dok(26, "f-personal", "Ausleihe", "Ausleihe Probe", "2026-09-01")] };
 CLUB.ordner = CLUB.ordner.map((o) => ({ ...o, anzahl: CLUB.dokumente.filter((d) => d.ordner_id === o.id).length }));
+// KC-CLUB-FASSUNGEN: Preisliste mit 3 früheren Fassungen, zwei gleichnamige Pläne (noch nicht zugeordnet), zwei gleiche Dateien
+const dF = (n) => FASS.dokumente.find((d) => d.id.endsWith("0000003" + n)), W = "f-weihnachtsmarkt", PW = "Preise & Werbung";
+const FASS = { ...CLUB, fassungen: FASSUNG_REGEL, dokumente: [...CLUB.dokumente.slice(0, 4), dok(30, W, PW, "Preisliste Getränke", "2026-11-25"), ...[["31", "2026-11-02"], ["32", "2026-10-30"], ["33", "2026-10-29"]].map(([n, t]) => dok(Number(n), W, PW, "Preisliste Getränke", t, { aktuell: "00000000-0000-4000-8000-000000000030" })),
+  dok(34, W, "Planung & Dienste", "Dienstplan Weihnachtsmarkt 2026 (25.11.)", "2026-11-25"), dok(37, W, "Planung & Dienste", "Dienstplan Weihnachtsmarkt 2026 (21.11.)", "2026-11-21"), dok(35, W, "Sonstiges", "Lageplan", "2026-11-05"), dok(36, W, "Sonstiges", "Plan vom Platz", "2026-11-04")] };
+let gleich = [], rufe = [];
 let liste = ARCHIV, gesendet = null;
 const INIT = { ok: true, ich: { person_id: ICH_ID, vorname: "Test", name: "Test Archiv", buero: "schreiben", admin: true, vorstand: true, aemter: ["Admin"], rollen: [] },
   einstellungen: { begruessung: { gesehen: true }, unterstuetzung: "normal", einweisung: { an: false, gesehen: {} }, spiel_einladung: { an: false }, ansicht: { art: "erweitert", gewaehlt: true }, filme: { ansichtfilm: { wie: "ende", z: "2026-11-02T08:00:00.000Z" }, kopffilm: { wie: "ende", z: "2026-11-04T08:00:00.000Z" } } },
@@ -65,6 +71,9 @@ try {
       if (p.action === "archiv_liste") return json(liste);
       if (p.action === "buero_start") return json({ sitzungen: [], eingang: { ausleihen: 0, vorschlaege: 0, hilfe: 0, archiv: 0, aufgaben: 0, entwuerfe: 0 } });
       if (p.action === "archiv_aendern") gesendet = p;
+      if (/^archiv_(hochladen|fassung|loeschen|gleiche)$/.test(p.action)) rufe.push(p);
+      if (p.action === "archiv_gleiche") return json(p.sha256 ? { ids: gleich } : { gruppen: [[dF(5).id, dF(6).id]] });
+      if (p.action === "archiv_hochladen") return json({ ok: true, id: "neu", fassung: p.ersetzt ? true : undefined, register: p.register });
       if (/_url$|archiv_datei/.test(p.action || "")) { const d = liste.dokumente.find((x) => JSON.stringify(p).includes(x.datei) || JSON.stringify(p).includes(x.id)); return json({ url: `${BASIS}/${d?.mime === "text/plain" ? "probe.txt" : "dokumente/Koecheclub-App_Kurzanleitung.pdf"}`, name: d?.name, mime: d?.mime }); }
       return json({ ok: true });
     });
@@ -138,6 +147,39 @@ try {
     assert.equal(await seite.inputValue("#arDokJahrWahl"), "2027"); await quer("Dokument ändern"); await foto("8-dokument");
     await seite.selectOption("#arDokJahrWahl", ""); await seite.click('#arFenster button:has-text("Speichern")'); await seite.waitForTimeout(500); assert.equal(gesendet?.jahr, null, "leer = aus dem Datum");
     await seite.evaluate(() => arStartFest("chronik", "Zeitungsartikel")); await seite.waitForTimeout(700); t = await inhalt(); assert.match(t, /Köcheclub in der Zeitung/); assert.equal(await seite.evaluate(() => AR.register), "Zeitungsartikel"); await foto("9-chronik");
+    // ----- KC-CLUB-FASSUNGEN: nur die aktuelle im Ordner, frühere darunter -----
+    liste = FASS; rufe = []; await seite.evaluate(() => { AR.daten = null; arStartFest("weihnachtsmarkt", "Preise & Werbung"); }); await seite.waitForSelector(".ar-frueher");
+    assert.equal(await seite.locator("#arOrdnerListe > .ar-dok").count(), 1, "nur die aktuelle Fassung"); assert.match(await seite.textContent(".ar-frueher summary"), /Frühere Fassungen \(3\)/);
+    assert.equal(await seite.textContent(".ar-register button.an small"), "1", "Zahl am Register ohne frühere");
+    await seite.click(".ar-frueher summary"); assert.equal(await seite.locator(".fs-alt:visible").count(), 3); await quer("Frühere Fassungen"); await foto("10-fassungen");
+    assert.equal(await seite.evaluate(() => !!document.querySelector("#anlageDateiFenster,#pdfBlatt")), false, "Aufklappen öffnet keine Datei");
+    await seite.click('.fs-alt button[aria-label="Mehr zu dieser Fassung"]'); assert.match(await seite.textContent("#arMenue"), /Als eigenes Dokument führen/); assert.doesNotMatch(await seite.textContent("#arMenue"), /Neue Fassung ablegen/);
+    await seite.click('#arMenue button:has-text("Als eigenes Dokument führen")'); await seite.waitForTimeout(500); assert.deepEqual([rufe.at(-1).action, rufe.at(-1).von], ["archiv_fassung", undefined]);
+    // Suchen findet auch frühere, mit Marke
+    await seite.evaluate(() => { AR.register = ""; AR.ordnerSuche = "preisliste"; arZeigen(); }); assert.equal(await seite.locator("#arOrdnerListe > .ar-dok").count(), 4); assert.match(await inhalt(), /frühere Fassung/); await seite.evaluate(() => { AR.ordnerSuche = ""; arZeigen(); });
+    // ----- Aufräumen: 1 Fassung zu viel + 1 Paar; nichts ist vorab angehakt -----
+    assert.equal(await seite.textContent(".fs-zahl"), "2"); await seite.click('#arInhalt button:has-text("Aufräumen")'); await seite.waitForSelector("#afsInhalt .fs-gruppe"); await seite.waitForTimeout(300);
+    t = await seite.textContent("#afsInhalt"); assert.ok(/Hier genügen 3 Fassungen/.test(t) && /Gehört das zusammen/.test(t) && /Völlig gleiche Dateien/.test(t), t);
+    assert.equal(await seite.locator("#afsInhalt input:checked").count(), 0); assert.ok(await seite.isDisabled("#afsWeg")); assert.equal(await seite.locator('#afsInhalt .marke:has-text("kann weg")').count(), 1); await quer("Aufräumen"); await foto("11-aufraeumen");
+    await seite.click('#afsInhalt button:has-text("Als Fassungen zusammenfassen")'); await seite.waitForTimeout(600); assert.deepEqual([rufe.at(-1).action, rufe.at(-1).id, rufe.at(-1).von], ["archiv_fassung", dF(7).id, dF(4).id], "älteres zeigt auf das neuere");
+    await seite.check(`#afsInhalt input[value="${dF(3).id}"]`); assert.match(await seite.textContent("#afsWeg"), /1 in den Papierkorb/); await seite.click("#afsWeg"); await seite.click('.dlg-knoepfe [data-w="1"]'); await seite.waitForTimeout(600);
+    assert.deepEqual([rufe.at(-1).action, rufe.at(-1).id], ["archiv_loeschen", dF(3).id]); await seite.evaluate(() => $("arAufraeumBlatt")?.remove());
+    // ----- Ablegen: gleicher Name → Frage; Schließen legt nichts ab; gleiche Datei → „Dorthin“ -----
+    const ablegen = async (titel, reg) => { rufe = []; await seite.evaluate(() => arDokForm()); await seite.setInputFiles("#arDateiEin", { name: "liste.txt", mimeType: "text/plain", buffer: Buffer.from("abc") }); await seite.waitForFunction(() => !!AR.datei); await seite.fill("#arDokTitel", titel); await seite.selectOption("#arDokReg", reg);
+      await seite.click('#arFenster button:has-text("📥 Ablegen")'); await seite.waitForTimeout(700); return rufe.filter((x) => x.action === "archiv_hochladen"); };
+    assert.equal((await ablegen("Preisliste Getränke (Stand 27.11.2026)", PW)).length, 0, "erst fragen"); assert.equal(rufe[0].sha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    assert.match(await seite.textContent(".dlg-kopf"), /Ersetzt das die alte Fassung/); await quer("Frage"); await foto("12-frage"); await seite.keyboard.press("Escape"); await seite.waitForTimeout(300); assert.equal(rufe.length, 1, "Schließen legt nichts ab"); assert.ok(await seite.$("#arFenster"));
+    await seite.click('#arFenster button:has-text("📥 Ablegen")'); await seite.click('.dlg-knoepfe [data-w="1"]'); await seite.waitForTimeout(600); assert.equal(rufe.at(-1).ersetzt, dF(0).id, "neue Fassung der aktuellen");
+    await ablegen("Preisliste Getränke", PW); await seite.click('.dlg-knoepfe [data-w="0"]'); await seite.waitForTimeout(600); assert.equal(rufe.at(-1).action, "archiv_hochladen"); assert.equal(rufe.at(-1).ersetzt, undefined, "eigenes Dokument");
+    assert.equal((await ablegen("Ganz was Neues", "Sonstiges")).length, 1, "ohne Treffer keine Frage");
+    gleich = [dF(5).id]; assert.equal((await ablegen("Anderer Name", PW)).length, 0); assert.match(await seite.textContent(".dlg-text"), /Lageplan[\s\S]*Weihnachtsmarkt › Sonstiges/); await seite.click('.dlg-knoepfe [data-w="1"]'); await seite.waitForTimeout(400);
+    assert.equal(rufe.filter((x) => x.action === "archiv_hochladen").length, 0, "nicht doppelt"); assert.equal(await seite.evaluate(() => AR.register), "Sonstiges"); gleich = [];
+    // Menü → Neue Fassung: Titel und Register stehen schon da, keine Rückfrage
+    rufe = []; await seite.evaluate((id) => arDokForm("", id), dF(0).id); assert.equal(await seite.inputValue("#arDokTitel"), "Preisliste Getränke"); assert.equal(await seite.inputValue("#arDokReg"), PW); await quer("Neue Fassung"); await foto("13-neue-fassung");
+    await seite.setInputFiles("#arDateiEin", { name: "x.txt", mimeType: "text/plain", buffer: Buffer.from("neu") }); await seite.waitForFunction(() => !!AR.datei); await seite.click('#arFenster button:has-text("📥 Ablegen")'); await seite.waitForTimeout(600); assert.equal(rufe.at(-1).ersetzt, dF(0).id); assert.equal(rufe.length, 1);
+    await seite.evaluate((id) => arFassungWaehlen(id), dF(6).id); await seite.waitForSelector("#arFassungBlatt .fs-wahl"); await quer("Zuordnen"); await seite.evaluate(() => $("arFassungBlatt").remove());
+    // Inhaltsverzeichnis: frühere nur beim Suchen
+    await seite.evaluate(() => ivAnsicht()); await seite.waitForSelector("#ivSuche"); assert.match(await stand(), /^9 Einträge/); await seite.fill("#ivSuche", "preisliste"); assert.match(await stand(), /^4 Treffer/); assert.match(await text(), /früher/); await seite.evaluate(() => $("ivBlatt").remove());
     await ctx.close();
   }
   assert.deepEqual(fehler, [], "keine Programmfehler");
