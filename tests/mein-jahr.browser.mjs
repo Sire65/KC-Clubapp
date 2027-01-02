@@ -9,8 +9,8 @@ const server = http.createServer((req, res) => { const f = path.join(WURZEL, pat
   if (!f.startsWith(WURZEL) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); } res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res); });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); const BASIS = `http://127.0.0.1:${server.address().port}`;
 const NAMEN = ["Test Rundgang", "Manfred Muster", "Wilhelmine Beispielhausen-Kochmützenträger", "Klaus Probe", "Anne Löffel", "Peter Topf", "Maria Kelle", "Uwe Sieb", "Petra Gabel", "Jürgen Teller", "Heike Messer", "Frank Schale", "Sabine Krug", "Dieter Deckel", "Ute Pfanne", "Rolf Brater", "Karin Ofen"];
-const roh = NAMEN.map((name, i) => ({ person_id: "KC-P-TEST-" + (i ? i : "RUNDGANG"), name, vorname: name.split(" ")[0], daten: i === 16 ? { sekunden: 0, geschrieben: 0, bekommen: 300, monate: {}, bereiche: {}, liebste: null, tage: 0, fotos: 0, termine: [0, 12], abstimmungen: [0, 18], anrufe: [0, 0] }
-  : { sekunden: 9000 + i * 21000, geschrieben: 40 + ((i * 97) % 500), bekommen: 1500 + i * 40, monate: { 9: 4, 10: 60 + i, 11: 90, 12: 120 }, bereiche: { chat: 400, termine: 160, fotos: 96, spiele: 71, pinnwand: 48, start: 300, helfen_leihen: 5 }, liebste: [4, 19], tage: 71, fotos: 37, termine: [9, 12], abstimmungen: [14, 18], anrufe: [8, 64] } }));
+const roh = NAMEN.map((name, i) => ({ person_id: "KC-P-TEST-" + (i ? i : "RUNDGANG"), name, vorname: name.split(" ")[0], daten: i === 16 ? { sekunden: 0, geschrieben: 0, bekommen: 300, monate: {}, bereiche: {}, liebste: null, tage: 0, fotos: 0, termine: [0, 12], abstimmungen: [0, 18], anrufe: [0, 0], garten: [0, 11] }
+  : { sekunden: 9000 + i * 21000, geschrieben: 40 + ((i * 97) % 500), bekommen: 1500 + i * 40, monate: { 9: 4, 10: 60 + i, 11: 90, 12: 120 }, bereiche: { chat: 400, termine: 160, fotos: 96, spiele: 71, pinnwand: 48, start: 300, helfen_leihen: 5 }, liebste: [4, 19], tage: 71, fotos: 37, termine: [9, 12], abstimmungen: [14, 18], anrufe: [8, 64], garten: [i < 11 ? 1 : 0, 11] } }));
 const club = { mitglieder: 17, sekunden: roh.reduce((a, x) => a + x.daten.sekunden, 0), nachrichten: roh.reduce((a, x) => a + x.daten.geschrieben, 0) }; roh.forEach((x) => { x.daten.club = club; });
 const ABFRAGEN = [];
 const antwort = (p, admin) => { if (p.action !== "mein_jahr") return { ok: true }; ABFRAGEN.push(p); return { jahr: 2026, jahre: [2026], fertig: true, ...(p.alle ? (admin ? { alle: roh } : { error: "nur Admin" }) : roh[0]) }; };
@@ -35,7 +35,7 @@ async function admin() {
   const { ctx, s, fehler } = await start("2027-01-10T11:00:00+01:00", true, {});
   await s.waitForTimeout(1500); await weg(s);
   await s.evaluate(() => mjStart()); await s.waitForSelector("#mjDruckKnopf"); await foto(s, "eigenes");
-  assert.match(await s.textContent("#mjInhalt"), /Hallo Test!.*von .* Nachrichten/s);
+  assert.match(await s.textContent("#mjInhalt"), /Hallo Test!.*von .* Nachrichten.*1 von 11 Blumen hast du im virtuellen Clubgarten gepflanzt/s);
   await s.evaluate(() => mjAlle()); await s.waitForSelector("#mjInhalt .np-person"); assert.equal(await s.locator("#mjInhalt .np-person").count(), 17); await foto(s, "alle");
   assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2 && $("mjBlatt").firstElementChild.scrollWidth <= $("mjBlatt").firstElementChild.clientWidth + 2), "nichts ragt über den Rand");
   await s.evaluate(() => mjPersonZeigen("KC-P-TEST-1")); assert.match(await s.textContent("#mjInhalt"), /Club-Jahr 2026: Manfred Muster/);

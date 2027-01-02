@@ -33,7 +33,8 @@ function mjSonst(d) {
   const [ta, tg] = d.termine || [0, 0], [aa, ag] = d.abstimmungen || [0, 0], [n, min] = d.anrufe || [0, 0], l = d.liebste;
   return [d.tage > 0 && [`${mjZ(d.tage)} ${d.tage === 1 ? "Tag" : "Tage"}`, "warst du in der App"], ta > 0 && [`${mjZ(ta)} von ${mjZ(tg)}`, "Clubterminen beantwortet"], aa > 0 && [`${mjZ(aa)} von ${mjZ(ag)}`, "Abstimmungen mitgemacht"],
     d.fotos > 0 && [mjZ(d.fotos), "Nachrichten mit Foto oder Video"], n > 0 && [`${mjZ(n)} ${n === 1 ? "Anruf" : "Anrufe"}`, `zusammen ${mjZ(min)} Minuten`],
-    l && [`${MJ_WT[l[0] - 1]}, ${l[1]}–${(l[1] + 1) % 24} Uhr`, "deine liebste App-Zeit", "zeit"]].filter(Boolean);
+    l && [`${MJ_WT[l[0] - 1]}, ${l[1]}–${(l[1] + 1) % 24} Uhr`, "deine liebste App-Zeit", "zeit"],
+    d.garten?.[1] > 0 && [`${mjZ(d.garten[0])} von ${mjZ(d.garten[1])} Blumen`, "hast du im virtuellen Clubgarten gepflanzt"]].filter(Boolean); // KC-CLUB-MEIN-JAHR-GARTEN (Hansi 02.01.2027): auch „0 von 11“ zeigen
 }
 const mjMonate = (d, jahr) => { const ab = jahr === 2026 ? 9 : 1; return Array.from({ length: 13 - ab }, (_, i) => [MJ_MON[ab - 1 + i], Number((d.monate || {})[ab + i] || 0)]); }; // 2026: Start der App Ende September
 const mjNoten = (jahr) => (jahr === 2026 ? "¹ Wird je Mitglied erst seit dem 8. November 2026 gezählt. ² Start der Club-App: Ende September 2026. " : "") + "Gezählt werden nur Anzahl und Dauer, nie der Inhalt. Gelöschte Nachrichten fehlen.";
@@ -51,8 +52,8 @@ function mjBlattHtml(x, jahr) {
     <div class="mj-dank">Danke, dass du dabei bist, ${esc(mjVorname(x))}. Auf ein gutes Jahr ${jahr + 1}!<br><b>Dein Köcheclub Werne</b></div><p class="mj-noten">${esc(mjNoten(jahr))}</p>`;
 }
 const MJ_SPALTEN = [["sekunden", "Online¹", (d) => d.sekunden || 0, mjStd], ["geschrieben", "Geschrieben", (d) => d.geschrieben || 0, mjZ], ["bekommen", "Bekommen", (d) => d.bekommen || 0, mjZ], ["menue", "Menü¹", (d) => mjMenue(d).war, mjZ],
-  ["tage", "Tage", (d) => d.tage || 0, mjZ], ["termine", "Termine", (d) => d.termine?.[0] || 0, mjZ], ["abstimmungen", "Abstimm.", (d) => d.abstimmungen?.[0] || 0, mjZ], ["fotos", "Fotos", (d) => d.fotos || 0, mjZ], ["anrufe", "Anrufe", (d) => d.anrufe?.[0] || 0, mjZ]];
-const MJ_SUMME = new Set(["sekunden", "geschrieben", "fotos"]); // andere Spalten lassen sich nicht sinnvoll zusammenzählen (gleiche Nachricht/gleicher Termin mehrfach)
+  ["tage", "Tage", (d) => d.tage || 0, mjZ], ["termine", "Termine", (d) => d.termine?.[0] || 0, mjZ], ["abstimmungen", "Abstimm.", (d) => d.abstimmungen?.[0] || 0, mjZ], ["fotos", "Fotos", (d) => d.fotos || 0, mjZ], ["anrufe", "Anrufe", (d) => d.anrufe?.[0] || 0, mjZ], ["garten", "Blumen", (d) => d.garten?.[0] || 0, mjZ]];
+const MJ_SUMME = new Set(["sekunden", "geschrieben", "fotos", "garten"]); // andere Spalten lassen sich nicht sinnvoll zusammenzählen (gleiche Nachricht/gleicher Termin mehrfach)
 const mjTitel = (t, jahr) => t.replace("¹", jahr === 2026 ? "¹" : "");
 function mjSortiert() { const w = MJ_SPALTEN.find((s) => s[0] === MJ.sort)[2]; return [...MJ.alle.alle].sort((a, b) => w(b.daten) - w(a.daten) || String(a.name).localeCompare(String(b.name), "de")); }
 function mjUebersichtHtml() {

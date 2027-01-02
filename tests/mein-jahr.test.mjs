@@ -49,6 +49,8 @@ assert.equal(mjSonst(d).at(-1)[0], "Do, 19–20 Uhr"); assert.equal(mjSonst(d).l
 assert.deepEqual(mjMonate(d, 2026).map((x) => x[1]), [6, 84, 97, 125]); assert.equal(mjMonate(d, 2027).length, 12);
 const leer = { sekunden: 0, geschrieben: 0, bekommen: 0, bereiche: {}, monate: {}, liebste: null, tage: 0, fotos: 0, termine: [0, 12], abstimmungen: [0, 18], anrufe: [0, 0], club: d.club };
 assert.equal(mjHaupt(leer).length + mjSonst(leer).length, 0, "Nullen entfallen"); assert.equal(mjStd(1500), "25 Min."); assert.equal(mjStd(5400), "1,5 Std.");
+assert.deepEqual(mjSonst({ ...d, garten: [3, 11] }).at(-1).slice(0, 2), ["3 von 11 Blumen", "hast du im virtuellen Clubgarten gepflanzt"]);
+assert.deepEqual(mjSonst({ ...leer, garten: [0, 11] }).map((x) => x[0]), ["0 von 11 Blumen"], "0 von 11 wird gezeigt"); assert.equal(mjSonst({ ...leer, garten: [0, 0] }).length, 0);
 // --- Startkarte ---
 const mjFaellig = new Function("jwTeile", "mjLies", "MJK", /function mjFaellig[\s\S]*?\n\}/.exec(app)[0] + "; return mjFaellig;")(() => ({}), () => null, {});
 const tag = (j, m, t) => ({ j, m, t });

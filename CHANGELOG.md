@@ -1,3 +1,11 @@
+## 4.244.0 – 2027-01-02 – 🌱 Mein Club-Jahr: Blumen im virtuellen Clubgarten (KC-CLUB-MEIN-JAHR-GARTEN) · App + Datenbank
+
+Wunsch Hansi 02.01.2027: „Du hast X Blumen von 11 gepflanzt im virtuellen Clubgarten. Wenn keine, du hast 0 von 11 gepflanzt“.
+- Blatt und Handy-Ansicht: „x von 11 Blumen hast du im virtuellen Clubgarten gepflanzt“, auch bei 0. Im Vergleich (Admin) neue Spalte „Blumen“.
+- Gezählt wird nach dem Saatdatum im Jahr; 11 = alle Mitglieder zusammen, alle Pflanzenarten (auch Kräuter, Sträucher, Bäume).
+- Die am 2.1. festgeschriebenen Blätter bekommen nur dieses Feld dazu, alle anderen Zahlen bleiben.
+- Migration 20270102_kc_club_mein_jahr_garten.sql. Server unverändert.
+
 ## 4.243.0 – 2027-01-01 – 🔍 Dokument-Suche beim Tippen, falsch Einsortiertes erkennen (KC-CLUB-DOKUMENT-SUCHE, KC-CLUB-RICHTIG-EINSORTIERT) · nur App
 
 Wunsch Hansi 1.1.2027: „Check nochmals die gesamten Inhalte, ob sie richtig und logisch einsortiert sind. Und es muss eine Live-Suche geben, um schnell ein Dokument zu finden“.

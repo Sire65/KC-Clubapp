@@ -20,11 +20,20 @@ create table public.kc_club_anruf(von text, an text, angenommen_am timestamptz, 
 create table public.kc_club_protokoll(person_id text, aktion text, zeit timestamptz);
 create table public.kc_dp_push_deliveries(person_id text, opened_at timestamptz, created_at timestamptz);
 create table public.kc_club_zugang(person_id text, app_version text, zuletzt_gesehen timestamptz, aktiv boolean);
+create table public.kc_club_garten(person_id text primary key, pflanzen jsonb not null default '[]');
 create table public.kc_db_mirror_table_rules(table_name text primary key, area text, sensitivity text, realtime_allowed boolean, mirror_enabled boolean, backup_enabled boolean, note text);
 create table public.kc_neon_resume_tables(table_name text primary key);
 \ir ../../supabase/migrations/20261108_kc_club_nutzung_person.sql
 \ir ../../supabase/migrations/20261231_kc_club_mein_jahr.sql
 \ir ../../supabase/migrations/20261231_kc_club_mein_jahr.sql
+insert into public.kc_core_people values ('ALT');
+insert into public.kc_club_jahresrueckblick(person_id, jahr, daten) values ('ALT', 2031, '{"geschrieben":7}');
+insert into public.kc_club_garten values ('ALT', '[{"gesaet":"2031-05-01T10:00:00Z"}]');
+\ir ../../supabase/migrations/20270102_kc_club_mein_jahr_garten.sql
+update public.kc_club_garten set pflanzen = '[]' where person_id = 'ALT';
+\ir ../../supabase/migrations/20270102_kc_club_mein_jahr_garten.sql
+do $$ begin assert (select daten from public.kc_club_jahresrueckblick where person_id = 'ALT') = '{"geschrieben":7,"garten":[1,1]}'::jsonb, 'festes Blatt: nur Feld garten ergänzt, beim zweiten Mal unverändert'; end $$;
+delete from public.kc_club_jahresrueckblick; delete from public.kc_club_garten;
 insert into kc_core_people values ('A'), ('B'), ('C'), ('GAST');
 insert into kc_communication_threads values ('00000000-0000-0000-0000-000000000001'), ('00000000-0000-0000-0000-000000000002');
 insert into kc_communication_thread_participants values ('00000000-0000-0000-0000-000000000001', 'A', '2026-09-28'), ('00000000-0000-0000-0000-000000000001', 'B', '2026-09-28'),
@@ -41,6 +50,7 @@ insert into kc_club_protokoll values ('A', 'app_start', '2026-10-06 09:00+02'), 
 insert into kc_club_treffen(beginn) values ('2026-10-30 18:00+01'), ('2026-11-27 18:00+01'), ('2026-03-01 18:00+01');
 insert into kc_club_teilnahme select id, 'A', 'ja' from kc_club_treffen where beginn > '2026-11-01';
 insert into kc_club_anruf values ('A', 'B', '2026-11-01 10:00+01', '2026-11-01 10:12+01', '2026-11-01 09:59+01');
+insert into kc_club_garten values ('A', '[{"gesaet":"2026-11-10T10:00:00Z"},{"gesaet":"2026-12-31T22:59:00Z"},{"gesaet":"2026-12-31T23:01:00Z"}]'), ('B', '[{"gesaet":"2026-12-01T10:00:00Z"}]'), ('GAST', '[{"gesaet":"2026-12-01T10:00:00Z"}]');
 do $$
 declare r jsonb := public.kc_club_jahr_berechnen(2026, array['A','B','C']); a jsonb := r -> 'A'; b jsonb := r -> 'B'; c jsonb := r -> 'C'; n integer; abgelehnt boolean := false;
 begin
@@ -53,6 +63,7 @@ begin
   assert (a ->> 'sekunden')::int = 5400 and a -> 'bereiche' = '{"chat":5,"termine":4}'::jsonb and a -> 'liebste' = '[2,19]'::jsonb, 'Zeit/Bereiche/liebste Zeit: ' || a::text;
   assert (a ->> 'tage')::int = 4, 'Tage: 5.10., 6.10., 10.11., 31.12.: ' || (a ->> 'tage');
   assert a -> 'termine' = '[1,2]'::jsonb and a -> 'anrufe' = '[1,12]'::jsonb and b -> 'anrufe' = '[1,12]'::jsonb, 'Termine/Anrufe';
+  assert a -> 'garten' = '[2,3]'::jsonb and b -> 'garten' = '[1,3]'::jsonb and c -> 'garten' = '[0,3]'::jsonb, 'Garten: 2026 in deutscher Zeit, ohne Gast, 0 von 3: ' || (a -> 'garten')::text;
   assert c -> 'liebste' = 'null'::jsonb and (c ->> 'tage')::int = 0, 'ohne Nutzung leer statt Fehler';
   begin perform public.kc_club_jahr_festschreiben(2099, array['A']); exception when others then abgelehnt := true; end;
   assert abgelehnt, 'laufendes Jahr lässt sich nicht festschreiben';
