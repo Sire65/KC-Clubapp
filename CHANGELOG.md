@@ -1,3 +1,8 @@
+## 4.245.0 – 2027-01-02 – 📄 Mein Club-Jahr: Hinweis auf den Ausdruck (KC-CLUB-MEIN-JAHR) · App
+
+Wunsch Hansi 02.01.2027: Satz „Der Admin sieht die Zahlen aller Mitglieder im Vergleich“ unter dem eigenen Blatt entfällt (in der Hilfe steht es weiterhin).
+Neu über dem Druck-Knopf: „Sieh dir den Ausdruck auf dem Bildschirm an. Dort siehst du auch Grafiken.“
+
 ## 4.244.0 – 2027-01-02 – 🌱 Mein Club-Jahr: Blumen im virtuellen Clubgarten (KC-CLUB-MEIN-JAHR-GARTEN) · App + Datenbank
 
 Wunsch Hansi 02.01.2027: „Du hast X Blumen von 11 gepflanzt im virtuellen Clubgarten. Wenn keine, du hast 0 von 11 gepflanzt“.

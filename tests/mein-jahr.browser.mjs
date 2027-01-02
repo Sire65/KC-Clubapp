@@ -36,6 +36,8 @@ async function admin() {
   await s.waitForTimeout(1500); await weg(s);
   await s.evaluate(() => mjStart()); await s.waitForSelector("#mjDruckKnopf"); await foto(s, "eigenes");
   assert.match(await s.textContent("#mjInhalt"), /Hallo Test!.*von .* Nachrichten.*1 von 11 Blumen hast du im virtuellen Clubgarten gepflanzt/s);
+  assert.match(await s.textContent("#mjInhalt"), /Sieh dir den Ausdruck auf dem Bildschirm an\. Dort siehst du auch Grafiken\./); assert.doesNotMatch(await s.textContent("#mjInhalt"), /Admin/);
+  await s.locator("#mjDruckKnopf").scrollIntoViewIfNeeded(); await foto(s, "eigenes-unten");
   await s.evaluate(() => mjAlle()); await s.waitForSelector("#mjInhalt .np-person"); assert.equal(await s.locator("#mjInhalt .np-person").count(), 17); await foto(s, "alle");
   assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2 && $("mjBlatt").firstElementChild.scrollWidth <= $("mjBlatt").firstElementChild.clientWidth + 2), "nichts ragt über den Rand");
   await s.evaluate(() => mjPersonZeigen("KC-P-TEST-1")); assert.match(await s.textContent("#mjInhalt"), /Club-Jahr 2026: Manfred Muster/);

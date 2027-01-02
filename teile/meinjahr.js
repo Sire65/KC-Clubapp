@@ -104,8 +104,9 @@ function mjZeichnen(x, r, fremd) {
     ${d.geschrieben ? `<div class="karte"><b>Nachrichten je Monat</b>${mon.map(([t, n], i) => `<div class="nu-zeile"><span>${t}${r.jahr === 2026 && !i ? "²" : ""}</span><div class="nz-balken"><i style="width:${Math.round(n / maxM * 100)}%"></i></div><b>${mjZ(n)}</b></div>`).join("")}</div>` : ""}
     ${mjSonst(d).length ? `<div class="karte"><b>Und sonst noch</b>${mjSonst(d).map(([w, t, fn]) => `<p style="margin:6px 0 0"><b>${esc(w)}</b> ${esc(t)}${mjFn(fn, r.jahr)}</p>`).join("")}</div>` : ""}
     <div class="mj-neben">${VORLESE_KNOPF}</div></div>
-    <p class="hinweis">${esc(mjNoten(r.jahr))}${fremd ? "" : " Dein Blatt siehst du. Der Admin sieht die Zahlen aller Mitglieder im Vergleich."}</p>
+    <p class="hinweis">${esc(mjNoten(r.jahr))}</p>
     ${!fremd && (r.jahre || []).length > 1 ? `<div class="np-filter" role="group" aria-label="Jahr">${r.jahre.map((j) => `<button type="button" class="knopf klein${j === r.jahr ? " haupt" : ""}" onclick="mjStart(${Number(j)})">${Number(j)}</button>`).join("")}</div>` : ""}
+    ${fremd ? "" : `<p><b>Sieh dir den Ausdruck auf dem Bildschirm an.</b> Dort siehst du auch Grafiken.</p>`}
     <div class="knoepfe"><button type="button" class="knopf haupt" id="mjDruckKnopf">📄 Auf Kopfbogen: PDF, Drucken, Ablegen</button>${MJ_ZU}</div>`;
   $("mjDruckKnopf").onclick = () => mjDruck(x, r);
 }
